@@ -1,0 +1,87 @@
+{
+  "key": "gem251-owl-2-profiles",
+  "area": "ontology",
+  "title": "OWL 2 Web Ontology Language Profiles (Second Edition)",
+  "source_type": "document",
+  "authors": [
+    "Boris Motik, Bernardo Cuenca Grau, Ian Horrocks, Zhe Wu, Achille Fokoue and Carsten Lutz, editors"
+  ],
+  "venue": "W3C Recommendation, 2012-12-11.",
+  "year": 2012,
+  "version_date": "2012-12-11",
+  "lit_ids": [
+    "LIT-251"
+  ],
+  "source_urls": [
+    "https://www.w3.org/TR/owl2-profiles/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/owl2-profiles/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.w3.org/TR/owl2-profiles/",
+  "schema_version": 1,
+  "fullcitation": "Boris Motik, Bernardo Cuenca Grau, Ian Horrocks, Zhe Wu, Achille Fokoue and Carsten Lutz, editors. OWL 2 Web Ontology Language Profiles (Second Edition). W3C Recommendation, 2012-12-11.",
+  "summary": "OWL RL is a restricted profile with specified rule-based reasoning conditions. It is not interchangeable with arbitrary OWL 2 DL. The report’s combined RL/DL pass gate must name the accepted profile and engine completeness; unsupported axioms cannot silently count as checked.",
+  "claims": "| <a id=\"gem-cl-onto-026\"></a>GEM-CL-ONTO-026 | **no** | No explicit disjointness proof does not entail compatibility. A Boolean-only tool result loses unknown, unsupported, timeout and not-run states. | [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |\n| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |\n| <a id=\"gem-cl-onto-093\"></a>GEM-CL-ONTO-093 | **no** | A shortest asserted subclass path is not a general explanation of OWL entailment or consistency. Inherited properties, restrictions and shape targets need distinct evidence bases. | [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "OWL RL grammar, rule tables and reasoning guarantees.",
+  "evidence_scope": "OWL RL grammar, rule tables and reasoning guarantees.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-251",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Boris Motik, Bernardo Cuenca Grau, Ian Horrocks, Zhe Wu, Achille Fokoue and Carsten Lutz, editors. OWL 2 Web Ontology Language Profiles (Second Edition). W3C Recommendation, 2012-12-11.",
+      "summary": "OWL RL is a restricted profile with specified rule-based reasoning conditions. It is not interchangeable with arbitrary OWL 2 DL. The report’s combined RL/DL pass gate must name the accepted profile and engine completeness; unsupported axioms cannot silently count as checked.",
+      "evidence_scope": "OWL RL grammar, rule tables and reasoning guarantees.",
+      "source_urls": [
+        "https://www.w3.org/TR/owl2-profiles/"
+      ],
+      "verified_urls": [
+        "https://www.w3.org/TR/owl2-profiles/"
+      ],
+      "source_entry_markdown": "### LIT-251 — OWL 2 profiles\n\n**Citation:** Boris Motik, Bernardo Cuenca Grau, Ian Horrocks, Zhe Wu, Achille Fokoue and Carsten Lutz, editors. OWL 2 Web Ontology Language Profiles (Second Edition). W3C Recommendation, 2012-12-11.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.w3.org/TR/owl2-profiles/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nOWL RL is a restricted profile with specified rule-based reasoning conditions. It is not interchangeable with arbitrary OWL 2 DL. The report’s combined RL/DL pass gate must name the accepted profile and engine completeness; unsupported axioms cannot silently count as checked.\n\n**Evidence read:** OWL RL grammar, rule tables and reasoning guarantees. **Report claims:** [GEM-CL-ONTO-052](#gem-cl-onto-052).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-026",
+          "markdown": "| <a id=\"gem-cl-onto-026\"></a>GEM-CL-ONTO-026 | **no** | No explicit disjointness proof does not entail compatibility. A Boolean-only tool result loses unknown, unsupported, timeout and not-run states. | [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-052",
+          "markdown": "| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-093",
+          "markdown": "| <a id=\"gem-cl-onto-093\"></a>GEM-CL-ONTO-093 | **no** | A shortest asserted subclass path is not a general explanation of OWL entailment or consistency. Inherited properties, restrictions and shape targets need distinct evidence bases. | [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-251 — OWL 2 profiles\n\n**Citation:** Boris Motik, Bernardo Cuenca Grau, Ian Horrocks, Zhe Wu, Achille Fokoue and Carsten Lutz, editors. OWL 2 Web Ontology Language Profiles (Second Edition). W3C Recommendation, 2012-12-11.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.w3.org/TR/owl2-profiles/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nOWL RL is a restricted profile with specified rule-based reasoning conditions. It is not interchangeable with arbitrary OWL 2 DL. The report’s combined RL/DL pass gate must name the accepted profile and engine completeness; unsupported axioms cannot silently count as checked.\n\n**Evidence read:** OWL RL grammar, rule tables and reasoning guarantees. **Report claims:** [GEM-CL-ONTO-052](#gem-cl-onto-052).",
+    "summary_markdown": "OWL RL is a restricted profile with specified rule-based reasoning conditions. It is not interchangeable with arbitrary OWL 2 DL. The report’s combined RL/DL pass gate must name the accepted profile and engine completeness; unsupported axioms cannot silently count as checked.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-026\"></a>GEM-CL-ONTO-026 | **no** | No explicit disjointness proof does not entail compatibility. A Boolean-only tool result loses unknown, unsupported, timeout and not-run states. | [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |\n| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |\n| <a id=\"gem-cl-onto-093\"></a>GEM-CL-ONTO-093 | **no** | A shortest asserted subclass path is not a general explanation of OWL entailment or consistency. Inherited properties, restrictions and shape targets need distinct evidence bases. | [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

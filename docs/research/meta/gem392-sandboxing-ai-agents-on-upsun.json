@@ -1,0 +1,89 @@
+{
+  "key": "gem392-sandboxing-ai-agents-on-upsun",
+  "area": "agents",
+  "title": "Sandboxing AI agents on Upsun",
+  "source_type": "document",
+  "authors": [
+    "Upsun Developer; individual byline not established"
+  ],
+  "venue": "Upsun Developer, displayed modification 29 April 2026",
+  "year": 2026,
+  "version_date": "2026-04-29",
+  "lit_ids": [
+    "LIT-392"
+  ],
+  "source_urls": [
+    "https://developer.upsun.com/posts/tutorials/sandboxing-ai-agents-on-upsun"
+  ],
+  "verified_urls": [
+    "https://developer.upsun.com/posts/tutorials/sandboxing-ai-agents-on-upsun"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://developer.upsun.com/posts/tutorials/sandboxing-ai-agents-on-upsun",
+  "schema_version": 1,
+  "fullcitation": "Upsun Developer; individual byline not established. *Sandboxing AI agents on Upsun*. Upsun Developer, displayed modification 29 April 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://developer.upsun.com/posts/tutorials/sandboxing-ai-agents-on-upsun>. Citation **16**.",
+  "summary": "The tutorial demonstrates in-container layering and secret-environment removal. It discusses constrained namespace setup and weaker nested sandbox settings. Host visibility here means visibility relative to the outer container namespace, not necessarily the physical machine.",
+  "claims": "- **GEM-CL-SKILL-43 — partly.** *Section 2: weaker nested mode exposes host /proc and is the required solution to every unprivileged-container failure.* LIT-389/LIT-392 describe a weaker container accommodation. Visible processes belong to the outer namespace; it is neither a universal fix nor necessarily the physical host.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "What needs protecting and agent sandbox sections; SRT README checked independently.",
+  "evidence_scope": "What needs protecting and agent sandbox sections; SRT README checked independently.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-392",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Upsun Developer; individual byline not established. *Sandboxing AI agents on Upsun*. Upsun Developer, displayed modification 29 April 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://developer.upsun.com/posts/tutorials/sandboxing-ai-agents-on-upsun>. Citation **16**.",
+      "summary": "The tutorial demonstrates in-container layering and secret-environment removal. It discusses constrained namespace setup and weaker nested sandbox settings. Host visibility here means visibility relative to the outer container namespace, not necessarily the physical machine.",
+      "evidence_scope": "What needs protecting and agent sandbox sections; SRT README checked independently.",
+      "source_urls": [
+        "https://developer.upsun.com/posts/tutorials/sandboxing-ai-agents-on-upsun"
+      ],
+      "verified_urls": [
+        "https://developer.upsun.com/posts/tutorials/sandboxing-ai-agents-on-upsun"
+      ],
+      "source_entry_markdown": "#### LIT-392 — Sandboxing AI agents on Upsun\n\n**Citation:** Upsun Developer; individual byline not established. *Sandboxing AI agents on Upsun*. Upsun Developer, displayed modification 29 April 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://developer.upsun.com/posts/tutorials/sandboxing-ai-agents-on-upsun>. Citation **16**.\n\nThe tutorial demonstrates in-container layering and secret-environment removal. It discusses constrained namespace setup and weaker nested sandbox settings. Host visibility here means visibility relative to the outer container namespace, not necessarily the physical machine.\n\n**Report attribution:** Sections 1–4: environment scrubbing, weaker nested mode and visible /proc. **Evidence read:** What needs protecting and agent sandbox sections; SRT README checked independently.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-43",
+          "markdown": "- **GEM-CL-SKILL-43 — partly.** *Section 2: weaker nested mode exposes host /proc and is the required solution to every unprivileged-container failure.* LIT-389/LIT-392 describe a weaker container accommodation. Visible processes belong to the outer namespace; it is neither a universal fix nor necessarily the physical host.",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 16,
+          "markdown": "| 16 | <https://developer.upsun.com/posts/tutorials/sandboxing-ai-agents-on-upsun> | LIT-392; primary LIT-389 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://developer.upsun.com/posts/tutorials/sandboxing-ai-agents-on-upsun"
+          ],
+          "lit_ids": [
+            "LIT-392",
+            "LIT-389"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-392 — Sandboxing AI agents on Upsun\n\n**Citation:** Upsun Developer; individual byline not established. *Sandboxing AI agents on Upsun*. Upsun Developer, displayed modification 29 April 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://developer.upsun.com/posts/tutorials/sandboxing-ai-agents-on-upsun>. Citation **16**.\n\nThe tutorial demonstrates in-container layering and secret-environment removal. It discusses constrained namespace setup and weaker nested sandbox settings. Host visibility here means visibility relative to the outer container namespace, not necessarily the physical machine.\n\n**Report attribution:** Sections 1–4: environment scrubbing, weaker nested mode and visible /proc. **Evidence read:** What needs protecting and agent sandbox sections; SRT README checked independently.",
+    "summary_markdown": "The tutorial demonstrates in-container layering and secret-environment removal. It discusses constrained namespace setup and weaker nested sandbox settings. Host visibility here means visibility relative to the outer container namespace, not necessarily the physical machine.",
+    "claims_markdown": "- **GEM-CL-SKILL-43 — partly.** *Section 2: weaker nested mode exposes host /proc and is the required solution to every unprivileged-container failure.* LIT-389/LIT-392 describe a weaker container accommodation. Visible processes belong to the outer namespace; it is neither a universal fix nor necessarily the physical host.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

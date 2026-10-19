@@ -1,0 +1,92 @@
+{
+  "key": "gem526-models-dev-makes-model-routing-feel-like-infrastructure",
+  "area": "providers",
+  "title": "Models.dev Makes Model Routing Feel Like Infrastructure",
+  "source_type": "document",
+  "authors": [
+    "Developers Digest; individual author not established"
+  ],
+  "venue": "www.developersdigest.tech",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-526"
+  ],
+  "source_urls": [
+    "https://www.developersdigest.tech/blog/models-dev-model-routing-infrastructure"
+  ],
+  "verified_urls": [
+    "https://www.developersdigest.tech/blog/models-dev-model-routing-infrastructure"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.developersdigest.tech/blog/models-dev-model-routing-infrastructure",
+  "schema_version": 1,
+  "fullcitation": "Developers Digest; individual author not established. *Models.dev Makes Model Routing Feel Like Infrastructure*. Publisher/platform: www.developersdigest.tech. Published metadata 2026-05-23; visible update 2026-06-07. Retrieved/checked 2026-10-19. Citation IDs: 54.",
+  "summary": "This commentary introduces Models.dev and links official sources. It supports the existence of TOML-backed provider/model metadata and explains routing use. Its popularity and infrastructure framing do not establish that it is the cleanest, most complete or most reliable registry.",
+  "claims": "| GEM-CL-CAP-39 | Models.dev separates canonical facts from provider overrides and provides api.json, models.json and catalog.json. | yes | LIT-101. README and live payloads verify endpoints and explicit base_model/canonical_model_id links. |\n| GEM-CL-CAP-41 | Models.dev is architecturally cleanest and LiteLLM uniquely largest. | not verifiable | LIT-488, LIT-526, LIT-527, LIT-103. No comparative coverage, accuracy, independence or architecture study establishes the superlatives. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Official Sources, product shape and publication/update labels. Primary resolution: LIT-101.",
+  "evidence_scope": "Official Sources, product shape and publication/update labels. Primary resolution: LIT-101.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-526",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Developers Digest; individual author not established. *Models.dev Makes Model Routing Feel Like Infrastructure*. Publisher/platform: www.developersdigest.tech. Published metadata 2026-05-23; visible update 2026-06-07. Retrieved/checked 2026-10-19. Citation IDs: 54.",
+      "summary": "This commentary introduces Models.dev and links official sources. It supports the existence of TOML-backed provider/model metadata and explains routing use. Its popularity and infrastructure framing do not establish that it is the cleanest, most complete or most reliable registry.",
+      "evidence_scope": "Official Sources, product shape and publication/update labels. Primary resolution: LIT-101.",
+      "source_urls": [
+        "https://www.developersdigest.tech/blog/models-dev-model-routing-infrastructure"
+      ],
+      "verified_urls": [
+        "https://www.developersdigest.tech/blog/models-dev-model-routing-infrastructure"
+      ],
+      "source_entry_markdown": "### LIT-526 — Models.dev Makes Model Routing Feel Like Infrastructure\n\n**Citation:** Developers Digest; individual author not established. *Models.dev Makes Model Routing Feel Like Infrastructure*. Publisher/platform: www.developersdigest.tech. Published metadata 2026-05-23; visible update 2026-06-07. Retrieved/checked 2026-10-19. Citation IDs: 54.\n\n**Identity: verified. Working URL(s):** [54](https://www.developersdigest.tech/blog/models-dev-model-routing-infrastructure).\n\n**Summary:** This commentary introduces Models.dev and links official sources. It supports the existence of TOML-backed provider/model metadata and explains routing use. Its popularity and infrastructure framing do not establish that it is the cleanest, most complete or most reliable registry.\n\n**Attributed claims:** GEM-CL-CAP-39, GEM-CL-CAP-41. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Official Sources, product shape and publication/update labels. Primary resolution: LIT-101.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-39",
+          "markdown": "| GEM-CL-CAP-39 | Models.dev separates canonical facts from provider overrides and provides api.json, models.json and catalog.json. | yes | LIT-101. README and live payloads verify endpoints and explicit base_model/canonical_model_id links. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-41",
+          "markdown": "| GEM-CL-CAP-41 | Models.dev is architecturally cleanest and LiteLLM uniquely largest. | not verifiable | LIT-488, LIT-526, LIT-527, LIT-103. No comparative coverage, accuracy, independence or architecture study establishes the superlatives. |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 54,
+          "markdown": "| 54 | <https://www.developersdigest.tech/blog/models-dev-model-routing-infrastructure> | LIT-526; [primary evidence](https://github.com/anomalyco/models.dev) LIT-101 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.developersdigest.tech/blog/models-dev-model-routing-infrastructure"
+          ],
+          "lit_ids": [
+            "LIT-526",
+            "LIT-101"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-526 — Models.dev Makes Model Routing Feel Like Infrastructure\n\n**Citation:** Developers Digest; individual author not established. *Models.dev Makes Model Routing Feel Like Infrastructure*. Publisher/platform: www.developersdigest.tech. Published metadata 2026-05-23; visible update 2026-06-07. Retrieved/checked 2026-10-19. Citation IDs: 54.\n\n**Identity: verified. Working URL(s):** [54](https://www.developersdigest.tech/blog/models-dev-model-routing-infrastructure).\n\n**Summary:** This commentary introduces Models.dev and links official sources. It supports the existence of TOML-backed provider/model metadata and explains routing use. Its popularity and infrastructure framing do not establish that it is the cleanest, most complete or most reliable registry.\n\n**Attributed claims:** GEM-CL-CAP-39, GEM-CL-CAP-41. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Official Sources, product shape and publication/update labels. Primary resolution: LIT-101.",
+    "summary_markdown": "This commentary introduces Models.dev and links official sources. It supports the existence of TOML-backed provider/model metadata and explains routing use. Its popularity and infrastructure framing do not establish that it is the cleanest, most complete or most reliable registry.",
+    "claims_markdown": "| GEM-CL-CAP-39 | Models.dev separates canonical facts from provider overrides and provides api.json, models.json and catalog.json. | yes | LIT-101. README and live payloads verify endpoints and explicit base_model/canonical_model_id links. |\n| GEM-CL-CAP-41 | Models.dev is architecturally cleanest and LiteLLM uniquely largest. | not verifiable | LIT-488, LIT-526, LIT-527, LIT-103. No comparative coverage, accuracy, independence or architecture study establishes the superlatives. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

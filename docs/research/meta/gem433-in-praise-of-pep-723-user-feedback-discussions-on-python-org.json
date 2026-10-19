@@ -1,0 +1,89 @@
+{
+  "key": "gem433-in-praise-of-pep-723-user-feedback-discussions-on-python-org",
+  "area": "agents",
+  "title": "In Praise of PEP 723 - User Feedback - Discussions on Python.org",
+  "source_type": "document",
+  "authors": [
+    "Sam Weber and discussion participants"
+  ],
+  "venue": "Discussions on Python.org, opened 11 March 2025",
+  "year": 2025,
+  "version_date": "2025-03-11",
+  "lit_ids": [
+    "LIT-433"
+  ],
+  "source_urls": [
+    "https://discuss.python.org/t/in-praise-of-pep-723/84039"
+  ],
+  "verified_urls": [
+    "https://discuss.python.org/t/in-praise-of-pep-723/84039"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://discuss.python.org/t/in-praise-of-pep-723/84039",
+  "schema_version": 1,
+  "fullcitation": "Sam Weber and discussion participants. *In Praise of PEP 723 - User Feedback - Discussions on Python.org*. Discussions on Python.org, opened 11 March 2025. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://discuss.python.org/t/in-praise-of-pep-723/84039>. Citation **57**.",
+  "summary": "The thread demonstrates PEP 723 with uv’s exclude-newer setting and reports user experience. It does not define lockfile semantics or promise identical cross-platform execution. Official uv documentation verifies the commands separately.",
+  "claims": "- **GEM-CL-SKILL-61 — yes.** *Section 3: uv lock --script creates an adjacent lockfile and tool.uv.exclude-newer accepts a cutoff timestamp.* LIT-445 verifies the commands and extension. LIT-433 is a user example, not their normative definition.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Opening example and replies; command semantics checked in LIT-445.",
+  "evidence_scope": "Opening example and replies; command semantics checked in LIT-445.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-433",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Sam Weber and discussion participants. *In Praise of PEP 723 - User Feedback - Discussions on Python.org*. Discussions on Python.org, opened 11 March 2025. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://discuss.python.org/t/in-praise-of-pep-723/84039>. Citation **57**.",
+      "summary": "The thread demonstrates PEP 723 with uv’s exclude-newer setting and reports user experience. It does not define lockfile semantics or promise identical cross-platform execution. Official uv documentation verifies the commands separately.",
+      "evidence_scope": "Opening example and replies; command semantics checked in LIT-445.",
+      "source_urls": [
+        "https://discuss.python.org/t/in-praise-of-pep-723/84039"
+      ],
+      "verified_urls": [
+        "https://discuss.python.org/t/in-praise-of-pep-723/84039"
+      ],
+      "source_entry_markdown": "#### LIT-433 — In Praise of PEP 723 - User Feedback - Discussions on Python.org\n\n**Citation:** Sam Weber and discussion participants. *In Praise of PEP 723 - User Feedback - Discussions on Python.org*. Discussions on Python.org, opened 11 March 2025. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://discuss.python.org/t/in-praise-of-pep-723/84039>. Citation **57**.\n\nThe thread demonstrates PEP 723 with uv’s exclude-newer setting and reports user experience. It does not define lockfile semantics or promise identical cross-platform execution. Official uv documentation verifies the commands separately.\n\n**Report attribution:** Sections 3–4: exclude-newer, script lockfiles, offline and binary-only installation. **Evidence read:** Opening example and replies; command semantics checked in LIT-445.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-61",
+          "markdown": "- **GEM-CL-SKILL-61 — yes.** *Section 3: uv lock --script creates an adjacent lockfile and tool.uv.exclude-newer accepts a cutoff timestamp.* LIT-445 verifies the commands and extension. LIT-433 is a user example, not their normative definition.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 57,
+          "markdown": "| 57 | <https://discuss.python.org/t/in-praise-of-pep-723/84039> | LIT-433; primary LIT-445 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://discuss.python.org/t/in-praise-of-pep-723/84039"
+          ],
+          "lit_ids": [
+            "LIT-433",
+            "LIT-445"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-433 — In Praise of PEP 723 - User Feedback - Discussions on Python.org\n\n**Citation:** Sam Weber and discussion participants. *In Praise of PEP 723 - User Feedback - Discussions on Python.org*. Discussions on Python.org, opened 11 March 2025. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://discuss.python.org/t/in-praise-of-pep-723/84039>. Citation **57**.\n\nThe thread demonstrates PEP 723 with uv’s exclude-newer setting and reports user experience. It does not define lockfile semantics or promise identical cross-platform execution. Official uv documentation verifies the commands separately.\n\n**Report attribution:** Sections 3–4: exclude-newer, script lockfiles, offline and binary-only installation. **Evidence read:** Opening example and replies; command semantics checked in LIT-445.",
+    "summary_markdown": "The thread demonstrates PEP 723 with uv’s exclude-newer setting and reports user experience. It does not define lockfile semantics or promise identical cross-platform execution. Official uv documentation verifies the commands separately.",
+    "claims_markdown": "- **GEM-CL-SKILL-61 — yes.** *Section 3: uv lock --script creates an adjacent lockfile and tool.uv.exclude-newer accepts a cutoff timestamp.* LIT-445 verifies the commands and extension. LIT-433 is a user example, not their normative definition.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

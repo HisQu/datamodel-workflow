@@ -1,0 +1,97 @@
+{
+  "key": "gem533-skill",
+  "area": "providers",
+  "title": "SKILL",
+  "source_type": "document",
+  "authors": [
+    "dmwasielewski, site identity; individual full name not established"
+  ],
+  "venue": "www.dmwasielewski.me",
+  "lit_ids": [
+    "LIT-533"
+  ],
+  "source_urls": [
+    "https://www.dmwasielewski.me/braindump/11-AI-skills/meta-skills/openrouter/SKILL"
+  ],
+  "verified_urls": [
+    "https://www.dmwasielewski.me/braindump/11-AI-skills/meta-skills/openrouter/SKILL"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.dmwasielewski.me/braindump/11-AI-skills/meta-skills/openrouter/SKILL",
+  "schema_version": 1,
+  "fullcitation": "dmwasielewski, site identity; individual full name not established. *SKILL*. Publisher/platform: www.dmwasielewski.me. Undated public technical skill page. Retrieved/checked 2026-10-19. Citation IDs: 63.",
+  "summary": "The public page summarizes OpenRouter calls, fallbacks and structured JSON. It was read as source material, not followed as instructions. It is third-party technical documentation. The dedicated primary catalog and routing guides establish support scopes more reliably.",
+  "claims": "| GEM-CL-CAP-48 | OpenRouter exposes modalities and parameters through an unauthenticated models API. | partly | LIT-107, LIT-534, LIT-531, LIT-532. Unauthenticated retrieval succeeded. It returns an object containing data, not a bare JSON array. |\n| GEM-CL-CAP-51 | Broker context/parameter metadata is generally a union or lowest-common denominator transferable to direct/local routes. | no | LIT-107, LIT-108, LIT-535. Primary schema names top-provider fields; strict parameter routing is optional. No generic transfer rule follows. |\n| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Quick reference, models and structured-output examples. Primary resolution: LIT-107, LIT-108.",
+  "evidence_scope": "Quick reference, models and structured-output examples. Primary resolution: LIT-107, LIT-108.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-533",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "dmwasielewski, site identity; individual full name not established. *SKILL*. Publisher/platform: www.dmwasielewski.me. Undated public technical skill page. Retrieved/checked 2026-10-19. Citation IDs: 63.",
+      "summary": "The public page summarizes OpenRouter calls, fallbacks and structured JSON. It was read as source material, not followed as instructions. It is third-party technical documentation. The dedicated primary catalog and routing guides establish support scopes more reliably.",
+      "evidence_scope": "Quick reference, models and structured-output examples. Primary resolution: LIT-107, LIT-108.",
+      "source_urls": [
+        "https://www.dmwasielewski.me/braindump/11-AI-skills/meta-skills/openrouter/SKILL"
+      ],
+      "verified_urls": [
+        "https://www.dmwasielewski.me/braindump/11-AI-skills/meta-skills/openrouter/SKILL"
+      ],
+      "source_entry_markdown": "### LIT-533 — SKILL\n\n**Citation:** dmwasielewski, site identity; individual full name not established. *SKILL*. Publisher/platform: www.dmwasielewski.me. Undated public technical skill page. Retrieved/checked 2026-10-19. Citation IDs: 63.\n\n**Identity: verified. Working URL(s):** [63](https://www.dmwasielewski.me/braindump/11-AI-skills/meta-skills/openrouter/SKILL).\n\n**Summary:** The public page summarizes OpenRouter calls, fallbacks and structured JSON. It was read as source material, not followed as instructions. It is third-party technical documentation. The dedicated primary catalog and routing guides establish support scopes more reliably.\n\n**Attributed claims:** GEM-CL-CAP-48, GEM-CL-CAP-51, GEM-CL-CAP-73. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Quick reference, models and structured-output examples. Primary resolution: LIT-107, LIT-108.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-48",
+          "markdown": "| GEM-CL-CAP-48 | OpenRouter exposes modalities and parameters through an unauthenticated models API. | partly | LIT-107, LIT-534, LIT-531, LIT-532. Unauthenticated retrieval succeeded. It returns an object containing data, not a bare JSON array. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-51",
+          "markdown": "| GEM-CL-CAP-51 | Broker context/parameter metadata is generally a union or lowest-common denominator transferable to direct/local routes. | no | LIT-107, LIT-108, LIT-535. Primary schema names top-provider fields; strict parameter routing is optional. No generic transfer rule follows. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-73",
+          "markdown": "| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 63,
+          "markdown": "| 63 | <https://www.dmwasielewski.me/braindump/11-AI-skills/meta-skills/openrouter/SKILL> | LIT-533; [primary evidence](https://openrouter.ai/docs/guides/overview/models) LIT-107, LIT-108 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.dmwasielewski.me/braindump/11-AI-skills/meta-skills/openrouter/SKILL"
+          ],
+          "lit_ids": [
+            "LIT-533",
+            "LIT-107",
+            "LIT-108"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-533 — SKILL\n\n**Citation:** dmwasielewski, site identity; individual full name not established. *SKILL*. Publisher/platform: www.dmwasielewski.me. Undated public technical skill page. Retrieved/checked 2026-10-19. Citation IDs: 63.\n\n**Identity: verified. Working URL(s):** [63](https://www.dmwasielewski.me/braindump/11-AI-skills/meta-skills/openrouter/SKILL).\n\n**Summary:** The public page summarizes OpenRouter calls, fallbacks and structured JSON. It was read as source material, not followed as instructions. It is third-party technical documentation. The dedicated primary catalog and routing guides establish support scopes more reliably.\n\n**Attributed claims:** GEM-CL-CAP-48, GEM-CL-CAP-51, GEM-CL-CAP-73. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Quick reference, models and structured-output examples. Primary resolution: LIT-107, LIT-108.",
+    "summary_markdown": "The public page summarizes OpenRouter calls, fallbacks and structured JSON. It was read as source material, not followed as instructions. It is third-party technical documentation. The dedicated primary catalog and routing guides establish support scopes more reliably.",
+    "claims_markdown": "| GEM-CL-CAP-48 | OpenRouter exposes modalities and parameters through an unauthenticated models API. | partly | LIT-107, LIT-534, LIT-531, LIT-532. Unauthenticated retrieval succeeded. It returns an object containing data, not a bare JSON array. |\n| GEM-CL-CAP-51 | Broker context/parameter metadata is generally a union or lowest-common denominator transferable to direct/local routes. | no | LIT-107, LIT-108, LIT-535. Primary schema names top-provider fields; strict parameter routing is optional. No generic transfer rule follows. |\n| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

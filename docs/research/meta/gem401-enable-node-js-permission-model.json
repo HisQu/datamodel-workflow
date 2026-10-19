@@ -1,0 +1,86 @@
+{
+  "key": "gem401-enable-node-js-permission-model",
+  "area": "security",
+  "title": "Enable Node.js Permission Model",
+  "source_type": "document",
+  "authors": [
+    "Learn Node.js Security maintainers; individual byline not shown"
+  ],
+  "venue": "Learn Node.js Security, undated living guide",
+  "lit_ids": [
+    "LIT-401"
+  ],
+  "source_urls": [
+    "https://www.nodejs-security.com/learn/nodejs-runtime-security/nodejs-permissions-model"
+  ],
+  "verified_urls": [
+    "https://www.nodejs-security.com/learn/nodejs-runtime-security/nodejs-permissions-model"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.nodejs-security.com/learn/nodejs-runtime-security/nodejs-permissions-model",
+  "schema_version": 1,
+  "fullcitation": "Learn Node.js Security maintainers; individual byline not shown. *Enable Node.js Permission Model*. Learn Node.js Security, undated living guide; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.nodejs-security.com/learn/nodejs-runtime-security/nodejs-permissions-model>. Citation **25**.",
+  "summary": "The guide distinguishes experimental Node 22.12 behavior from the later --permission flag. It warns about bypasses. Its examples reverse the official filesystem flag word order, so the exact Node CLI reference is needed.",
+  "claims": "- **GEM-CL-SKILL-29 — no.** *Section 2: Node --permission is the documented stable flag from v22.12 and --allow-read-fs is valid syntax.* LIT-448 uses --experimental-permission and --allow-fs-read. LIT-401 itself distinguishes 22.12 from later behavior.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Guide note and examples; frozen official Node 22.12 and current Node docs rechecked.",
+  "evidence_scope": "Guide note and examples; frozen official Node 22.12 and current Node docs rechecked.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-401",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Learn Node.js Security maintainers; individual byline not shown. *Enable Node.js Permission Model*. Learn Node.js Security, undated living guide; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.nodejs-security.com/learn/nodejs-runtime-security/nodejs-permissions-model>. Citation **25**.",
+      "summary": "The guide distinguishes experimental Node 22.12 behavior from the later --permission flag. It warns about bypasses. Its examples reverse the official filesystem flag word order, so the exact Node CLI reference is needed.",
+      "evidence_scope": "Guide note and examples; frozen official Node 22.12 and current Node docs rechecked.",
+      "source_urls": [
+        "https://www.nodejs-security.com/learn/nodejs-runtime-security/nodejs-permissions-model"
+      ],
+      "verified_urls": [
+        "https://www.nodejs-security.com/learn/nodejs-runtime-security/nodejs-permissions-model"
+      ],
+      "source_entry_markdown": "#### LIT-401 — Enable Node.js Permission Model\n\n**Citation:** Learn Node.js Security maintainers; individual byline not shown. *Enable Node.js Permission Model*. Learn Node.js Security, undated living guide; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.nodejs-security.com/learn/nodejs-runtime-security/nodejs-permissions-model>. Citation **25**.\n\nThe guide distinguishes experimental Node 22.12 behavior from the later --permission flag. It warns about bypasses. Its examples reverse the official filesystem flag word order, so the exact Node CLI reference is needed.\n\n**Report attribution:** Section 2: v22.12+ flag/version, permissions, bypasses and <5 ms overhead. **Evidence read:** Guide note and examples; frozen official Node 22.12 and current Node docs rechecked.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-29",
+          "markdown": "- **GEM-CL-SKILL-29 — no.** *Section 2: Node --permission is the documented stable flag from v22.12 and --allow-read-fs is valid syntax.* LIT-448 uses --experimental-permission and --allow-fs-read. LIT-401 itself distinguishes 22.12 from later behavior.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 25,
+          "markdown": "| 25 | <https://www.nodejs-security.com/learn/nodejs-runtime-security/nodejs-permissions-model> | LIT-401; primary LIT-448 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://www.nodejs-security.com/learn/nodejs-runtime-security/nodejs-permissions-model"
+          ],
+          "lit_ids": [
+            "LIT-401",
+            "LIT-448"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-401 — Enable Node.js Permission Model\n\n**Citation:** Learn Node.js Security maintainers; individual byline not shown. *Enable Node.js Permission Model*. Learn Node.js Security, undated living guide; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.nodejs-security.com/learn/nodejs-runtime-security/nodejs-permissions-model>. Citation **25**.\n\nThe guide distinguishes experimental Node 22.12 behavior from the later --permission flag. It warns about bypasses. Its examples reverse the official filesystem flag word order, so the exact Node CLI reference is needed.\n\n**Report attribution:** Section 2: v22.12+ flag/version, permissions, bypasses and <5 ms overhead. **Evidence read:** Guide note and examples; frozen official Node 22.12 and current Node docs rechecked.",
+    "summary_markdown": "The guide distinguishes experimental Node 22.12 behavior from the later --permission flag. It warns about bypasses. Its examples reverse the official filesystem flag word order, so the exact Node CLI reference is needed.",
+    "claims_markdown": "- **GEM-CL-SKILL-29 — no.** *Section 2: Node --permission is the documented stable flag from v22.12 and --allow-read-fs is valid syntax.* LIT-448 uses --experimental-permission and --allow-fs-read. LIT-401 itself distinguishes 22.12 from later behavior.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

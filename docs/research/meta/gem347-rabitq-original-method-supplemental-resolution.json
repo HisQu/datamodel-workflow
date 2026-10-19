@@ -1,0 +1,87 @@
+{
+  "key": "gem347-rabitq-original-method-supplemental-resolution",
+  "area": "retrieval",
+  "title": "RaBitQ: Quantizing High-Dimensional Vectors with a Theoretical Error Bound for Approximate Nearest Neighbor Search",
+  "source_type": "paper",
+  "authors": [
+    "Jianyang Gao",
+    "Cheng Long"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2024,
+  "version": "arXiv v1",
+  "version_date": "2024-05-21",
+  "lit_ids": [
+    "LIT-347"
+  ],
+  "source_urls": [
+    "https://arxiv.org/abs/2405.12497",
+    "https://arxiv.org/html/2405.12497v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2405.12497",
+    "https://arxiv.org/html/2405.12497v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/abs/2405.12497",
+  "schema_version": 1,
+  "fullcitation": "Jianyang Gao and Cheng Long. *RaBitQ: Quantizing High-Dimensional Vectors with a Theoretical Error Bound for Approximate Nearest Neighbor Search*. arXiv:2405.12497v1, **2024-05-21**; accepted SIGMOD 2024 per primary record. **Identity verified: yes. Support: yes for the method.** [Working record](https://arxiv.org/abs/2405.12497), [v1 full text](https://arxiv.org/html/2405.12497v1).",
+  "summary": "Sections 2-4 describe randomized binary codes, normalization, distance estimation and a probabilistic error bound. They support RaBitQ as a real quantization method, independently of LanceDB's vendor benchmark. A distance-estimator bound does not imply exact neighbour ordering, metadata-filter completeness or a whole-process memory bound. The attempted v2 URL was 404; only v1 exists in the opened record. Template DOI/year artifacts inside the HTML are not publication metadata.",
+  "claims": "**Citation:** Jianyang Gao and Cheng Long. *RaBitQ: Quantizing High-Dimensional Vectors with a Theoretical Error Bound for Approximate Nearest Neighbor Search*. arXiv:2405.12497v1, **2024-05-21**; accepted SIGMOD 2024 per primary record. **Identity verified: yes. Support: yes for the method.** [Working record](https://arxiv.org/abs/2405.12497), [v1 full text](https://arxiv.org/html/2405.12497v1).\n\nSections 2-4 describe randomized binary codes, normalization, distance estimation and a probabilistic error bound. They support RaBitQ as a real quantization method, independently of LanceDB's vendor benchmark. A distance-estimator bound does not imply exact neighbour ordering, metadata-filter completeness or a whole-process memory bound. The attempted v2 URL was 404; only v1 exists in the opened record. Template DOI/year artifacts inside the HTML are not publication metadata.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Sections 2-4 describe randomized binary codes, normalization, distance estimation and a probabilistic error bound. They support RaBitQ as a real quantization method, independently of LanceDB's vendor benchmark. A distance-estimator bound does not imply exact neighbour ordering, metadata-filter completeness or a whole-process memory bound. The attempted v2 URL was 404; only v1 exists in the opened record. Template DOI/year artifacts inside the HTML are not publication metadata.",
+  "evidence_scope": "Sections 2-4 describe randomized binary codes, normalization, distance estimation and a probabilistic error bound. They support RaBitQ as a real quantization method, independently of LanceDB's vendor benchmark. A distance-estimator bound does not imply exact neighbour ordering, metadata-filter completeness or a whole-process memory bound. The attempted v2 URL was 404; only v1 exists in the opened record. Template DOI/year artifacts inside the HTML are not publication metadata.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2405.12497",
+      "title": "RaBitQ: Quantizing High-Dimensional Vectors with a Theoretical Error Bound for Approximate Nearest Neighbor Search",
+      "urls": [
+        "https://arxiv.org/abs/2405.12497",
+        "https://arxiv.org/html/2405.12497v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-347",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Jianyang Gao and Cheng Long. *RaBitQ: Quantizing High-Dimensional Vectors with a Theoretical Error Bound for Approximate Nearest Neighbor Search*. arXiv:2405.12497v1, **2024-05-21**; accepted SIGMOD 2024 per primary record. **Identity verified: yes. Support: yes for the method.** [Working record](https://arxiv.org/abs/2405.12497), [v1 full text](https://arxiv.org/html/2405.12497v1).",
+      "summary": "Sections 2-4 describe randomized binary codes, normalization, distance estimation and a probabilistic error bound. They support RaBitQ as a real quantization method, independently of LanceDB's vendor benchmark. A distance-estimator bound does not imply exact neighbour ordering, metadata-filter completeness or a whole-process memory bound. The attempted v2 URL was 404; only v1 exists in the opened record. Template DOI/year artifacts inside the HTML are not publication metadata.",
+      "evidence_scope": "Sections 2-4 describe randomized binary codes, normalization, distance estimation and a probabilistic error bound. They support RaBitQ as a real quantization method, independently of LanceDB's vendor benchmark. A distance-estimator bound does not imply exact neighbour ordering, metadata-filter completeness or a whole-process memory bound. The attempted v2 URL was 404; only v1 exists in the opened record. Template DOI/year artifacts inside the HTML are not publication metadata.",
+      "source_urls": [
+        "https://arxiv.org/abs/2405.12497",
+        "https://arxiv.org/html/2405.12497v1"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/abs/2405.12497",
+        "https://arxiv.org/html/2405.12497v1"
+      ],
+      "source_entry_markdown": "### LIT-347 - RaBitQ original method, supplemental resolution\n\n**Citation:** Jianyang Gao and Cheng Long. *RaBitQ: Quantizing High-Dimensional Vectors with a Theoretical Error Bound for Approximate Nearest Neighbor Search*. arXiv:2405.12497v1, **2024-05-21**; accepted SIGMOD 2024 per primary record. **Identity verified: yes. Support: yes for the method.** [Working record](https://arxiv.org/abs/2405.12497), [v1 full text](https://arxiv.org/html/2405.12497v1).\n\nSections 2-4 describe randomized binary codes, normalization, distance estimation and a probabilistic error bound. They support RaBitQ as a real quantization method, independently of LanceDB's vendor benchmark. A distance-estimator bound does not imply exact neighbour ordering, metadata-filter completeness or a whole-process memory bound. The attempted v2 URL was 404; only v1 exists in the opened record. Template DOI/year artifacts inside the HTML are not publication metadata.",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-347 - RaBitQ original method, supplemental resolution\n\n**Citation:** Jianyang Gao and Cheng Long. *RaBitQ: Quantizing High-Dimensional Vectors with a Theoretical Error Bound for Approximate Nearest Neighbor Search*. arXiv:2405.12497v1, **2024-05-21**; accepted SIGMOD 2024 per primary record. **Identity verified: yes. Support: yes for the method.** [Working record](https://arxiv.org/abs/2405.12497), [v1 full text](https://arxiv.org/html/2405.12497v1).\n\nSections 2-4 describe randomized binary codes, normalization, distance estimation and a probabilistic error bound. They support RaBitQ as a real quantization method, independently of LanceDB's vendor benchmark. A distance-estimator bound does not imply exact neighbour ordering, metadata-filter completeness or a whole-process memory bound. The attempted v2 URL was 404; only v1 exists in the opened record. Template DOI/year artifacts inside the HTML are not publication metadata.",
+    "summary_markdown": "Sections 2-4 describe randomized binary codes, normalization, distance estimation and a probabilistic error bound. They support RaBitQ as a real quantization method, independently of LanceDB's vendor benchmark. A distance-estimator bound does not imply exact neighbour ordering, metadata-filter completeness or a whole-process memory bound. The attempted v2 URL was 404; only v1 exists in the opened record. Template DOI/year artifacts inside the HTML are not publication metadata.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

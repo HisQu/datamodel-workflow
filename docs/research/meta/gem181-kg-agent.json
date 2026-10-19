@@ -1,0 +1,128 @@
+{
+  "key": "gem181-kg-agent",
+  "area": "ontology",
+  "title": "KG-Agent: An Efficient Autonomous Agent Framework for Complex Reasoning over Knowledge Graph",
+  "source_type": "paper",
+  "authors": [
+    "Jinhao Jiang",
+    "Kun Zhou",
+    "Wayne Xin Zhao",
+    "Yang Song",
+    "Chen Zhu",
+    "Hengshu Zhu",
+    "Ji-Rong Wen"
+  ],
+  "venue": "ACL 2025",
+  "year": 2025,
+  "version_date": "2024-02-17",
+  "lit_ids": [
+    "LIT-181"
+  ],
+  "source_urls": [
+    "https://aclanthology.org/2025.acl-long.468.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2025.acl-long.468.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://aclanthology.org/2025.acl-long.468.pdf",
+  "schema_version": 1,
+  "fullcitation": "Jinhao Jiang, Kun Zhou, Wayne Xin Zhao, Yang Song, Chen Zhu, Hengshu Zhu and Ji-Rong Wen. KG-Agent: An Efficient Autonomous Agent Framework for Complex Reasoning over Knowledge Graph. ACL 2025, volume 1, pp. 9505–9523; arXiv:2402.11163 first submitted 2024-02-17.",
+  "summary": "A tuned LLaMA2-7B agent uses an executor, memory and extraction/filtering/logic tools. It reports threefold inference speed over StructGPT. Its 7.5% relative CWQ F1 gain is against ReasoningLM. This supports iterative interfaces; it does not isolate tool granularity as the cause of all gains.",
+  "claims": "| <a id=\"gem-cl-onto-001\"></a>GEM-CL-ONTO-001 | **not verifiable** | §1’s three-generation, field-wide shift is not established by selected examples. No representative trend study was supplied. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf), [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-002](https://arxiv.org/abs/2305.09645), [LIT-003](https://arxiv.org/abs/2310.01061), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |\n| <a id=\"gem-cl-onto-016\"></a>GEM-CL-ONTO-016 | **yes** | KG-Agent reports threefold inference speed over StructGPT in its tested setting; it tunes a 7B model. | [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf) |\n| <a id=\"gem-cl-onto-017\"></a>GEM-CL-ONTO-017 | **partly** | KG-Agent’s 7.5% relative CWQ F1 comparison is against ReasoningLM. Attributing it solely to unified tool definitions overstates causality. | [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf) |\n| <a id=\"gem-cl-onto-018\"></a>GEM-CL-ONTO-018 | **not verifiable** | The cited works do not establish tool granularity as the primary determinant of all agent stability, or prove overload from every multi-tool design. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-190](https://arxiv.org/html/2407.11417v2), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Publisher PDF, abstract, method, efficiency analysis and result tables; arXiv identity record.",
+  "evidence_scope": "Publisher PDF, abstract, method, efficiency analysis and result tables; arXiv identity record.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2402.11163",
+      "title": "KG-Agent: An Efficient Autonomous Agent Framework for Complex Reasoning over Knowledge Graph",
+      "urls": [
+        "https://aclanthology.org/2025.acl-long.468.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-181",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Jinhao Jiang, Kun Zhou, Wayne Xin Zhao, Yang Song, Chen Zhu, Hengshu Zhu and Ji-Rong Wen. KG-Agent: An Efficient Autonomous Agent Framework for Complex Reasoning over Knowledge Graph. ACL 2025, volume 1, pp. 9505–9523; arXiv:2402.11163 first submitted 2024-02-17.",
+      "summary": "A tuned LLaMA2-7B agent uses an executor, memory and extraction/filtering/logic tools. It reports threefold inference speed over StructGPT. Its 7.5% relative CWQ F1 gain is against ReasoningLM. This supports iterative interfaces; it does not isolate tool granularity as the cause of all gains.",
+      "evidence_scope": "Publisher PDF, abstract, method, efficiency analysis and result tables; arXiv identity record.",
+      "source_urls": [
+        "https://aclanthology.org/2025.acl-long.468.pdf"
+      ],
+      "verified_urls": [
+        "https://aclanthology.org/2025.acl-long.468.pdf"
+      ],
+      "source_entry_markdown": "### LIT-181 — KG-Agent\n\n**Citation:** Jinhao Jiang, Kun Zhou, Wayne Xin Zhao, Yang Song, Chen Zhu, Hengshu Zhu and Ji-Rong Wen. KG-Agent: An Efficient Autonomous Agent Framework for Complex Reasoning over Knowledge Graph. ACL 2025, volume 1, pp. 9505–9523; arXiv:2402.11163 first submitted 2024-02-17.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://aclanthology.org/2025.acl-long.468.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nA tuned LLaMA2-7B agent uses an executor, memory and extraction/filtering/logic tools. It reports threefold inference speed over StructGPT. Its 7.5% relative CWQ F1 gain is against ReasoningLM. This supports iterative interfaces; it does not isolate tool granularity as the cause of all gains.\n\n**Evidence read:** Publisher PDF, abstract, method, efficiency analysis and result tables; arXiv identity record. **Report claims:** [GEM-CL-ONTO-016](#gem-cl-onto-016), [GEM-CL-ONTO-017](#gem-cl-onto-017), [GEM-CL-ONTO-018](#gem-cl-onto-018).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-001",
+          "markdown": "| <a id=\"gem-cl-onto-001\"></a>GEM-CL-ONTO-001 | **not verifiable** | §1’s three-generation, field-wide shift is not established by selected examples. No representative trend study was supplied. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf), [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-002](https://arxiv.org/abs/2305.09645), [LIT-003](https://arxiv.org/abs/2310.01061), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-016",
+          "markdown": "| <a id=\"gem-cl-onto-016\"></a>GEM-CL-ONTO-016 | **yes** | KG-Agent reports threefold inference speed over StructGPT in its tested setting; it tunes a 7B model. | [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-017",
+          "markdown": "| <a id=\"gem-cl-onto-017\"></a>GEM-CL-ONTO-017 | **partly** | KG-Agent’s 7.5% relative CWQ F1 comparison is against ReasoningLM. Attributing it solely to unified tool definitions overstates causality. | [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-018",
+          "markdown": "| <a id=\"gem-cl-onto-018\"></a>GEM-CL-ONTO-018 | **not verifiable** | The cited works do not establish tool granularity as the primary determinant of all agent stability, or prove overload from every multi-tool design. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-190](https://arxiv.org/html/2407.11417v2), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 2,
+          "markdown": "| 2 | [supplied](https://aclanthology.org/2025.acl-long.468.pdf) | [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf) | Publisher PDF read; primary method/results. | partly |",
+          "supplied_urls": [
+            "https://aclanthology.org/2025.acl-long.468.pdf"
+          ],
+          "lit_ids": [
+            "LIT-181"
+          ]
+        },
+        {
+          "citation_id": 32,
+          "markdown": "| 32 | [supplied](https://arxiv.org/abs/2402.11163) | [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf) | Primary abstract read; publisher PDF at citation 2. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/abs/2402.11163"
+          ],
+          "lit_ids": [
+            "LIT-181"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-181 — KG-Agent\n\n**Citation:** Jinhao Jiang, Kun Zhou, Wayne Xin Zhao, Yang Song, Chen Zhu, Hengshu Zhu and Ji-Rong Wen. KG-Agent: An Efficient Autonomous Agent Framework for Complex Reasoning over Knowledge Graph. ACL 2025, volume 1, pp. 9505–9523; arXiv:2402.11163 first submitted 2024-02-17.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://aclanthology.org/2025.acl-long.468.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nA tuned LLaMA2-7B agent uses an executor, memory and extraction/filtering/logic tools. It reports threefold inference speed over StructGPT. Its 7.5% relative CWQ F1 gain is against ReasoningLM. This supports iterative interfaces; it does not isolate tool granularity as the cause of all gains.\n\n**Evidence read:** Publisher PDF, abstract, method, efficiency analysis and result tables; arXiv identity record. **Report claims:** [GEM-CL-ONTO-016](#gem-cl-onto-016), [GEM-CL-ONTO-017](#gem-cl-onto-017), [GEM-CL-ONTO-018](#gem-cl-onto-018).",
+    "summary_markdown": "A tuned LLaMA2-7B agent uses an executor, memory and extraction/filtering/logic tools. It reports threefold inference speed over StructGPT. Its 7.5% relative CWQ F1 gain is against ReasoningLM. This supports iterative interfaces; it does not isolate tool granularity as the cause of all gains.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-001\"></a>GEM-CL-ONTO-001 | **not verifiable** | §1’s three-generation, field-wide shift is not established by selected examples. No representative trend study was supplied. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf), [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-002](https://arxiv.org/abs/2305.09645), [LIT-003](https://arxiv.org/abs/2310.01061), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |\n| <a id=\"gem-cl-onto-016\"></a>GEM-CL-ONTO-016 | **yes** | KG-Agent reports threefold inference speed over StructGPT in its tested setting; it tunes a 7B model. | [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf) |\n| <a id=\"gem-cl-onto-017\"></a>GEM-CL-ONTO-017 | **partly** | KG-Agent’s 7.5% relative CWQ F1 comparison is against ReasoningLM. Attributing it solely to unified tool definitions overstates causality. | [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf) |\n| <a id=\"gem-cl-onto-018\"></a>GEM-CL-ONTO-018 | **not verifiable** | The cited works do not establish tool granularity as the primary determinant of all agent stability, or prove overload from every multi-tool design. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-190](https://arxiv.org/html/2407.11417v2), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

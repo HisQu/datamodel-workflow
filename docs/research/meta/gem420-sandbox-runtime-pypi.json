@@ -1,0 +1,81 @@
+{
+  "key": "gem420-sandbox-runtime-pypi",
+  "area": "security",
+  "title": "sandbox-runtime - PyPI",
+  "source_type": "document",
+  "authors": [
+    "sandbox-runtime Python package maintainers; individual author not established"
+  ],
+  "venue": "PyPI, sandbox-runtime v0.2.0",
+  "version": "sandbox-runtime v0.2.0",
+  "lit_ids": [
+    "LIT-420"
+  ],
+  "source_urls": [
+    "https://pypi.org/project/sandbox-runtime/"
+  ],
+  "verified_urls": [
+    "https://pypi.org/project/sandbox-runtime/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://pypi.org/project/sandbox-runtime/",
+  "schema_version": 1,
+  "fullcitation": "sandbox-runtime Python package maintainers; individual author not established. *sandbox-runtime - PyPI*. PyPI, sandbox-runtime v0.2.0; release date not established; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pypi.org/project/sandbox-runtime/>. Citation **44**.",
+  "summary": "This Python implementation mirrors Anthropic’s TypeScript runtime. It is a distinct package and implementation. Its README supports platform examples and configuration, but should not silently inherit the official implementation’s current Windows behavior.",
+  "claims": "**Citation:** sandbox-runtime Python package maintainers; individual author not established. *sandbox-runtime - PyPI*. PyPI, sandbox-runtime v0.2.0; release date not established; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pypi.org/project/sandbox-runtime/>. Citation **44**.\n\nThis Python implementation mirrors Anthropic’s TypeScript runtime. It is a distinct package and implementation. Its README supports platform examples and configuration, but should not silently inherit the official implementation’s current Windows behavior.\n\n**Report attribution:** Section 2: filesystem/network options, nested sandbox and TLS limits. **Evidence read:** PyPI description, platform features and configuration sections.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "PyPI description, platform features and configuration sections.",
+  "evidence_scope": "PyPI description, platform features and configuration sections.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-420",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "sandbox-runtime Python package maintainers; individual author not established. *sandbox-runtime - PyPI*. PyPI, sandbox-runtime v0.2.0; release date not established; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pypi.org/project/sandbox-runtime/>. Citation **44**.",
+      "summary": "This Python implementation mirrors Anthropic’s TypeScript runtime. It is a distinct package and implementation. Its README supports platform examples and configuration, but should not silently inherit the official implementation’s current Windows behavior.",
+      "evidence_scope": "PyPI description, platform features and configuration sections.",
+      "source_urls": [
+        "https://pypi.org/project/sandbox-runtime/"
+      ],
+      "verified_urls": [
+        "https://pypi.org/project/sandbox-runtime/"
+      ],
+      "source_entry_markdown": "#### LIT-420 — sandbox-runtime - PyPI\n\n**Citation:** sandbox-runtime Python package maintainers; individual author not established. *sandbox-runtime - PyPI*. PyPI, sandbox-runtime v0.2.0; release date not established; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pypi.org/project/sandbox-runtime/>. Citation **44**.\n\nThis Python implementation mirrors Anthropic’s TypeScript runtime. It is a distinct package and implementation. Its README supports platform examples and configuration, but should not silently inherit the official implementation’s current Windows behavior.\n\n**Report attribution:** Section 2: filesystem/network options, nested sandbox and TLS limits. **Evidence read:** PyPI description, platform features and configuration sections.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 44,
+          "markdown": "| 44 | <https://pypi.org/project/sandbox-runtime/> | LIT-420; primary LIT-389 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://pypi.org/project/sandbox-runtime/"
+          ],
+          "lit_ids": [
+            "LIT-420",
+            "LIT-389"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-420 — sandbox-runtime - PyPI\n\n**Citation:** sandbox-runtime Python package maintainers; individual author not established. *sandbox-runtime - PyPI*. PyPI, sandbox-runtime v0.2.0; release date not established; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pypi.org/project/sandbox-runtime/>. Citation **44**.\n\nThis Python implementation mirrors Anthropic’s TypeScript runtime. It is a distinct package and implementation. Its README supports platform examples and configuration, but should not silently inherit the official implementation’s current Windows behavior.\n\n**Report attribution:** Section 2: filesystem/network options, nested sandbox and TLS limits. **Evidence read:** PyPI description, platform features and configuration sections.",
+    "summary_markdown": "This Python implementation mirrors Anthropic’s TypeScript runtime. It is a distinct package and implementation. Its README supports platform examples and configuration, but should not silently inherit the official implementation’s current Windows behavior.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

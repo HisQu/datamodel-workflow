@@ -1,0 +1,61 @@
+{
+  "key": "w3c2009skos",
+  "area": "ontology",
+  "title": "SKOS Simple Knowledge Organization System Reference",
+  "year": 2009,
+  "source_type": "standard",
+  "authors": [
+    "Alistair Miles",
+    "Sean Bechhofer"
+  ],
+  "venue": "W3C; exact Recommendation/Note/draft status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-019"
+  ],
+  "url": "https://www.w3.org/TR/skos-reference/",
+  "source_urls": [
+    "https://www.w3.org/TR/skos-reference/",
+    "https://www.w3.org/TR/2009/REC-skos-reference-20090818/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/skos-reference/",
+    "https://www.w3.org/TR/2009/REC-skos-reference-20090818/"
+  ],
+  "fullcitation": "Alistair Miles and Sean Bechhofer, editors. *SKOS Simple Knowledge Organization System Reference*. W3C Recommendation, 2009-08-18. [Official text](https://www.w3.org/TR/skos-reference/); [dated version](https://www.w3.org/TR/2009/REC-skos-reference-20090818/). Identity/URLs: verified. Claim-support verdict: **yes**.",
+  "summary": "SKOS specifies preferred, alternative and hidden labels, documentation properties including definitions, and semantic relations. Language tags allow multilingual lexical labels. These fields can support candidate discovery, but sharing a label does not establish that two IRIs are equivalent. SKOS broader/narrower relations must not silently become OWL subclass axioms.",
+  "claims": "- CL-ONTO-029 — **yes**: `skos:prefLabel`, `skos:altLabel` and definitions are appropriate fields for the report's lexical search. Search behavior and ranking still require an application contract.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "SKOS labels, definitions and semantic relations",
+  "evidence_scope": "SKOS labels, definitions and semantic relations; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-019 — SKOS",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-019 — SKOS\n\n**Citation:** Alistair Miles and Sean Bechhofer, editors. *SKOS Simple Knowledge Organization System Reference*. W3C Recommendation, 2009-08-18. [Official text](https://www.w3.org/TR/skos-reference/); [dated version](https://www.w3.org/TR/2009/REC-skos-reference-20090818/). Identity/URLs: verified. Claim-support verdict: **yes**.\n\nSKOS specifies preferred, alternative and hidden labels, documentation properties including definitions, and semantic relations. Language tags allow multilingual lexical labels. These fields can support candidate discovery, but sharing a label does not establish that two IRIs are equivalent. SKOS broader/narrower relations must not silently become OWL subclass axioms.\n\n- CL-ONTO-029 — **yes**: `skos:prefLabel`, `skos:altLabel` and definitions are appropriate fields for the report's lexical search. Search behavior and ranking still require an application contract.",
+    "summary_markdown": "SKOS specifies preferred, alternative and hidden labels, documentation properties including definitions, and semantic relations. Language tags allow multilingual lexical labels. These fields can support candidate discovery, but sharing a label does not establish that two IRIs are equivalent. SKOS broader/narrower relations must not silently become OWL subclass axioms.",
+    "claims_markdown": "- CL-ONTO-029 — **yes**: `skos:prefLabel`, `skos:altLabel` and definitions are appropriate fields for the report's lexical search. Search behavior and ranking still require an application contract.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "SKOS Reference",
+  "version_date": "2009-08-18",
+  "version_date_kind": "W3C Recommendation publication"
+}

@@ -1,0 +1,89 @@
+{
+  "key": "gem612-dart-acp-client-library",
+  "area": "runtime",
+  "title": "dart_acp",
+  "source_type": "document",
+  "authors": [
+    "dart_acp authors; publisher sellsbrothers.com, repository csells/dart_acp"
+  ],
+  "venue": "authors",
+  "lit_ids": [
+    "LIT-612"
+  ],
+  "source_urls": [
+    "https://pub.dev/documentation/dart_acp/latest/",
+    "https://pub.dev/packages/dart_acp"
+  ],
+  "verified_urls": [
+    "https://pub.dev/documentation/dart_acp/latest/",
+    "https://pub.dev/packages/dart_acp"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://pub.dev/documentation/dart_acp/latest/",
+  "schema_version": 1,
+  "fullcitation": "dart_acp authors; publisher sellsbrothers.com, repository csells/dart_acp. dart_acp. Pub.dev API documentation, version 0.1.1; exact release date not established; retrieved 2026-10-19.",
+  "summary": "The package advertises client methods for list, resume, fork and config. It is a client library, not proof that an arbitrary agent implements fork. It differs from other similarly named Dart ACP packages.",
+  "claims": "| GEM-CL-SESSION-08 | fork is draft/head-oriented, Claude adapter supports it, dart_acp implements it as an agent, and Goose limitations show codex-acp universally lacks it. | LIT-121/598 support the bounded fork case. LIT-612 is a client. LIT-602/613 are integration-specific. | partly |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Overview, session extensions, library identity/version and publisher.",
+  "evidence_scope": "Overview, session extensions, library identity/version and publisher.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-612",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "dart_acp authors; publisher sellsbrothers.com, repository csells/dart_acp. dart_acp. Pub.dev API documentation, version 0.1.1; exact release date not established; retrieved 2026-10-19.",
+      "summary": "The package advertises client methods for list, resume, fork and config. It is a client library, not proof that an arbitrary agent implements fork. It differs from other similarly named Dart ACP packages.",
+      "evidence_scope": "Overview, session extensions, library identity/version and publisher.",
+      "source_urls": [
+        "https://pub.dev/documentation/dart_acp/latest/",
+        "https://pub.dev/packages/dart_acp"
+      ],
+      "verified_urls": [
+        "https://pub.dev/documentation/dart_acp/latest/",
+        "https://pub.dev/packages/dart_acp"
+      ],
+      "source_entry_markdown": "### LIT-612 · dart_acp client library\n\n**Full citation:** dart_acp authors; publisher sellsbrothers.com, repository csells/dart_acp. dart_acp. Pub.dev API documentation, version 0.1.1; exact release date not established; retrieved 2026-10-19.\n\n**URLs:** [source](https://pub.dev/documentation/dart_acp/latest/); [additional evidence 1](https://pub.dev/packages/dart_acp) **Citation IDs:** 46.\n\nThe package advertises client methods for list, resume, fork and config. It is a client library, not proof that an arbitrary agent implements fork. It differs from other similarly named Dart ACP packages.\n\n**Attributed report claims:** 08: claimed dart_acp agent-side fork support. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Overview, session extensions, library identity/version and publisher.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-08",
+          "markdown": "| GEM-CL-SESSION-08 | fork is draft/head-oriented, Claude adapter supports it, dart_acp implements it as an agent, and Goose limitations show codex-acp universally lacks it. | LIT-121/598 support the bounded fork case. LIT-612 is a client. LIT-602/613 are integration-specific. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 46,
+          "markdown": "| 46 | [supplied 46](https://pub.dev/documentation/dart_acp/latest/) | LIT-612 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://pub.dev/documentation/dart_acp/latest/"
+          ],
+          "lit_ids": [
+            "LIT-612"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-612 · dart_acp client library\n\n**Full citation:** dart_acp authors; publisher sellsbrothers.com, repository csells/dart_acp. dart_acp. Pub.dev API documentation, version 0.1.1; exact release date not established; retrieved 2026-10-19.\n\n**URLs:** [source](https://pub.dev/documentation/dart_acp/latest/); [additional evidence 1](https://pub.dev/packages/dart_acp) **Citation IDs:** 46.\n\nThe package advertises client methods for list, resume, fork and config. It is a client library, not proof that an arbitrary agent implements fork. It differs from other similarly named Dart ACP packages.\n\n**Attributed report claims:** 08: claimed dart_acp agent-side fork support. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Overview, session extensions, library identity/version and publisher.",
+    "summary_markdown": "The package advertises client methods for list, resume, fork and config. It is a client library, not proof that an arbitrary agent implements fork. It differs from other similarly named Dart ACP packages.",
+    "claims_markdown": "| GEM-CL-SESSION-08 | fork is draft/head-oriented, Claude adapter supports it, dart_acp implements it as an agent, and Goose limitations show codex-acp universally lacks it. | LIT-121/598 support the bounded fork case. LIT-612 is a client. LIT-602/613 are integration-specific. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

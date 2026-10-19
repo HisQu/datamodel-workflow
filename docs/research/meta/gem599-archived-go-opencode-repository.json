@@ -1,0 +1,89 @@
+{
+  "key": "gem599-archived-go-opencode-repository",
+  "area": "runtime",
+  "title": "OpenCode README",
+  "source_type": "document",
+  "authors": [
+    "opencode-ai/opencode contributors"
+  ],
+  "venue": "GitHub public archive, archived 2025-09-18",
+  "year": 2025,
+  "version_date": "2025-09-18",
+  "lit_ids": [
+    "LIT-599"
+  ],
+  "source_urls": [
+    "https://github.com/opencode-ai/opencode"
+  ],
+  "verified_urls": [
+    "https://github.com/opencode-ai/opencode"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/opencode-ai/opencode",
+  "schema_version": 1,
+  "fullcitation": "opencode-ai/opencode contributors. OpenCode README. GitHub public archive, archived 2025-09-18; retrieved 2026-10-19.",
+  "summary": "This repository is a Go TUI project whose README directs users to Crush. It is not the current anomalyco TypeScript OpenCode used by opencode.ai. Combining these identities produces false attribution.",
+  "claims": "| GEM-CL-SESSION-12 | github.com/opencode-ai/opencode is the current project behind opencode.ai and its TypeScript agent/API features. | LIT-599 is an archived Go project moved to Crush. Current source is anomalyco/opencode. | no |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Repository archive banner, README Project has Moved and Go architecture.",
+  "evidence_scope": "Repository archive banner, README Project has Moved and Go architecture.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-599",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "opencode-ai/opencode contributors. OpenCode README. GitHub public archive, archived 2025-09-18; retrieved 2026-10-19.",
+      "summary": "This repository is a Go TUI project whose README directs users to Crush. It is not the current anomalyco TypeScript OpenCode used by opencode.ai. Combining these identities produces false attribution.",
+      "evidence_scope": "Repository archive banner, README Project has Moved and Go architecture.",
+      "source_urls": [
+        "https://github.com/opencode-ai/opencode"
+      ],
+      "verified_urls": [
+        "https://github.com/opencode-ai/opencode"
+      ],
+      "source_entry_markdown": "### LIT-599 · Archived Go OpenCode repository\n\n**Full citation:** opencode-ai/opencode contributors. OpenCode README. GitHub public archive, archived 2025-09-18; retrieved 2026-10-19.\n\n**URLs:** [source](https://github.com/opencode-ai/opencode) **Citation IDs:** 26.\n\nThis repository is a Go TUI project whose README directs users to Crush. It is not the current anomalyco TypeScript OpenCode used by opencode.ai. Combining these identities produces false attribution.\n\n**Attributed report claims:** 12: purported current OpenCode identity. **Identity:** verified. **Support:** no. **Checked:** 2026-10-19. **Evidence read / access:** Repository archive banner, README Project has Moved and Go architecture.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-12",
+          "markdown": "| GEM-CL-SESSION-12 | github.com/opencode-ai/opencode is the current project behind opencode.ai and its TypeScript agent/API features. | LIT-599 is an archived Go project moved to Crush. Current source is anomalyco/opencode. | no |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 26,
+          "markdown": "| 26 | [supplied 26](https://github.com/opencode-ai/opencode) | LIT-599 archived project; current LIT-130/638 differs | Opened; relevant body read | no |",
+          "supplied_urls": [
+            "https://github.com/opencode-ai/opencode"
+          ],
+          "lit_ids": [
+            "LIT-599",
+            "LIT-130"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-599 · Archived Go OpenCode repository\n\n**Full citation:** opencode-ai/opencode contributors. OpenCode README. GitHub public archive, archived 2025-09-18; retrieved 2026-10-19.\n\n**URLs:** [source](https://github.com/opencode-ai/opencode) **Citation IDs:** 26.\n\nThis repository is a Go TUI project whose README directs users to Crush. It is not the current anomalyco TypeScript OpenCode used by opencode.ai. Combining these identities produces false attribution.\n\n**Attributed report claims:** 12: purported current OpenCode identity. **Identity:** verified. **Support:** no. **Checked:** 2026-10-19. **Evidence read / access:** Repository archive banner, README Project has Moved and Go architecture.",
+    "summary_markdown": "This repository is a Go TUI project whose README directs users to Crush. It is not the current anomalyco TypeScript OpenCode used by opencode.ai. Combining these identities produces false attribution.",
+    "claims_markdown": "| GEM-CL-SESSION-12 | github.com/opencode-ai/opencode is the current project behind opencode.ai and its TypeScript agent/API features. | LIT-599 is an archived Go project moved to Crush. Current source is anomalyco/opencode. | no |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

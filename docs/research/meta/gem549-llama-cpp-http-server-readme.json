@@ -1,0 +1,88 @@
+{
+  "key": "gem549-llama-cpp-http-server-readme",
+  "area": "providers",
+  "title": "llama.cpp HTTP server README",
+  "source_type": "document",
+  "authors": [
+    "llama.cpp / ggml-org contributors"
+  ],
+  "venue": "raw.githubusercontent.com",
+  "lit_ids": [
+    "LIT-549"
+  ],
+  "source_urls": [
+    "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/server/README.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/server/README.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/server/README.md",
+  "schema_version": 1,
+  "fullcitation": "llama.cpp / ggml-org contributors. *llama.cpp HTTP server README*. Publisher/platform: raw.githubusercontent.com. Undated moving master/tools/server/README.md. Retrieved/checked 2026-10-19.",
+  "summary": "The README documents richer server/model inspection and timing extensions. Its detailed timing example uses cache_n rather than a timing key called cached_tokens; standard usage can expose cached_tokens separately. It also documents model autoloading on inspection routes. Read-only discovery can therefore have deployment side effects unless the operation is configured carefully.",
+  "claims": "| GEM-CL-CAP-21 | llama.cpp and vLLM have different timing and inspection surfaces exactly as listed. | partly | LIT-487, LIT-539, LIT-549. Broad difference confirmed; detailed timing keys include cache_n, while cached_tokens belongs to usage. Every-response guarantee was not established. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "** Models/router inspection, /props, chat completion timings and usage examples.",
+  "evidence_scope": "** Models/router inspection, /props, chat completion timings and usage examples.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-549",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "llama.cpp / ggml-org contributors. *llama.cpp HTTP server README*. Publisher/platform: raw.githubusercontent.com. Undated moving master/tools/server/README.md. Retrieved/checked 2026-10-19.",
+      "summary": "The README documents richer server/model inspection and timing extensions. Its detailed timing example uses cache_n rather than a timing key called cached_tokens; standard usage can expose cached_tokens separately. It also documents model autoloading on inspection routes. Read-only discovery can therefore have deployment side effects unless the operation is configured carefully.",
+      "evidence_scope": "** Models/router inspection, /props, chat completion timings and usage examples.",
+      "source_urls": [
+        "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/server/README.md"
+      ],
+      "verified_urls": [
+        "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/server/README.md"
+      ],
+      "source_entry_markdown": "### LIT-549 — llama.cpp HTTP server README\n\n**Citation:** llama.cpp / ggml-org contributors. *llama.cpp HTTP server README*. Publisher/platform: raw.githubusercontent.com. Undated moving master/tools/server/README.md. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/server/README.md).\n\n**Summary:** The README documents richer server/model inspection and timing extensions. Its detailed timing example uses cache_n rather than a timing key called cached_tokens; standard usage can expose cached_tokens separately. It also documents model autoloading on inspection routes. Read-only discovery can therefore have deployment side effects unless the operation is configured carefully.\n\n**Attributed claims:** GEM-CL-CAP-21. **Support: partly. Evidence read:** Models/router inspection, /props, chat completion timings and usage examples.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-21",
+          "markdown": "| GEM-CL-CAP-21 | llama.cpp and vLLM have different timing and inspection surfaces exactly as listed. | partly | LIT-487, LIT-539, LIT-549. Broad difference confirmed; detailed timing keys include cache_n, while cached_tokens belongs to usage. Every-response guarantee was not established. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 9,
+          "markdown": "| 9 | <https://netclaw.dev/troubleshooting/vllm/> | LIT-487; [primary evidence](https://docs.vllm.ai/en/latest/serving/online_serving/) LIT-539, LIT-540, LIT-549 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://netclaw.dev/troubleshooting/vllm/"
+          ],
+          "lit_ids": [
+            "LIT-487",
+            "LIT-539",
+            "LIT-540",
+            "LIT-549"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-549 — llama.cpp HTTP server README\n\n**Citation:** llama.cpp / ggml-org contributors. *llama.cpp HTTP server README*. Publisher/platform: raw.githubusercontent.com. Undated moving master/tools/server/README.md. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/server/README.md).\n\n**Summary:** The README documents richer server/model inspection and timing extensions. Its detailed timing example uses cache_n rather than a timing key called cached_tokens; standard usage can expose cached_tokens separately. It also documents model autoloading on inspection routes. Read-only discovery can therefore have deployment side effects unless the operation is configured carefully.\n\n**Attributed claims:** GEM-CL-CAP-21. **Support: partly. Evidence read:** Models/router inspection, /props, chat completion timings and usage examples.",
+    "summary_markdown": "The README documents richer server/model inspection and timing extensions. Its detailed timing example uses cache_n rather than a timing key called cached_tokens; standard usage can expose cached_tokens separately. It also documents model autoloading on inspection routes. Read-only discovery can therefore have deployment side effects unless the operation is configured carefully.",
+    "claims_markdown": "| GEM-CL-CAP-21 | llama.cpp and vLLM have different timing and inspection surfaces exactly as listed. | partly | LIT-487, LIT-539, LIT-549. Broad difference confirmed; detailed timing keys include cache_n, while cached_tokens belongs to usage. Every-response guarantee was not established. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

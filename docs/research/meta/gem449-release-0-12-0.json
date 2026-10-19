@@ -1,0 +1,75 @@
+{
+  "key": "gem449-release-0-12-0",
+  "area": "agents",
+  "title": "Release 0.12.0",
+  "source_type": "document",
+  "authors": [
+    "Alexander Larsson and bubblewrap contributors"
+  ],
+  "venue": "containers/bubblewrap GitHub release v0.12.0, displayed 26 August",
+  "version": "v0.12.0",
+  "lit_ids": [
+    "LIT-449"
+  ],
+  "source_urls": [
+    "https://github.com/containers/bubblewrap/releases/tag/v0.12.0"
+  ],
+  "verified_urls": [
+    "https://github.com/containers/bubblewrap/releases/tag/v0.12.0"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/containers/bubblewrap/releases/tag/v0.12.0",
+  "schema_version": 1,
+  "fullcitation": "Alexander Larsson and bubblewrap contributors. *Release 0.12.0*. containers/bubblewrap GitHub release v0.12.0, displayed 26 August; year not independently extracted. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://github.com/containers/bubblewrap/releases/tag/v0.12.0).",
+  "summary": "The release removes setuid-build support and fixes a symlink issue during setup. It also introduces an option that tolerates some setup failures. Version and effective flags therefore matter when assessing a sandbox floor.",
+  "claims": "- **GEM-CL-SKILL-39 — yes.** *Section 2: bubblewrap removed setuid build support in 0.12.0.* Exact release LIT-449 verifies this. User-namespace support and local policy still need probing.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Enhancements and bug fixes; no release binary downloaded or run.",
+  "evidence_scope": "Enhancements and bug fixes; no release binary downloaded or run.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-449",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Alexander Larsson and bubblewrap contributors. *Release 0.12.0*. containers/bubblewrap GitHub release v0.12.0, displayed 26 August; year not independently extracted. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://github.com/containers/bubblewrap/releases/tag/v0.12.0).",
+      "summary": "The release removes setuid-build support and fixes a symlink issue during setup. It also introduces an option that tolerates some setup failures. Version and effective flags therefore matter when assessing a sandbox floor.",
+      "evidence_scope": "Enhancements and bug fixes; no release binary downloaded or run.",
+      "source_urls": [
+        "https://github.com/containers/bubblewrap/releases/tag/v0.12.0"
+      ],
+      "verified_urls": [
+        "https://github.com/containers/bubblewrap/releases/tag/v0.12.0"
+      ],
+      "source_entry_markdown": "#### LIT-449 — Release 0.12.0\n\n**Citation:** Alexander Larsson and bubblewrap contributors. *Release 0.12.0*. containers/bubblewrap GitHub release v0.12.0, displayed 26 August; year not independently extracted. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://github.com/containers/bubblewrap/releases/tag/v0.12.0).\n\nThe release removes setuid-build support and fixes a symlink issue during setup. It also introduces an option that tolerates some setup failures. Version and effective flags therefore matter when assessing a sandbox floor.\n\n**Report attribution:** Section 2: setuid removal specifically in 0.12.0. **Evidence read:** Enhancements and bug fixes; no release binary downloaded or run.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-39",
+          "markdown": "- **GEM-CL-SKILL-39 — yes.** *Section 2: bubblewrap removed setuid build support in 0.12.0.* Exact release LIT-449 verifies this. User-namespace support and local policy still need probing.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-449 — Release 0.12.0\n\n**Citation:** Alexander Larsson and bubblewrap contributors. *Release 0.12.0*. containers/bubblewrap GitHub release v0.12.0, displayed 26 August; year not independently extracted. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://github.com/containers/bubblewrap/releases/tag/v0.12.0).\n\nThe release removes setuid-build support and fixes a symlink issue during setup. It also introduces an option that tolerates some setup failures. Version and effective flags therefore matter when assessing a sandbox floor.\n\n**Report attribution:** Section 2: setuid removal specifically in 0.12.0. **Evidence read:** Enhancements and bug fixes; no release binary downloaded or run.",
+    "summary_markdown": "The release removes setuid-build support and fixes a symlink issue during setup. It also introduces an option that tolerates some setup failures. Version and effective flags therefore matter when assessing a sandbox floor.",
+    "claims_markdown": "- **GEM-CL-SKILL-39 — yes.** *Section 2: bubblewrap removed setuid build support in 0.12.0.* Exact release LIT-449 verifies this. User-namespace support and local policy still need probing.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

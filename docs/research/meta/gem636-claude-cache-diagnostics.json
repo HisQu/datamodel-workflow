@@ -1,0 +1,74 @@
+{
+  "key": "gem636-claude-cache-diagnostics",
+  "area": "runtime",
+  "title": "Cache diagnostics",
+  "source_type": "document",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Claude Platform documentation",
+  "lit_ids": [
+    "LIT-636"
+  ],
+  "source_urls": [
+    "https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics"
+  ],
+  "verified_urls": [
+    "https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics",
+  "schema_version": 1,
+  "fullcitation": "Anthropic. Cache diagnostics. Claude Platform documentation. Undated living guide; retrieved 2026-10-19.",
+  "summary": "Diagnostics compare requests when the caller supplies previous-message information. They may be absent or pending. A prefix-divergence result is not universal knowledge of provider eviction, routing or every TTL miss.",
+  "claims": "| GEM-CL-SESSION-63 | Named diagnostics exist and identify every miss from TTL, routing or tool changes on all routes. | LIT-636/637 verify opt-in, API/model-scoped comparison; absent/pending results and non-divergence misses remain unknown. | partly |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Opt-in request, response format, absence/pending semantics and streaming.",
+  "evidence_scope": "Opt-in request, response format, absence/pending semantics and streaming.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-636",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Anthropic. Cache diagnostics. Claude Platform documentation. Undated living guide; retrieved 2026-10-19.",
+      "summary": "Diagnostics compare requests when the caller supplies previous-message information. They may be absent or pending. A prefix-divergence result is not universal knowledge of provider eviction, routing or every TTL miss.",
+      "evidence_scope": "Opt-in request, response format, absence/pending semantics and streaming.",
+      "source_urls": [
+        "https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics"
+      ],
+      "verified_urls": [
+        "https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics"
+      ],
+      "source_entry_markdown": "### LIT-636 · Claude cache diagnostics\n\n**Full citation:** Anthropic. Cache diagnostics. Claude Platform documentation. Undated living guide; retrieved 2026-10-19.\n\n**URLs:** [source](https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics) **Citation IDs:** supplementary primary check / named method.\n\nDiagnostics compare requests when the caller supplies previous-message information. They may be absent or pending. A prefix-divergence result is not universal knowledge of provider eviction, routing or every TTL miss.\n\n**Attributed report claims:** 63: diagnostics schema and limits. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Opt-in request, response format, absence/pending semantics and streaming.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-63",
+          "markdown": "| GEM-CL-SESSION-63 | Named diagnostics exist and identify every miss from TTL, routing or tool changes on all routes. | LIT-636/637 verify opt-in, API/model-scoped comparison; absent/pending results and non-divergence misses remain unknown. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-636 · Claude cache diagnostics\n\n**Full citation:** Anthropic. Cache diagnostics. Claude Platform documentation. Undated living guide; retrieved 2026-10-19.\n\n**URLs:** [source](https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics) **Citation IDs:** supplementary primary check / named method.\n\nDiagnostics compare requests when the caller supplies previous-message information. They may be absent or pending. A prefix-divergence result is not universal knowledge of provider eviction, routing or every TTL miss.\n\n**Attributed report claims:** 63: diagnostics schema and limits. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Opt-in request, response format, absence/pending semantics and streaming.",
+    "summary_markdown": "Diagnostics compare requests when the caller supplies previous-message information. They may be absent or pending. A prefix-divergence result is not universal knowledge of provider eviction, routing or every TTL miss.",
+    "claims_markdown": "| GEM-CL-SESSION-63 | Named diagnostics exist and identify every miss from TTL, routing or tool changes on all routes. | LIT-636/637 verify opt-in, API/model-scoped comparison; absent/pending results and non-divergence misses remain unknown. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

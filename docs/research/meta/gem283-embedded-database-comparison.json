@@ -1,0 +1,87 @@
+{
+  "key": "gem283-embedded-database-comparison",
+  "area": "retrieval",
+  "title": "Comparing Embedded Vector Databases in 2026",
+  "source_type": "document",
+  "authors": [
+    "Alex Novotny"
+  ],
+  "venue": "Actian Corporation, published 2026-09-04, modified 2026-09-10 in page metadata",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-283"
+  ],
+  "source_urls": [
+    "https://www.actian.com/blog/developer/comparing-embedded-vector-databases/"
+  ],
+  "verified_urls": [
+    "https://www.actian.com/blog/developer/comparing-embedded-vector-databases/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.actian.com/blog/developer/comparing-embedded-vector-databases/",
+  "schema_version": 1,
+  "fullcitation": "Alex Novotny. *Comparing Embedded Vector Databases in 2026*. Actian Corporation, published 2026-09-04, modified 2026-09-10 in page metadata. **Identity verified: yes. Support: partly.** [Working article](https://www.actian.com/blog/developer/comparing-embedded-vector-databases/).",
+  "summary": "The comparison distinguishes embedded engines and estimates memory from vector size. It markets Actian's competing product and states Qdrant Edge reached GA in June 2026. The current primary Edge page instead says beta (LIT-346). Gemini relies on this comparison for Edge deployment and memory claims. Primary sources confirm an embedded Rust engine and optional server synchronization, but not a mandatory central server, the reported lifecycle status, or universal 250-450 MB budgets.",
+  "claims": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The comparison distinguishes embedded engines and estimates memory from vector size. It markets Actian's competing product and states Qdrant Edge reached GA in June 2026. The current primary Edge page instead says beta (LIT-346). Gemini relies on this comparison for Edge deployment and memory claims. Primary sources confirm an embedded Rust engine and optional server synchronization, but not a mandatory central server, the reported lifecycle status, or universal 250-450 MB budgets.",
+  "evidence_scope": "The comparison distinguishes embedded engines and estimates memory from vector size. It markets Actian's competing product and states Qdrant Edge reached GA in June 2026. The current primary Edge page instead says beta (LIT-346). Gemini relies on this comparison for Edge deployment and memory claims. Primary sources confirm an embedded Rust engine and optional server synchronization, but not a mandatory central server, the reported lifecycle status, or universal 250-450 MB budgets.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-283",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Alex Novotny. *Comparing Embedded Vector Databases in 2026*. Actian Corporation, published 2026-09-04, modified 2026-09-10 in page metadata. **Identity verified: yes. Support: partly.** [Working article](https://www.actian.com/blog/developer/comparing-embedded-vector-databases/).",
+      "summary": "The comparison distinguishes embedded engines and estimates memory from vector size. It markets Actian's competing product and states Qdrant Edge reached GA in June 2026. The current primary Edge page instead says beta (LIT-346). Gemini relies on this comparison for Edge deployment and memory claims. Primary sources confirm an embedded Rust engine and optional server synchronization, but not a mandatory central server, the reported lifecycle status, or universal 250-450 MB budgets.",
+      "evidence_scope": "The comparison distinguishes embedded engines and estimates memory from vector size. It markets Actian's competing product and states Qdrant Edge reached GA in June 2026. The current primary Edge page instead says beta (LIT-346). Gemini relies on this comparison for Edge deployment and memory claims. Primary sources confirm an embedded Rust engine and optional server synchronization, but not a mandatory central server, the reported lifecycle status, or universal 250-450 MB budgets.",
+      "source_urls": [
+        "https://www.actian.com/blog/developer/comparing-embedded-vector-databases/"
+      ],
+      "verified_urls": [
+        "https://www.actian.com/blog/developer/comparing-embedded-vector-databases/"
+      ],
+      "source_entry_markdown": "### LIT-283 - Embedded database comparison\n\n**Citation:** Alex Novotny. *Comparing Embedded Vector Databases in 2026*. Actian Corporation, published 2026-09-04, modified 2026-09-10 in page metadata. **Identity verified: yes. Support: partly.** [Working article](https://www.actian.com/blog/developer/comparing-embedded-vector-databases/).\n\nThe comparison distinguishes embedded engines and estimates memory from vector size. It markets Actian's competing product and states Qdrant Edge reached GA in June 2026. The current primary Edge page instead says beta (LIT-346). Gemini relies on this comparison for Edge deployment and memory claims. Primary sources confirm an embedded Rust engine and optional server synchronization, but not a mandatory central server, the reported lifecycle status, or universal 250-450 MB budgets.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-01",
+          "markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 4,
+          "markdown": "| 4 | <https://www.actian.com/blog/developer/comparing-embedded-vector-databases/> | [LIT-283](https://www.actian.com/blog/developer/comparing-embedded-vector-databases/); primary [LIT-346](https://qdrant.tech/documentation/edge/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://www.actian.com/blog/developer/comparing-embedded-vector-databases/"
+          ],
+          "lit_ids": [
+            "LIT-283",
+            "LIT-346"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-283 - Embedded database comparison\n\n**Citation:** Alex Novotny. *Comparing Embedded Vector Databases in 2026*. Actian Corporation, published 2026-09-04, modified 2026-09-10 in page metadata. **Identity verified: yes. Support: partly.** [Working article](https://www.actian.com/blog/developer/comparing-embedded-vector-databases/).\n\nThe comparison distinguishes embedded engines and estimates memory from vector size. It markets Actian's competing product and states Qdrant Edge reached GA in June 2026. The current primary Edge page instead says beta (LIT-346). Gemini relies on this comparison for Edge deployment and memory claims. Primary sources confirm an embedded Rust engine and optional server synchronization, but not a mandatory central server, the reported lifecycle status, or universal 250-450 MB budgets.",
+    "summary_markdown": "The comparison distinguishes embedded engines and estimates memory from vector size. It markets Actian's competing product and states Qdrant Edge reached GA in June 2026. The current primary Edge page instead says beta (LIT-346). Gemini relies on this comparison for Edge deployment and memory claims. Primary sources confirm an embedded Rust engine and optional server synchronization, but not a mandatory central server, the reported lifecycle status, or universal 250-450 MB budgets.",
+    "claims_markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

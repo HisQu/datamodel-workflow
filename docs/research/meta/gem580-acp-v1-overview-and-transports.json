@@ -1,0 +1,115 @@
+{
+  "key": "gem580-acp-v1-overview-and-transports",
+  "area": "runtime",
+  "title": "Overview; Transports",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "ACP v1 specification",
+  "version": "ACP v1",
+  "lit_ids": [
+    "LIT-580"
+  ],
+  "source_urls": [
+    "https://agentclientprotocol.com/protocol/v1/overview",
+    "https://agentclientprotocol.com/protocol/v1/transports"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/protocol/v1/overview",
+    "https://agentclientprotocol.com/protocol/v1/transports"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://agentclientprotocol.com/protocol/v1/overview",
+  "schema_version": 1,
+  "fullcitation": "Agent Client Protocol contributors. Overview; Transports. ACP v1 specification. Undated living documents; retrieved 2026-10-19.",
+  "summary": "ACP defines bidirectional JSON-RPC and capability negotiation. Its standard local transport is stdio. Streamable HTTP is still a draft. Custom transports are possible.",
+  "claims": "| GEM-CL-SESSION-01 | ACP connects editors and agents; MCP connects agents to tools. August-2025 origin and co-governance are presented as one protocol fact. | LIT-580/605–607 support scope; exact founding/governance chronology was not independently resolved to an original announcement. | partly |\n| GEM-CL-SESSION-02 | initialize uses client fileSystem and permission requests arrive as ordinary session/update messages. | LIT-580 and v1 overview use fs.readTextFile/fs.writeTextFile; session/request_permission is a separate method. | no |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Overview: methods and argument requirements; Transports: stdio and draft HTTP.",
+  "evidence_scope": "Overview: methods and argument requirements; Transports: stdio and draft HTTP.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-580",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Agent Client Protocol contributors. Overview; Transports. ACP v1 specification. Undated living documents; retrieved 2026-10-19.",
+      "summary": "ACP defines bidirectional JSON-RPC and capability negotiation. Its standard local transport is stdio. Streamable HTTP is still a draft. Custom transports are possible.",
+      "evidence_scope": "Overview: methods and argument requirements; Transports: stdio and draft HTTP.",
+      "source_urls": [
+        "https://agentclientprotocol.com/protocol/v1/overview",
+        "https://agentclientprotocol.com/protocol/v1/transports"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/protocol/v1/overview",
+        "https://agentclientprotocol.com/protocol/v1/transports"
+      ],
+      "source_entry_markdown": "### LIT-580 · ACP v1 overview and transports\n\n**Full citation:** Agent Client Protocol contributors. Overview; Transports. ACP v1 specification. Undated living documents; retrieved 2026-10-19.\n\n**URLs:** [source](https://agentclientprotocol.com/protocol/v1/overview); [additional evidence 1](https://agentclientprotocol.com/protocol/v1/transports) **Citation IDs:** 1.\n\nACP defines bidirectional JSON-RPC and capability negotiation. Its standard local transport is stdio. Streamable HTTP is still a draft. Custom transports are possible.\n\n**Attributed report claims:** 01–03: protocol baseline, field spelling, remote-transport status. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Overview: methods and argument requirements; Transports: stdio and draft HTTP.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-01",
+          "markdown": "| GEM-CL-SESSION-01 | ACP connects editors and agents; MCP connects agents to tools. August-2025 origin and co-governance are presented as one protocol fact. | LIT-580/605–607 support scope; exact founding/governance chronology was not independently resolved to an original announcement. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-02",
+          "markdown": "| GEM-CL-SESSION-02 | initialize uses client fileSystem and permission requests arrive as ordinary session/update messages. | LIT-580 and v1 overview use fs.readTextFile/fs.writeTextFile; session/request_permission is a separate method. | no |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 1,
+          "markdown": "| 1 | [supplied 1](https://agentclientprotocol.com/protocol/v1/overview) | LIT-580 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/protocol/v1/overview"
+          ],
+          "lit_ids": [
+            "LIT-580"
+          ]
+        },
+        {
+          "citation_id": 33,
+          "markdown": "| 33 | [supplied 33](https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/) | LIT-580/606 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/"
+          ],
+          "lit_ids": [
+            "LIT-580"
+          ]
+        },
+        {
+          "citation_id": 37,
+          "markdown": "| 37 | [supplied 37](https://hexdocs.pm/acpex/protocol_overview.html) | LIT-580, 120 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://hexdocs.pm/acpex/protocol_overview.html"
+          ],
+          "lit_ids": [
+            "LIT-580"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-580 · ACP v1 overview and transports\n\n**Full citation:** Agent Client Protocol contributors. Overview; Transports. ACP v1 specification. Undated living documents; retrieved 2026-10-19.\n\n**URLs:** [source](https://agentclientprotocol.com/protocol/v1/overview); [additional evidence 1](https://agentclientprotocol.com/protocol/v1/transports) **Citation IDs:** 1.\n\nACP defines bidirectional JSON-RPC and capability negotiation. Its standard local transport is stdio. Streamable HTTP is still a draft. Custom transports are possible.\n\n**Attributed report claims:** 01–03: protocol baseline, field spelling, remote-transport status. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Overview: methods and argument requirements; Transports: stdio and draft HTTP.",
+    "summary_markdown": "ACP defines bidirectional JSON-RPC and capability negotiation. Its standard local transport is stdio. Streamable HTTP is still a draft. Custom transports are possible.",
+    "claims_markdown": "| GEM-CL-SESSION-01 | ACP connects editors and agents; MCP connects agents to tools. August-2025 origin and co-governance are presented as one protocol fact. | LIT-580/605–607 support scope; exact founding/governance chronology was not independently resolved to an original announcement. | partly |\n| GEM-CL-SESSION-02 | initialize uses client fileSystem and permission requests arrive as ordinary session/update messages. | LIT-580 and v1 overview use fs.readTextFile/fs.writeTextFile; session/request_permission is a separate method. | no |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,100 @@
+{
+  "key": "w3c2012manchester",
+  "area": "ontology",
+  "title": "OWL 2 Web Ontology Language Manchester Syntax (Second Edition)",
+  "year": 2012,
+  "source_type": "standard",
+  "authors": [
+    "Matthew Horridge",
+    "Peter F. Patel-Schneider"
+  ],
+  "venue": "W3C; exact Recommendation/Note/draft status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-015"
+  ],
+  "url": "https://www.w3.org/TR/owl2-manchester-syntax/",
+  "source_urls": [
+    "https://www.w3.org/TR/owl2-manchester-syntax/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/owl2-manchester-syntax/"
+  ],
+  "fullcitation": "Matthew Horridge and Peter F. Patel-Schneider, editors. *OWL 2 Web Ontology Language Manchester Syntax (Second Edition)*. W3C Working Group Note, 2012-12-11. [Official text](https://www.w3.org/TR/owl2-manchester-syntax/). Identity/URL: verified. Claim-support verdict: **partly**.",
+  "summary": "Manchester provides a readable frame-based syntax for OWL expressions. Its grammar and mappings make it useful as an additional rendering of restrictions. The document is a Working Group Note, not a W3C Recommendation. It also has representational limits; displaying an expression in Manchester does not establish a lossless rendering of every possible OWL ontology.",
+  "claims": "- CL-ONTO-024 — **partly**: calling it an official alternative OWL syntax is fair, but should preserve its Note status and avoid implying universal coverage or proven LLM/token superiority.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Syntax grammar and mappings",
+  "evidence_scope": "Syntax grammar and mappings; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-015 — OWL Manchester syntax",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-015 — OWL Manchester syntax\n\n**Citation:** Matthew Horridge and Peter F. Patel-Schneider, editors. *OWL 2 Web Ontology Language Manchester Syntax (Second Edition)*. W3C Working Group Note, 2012-12-11. [Official text](https://www.w3.org/TR/owl2-manchester-syntax/). Identity/URL: verified. Claim-support verdict: **partly**.\n\nManchester provides a readable frame-based syntax for OWL expressions. Its grammar and mappings make it useful as an additional rendering of restrictions. The document is a Working Group Note, not a W3C Recommendation. It also has representational limits; displaying an expression in Manchester does not establish a lossless rendering of every possible OWL ontology.\n\n- CL-ONTO-024 — **partly**: calling it an official alternative OWL syntax is fair, but should preserve its Note status and avoid implying universal coverage or proven LLM/token superiority.",
+    "summary_markdown": "Manchester provides a readable frame-based syntax for OWL expressions. Its grammar and mappings make it useful as an additional rendering of restrictions. The document is a Working Group Note, not a W3C Recommendation. It also has representational limits; displaying an expression in Manchester does not establish a lossless rendering of every possible OWL ontology.",
+    "claims_markdown": "- CL-ONTO-024 — **partly**: calling it an official alternative OWL syntax is fair, but should preserve its Note status and avoid implying universal coverage or proven LLM/token superiority.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "Second Edition",
+  "version_date": "2012-12-11",
+  "version_date_kind": "W3C Working Group Note publication",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-015",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Reuse LIT-015: Matthew Horridge and Peter F. Patel-Schneider, editors. OWL 2 Manchester Syntax (Second Edition). W3C Working Group Note, 2012-12-11.",
+      "summary": "Manchester is a readable OWL syntax with defined grammar. This supports rendering class expressions. The Note is not a comparative LLM benchmark and does not establish lossless coverage for every RDF graph.",
+      "evidence_scope": "Official syntax definition reopened.",
+      "source_urls": [
+        "https://www.w3.org/TR/owl2-manchester-syntax/"
+      ],
+      "verified_urls": [
+        "https://www.w3.org/TR/owl2-manchester-syntax/"
+      ],
+      "source_entry_markdown": "### LIT-015 — Reused Manchester standard\n\n**Citation:** Reuse LIT-015: Matthew Horridge and Peter F. Patel-Schneider, editors. OWL 2 Manchester Syntax (Second Edition). W3C Working Group Note, 2012-12-11.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.w3.org/TR/owl2-manchester-syntax/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nManchester is a readable OWL syntax with defined grammar. This supports rendering class expressions. The Note is not a comparative LLM benchmark and does not establish lossless coverage for every RDF graph.\n\n**Evidence read:** Official syntax definition reopened. **Report claims:** [GEM-CL-ONTO-060](#gem-cl-onto-060).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-060",
+          "markdown": "| <a id=\"gem-cl-onto-060\"></a>GEM-CL-ONTO-060 | **partly** | Manchester is used in real studies and has an official grammar. Claims of highest LLM readability/comprehension lack an equivalent-information format benchmark; DL-ReasonSuite full text was blocked. | [LIT-015](https://www.w3.org/TR/owl2-manchester-syntax/), [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-207](https://api.crossref.org/works/10.3390/app16041821), [LIT-208](https://keet.wordpress.com/page/2/), [LIT-209](https://proceedings.mlr.press/v284/barua25a.html), [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 48,
+          "markdown": "| 48 | [supplied](https://keet.wordpress.com/page/2/) | [LIT-015](https://www.w3.org/TR/owl2-manchester-syntax/); supplied item LIT-208 | Rolling blog archive read; intended specific passage not resolved. | not verifiable |",
+          "supplied_urls": [
+            "https://keet.wordpress.com/page/2/"
+          ],
+          "lit_ids": [
+            "LIT-015",
+            "LIT-208"
+          ]
+        }
+      ]
+    }
+  ]
+}

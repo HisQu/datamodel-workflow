@@ -1,0 +1,123 @@
+{
+  "key": "gem627-compactionrl-v1",
+  "area": "runtime",
+  "title": "CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents",
+  "source_type": "paper",
+  "authors": [
+    "Yujiang Li",
+    "Zhenyu Hou",
+    "Yi Jing",
+    "Jie Tang",
+    "Yuxiao Dong"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2026,
+  "version": "arXiv v1",
+  "version_date": "2026-07-06",
+  "lit_ids": [
+    "LIT-627"
+  ],
+  "source_urls": [
+    "https://huggingface.co/papers/2607.05378",
+    "https://arxiv.org/html/2607.05378v1",
+    "https://arxiv.org/abs/2607.05378v1"
+  ],
+  "verified_urls": [
+    "https://huggingface.co/papers/2607.05378",
+    "https://arxiv.org/html/2607.05378v1",
+    "https://arxiv.org/abs/2607.05378v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://huggingface.co/papers/2607.05378",
+  "schema_version": 1,
+  "fullcitation": "Yujiang Li, Zhenyu Hou, Yi Jing, Jie Tang, Yuxiao Dong. CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents. arXiv:2607.05378v1, 2026-07-06. Preprint; no reviewed venue established.",
+  "summary": "Version 1 jointly trains execution and summary generation. Its abstract reports 66.8% for GLM-4.5-Air and 56.0% for GLM-4.7-Flash on SWE-bench Verified. These are trained-policy results, not an inference-only DMW gain.",
+  "claims": "| GEM-CL-SESSION-45 | The linked CompactionRL v2 reports Air 66.8%/+7.0 and Flash 56.0%/+5.5. | LIT-627/628 support v1; LIT-629 v2 Air is 66.4%/+6.6. Flash SWE result matches both. Training gains do not transfer automatically. | partly |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Exact v1 HTML and abstract; Hugging Face still presents v1 figures.",
+  "evidence_scope": "Exact v1 HTML and abstract; Hugging Face still presents v1 figures.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2607.05378",
+      "title": "CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents",
+      "urls": [
+        "https://huggingface.co/papers/2607.05378",
+        "https://arxiv.org/html/2607.05378v1",
+        "https://arxiv.org/abs/2607.05378v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-627",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Yujiang Li, Zhenyu Hou, Yi Jing, Jie Tang, Yuxiao Dong. CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents. arXiv:2607.05378v1, 2026-07-06. Preprint; no reviewed venue established.",
+      "summary": "Version 1 jointly trains execution and summary generation. Its abstract reports 66.8% for GLM-4.5-Air and 56.0% for GLM-4.7-Flash on SWE-bench Verified. These are trained-policy results, not an inference-only DMW gain.",
+      "evidence_scope": "Exact v1 HTML and abstract; Hugging Face still presents v1 figures.",
+      "source_urls": [
+        "https://huggingface.co/papers/2607.05378",
+        "https://arxiv.org/html/2607.05378v1",
+        "https://arxiv.org/abs/2607.05378v1"
+      ],
+      "verified_urls": [
+        "https://huggingface.co/papers/2607.05378",
+        "https://arxiv.org/html/2607.05378v1",
+        "https://arxiv.org/abs/2607.05378v1"
+      ],
+      "source_entry_markdown": "### LIT-627 · CompactionRL, v1\n\n**Full citation:** Yujiang Li, Zhenyu Hou, Yi Jing, Jie Tang, Yuxiao Dong. CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents. arXiv:2607.05378v1, 2026-07-06. Preprint; no reviewed venue established.\n\n**URLs:** [source](https://huggingface.co/papers/2607.05378); [additional evidence 1](https://arxiv.org/html/2607.05378v1); [additional evidence 2](https://arxiv.org/abs/2607.05378v1) **Citation IDs:** 65.\n\nVersion 1 jointly trains execution and summary generation. Its abstract reports 66.8% for GLM-4.5-Air and 56.0% for GLM-4.7-Flash on SWE-bench Verified. These are trained-policy results, not an inference-only DMW gain.\n\n**Attributed report claims:** 44–45: old-version training findings. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Exact v1 HTML and abstract; Hugging Face still presents v1 figures.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-45",
+          "markdown": "| GEM-CL-SESSION-45 | The linked CompactionRL v2 reports Air 66.8%/+7.0 and Flash 56.0%/+5.5. | LIT-627/628 support v1; LIT-629 v2 Air is 66.4%/+6.6. Flash SWE result matches both. Training gains do not transfer automatically. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 65,
+          "markdown": "| 65 | [supplied 65](https://huggingface.co/papers/2607.05378) | LIT-627 v1 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://huggingface.co/papers/2607.05378"
+          ],
+          "lit_ids": [
+            "LIT-627"
+          ]
+        },
+        {
+          "citation_id": 66,
+          "markdown": "| 66 | [supplied 66](https://blakecrosley.com/blog/context-compaction-training-objective) | LIT-627 v1; commentary LIT-628 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://blakecrosley.com/blog/context-compaction-training-objective"
+          ],
+          "lit_ids": [
+            "LIT-627",
+            "LIT-628"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-627 · CompactionRL, v1\n\n**Full citation:** Yujiang Li, Zhenyu Hou, Yi Jing, Jie Tang, Yuxiao Dong. CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents. arXiv:2607.05378v1, 2026-07-06. Preprint; no reviewed venue established.\n\n**URLs:** [source](https://huggingface.co/papers/2607.05378); [additional evidence 1](https://arxiv.org/html/2607.05378v1); [additional evidence 2](https://arxiv.org/abs/2607.05378v1) **Citation IDs:** 65.\n\nVersion 1 jointly trains execution and summary generation. Its abstract reports 66.8% for GLM-4.5-Air and 56.0% for GLM-4.7-Flash on SWE-bench Verified. These are trained-policy results, not an inference-only DMW gain.\n\n**Attributed report claims:** 44–45: old-version training findings. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Exact v1 HTML and abstract; Hugging Face still presents v1 figures.",
+    "summary_markdown": "Version 1 jointly trains execution and summary generation. Its abstract reports 66.8% for GLM-4.5-Air and 56.0% for GLM-4.7-Flash on SWE-bench Verified. These are trained-policy results, not an inference-only DMW gain.",
+    "claims_markdown": "| GEM-CL-SESSION-45 | The linked CompactionRL v2 reports Air 66.8%/+7.0 and Flash 56.0%/+5.5. | LIT-627/628 support v1; LIT-629 v2 Air is 66.4%/+6.6. Flash SWE result matches both. Training gains do not transfer automatically. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

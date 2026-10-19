@@ -1,0 +1,80 @@
+{
+  "key": "gem292-author-profile-cited-for-mmteb",
+  "area": "retrieval",
+  "title": "SU Hongjin",
+  "source_type": "document",
+  "authors": [
+    "alphaXiv"
+  ],
+  "venue": "Undated third-party author profile, ",
+  "lit_ids": [
+    "LIT-292"
+  ],
+  "source_urls": [
+    "https://www.alphaxiv.org/@su-hongjin"
+  ],
+  "verified_urls": [
+    "https://www.alphaxiv.org/@su-hongjin"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.alphaxiv.org/@su-hongjin",
+  "schema_version": 1,
+  "fullcitation": "alphaXiv. *SU Hongjin*. Undated third-party author profile, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied profile](https://www.alphaxiv.org/@su-hongjin).",
+  "summary": "The profile reproduces MMTEB and selective-annotation abstracts. It is not the MMTEB publication or a current leaderboard. Gemini's task/language counts can be resolved to the actual MMTEB paper, LIT-293. The profile's association with an author does not validate model facts, a 2026 ranking or transfer to DMW. Only its research-provenance content was used.",
+  "claims": "**Citation:** alphaXiv. *SU Hongjin*. Undated third-party author profile, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied profile](https://www.alphaxiv.org/@su-hongjin).\n\nThe profile reproduces MMTEB and selective-annotation abstracts. It is not the MMTEB publication or a current leaderboard. Gemini's task/language counts can be resolved to the actual MMTEB paper, LIT-293. The profile's association with an author does not validate model facts, a 2026 ranking or transfer to DMW. Only its research-provenance content was used.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The profile reproduces MMTEB and selective-annotation abstracts. It is not the MMTEB publication or a current leaderboard. Gemini's task/language counts can be resolved to the actual MMTEB paper, LIT-293. The profile's association with an author does not validate model facts, a 2026 ranking or transfer to DMW. Only its research-provenance content was used.",
+  "evidence_scope": "The profile reproduces MMTEB and selective-annotation abstracts. It is not the MMTEB publication or a current leaderboard. Gemini's task/language counts can be resolved to the actual MMTEB paper, LIT-293. The profile's association with an author does not validate model facts, a 2026 ranking or transfer to DMW. Only its research-provenance content was used.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-292",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "alphaXiv. *SU Hongjin*. Undated third-party author profile, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied profile](https://www.alphaxiv.org/@su-hongjin).",
+      "summary": "The profile reproduces MMTEB and selective-annotation abstracts. It is not the MMTEB publication or a current leaderboard. Gemini's task/language counts can be resolved to the actual MMTEB paper, LIT-293. The profile's association with an author does not validate model facts, a 2026 ranking or transfer to DMW. Only its research-provenance content was used.",
+      "evidence_scope": "The profile reproduces MMTEB and selective-annotation abstracts. It is not the MMTEB publication or a current leaderboard. Gemini's task/language counts can be resolved to the actual MMTEB paper, LIT-293. The profile's association with an author does not validate model facts, a 2026 ranking or transfer to DMW. Only its research-provenance content was used.",
+      "source_urls": [
+        "https://www.alphaxiv.org/@su-hongjin"
+      ],
+      "verified_urls": [
+        "https://www.alphaxiv.org/@su-hongjin"
+      ],
+      "source_entry_markdown": "### LIT-292 - Author profile cited for MMTEB\n\n**Citation:** alphaXiv. *SU Hongjin*. Undated third-party author profile, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied profile](https://www.alphaxiv.org/@su-hongjin).\n\nThe profile reproduces MMTEB and selective-annotation abstracts. It is not the MMTEB publication or a current leaderboard. Gemini's task/language counts can be resolved to the actual MMTEB paper, LIT-293. The profile's association with an author does not validate model facts, a 2026 ranking or transfer to DMW. Only its research-provenance content was used.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 14,
+          "markdown": "| 14 | <https://www.alphaxiv.org/@su-hongjin> | [LIT-292 to LIT-293](https://arxiv.org/abs/2502.13595v1) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://www.alphaxiv.org/@su-hongjin"
+          ],
+          "lit_ids": [
+            "LIT-292",
+            "LIT-293"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-292 - Author profile cited for MMTEB\n\n**Citation:** alphaXiv. *SU Hongjin*. Undated third-party author profile, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied profile](https://www.alphaxiv.org/@su-hongjin).\n\nThe profile reproduces MMTEB and selective-annotation abstracts. It is not the MMTEB publication or a current leaderboard. Gemini's task/language counts can be resolved to the actual MMTEB paper, LIT-293. The profile's association with an author does not validate model facts, a 2026 ranking or transfer to DMW. Only its research-provenance content was used.",
+    "summary_markdown": "The profile reproduces MMTEB and selective-annotation abstracts. It is not the MMTEB publication or a current leaderboard. Gemini's task/language counts can be resolved to the actual MMTEB paper, LIT-293. The profile's association with an author does not validate model facts, a 2026 ranking or transfer to DMW. Only its research-provenance content was used.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

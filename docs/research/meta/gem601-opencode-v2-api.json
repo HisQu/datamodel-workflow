@@ -1,0 +1,85 @@
+{
+  "key": "gem601-opencode-v2-api",
+  "area": "runtime",
+  "title": "API",
+  "source_type": "document",
+  "authors": [
+    "OpenCode contributors"
+  ],
+  "venue": "Official OpenCode v2 reference",
+  "lit_ids": [
+    "LIT-601"
+  ],
+  "source_urls": [
+    "https://opencode.ai/v2/docs/api/"
+  ],
+  "verified_urls": [
+    "https://opencode.ai/v2/docs/api/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://opencode.ai/v2/docs/api/",
+  "schema_version": 1,
+  "fullcitation": "OpenCode contributors. API. Official OpenCode v2 reference. Undated living API documentation; retrieved 2026-10-19.",
+  "summary": "The reference documents HTTP operations and schema responses. Reload emits location.shutdown for client recovery. That event name is not the reload operation, and API existence does not validate the report's persistence policy.",
+  "claims": "| GEM-CL-SESSION-15 | OpenCode HTTP v2 location.shutdown is the rebuild operation. | LIT-601 documents location.reload as the operation and location.shutdown as its emitted recovery event. | partly |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Server info, location.reload and emitted location.shutdown definitions.",
+  "evidence_scope": "Server info, location.reload and emitted location.shutdown definitions.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-601",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "OpenCode contributors. API. Official OpenCode v2 reference. Undated living API documentation; retrieved 2026-10-19.",
+      "summary": "The reference documents HTTP operations and schema responses. Reload emits location.shutdown for client recovery. That event name is not the reload operation, and API existence does not validate the report's persistence policy.",
+      "evidence_scope": "Server info, location.reload and emitted location.shutdown definitions.",
+      "source_urls": [
+        "https://opencode.ai/v2/docs/api/"
+      ],
+      "verified_urls": [
+        "https://opencode.ai/v2/docs/api/"
+      ],
+      "source_entry_markdown": "### LIT-601 · OpenCode v2 API\n\n**Full citation:** OpenCode contributors. API. Official OpenCode v2 reference. Undated living API documentation; retrieved 2026-10-19.\n\n**URLs:** [source](https://opencode.ai/v2/docs/api/) **Citation IDs:** 29.\n\nThe reference documents HTTP operations and schema responses. Reload emits location.shutdown for client recovery. That event name is not the reload operation, and API existence does not validate the report's persistence policy.\n\n**Attributed report claims:** 15: HTTP API and location reload terminology. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Server info, location.reload and emitted location.shutdown definitions.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-15",
+          "markdown": "| GEM-CL-SESSION-15 | OpenCode HTTP v2 location.shutdown is the rebuild operation. | LIT-601 documents location.reload as the operation and location.shutdown as its emitted recovery event. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 29,
+          "markdown": "| 29 | [supplied 29](https://opencode.ai/v2/docs/api/) | LIT-601 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://opencode.ai/v2/docs/api/"
+          ],
+          "lit_ids": [
+            "LIT-601"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-601 · OpenCode v2 API\n\n**Full citation:** OpenCode contributors. API. Official OpenCode v2 reference. Undated living API documentation; retrieved 2026-10-19.\n\n**URLs:** [source](https://opencode.ai/v2/docs/api/) **Citation IDs:** 29.\n\nThe reference documents HTTP operations and schema responses. Reload emits location.shutdown for client recovery. That event name is not the reload operation, and API existence does not validate the report's persistence policy.\n\n**Attributed report claims:** 15: HTTP API and location reload terminology. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Server info, location.reload and emitted location.shutdown definitions.",
+    "summary_markdown": "The reference documents HTTP operations and schema responses. Reload emits location.shutdown for client recovery. That event name is not the reload operation, and API existence does not validate the report's persistence policy.",
+    "claims_markdown": "| GEM-CL-SESSION-15 | OpenCode HTTP v2 location.shutdown is the rebuild operation. | LIT-601 documents location.reload as the operation and location.shutdown as its emitted recovery event. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,105 @@
+{
+  "key": "gem253-think-on-graph-2-0-original-revision",
+  "area": "ontology",
+  "title": "Think-on-Graph 2.0: Deep and Interpretable Large Language Model Reasoning with Knowledge Graph-guided Retrieval",
+  "source_type": "paper",
+  "authors": [
+    "Shengjie Ma",
+    "Chengjin Xu",
+    "Xuhui Jiang",
+    "Muzhi Li",
+    "Huaren Qu",
+    "Cehao Yang",
+    "Jiaxin Mao",
+    "Jian Guo"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2024,
+  "version": "arXiv v1",
+  "version_date": "2024-07-15",
+  "lit_ids": [
+    "LIT-253"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2407.10805v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2407.10805v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2407.10805v1",
+  "schema_version": 1,
+  "fullcitation": "Shengjie Ma, Chengjin Xu, Xuhui Jiang, Muzhi Li, Huaren Qu, Cehao Yang, Jiaxin Mao and Jian Guo. Think-on-Graph 2.0: Deep and Interpretable Large Language Model Reasoning with Knowledge Graph-guided Retrieval. arXiv:2407.10805v1, 2024-07-15. Separate revision from existing LIT-004’s v7.",
+  "summary": "The original revision already couples graph and document retrieval. Its early title and version should not be replaced silently with the later conference metadata. It is evidence for a hybrid retrieval design rather than removal of retrieval.",
+  "claims": "| <a id=\"gem-cl-onto-090\"></a>GEM-CL-ONTO-090 | **partly** | ToG reports six-of-nine best results; both ToG-2 revisions couple graph/text retrieval. None proves all vector retrieval fails on formal constraints. | [LIT-001](https://arxiv.org/abs/2307.07697), [LIT-004](https://arxiv.org/abs/2407.10805), [LIT-253](https://arxiv.org/html/2407.10805v1) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Exact v1 HTML method and abstract; current abstract separately maps to LIT-004.",
+  "evidence_scope": "Exact v1 HTML method and abstract; current abstract separately maps to LIT-004.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "ma2025thinkgraph2",
+      "title": "Think-on-Graph 2.0: Deep and Interpretable Large Language Model Reasoning with Knowledge Graph-guided Retrieval",
+      "urls": [
+        "https://arxiv.org/html/2407.10805v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-253",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Shengjie Ma, Chengjin Xu, Xuhui Jiang, Muzhi Li, Huaren Qu, Cehao Yang, Jiaxin Mao and Jian Guo. Think-on-Graph 2.0: Deep and Interpretable Large Language Model Reasoning with Knowledge Graph-guided Retrieval. arXiv:2407.10805v1, 2024-07-15. Separate revision from existing LIT-004’s v7.",
+      "summary": "The original revision already couples graph and document retrieval. Its early title and version should not be replaced silently with the later conference metadata. It is evidence for a hybrid retrieval design rather than removal of retrieval.",
+      "evidence_scope": "Exact v1 HTML method and abstract; current abstract separately maps to LIT-004.",
+      "source_urls": [
+        "https://arxiv.org/html/2407.10805v1"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2407.10805v1"
+      ],
+      "source_entry_markdown": "### LIT-253 — Think-on-Graph 2.0 original revision\n\n**Citation:** Shengjie Ma, Chengjin Xu, Xuhui Jiang, Muzhi Li, Huaren Qu, Cehao Yang, Jiaxin Mao and Jian Guo. Think-on-Graph 2.0: Deep and Interpretable Large Language Model Reasoning with Knowledge Graph-guided Retrieval. arXiv:2407.10805v1, 2024-07-15. Separate revision from existing LIT-004’s v7.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2407.10805v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe original revision already couples graph and document retrieval. Its early title and version should not be replaced silently with the later conference metadata. It is evidence for a hybrid retrieval design rather than removal of retrieval.\n\n**Evidence read:** Exact v1 HTML method and abstract; current abstract separately maps to LIT-004. **Report claims:** [GEM-CL-ONTO-090](#gem-cl-onto-090).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-090",
+          "markdown": "| <a id=\"gem-cl-onto-090\"></a>GEM-CL-ONTO-090 | **partly** | ToG reports six-of-nine best results; both ToG-2 revisions couple graph/text retrieval. None proves all vector retrieval fails on formal constraints. | [LIT-001](https://arxiv.org/abs/2307.07697), [LIT-004](https://arxiv.org/abs/2407.10805), [LIT-253](https://arxiv.org/html/2407.10805v1) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 5,
+          "markdown": "| 5 | [supplied](https://arxiv.org/html/2407.10805v1) | [LIT-253](https://arxiv.org/html/2407.10805v1) | Exact v1 HTML read; separate from later v7. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2407.10805v1"
+          ],
+          "lit_ids": [
+            "LIT-253"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-253 — Think-on-Graph 2.0 original revision\n\n**Citation:** Shengjie Ma, Chengjin Xu, Xuhui Jiang, Muzhi Li, Huaren Qu, Cehao Yang, Jiaxin Mao and Jian Guo. Think-on-Graph 2.0: Deep and Interpretable Large Language Model Reasoning with Knowledge Graph-guided Retrieval. arXiv:2407.10805v1, 2024-07-15. Separate revision from existing LIT-004’s v7.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2407.10805v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe original revision already couples graph and document retrieval. Its early title and version should not be replaced silently with the later conference metadata. It is evidence for a hybrid retrieval design rather than removal of retrieval.\n\n**Evidence read:** Exact v1 HTML method and abstract; current abstract separately maps to LIT-004. **Report claims:** [GEM-CL-ONTO-090](#gem-cl-onto-090).",
+    "summary_markdown": "The original revision already couples graph and document retrieval. Its early title and version should not be replaced silently with the later conference metadata. It is evidence for a hybrid retrieval design rather than removal of retrieval.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-090\"></a>GEM-CL-ONTO-090 | **partly** | ToG reports six-of-nine best results; both ToG-2 revisions couple graph/text retrieval. None proves all vector retrieval fails on formal constraints. | [LIT-001](https://arxiv.org/abs/2307.07697), [LIT-004](https://arxiv.org/abs/2407.10805), [LIT-253](https://arxiv.org/html/2407.10805v1) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

@@ -1,0 +1,86 @@
+{
+  "key": "gem329-usearch-metadata-filter-discussion",
+  "area": "retrieval",
+  "title": "Feature: Filtering support?",
+  "source_type": "document",
+  "authors": [
+    "`plurch`, Ash Vardanian and other named GitHub participants"
+  ],
+  "venue": "unum-cloud/USearch issue #348, discussion February-April 2024",
+  "year": 2024,
+  "lit_ids": [
+    "LIT-329"
+  ],
+  "source_urls": [
+    "https://github.com/unum-cloud/USearch/issues/348"
+  ],
+  "verified_urls": [
+    "https://github.com/unum-cloud/USearch/issues/348"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/unum-cloud/USearch/issues/348",
+  "schema_version": 1,
+  "fullcitation": "`plurch`, Ash Vardanian and other named GitHub participants. *Feature: Filtering support?*, unum-cloud/USearch issue #348, discussion February-April 2024. **Identity verified: yes. Support: partly.** [Working issue](https://github.com/unum-cloud/USearch/issues/348).",
+  "summary": "The issue discusses predicate functions, Python callback overhead and requests for metadata storage. It supports separating metadata from the vector index and inspecting binding costs. Gemini treats the 2024 discussion as proof of a present universal callback requirement and severe selective-filter degradation. Current Rust `filtered_search` exists, but the exact Python strategy and its speed need a version-specific test. A historical request is not a current measured limitation of every binding.",
+  "claims": "| GEM-CL-VEC-25 | USearch Python hierarchical filtering necessarily requires Numba/Cppyy and severely degrades. | not verifiable | LIT-329 is a 2024 discussion, not a current comparative benchmark or proof of a unique implementation route. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The issue discusses predicate functions, Python callback overhead and requests for metadata storage. It supports separating metadata from the vector index and inspecting binding costs. Gemini treats the 2024 discussion as proof of a present universal callback requirement and severe selective-filter degradation. Current Rust `filtered_search` exists, but the exact Python strategy and its speed need a version-specific test. A historical request is not a current measured limitation of every binding.",
+  "evidence_scope": "The issue discusses predicate functions, Python callback overhead and requests for metadata storage. It supports separating metadata from the vector index and inspecting binding costs. Gemini treats the 2024 discussion as proof of a present universal callback requirement and severe selective-filter degradation. Current Rust `filtered_search` exists, but the exact Python strategy and its speed need a version-specific test. A historical request is not a current measured limitation of every binding.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-329",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "`plurch`, Ash Vardanian and other named GitHub participants. *Feature: Filtering support?*, unum-cloud/USearch issue #348, discussion February-April 2024. **Identity verified: yes. Support: partly.** [Working issue](https://github.com/unum-cloud/USearch/issues/348).",
+      "summary": "The issue discusses predicate functions, Python callback overhead and requests for metadata storage. It supports separating metadata from the vector index and inspecting binding costs. Gemini treats the 2024 discussion as proof of a present universal callback requirement and severe selective-filter degradation. Current Rust `filtered_search` exists, but the exact Python strategy and its speed need a version-specific test. A historical request is not a current measured limitation of every binding.",
+      "evidence_scope": "The issue discusses predicate functions, Python callback overhead and requests for metadata storage. It supports separating metadata from the vector index and inspecting binding costs. Gemini treats the 2024 discussion as proof of a present universal callback requirement and severe selective-filter degradation. Current Rust `filtered_search` exists, but the exact Python strategy and its speed need a version-specific test. A historical request is not a current measured limitation of every binding.",
+      "source_urls": [
+        "https://github.com/unum-cloud/USearch/issues/348"
+      ],
+      "verified_urls": [
+        "https://github.com/unum-cloud/USearch/issues/348"
+      ],
+      "source_entry_markdown": "### LIT-329 - USearch metadata-filter discussion\n\n**Citation:** `plurch`, Ash Vardanian and other named GitHub participants. *Feature: Filtering support?*, unum-cloud/USearch issue #348, discussion February-April 2024. **Identity verified: yes. Support: partly.** [Working issue](https://github.com/unum-cloud/USearch/issues/348).\n\nThe issue discusses predicate functions, Python callback overhead and requests for metadata storage. It supports separating metadata from the vector index and inspecting binding costs. Gemini treats the 2024 discussion as proof of a present universal callback requirement and severe selective-filter degradation. Current Rust `filtered_search` exists, but the exact Python strategy and its speed need a version-specific test. A historical request is not a current measured limitation of every binding.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-25",
+          "markdown": "| GEM-CL-VEC-25 | USearch Python hierarchical filtering necessarily requires Numba/Cppyy and severely degrades. | not verifiable | LIT-329 is a 2024 discussion, not a current comparative benchmark or proof of a unique implementation route. |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 61,
+          "markdown": "| 61 | <https://github.com/unum-cloud/USearch/issues/348> | [LIT-329](https://github.com/unum-cloud/USearch/issues/348) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://github.com/unum-cloud/USearch/issues/348"
+          ],
+          "lit_ids": [
+            "LIT-329"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-329 - USearch metadata-filter discussion\n\n**Citation:** `plurch`, Ash Vardanian and other named GitHub participants. *Feature: Filtering support?*, unum-cloud/USearch issue #348, discussion February-April 2024. **Identity verified: yes. Support: partly.** [Working issue](https://github.com/unum-cloud/USearch/issues/348).\n\nThe issue discusses predicate functions, Python callback overhead and requests for metadata storage. It supports separating metadata from the vector index and inspecting binding costs. Gemini treats the 2024 discussion as proof of a present universal callback requirement and severe selective-filter degradation. Current Rust `filtered_search` exists, but the exact Python strategy and its speed need a version-specific test. A historical request is not a current measured limitation of every binding.",
+    "summary_markdown": "The issue discusses predicate functions, Python callback overhead and requests for metadata storage. It supports separating metadata from the vector index and inspecting binding costs. Gemini treats the 2024 discussion as proof of a present universal callback requirement and severe selective-filter degradation. Current Rust `filtered_search` exists, but the exact Python strategy and its speed need a version-specific test. A historical request is not a current measured limitation of every binding.",
+    "claims_markdown": "| GEM-CL-VEC-25 | USearch Python hierarchical filtering necessarily requires Numba/Cppyy and severely degrades. | not verifiable | LIT-329 is a 2024 discussion, not a current comparative benchmark or proof of a unique implementation route. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

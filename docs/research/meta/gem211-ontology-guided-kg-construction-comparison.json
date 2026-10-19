@@ -1,0 +1,100 @@
+{
+  "key": "gem211-ontology-guided-kg-construction-comparison",
+  "area": "ontology",
+  "title": "Ontology Learning and Knowledge Graph Construction: A Comparison of Approaches and Their Impact on RAG Performance",
+  "source_type": "paper",
+  "authors": [
+    "Tiago da Cruz",
+    "Bernardo Tavares",
+    "Francisco Belo"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2025,
+  "version": "arXiv v1",
+  "version_date": "2025-11-08",
+  "lit_ids": [
+    "LIT-211"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2511.05991v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2511.05991v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2511.05991v1",
+  "schema_version": 1,
+  "fullcitation": "Tiago da Cruz, Bernardo Tavares and Francisco Belo. Ontology Learning and Knowledge Graph Construction: A Comparison of Approaches and Their Impact on RAG Performance. arXiv:2511.05991v1, 2025-11-08, verified in the abstract record; preprint, no venue verified.",
+  "summary": "The work compares vector RAG, GraphRAG and ontology-guided graph construction. It reports competitive ontology-guided retrieval with chunk information. It can motivate ontology-grounded construction; it does not isolate Turtle as universally most reliable or prove dense graph retrieval unnecessary.",
+  "claims": "| <a id=\"gem-cl-onto-066\"></a>GEM-CL-ONTO-066 | **partly** | The ontology-guided construction comparison supports graph-grounded RAG. It does not isolate a universal Turtle output advantage or elimination of graph retrieval. | [LIT-211](https://arxiv.org/html/2511.05991v1) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Abstract, construction pipeline and comparison methodology.",
+  "evidence_scope": "Abstract, construction pipeline and comparison methodology.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2511.05991",
+      "title": "Ontology Learning and Knowledge Graph Construction: A Comparison of Approaches and Their Impact on RAG Performance",
+      "urls": [
+        "https://arxiv.org/html/2511.05991v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-211",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Tiago da Cruz, Bernardo Tavares and Francisco Belo. Ontology Learning and Knowledge Graph Construction: A Comparison of Approaches and Their Impact on RAG Performance. arXiv:2511.05991v1, 2025-11-08, verified in the abstract record; preprint, no venue verified.",
+      "summary": "The work compares vector RAG, GraphRAG and ontology-guided graph construction. It reports competitive ontology-guided retrieval with chunk information. It can motivate ontology-grounded construction; it does not isolate Turtle as universally most reliable or prove dense graph retrieval unnecessary.",
+      "evidence_scope": "Abstract, construction pipeline and comparison methodology.",
+      "source_urls": [
+        "https://arxiv.org/html/2511.05991v1"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2511.05991v1"
+      ],
+      "source_entry_markdown": "### LIT-211 — Ontology-guided KG construction comparison\n\n**Citation:** Tiago da Cruz, Bernardo Tavares and Francisco Belo. Ontology Learning and Knowledge Graph Construction: A Comparison of Approaches and Their Impact on RAG Performance. arXiv:2511.05991v1, 2025-11-08, verified in the abstract record; preprint, no venue verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2511.05991v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe work compares vector RAG, GraphRAG and ontology-guided graph construction. It reports competitive ontology-guided retrieval with chunk information. It can motivate ontology-grounded construction; it does not isolate Turtle as universally most reliable or prove dense graph retrieval unnecessary.\n\n**Evidence read:** Abstract, construction pipeline and comparison methodology. **Report claims:** [GEM-CL-ONTO-066](#gem-cl-onto-066).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-066",
+          "markdown": "| <a id=\"gem-cl-onto-066\"></a>GEM-CL-ONTO-066 | **partly** | The ontology-guided construction comparison supports graph-grounded RAG. It does not isolate a universal Turtle output advantage or elimination of graph retrieval. | [LIT-211](https://arxiv.org/html/2511.05991v1) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 51,
+          "markdown": "| 51 | [supplied](https://arxiv.org/html/2511.05991v1) | [LIT-211](https://arxiv.org/html/2511.05991v1) | Exact v1 HTML and primary abstract read. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2511.05991v1"
+          ],
+          "lit_ids": [
+            "LIT-211"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-211 — Ontology-guided KG construction comparison\n\n**Citation:** Tiago da Cruz, Bernardo Tavares and Francisco Belo. Ontology Learning and Knowledge Graph Construction: A Comparison of Approaches and Their Impact on RAG Performance. arXiv:2511.05991v1, 2025-11-08, verified in the abstract record; preprint, no venue verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2511.05991v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe work compares vector RAG, GraphRAG and ontology-guided graph construction. It reports competitive ontology-guided retrieval with chunk information. It can motivate ontology-grounded construction; it does not isolate Turtle as universally most reliable or prove dense graph retrieval unnecessary.\n\n**Evidence read:** Abstract, construction pipeline and comparison methodology. **Report claims:** [GEM-CL-ONTO-066](#gem-cl-onto-066).",
+    "summary_markdown": "The work compares vector RAG, GraphRAG and ontology-guided graph construction. It reports competitive ontology-guided retrieval with chunk information. It can motivate ontology-grounded construction; it does not isolate Turtle as universally most reliable or prove dense graph retrieval unnecessary.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-066\"></a>GEM-CL-ONTO-066 | **partly** | The ontology-guided construction comparison supports graph-grounded RAG. It does not isolate a universal Turtle output advantage or elimination of graph retrieval. | [LIT-211](https://arxiv.org/html/2511.05991v1) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

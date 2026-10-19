@@ -1,0 +1,87 @@
+{
+  "key": "dockerndrootless",
+  "area": "skills-tools",
+  "title": "Rootless mode / Docker Engine security",
+  "source_type": "documentation_cluster",
+  "authors": [
+    "Docker Inc"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-084"
+  ],
+  "url": "https://docs.docker.com/engine/security/rootless/",
+  "source_urls": [
+    "https://docs.docker.com/engine/security/rootless/",
+    "https://docs.docker.com/engine/security/"
+  ],
+  "verified_urls": [
+    "https://docs.docker.com/engine/security/rootless/",
+    "https://docs.docker.com/engine/security/"
+  ],
+  "fullcitation": "Docker Inc. *Rootless mode* and *Docker Engine security*. Docker Docs, undated living documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: partly. Checked: 2026-10-19.**",
+  "summary": "Rootless mode runs the daemon and containers without host-root privileges using a user namespace, subject to host prerequisites. Container isolation still depends on kernel, capabilities, mounts and configuration. On desktop systems the Linux host may itself be a VM. The report's “high” security and “higher” startup rankings are not measured by these pages. [Rootless mode](https://docs.docker.com/engine/security/rootless/), [Engine security](https://docs.docker.com/engine/security/)",
+  "claims": "- **C-SKILL-044 — partly:** Rootless isolation is real, but “high security” and its startup position in the comparison table are configuration judgments. There is no report benchmark or threat-model-based ranking to verify.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-084 · Rootless containers",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-084 · Rootless containers\n\n**Citation:** Docker Inc. *Rootless mode* and *Docker Engine security*. Docker Docs, undated living documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: partly. Checked: 2026-10-19.**\n\n**Opened evidence:** [Rootless mode](https://docs.docker.com/engine/security/rootless/); [Engine security](https://docs.docker.com/engine/security/).\n\n**Summary:** Rootless mode runs the daemon and containers without host-root privileges using a user namespace, subject to host prerequisites. Container isolation still depends on kernel, capabilities, mounts and configuration. On desktop systems the Linux host may itself be a VM. The report's “high” security and “higher” startup rankings are not measured by these pages. [Rootless mode](https://docs.docker.com/engine/security/rootless/), [Engine security](https://docs.docker.com/engine/security/)\n\n- **C-SKILL-044 — partly:** Rootless isolation is real, but “high security” and its startup position in the comparison table are configuration judgments. There is no report benchmark or threat-model-based ranking to verify.",
+    "summary_markdown": "Rootless mode runs the daemon and containers without host-root privileges using a user namespace, subject to host prerequisites. Container isolation still depends on kernel, capabilities, mounts and configuration. On desktop systems the Linux host may itself be a VM. The report's “high” security and “higher” startup rankings are not measured by these pages. [Rootless mode](https://docs.docker.com/engine/security/rootless/), [Engine security](https://docs.docker.com/engine/security/)",
+    "claims_markdown": "- **C-SKILL-044 — partly:** Rootless isolation is real, but “high security” and its startup position in the comparison table are configuration judgments. There is no report benchmark or threat-model-based ranking to verify.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-084",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Docker Inc. Rootless mode. Living docs, retrieved 2026-10-19. [Source](https://docs.docker.com/engine/security/rootless/)",
+      "summary": "Installation/run without root is possible when uid-map and host prerequisites already hold.",
+      "evidence_scope": "Installation/run without root is possible when uid-map and host prerequisites already hold.",
+      "source_urls": [
+        "https://docs.docker.com/engine/security/rootless/"
+      ],
+      "verified_urls": [
+        "https://docs.docker.com/engine/security/rootless/"
+      ],
+      "source_entry_markdown": "| LIT-084 | Docker Inc. Rootless mode. Living docs, retrieved 2026-10-19. [Source](https://docs.docker.com/engine/security/rootless/) | Installation/run without root is possible when uid-map and host prerequisites already hold. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-79",
+          "markdown": "- **GEM-CL-SKILL-79 — no.** *Section 2: containers invariably require privileged installation and are unavailable to unprivileged users.* LIT-084 documents rootless Docker with host prerequisites. Desktop VM/install requirements cannot be generalized to all Linux rootless deployments.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

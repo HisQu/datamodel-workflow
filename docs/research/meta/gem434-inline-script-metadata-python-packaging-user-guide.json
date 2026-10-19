@@ -1,0 +1,106 @@
+{
+  "key": "gem434-inline-script-metadata-python-packaging-user-guide",
+  "area": "agents",
+  "title": "Inline script metadata - Python Packaging User Guide",
+  "source_type": "document",
+  "authors": [
+    "Python Packaging Authority contributors; format originally by Ofek Lev"
+  ],
+  "venue": "Python Packaging User Guide, undated living specification",
+  "lit_ids": [
+    "LIT-434"
+  ],
+  "source_urls": [
+    "https://packaging.python.org/en/latest/specifications/inline-script-metadata/"
+  ],
+  "verified_urls": [
+    "https://packaging.python.org/en/latest/specifications/inline-script-metadata/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://packaging.python.org/en/latest/specifications/inline-script-metadata/",
+  "schema_version": 1,
+  "fullcitation": "Python Packaging Authority contributors; format originally by Ofek Lev. *Inline script metadata - Python Packaging User Guide*. Python Packaging User Guide, undated living specification; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://packaging.python.org/en/latest/specifications/inline-script-metadata/>. Citation **58**.",
+  "summary": "The canonical spec defines top-level metadata blocks, duplicate-type errors and supported fields. The prose takes precedence over the optional regex. Metadata-looking text within another Python construct is explicitly tool-dependent.",
+  "claims": "- **GEM-CL-SKILL-60 — yes.** *Section 3: PEP 723 is Final and supports inline script dependencies and requires-python.* LIT-431/LIT-434 confirm the format. A minor version range does not pin interpreter bytes.\n- **GEM-CL-SKILL-63 — yes.** *Section 3: uv/pipx and Pex differed on metadata-like blocks inside multiline strings.* The first-hand discussion LIT-432 identifies the implementations and links examples; current LIT-434 preserves the tool-dependent qualification.\n- **GEM-CL-SKILL-64 — no.** *Section 3: the spec requires regex recognition regardless of Python syntax, with metadata only on line one.* LIT-434 says prose takes precedence and embedded-string behavior is tool-dependent. Line-one placement and rejecting other textual markers are a proposed stricter DMW subset.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Specification and reference implementation, including current multiline-string note.",
+  "evidence_scope": "Specification and reference implementation, including current multiline-string note.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-434",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Python Packaging Authority contributors; format originally by Ofek Lev. *Inline script metadata - Python Packaging User Guide*. Python Packaging User Guide, undated living specification; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://packaging.python.org/en/latest/specifications/inline-script-metadata/>. Citation **58**.",
+      "summary": "The canonical spec defines top-level metadata blocks, duplicate-type errors and supported fields. The prose takes precedence over the optional regex. Metadata-looking text within another Python construct is explicitly tool-dependent.",
+      "evidence_scope": "Specification and reference implementation, including current multiline-string note.",
+      "source_urls": [
+        "https://packaging.python.org/en/latest/specifications/inline-script-metadata/"
+      ],
+      "verified_urls": [
+        "https://packaging.python.org/en/latest/specifications/inline-script-metadata/"
+      ],
+      "source_entry_markdown": "#### LIT-434 — Inline script metadata - Python Packaging User Guide\n\n**Citation:** Python Packaging Authority contributors; format originally by Ofek Lev. *Inline script metadata - Python Packaging User Guide*. Python Packaging User Guide, undated living specification; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://packaging.python.org/en/latest/specifications/inline-script-metadata/>. Citation **58**.\n\nThe canonical spec defines top-level metadata blocks, duplicate-type errors and supported fields. The prose takes precedence over the optional regex. Metadata-looking text within another Python construct is explicitly tool-dependent.\n\n**Report attribution:** Section 3: PEP 723 syntax, regex and parser ambiguity. **Evidence read:** Specification and reference implementation, including current multiline-string note.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-60",
+          "markdown": "- **GEM-CL-SKILL-60 — yes.** *Section 3: PEP 723 is Final and supports inline script dependencies and requires-python.* LIT-431/LIT-434 confirm the format. A minor version range does not pin interpreter bytes.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-63",
+          "markdown": "- **GEM-CL-SKILL-63 — yes.** *Section 3: uv/pipx and Pex differed on metadata-like blocks inside multiline strings.* The first-hand discussion LIT-432 identifies the implementations and links examples; current LIT-434 preserves the tool-dependent qualification.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-64",
+          "markdown": "- **GEM-CL-SKILL-64 — no.** *Section 3: the spec requires regex recognition regardless of Python syntax, with metadata only on line one.* LIT-434 says prose takes precedence and embedded-string behavior is tool-dependent. Line-one placement and rejecting other textual markers are a proposed stricter DMW subset.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 56,
+          "markdown": "| 56 | <https://discuss.python.org/t/clarify-that-pep-723-inline-script-metadata-recognition-is-textual/108089> | LIT-432; primary LIT-434 | Exact supplied page opened; relevant sections read. | **yes** |",
+          "supplied_urls": [
+            "https://discuss.python.org/t/clarify-that-pep-723-inline-script-metadata-recognition-is-textual/108089"
+          ],
+          "lit_ids": [
+            "LIT-432",
+            "LIT-434"
+          ]
+        },
+        {
+          "citation_id": 58,
+          "markdown": "| 58 | <https://packaging.python.org/en/latest/specifications/inline-script-metadata/> | LIT-434; primary LIT-434 | Exact supplied page opened; relevant sections read. | **yes** |",
+          "supplied_urls": [
+            "https://packaging.python.org/en/latest/specifications/inline-script-metadata/"
+          ],
+          "lit_ids": [
+            "LIT-434"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-434 — Inline script metadata - Python Packaging User Guide\n\n**Citation:** Python Packaging Authority contributors; format originally by Ofek Lev. *Inline script metadata - Python Packaging User Guide*. Python Packaging User Guide, undated living specification; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://packaging.python.org/en/latest/specifications/inline-script-metadata/>. Citation **58**.\n\nThe canonical spec defines top-level metadata blocks, duplicate-type errors and supported fields. The prose takes precedence over the optional regex. Metadata-looking text within another Python construct is explicitly tool-dependent.\n\n**Report attribution:** Section 3: PEP 723 syntax, regex and parser ambiguity. **Evidence read:** Specification and reference implementation, including current multiline-string note.",
+    "summary_markdown": "The canonical spec defines top-level metadata blocks, duplicate-type errors and supported fields. The prose takes precedence over the optional regex. Metadata-looking text within another Python construct is explicitly tool-dependent.",
+    "claims_markdown": "- **GEM-CL-SKILL-60 — yes.** *Section 3: PEP 723 is Final and supports inline script dependencies and requires-python.* LIT-431/LIT-434 confirm the format. A minor version range does not pin interpreter bytes.\n- **GEM-CL-SKILL-63 — yes.** *Section 3: uv/pipx and Pex differed on metadata-like blocks inside multiline strings.* The first-hand discussion LIT-432 identifies the implementations and links examples; current LIT-434 preserves the tool-dependent qualification.\n- **GEM-CL-SKILL-64 — no.** *Section 3: the spec requires regex recognition regardless of Python syntax, with metadata only on line one.* LIT-434 says prose takes precedence and embedded-string behavior is tool-dependent. Line-one placement and rejecting other textual markers are a proposed stricter DMW subset.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

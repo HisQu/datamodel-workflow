@@ -1,0 +1,61 @@
+{
+  "key": "gem354-unresolved-visual-placeholder",
+  "area": "retrieval",
+  "title": "Unresolved visual placeholder: visual_element_1",
+  "source_type": "unresolved",
+  "authors": [],
+  "venue": "`http://googleusercontent.com/visual_element_1`, embedded in the report body",
+  "lit_ids": [
+    "LIT-354"
+  ],
+  "source_urls": [
+    "http://googleusercontent.com/visual_element_1`"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "fullcitation": "`http://googleusercontent.com/visual_element_1`, embedded in the report body. No title, author, year, version or identifiable publication supplied. **Identity verified: no. Working URL: not established. Support: not verifiable.**",
+  "summary": "Opening the exact string failed. It appears to be an unresolved visual placeholder. No diagram was read and no publication was inferred from it. It is counted as an additional cited-body item rather than silently deleted. It does not support the report's dual-mode architecture.",
+  "claims": "**Citation:** `http://googleusercontent.com/visual_element_1`, embedded in the report body. No title, author, year, version or identifiable publication supplied. **Identity verified: no. Working URL: not established. Support: not verifiable.**\n\nOpening the exact string failed. It appears to be an unresolved visual placeholder. No diagram was read and no publication was inferred from it. It is counted as an additional cited-body item rather than silently deleted. It does not support the report's dual-mode architecture.",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "unread",
+  "read": "Opening the exact string failed. It appears to be an unresolved visual placeholder. No diagram was read and no publication was inferred from it. It is counted as an additional cited-body item rather than silently deleted. It does not support the report's dual-mode architecture.",
+  "evidence_scope": "Opening the exact string failed. It appears to be an unresolved visual placeholder. No diagram was read and no publication was inferred from it. It is counted as an additional cited-body item rather than silently deleted. It does not support the report's dual-mode architecture.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-354",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": false,
+      "support": "not verifiable",
+      "fullcitation": "`http://googleusercontent.com/visual_element_1`, embedded in the report body. No title, author, year, version or identifiable publication supplied. **Identity verified: no. Working URL: not established. Support: not verifiable.**",
+      "summary": "Opening the exact string failed. It appears to be an unresolved visual placeholder. No diagram was read and no publication was inferred from it. It is counted as an additional cited-body item rather than silently deleted. It does not support the report's dual-mode architecture.",
+      "evidence_scope": "Opening the exact string failed. It appears to be an unresolved visual placeholder. No diagram was read and no publication was inferred from it. It is counted as an additional cited-body item rather than silently deleted. It does not support the report's dual-mode architecture.",
+      "source_urls": [
+        "http://googleusercontent.com/visual_element_1`"
+      ],
+      "verified_urls": [],
+      "source_entry_markdown": "### LIT-354 - Unresolved visual placeholder\n\n**Citation:** `http://googleusercontent.com/visual_element_1`, embedded in the report body. No title, author, year, version or identifiable publication supplied. **Identity verified: no. Working URL: not established. Support: not verifiable.**\n\nOpening the exact string failed. It appears to be an unresolved visual placeholder. No diagram was read and no publication was inferred from it. It is counted as an additional cited-body item rather than silently deleted. It does not support the report's dual-mode architecture.",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-354 - Unresolved visual placeholder\n\n**Citation:** `http://googleusercontent.com/visual_element_1`, embedded in the report body. No title, author, year, version or identifiable publication supplied. **Identity verified: no. Working URL: not established. Support: not verifiable.**\n\nOpening the exact string failed. It appears to be an unresolved visual placeholder. No diagram was read and no publication was inferred from it. It is counted as an additional cited-body item rather than silently deleted. It does not support the report's dual-mode architecture.",
+    "summary_markdown": "Opening the exact string failed. It appears to be an unresolved visual placeholder. No diagram was read and no publication was inferred from it. It is counted as an additional cited-body item rather than silently deleted. It does not support the report's dual-mode architecture.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "visual_placeholder_not_publication"
+}

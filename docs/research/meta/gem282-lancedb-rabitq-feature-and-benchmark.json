@@ -1,0 +1,108 @@
+{
+  "key": "gem282-lancedb-rabitq-feature-and-benchmark",
+  "area": "retrieval",
+  "title": "LanceDB's RaBitQ Quantization for Blazing Fast Vector Search",
+  "source_type": "document",
+  "authors": [
+    "David Myriel and Yang Cen"
+  ],
+  "venue": "LanceDB Engineering, 2025-09-17",
+  "year": 2025,
+  "version_date": "2025-09-17",
+  "lit_ids": [
+    "LIT-282"
+  ],
+  "source_urls": [
+    "https://www.lancedb.com/blog/feature-rabitq-quantization"
+  ],
+  "verified_urls": [
+    "https://www.lancedb.com/blog/feature-rabitq-quantization"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.lancedb.com/blog/feature-rabitq-quantization",
+  "schema_version": 1,
+  "fullcitation": "David Myriel and Yang Cen. *LanceDB's RaBitQ Quantization for Blazing Fast Vector Search*. LanceDB Engineering, 2025-09-17. **Identity verified: yes. Support: partly.** [Working primary article](https://www.lancedb.com/blog/feature-rabitq-quantization).",
+  "summary": "The implementation and benchmark sections describe one bit per dimension, two corrective scalars and candidate refinement. GIST1M is 960d: about 21-second build, 94% recall@10, 540-765 QPS. DBpedia is 768d: about 75 seconds, 96%+, 495 QPS. These are vendor measurements on an Intel 12400F and SSD. Gemini merges the workloads and exports the faster result to DMW. No sub-350 MB process limit or filtered-plus-MMR latency is measured here. The 136-byte 1024d payload omits other index structures.",
+  "claims": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-08 | RaBitQ represents 1024d with 128 bytes of bits plus eight bytes of corrective scalars. | yes | LIT-282 and independent arithmetic support 136 bytes for this representation, excluding IDs, centroids and other structures. |\n| GEM-CL-VEC-09 | The 21s/94%/540-765QPS bundle applies equally to DBpedia1M and GIST1M. | no | LIT-282 distinguishes GIST1M 960d from DBpedia 768d, whose listed build is about 75 seconds and throughput 495 QPS. |\n| GEM-CL-VEC-10 | DMW query RAM stays below 350 MB and builds finish in 3.5-21 seconds. | not verifiable | No cited primary measurement includes DMW data, metadata, Python objects, filtered queries, model or concurrent users (LIT-282/319/321). |\n| GEM-CL-VEC-104 | LanceDB describes typical PQ payload compression of about 8-16 times. | yes | LIT-282 supports this stated typical range. It is not an exact guarantee for every dimension, code length, retained base vector or total database footprint. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The implementation and benchmark sections describe one bit per dimension, two corrective scalars and candidate refinement. GIST1M is 960d: about 21-second build, 94% recall@10, 540-765 QPS. DBpedia is 768d: about 75 seconds, 96%+, 495 QPS. These are vendor measurements on an Intel 12400F and SSD. Gemini merges the workloads and exports the faster result to DMW. No sub-350 MB process limit or filtered-plus-MMR latency is measured here. The 136-byte 1024d payload omits other index structures.",
+  "evidence_scope": "The implementation and benchmark sections describe one bit per dimension, two corrective scalars and candidate refinement. GIST1M is 960d: about 21-second build, 94% recall@10, 540-765 QPS. DBpedia is 768d: about 75 seconds, 96%+, 495 QPS. These are vendor measurements on an Intel 12400F and SSD. Gemini merges the workloads and exports the faster result to DMW. No sub-350 MB process limit or filtered-plus-MMR latency is measured here. The 136-byte 1024d payload omits other index structures.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-282",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "David Myriel and Yang Cen. *LanceDB's RaBitQ Quantization for Blazing Fast Vector Search*. LanceDB Engineering, 2025-09-17. **Identity verified: yes. Support: partly.** [Working primary article](https://www.lancedb.com/blog/feature-rabitq-quantization).",
+      "summary": "The implementation and benchmark sections describe one bit per dimension, two corrective scalars and candidate refinement. GIST1M is 960d: about 21-second build, 94% recall@10, 540-765 QPS. DBpedia is 768d: about 75 seconds, 96%+, 495 QPS. These are vendor measurements on an Intel 12400F and SSD. Gemini merges the workloads and exports the faster result to DMW. No sub-350 MB process limit or filtered-plus-MMR latency is measured here. The 136-byte 1024d payload omits other index structures.",
+      "evidence_scope": "The implementation and benchmark sections describe one bit per dimension, two corrective scalars and candidate refinement. GIST1M is 960d: about 21-second build, 94% recall@10, 540-765 QPS. DBpedia is 768d: about 75 seconds, 96%+, 495 QPS. These are vendor measurements on an Intel 12400F and SSD. Gemini merges the workloads and exports the faster result to DMW. No sub-350 MB process limit or filtered-plus-MMR latency is measured here. The 136-byte 1024d payload omits other index structures.",
+      "source_urls": [
+        "https://www.lancedb.com/blog/feature-rabitq-quantization"
+      ],
+      "verified_urls": [
+        "https://www.lancedb.com/blog/feature-rabitq-quantization"
+      ],
+      "source_entry_markdown": "### LIT-282 - LanceDB RaBitQ feature and benchmark\n\n**Citation:** David Myriel and Yang Cen. *LanceDB's RaBitQ Quantization for Blazing Fast Vector Search*. LanceDB Engineering, 2025-09-17. **Identity verified: yes. Support: partly.** [Working primary article](https://www.lancedb.com/blog/feature-rabitq-quantization).\n\nThe implementation and benchmark sections describe one bit per dimension, two corrective scalars and candidate refinement. GIST1M is 960d: about 21-second build, 94% recall@10, 540-765 QPS. DBpedia is 768d: about 75 seconds, 96%+, 495 QPS. These are vendor measurements on an Intel 12400F and SSD. Gemini merges the workloads and exports the faster result to DMW. No sub-350 MB process limit or filtered-plus-MMR latency is measured here. The 136-byte 1024d payload omits other index structures.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-01",
+          "markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-08",
+          "markdown": "| GEM-CL-VEC-08 | RaBitQ represents 1024d with 128 bytes of bits plus eight bytes of corrective scalars. | yes | LIT-282 and independent arithmetic support 136 bytes for this representation, excluding IDs, centroids and other structures. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-VEC-09",
+          "markdown": "| GEM-CL-VEC-09 | The 21s/94%/540-765QPS bundle applies equally to DBpedia1M and GIST1M. | no | LIT-282 distinguishes GIST1M 960d from DBpedia 768d, whose listed build is about 75 seconds and throughput 495 QPS. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-VEC-10",
+          "markdown": "| GEM-CL-VEC-10 | DMW query RAM stays below 350 MB and builds finish in 3.5-21 seconds. | not verifiable | No cited primary measurement includes DMW data, metadata, Python objects, filtered queries, model or concurrent users (LIT-282/319/321). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-104",
+          "markdown": "| GEM-CL-VEC-104 | LanceDB describes typical PQ payload compression of about 8-16 times. | yes | LIT-282 supports this stated typical range. It is not an exact guarantee for every dimension, code length, retained base vector or total database footprint. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 3,
+          "markdown": "| 3 | <https://www.lancedb.com/blog/feature-rabitq-quantization> | [LIT-282](https://www.lancedb.com/blog/feature-rabitq-quantization) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://www.lancedb.com/blog/feature-rabitq-quantization"
+          ],
+          "lit_ids": [
+            "LIT-282"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-282 - LanceDB RaBitQ feature and benchmark\n\n**Citation:** David Myriel and Yang Cen. *LanceDB's RaBitQ Quantization for Blazing Fast Vector Search*. LanceDB Engineering, 2025-09-17. **Identity verified: yes. Support: partly.** [Working primary article](https://www.lancedb.com/blog/feature-rabitq-quantization).\n\nThe implementation and benchmark sections describe one bit per dimension, two corrective scalars and candidate refinement. GIST1M is 960d: about 21-second build, 94% recall@10, 540-765 QPS. DBpedia is 768d: about 75 seconds, 96%+, 495 QPS. These are vendor measurements on an Intel 12400F and SSD. Gemini merges the workloads and exports the faster result to DMW. No sub-350 MB process limit or filtered-plus-MMR latency is measured here. The 136-byte 1024d payload omits other index structures.",
+    "summary_markdown": "The implementation and benchmark sections describe one bit per dimension, two corrective scalars and candidate refinement. GIST1M is 960d: about 21-second build, 94% recall@10, 540-765 QPS. DBpedia is 768d: about 75 seconds, 96%+, 495 QPS. These are vendor measurements on an Intel 12400F and SSD. Gemini merges the workloads and exports the faster result to DMW. No sub-350 MB process limit or filtered-plus-MMR latency is measured here. The 136-byte 1024d payload omits other index structures.",
+    "claims_markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-08 | RaBitQ represents 1024d with 128 bytes of bits plus eight bytes of corrective scalars. | yes | LIT-282 and independent arithmetic support 136 bytes for this representation, excluding IDs, centroids and other structures. |\n| GEM-CL-VEC-09 | The 21s/94%/540-765QPS bundle applies equally to DBpedia1M and GIST1M. | no | LIT-282 distinguishes GIST1M 960d from DBpedia 768d, whose listed build is about 75 seconds and throughput 495 QPS. |\n| GEM-CL-VEC-10 | DMW query RAM stays below 350 MB and builds finish in 3.5-21 seconds. | not verifiable | No cited primary measurement includes DMW data, metadata, Python objects, filtered queries, model or concurrent users (LIT-282/319/321). |\n| GEM-CL-VEC-104 | LanceDB describes typical PQ payload compression of about 8-16 times. | yes | LIT-282 supports this stated typical range. It is not an exact guarantee for every dimension, code length, retained base vector or total database footprint. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

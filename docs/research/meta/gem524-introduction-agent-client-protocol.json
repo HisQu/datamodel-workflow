@@ -1,0 +1,146 @@
+{
+  "key": "gem524-introduction-agent-client-protocol",
+  "area": "providers",
+  "title": "Introduction - Agent Client Protocol",
+  "source_type": "document",
+  "authors": [
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "agentclientprotocol.com",
+  "lit_ids": [
+    "LIT-524",
+    "LIT-606"
+  ],
+  "source_urls": [
+    "https://agentclientprotocol.com/get-started/introduction"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/get-started/introduction"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://agentclientprotocol.com/get-started/introduction",
+  "schema_version": 1,
+  "fullcitation": "Agent Client Protocol contributors. *Introduction - Agent Client Protocol*. Publisher/platform: agentclientprotocol.com. Undated living Introduction. Retrieved/checked 2026-10-19. Citation IDs: 50.",
+  "summary": "The official introduction defines ACP's editor-agent role and Markdown-readable content. It says complete remote-agent support remains work in progress. It does not say every session edits a codebase or define a native structured-output callback contract.",
+  "claims": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |\n| GEM-CL-CAP-77 | An attached MCP submit tool can capture schema-validated structured output from an ACP agent. | partly | LIT-120, LIT-524, LIT-520, LIT-550. Feasible design inference. Validation protects accepted payloads, not invocation/completion; missing or repeated submission and authorization require explicit state. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Overview, local/remote scenarios and text representation. Primary resolution: LIT-109, LIT-547.",
+  "evidence_scope": "Overview, local/remote scenarios and text representation. Primary resolution: LIT-109, LIT-547.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-524",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Agent Client Protocol contributors. *Introduction - Agent Client Protocol*. Publisher/platform: agentclientprotocol.com. Undated living Introduction. Retrieved/checked 2026-10-19. Citation IDs: 50.",
+      "summary": "The official introduction defines ACP's editor-agent role and Markdown-readable content. It says complete remote-agent support remains work in progress. It does not say every session edits a codebase or define a native structured-output callback contract.",
+      "evidence_scope": "Overview, local/remote scenarios and text representation. Primary resolution: LIT-109, LIT-547.",
+      "source_urls": [
+        "https://agentclientprotocol.com/get-started/introduction"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/get-started/introduction"
+      ],
+      "source_entry_markdown": "### LIT-524 — Introduction - Agent Client Protocol\n\n**Citation:** Agent Client Protocol contributors. *Introduction - Agent Client Protocol*. Publisher/platform: agentclientprotocol.com. Undated living Introduction. Retrieved/checked 2026-10-19. Citation IDs: 50.\n\n**Identity: verified. Working URL(s):** [50](https://agentclientprotocol.com/get-started/introduction).\n\n**Summary:** The official introduction defines ACP's editor-agent role and Markdown-readable content. It says complete remote-agent support remains work in progress. It does not say every session edits a codebase or define a native structured-output callback contract.\n\n**Attributed claims:** GEM-CL-CAP-28, GEM-CL-CAP-31, GEM-CL-CAP-77. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Overview, local/remote scenarios and text representation. Primary resolution: LIT-109, LIT-547.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-28",
+          "markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-31",
+          "markdown": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-77",
+          "markdown": "| GEM-CL-CAP-77 | An attached MCP submit tool can capture schema-validated structured output from an ACP agent. | partly | LIT-120, LIT-524, LIT-520, LIT-550. Feasible design inference. Validation protects accepted payloads, not invocation/completion; missing or repeated submission and authorization require explicit state. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 50,
+          "markdown": "| 50 | <https://agentclientprotocol.com/get-started/introduction> | LIT-524; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-547 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/get-started/introduction"
+          ],
+          "lit_ids": [
+            "LIT-524",
+            "LIT-109",
+            "LIT-547"
+          ]
+        }
+      ]
+    },
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-606",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Agent Client Protocol contributors. Introduction. Official ACP documentation. Undated living page; retrieved 2026-10-19.",
+      "summary": "ACP connects coding agents to editors and is suitable for local or remote integration. This broad scope does not turn every remote transport into a standardized v1 transport.",
+      "evidence_scope": "Introduction and Why ACP sections.",
+      "source_urls": [
+        "https://agentclientprotocol.com/get-started/introduction"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/get-started/introduction"
+      ],
+      "source_entry_markdown": "### LIT-606 · ACP introduction\n\n**Full citation:** Agent Client Protocol contributors. Introduction. Official ACP documentation. Undated living page; retrieved 2026-10-19.\n\n**URLs:** [source](https://agentclientprotocol.com/get-started/introduction) **Citation IDs:** 34.\n\nACP connects coding agents to editors and is suitable for local or remote integration. This broad scope does not turn every remote transport into a standardized v1 transport.\n\n**Attributed report claims:** 01: role and scope. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Introduction and Why ACP sections.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-01",
+          "markdown": "| GEM-CL-SESSION-01 | ACP connects editors and agents; MCP connects agents to tools. August-2025 origin and co-governance are presented as one protocol fact. | LIT-580/605–607 support scope; exact founding/governance chronology was not independently resolved to an original announcement. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 34,
+          "markdown": "| 34 | [supplied 34](https://agentclientprotocol.com/get-started/introduction) | LIT-606 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/get-started/introduction"
+          ],
+          "lit_ids": [
+            "LIT-606"
+          ]
+        },
+        {
+          "citation_id": 35,
+          "markdown": "| 35 | [supplied 35](https://circleci.com/blog/acp-vs-mcp-whats-the-difference-for-agentic-coding/) | LIT-606 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://circleci.com/blog/acp-vs-mcp-whats-the-difference-for-agentic-coding/"
+          ],
+          "lit_ids": [
+            "LIT-606"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-524 — Introduction - Agent Client Protocol\n\n**Citation:** Agent Client Protocol contributors. *Introduction - Agent Client Protocol*. Publisher/platform: agentclientprotocol.com. Undated living Introduction. Retrieved/checked 2026-10-19. Citation IDs: 50.\n\n**Identity: verified. Working URL(s):** [50](https://agentclientprotocol.com/get-started/introduction).\n\n**Summary:** The official introduction defines ACP's editor-agent role and Markdown-readable content. It says complete remote-agent support remains work in progress. It does not say every session edits a codebase or define a native structured-output callback contract.\n\n**Attributed claims:** GEM-CL-CAP-28, GEM-CL-CAP-31, GEM-CL-CAP-77. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Overview, local/remote scenarios and text representation. Primary resolution: LIT-109, LIT-547.",
+    "summary_markdown": "The official introduction defines ACP's editor-agent role and Markdown-readable content. It says complete remote-agent support remains work in progress. It does not say every session edits a codebase or define a native structured-output callback contract.",
+    "claims_markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |\n| GEM-CL-CAP-77 | An attached MCP submit tool can capture schema-validated structured output from an ACP agent. | partly | LIT-120, LIT-524, LIT-520, LIT-550. Feasible design inference. Validation protects accepted payloads, not invocation/completion; missing or repeated submission and authorization require explicit state. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

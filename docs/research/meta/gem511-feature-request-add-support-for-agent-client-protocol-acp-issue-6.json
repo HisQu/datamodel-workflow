@@ -1,0 +1,95 @@
+{
+  "key": "gem511-feature-request-add-support-for-agent-client-protocol-acp-issue-6",
+  "area": "providers",
+  "title": "Feature Request: Add support for Agent Client Protocol (ACP) · Issue #6686 · anthropics/claude-code · GitHub",
+  "source_type": "document",
+  "authors": [
+    "coygeek, public issue author; Claude Code contributors"
+  ],
+  "venue": "github.com",
+  "year": 2025,
+  "version_date": "2025-08-27",
+  "lit_ids": [
+    "LIT-511"
+  ],
+  "source_urls": [
+    "https://github.com/anthropics/claude-code/issues/6686"
+  ],
+  "verified_urls": [
+    "https://github.com/anthropics/claude-code/issues/6686"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/anthropics/claude-code/issues/6686",
+  "schema_version": 1,
+  "fullcitation": "coygeek, public issue author; Claude Code contributors. *Feature Request: Add support for Agent Client Protocol (ACP) · Issue #6686 · anthropics/claude-code · GitHub*. Publisher/platform: github.com. Claude Code issue 6686, opened 2025-08-27; closed as not planned. Retrieved/checked 2026-10-19. Citation IDs: 36.",
+  "summary": "This is a feature request for native ACP, with discussion of adapters. Its proposed claude acp serve command is a request, not a shipped contract. Comments can document user failures but cannot establish universal context introspection or native protocol support.",
+  "claims": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-38 | ACP cannot expose context capacity unless it exposes a model ID. | no | LIT-516. Optional usage_update directly supplies size and used. Neither model ID nor a model-name lookup is necessary for that evidence. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Issue body and adapter discussion. Primary resolution: LIT-109, LIT-516.",
+  "evidence_scope": "Issue body and adapter discussion. Primary resolution: LIT-109, LIT-516.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-511",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "coygeek, public issue author; Claude Code contributors. *Feature Request: Add support for Agent Client Protocol (ACP) · Issue #6686 · anthropics/claude-code · GitHub*. Publisher/platform: github.com. Claude Code issue 6686, opened 2025-08-27; closed as not planned. Retrieved/checked 2026-10-19. Citation IDs: 36.",
+      "summary": "This is a feature request for native ACP, with discussion of adapters. Its proposed claude acp serve command is a request, not a shipped contract. Comments can document user failures but cannot establish universal context introspection or native protocol support.",
+      "evidence_scope": "Issue body and adapter discussion. Primary resolution: LIT-109, LIT-516.",
+      "source_urls": [
+        "https://github.com/anthropics/claude-code/issues/6686"
+      ],
+      "verified_urls": [
+        "https://github.com/anthropics/claude-code/issues/6686"
+      ],
+      "source_entry_markdown": "### LIT-511 — Feature Request: Add support for Agent Client Protocol (ACP) · Issue #6686 · anthropics/claude-code · GitHub\n\n**Citation:** coygeek, public issue author; Claude Code contributors. *Feature Request: Add support for Agent Client Protocol (ACP) · Issue #6686 · anthropics/claude-code · GitHub*. Publisher/platform: github.com. Claude Code issue 6686, opened 2025-08-27; closed as not planned. Retrieved/checked 2026-10-19. Citation IDs: 36.\n\n**Identity: verified. Working URL(s):** [36](https://github.com/anthropics/claude-code/issues/6686).\n\n**Summary:** This is a feature request for native ACP, with discussion of adapters. Its proposed claude acp serve command is a request, not a shipped contract. Comments can document user failures but cannot establish universal context introspection or native protocol support.\n\n**Attributed claims:** GEM-CL-CAP-28, GEM-CL-CAP-38. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Issue body and adapter discussion. Primary resolution: LIT-109, LIT-516.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-28",
+          "markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-38",
+          "markdown": "| GEM-CL-CAP-38 | ACP cannot expose context capacity unless it exposes a model ID. | no | LIT-516. Optional usage_update directly supplies size and used. Neither model ID nor a model-name lookup is necessary for that evidence. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 36,
+          "markdown": "| 36 | <https://github.com/anthropics/claude-code/issues/6686> | LIT-511; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-516 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://github.com/anthropics/claude-code/issues/6686"
+          ],
+          "lit_ids": [
+            "LIT-511",
+            "LIT-109",
+            "LIT-516"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-511 — Feature Request: Add support for Agent Client Protocol (ACP) · Issue #6686 · anthropics/claude-code · GitHub\n\n**Citation:** coygeek, public issue author; Claude Code contributors. *Feature Request: Add support for Agent Client Protocol (ACP) · Issue #6686 · anthropics/claude-code · GitHub*. Publisher/platform: github.com. Claude Code issue 6686, opened 2025-08-27; closed as not planned. Retrieved/checked 2026-10-19. Citation IDs: 36.\n\n**Identity: verified. Working URL(s):** [36](https://github.com/anthropics/claude-code/issues/6686).\n\n**Summary:** This is a feature request for native ACP, with discussion of adapters. Its proposed claude acp serve command is a request, not a shipped contract. Comments can document user failures but cannot establish universal context introspection or native protocol support.\n\n**Attributed claims:** GEM-CL-CAP-28, GEM-CL-CAP-38. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Issue body and adapter discussion. Primary resolution: LIT-109, LIT-516.",
+    "summary_markdown": "This is a feature request for native ACP, with discussion of adapters. Its proposed claude acp serve command is a request, not a shipped contract. Comments can document user failures but cannot establish universal context introspection or native protocol support.",
+    "claims_markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-38 | ACP cannot expose context capacity unless it exposes a model ID. | no | LIT-516. Optional usage_update directly supplies size and used. Neither model ID nor a model-name lookup is necessary for that evidence. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

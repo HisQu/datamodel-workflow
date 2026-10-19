@@ -1,0 +1,98 @@
+{
+  "key": "quinn2020sandboxexec",
+  "area": "skills-tools",
+  "title": "How to build a replacement for sandbox-exec?",
+  "year": 2020,
+  "source_type": "vendor_forum",
+  "authors": [
+    "Quinn “The Eskimo!” (surname not supplied), Apple Developer Technical Support"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-086"
+  ],
+  "url": "https://developer.apple.com/forums/thread/661939",
+  "source_urls": [
+    "https://developer.apple.com/forums/thread/661939"
+  ],
+  "verified_urls": [
+    "https://developer.apple.com/forums/thread/661939"
+  ],
+  "fullcitation": "Quinn “The Eskimo!” (full surname not supplied), Apple Developer Technical Support. Replies in *How to build a replacement for sandbox-exec?*, Apple Developer Forums, **September 2020 and November 2021**, thread subsequently updated; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "Apple staff state that the custom sandbox profile language is not documented for third-party use and connect this to sandbox-exec deprecation. They distinguish the supported entitlement-based App Sandbox. This is primary vendor guidance, though older than the retrieval date. It supports avoiding reliance on an unsupported profile language; it does not prove that sandbox-exec has been removed from current macOS. [Apple forum](https://developer.apple.com/forums/thread/661939)",
+  "claims": "- **C-SKILL-046 — yes:** The report's recommendation against sandbox-exec as a strategic product foundation has vendor support. No removal date or availability guarantee is established.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-086 · sandbox-exec support status",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-086 · sandbox-exec support status\n\n**Citation:** Quinn “The Eskimo!” (full surname not supplied), Apple Developer Technical Support. Replies in *How to build a replacement for sandbox-exec?*, Apple Developer Forums, **September 2020 and November 2021**, thread subsequently updated; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [Apple staff replies](https://developer.apple.com/forums/thread/661939).\n\n**Summary:** Apple staff state that the custom sandbox profile language is not documented for third-party use and connect this to sandbox-exec deprecation. They distinguish the supported entitlement-based App Sandbox. This is primary vendor guidance, though older than the retrieval date. It supports avoiding reliance on an unsupported profile language; it does not prove that sandbox-exec has been removed from current macOS. [Apple forum](https://developer.apple.com/forums/thread/661939)\n\n- **C-SKILL-046 — yes:** The report's recommendation against sandbox-exec as a strategic product foundation has vendor support. No removal date or availability guarantee is established.",
+    "summary_markdown": "Apple staff state that the custom sandbox profile language is not documented for third-party use and connect this to sandbox-exec deprecation. They distinguish the supported entitlement-based App Sandbox. This is primary vendor guidance, though older than the retrieval date. It supports avoiding reliance on an unsupported profile language; it does not prove that sandbox-exec has been removed from current macOS. [Apple forum](https://developer.apple.com/forums/thread/661939)",
+    "claims_markdown": "- **C-SKILL-046 — yes:** The report's recommendation against sandbox-exec as a strategic product foundation has vendor support. No removal date or availability guarantee is established.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-086",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Quinn “The Eskimo!”, Apple Developer Technical Support. How to build a replacement for sandbox-exec? 2020–2021 replies, retrieved 2026-10-19. [Source](https://developer.apple.com/forums/thread/661939)",
+      "summary": "Custom Seatbelt profile APIs are unsupported/deprecated; no removal date is promised.",
+      "evidence_scope": "Custom Seatbelt profile APIs are unsupported/deprecated; no removal date is promised.",
+      "source_urls": [
+        "https://developer.apple.com/forums/thread/661939"
+      ],
+      "verified_urls": [
+        "https://developer.apple.com/forums/thread/661939"
+      ],
+      "source_entry_markdown": "| LIT-086 | Quinn “The Eskimo!”, Apple Developer Technical Support. How to build a replacement for sandbox-exec? 2020–2021 replies, retrieved 2026-10-19. [Source](https://developer.apple.com/forums/thread/661939) | Custom Seatbelt profile APIs are unsupported/deprecated; no removal date is promised. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-46",
+          "markdown": "- **GEM-CL-SKILL-46 — partly.** *Section 2: Apple App Sandbox cannot serve this workload because it only allows static signed entitlements.* LIT-082 documents signed helper inheritance, while LIT-086 warns against custom Seatbelt APIs. Dynamic per-invocation policy is a real design constraint; universal unusability was not shown.",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 30,
+          "markdown": "| 30 | <https://developer.apple.com/forums/tags/app-sandbox> | LIT-406; primary LIT-086 | Exact supplied page opened; relevant sections read. | **no** |",
+          "supplied_urls": [
+            "https://developer.apple.com/forums/tags/app-sandbox"
+          ],
+          "lit_ids": [
+            "LIT-406",
+            "LIT-086"
+          ]
+        }
+      ]
+    }
+  ]
+}

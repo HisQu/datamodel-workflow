@@ -1,0 +1,124 @@
+{
+  "key": "gem192-sparql-llm-challenge-paper-and-repository-cluster",
+  "area": "ontology",
+  "title": "SPARQL-LLM in the TEXT2SPARQL 2026 Challenge",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "Panayiotis Smeros",
+    "Vincent Emonet",
+    "Ruijie Wang",
+    "Ana-Claudia Sima",
+    "Tarcisio Mendes de Farias"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2026,
+  "version": "arXiv v1",
+  "version_date": "2026-10-09",
+  "lit_ids": [
+    "LIT-192"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2610.13648v1",
+    "https://github.com/sib-swiss/sparql-llm"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2610.13648v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2610.13648v1",
+  "schema_version": 1,
+  "fullcitation": "Panayiotis Smeros, Vincent Emonet, Ruijie Wang, Ana-Claudia Sima and Tarcisio Mendes de Farias. SPARQL-LLM in the TEXT2SPARQL 2026 Challenge. Second TEXT2SPARQL Challenge, ESWC26 workshop, 2026-05-10 as printed; arXiv:2610.13648v1, 2026-10-09. SIB repository living documentation retrieved 2026-10-19.",
+  "summary": "The authors report first overall and an up-to-59% relative result. Their approach assembles schema and example context ahead of query time to avoid a data-dependent agent loop. It is positive evidence for retrieval-based context, which weakens the report’s universal replacement narrative. Its languages include English, German and Spanish.",
+  "claims": "| <a id=\"gem-cl-onto-028\"></a>GEM-CL-ONTO-028 | **partly** | SPARQL-LLM reports first overall among eight approaches and up to 59% relative improvement. Detailed tables use F1, and several entries are variants rather than eight independent designs. | [LIT-192](https://arxiv.org/html/2610.13648v1) |\n| <a id=\"gem-cl-onto-029\"></a>GEM-CL-ONTO-029 | **no** | SPARQL-LLM is evidence against a universal agent-loop replacement narrative: it explicitly preassembles retrieval context to avoid that loop. | [LIT-192](https://arxiv.org/html/2610.13648v1) |\n| <a id=\"gem-cl-onto-062\"></a>GEM-CL-ONTO-062 | **partly** | SPARQL-LLM uses examples and schema context. The evidence does not support reducing every schema representation to labels/comments alone. | [LIT-192](https://arxiv.org/html/2610.13648v1) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Abstract, §§2–3 and result tables; ResearchGate citation page and https://github.com/sib-swiss/sparql-llm also opened.",
+  "evidence_scope": "Abstract, §§2–3 and result tables; ResearchGate citation page and https://github.com/sib-swiss/sparql-llm also opened.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2610.13648",
+      "title": "SPARQL-LLM in the TEXT2SPARQL 2026 Challenge",
+      "urls": [
+        "https://arxiv.org/html/2610.13648v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-192",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Panayiotis Smeros, Vincent Emonet, Ruijie Wang, Ana-Claudia Sima and Tarcisio Mendes de Farias. SPARQL-LLM in the TEXT2SPARQL 2026 Challenge. Second TEXT2SPARQL Challenge, ESWC26 workshop, 2026-05-10 as printed; arXiv:2610.13648v1, 2026-10-09. SIB repository living documentation retrieved 2026-10-19.",
+      "summary": "The authors report first overall and an up-to-59% relative result. Their approach assembles schema and example context ahead of query time to avoid a data-dependent agent loop. It is positive evidence for retrieval-based context, which weakens the report’s universal replacement narrative. Its languages include English, German and Spanish.",
+      "evidence_scope": "Abstract, §§2–3 and result tables; ResearchGate citation page and https://github.com/sib-swiss/sparql-llm also opened.",
+      "source_urls": [
+        "https://arxiv.org/html/2610.13648v1",
+        "https://github.com/sib-swiss/sparql-llm"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2610.13648v1"
+      ],
+      "source_entry_markdown": "### LIT-192 — SPARQL-LLM challenge paper and repository cluster\n\n**Citation:** Panayiotis Smeros, Vincent Emonet, Ruijie Wang, Ana-Claudia Sima and Tarcisio Mendes de Farias. SPARQL-LLM in the TEXT2SPARQL 2026 Challenge. Second TEXT2SPARQL Challenge, ESWC26 workshop, 2026-05-10 as printed; arXiv:2610.13648v1, 2026-10-09. SIB repository living documentation retrieved 2026-10-19.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2610.13648v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe authors report first overall and an up-to-59% relative result. Their approach assembles schema and example context ahead of query time to avoid a data-dependent agent loop. It is positive evidence for retrieval-based context, which weakens the report’s universal replacement narrative. Its languages include English, German and Spanish.\n\n**Evidence read:** Abstract, §§2–3 and result tables; ResearchGate citation page and https://github.com/sib-swiss/sparql-llm also opened. **Report claims:** [GEM-CL-ONTO-028](#gem-cl-onto-028), [GEM-CL-ONTO-029](#gem-cl-onto-029), [GEM-CL-ONTO-062](#gem-cl-onto-062).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-028",
+          "markdown": "| <a id=\"gem-cl-onto-028\"></a>GEM-CL-ONTO-028 | **partly** | SPARQL-LLM reports first overall among eight approaches and up to 59% relative improvement. Detailed tables use F1, and several entries are variants rather than eight independent designs. | [LIT-192](https://arxiv.org/html/2610.13648v1) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-029",
+          "markdown": "| <a id=\"gem-cl-onto-029\"></a>GEM-CL-ONTO-029 | **no** | SPARQL-LLM is evidence against a universal agent-loop replacement narrative: it explicitly preassembles retrieval context to avoid that loop. | [LIT-192](https://arxiv.org/html/2610.13648v1) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-062",
+          "markdown": "| <a id=\"gem-cl-onto-062\"></a>GEM-CL-ONTO-062 | **partly** | SPARQL-LLM uses examples and schema context. The evidence does not support reducing every schema representation to labels/comments alone. | [LIT-192](https://arxiv.org/html/2610.13648v1) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 21,
+          "markdown": "| 21 | [supplied](https://www.researchgate.net/publication/415568339_SPARQL-LLM_in_the_TEXT2SPARQL_2026_Challenge) | [LIT-192](https://arxiv.org/html/2610.13648v1); supplied item LIT-192 | Web tool exposed publication text; direct HTTP 403. Original at citation 24 read. | partly |",
+          "supplied_urls": [
+            "https://www.researchgate.net/publication/415568339_SPARQL-LLM_in_the_TEXT2SPARQL_2026_Challenge"
+          ],
+          "lit_ids": [
+            "LIT-192"
+          ]
+        },
+        {
+          "citation_id": 24,
+          "markdown": "| 24 | [supplied](https://arxiv.org/html/2610.13648v1) | [LIT-192](https://arxiv.org/html/2610.13648v1) | Exact v1 HTML read, method and result tables. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2610.13648v1"
+          ],
+          "lit_ids": [
+            "LIT-192"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-192 — SPARQL-LLM challenge paper and repository cluster\n\n**Citation:** Panayiotis Smeros, Vincent Emonet, Ruijie Wang, Ana-Claudia Sima and Tarcisio Mendes de Farias. SPARQL-LLM in the TEXT2SPARQL 2026 Challenge. Second TEXT2SPARQL Challenge, ESWC26 workshop, 2026-05-10 as printed; arXiv:2610.13648v1, 2026-10-09. SIB repository living documentation retrieved 2026-10-19.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2610.13648v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe authors report first overall and an up-to-59% relative result. Their approach assembles schema and example context ahead of query time to avoid a data-dependent agent loop. It is positive evidence for retrieval-based context, which weakens the report’s universal replacement narrative. Its languages include English, German and Spanish.\n\n**Evidence read:** Abstract, §§2–3 and result tables; ResearchGate citation page and https://github.com/sib-swiss/sparql-llm also opened. **Report claims:** [GEM-CL-ONTO-028](#gem-cl-onto-028), [GEM-CL-ONTO-029](#gem-cl-onto-029), [GEM-CL-ONTO-062](#gem-cl-onto-062).",
+    "summary_markdown": "The authors report first overall and an up-to-59% relative result. Their approach assembles schema and example context ahead of query time to avoid a data-dependent agent loop. It is positive evidence for retrieval-based context, which weakens the report’s universal replacement narrative. Its languages include English, German and Spanish.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-028\"></a>GEM-CL-ONTO-028 | **partly** | SPARQL-LLM reports first overall among eight approaches and up to 59% relative improvement. Detailed tables use F1, and several entries are variants rather than eight independent designs. | [LIT-192](https://arxiv.org/html/2610.13648v1) |\n| <a id=\"gem-cl-onto-029\"></a>GEM-CL-ONTO-029 | **no** | SPARQL-LLM is evidence against a universal agent-loop replacement narrative: it explicitly preassembles retrieval context to avoid that loop. | [LIT-192](https://arxiv.org/html/2610.13648v1) |\n| <a id=\"gem-cl-onto-062\"></a>GEM-CL-ONTO-062 | **partly** | SPARQL-LLM uses examples and schema context. The evidence does not support reducing every schema representation to labels/comments alone. | [LIT-192](https://arxiv.org/html/2610.13648v1) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

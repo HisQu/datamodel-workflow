@@ -1,0 +1,133 @@
+{
+  "key": "gem228-open-ontologies-official-implementation",
+  "area": "ontology",
+  "title": "Open Ontologies",
+  "source_type": "document",
+  "authors": [
+    "Fabio Rovai and contributors"
+  ],
+  "venue": "Undated living GitHub README and ECOSYSTEM.md, ",
+  "lit_ids": [
+    "LIT-228"
+  ],
+  "source_urls": [
+    "https://github.com/fabio-rovai/open-ontologies"
+  ],
+  "verified_urls": [
+    "https://github.com/fabio-rovai/open-ontologies"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/fabio-rovai/open-ontologies",
+  "schema_version": 1,
+  "fullcitation": "Fabio Rovai and contributors. Open Ontologies. Undated living GitHub README and ECOSYSTEM.md, retrieved 2026-10-19; current source was not pinned to the preprint revision.",
+  "summary": "The current repository documents a broader lifecycle and proof-checking implementation. Some tools depend on optional features absent from default binaries. Tool counts and reasoning claims must be tied to builds. Its independent-checker discussion expressly limits what agreement between similar implementations establishes.",
+  "claims": "| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |\n| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |\n| <a id=\"gem-cl-onto-081\"></a>GEM-CL-ONTO-081 | **no** | Agentic lookup does not itself eliminate index synchronization drift, guarantee proofs for every annotation or remove all hardware constraints. The proposed hybrid still has derived indexes. | [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |\n| <a id=\"gem-cl-onto-097\"></a>GEM-CL-ONTO-097 | **not verifiable** | A verification-token commit lock and queue behavior are proposed server contracts, not existing DMW behavior demonstrated by MCP or these projects. | [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "README’s scope/limitations, optional feature tools and ecosystem governance description.",
+  "evidence_scope": "README’s scope/limitations, optional feature tools and ecosystem governance description.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-228",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Fabio Rovai and contributors. Open Ontologies. Undated living GitHub README and ECOSYSTEM.md, retrieved 2026-10-19; current source was not pinned to the preprint revision.",
+      "summary": "The current repository documents a broader lifecycle and proof-checking implementation. Some tools depend on optional features absent from default binaries. Tool counts and reasoning claims must be tied to builds. Its independent-checker discussion expressly limits what agreement between similar implementations establishes.",
+      "evidence_scope": "README’s scope/limitations, optional feature tools and ecosystem governance description.",
+      "source_urls": [
+        "https://github.com/fabio-rovai/open-ontologies"
+      ],
+      "verified_urls": [
+        "https://github.com/fabio-rovai/open-ontologies"
+      ],
+      "source_entry_markdown": "### LIT-228 — Open Ontologies official implementation\n\n**Citation:** Fabio Rovai and contributors. Open Ontologies. Undated living GitHub README and ECOSYSTEM.md, retrieved 2026-10-19; current source was not pinned to the preprint revision.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/fabio-rovai/open-ontologies). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe current repository documents a broader lifecycle and proof-checking implementation. Some tools depend on optional features absent from default binaries. Tool counts and reasoning claims must be tied to builds. Its independent-checker discussion expressly limits what agreement between similar implementations establishes.\n\n**Evidence read:** README’s scope/limitations, optional feature tools and ecosystem governance description. **Report claims:** [GEM-CL-ONTO-005](#gem-cl-onto-005), [GEM-CL-ONTO-052](#gem-cl-onto-052), [GEM-CL-ONTO-081](#gem-cl-onto-081).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-005",
+          "markdown": "| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-052",
+          "markdown": "| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-081",
+          "markdown": "| <a id=\"gem-cl-onto-081\"></a>GEM-CL-ONTO-081 | **no** | Agentic lookup does not itself eliminate index synchronization drift, guarantee proofs for every annotation or remove all hardware constraints. The proposed hybrid still has derived indexes. | [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-097",
+          "markdown": "| <a id=\"gem-cl-onto-097\"></a>GEM-CL-ONTO-097 | **not verifiable** | A verification-token commit lock and queue behavior are proposed server contracts, not existing DMW behavior demonstrated by MCP or these projects. | [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 11,
+          "markdown": "| 11 | [supplied](https://lobehub.com/mcp/fabio-rovai-open-ontologies) | [LIT-228](https://github.com/fabio-rovai/open-ontologies); supplied item LIT-186 | Web error; direct 200 application shell only. No usable text. | not verifiable |",
+          "supplied_urls": [
+            "https://lobehub.com/mcp/fabio-rovai-open-ontologies"
+          ],
+          "lit_ids": [
+            "LIT-228",
+            "LIT-186"
+          ]
+        },
+        {
+          "citation_id": 16,
+          "markdown": "| 16 | [supplied](https://github.com/fabio-rovai/open-ontologies) | [LIT-228](https://github.com/fabio-rovai/open-ontologies) | Official README read; current build differs from paper-era counts. | partly |",
+          "supplied_urls": [
+            "https://github.com/fabio-rovai/open-ontologies"
+          ],
+          "lit_ids": [
+            "LIT-228"
+          ]
+        },
+        {
+          "citation_id": 40,
+          "markdown": "| 40 | [supplied](https://skillsllm.com/skill/open-ontologies) | [LIT-228](https://github.com/fabio-rovai/open-ontologies); supplied item LIT-201 | Directory read; canonical implementation at citation 16. | partly |",
+          "supplied_urls": [
+            "https://skillsllm.com/skill/open-ontologies"
+          ],
+          "lit_ids": [
+            "LIT-228",
+            "LIT-201"
+          ]
+        },
+        {
+          "citation_id": 65,
+          "markdown": "| 65 | [supplied](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) | [LIT-228](https://github.com/fabio-rovai/open-ontologies); supplied item LIT-250 | Web error; direct public retrieval returned post text, including parity claim. | partly |",
+          "supplied_urls": [
+            "https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/"
+          ],
+          "lit_ids": [
+            "LIT-228",
+            "LIT-250"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-228 — Open Ontologies official implementation\n\n**Citation:** Fabio Rovai and contributors. Open Ontologies. Undated living GitHub README and ECOSYSTEM.md, retrieved 2026-10-19; current source was not pinned to the preprint revision.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/fabio-rovai/open-ontologies). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe current repository documents a broader lifecycle and proof-checking implementation. Some tools depend on optional features absent from default binaries. Tool counts and reasoning claims must be tied to builds. Its independent-checker discussion expressly limits what agreement between similar implementations establishes.\n\n**Evidence read:** README’s scope/limitations, optional feature tools and ecosystem governance description. **Report claims:** [GEM-CL-ONTO-005](#gem-cl-onto-005), [GEM-CL-ONTO-052](#gem-cl-onto-052), [GEM-CL-ONTO-081](#gem-cl-onto-081).",
+    "summary_markdown": "The current repository documents a broader lifecycle and proof-checking implementation. Some tools depend on optional features absent from default binaries. Tool counts and reasoning claims must be tied to builds. Its independent-checker discussion expressly limits what agreement between similar implementations establishes.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |\n| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |\n| <a id=\"gem-cl-onto-081\"></a>GEM-CL-ONTO-081 | **no** | Agentic lookup does not itself eliminate index synchronization drift, guarantee proofs for every annotation or remove all hardware constraints. The proposed hybrid still has derived indexes. | [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |\n| <a id=\"gem-cl-onto-097\"></a>GEM-CL-ONTO-097 | **not verifiable** | A verification-token commit lock and queue behavior are proposed server contracts, not existing DMW behavior demonstrated by MCP or these projects. | [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

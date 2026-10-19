@@ -1,0 +1,105 @@
+{
+  "key": "gem586-morph-deletion-compaction-guide",
+  "area": "runtime",
+  "title": "Context Compaction: Delete Noise, Keep Signal",
+  "source_type": "document",
+  "authors": [
+    "Morph / AutoInfra, Inc"
+  ],
+  "venue": "Vendor technical guide",
+  "lit_ids": [
+    "LIT-586"
+  ],
+  "source_urls": [
+    "https://www.morphllm.com/context-compaction"
+  ],
+  "verified_urls": [
+    "https://www.morphllm.com/context-compaction"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.morphllm.com/context-compaction",
+  "schema_version": 1,
+  "fullcitation": "Morph / AutoInfra, Inc. Context Compaction: Delete Noise, Keep Signal. Vendor technical guide. Undated living page; retrieved 2026-10-19.",
+  "summary": "Morph advertises line deletion, 33,000+ tokens/s, 98% verbatim accuracy and 50–70% reduction. These are vendor claims. A 98% matching-line measure does not establish lossless retention or zero semantic errors.",
+  "claims": "| GEM-CL-SESSION-18 | Claude auto-compacts at a documented fixed 95–97% window threshold. | LIT-125 lacks that universal numeric contract; secondary LIT-586 cannot establish it for current installations. | not verifiable |\n| GEM-CL-SESSION-48 | Context rot begins at 70% of a universal 128K effective window, so summaries at 95% are impaired. | LIT-583/586 are advice, not a cross-model measured boundary or DMW result. | not verifiable |\n| GEM-CL-SESSION-50 | Strict deletion is the universal definition of compaction, distinct from all generative summarization. | LIT-586 uses vendor terminology; ACP/Claude/OpenAI also call summarizing or opaque reductions compaction. Treat it as one method. | no |\n| GEM-CL-SESSION-51 | Morph's throughput, prices, compression and 98% line matching are established empirical performance. | LIT-586 is primary vendor advertising, with no independently reproduced benchmark here. | partly |\n| GEM-CL-SESSION-53 | LLMLingua fractures code syntax while line deletion is semantically safe. | LIT-639's method/evaluation do not establish that comparison; vendor LIT-586 supplies no controlled code/ontology test. | not verifiable |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Readable web text: product metrics, benchmark comparison and FAQ. Direct HTTP hit a 429 security challenge.",
+  "evidence_scope": "Readable web text: product metrics, benchmark comparison and FAQ. Direct HTTP hit a 429 security challenge.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-586",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Morph / AutoInfra, Inc. Context Compaction: Delete Noise, Keep Signal. Vendor technical guide. Undated living page; retrieved 2026-10-19.",
+      "summary": "Morph advertises line deletion, 33,000+ tokens/s, 98% verbatim accuracy and 50–70% reduction. These are vendor claims. A 98% matching-line measure does not establish lossless retention or zero semantic errors.",
+      "evidence_scope": "Readable web text: product metrics, benchmark comparison and FAQ. Direct HTTP hit a 429 security challenge.",
+      "source_urls": [
+        "https://www.morphllm.com/context-compaction"
+      ],
+      "verified_urls": [
+        "https://www.morphllm.com/context-compaction"
+      ],
+      "source_entry_markdown": "### LIT-586 · Morph deletion-compaction guide\n\n**Full citation:** Morph / AutoInfra, Inc. Context Compaction: Delete Noise, Keep Signal. Vendor technical guide. Undated living page; retrieved 2026-10-19.\n\n**URLs:** [source](https://www.morphllm.com/context-compaction) **Citation IDs:** 8.\n\nMorph advertises line deletion, 33,000+ tokens/s, 98% verbatim accuracy and 50–70% reduction. These are vendor claims. A 98% matching-line measure does not establish lossless retention or zero semantic errors.\n\n**Attributed report claims:** 50–53: product figures, strict-compaction terminology and identifier guarantees. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Readable web text: product metrics, benchmark comparison and FAQ. Direct HTTP hit a 429 security challenge.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-18",
+          "markdown": "| GEM-CL-SESSION-18 | Claude auto-compacts at a documented fixed 95–97% window threshold. | LIT-125 lacks that universal numeric contract; secondary LIT-586 cannot establish it for current installations. | not verifiable |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-SESSION-48",
+          "markdown": "| GEM-CL-SESSION-48 | Context rot begins at 70% of a universal 128K effective window, so summaries at 95% are impaired. | LIT-583/586 are advice, not a cross-model measured boundary or DMW result. | not verifiable |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-SESSION-50",
+          "markdown": "| GEM-CL-SESSION-50 | Strict deletion is the universal definition of compaction, distinct from all generative summarization. | LIT-586 uses vendor terminology; ACP/Claude/OpenAI also call summarizing or opaque reductions compaction. Treat it as one method. | no |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-SESSION-51",
+          "markdown": "| GEM-CL-SESSION-51 | Morph's throughput, prices, compression and 98% line matching are established empirical performance. | LIT-586 is primary vendor advertising, with no independently reproduced benchmark here. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-53",
+          "markdown": "| GEM-CL-SESSION-53 | LLMLingua fractures code syntax while line deletion is semantically safe. | LIT-639's method/evaluation do not establish that comparison; vendor LIT-586 supplies no controlled code/ontology test. | not verifiable |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 8,
+          "markdown": "| 8 | [supplied 8](https://www.morphllm.com/context-compaction) | LIT-586 | Web body read; HTTP 429 | partly |",
+          "supplied_urls": [
+            "https://www.morphllm.com/context-compaction"
+          ],
+          "lit_ids": [
+            "LIT-586"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-586 · Morph deletion-compaction guide\n\n**Full citation:** Morph / AutoInfra, Inc. Context Compaction: Delete Noise, Keep Signal. Vendor technical guide. Undated living page; retrieved 2026-10-19.\n\n**URLs:** [source](https://www.morphllm.com/context-compaction) **Citation IDs:** 8.\n\nMorph advertises line deletion, 33,000+ tokens/s, 98% verbatim accuracy and 50–70% reduction. These are vendor claims. A 98% matching-line measure does not establish lossless retention or zero semantic errors.\n\n**Attributed report claims:** 50–53: product figures, strict-compaction terminology and identifier guarantees. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Readable web text: product metrics, benchmark comparison and FAQ. Direct HTTP hit a 429 security challenge.",
+    "summary_markdown": "Morph advertises line deletion, 33,000+ tokens/s, 98% verbatim accuracy and 50–70% reduction. These are vendor claims. A 98% matching-line measure does not establish lossless retention or zero semantic errors.",
+    "claims_markdown": "| GEM-CL-SESSION-18 | Claude auto-compacts at a documented fixed 95–97% window threshold. | LIT-125 lacks that universal numeric contract; secondary LIT-586 cannot establish it for current installations. | not verifiable |\n| GEM-CL-SESSION-48 | Context rot begins at 70% of a universal 128K effective window, so summaries at 95% are impaired. | LIT-583/586 are advice, not a cross-model measured boundary or DMW result. | not verifiable |\n| GEM-CL-SESSION-50 | Strict deletion is the universal definition of compaction, distinct from all generative summarization. | LIT-586 uses vendor terminology; ACP/Claude/OpenAI also call summarizing or opaque reductions compaction. Treat it as one method. | no |\n| GEM-CL-SESSION-51 | Morph's throughput, prices, compression and 98% line matching are established empirical performance. | LIT-586 is primary vendor advertising, with no independently reproduced benchmark here. | partly |\n| GEM-CL-SESSION-53 | LLMLingua fractures code syntax while line deletion is semantically safe. | LIT-639's method/evaluation do not establish that comparison; vendor LIT-586 supplies no controlled code/ontology test. | not verifiable |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

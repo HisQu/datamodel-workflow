@@ -1,0 +1,87 @@
+{
+  "key": "gem388-agent-client-protocol-acp-the-lsp-for-ai-coding-agents-explained",
+  "area": "agents",
+  "title": "Agent Client Protocol (ACP): The LSP for AI Coding Agents Explained",
+  "source_type": "document",
+  "authors": [
+    "Marc Nuri"
+  ],
+  "venue": "Personal publication, 10 September 2025",
+  "year": 2025,
+  "lit_ids": [
+    "LIT-388"
+  ],
+  "source_urls": [
+    "https://blog.marcnuri.com/agent-client-protocol-acp-introduction"
+  ],
+  "verified_urls": [
+    "https://blog.marcnuri.com/agent-client-protocol-acp-introduction"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://blog.marcnuri.com/agent-client-protocol-acp-introduction",
+  "schema_version": 1,
+  "fullcitation": "Marc Nuri. *Agent Client Protocol (ACP): The LSP for AI Coding Agents Explained*. Personal publication, 10 September 2025; updated 9 October 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://blog.marcnuri.com/agent-client-protocol-acp-introduction>. Citation **10**.",
+  "summary": "The article correctly separates editor-to-agent ACP from agent-to-tool MCP. It lists native agents and adapters. These descriptions do not make MCP the only available tool path or turn callback negotiation into an OS boundary.",
+  "claims": "- **GEM-CL-SKILL-19 — partly.** *Section 1: Gemini/Goose have native ACP commands and Claude/Codex use adapters.* The projects and advertised integrations are real (LIT-388/LIT-393). Exact commands and capabilities still require installed-release checks; no adapters were launched.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "How ACP works and ACP ecosystem; official ACP documents and organization were opened.",
+  "evidence_scope": "How ACP works and ACP ecosystem; official ACP documents and organization were opened.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-388",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Marc Nuri. *Agent Client Protocol (ACP): The LSP for AI Coding Agents Explained*. Personal publication, 10 September 2025; updated 9 October 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://blog.marcnuri.com/agent-client-protocol-acp-introduction>. Citation **10**.",
+      "summary": "The article correctly separates editor-to-agent ACP from agent-to-tool MCP. It lists native agents and adapters. These descriptions do not make MCP the only available tool path or turn callback negotiation into an OS boundary.",
+      "evidence_scope": "How ACP works and ACP ecosystem; official ACP documents and organization were opened.",
+      "source_urls": [
+        "https://blog.marcnuri.com/agent-client-protocol-acp-introduction"
+      ],
+      "verified_urls": [
+        "https://blog.marcnuri.com/agent-client-protocol-acp-introduction"
+      ],
+      "source_entry_markdown": "#### LIT-388 — Agent Client Protocol (ACP): The LSP for AI Coding Agents Explained\n\n**Citation:** Marc Nuri. *Agent Client Protocol (ACP): The LSP for AI Coding Agents Explained*. Personal publication, 10 September 2025; updated 9 October 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://blog.marcnuri.com/agent-client-protocol-acp-introduction>. Citation **10**.\n\nThe article correctly separates editor-to-agent ACP from agent-to-tool MCP. It lists native agents and adapters. These descriptions do not make MCP the only available tool path or turn callback negotiation into an OS boundary.\n\n**Report attribution:** Section 1 and final synthesis: protocol direction, native agents, adapters and enforced mediation. **Evidence read:** How ACP works and ACP ecosystem; official ACP documents and organization were opened.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-19",
+          "markdown": "- **GEM-CL-SKILL-19 — partly.** *Section 1: Gemini/Goose have native ACP commands and Claude/Codex use adapters.* The projects and advertised integrations are real (LIT-388/LIT-393). Exact commands and capabilities still require installed-release checks; no adapters were launched.",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 10,
+          "markdown": "| 10 | <https://blog.marcnuri.com/agent-client-protocol-acp-introduction> | LIT-388; primary LIT-395 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://blog.marcnuri.com/agent-client-protocol-acp-introduction"
+          ],
+          "lit_ids": [
+            "LIT-388",
+            "LIT-395"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-388 — Agent Client Protocol (ACP): The LSP for AI Coding Agents Explained\n\n**Citation:** Marc Nuri. *Agent Client Protocol (ACP): The LSP for AI Coding Agents Explained*. Personal publication, 10 September 2025; updated 9 October 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://blog.marcnuri.com/agent-client-protocol-acp-introduction>. Citation **10**.\n\nThe article correctly separates editor-to-agent ACP from agent-to-tool MCP. It lists native agents and adapters. These descriptions do not make MCP the only available tool path or turn callback negotiation into an OS boundary.\n\n**Report attribution:** Section 1 and final synthesis: protocol direction, native agents, adapters and enforced mediation. **Evidence read:** How ACP works and ACP ecosystem; official ACP documents and organization were opened.",
+    "summary_markdown": "The article correctly separates editor-to-agent ACP from agent-to-tool MCP. It lists native agents and adapters. These descriptions do not make MCP the only available tool path or turn callback negotiation into an OS boundary.",
+    "claims_markdown": "- **GEM-CL-SKILL-19 — partly.** *Section 1: Gemini/Goose have native ACP commands and Claude/Codex use adapters.* The projects and advertised integrations are real (LIT-388/LIT-393). Exact commands and capabilities still require installed-release checks; no adapters were launched.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

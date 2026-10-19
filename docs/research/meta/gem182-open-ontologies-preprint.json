@@ -1,0 +1,194 @@
+{
+  "key": "gem182-open-ontologies-preprint",
+  "area": "ontology",
+  "title": "Open Ontologies: Tool-Augmented Ontology Engineering with Stable Matching Alignment",
+  "source_type": "paper",
+  "authors": [
+    "Fabio Rovai"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2026,
+  "version": "arXiv v1",
+  "version_date": "2026-05-09",
+  "lit_ids": [
+    "LIT-182"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2605.09184v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2605.09184v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2605.09184v1",
+  "schema_version": 1,
+  "fullcitation": "Fabio Rovai. Open Ontologies: Tool-Augmented Ontology Engineering with Stable Matching Alignment. arXiv:2605.09184v1, 2026-05-09; preprint, no publisher venue verified.",
+  "summary": "The preprint reports an ontology-tool experiment and lexical alignment ablations. Its raw-file condition uses file-reading subagents, one model and single runs. The alignment ablation has mostly zero structural signals. Reasoning comparisons use unequal profiles. Its matching procedure is described as score sorting and mutual top selection, not a demonstrated Gale–Shapley implementation.",
+  "claims": "| <a id=\"gem-cl-onto-002\"></a>GEM-CL-ONTO-002 | **yes** | Rovai reports F1 0.431 without a file, 0.323 with raw-file access and 0.717 through tools. These are author-reported single runs. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-003\"></a>GEM-CL-ONTO-003 | **partly** | Nine ontologies/five types agree. The original benchmark has 2,771 axioms; Rovai says 3,042. Dataset/version reconciliation is absent. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-183](https://arxiv.org/html/2512.05594v1) |\n| <a id=\"gem-cl-onto-004\"></a>GEM-CL-ONTO-004 | **partly** | The 7.5–1,633× timing ratios are printed. They compare different inference profiles and outputs, so are not equivalent-work DL speedups. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/) |\n| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |\n| <a id=\"gem-cl-onto-006\"></a>GEM-CL-ONTO-006 | **yes** | Rovai’s Anatomy P/R/F1 is 0.963/0.733/0.832. This is alignment, not mention annotation. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-007\"></a>GEM-CL-ONTO-007 | **yes** | Rovai’s Conference R/F1 is 0.320/0.438. Low lexical overlap is a stated limitation. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-008\"></a>GEM-CL-ONTO-008 | **partly** | The under-0.004 weight effect is an Anatomy ablation with mostly zero structural signals; it is not a general structural-retrieval result. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-009\"></a>GEM-CL-ONTO-009 | **no** | Calling the described matching implementation Gale–Shapley is unsupported by its score-sorting/mutual-top description. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-010\"></a>GEM-CL-ONTO-010 | **no** | One-to-one cross-ontology assignment does not justify forbidding several document mentions from mapping to the same class. This is an incompatible task transfer. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/) |\n| <a id=\"gem-cl-onto-011\"></a>GEM-CL-ONTO-011 | **not verifiable** | Thresholds 0.75–0.80 and a 0.85 label penalty are not calibrated for DMW annotation or duplicate rejection. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-012\"></a>GEM-CL-ONTO-012 | **partly** | The study reports raw-syntax errors. It does not measure attention overload causally; the raw condition used file-reading subagents rather than a controlled prompt. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |\n| <a id=\"gem-cl-onto-089\"></a>GEM-CL-ONTO-089 | **partly** | BERTMap uses tuned text representations; LogMap is lexical/logic-based. The quoted Conference scores are derivative comparisons in Rovai, not independently checked benchmark results. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-240](https://ernestojimenezruiz.github.io/publications/), [LIT-241](https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf) |\n| <a id=\"gem-cl-onto-099\"></a>GEM-CL-ONTO-099 | **not verifiable** | Targets P≥0.92/0.96, MTR≤0.10, abstention≥0.85, F1≥0.70, CQ≥90%, LER≥0.40 and 100% after four repairs are unvalidated DMW goals. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2), [LIT-224](https://d-nb.info/1382528000/34) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Full HTML, §§3–7, Tables 1–6, especially limitations; abstract and PDF opened separately.",
+  "evidence_scope": "Full HTML, §§3–7, Tables 1–6, especially limitations; abstract and PDF opened separately.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2605.09184",
+      "title": "Open Ontologies: Tool-Augmented Ontology Engineering with Stable Matching Alignment",
+      "urls": [
+        "https://arxiv.org/html/2605.09184v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-182",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Fabio Rovai. Open Ontologies: Tool-Augmented Ontology Engineering with Stable Matching Alignment. arXiv:2605.09184v1, 2026-05-09; preprint, no publisher venue verified.",
+      "summary": "The preprint reports an ontology-tool experiment and lexical alignment ablations. Its raw-file condition uses file-reading subagents, one model and single runs. The alignment ablation has mostly zero structural signals. Reasoning comparisons use unequal profiles. Its matching procedure is described as score sorting and mutual top selection, not a demonstrated Gale–Shapley implementation.",
+      "evidence_scope": "Full HTML, §§3–7, Tables 1–6, especially limitations; abstract and PDF opened separately.",
+      "source_urls": [
+        "https://arxiv.org/html/2605.09184v1"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2605.09184v1"
+      ],
+      "source_entry_markdown": "### LIT-182 — Open Ontologies preprint\n\n**Citation:** Fabio Rovai. Open Ontologies: Tool-Augmented Ontology Engineering with Stable Matching Alignment. arXiv:2605.09184v1, 2026-05-09; preprint, no publisher venue verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2605.09184v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe preprint reports an ontology-tool experiment and lexical alignment ablations. Its raw-file condition uses file-reading subagents, one model and single runs. The alignment ablation has mostly zero structural signals. Reasoning comparisons use unequal profiles. Its matching procedure is described as score sorting and mutual top selection, not a demonstrated Gale–Shapley implementation.\n\n**Evidence read:** Full HTML, §§3–7, Tables 1–6, especially limitations; abstract and PDF opened separately. **Report claims:** [GEM-CL-ONTO-002](#gem-cl-onto-002), [GEM-CL-ONTO-003](#gem-cl-onto-003), [GEM-CL-ONTO-004](#gem-cl-onto-004), [GEM-CL-ONTO-005](#gem-cl-onto-005), [GEM-CL-ONTO-006](#gem-cl-onto-006), [GEM-CL-ONTO-007](#gem-cl-onto-007), [GEM-CL-ONTO-008](#gem-cl-onto-008), [GEM-CL-ONTO-009](#gem-cl-onto-009), [GEM-CL-ONTO-010](#gem-cl-onto-010), [GEM-CL-ONTO-011](#gem-cl-onto-011), [GEM-CL-ONTO-012](#gem-cl-onto-012).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-002",
+          "markdown": "| <a id=\"gem-cl-onto-002\"></a>GEM-CL-ONTO-002 | **yes** | Rovai reports F1 0.431 without a file, 0.323 with raw-file access and 0.717 through tools. These are author-reported single runs. | [LIT-182](https://arxiv.org/html/2605.09184v1) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-003",
+          "markdown": "| <a id=\"gem-cl-onto-003\"></a>GEM-CL-ONTO-003 | **partly** | Nine ontologies/five types agree. The original benchmark has 2,771 axioms; Rovai says 3,042. Dataset/version reconciliation is absent. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-183](https://arxiv.org/html/2512.05594v1) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-004",
+          "markdown": "| <a id=\"gem-cl-onto-004\"></a>GEM-CL-ONTO-004 | **partly** | The 7.5–1,633× timing ratios are printed. They compare different inference profiles and outputs, so are not equivalent-work DL speedups. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-005",
+          "markdown": "| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-006",
+          "markdown": "| <a id=\"gem-cl-onto-006\"></a>GEM-CL-ONTO-006 | **yes** | Rovai’s Anatomy P/R/F1 is 0.963/0.733/0.832. This is alignment, not mention annotation. | [LIT-182](https://arxiv.org/html/2605.09184v1) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-007",
+          "markdown": "| <a id=\"gem-cl-onto-007\"></a>GEM-CL-ONTO-007 | **yes** | Rovai’s Conference R/F1 is 0.320/0.438. Low lexical overlap is a stated limitation. | [LIT-182](https://arxiv.org/html/2605.09184v1) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-008",
+          "markdown": "| <a id=\"gem-cl-onto-008\"></a>GEM-CL-ONTO-008 | **partly** | The under-0.004 weight effect is an Anatomy ablation with mostly zero structural signals; it is not a general structural-retrieval result. | [LIT-182](https://arxiv.org/html/2605.09184v1) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-009",
+          "markdown": "| <a id=\"gem-cl-onto-009\"></a>GEM-CL-ONTO-009 | **no** | Calling the described matching implementation Gale–Shapley is unsupported by its score-sorting/mutual-top description. | [LIT-182](https://arxiv.org/html/2605.09184v1) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-010",
+          "markdown": "| <a id=\"gem-cl-onto-010\"></a>GEM-CL-ONTO-010 | **no** | One-to-one cross-ontology assignment does not justify forbidding several document mentions from mapping to the same class. This is an incompatible task transfer. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-011",
+          "markdown": "| <a id=\"gem-cl-onto-011\"></a>GEM-CL-ONTO-011 | **not verifiable** | Thresholds 0.75–0.80 and a 0.85 label penalty are not calibrated for DMW annotation or duplicate rejection. | [LIT-182](https://arxiv.org/html/2605.09184v1) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-012",
+          "markdown": "| <a id=\"gem-cl-onto-012\"></a>GEM-CL-ONTO-012 | **partly** | The study reports raw-syntax errors. It does not measure attention overload causally; the raw condition used file-reading subagents rather than a controlled prompt. | [LIT-182](https://arxiv.org/html/2605.09184v1) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-052",
+          "markdown": "| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-089",
+          "markdown": "| <a id=\"gem-cl-onto-089\"></a>GEM-CL-ONTO-089 | **partly** | BERTMap uses tuned text representations; LogMap is lexical/logic-based. The quoted Conference scores are derivative comparisons in Rovai, not independently checked benchmark results. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-240](https://ernestojimenezruiz.github.io/publications/), [LIT-241](https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-099",
+          "markdown": "| <a id=\"gem-cl-onto-099\"></a>GEM-CL-ONTO-099 | **not verifiable** | Targets P≥0.92/0.96, MTR≤0.10, abstention≥0.85, F1≥0.70, CQ≥90%, LER≥0.40 and 100% after four repairs are unvalidated DMW goals. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2), [LIT-224](https://d-nb.info/1382528000/34) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 3,
+          "markdown": "| 3 | [supplied](https://arxiv.org/html/2605.09184v1) | [LIT-182](https://arxiv.org/html/2605.09184v1) | Exact v1 full HTML read; limitations checked. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2605.09184v1"
+          ],
+          "lit_ids": [
+            "LIT-182"
+          ]
+        },
+        {
+          "citation_id": 6,
+          "markdown": "| 6 | [supplied](https://arxiv.org/pdf/2605.09184) | [LIT-182](https://arxiv.org/html/2605.09184v1) | PDF read; same preprint as citation 3. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/pdf/2605.09184"
+          ],
+          "lit_ids": [
+            "LIT-182"
+          ]
+        },
+        {
+          "citation_id": 12,
+          "markdown": "| 12 | [supplied](https://news.ycombinator.com/item?id=47356390) | [LIT-182](https://arxiv.org/html/2605.09184v1); supplied item LIT-187 | Public post read; developer promotion. | partly |",
+          "supplied_urls": [
+            "https://news.ycombinator.com/item?id=47356390"
+          ],
+          "lit_ids": [
+            "LIT-182",
+            "LIT-187"
+          ]
+        },
+        {
+          "citation_id": 15,
+          "markdown": "| 15 | [supplied](https://arxiv.org/abs/2605.09184) | [LIT-182](https://arxiv.org/html/2605.09184v1) | Primary abstract read; matches LIT-182. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/abs/2605.09184"
+          ],
+          "lit_ids": [
+            "LIT-182"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-182 — Open Ontologies preprint\n\n**Citation:** Fabio Rovai. Open Ontologies: Tool-Augmented Ontology Engineering with Stable Matching Alignment. arXiv:2605.09184v1, 2026-05-09; preprint, no publisher venue verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2605.09184v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe preprint reports an ontology-tool experiment and lexical alignment ablations. Its raw-file condition uses file-reading subagents, one model and single runs. The alignment ablation has mostly zero structural signals. Reasoning comparisons use unequal profiles. Its matching procedure is described as score sorting and mutual top selection, not a demonstrated Gale–Shapley implementation.\n\n**Evidence read:** Full HTML, §§3–7, Tables 1–6, especially limitations; abstract and PDF opened separately. **Report claims:** [GEM-CL-ONTO-002](#gem-cl-onto-002), [GEM-CL-ONTO-003](#gem-cl-onto-003), [GEM-CL-ONTO-004](#gem-cl-onto-004), [GEM-CL-ONTO-005](#gem-cl-onto-005), [GEM-CL-ONTO-006](#gem-cl-onto-006), [GEM-CL-ONTO-007](#gem-cl-onto-007), [GEM-CL-ONTO-008](#gem-cl-onto-008), [GEM-CL-ONTO-009](#gem-cl-onto-009), [GEM-CL-ONTO-010](#gem-cl-onto-010), [GEM-CL-ONTO-011](#gem-cl-onto-011), [GEM-CL-ONTO-012](#gem-cl-onto-012).",
+    "summary_markdown": "The preprint reports an ontology-tool experiment and lexical alignment ablations. Its raw-file condition uses file-reading subagents, one model and single runs. The alignment ablation has mostly zero structural signals. Reasoning comparisons use unequal profiles. Its matching procedure is described as score sorting and mutual top selection, not a demonstrated Gale–Shapley implementation.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-002\"></a>GEM-CL-ONTO-002 | **yes** | Rovai reports F1 0.431 without a file, 0.323 with raw-file access and 0.717 through tools. These are author-reported single runs. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-003\"></a>GEM-CL-ONTO-003 | **partly** | Nine ontologies/five types agree. The original benchmark has 2,771 axioms; Rovai says 3,042. Dataset/version reconciliation is absent. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-183](https://arxiv.org/html/2512.05594v1) |\n| <a id=\"gem-cl-onto-004\"></a>GEM-CL-ONTO-004 | **partly** | The 7.5–1,633× timing ratios are printed. They compare different inference profiles and outputs, so are not equivalent-work DL speedups. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/) |\n| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |\n| <a id=\"gem-cl-onto-006\"></a>GEM-CL-ONTO-006 | **yes** | Rovai’s Anatomy P/R/F1 is 0.963/0.733/0.832. This is alignment, not mention annotation. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-007\"></a>GEM-CL-ONTO-007 | **yes** | Rovai’s Conference R/F1 is 0.320/0.438. Low lexical overlap is a stated limitation. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-008\"></a>GEM-CL-ONTO-008 | **partly** | The under-0.004 weight effect is an Anatomy ablation with mostly zero structural signals; it is not a general structural-retrieval result. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-009\"></a>GEM-CL-ONTO-009 | **no** | Calling the described matching implementation Gale–Shapley is unsupported by its score-sorting/mutual-top description. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-010\"></a>GEM-CL-ONTO-010 | **no** | One-to-one cross-ontology assignment does not justify forbidding several document mentions from mapping to the same class. This is an incompatible task transfer. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/) |\n| <a id=\"gem-cl-onto-011\"></a>GEM-CL-ONTO-011 | **not verifiable** | Thresholds 0.75–0.80 and a 0.85 label penalty are not calibrated for DMW annotation or duplicate rejection. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-012\"></a>GEM-CL-ONTO-012 | **partly** | The study reports raw-syntax errors. It does not measure attention overload causally; the raw condition used file-reading subagents rather than a controlled prompt. | [LIT-182](https://arxiv.org/html/2605.09184v1) |\n| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |\n| <a id=\"gem-cl-onto-089\"></a>GEM-CL-ONTO-089 | **partly** | BERTMap uses tuned text representations; LogMap is lexical/logic-based. The quoted Conference scores are derivative comparisons in Rovai, not independently checked benchmark results. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-240](https://ernestojimenezruiz.github.io/publications/), [LIT-241](https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf) |\n| <a id=\"gem-cl-onto-099\"></a>GEM-CL-ONTO-099 | **not verifiable** | Targets P≥0.92/0.96, MTR≤0.10, abstention≥0.85, F1≥0.70, CQ≥90%, LER≥0.40 and 100% after four repairs are unvalidated DMW goals. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2), [LIT-224](https://d-nb.info/1382528000/34) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

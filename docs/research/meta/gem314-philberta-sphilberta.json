@@ -1,0 +1,93 @@
+{
+  "key": "gem314-philberta-sphilberta",
+  "area": "retrieval",
+  "title": "Graecia capta ferum victorem cepit. Detecting Latin Allusions to Ancient Greek Literature",
+  "source_type": "paper",
+  "authors": [
+    "Frederick Riemenschneider",
+    "Anette Frank"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2023,
+  "version": "arXiv v1",
+  "version_date": "2023-08-23",
+  "lit_ids": [
+    "LIT-314"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2308.12008v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2308.12008v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2308.12008v1",
+  "schema_version": 1,
+  "fullcitation": "Frederick Riemenschneider and Anette Frank. *Graecia capta ferum victorem cepit. Detecting Latin Allusions to Ancient Greek Literature*. arXiv:2308.12008v1, 2023-08-23. **Identity verified: yes. Support: partly.** [Working full text](https://arxiv.org/html/2308.12008v1).",
+  "summary": "The methodology and parallel-data sections describe multilingual Latin/Greek/English modelling and sentence-level alignment for cross-language allusions. The restricted language focus supports caution about historical German transfer. Gemini's categorical \"cannot align German\" is not an observed test result. Absence of a language from the explicitly trained set does not prove zero transfer. The study does not validate the report's broad anisotropy explanation for all base models or require a replacement of existing DMW vectors.",
+  "claims": "**Citation:** Frederick Riemenschneider and Anette Frank. *Graecia capta ferum victorem cepit. Detecting Latin Allusions to Ancient Greek Literature*. arXiv:2308.12008v1, 2023-08-23. **Identity verified: yes. Support: partly.** [Working full text](https://arxiv.org/html/2308.12008v1).\n\nThe methodology and parallel-data sections describe multilingual Latin/Greek/English modelling and sentence-level alignment for cross-language allusions. The restricted language focus supports caution about historical German transfer. Gemini's categorical \"cannot align German\" is not an observed test result. Absence of a language from the explicitly trained set does not prove zero transfer. The study does not validate the report's broad anisotropy explanation for all base models or require a replacement of existing DMW vectors.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The methodology and parallel-data sections describe multilingual Latin/Greek/English modelling and sentence-level alignment for cross-language allusions. The restricted language focus supports caution about historical German transfer. Gemini's categorical \"cannot align German\" is not an observed test result. Absence of a language from the explicitly trained set does not prove zero transfer. The study does not validate the report's broad anisotropy explanation for all base models or require a replacement of existing DMW vectors.",
+  "evidence_scope": "The methodology and parallel-data sections describe multilingual Latin/Greek/English modelling and sentence-level alignment for cross-language allusions. The restricted language focus supports caution about historical German transfer. Gemini's categorical \"cannot align German\" is not an observed test result. Absence of a language from the explicitly trained set does not prove zero transfer. The study does not validate the report's broad anisotropy explanation for all base models or require a replacement of existing DMW vectors.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2308.12008",
+      "title": "Graecia capta ferum victorem cepit. Detecting Latin Allusions to Ancient Greek Literature",
+      "urls": [
+        "https://arxiv.org/html/2308.12008v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-314",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Frederick Riemenschneider and Anette Frank. *Graecia capta ferum victorem cepit. Detecting Latin Allusions to Ancient Greek Literature*. arXiv:2308.12008v1, 2023-08-23. **Identity verified: yes. Support: partly.** [Working full text](https://arxiv.org/html/2308.12008v1).",
+      "summary": "The methodology and parallel-data sections describe multilingual Latin/Greek/English modelling and sentence-level alignment for cross-language allusions. The restricted language focus supports caution about historical German transfer. Gemini's categorical \"cannot align German\" is not an observed test result. Absence of a language from the explicitly trained set does not prove zero transfer. The study does not validate the report's broad anisotropy explanation for all base models or require a replacement of existing DMW vectors.",
+      "evidence_scope": "The methodology and parallel-data sections describe multilingual Latin/Greek/English modelling and sentence-level alignment for cross-language allusions. The restricted language focus supports caution about historical German transfer. Gemini's categorical \"cannot align German\" is not an observed test result. Absence of a language from the explicitly trained set does not prove zero transfer. The study does not validate the report's broad anisotropy explanation for all base models or require a replacement of existing DMW vectors.",
+      "source_urls": [
+        "https://arxiv.org/html/2308.12008v1"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2308.12008v1"
+      ],
+      "source_entry_markdown": "### LIT-314 - PhilBERTa/SPhilBERTa\n\n**Citation:** Frederick Riemenschneider and Anette Frank. *Graecia capta ferum victorem cepit. Detecting Latin Allusions to Ancient Greek Literature*. arXiv:2308.12008v1, 2023-08-23. **Identity verified: yes. Support: partly.** [Working full text](https://arxiv.org/html/2308.12008v1).\n\nThe methodology and parallel-data sections describe multilingual Latin/Greek/English modelling and sentence-level alignment for cross-language allusions. The restricted language focus supports caution about historical German transfer. Gemini's categorical \"cannot align German\" is not an observed test result. Absence of a language from the explicitly trained set does not prove zero transfer. The study does not validate the report's broad anisotropy explanation for all base models or require a replacement of existing DMW vectors.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 37,
+          "markdown": "| 37 | <https://arxiv.org/html/2308.12008v1> | [LIT-314](https://arxiv.org/html/2308.12008v1) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2308.12008v1"
+          ],
+          "lit_ids": [
+            "LIT-314"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-314 - PhilBERTa/SPhilBERTa\n\n**Citation:** Frederick Riemenschneider and Anette Frank. *Graecia capta ferum victorem cepit. Detecting Latin Allusions to Ancient Greek Literature*. arXiv:2308.12008v1, 2023-08-23. **Identity verified: yes. Support: partly.** [Working full text](https://arxiv.org/html/2308.12008v1).\n\nThe methodology and parallel-data sections describe multilingual Latin/Greek/English modelling and sentence-level alignment for cross-language allusions. The restricted language focus supports caution about historical German transfer. Gemini's categorical \"cannot align German\" is not an observed test result. Absence of a language from the explicitly trained set does not prove zero transfer. The study does not validate the report's broad anisotropy explanation for all base models or require a replacement of existing DMW vectors.",
+    "summary_markdown": "The methodology and parallel-data sections describe multilingual Latin/Greek/English modelling and sentence-level alignment for cross-language allusions. The restricted language focus supports caution about historical German transfer. Gemini's categorical \"cannot align German\" is not an observed test result. Absence of a language from the explicitly trained set does not prove zero transfer. The study does not validate the report's broad anisotropy explanation for all base models or require a replacement of existing DMW vectors.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

@@ -1,0 +1,78 @@
+{
+  "key": "akram2026jina",
+  "area": "vectors",
+  "title": "jina-embeddings-v5-text: Task-Targeted Embedding Distillation",
+  "year": 2026,
+  "source_type": "paper",
+  "authors": [
+    "Mohammad Kalim Akram",
+    "Saba Sturua",
+    "Nastia Havriushenko",
+    "Quentin Herreros",
+    "Michael Günther",
+    "Maximilian Werk",
+    "Han Xiao"
+  ],
+  "venue": "arXiv preprint",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-040"
+  ],
+  "url": "https://arxiv.org/abs/2602.15547",
+  "oa_url": "https://arxiv.org/html/2602.15547v2",
+  "source_urls": [
+    "https://arxiv.org/abs/2602.15547",
+    "https://arxiv.org/html/2602.15547v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2602.15547",
+    "https://arxiv.org/html/2602.15547v2"
+  ],
+  "fullcitation": "Mohammad Kalim Akram, Saba Sturua, Nastia Havriushenko, Quentin Herreros, Michael Günther, Maximilian Werk and Han Xiao. “jina-embeddings-v5-text: Task-Targeted Embedding Distillation.” arXiv:2602.15547, v1 2026-02-17; v2 2026-04-28. Preprint. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [record](https://arxiv.org/abs/2602.15547) and [v2 full text](https://arxiv.org/html/2602.15547v2) compare small multilingual embedding models. Tables show voyage-4-nano at 340M parameters and 2048 dimensions, against Jina nano at 239M and 768. Results differ by benchmark; Jina nano's listed multilingual retrieval score exceeds Voyage nano's, while other aggregates are close. Some values are marked as externally reported. This resolves the report's unnamed Jina comparison. It does not select a universal small-model winner.",
+  "claims": "**C-040 — partly:** The relative output dimensions and evidence that Voyage nano is competitive are supported. Describing it as a particularly strong sub-500M choice is selective unless the benchmark and competing results are named. No historical-language result is supplied.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "v2 full text: model/benchmark tables",
+  "evidence_scope": "v2 full text: model/benchmark tables; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "akram2026jina",
+      "title": "jina-embeddings-v5-text: Task-Targeted Embedding Distillation",
+      "urls": [
+        "https://arxiv.org/abs/2602.15547",
+        "https://arxiv.org/html/2602.15547v2"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-040 · Jina nano comparison paper",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-040 · Jina nano comparison paper\n\n**Citation:** Mohammad Kalim Akram, Saba Sturua, Nastia Havriushenko, Quentin Herreros, Michael Günther, Maximilian Werk and Han Xiao. “jina-embeddings-v5-text: Task-Targeted Embedding Distillation.” arXiv:2602.15547, v1 2026-02-17; v2 2026-04-28. Preprint. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [record](https://arxiv.org/abs/2602.15547) and [v2 full text](https://arxiv.org/html/2602.15547v2) compare small multilingual embedding models. Tables show voyage-4-nano at 340M parameters and 2048 dimensions, against Jina nano at 239M and 768. Results differ by benchmark; Jina nano's listed multilingual retrieval score exceeds Voyage nano's, while other aggregates are close. Some values are marked as externally reported. This resolves the report's unnamed Jina comparison. It does not select a universal small-model winner.\n\n**C-040 — partly:** The relative output dimensions and evidence that Voyage nano is competitive are supported. Describing it as a particularly strong sub-500M choice is selective unless the benchmark and competing results are named. No historical-language result is supplied.",
+    "summary_markdown": "The [record](https://arxiv.org/abs/2602.15547) and [v2 full text](https://arxiv.org/html/2602.15547v2) compare small multilingual embedding models. Tables show voyage-4-nano at 340M parameters and 2048 dimensions, against Jina nano at 239M and 768. Results differ by benchmark; Jina nano's listed multilingual retrieval score exceeds Voyage nano's, while other aggregates are close. Some values are marked as externally reported. This resolves the report's unnamed Jina comparison. It does not select a universal small-model winner.",
+    "claims_markdown": "**C-040 — partly:** The relative output dimensions and evidence that Voyage nano is competitive are supported. Describing it as a particularly strong sub-500M choice is selective unless the benchmark and competing results are named. No historical-language result is supplied.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v2",
+  "version_date": "2026-04-28",
+  "version_date_kind": "preprint revision"
+}

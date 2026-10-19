@@ -1,0 +1,95 @@
+{
+  "key": "gem529-bug-realtime-preview-model-prices-and-context-window-json-for-azu",
+  "area": "providers",
+  "title": "[Bug]: realtime-preview model_prices_and_context_window.json for Azure not working · Issue #9814 · BerriAI/litellm · GitHub",
+  "source_type": "document",
+  "authors": [
+    "marty-sullivan, public issue author; LiteLLM contributors"
+  ],
+  "venue": "github.com",
+  "year": 2025,
+  "version": "v1.65.4",
+  "version_date": "2025-04-08",
+  "lit_ids": [
+    "LIT-529"
+  ],
+  "source_urls": [
+    "https://github.com/BerriAI/litellm/issues/9814"
+  ],
+  "verified_urls": [
+    "https://github.com/BerriAI/litellm/issues/9814"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/BerriAI/litellm/issues/9814",
+  "schema_version": 1,
+  "fullcitation": "marty-sullivan, public issue author; LiteLLM contributors. *[Bug]: realtime-preview model_prices_and_context_window.json for Azure not working · Issue #9814 · BerriAI/litellm · GitHub*. Publisher/platform: github.com. LiteLLM issue 9814, opened 2025-04-08; v1.65.4; closed as not planned. Retrieved/checked 2026-10-19. Citation IDs: 59.",
+  "summary": "The issue concerns Azure realtime pricing lookup and deployment naming. Its trace labels the cost error non-blocking. It predates the January 2026 malformed-map incident and cannot corroborate that incident's cause or global effects. It does support keeping catalog keys separate from deployment aliases.",
+  "claims": "| GEM-CL-CAP-45 | Commit 562f0a0 caused a global inference/routing outage. | no | LIT-105, LIT-529. The first-party incident explicitly says no LLM calls were blocked. Newer-model cost tracking was affected. |\n| GEM-CL-CAP-47 | Catalog keys and deployment aliases must be kept distinct. | yes | LIT-489, LIT-529. Exact key semantics verified. The report's later generic prefix stripping conflicts with this evidence. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Issue environment, non-blocking trace and deployment-name discussion. Primary resolution: LIT-105.",
+  "evidence_scope": "Issue environment, non-blocking trace and deployment-name discussion. Primary resolution: LIT-105.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-529",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "marty-sullivan, public issue author; LiteLLM contributors. *[Bug]: realtime-preview model_prices_and_context_window.json for Azure not working · Issue #9814 · BerriAI/litellm · GitHub*. Publisher/platform: github.com. LiteLLM issue 9814, opened 2025-04-08; v1.65.4; closed as not planned. Retrieved/checked 2026-10-19. Citation IDs: 59.",
+      "summary": "The issue concerns Azure realtime pricing lookup and deployment naming. Its trace labels the cost error non-blocking. It predates the January 2026 malformed-map incident and cannot corroborate that incident's cause or global effects. It does support keeping catalog keys separate from deployment aliases.",
+      "evidence_scope": "Issue environment, non-blocking trace and deployment-name discussion. Primary resolution: LIT-105.",
+      "source_urls": [
+        "https://github.com/BerriAI/litellm/issues/9814"
+      ],
+      "verified_urls": [
+        "https://github.com/BerriAI/litellm/issues/9814"
+      ],
+      "source_entry_markdown": "### LIT-529 — [Bug]: realtime-preview model_prices_and_context_window.json for Azure not working · Issue #9814 · BerriAI/litellm · GitHub\n\n**Citation:** marty-sullivan, public issue author; LiteLLM contributors. *[Bug]: realtime-preview model_prices_and_context_window.json for Azure not working · Issue #9814 · BerriAI/litellm · GitHub*. Publisher/platform: github.com. LiteLLM issue 9814, opened 2025-04-08; v1.65.4; closed as not planned. Retrieved/checked 2026-10-19. Citation IDs: 59.\n\n**Identity: verified. Working URL(s):** [59](https://github.com/BerriAI/litellm/issues/9814).\n\n**Summary:** The issue concerns Azure realtime pricing lookup and deployment naming. Its trace labels the cost error non-blocking. It predates the January 2026 malformed-map incident and cannot corroborate that incident's cause or global effects. It does support keeping catalog keys separate from deployment aliases.\n\n**Attributed claims:** GEM-CL-CAP-45, GEM-CL-CAP-47. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Issue environment, non-blocking trace and deployment-name discussion. Primary resolution: LIT-105.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-45",
+          "markdown": "| GEM-CL-CAP-45 | Commit 562f0a0 caused a global inference/routing outage. | no | LIT-105, LIT-529. The first-party incident explicitly says no LLM calls were blocked. Newer-model cost tracking was affected. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-47",
+          "markdown": "| GEM-CL-CAP-47 | Catalog keys and deployment aliases must be kept distinct. | yes | LIT-489, LIT-529. Exact key semantics verified. The report's later generic prefix stripping conflicts with this evidence. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 59,
+          "markdown": "| 59 | <https://github.com/BerriAI/litellm/issues/9814> | LIT-529; [primary evidence](https://docs.litellm.ai/blog/model-cost-map-incident) LIT-105 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://github.com/BerriAI/litellm/issues/9814"
+          ],
+          "lit_ids": [
+            "LIT-529",
+            "LIT-105"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-529 — [Bug]: realtime-preview model_prices_and_context_window.json for Azure not working · Issue #9814 · BerriAI/litellm · GitHub\n\n**Citation:** marty-sullivan, public issue author; LiteLLM contributors. *[Bug]: realtime-preview model_prices_and_context_window.json for Azure not working · Issue #9814 · BerriAI/litellm · GitHub*. Publisher/platform: github.com. LiteLLM issue 9814, opened 2025-04-08; v1.65.4; closed as not planned. Retrieved/checked 2026-10-19. Citation IDs: 59.\n\n**Identity: verified. Working URL(s):** [59](https://github.com/BerriAI/litellm/issues/9814).\n\n**Summary:** The issue concerns Azure realtime pricing lookup and deployment naming. Its trace labels the cost error non-blocking. It predates the January 2026 malformed-map incident and cannot corroborate that incident's cause or global effects. It does support keeping catalog keys separate from deployment aliases.\n\n**Attributed claims:** GEM-CL-CAP-45, GEM-CL-CAP-47. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Issue environment, non-blocking trace and deployment-name discussion. Primary resolution: LIT-105.",
+    "summary_markdown": "The issue concerns Azure realtime pricing lookup and deployment naming. Its trace labels the cost error non-blocking. It predates the January 2026 malformed-map incident and cannot corroborate that incident's cause or global effects. It does support keeping catalog keys separate from deployment aliases.",
+    "claims_markdown": "| GEM-CL-CAP-45 | Commit 562f0a0 caused a global inference/routing outage. | no | LIT-105, LIT-529. The first-party incident explicitly says no LLM calls were blocked. Newer-model cost tracking was affected. |\n| GEM-CL-CAP-47 | Catalog keys and deployment aliases must be kept distinct. | yes | LIT-489, LIT-529. Exact key semantics verified. The report's later generic prefix stripping conflicts with this evidence. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

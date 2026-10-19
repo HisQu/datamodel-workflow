@@ -1,0 +1,88 @@
+{
+  "key": "gem550-lifecycle-mcp-revision-2025-11-25",
+  "area": "providers",
+  "title": "Lifecycle, MCP revision 2025-11-25",
+  "source_type": "document",
+  "authors": [
+    "Model Context Protocol contributors"
+  ],
+  "venue": "modelcontextprotocol.io",
+  "year": 2025,
+  "version": "MCP 2025-11-25",
+  "version_date": "2025-11-25",
+  "lit_ids": [
+    "LIT-550"
+  ],
+  "source_urls": [
+    "https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle"
+  ],
+  "verified_urls": [
+    "https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle",
+  "schema_version": 1,
+  "fullcitation": "Model Context Protocol contributors. *Lifecycle, MCP revision 2025-11-25*. Publisher/platform: modelcontextprotocol.io. Versioned specification revision 2025-11-25; retrieved 2026-10-19. Retrieved/checked 2026-10-19.",
+  "summary": "The pinned legacy revision requires initialization and capability negotiation. DMW explicitly targets this revision. Later MCP discovery rules differ. The report must name the revision instead of treating ACP initialization and all MCP lifecycles as one current contract.",
+  "claims": "| GEM-CL-CAP-30 | ACP baseline MCP stdio differs from optional HTTP/SSE support, and MCP lifecycle is revision-specific. | yes | LIT-109, LIT-120, LIT-550, LIT-111. Baseline/optional transports confirmed. DMW uses MCP 2025-11-25; modern 2026-07-28 uses different discovery. |\n| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |\n| GEM-CL-CAP-77 | An attached MCP submit tool can capture schema-validated structured output from an ACP agent. | partly | LIT-120, LIT-524, LIT-520, LIT-550. Feasible design inference. Validation protects accepted payloads, not invocation/completion; missing or repeated submission and authorization require explicit state. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "** Initialization and capability negotiation.",
+  "evidence_scope": "** Initialization and capability negotiation.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-550",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Model Context Protocol contributors. *Lifecycle, MCP revision 2025-11-25*. Publisher/platform: modelcontextprotocol.io. Versioned specification revision 2025-11-25; retrieved 2026-10-19. Retrieved/checked 2026-10-19.",
+      "summary": "The pinned legacy revision requires initialization and capability negotiation. DMW explicitly targets this revision. Later MCP discovery rules differ. The report must name the revision instead of treating ACP initialization and all MCP lifecycles as one current contract.",
+      "evidence_scope": "** Initialization and capability negotiation.",
+      "source_urls": [
+        "https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle"
+      ],
+      "verified_urls": [
+        "https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle"
+      ],
+      "source_entry_markdown": "### LIT-550 — Lifecycle, MCP revision 2025-11-25\n\n**Citation:** Model Context Protocol contributors. *Lifecycle, MCP revision 2025-11-25*. Publisher/platform: modelcontextprotocol.io. Versioned specification revision 2025-11-25; retrieved 2026-10-19. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle).\n\n**Summary:** The pinned legacy revision requires initialization and capability negotiation. DMW explicitly targets this revision. Later MCP discovery rules differ. The report must name the revision instead of treating ACP initialization and all MCP lifecycles as one current contract.\n\n**Attributed claims:** GEM-CL-CAP-30, GEM-CL-CAP-71. **Support: yes. Evidence read:** Initialization and capability negotiation.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-30",
+          "markdown": "| GEM-CL-CAP-30 | ACP baseline MCP stdio differs from optional HTTP/SSE support, and MCP lifecycle is revision-specific. | yes | LIT-109, LIT-120, LIT-550, LIT-111. Baseline/optional transports confirmed. DMW uses MCP 2025-11-25; modern 2026-07-28 uses different discovery. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-71",
+          "markdown": "| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-77",
+          "markdown": "| GEM-CL-CAP-77 | An attached MCP submit tool can capture schema-validated structured output from an ACP agent. | partly | LIT-120, LIT-524, LIT-520, LIT-550. Feasible design inference. Validation protects accepted payloads, not invocation/completion; missing or repeated submission and authorization require explicit state. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-550 — Lifecycle, MCP revision 2025-11-25\n\n**Citation:** Model Context Protocol contributors. *Lifecycle, MCP revision 2025-11-25*. Publisher/platform: modelcontextprotocol.io. Versioned specification revision 2025-11-25; retrieved 2026-10-19. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle).\n\n**Summary:** The pinned legacy revision requires initialization and capability negotiation. DMW explicitly targets this revision. Later MCP discovery rules differ. The report must name the revision instead of treating ACP initialization and all MCP lifecycles as one current contract.\n\n**Attributed claims:** GEM-CL-CAP-30, GEM-CL-CAP-71. **Support: yes. Evidence read:** Initialization and capability negotiation.",
+    "summary_markdown": "The pinned legacy revision requires initialization and capability negotiation. DMW explicitly targets this revision. Later MCP discovery rules differ. The report must name the revision instead of treating ACP initialization and all MCP lifecycles as one current contract.",
+    "claims_markdown": "| GEM-CL-CAP-30 | ACP baseline MCP stdio differs from optional HTTP/SSE support, and MCP lifecycle is revision-specific. | yes | LIT-109, LIT-120, LIT-550, LIT-111. Baseline/optional transports confirmed. DMW uses MCP 2025-11-25; modern 2026-07-28 uses different discovery. |\n| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |\n| GEM-CL-CAP-77 | An attached MCP submit tool can capture schema-validated structured output from an ACP agent. | partly | LIT-120, LIT-524, LIT-520, LIT-550. Feasible design inference. Validation protects accepted payloads, not invocation/completion; missing or repeated submission and authorization require explicit state. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

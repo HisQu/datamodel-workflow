@@ -1,0 +1,102 @@
+{
+  "key": "gem295-rg-extraction-experiment",
+  "area": "retrieval",
+  "title": "Schema-Driven Information Extraction from Medieval Latin Regesten: A Four-Way Evaluation of GLiNER2 for Ontology Population",
+  "source_type": "paper",
+  "authors": [
+    "Luana Moraes Costa",
+    "Bärbel Kröger",
+    "Christian Popp"
+  ],
+  "venue": "SemDH 2026 proceedings-hosted paper, 2026",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-295"
+  ],
+  "source_urls": [
+    "https://semdh.github.io/assets/papers2026/SemDH2026_paper_11.pdf"
+  ],
+  "verified_urls": [
+    "https://semdh.github.io/assets/papers2026/SemDH2026_paper_11.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://semdh.github.io/assets/papers2026/SemDH2026_paper_11.pdf",
+  "schema_version": 1,
+  "fullcitation": "Luana Moraes Costa, Bärbel Kröger and Christian Popp. *Schema-Driven Information Extraction from Medieval Latin Regesten: A Four-Way Evaluation of GLiNER2 for Ontology Population*. SemDH 2026 proceedings-hosted paper, 2026; exact publication day not established. **Identity verified: yes. Support: partly.** [Working full paper](https://semdh.github.io/assets/papers2026/SemDH2026_paper_11.pdf).",
+  "summary": "Methods, Tables 1-2 and discussion compare zero-shot GLiNER2 configurations using raw text or all-possible dictionary expansions. They report 733 entries, 191 ambiguous, and structural extraction failures. Gemini correctly identifies the warning about expansion. It adds untested explanations about E5/BGE cognate decoding and claims a few-shot selector cures the observed bias. This paper tests neither assertion.",
+  "claims": "| GEM-CL-VEC-49 | RG's expansion list has 733 entries, 191 ambiguous, and the large model's Ort count is 93 vs 81. | yes | LIT-295 methods and Table 2 support these counts. They are output counts, not precision/F1 estimates. |\n| GEM-CL-VEC-65 | Top-k few-shot selection caused the zero-shot RG Ad-instar collapse. | no | LIT-295 evaluates zero-shot GLiNER2, not the report's nearest-example prompting. The asserted causal connection was not tested. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Methods, Tables 1-2 and discussion compare zero-shot GLiNER2 configurations using raw text or all-possible dictionary expansions. They report 733 entries, 191 ambiguous, and structural extraction failures. Gemini correctly identifies the warning about expansion. It adds untested explanations about E5/BGE cognate decoding and claims a few-shot selector cures the observed bias. This paper tests neither assertion.",
+  "evidence_scope": "Methods, Tables 1-2 and discussion compare zero-shot GLiNER2 configurations using raw text or all-possible dictionary expansions. They report 733 entries, 191 ambiguous, and structural extraction failures. Gemini correctly identifies the warning about expansion. It adds untested explanations about E5/BGE cognate decoding and claims a few-shot selector cures the observed bias. This paper tests neither assertion.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem295-rg-extraction-experiment",
+      "title": "Schema-Driven Information Extraction from Medieval Latin Regesten: A Four-Way Evaluation of GLiNER2 for Ontology Population",
+      "urls": [
+        "https://semdh.github.io/assets/papers2026/SemDH2026_paper_11.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-295",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Luana Moraes Costa, Bärbel Kröger and Christian Popp. *Schema-Driven Information Extraction from Medieval Latin Regesten: A Four-Way Evaluation of GLiNER2 for Ontology Population*. SemDH 2026 proceedings-hosted paper, 2026; exact publication day not established. **Identity verified: yes. Support: partly.** [Working full paper](https://semdh.github.io/assets/papers2026/SemDH2026_paper_11.pdf).",
+      "summary": "Methods, Tables 1-2 and discussion compare zero-shot GLiNER2 configurations using raw text or all-possible dictionary expansions. They report 733 entries, 191 ambiguous, and structural extraction failures. Gemini correctly identifies the warning about expansion. It adds untested explanations about E5/BGE cognate decoding and claims a few-shot selector cures the observed bias. This paper tests neither assertion.",
+      "evidence_scope": "Methods, Tables 1-2 and discussion compare zero-shot GLiNER2 configurations using raw text or all-possible dictionary expansions. They report 733 entries, 191 ambiguous, and structural extraction failures. Gemini correctly identifies the warning about expansion. It adds untested explanations about E5/BGE cognate decoding and claims a few-shot selector cures the observed bias. This paper tests neither assertion.",
+      "source_urls": [
+        "https://semdh.github.io/assets/papers2026/SemDH2026_paper_11.pdf"
+      ],
+      "verified_urls": [
+        "https://semdh.github.io/assets/papers2026/SemDH2026_paper_11.pdf"
+      ],
+      "source_entry_markdown": "### LIT-295 - RG extraction experiment\n\n**Citation:** Luana Moraes Costa, Bärbel Kröger and Christian Popp. *Schema-Driven Information Extraction from Medieval Latin Regesten: A Four-Way Evaluation of GLiNER2 for Ontology Population*. SemDH 2026 proceedings-hosted paper, 2026; exact publication day not established. **Identity verified: yes. Support: partly.** [Working full paper](https://semdh.github.io/assets/papers2026/SemDH2026_paper_11.pdf).\n\nMethods, Tables 1-2 and discussion compare zero-shot GLiNER2 configurations using raw text or all-possible dictionary expansions. They report 733 entries, 191 ambiguous, and structural extraction failures. Gemini correctly identifies the warning about expansion. It adds untested explanations about E5/BGE cognate decoding and claims a few-shot selector cures the observed bias. This paper tests neither assertion.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-49",
+          "markdown": "| GEM-CL-VEC-49 | RG's expansion list has 733 entries, 191 ambiguous, and the large model's Ort count is 93 vs 81. | yes | LIT-295 methods and Table 2 support these counts. They are output counts, not precision/F1 estimates. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-VEC-65",
+          "markdown": "| GEM-CL-VEC-65 | Top-k few-shot selection caused the zero-shot RG Ad-instar collapse. | no | LIT-295 evaluates zero-shot GLiNER2, not the report's nearest-example prompting. The asserted causal connection was not tested. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 18,
+          "markdown": "| 18 | <https://semdh.github.io/assets/papers2026/SemDH2026_paper_11.pdf> | [LIT-295](https://semdh.github.io/assets/papers2026/SemDH2026_paper_11.pdf) | PDF read: methods and Tables 1-2. | partly |",
+          "supplied_urls": [
+            "https://semdh.github.io/assets/papers2026/SemDH2026_paper_11.pdf"
+          ],
+          "lit_ids": [
+            "LIT-295"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-295 - RG extraction experiment\n\n**Citation:** Luana Moraes Costa, Bärbel Kröger and Christian Popp. *Schema-Driven Information Extraction from Medieval Latin Regesten: A Four-Way Evaluation of GLiNER2 for Ontology Population*. SemDH 2026 proceedings-hosted paper, 2026; exact publication day not established. **Identity verified: yes. Support: partly.** [Working full paper](https://semdh.github.io/assets/papers2026/SemDH2026_paper_11.pdf).\n\nMethods, Tables 1-2 and discussion compare zero-shot GLiNER2 configurations using raw text or all-possible dictionary expansions. They report 733 entries, 191 ambiguous, and structural extraction failures. Gemini correctly identifies the warning about expansion. It adds untested explanations about E5/BGE cognate decoding and claims a few-shot selector cures the observed bias. This paper tests neither assertion.",
+    "summary_markdown": "Methods, Tables 1-2 and discussion compare zero-shot GLiNER2 configurations using raw text or all-possible dictionary expansions. They report 733 entries, 191 ambiguous, and structural extraction failures. Gemini correctly identifies the warning about expansion. It adds untested explanations about E5/BGE cognate decoding and claims a few-shot selector cures the observed bias. This paper tests neither assertion.",
+    "claims_markdown": "| GEM-CL-VEC-49 | RG's expansion list has 733 entries, 191 ambiguous, and the large model's Ort count is 93 vs 81. | yes | LIT-295 methods and Table 2 support these counts. They are output counts, not precision/F1 estimates. |\n| GEM-CL-VEC-65 | Top-k few-shot selection caused the zero-shot RG Ad-instar collapse. | no | LIT-295 evaluates zero-shot GLiNER2, not the report's nearest-example prompting. The asserted causal connection was not tested. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

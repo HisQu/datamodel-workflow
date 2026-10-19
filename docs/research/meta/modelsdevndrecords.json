@@ -1,0 +1,154 @@
+{
+  "key": "modelsdevndrecords",
+  "area": "capabilities",
+  "title": "Models.dev: An open-source database of AI models",
+  "source_type": "software_documentation_cluster",
+  "authors": [
+    "Models.dev contributors, hosted by Anomaly"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-101"
+  ],
+  "url": "https://github.com/anomalyco/models.dev",
+  "source_urls": [
+    "https://github.com/anomalyco/models.dev",
+    "https://raw.githubusercontent.com/anomalyco/models.dev/dev/README.md"
+  ],
+  "verified_urls": [
+    "https://github.com/anomalyco/models.dev",
+    "https://raw.githubusercontent.com/anomalyco/models.dev/dev/README.md"
+  ],
+  "fullcitation": "Models.dev contributors, hosted by Anomaly. *Models.dev: An open-source database of AI models*, README. GitHub repository `anomalyco/models.dev`, `dev` branch. Undated living repository documentation, retrieved 2026-10-19.",
+  "summary": "Community-maintained TOML records distinguish canonical models from provider deployments. Provider records can inherit through `base_model`, override fields and expose `canonical_model_id` in generated output. Fields include features, modalities, limits and costs. Separate model-only and combined catalogues are documented. The documentation establishes explicit relationships; it does not certify their correctness for every deployment or account.",
+  "claims": "**C-101, attributed report claims:** “Externe Registries” and “Opaque IDs” describe canonical/provider separation, field overrides and explicit canonical IDs instead of name guessing. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** The recommendation to rank this registry first is evaluated separately in C-CAP-02.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-101 — Models.dev canonical and provider records",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-101 — Models.dev canonical and provider records\n\n**Citation:** Models.dev contributors, hosted by Anomaly. *Models.dev: An open-source database of AI models*, README. GitHub repository `anomalyco/models.dev`, `dev` branch. Undated living repository documentation, retrieved 2026-10-19.\n\n**Opened URLs:** [Repository and README](https://github.com/anomalyco/models.dev); [Raw README](https://raw.githubusercontent.com/anomalyco/models.dev/dev/README.md).\n\n**Summary:** Community-maintained TOML records distinguish canonical models from provider deployments. Provider records can inherit through `base_model`, override fields and expose `canonical_model_id` in generated output. Fields include features, modalities, limits and costs. Separate model-only and combined catalogues are documented. The documentation establishes explicit relationships; it does not certify their correctness for every deployment or account.\n\n**C-101, attributed report claims:** “Externe Registries” and “Opaque IDs” describe canonical/provider separation, field overrides and explicit canonical IDs instead of name guessing. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** The recommendation to rank this registry first is evaluated separately in C-CAP-02.",
+    "summary_markdown": "Community-maintained TOML records distinguish canonical models from provider deployments. Provider records can inherit through `base_model`, override fields and expose `canonical_model_id` in generated output. Fields include features, modalities, limits and costs. Separate model-only and combined catalogues are documented. The documentation establishes explicit relationships; it does not certify their correctness for every deployment or account.",
+    "claims_markdown": "**C-101, attributed report claims:** “Externe Registries” and “Opaque IDs” describe canonical/provider separation, field overrides and explicit canonical IDs instead of name guessing. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** The recommendation to rank this registry first is evaluated separately in C-CAP-02.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-101",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Models.dev contributors; Anomaly. *GitHub - anomalyco/models.dev: An open-source database of AI models. · GitHub*. Publisher/platform: github.com. Undated living GitHub README on dev. Retrieved/checked 2026-10-19. Citation IDs: 53.",
+      "summary": "The README documents canonical model metadata, provider overrides and explicit base_model/canonical_model_id links. It lists three public catalogs and type filters. Its exact TOML paths and field names differ from parts of the report and the blog's internal TypeScript names. It gives no safe prefix/date/quantization stripping algorithm.",
+      "evidence_scope": "API, Adding Model Metadata and inheritance examples.",
+      "source_urls": [
+        "https://github.com/anomalyco/models.dev",
+        "https://raw.githubusercontent.com/anomalyco/models.dev/dev/README.md"
+      ],
+      "verified_urls": [
+        "https://github.com/anomalyco/models.dev",
+        "https://raw.githubusercontent.com/anomalyco/models.dev/dev/README.md"
+      ],
+      "source_entry_markdown": "### LIT-101 — GitHub - anomalyco/models.dev: An open-source database of AI models. · GitHub\n\n**Citation:** Models.dev contributors; Anomaly. *GitHub - anomalyco/models.dev: An open-source database of AI models. · GitHub*. Publisher/platform: github.com. Undated living GitHub README on dev. Retrieved/checked 2026-10-19. Citation IDs: 53.\n\n**Identity: verified. Working URL(s):** [53](https://github.com/anomalyco/models.dev). Additional opened primary representation(s): [evidence 1](https://raw.githubusercontent.com/anomalyco/models.dev/dev/README.md).\n\n**Summary:** The README documents canonical model metadata, provider overrides and explicit base_model/canonical_model_id links. It lists three public catalogs and type filters. Its exact TOML paths and field names differ from parts of the report and the blog's internal TypeScript names. It gives no safe prefix/date/quantization stripping algorithm.\n\n**Attributed claims:** GEM-CL-CAP-39, GEM-CL-CAP-40, GEM-CL-CAP-56. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** API, Adding Model Metadata and inheritance examples.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-39",
+          "markdown": "| GEM-CL-CAP-39 | Models.dev separates canonical facts from provider overrides and provides api.json, models.json and catalog.json. | yes | LIT-101. README and live payloads verify endpoints and explicit base_model/canonical_model_id links. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-40",
+          "markdown": "| GEM-CL-CAP-40 | The report gives Models.dev's exact paths and field names. | partly | LIT-101, LIT-488. The blog labels camelCase names as its own internal type; native [limit].context/input/output and provider model paths differ. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-56",
+          "markdown": "| GEM-CL-CAP-56 | Stripping vendor prefixes, date suffixes and quantization tags safely resolves canonical model identity. | no | LIT-101, LIT-489, LIT-487. Primary evidence supplies explicit relationships or exact keys, not this lossy heuristic. Deployment/model revisions must remain distinct. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 5,
+          "markdown": "| 5 | <https://www.raycast.com/carlesandres/models-dev> | LIT-484; [primary evidence](https://github.com/anomalyco/models.dev) LIT-101 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.raycast.com/carlesandres/models-dev"
+          ],
+          "lit_ids": [
+            "LIT-484",
+            "LIT-101"
+          ]
+        },
+        {
+          "citation_id": 10,
+          "markdown": "| 10 | <https://wavespeed.ai/blog/ai-api-pricing/models-dev-api-guide/> | LIT-488; [primary evidence](https://github.com/anomalyco/models.dev) LIT-101 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://wavespeed.ai/blog/ai-api-pricing/models-dev-api-guide/"
+          ],
+          "lit_ids": [
+            "LIT-488",
+            "LIT-101"
+          ]
+        },
+        {
+          "citation_id": 53,
+          "markdown": "| 53 | <https://github.com/anomalyco/models.dev> | LIT-101; [primary/project source](https://github.com/anomalyco/models.dev) | HTTP 200; relevant text/schema read | partly |",
+          "supplied_urls": [
+            "https://github.com/anomalyco/models.dev"
+          ],
+          "lit_ids": [
+            "LIT-101"
+          ]
+        },
+        {
+          "citation_id": 54,
+          "markdown": "| 54 | <https://www.developersdigest.tech/blog/models-dev-model-routing-infrastructure> | LIT-526; [primary evidence](https://github.com/anomalyco/models.dev) LIT-101 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.developersdigest.tech/blog/models-dev-model-routing-infrastructure"
+          ],
+          "lit_ids": [
+            "LIT-526",
+            "LIT-101"
+          ]
+        },
+        {
+          "citation_id": 65,
+          "markdown": "| 65 | <https://openrouter.ai/docs/cookbook/get-started/migrate-to-openrouter> | LIT-535; [primary evidence](https://github.com/anomalyco/models.dev) LIT-101, LIT-108 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://openrouter.ai/docs/cookbook/get-started/migrate-to-openrouter"
+          ],
+          "lit_ids": [
+            "LIT-535",
+            "LIT-101",
+            "LIT-108"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "key": "mcp2026toolrevisions",
+  "area": "skills-tools",
+  "title": "Tools",
+  "year": 2026,
+  "source_type": "standard_cluster",
+  "authors": [
+    "Model Context Protocol maintainers"
+  ],
+  "venue": "Model Context Protocol; exact revision retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-066"
+  ],
+  "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+  "source_urls": [
+    "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+    "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"
+  ],
+  "verified_urls": [
+    "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+    "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"
+  ],
+  "fullcitation": "Model Context Protocol maintainers. *Tools*. MCP specification revisions **2026-07-28** and **2025-11-25**. Model Context Protocol, 2026 and 2025; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "Both revisions define schema-based inputs and optional output schemas. The newer text permits any JSON value as structured content; the older text requires an object. Both require conforming structured results when an output schema exists and recommend client validation. Tool annotations are untrusted unless their server is trusted. The specification assigns concrete obligations to servers and recommendations to clients; it does not supply a sandbox implementation. [2026 tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools), [2025 tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)",
+  "claims": "- **C-SKILL-013 — yes:** The report correctly identifies `inputSchema`, optional `outputSchema`, `structuredContent`, and the 2020-12 default.\n- **C-SKILL-014 — yes:** Non-object structured results are allowed in the cited 2026 revision. Object envelopes are a sensible compatibility choice for DMW's documented 2025 endpoint.\n- **C-SKILL-015 — yes:** Server input validation, access control, rate limiting and output sanitization are MUSTs. Sensitive-operation confirmation, result validation, timeouts and audit logging are client SHOULDs.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-066 · MCP tool schemas, results and controls",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-066 · MCP tool schemas, results and controls\n\n**Citation:** Model Context Protocol maintainers. *Tools*. MCP specification revisions **2026-07-28** and **2025-11-25**. Model Context Protocol, 2026 and 2025; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [2026-07-28 tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools); [2025-11-25 tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools).\n\n**Summary:** Both revisions define schema-based inputs and optional output schemas. The newer text permits any JSON value as structured content; the older text requires an object. Both require conforming structured results when an output schema exists and recommend client validation. Tool annotations are untrusted unless their server is trusted. The specification assigns concrete obligations to servers and recommendations to clients; it does not supply a sandbox implementation. [2026 tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools), [2025 tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)\n\n- **C-SKILL-013 — yes:** The report correctly identifies `inputSchema`, optional `outputSchema`, `structuredContent`, and the 2020-12 default.\n- **C-SKILL-014 — yes:** Non-object structured results are allowed in the cited 2026 revision. Object envelopes are a sensible compatibility choice for DMW's documented 2025 endpoint.\n- **C-SKILL-015 — yes:** Server input validation, access control, rate limiting and output sanitization are MUSTs. Sensitive-operation confirmation, result validation, timeouts and audit logging are client SHOULDs.",
+    "summary_markdown": "Both revisions define schema-based inputs and optional output schemas. The newer text permits any JSON value as structured content; the older text requires an object. Both require conforming structured results when an output schema exists and recommend client validation. Tool annotations are untrusted unless their server is trusted. The specification assigns concrete obligations to servers and recommendations to clients; it does not supply a sandbox implementation. [2026 tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools), [2025 tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)",
+    "claims_markdown": "- **C-SKILL-013 — yes:** The report correctly identifies `inputSchema`, optional `outputSchema`, `structuredContent`, and the 2020-12 default.\n- **C-SKILL-014 — yes:** Non-object structured results are allowed in the cited 2026 revision. Object envelopes are a sensible compatibility choice for DMW's documented 2025 endpoint.\n- **C-SKILL-015 — yes:** Server input validation, access control, rate limiting and output sanitization are MUSTs. Sensitive-operation confirmation, result validation, timeouts and audit logging are client SHOULDs.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "source_versions": [
+    {
+      "version": "MCP tools",
+      "date": "2026-07-28"
+    },
+    {
+      "version": "MCP tools",
+      "date": "2025-11-25"
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-066",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Reuse LIT-066 in ../agent-skills-mcp-and-sandboxing.md: Model Context Protocol maintainers. Tools, revisions 2026-07-28 and 2025-11-25. Official versioned specifications, retrieved 2026-10-19.",
+      "summary": "The revision exists. Naming rules use SHOULD and do not require onto_ or snake_case. Uniqueness is server-scoped, so a common prefix cannot ensure cross-server disambiguation. Protocol support for structured results does not define ontology semantics or DMW’s tool count.",
+      "evidence_scope": "Exact cited revision reopened; tool-name and structured-result sections read.",
+      "source_urls": [
+        "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+      ],
+      "verified_urls": [
+        "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+      ],
+      "source_entry_markdown": "### LIT-066 — Reused MCP tools specification cluster\n\n**Citation:** Reuse LIT-066 in ../agent-skills-mcp-and-sandboxing.md: Model Context Protocol maintainers. Tools, revisions 2026-07-28 and 2025-11-25. Official versioned specifications, retrieved 2026-10-19.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://modelcontextprotocol.io/specification/2026-07-28/server/tools). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe revision exists. Naming rules use SHOULD and do not require onto_ or snake_case. Uniqueness is server-scoped, so a common prefix cannot ensure cross-server disambiguation. Protocol support for structured results does not define ontology semantics or DMW’s tool count.\n\n**Evidence read:** Exact cited revision reopened; tool-name and structured-result sections read. **Report claims:** [GEM-CL-ONTO-091](#gem-cl-onto-091), [GEM-CL-ONTO-092](#gem-cl-onto-092).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-057",
+          "markdown": "| <a id=\"gem-cl-onto-057\"></a>GEM-CL-ONTO-057 | **not verifiable** | Seven tools, an onto_ namespace and every listed field/default/cap are design proposals, not an empirically optimal suite. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/), [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-091",
+          "markdown": "| <a id=\"gem-cl-onto-091\"></a>GEM-CL-ONTO-091 | **partly** | MCP naming advice says SHOULD, allows several ASCII punctuation characters, and scopes uniqueness to a server. It does not require snake_case or collision-proof onto_ prefixes. | [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-092",
+          "markdown": "| <a id=\"gem-cl-onto-092\"></a>GEM-CL-ONTO-092 | **yes** | The cited MCP revision supports declared input schemas, optional output schemas and structured results. DMW separately requires both schemas under its older protocol. | [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-097",
+          "markdown": "| <a id=\"gem-cl-onto-097\"></a>GEM-CL-ONTO-097 | **not verifiable** | A verification-token commit lock and queue behavior are proposed server contracts, not existing DMW behavior demonstrated by MCP or these projects. | [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 8,
+          "markdown": "| 8 | [supplied](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) | [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) | Exact 2026 revision read; names/results sections. | partly |",
+          "supplied_urls": [
+            "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+          ],
+          "lit_ids": [
+            "LIT-066"
+          ]
+        },
+        {
+          "citation_id": 45,
+          "markdown": "| 45 | [supplied](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/) | [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools); supplied item LIT-205 | Forum readable in web tool; direct shell only. No controlled technical evidence. | not verifiable |",
+          "supplied_urls": [
+            "https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/"
+          ],
+          "lit_ids": [
+            "LIT-066",
+            "LIT-205"
+          ]
+        },
+        {
+          "citation_id": 53,
+          "markdown": "| 53 | [supplied](https://daily.dev/posts/defining-mcp-tools-in-c-attributes-json-schema-and-error-handling-a9g2dlmba) | [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools); supplied item LIT-213 | 200, empty article body. Original article unresolved. | not verifiable |",
+          "supplied_urls": [
+            "https://daily.dev/posts/defining-mcp-tools-in-c-attributes-json-schema-and-error-handling-a9g2dlmba"
+          ],
+          "lit_ids": [
+            "LIT-066",
+            "LIT-213"
+          ]
+        }
+      ]
+    },
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-066",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "MCP maintainers. Tools. Revision 2025-11-25, retrieved 2026-10-19. [Source](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)",
+      "summary": "Input/output schemas and advisory annotations for DMW’s stated revision.",
+      "evidence_scope": "Input/output schemas and advisory annotations for DMW’s stated revision.",
+      "source_urls": [
+        "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"
+      ],
+      "verified_urls": [
+        "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"
+      ],
+      "source_entry_markdown": "| LIT-066 | MCP maintainers. Tools. Revision 2025-11-25, retrieved 2026-10-19. [Source](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) | Input/output schemas and advisory annotations for DMW’s stated revision. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-18",
+          "markdown": "- **GEM-CL-SKILL-18 — yes.** *Section 1: ACP client-to-agent direction differs from MCP host/client-to-tool-server direction.* Official ACP overview/schema and MCP tools support this separation; LIT-395, LIT-397 and LIT-066.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-58",
+          "markdown": "- **GEM-CL-SKILL-58 — yes.** *Section 3: MCP tools have schema inputs, optional output schemas and advisory annotations.* LIT-066 verifies these fields for DMW’s 2025-11-25 revision. It does not make annotations enforced OS policy.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

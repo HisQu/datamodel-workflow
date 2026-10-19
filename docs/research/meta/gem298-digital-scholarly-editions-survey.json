@@ -1,0 +1,93 @@
+{
+  "key": "gem298-digital-scholarly-editions-survey",
+  "area": "retrieval",
+  "title": "When it was 2024 - Generative AI in the Field of Digital Scholarly Editions",
+  "source_type": "paper",
+  "authors": [
+    "Christopher Pollin",
+    "Franz Fischer",
+    "Patrick Sahle",
+    "Martina Scholger",
+    "Georg Vogeler"
+  ],
+  "venue": "Zeitschrift für digitale Geisteswissenschaften, volume 10, 2025",
+  "year": 2024,
+  "lit_ids": [
+    "LIT-298"
+  ],
+  "source_urls": [
+    "https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf"
+  ],
+  "verified_urls": [
+    "https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf",
+  "schema_version": 1,
+  "fullcitation": "Christopher Pollin, Franz Fischer, Patrick Sahle, Martina Scholger and Georg Vogeler. *When it was 2024 - Generative AI in the Field of Digital Scholarly Editions*. Zeitschrift für digitale Geisteswissenschaften, volume 10, 2025. **Identity verified: yes. Support: partly.** [Working full paper](https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf).",
+  "summary": "The historical-orthography section describes Yannic Bracke's transnormer experiment and other edition workflows. It gives examples and practice reports, not a controlled DMW embedding benchmark. Gemini's identification of this normalization tool is supported. Assertions that it effectively resolves all relevant ENHG variation or should replace v1 preprocessing require an original tool/version evaluation. It does not prove the proposed raw-versus-normalized pipeline's retrieval gain.",
+  "claims": "**Citation:** Christopher Pollin, Franz Fischer, Patrick Sahle, Martina Scholger and Georg Vogeler. *When it was 2024 - Generative AI in the Field of Digital Scholarly Editions*. Zeitschrift für digitale Geisteswissenschaften, volume 10, 2025. **Identity verified: yes. Support: partly.** [Working full paper](https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf).\n\nThe historical-orthography section describes Yannic Bracke's transnormer experiment and other edition workflows. It gives examples and practice reports, not a controlled DMW embedding benchmark. Gemini's identification of this normalization tool is supported. Assertions that it effectively resolves all relevant ENHG variation or should replace v1 preprocessing require an original tool/version evaluation. It does not prove the proposed raw-versus-normalized pipeline's retrieval gain.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The historical-orthography section describes Yannic Bracke's transnormer experiment and other edition workflows. It gives examples and practice reports, not a controlled DMW embedding benchmark. Gemini's identification of this normalization tool is supported. Assertions that it effectively resolves all relevant ENHG variation or should replace v1 preprocessing require an original tool/version evaluation. It does not prove the proposed raw-versus-normalized pipeline's retrieval gain.",
+  "evidence_scope": "The historical-orthography section describes Yannic Bracke's transnormer experiment and other edition workflows. It gives examples and practice reports, not a controlled DMW embedding benchmark. Gemini's identification of this normalization tool is supported. Assertions that it effectively resolves all relevant ENHG variation or should replace v1 preprocessing require an original tool/version evaluation. It does not prove the proposed raw-versus-normalized pipeline's retrieval gain.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem298-digital-scholarly-editions-survey",
+      "title": "When it was 2024 - Generative AI in the Field of Digital Scholarly Editions",
+      "urls": [
+        "https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-298",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Christopher Pollin, Franz Fischer, Patrick Sahle, Martina Scholger and Georg Vogeler. *When it was 2024 - Generative AI in the Field of Digital Scholarly Editions*. Zeitschrift für digitale Geisteswissenschaften, volume 10, 2025. **Identity verified: yes. Support: partly.** [Working full paper](https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf).",
+      "summary": "The historical-orthography section describes Yannic Bracke's transnormer experiment and other edition workflows. It gives examples and practice reports, not a controlled DMW embedding benchmark. Gemini's identification of this normalization tool is supported. Assertions that it effectively resolves all relevant ENHG variation or should replace v1 preprocessing require an original tool/version evaluation. It does not prove the proposed raw-versus-normalized pipeline's retrieval gain.",
+      "evidence_scope": "The historical-orthography section describes Yannic Bracke's transnormer experiment and other edition workflows. It gives examples and practice reports, not a controlled DMW embedding benchmark. Gemini's identification of this normalization tool is supported. Assertions that it effectively resolves all relevant ENHG variation or should replace v1 preprocessing require an original tool/version evaluation. It does not prove the proposed raw-versus-normalized pipeline's retrieval gain.",
+      "source_urls": [
+        "https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf"
+      ],
+      "verified_urls": [
+        "https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf"
+      ],
+      "source_entry_markdown": "### LIT-298 - Digital scholarly editions survey\n\n**Citation:** Christopher Pollin, Franz Fischer, Patrick Sahle, Martina Scholger and Georg Vogeler. *When it was 2024 - Generative AI in the Field of Digital Scholarly Editions*. Zeitschrift für digitale Geisteswissenschaften, volume 10, 2025. **Identity verified: yes. Support: partly.** [Working full paper](https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf).\n\nThe historical-orthography section describes Yannic Bracke's transnormer experiment and other edition workflows. It gives examples and practice reports, not a controlled DMW embedding benchmark. Gemini's identification of this normalization tool is supported. Assertions that it effectively resolves all relevant ENHG variation or should replace v1 preprocessing require an original tool/version evaluation. It does not prove the proposed raw-versus-normalized pipeline's retrieval gain.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 21,
+          "markdown": "| 21 | <https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf> | [LIT-298](https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf"
+          ],
+          "lit_ids": [
+            "LIT-298"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-298 - Digital scholarly editions survey\n\n**Citation:** Christopher Pollin, Franz Fischer, Patrick Sahle, Martina Scholger and Georg Vogeler. *When it was 2024 - Generative AI in the Field of Digital Scholarly Editions*. Zeitschrift für digitale Geisteswissenschaften, volume 10, 2025. **Identity verified: yes. Support: partly.** [Working full paper](https://zfdg.de/sites/default/files/pdf_uploads/2025_008_Pollin-et-al_Generative-AI.pdf).\n\nThe historical-orthography section describes Yannic Bracke's transnormer experiment and other edition workflows. It gives examples and practice reports, not a controlled DMW embedding benchmark. Gemini's identification of this normalization tool is supported. Assertions that it effectively resolves all relevant ENHG variation or should replace v1 preprocessing require an original tool/version evaluation. It does not prove the proposed raw-versus-normalized pipeline's retrieval gain.",
+    "summary_markdown": "The historical-orthography section describes Yannic Bracke's transnormer experiment and other edition workflows. It gives examples and practice reports, not a controlled DMW embedding benchmark. Gemini's identification of this normalization tool is supported. Assertions that it effectively resolves all relevant ENHG variation or should replace v1 preprocessing require an original tool/version evaluation. It does not prove the proposed raw-versus-normalized pipeline's retrieval gain.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

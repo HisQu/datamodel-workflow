@@ -1,0 +1,86 @@
+{
+  "key": "gem611-acp-session-modes",
+  "area": "runtime",
+  "title": "Session Modes",
+  "source_type": "document",
+  "authors": [
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "ACP v1 documentation",
+  "version": "ACP v1",
+  "lit_ids": [
+    "LIT-611"
+  ],
+  "source_urls": [
+    "https://agentclientprotocol.com/protocol/v1/session-modes"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/protocol/v1/session-modes"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://agentclientprotocol.com/protocol/v1/session-modes",
+  "schema_version": 1,
+  "fullcitation": "Agent Client Protocol contributors. Session Modes. ACP v1 documentation. Undated living page; retrieved 2026-10-19.",
+  "summary": "Modes remain available for compatibility. Config options are preferred, and the documentation anticipates removing dedicated mode methods in a future version. This is a transition, not universal availability of named settings.",
+  "claims": "| GEM-CL-SESSION-05 | set_config_option is preferred over set_mode and exposes available model/mode/effort settings. | LIT-110/611; only agent-advertised options are available. | yes |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Initial state, switching and configuration migration notice.",
+  "evidence_scope": "Initial state, switching and configuration migration notice.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-611",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Agent Client Protocol contributors. Session Modes. ACP v1 documentation. Undated living page; retrieved 2026-10-19.",
+      "summary": "Modes remain available for compatibility. Config options are preferred, and the documentation anticipates removing dedicated mode methods in a future version. This is a transition, not universal availability of named settings.",
+      "evidence_scope": "Initial state, switching and configuration migration notice.",
+      "source_urls": [
+        "https://agentclientprotocol.com/protocol/v1/session-modes"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/protocol/v1/session-modes"
+      ],
+      "source_entry_markdown": "### LIT-611 · ACP session modes\n\n**Full citation:** Agent Client Protocol contributors. Session Modes. ACP v1 documentation. Undated living page; retrieved 2026-10-19.\n\n**URLs:** [source](https://agentclientprotocol.com/protocol/v1/session-modes) **Citation IDs:** 45.\n\nModes remain available for compatibility. Config options are preferred, and the documentation anticipates removing dedicated mode methods in a future version. This is a transition, not universal availability of named settings.\n\n**Attributed report claims:** 05: preference for config over modes. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Initial state, switching and configuration migration notice.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-05",
+          "markdown": "| GEM-CL-SESSION-05 | set_config_option is preferred over set_mode and exposes available model/mode/effort settings. | LIT-110/611; only agent-advertised options are available. | yes |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 45,
+          "markdown": "| 45 | [supplied 45](https://agentclientprotocol.com/protocol/v1/session-modes) | LIT-611 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/protocol/v1/session-modes"
+          ],
+          "lit_ids": [
+            "LIT-611"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-611 · ACP session modes\n\n**Full citation:** Agent Client Protocol contributors. Session Modes. ACP v1 documentation. Undated living page; retrieved 2026-10-19.\n\n**URLs:** [source](https://agentclientprotocol.com/protocol/v1/session-modes) **Citation IDs:** 45.\n\nModes remain available for compatibility. Config options are preferred, and the documentation anticipates removing dedicated mode methods in a future version. This is a transition, not universal availability of named settings.\n\n**Attributed report claims:** 05: preference for config over modes. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Initial state, switching and configuration migration notice.",
+    "summary_markdown": "Modes remain available for compatibility. Config options are preferred, and the documentation anticipates removing dedicated mode methods in a future version. This is a transition, not universal availability of named settings.",
+    "claims_markdown": "| GEM-CL-SESSION-05 | set_config_option is preferred over set_mode and exposes available model/mode/effort settings. | LIT-110/611; only agent-advertised options are available. | yes |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

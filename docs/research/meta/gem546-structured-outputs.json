@@ -1,0 +1,92 @@
+{
+  "key": "gem546-structured-outputs",
+  "area": "providers",
+  "title": "Structured outputs",
+  "source_type": "document",
+  "authors": [
+    "Google"
+  ],
+  "venue": "ai.google.dev",
+  "lit_ids": [
+    "LIT-546"
+  ],
+  "source_urls": [
+    "https://ai.google.dev/gemini-api/docs/structured-output"
+  ],
+  "verified_urls": [
+    "https://ai.google.dev/gemini-api/docs/structured-output"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://ai.google.dev/gemini-api/docs/structured-output",
+  "schema_version": 1,
+  "fullcitation": "Google. *Structured outputs*. Publisher/platform: ai.google.dev. Undated living Gemini documentation. Retrieved/checked 2026-10-19.",
+  "summary": "The guide supports schema-directed structured output and SDK types. Its operation-specific configuration and supported schema features matter. The models resource is not the source for those request contracts, and a generic schema rewrite cannot assume full dialect equivalence.",
+  "claims": "| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |\n| GEM-CL-CAP-74 | A canonicalizer can inject additionalProperties:false or remove unsupported schema parts without changing the step contract. | no | LIT-092, LIT-543, LIT-546. These can change permitted outputs. Validate against the original schema and reject unsupported requirements or explicitly version the transformation. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "** Overview, response schema examples and supported JSON Schema features.",
+  "evidence_scope": "** Overview, response schema examples and supported JSON Schema features.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-546",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Google. *Structured outputs*. Publisher/platform: ai.google.dev. Undated living Gemini documentation. Retrieved/checked 2026-10-19.",
+      "summary": "The guide supports schema-directed structured output and SDK types. Its operation-specific configuration and supported schema features matter. The models resource is not the source for those request contracts, and a generic schema rewrite cannot assume full dialect equivalence.",
+      "evidence_scope": "** Overview, response schema examples and supported JSON Schema features.",
+      "source_urls": [
+        "https://ai.google.dev/gemini-api/docs/structured-output"
+      ],
+      "verified_urls": [
+        "https://ai.google.dev/gemini-api/docs/structured-output"
+      ],
+      "source_entry_markdown": "### LIT-546 — Structured outputs\n\n**Citation:** Google. *Structured outputs*. Publisher/platform: ai.google.dev. Undated living Gemini documentation. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://ai.google.dev/gemini-api/docs/structured-output).\n\n**Summary:** The guide supports schema-directed structured output and SDK types. Its operation-specific configuration and supported schema features matter. The models resource is not the source for those request contracts, and a generic schema rewrite cannot assume full dialect equivalence.\n\n**Attributed claims:** GEM-CL-CAP-73, GEM-CL-CAP-74. **Support: partly. Evidence read:** Overview, response schema examples and supported JSON Schema features.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-73",
+          "markdown": "| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-74",
+          "markdown": "| GEM-CL-CAP-74 | A canonicalizer can inject additionalProperties:false or remove unsupported schema parts without changing the step contract. | no | LIT-092, LIT-543, LIT-546. These can change permitted outputs. Validate against the original schema and reject unsupported requirements or explicitly version the transformation. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 14,
+          "markdown": "| 14 | <https://ai.google.dev/api/models> | LIT-096; [primary evidence](https://ai.google.dev/gemini-api/docs/thinking) LIT-545, LIT-546 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://ai.google.dev/api/models"
+          ],
+          "lit_ids": [
+            "LIT-096",
+            "LIT-545",
+            "LIT-546"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-546 — Structured outputs\n\n**Citation:** Google. *Structured outputs*. Publisher/platform: ai.google.dev. Undated living Gemini documentation. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://ai.google.dev/gemini-api/docs/structured-output).\n\n**Summary:** The guide supports schema-directed structured output and SDK types. Its operation-specific configuration and supported schema features matter. The models resource is not the source for those request contracts, and a generic schema rewrite cannot assume full dialect equivalence.\n\n**Attributed claims:** GEM-CL-CAP-73, GEM-CL-CAP-74. **Support: partly. Evidence read:** Overview, response schema examples and supported JSON Schema features.",
+    "summary_markdown": "The guide supports schema-directed structured output and SDK types. Its operation-specific configuration and supported schema features matter. The models resource is not the source for those request contracts, and a generic schema rewrite cannot assume full dialect equivalence.",
+    "claims_markdown": "| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |\n| GEM-CL-CAP-74 | A canonicalizer can inject additionalProperties:false or remove unsupported schema parts without changing the step contract. | no | LIT-092, LIT-543, LIT-546. These can change permitted outputs. Validate against the original schema and reject unsupported requirements or explicitly version the transformation. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

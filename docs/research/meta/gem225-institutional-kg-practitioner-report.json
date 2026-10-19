@@ -1,0 +1,88 @@
+{
+  "key": "gem225-institutional-kg-practitioner-report",
+  "area": "ontology",
+  "title": "Building an Institutional Knowledge Graph with Neo4j: A Practitioner’s Guide for Small Organisations",
+  "source_type": "document",
+  "authors": [
+    "Magnús Smári Smárason"
+  ],
+  "venue": "Author’s website, 2026-03-23",
+  "year": 2026,
+  "version_date": "2026-03-23",
+  "lit_ids": [
+    "LIT-225"
+  ],
+  "source_urls": [
+    "https://www.smarason.is/en/blogg/building-institutional-knowledge-graph-neo4j"
+  ],
+  "verified_urls": [
+    "https://www.smarason.is/en/blogg/building-institutional-knowledge-graph-neo4j"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.smarason.is/en/blogg/building-institutional-knowledge-graph-neo4j",
+  "schema_version": 1,
+  "fullcitation": "Magnús Smári Smárason. Building an Institutional Knowledge Graph with Neo4j: A Practitioner’s Guide for Small Organisations. Author’s website, 2026-03-23; no numbered revision.",
+  "summary": "The author reports a university graph, SHACL gates and two chatbots tested on 410 questions with model judging. It supplies a practice example. It does not validate 200 papal records, 50 withheld-term cases, or DMW’s thresholds.",
+  "claims": "| <a id=\"gem-cl-onto-078\"></a>GEM-CL-ONTO-078 | **not verifiable** | The 200-record gold set, 150/50 split, one–two withheld terms and 30–50 competency questions are proposed study sizes, not validated sampling requirements. | [LIT-225](https://www.smarason.is/en/blogg/building-institutional-knowledge-graph-neo4j), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Web-rendered article, introduction, validation and evaluation sections; direct HTTP gave no article text.",
+  "evidence_scope": "Web-rendered article, introduction, validation and evaluation sections; direct HTTP gave no article text.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-225",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Magnús Smári Smárason. Building an Institutional Knowledge Graph with Neo4j: A Practitioner’s Guide for Small Organisations. Author’s website, 2026-03-23; no numbered revision.",
+      "summary": "The author reports a university graph, SHACL gates and two chatbots tested on 410 questions with model judging. It supplies a practice example. It does not validate 200 papal records, 50 withheld-term cases, or DMW’s thresholds.",
+      "evidence_scope": "Web-rendered article, introduction, validation and evaluation sections; direct HTTP gave no article text.",
+      "source_urls": [
+        "https://www.smarason.is/en/blogg/building-institutional-knowledge-graph-neo4j"
+      ],
+      "verified_urls": [
+        "https://www.smarason.is/en/blogg/building-institutional-knowledge-graph-neo4j"
+      ],
+      "source_entry_markdown": "### LIT-225 — Institutional KG practitioner report\n\n**Citation:** Magnús Smári Smárason. Building an Institutional Knowledge Graph with Neo4j: A Practitioner’s Guide for Small Organisations. Author’s website, 2026-03-23; no numbered revision.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.smarason.is/en/blogg/building-institutional-knowledge-graph-neo4j). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe author reports a university graph, SHACL gates and two chatbots tested on 410 questions with model judging. It supplies a practice example. It does not validate 200 papal records, 50 withheld-term cases, or DMW’s thresholds.\n\n**Evidence read:** Web-rendered article, introduction, validation and evaluation sections; direct HTTP gave no article text. **Report claims:** [GEM-CL-ONTO-078](#gem-cl-onto-078).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-078",
+          "markdown": "| <a id=\"gem-cl-onto-078\"></a>GEM-CL-ONTO-078 | **not verifiable** | The 200-record gold set, 150/50 split, one–two withheld terms and 30–50 competency questions are proposed study sizes, not validated sampling requirements. | [LIT-225](https://www.smarason.is/en/blogg/building-institutional-knowledge-graph-neo4j), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 68,
+          "markdown": "| 68 | [supplied](https://www.smarason.is/en/blogg/building-institutional-knowledge-graph-neo4j) | [LIT-225](https://www.smarason.is/en/blogg/building-institutional-knowledge-graph-neo4j) | Web-rendered author article read; direct page had empty body. | partly |",
+          "supplied_urls": [
+            "https://www.smarason.is/en/blogg/building-institutional-knowledge-graph-neo4j"
+          ],
+          "lit_ids": [
+            "LIT-225"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-225 — Institutional KG practitioner report\n\n**Citation:** Magnús Smári Smárason. Building an Institutional Knowledge Graph with Neo4j: A Practitioner’s Guide for Small Organisations. Author’s website, 2026-03-23; no numbered revision.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.smarason.is/en/blogg/building-institutional-knowledge-graph-neo4j). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe author reports a university graph, SHACL gates and two chatbots tested on 410 questions with model judging. It supplies a practice example. It does not validate 200 papal records, 50 withheld-term cases, or DMW’s thresholds.\n\n**Evidence read:** Web-rendered article, introduction, validation and evaluation sections; direct HTTP gave no article text. **Report claims:** [GEM-CL-ONTO-078](#gem-cl-onto-078).",
+    "summary_markdown": "The author reports a university graph, SHACL gates and two chatbots tested on 410 questions with model judging. It supplies a practice example. It does not validate 200 papal records, 50 withheld-term cases, or DMW’s thresholds.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-078\"></a>GEM-CL-ONTO-078 | **not verifiable** | The 200-record gold set, 150/50 split, one–two withheld terms and 30–50 competency questions are proposed study sizes, not validated sampling requirements. | [LIT-225](https://www.smarason.is/en/blogg/building-institutional-knowledge-graph-neo4j), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,103 @@
+{
+  "key": "gem394-agent-client-protocol-overview-acpex-v0-1-1-hexdocs",
+  "area": "agents",
+  "title": "Agent Client Protocol Overview — ACPex v0.1.1 - Hexdocs",
+  "source_type": "document",
+  "authors": [
+    "ACPex contributors; individual guide author not established"
+  ],
+  "venue": "HexDocs, ACPex v0.1.1, undated",
+  "version": "v0.1.1",
+  "lit_ids": [
+    "LIT-394",
+    "LIT-609"
+  ],
+  "source_urls": [
+    "https://acpex.hexdocs.pm/protocol_overview.html"
+  ],
+  "verified_urls": [
+    "https://acpex.hexdocs.pm/protocol_overview.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://acpex.hexdocs.pm/protocol_overview.html",
+  "schema_version": 1,
+  "fullcitation": "ACPex contributors; individual guide author not established. *Agent Client Protocol Overview — ACPex v0.1.1 - Hexdocs*. HexDocs, ACPex v0.1.1, undated; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://acpex.hexdocs.pm/protocol_overview.html>. Citation **18**.",
+  "summary": "This package guide explains ACP in Elixir terms. Some example field shapes differ from the current official schema. It is documentation for a binding, so wire-level requirements must be taken from the negotiated official protocol revision.",
+  "claims": "**Citation:** ACPex contributors; individual guide author not established. *Agent Client Protocol Overview — ACPex v0.1.1 - Hexdocs*. HexDocs, ACPex v0.1.1, undated; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://acpex.hexdocs.pm/protocol_overview.html>. Citation **18**.\n\nThis package guide explains ACP in Elixir terms. Some example field shapes differ from the current official schema. It is documentation for a binding, so wire-level requirements must be taken from the negotiated official protocol revision.\n\n**Report attribution:** Section 1: initialize, session lifecycle, streamed updates and cancellation. **Evidence read:** Exact URL redirected to acpex.hexdocs.pm/protocol_overview.html; connection and session examples read.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Exact URL redirected to acpex.hexdocs.pm/protocol_overview.html; connection and session examples read.",
+  "evidence_scope": "Exact URL redirected to acpex.hexdocs.pm/protocol_overview.html; connection and session examples read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-394",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "ACPex contributors; individual guide author not established. *Agent Client Protocol Overview — ACPex v0.1.1 - Hexdocs*. HexDocs, ACPex v0.1.1, undated; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://acpex.hexdocs.pm/protocol_overview.html>. Citation **18**.",
+      "summary": "This package guide explains ACP in Elixir terms. Some example field shapes differ from the current official schema. It is documentation for a binding, so wire-level requirements must be taken from the negotiated official protocol revision.",
+      "evidence_scope": "Exact URL redirected to acpex.hexdocs.pm/protocol_overview.html; connection and session examples read.",
+      "source_urls": [
+        "https://acpex.hexdocs.pm/protocol_overview.html"
+      ],
+      "verified_urls": [
+        "https://acpex.hexdocs.pm/protocol_overview.html"
+      ],
+      "source_entry_markdown": "#### LIT-394 — Agent Client Protocol Overview — ACPex v0.1.1 - Hexdocs\n\n**Citation:** ACPex contributors; individual guide author not established. *Agent Client Protocol Overview — ACPex v0.1.1 - Hexdocs*. HexDocs, ACPex v0.1.1, undated; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://acpex.hexdocs.pm/protocol_overview.html>. Citation **18**.\n\nThis package guide explains ACP in Elixir terms. Some example field shapes differ from the current official schema. It is documentation for a binding, so wire-level requirements must be taken from the negotiated official protocol revision.\n\n**Report attribution:** Section 1: initialize, session lifecycle, streamed updates and cancellation. **Evidence read:** Exact URL redirected to acpex.hexdocs.pm/protocol_overview.html; connection and session examples read.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 18,
+          "markdown": "| 18 | <https://hexdocs.pm/acpex/protocol_overview.html> | LIT-394; primary LIT-397 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://hexdocs.pm/acpex/protocol_overview.html"
+          ],
+          "lit_ids": [
+            "LIT-394",
+            "LIT-397"
+          ]
+        }
+      ]
+    },
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-609",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "ACPex contributors. Agent Client Protocol Overview. HexDocs, ACPex v0.1.1. Undated package guide; retrieved 2026-10-19. Individual authors not established.",
+      "summary": "The package guide explains JSON-RPC methods, streaming and client/agent roles. It is implementation documentation, not the normative current ACP schema. Several report field names require correction from v1 primary evidence.",
+      "evidence_scope": "Protocol, capability and lifecycle sections; official v1 used to settle spelling.",
+      "source_urls": [
+        "https://hexdocs.pm/acpex/protocol_overview.html"
+      ],
+      "verified_urls": [
+        "https://hexdocs.pm/acpex/protocol_overview.html"
+      ],
+      "source_entry_markdown": "### LIT-609 · ACPex protocol overview\n\n**Full citation:** ACPex contributors. Agent Client Protocol Overview. HexDocs, ACPex v0.1.1. Undated package guide; retrieved 2026-10-19. Individual authors not established.\n\n**URLs:** [source](https://hexdocs.pm/acpex/protocol_overview.html) **Citation IDs:** 37.\n\nThe package guide explains JSON-RPC methods, streaming and client/agent roles. It is implementation documentation, not the normative current ACP schema. Several report field names require correction from v1 primary evidence.\n\n**Attributed report claims:** 02–03, 64: message and capability attribution. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Protocol, capability and lifecycle sections; official v1 used to settle spelling.",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-394 — Agent Client Protocol Overview — ACPex v0.1.1 - Hexdocs\n\n**Citation:** ACPex contributors; individual guide author not established. *Agent Client Protocol Overview — ACPex v0.1.1 - Hexdocs*. HexDocs, ACPex v0.1.1, undated; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://acpex.hexdocs.pm/protocol_overview.html>. Citation **18**.\n\nThis package guide explains ACP in Elixir terms. Some example field shapes differ from the current official schema. It is documentation for a binding, so wire-level requirements must be taken from the negotiated official protocol revision.\n\n**Report attribution:** Section 1: initialize, session lifecycle, streamed updates and cancellation. **Evidence read:** Exact URL redirected to acpex.hexdocs.pm/protocol_overview.html; connection and session examples read.",
+    "summary_markdown": "This package guide explains ACP in Elixir terms. Some example field shapes differ from the current official schema. It is documentation for a binding, so wire-level requirements must be taken from the negotiated official protocol revision.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

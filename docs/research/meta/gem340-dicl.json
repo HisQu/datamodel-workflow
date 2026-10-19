@@ -1,0 +1,106 @@
+{
+  "key": "gem340-dicl",
+  "area": "retrieval",
+  "title": "Exploring the Role of Diversity in Example Selection for In-Context Learning",
+  "source_type": "paper",
+  "authors": [
+    "Janak Kapuriya",
+    "Manit Kaushik",
+    "Debasis Ganguly",
+    "Sumit Bhatia"
+  ],
+  "venue": "SIGIR 2025",
+  "year": 2025,
+  "version": "arXiv v2",
+  "version_date": "2025-05-06",
+  "lit_ids": [
+    "LIT-340"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2505.01842v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2505.01842v2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2505.01842v2",
+  "schema_version": 1,
+  "fullcitation": "Janak Kapuriya, Manit Kaushik, Debasis Ganguly and Sumit Bhatia. *Exploring the Role of Diversity in Example Selection for In-Context Learning*. SIGIR 2025, ACM; arXiv:2505.01842v2, 2025-05-06. DOI 10.1145/3726302.3730194. **Identity verified: yes. Support: yes for method identity.** [Working primary full text](https://arxiv.org/html/2505.01842v2).",
+  "summary": "The alphaXiv supplied page was opened, then resolved to the author-deposited paper. The DICL method reranks retrieved demonstration candidates with MMR and tests its effects across context sizes and similarity functions. This directly supports a diversification experiment. It does not validate lambda=0.65, complete ontology coverage, one document per example or DMW's extraction gain. The original relevance/redundancy method is LIT-052, not Skill-KNN.",
+  "claims": "| GEM-CL-VEC-59 | Those vote-k gains measure the proposed vote-k plus coverage-MMR historical pipeline. | no | The measured method and datasets differ. No combined DMW experiment exists (LIT-301/302/340). |\n| GEM-CL-VEC-63 | lambda=0.65, coverage_weight=0.15, top50 and k5 are optimal for DMW. | not verifiable | These are proposed parameters. No cited historical ablation validates them; lambda conventions differ (LIT-052/340/341). |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The alphaXiv supplied page was opened, then resolved to the author-deposited paper. The DICL method reranks retrieved demonstration candidates with MMR and tests its effects across context sizes and similarity functions. This directly supports a diversification experiment. It does not validate lambda=0.65, complete ontology coverage, one document per example or DMW's extraction gain. The original relevance/redundancy method is LIT-052, not Skill-KNN.",
+  "evidence_scope": "The alphaXiv supplied page was opened, then resolved to the author-deposited paper. The DICL method reranks retrieved demonstration candidates with MMR and tests its effects across context sizes and similarity functions. This directly supports a diversification experiment. It does not validate lambda=0.65, complete ontology coverage, one document per example or DMW's extraction gain. The original relevance/redundancy method is LIT-052, not Skill-KNN.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2505.01842",
+      "title": "Exploring the Role of Diversity in Example Selection for In-Context Learning",
+      "urls": [
+        "https://arxiv.org/html/2505.01842v2"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-340",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Janak Kapuriya, Manit Kaushik, Debasis Ganguly and Sumit Bhatia. *Exploring the Role of Diversity in Example Selection for In-Context Learning*. SIGIR 2025, ACM; arXiv:2505.01842v2, 2025-05-06. DOI 10.1145/3726302.3730194. **Identity verified: yes. Support: yes for method identity.** [Working primary full text](https://arxiv.org/html/2505.01842v2).",
+      "summary": "The alphaXiv supplied page was opened, then resolved to the author-deposited paper. The DICL method reranks retrieved demonstration candidates with MMR and tests its effects across context sizes and similarity functions. This directly supports a diversification experiment. It does not validate lambda=0.65, complete ontology coverage, one document per example or DMW's extraction gain. The original relevance/redundancy method is LIT-052, not Skill-KNN.",
+      "evidence_scope": "The alphaXiv supplied page was opened, then resolved to the author-deposited paper. The DICL method reranks retrieved demonstration candidates with MMR and tests its effects across context sizes and similarity functions. This directly supports a diversification experiment. It does not validate lambda=0.65, complete ontology coverage, one document per example or DMW's extraction gain. The original relevance/redundancy method is LIT-052, not Skill-KNN.",
+      "source_urls": [
+        "https://arxiv.org/html/2505.01842v2"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2505.01842v2"
+      ],
+      "source_entry_markdown": "### LIT-340 - DICL\n\n**Citation:** Janak Kapuriya, Manit Kaushik, Debasis Ganguly and Sumit Bhatia. *Exploring the Role of Diversity in Example Selection for In-Context Learning*. SIGIR 2025, ACM; arXiv:2505.01842v2, 2025-05-06. DOI 10.1145/3726302.3730194. **Identity verified: yes. Support: yes for method identity.** [Working primary full text](https://arxiv.org/html/2505.01842v2).\n\nThe alphaXiv supplied page was opened, then resolved to the author-deposited paper. The DICL method reranks retrieved demonstration candidates with MMR and tests its effects across context sizes and similarity functions. This directly supports a diversification experiment. It does not validate lambda=0.65, complete ontology coverage, one document per example or DMW's extraction gain. The original relevance/redundancy method is LIT-052, not Skill-KNN.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-59",
+          "markdown": "| GEM-CL-VEC-59 | Those vote-k gains measure the proposed vote-k plus coverage-MMR historical pipeline. | no | The measured method and datasets differ. No combined DMW experiment exists (LIT-301/302/340). |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-VEC-63",
+          "markdown": "| GEM-CL-VEC-63 | lambda=0.65, coverage_weight=0.15, top50 and k5 are optimal for DMW. | not verifiable | These are proposed parameters. No cited historical ablation validates them; lambda conventions differ (LIT-052/340/341). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 75,
+          "markdown": "| 75 | <https://www.alphaxiv.org/abs/2505.01842> | [LIT-340](https://arxiv.org/html/2505.01842v2) | Opened; relevant article, README or reference sections read. | yes |",
+          "supplied_urls": [
+            "https://www.alphaxiv.org/abs/2505.01842"
+          ],
+          "lit_ids": [
+            "LIT-340"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-340 - DICL\n\n**Citation:** Janak Kapuriya, Manit Kaushik, Debasis Ganguly and Sumit Bhatia. *Exploring the Role of Diversity in Example Selection for In-Context Learning*. SIGIR 2025, ACM; arXiv:2505.01842v2, 2025-05-06. DOI 10.1145/3726302.3730194. **Identity verified: yes. Support: yes for method identity.** [Working primary full text](https://arxiv.org/html/2505.01842v2).\n\nThe alphaXiv supplied page was opened, then resolved to the author-deposited paper. The DICL method reranks retrieved demonstration candidates with MMR and tests its effects across context sizes and similarity functions. This directly supports a diversification experiment. It does not validate lambda=0.65, complete ontology coverage, one document per example or DMW's extraction gain. The original relevance/redundancy method is LIT-052, not Skill-KNN.",
+    "summary_markdown": "The alphaXiv supplied page was opened, then resolved to the author-deposited paper. The DICL method reranks retrieved demonstration candidates with MMR and tests its effects across context sizes and similarity functions. This directly supports a diversification experiment. It does not validate lambda=0.65, complete ontology coverage, one document per example or DMW's extraction gain. The original relevance/redundancy method is LIT-052, not Skill-KNN.",
+    "claims_markdown": "| GEM-CL-VEC-59 | Those vote-k gains measure the proposed vote-k plus coverage-MMR historical pipeline. | no | The measured method and datasets differ. No combined DMW experiment exists (LIT-301/302/340). |\n| GEM-CL-VEC-63 | lambda=0.65, coverage_weight=0.15, top50 and k5 are optimal for DMW. | not verifiable | These are proposed parameters. No cited historical ablation validates them; lambda conventions differ (LIT-052/340/341). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

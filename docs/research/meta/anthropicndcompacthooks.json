@@ -1,0 +1,56 @@
+{
+  "key": "anthropicndcompacthooks",
+  "area": "sessions",
+  "title": "Hooks reference",
+  "source_type": "documentation",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-126"
+  ],
+  "url": "https://code.claude.com/docs/en/hooks#precompact",
+  "source_urls": [
+    "https://code.claude.com/docs/en/hooks#precompact"
+  ],
+  "verified_urls": [
+    "https://code.claude.com/docs/en/hooks#precompact"
+  ],
+  "fullcitation": "Anthropic. *Hooks reference*, sections PreCompact and PostCompact. Claude Code documentation, undated living document, retrieved 2026-10-19. **URL:** [hook reference](https://code.claude.com/docs/en/hooks#precompact).",
+  "summary": "PreCompact receives the trigger and custom instructions and can block compaction. Blocking after a context-limit failure can surface that failure. PostCompact receives `compact_summary` and can perform follow-up work, but has no decision control over the completed compaction. A hook can therefore provide observability and a retained text projection. The source offers no guarantee that this summary is complete, portable between models, or sufficient to reconstruct hidden runtime state.",
+  "claims": "**Report attribution:** SC-05. Capturing a summary and validating selected DMW invariants are application proposals; the hook fields themselves are documented. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-126 · Claude Code compaction hooks",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-126 · Claude Code compaction hooks\n\n**Citation:** Anthropic. *Hooks reference*, sections PreCompact and PostCompact. Claude Code documentation, undated living document, retrieved 2026-10-19. **URL:** [hook reference](https://code.claude.com/docs/en/hooks#precompact).\n\n**Summary:** PreCompact receives the trigger and custom instructions and can block compaction. Blocking after a context-limit failure can surface that failure. PostCompact receives `compact_summary` and can perform follow-up work, but has no decision control over the completed compaction. A hook can therefore provide observability and a retained text projection. The source offers no guarantee that this summary is complete, portable between models, or sufficient to reconstruct hidden runtime state.\n\n**Report attribution:** SC-05. Capturing a summary and validating selected DMW invariants are application proposals; the hook fields themselves are documented. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "PreCompact receives the trigger and custom instructions and can block compaction. Blocking after a context-limit failure can surface that failure. PostCompact receives `compact_summary` and can perform follow-up work, but has no decision control over the completed compaction. A hook can therefore provide observability and a retained text projection. The source offers no guarantee that this summary is complete, portable between models, or sufficient to reconstruct hidden runtime state.",
+    "claims_markdown": "**Report attribution:** SC-05. Capturing a summary and validating selected DMW invariants are application proposals; the hook fields themselves are documented. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-05 | PreCompact/PostCompact exist; the latter supplies `compact_summary`. | LIT-126 | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

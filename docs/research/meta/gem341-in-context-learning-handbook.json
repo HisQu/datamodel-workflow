@@ -1,0 +1,87 @@
+{
+  "key": "gem341-in-context-learning-handbook",
+  "area": "retrieval",
+  "title": "In-Context Learning Without Fine-Tuning",
+  "source_type": "document",
+  "authors": [
+    "Michael Brenndoerfer"
+  ],
+  "venue": "Author handbook, published 2025-07-25, modified 2025-07-27 in page metadata",
+  "year": 2025,
+  "lit_ids": [
+    "LIT-341"
+  ],
+  "source_urls": [
+    "https://mbrenndoerfer.com/writing/in-context-learning-llm-examples"
+  ],
+  "verified_urls": [
+    "https://mbrenndoerfer.com/writing/in-context-learning-llm-examples"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://mbrenndoerfer.com/writing/in-context-learning-llm-examples",
+  "schema_version": 1,
+  "fullcitation": "Michael Brenndoerfer. *In-Context Learning Without Fine-Tuning*. Author handbook, published 2025-07-25, modified 2025-07-27 in page metadata; retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied chapter](https://mbrenndoerfer.com/writing/in-context-learning-llm-examples).",
+  "summary": "The selection and key-parameter sections discuss similarity, MMR, coverage and prompt sensitivity. This is explanatory secondary material, not a DMW experiment or the original MMR publication. Its lambda convention is described as a diversity weight, whereas Gemini's equation uses lambda for relevance. Numeric settings cannot be transferred without defining the equation. Primary MMR and DICL evidence are LIT-052/340.",
+  "claims": "| GEM-CL-VEC-63 | lambda=0.65, coverage_weight=0.15, top50 and k5 are optimal for DMW. | not verifiable | These are proposed parameters. No cited historical ablation validates them; lambda conventions differ (LIT-052/340/341). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The selection and key-parameter sections discuss similarity, MMR, coverage and prompt sensitivity. This is explanatory secondary material, not a DMW experiment or the original MMR publication. Its lambda convention is described as a diversity weight, whereas Gemini's equation uses lambda for relevance. Numeric settings cannot be transferred without defining the equation. Primary MMR and DICL evidence are LIT-052/340.",
+  "evidence_scope": "The selection and key-parameter sections discuss similarity, MMR, coverage and prompt sensitivity. This is explanatory secondary material, not a DMW experiment or the original MMR publication. Its lambda convention is described as a diversity weight, whereas Gemini's equation uses lambda for relevance. Numeric settings cannot be transferred without defining the equation. Primary MMR and DICL evidence are LIT-052/340.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-341",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Michael Brenndoerfer. *In-Context Learning Without Fine-Tuning*. Author handbook, published 2025-07-25, modified 2025-07-27 in page metadata; retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied chapter](https://mbrenndoerfer.com/writing/in-context-learning-llm-examples).",
+      "summary": "The selection and key-parameter sections discuss similarity, MMR, coverage and prompt sensitivity. This is explanatory secondary material, not a DMW experiment or the original MMR publication. Its lambda convention is described as a diversity weight, whereas Gemini's equation uses lambda for relevance. Numeric settings cannot be transferred without defining the equation. Primary MMR and DICL evidence are LIT-052/340.",
+      "evidence_scope": "The selection and key-parameter sections discuss similarity, MMR, coverage and prompt sensitivity. This is explanatory secondary material, not a DMW experiment or the original MMR publication. Its lambda convention is described as a diversity weight, whereas Gemini's equation uses lambda for relevance. Numeric settings cannot be transferred without defining the equation. Primary MMR and DICL evidence are LIT-052/340.",
+      "source_urls": [
+        "https://mbrenndoerfer.com/writing/in-context-learning-llm-examples"
+      ],
+      "verified_urls": [
+        "https://mbrenndoerfer.com/writing/in-context-learning-llm-examples"
+      ],
+      "source_entry_markdown": "### LIT-341 - In-context learning handbook\n\n**Citation:** Michael Brenndoerfer. *In-Context Learning Without Fine-Tuning*. Author handbook, published 2025-07-25, modified 2025-07-27 in page metadata; retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied chapter](https://mbrenndoerfer.com/writing/in-context-learning-llm-examples).\n\nThe selection and key-parameter sections discuss similarity, MMR, coverage and prompt sensitivity. This is explanatory secondary material, not a DMW experiment or the original MMR publication. Its lambda convention is described as a diversity weight, whereas Gemini's equation uses lambda for relevance. Numeric settings cannot be transferred without defining the equation. Primary MMR and DICL evidence are LIT-052/340.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-63",
+          "markdown": "| GEM-CL-VEC-63 | lambda=0.65, coverage_weight=0.15, top50 and k5 are optimal for DMW. | not verifiable | These are proposed parameters. No cited historical ablation validates them; lambda conventions differ (LIT-052/340/341). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 76,
+          "markdown": "| 76 | <https://mbrenndoerfer.com/writing/in-context-learning-llm-examples> | [LIT-341; primary LIT-052](https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://mbrenndoerfer.com/writing/in-context-learning-llm-examples"
+          ],
+          "lit_ids": [
+            "LIT-341",
+            "LIT-052"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-341 - In-context learning handbook\n\n**Citation:** Michael Brenndoerfer. *In-Context Learning Without Fine-Tuning*. Author handbook, published 2025-07-25, modified 2025-07-27 in page metadata; retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied chapter](https://mbrenndoerfer.com/writing/in-context-learning-llm-examples).\n\nThe selection and key-parameter sections discuss similarity, MMR, coverage and prompt sensitivity. This is explanatory secondary material, not a DMW experiment or the original MMR publication. Its lambda convention is described as a diversity weight, whereas Gemini's equation uses lambda for relevance. Numeric settings cannot be transferred without defining the equation. Primary MMR and DICL evidence are LIT-052/340.",
+    "summary_markdown": "The selection and key-parameter sections discuss similarity, MMR, coverage and prompt sensitivity. This is explanatory secondary material, not a DMW experiment or the original MMR publication. Its lambda convention is described as a diversity weight, whereas Gemini's equation uses lambda for relevance. Numeric settings cannot be transferred without defining the equation. Primary MMR and DICL evidence are LIT-052/340.",
+    "claims_markdown": "| GEM-CL-VEC-63 | lambda=0.65, coverage_weight=0.15, top50 and k5 are optimal for DMW. | not verifiable | These are proposed parameters. No cited historical ablation validates them; lambda conventions differ (LIT-052/340/341). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

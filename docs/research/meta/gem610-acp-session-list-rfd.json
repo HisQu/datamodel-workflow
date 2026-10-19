@@ -1,0 +1,88 @@
+{
+  "key": "gem610-acp-session-list-rfd",
+  "area": "runtime",
+  "title": "Session List",
+  "source_type": "document",
+  "authors": [
+    "@ahmedhesham6, author; @benbrandt, champion; ACP contributors"
+  ],
+  "venue": "ACP RFD, Completed",
+  "year": 2026,
+  "version_date": "2026-03-09",
+  "lit_ids": [
+    "LIT-610"
+  ],
+  "source_urls": [
+    "https://agentclientprotocol.com/rfds/session-list"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/rfds/session-list"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://agentclientprotocol.com/rfds/session-list",
+  "schema_version": 1,
+  "fullcitation": "@ahmedhesham6, author; @benbrandt, champion; ACP contributors. Session List. ACP RFD, Completed; stabilization announcement 2026-03-09.",
+  "summary": "List exposes discoverable session metadata with pagination. It neither transfers a session between machines nor certifies durability. The report's February stabilization date conflicts with the official timeline.",
+  "claims": "| GEM-CL-SESSION-06 | session/list stabilized in February 2026 and lists metadata with cursors. | LIT-610/608 verify pagination but date stabilization March 9. | partly |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "RFD request/response and dated Updates page.",
+  "evidence_scope": "RFD request/response and dated Updates page.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-610",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "@ahmedhesham6, author; @benbrandt, champion; ACP contributors. Session List. ACP RFD, Completed; stabilization announcement 2026-03-09.",
+      "summary": "List exposes discoverable session metadata with pagination. It neither transfers a session between machines nor certifies durability. The report's February stabilization date conflicts with the official timeline.",
+      "evidence_scope": "RFD request/response and dated Updates page.",
+      "source_urls": [
+        "https://agentclientprotocol.com/rfds/session-list"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/rfds/session-list"
+      ],
+      "source_entry_markdown": "### LIT-610 · ACP session-list RFD\n\n**Full citation:** @ahmedhesham6, author; @benbrandt, champion; ACP contributors. Session List. ACP RFD, Completed; stabilization announcement 2026-03-09.\n\n**URLs:** [source](https://agentclientprotocol.com/rfds/session-list) **Citation IDs:** 41.\n\nList exposes discoverable session metadata with pagination. It neither transfers a session between machines nor certifies durability. The report's February stabilization date conflicts with the official timeline.\n\n**Attributed report claims:** 06: listing behavior and date. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** RFD request/response and dated Updates page.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-06",
+          "markdown": "| GEM-CL-SESSION-06 | session/list stabilized in February 2026 and lists metadata with cursors. | LIT-610/608 verify pagination but date stabilization March 9. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 41,
+          "markdown": "| 41 | [supplied 41](https://agentclientprotocol.com/rfds/session-list) | LIT-610 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/rfds/session-list"
+          ],
+          "lit_ids": [
+            "LIT-610"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-610 · ACP session-list RFD\n\n**Full citation:** @ahmedhesham6, author; @benbrandt, champion; ACP contributors. Session List. ACP RFD, Completed; stabilization announcement 2026-03-09.\n\n**URLs:** [source](https://agentclientprotocol.com/rfds/session-list) **Citation IDs:** 41.\n\nList exposes discoverable session metadata with pagination. It neither transfers a session between machines nor certifies durability. The report's February stabilization date conflicts with the official timeline.\n\n**Attributed report claims:** 06: listing behavior and date. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** RFD request/response and dated Updates page.",
+    "summary_markdown": "List exposes discoverable session metadata with pagination. It neither transfers a session between machines nor certifies durability. The report's February stabilization date conflicts with the official timeline.",
+    "claims_markdown": "| GEM-CL-SESSION-06 | session/list stabilized in February 2026 and lists metadata with cursors. | LIT-610/608 verify pagination but date stabilization March 9. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

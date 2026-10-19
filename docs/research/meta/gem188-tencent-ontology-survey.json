@@ -1,0 +1,90 @@
+{
+  "key": "gem188-tencent-ontology-survey",
+  "area": "ontology",
+  "title": "本体建模规则提取：国内外技术方案整理汇总 [Survey of technical approaches to ontology modelling rule extraction]",
+  "source_type": "document",
+  "authors": [
+    "本体与AI (account byline)"
+  ],
+  "venue": "Tencent Cloud Developer Community, 2026-09-09 21:06:22 as displayed.",
+  "year": 2026,
+  "version_date": "2026-09-09",
+  "lit_ids": [
+    "LIT-188"
+  ],
+  "source_urls": [
+    "https://developer.cloud.tencent.com/article/2740310"
+  ],
+  "verified_urls": [
+    "https://developer.cloud.tencent.com/article/2740310"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://developer.cloud.tencent.com/article/2740310",
+  "schema_version": 1,
+  "fullcitation": "本体与AI (account byline). 本体建模规则提取：国内外技术方案整理汇总 [Survey of technical approaches to ontology modelling rule extraction]. Tencent Cloud Developer Community, 2026-09-09 21:06:22 as displayed.",
+  "summary": "This secondary overview lists modelling, storage, reasoning and query technologies. It can identify candidate systems. It cannot establish that in-memory Rust Oxigraph or Jena TDB2 is optimal for DMW’s canonical store.",
+  "claims": "| <a id=\"gem-cl-onto-015\"></a>GEM-CL-ONTO-015 | **not verifiable** | Replacing the canonical store with in-memory Oxigraph/Jena as the optimal architecture is a proposal, not an evaluated DMW conclusion. | [LIT-188](https://developer.cloud.tencent.com/article/2740310), [LIT-237](https://jena.apache.org/documentation/tdb2/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Chinese article’s definitions and tool/method overview.",
+  "evidence_scope": "Chinese article’s definitions and tool/method overview.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-188",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "本体与AI (account byline). 本体建模规则提取：国内外技术方案整理汇总 [Survey of technical approaches to ontology modelling rule extraction]. Tencent Cloud Developer Community, 2026-09-09 21:06:22 as displayed.",
+      "summary": "This secondary overview lists modelling, storage, reasoning and query technologies. It can identify candidate systems. It cannot establish that in-memory Rust Oxigraph or Jena TDB2 is optimal for DMW’s canonical store.",
+      "evidence_scope": "Chinese article’s definitions and tool/method overview.",
+      "source_urls": [
+        "https://developer.cloud.tencent.com/article/2740310"
+      ],
+      "verified_urls": [
+        "https://developer.cloud.tencent.com/article/2740310"
+      ],
+      "source_entry_markdown": "### LIT-188 — Tencent ontology survey\n\n**Citation:** 本体与AI (account byline). 本体建模规则提取：国内外技术方案整理汇总 [Survey of technical approaches to ontology modelling rule extraction]. Tencent Cloud Developer Community, 2026-09-09 21:06:22 as displayed.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://developer.cloud.tencent.com/article/2740310). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThis secondary overview lists modelling, storage, reasoning and query technologies. It can identify candidate systems. It cannot establish that in-memory Rust Oxigraph or Jena TDB2 is optimal for DMW’s canonical store.\n\n**Evidence read:** Chinese article’s definitions and tool/method overview. **Report claims:** [GEM-CL-ONTO-015](#gem-cl-onto-015).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-015",
+          "markdown": "| <a id=\"gem-cl-onto-015\"></a>GEM-CL-ONTO-015 | **not verifiable** | Replacing the canonical store with in-memory Oxigraph/Jena as the optimal architecture is a proposal, not an evaluated DMW conclusion. | [LIT-188](https://developer.cloud.tencent.com/article/2740310), [LIT-237](https://jena.apache.org/documentation/tdb2/) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 13,
+          "markdown": "| 13 | [supplied](https://developer.cloud.tencent.com/article/2740310) | [LIT-236 / LIT-237](https://github.com/oxigraph/oxigraph); supplied item LIT-188 | Secondary Chinese overview read; technical claims checked elsewhere. | partly |",
+          "supplied_urls": [
+            "https://developer.cloud.tencent.com/article/2740310"
+          ],
+          "lit_ids": [
+            "LIT-236",
+            "LIT-237",
+            "LIT-188"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-188 — Tencent ontology survey\n\n**Citation:** 本体与AI (account byline). 本体建模规则提取：国内外技术方案整理汇总 [Survey of technical approaches to ontology modelling rule extraction]. Tencent Cloud Developer Community, 2026-09-09 21:06:22 as displayed.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://developer.cloud.tencent.com/article/2740310). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThis secondary overview lists modelling, storage, reasoning and query technologies. It can identify candidate systems. It cannot establish that in-memory Rust Oxigraph or Jena TDB2 is optimal for DMW’s canonical store.\n\n**Evidence read:** Chinese article’s definitions and tool/method overview. **Report claims:** [GEM-CL-ONTO-015](#gem-cl-onto-015).",
+    "summary_markdown": "This secondary overview lists modelling, storage, reasoning and query technologies. It can identify candidate systems. It cannot establish that in-memory Rust Oxigraph or Jena TDB2 is optimal for DMW’s canonical store.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-015\"></a>GEM-CL-ONTO-015 | **not verifiable** | Replacing the canonical store with in-memory Oxigraph/Jena as the optimal architecture is a proposal, not an evaluated DMW conclusion. | [LIT-188](https://developer.cloud.tencent.com/article/2740310), [LIT-237](https://jena.apache.org/documentation/tdb2/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,71 @@
+{
+  "key": "gem616-finout-pricing-commentary",
+  "area": "runtime",
+  "title": "Anthropic API Pricing in 2026: Complete Guide — Models, Caching, Batch & Optimization",
+  "source_type": "document",
+  "authors": [
+    "Finout Writing Team"
+  ],
+  "venue": "Finout blog, 2026-06-01.",
+  "year": 2026,
+  "version_date": "2026-06-01",
+  "lit_ids": [
+    "LIT-616"
+  ],
+  "source_urls": [
+    "https://www.finout.io/blog/anthropic-api-pricing"
+  ],
+  "verified_urls": [
+    "https://www.finout.io/blog/anthropic-api-pricing"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.finout.io/blog/anthropic-api-pricing",
+  "schema_version": 1,
+  "fullcitation": "Finout Writing Team. Anthropic API Pricing in 2026: Complete Guide — Models, Caching, Batch & Optimization. Finout blog, 2026-06-01.",
+  "summary": "This secondary guide lists prices and cache premiums. Its blanket 0.1 read description does not cover every current model. The report must keep dated model-specific rates distinct from fixed facts.",
+  "claims": "**Full citation:** Finout Writing Team. Anthropic API Pricing in 2026: Complete Guide — Models, Caching, Batch & Optimization. Finout blog, 2026-06-01.\n\n**URLs:** [source](https://www.finout.io/blog/anthropic-api-pricing) **Citation IDs:** 51.\n\nThis secondary guide lists prices and cache premiums. Its blanket 0.1 read description does not cover every current model. The report must keep dated model-specific rates distinct from fixed facts.\n\n**Attributed report claims:** 20–24, 65, 72: legacy Claude prices and reasoning charges. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Pricing and caching sections; official price and cache tables independently checked.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Pricing and caching sections; official price and cache tables independently checked.",
+  "evidence_scope": "Pricing and caching sections; official price and cache tables independently checked.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-616",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Finout Writing Team. Anthropic API Pricing in 2026: Complete Guide — Models, Caching, Batch & Optimization. Finout blog, 2026-06-01.",
+      "summary": "This secondary guide lists prices and cache premiums. Its blanket 0.1 read description does not cover every current model. The report must keep dated model-specific rates distinct from fixed facts.",
+      "evidence_scope": "Pricing and caching sections; official price and cache tables independently checked.",
+      "source_urls": [
+        "https://www.finout.io/blog/anthropic-api-pricing"
+      ],
+      "verified_urls": [
+        "https://www.finout.io/blog/anthropic-api-pricing"
+      ],
+      "source_entry_markdown": "### LIT-616 · Finout pricing commentary\n\n**Full citation:** Finout Writing Team. Anthropic API Pricing in 2026: Complete Guide — Models, Caching, Batch & Optimization. Finout blog, 2026-06-01.\n\n**URLs:** [source](https://www.finout.io/blog/anthropic-api-pricing) **Citation IDs:** 51.\n\nThis secondary guide lists prices and cache premiums. Its blanket 0.1 read description does not cover every current model. The report must keep dated model-specific rates distinct from fixed facts.\n\n**Attributed report claims:** 20–24, 65, 72: legacy Claude prices and reasoning charges. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Pricing and caching sections; official price and cache tables independently checked.",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-616 · Finout pricing commentary\n\n**Full citation:** Finout Writing Team. Anthropic API Pricing in 2026: Complete Guide — Models, Caching, Batch & Optimization. Finout blog, 2026-06-01.\n\n**URLs:** [source](https://www.finout.io/blog/anthropic-api-pricing) **Citation IDs:** 51.\n\nThis secondary guide lists prices and cache premiums. Its blanket 0.1 read description does not cover every current model. The report must keep dated model-specific rates distinct from fixed facts.\n\n**Attributed report claims:** 20–24, 65, 72: legacy Claude prices and reasoning charges. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Pricing and caching sections; official price and cache tables independently checked.",
+    "summary_markdown": "This secondary guide lists prices and cache premiums. Its blanket 0.1 read description does not cover every current model. The report must keep dated model-specific rates distinct from fixed facts.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

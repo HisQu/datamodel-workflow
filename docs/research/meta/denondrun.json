@@ -1,0 +1,56 @@
+{
+  "key": "denondrun",
+  "area": "skills-tools",
+  "title": "deno run",
+  "source_type": "documentation",
+  "authors": [
+    "Deno authors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-073"
+  ],
+  "url": "https://docs.deno.com/runtime/reference/cli/run/",
+  "source_urls": [
+    "https://docs.deno.com/runtime/reference/cli/run/"
+  ],
+  "verified_urls": [
+    "https://docs.deno.com/runtime/reference/cli/run/"
+  ],
+  "fullcitation": "Deno authors. *deno run*. Deno CLI reference, undated living documentation retrieved 2026-10-19; no exact runtime release pinned. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "The CLI reference documents cached-only dependency loading and frozen-lockfile checking as separate controls. They support the report's build-first, run-offline recommendation. They do not attest that a reviewed dependency closure is safe, or constrain arbitrary native code after FFI or subprocess authority is granted. [deno run](https://docs.deno.com/runtime/reference/cli/run/)",
+  "claims": "- **C-SKILL-026 — yes:** Cached-only execution and refusing an out-of-date lockfile are documented controls. DMW still needs a platform-specific, reviewed runtime and dependency closure; “frozen” alone does not mean all network access is disabled.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-073 · Deno dependency and execution controls",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-073 · Deno dependency and execution controls\n\n**Citation:** Deno authors. *deno run*. Deno CLI reference, undated living documentation retrieved 2026-10-19; no exact runtime release pinned. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [deno run reference](https://docs.deno.com/runtime/reference/cli/run/).\n\n**Summary:** The CLI reference documents cached-only dependency loading and frozen-lockfile checking as separate controls. They support the report's build-first, run-offline recommendation. They do not attest that a reviewed dependency closure is safe, or constrain arbitrary native code after FFI or subprocess authority is granted. [deno run](https://docs.deno.com/runtime/reference/cli/run/)\n\n- **C-SKILL-026 — yes:** Cached-only execution and refusing an out-of-date lockfile are documented controls. DMW still needs a platform-specific, reviewed runtime and dependency closure; “frozen” alone does not mean all network access is disabled.",
+    "summary_markdown": "The CLI reference documents cached-only dependency loading and frozen-lockfile checking as separate controls. They support the report's build-first, run-offline recommendation. They do not attest that a reviewed dependency closure is safe, or constrain arbitrary native code after FFI or subprocess authority is granted. [deno run](https://docs.deno.com/runtime/reference/cli/run/)",
+    "claims_markdown": "- **C-SKILL-026 — yes:** Cached-only execution and refusing an out-of-date lockfile are documented controls. DMW still needs a platform-specific, reviewed runtime and dependency closure; “frozen” alone does not mean all network access is disabled.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

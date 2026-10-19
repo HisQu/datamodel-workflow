@@ -1,0 +1,123 @@
+{
+  "key": "metandfaiss",
+  "area": "vectors",
+  "title": "Faiss",
+  "source_type": "software_documentation",
+  "authors": [
+    "Meta FAIR",
+    "FAISS contributors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-043"
+  ],
+  "url": "https://github.com/facebookresearch/faiss",
+  "source_urls": [
+    "https://github.com/facebookresearch/faiss"
+  ],
+  "verified_urls": [
+    "https://github.com/facebookresearch/faiss"
+  ],
+  "fullcitation": "Meta FAIR and FAISS contributors. “Faiss.” Official facebookresearch repository, undated living README, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [official project](https://github.com/facebookresearch/faiss) provides dense-vector search and clustering with exact and approximate indexes, compressed representations and CPU/GPU implementations. Its repository licence is MIT. The library indexes vectors; it is not DMW's versioned document or hierarchy store. Different index types have different training, update and filtering constraints. This supports benchmarking FAISS while keeping source references outside it. Windows packaging and performance were not tested in this audit.",
+  "claims": "**C-043 — yes:** The report's vector-search toolkit and MIT-licence characterization is supported. “Most flexible” is comparative judgement, covered by C-VEC-01 rather than a measured fact.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-043 · FAISS official project",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-043 · FAISS official project\n\n**Citation:** Meta FAIR and FAISS contributors. “Faiss.” Official facebookresearch repository, undated living README, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [official project](https://github.com/facebookresearch/faiss) provides dense-vector search and clustering with exact and approximate indexes, compressed representations and CPU/GPU implementations. Its repository licence is MIT. The library indexes vectors; it is not DMW's versioned document or hierarchy store. Different index types have different training, update and filtering constraints. This supports benchmarking FAISS while keeping source references outside it. Windows packaging and performance were not tested in this audit.\n\n**C-043 — yes:** The report's vector-search toolkit and MIT-licence characterization is supported. “Most flexible” is comparative judgement, covered by C-VEC-01 rather than a measured fact.",
+    "summary_markdown": "The [official project](https://github.com/facebookresearch/faiss) provides dense-vector search and clustering with exact and approximate indexes, compressed representations and CPU/GPU implementations. Its repository licence is MIT. The library indexes vectors; it is not DMW's versioned document or hierarchy store. Different index types have different training, update and filtering constraints. This supports benchmarking FAISS while keeping source references outside it. Windows packaging and performance were not tested in this audit.",
+    "claims_markdown": "**C-043 — yes:** The report's vector-search toolkit and MIT-licence characterization is supported. “Most flexible” is comparative judgement, covered by C-VEC-01 rather than a measured fact.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-043",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Reuse LIT-043 in ../embeddings-and-vector-indexes.md: Meta FAIR and FAISS contributors. Faiss. Official repository, undated living README, retrieved 2026-10-19.",
+      "summary": "FAISS supplies dense-vector similarity search with several index and hardware options. It is the actual indexing family in the RIGOR papers. It is not the canonical ontology store and does not by itself establish DMW retrieval quality.",
+      "evidence_scope": "Official README reopened.",
+      "source_urls": [
+        "https://github.com/facebookresearch/faiss"
+      ],
+      "verified_urls": [
+        "https://github.com/facebookresearch/faiss"
+      ],
+      "source_entry_markdown": "### LIT-043 — Reused FAISS project\n\n**Citation:** Reuse LIT-043 in ../embeddings-and-vector-indexes.md: Meta FAIR and FAISS contributors. Faiss. Official repository, undated living README, retrieved 2026-10-19.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/facebookresearch/faiss). **Checked:** 2026-10-19. **Claim-bundle support:** **yes**.\n\nFAISS supplies dense-vector similarity search with several index and hardware options. It is the actual indexing family in the RIGOR papers. It is not the canonical ontology store and does not by itself establish DMW retrieval quality.\n\n**Evidence read:** Official README reopened. **Report claims:** [GEM-CL-ONTO-041](#gem-cl-onto-041), [GEM-CL-ONTO-042](#gem-cl-onto-042).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-041",
+          "markdown": "| <a id=\"gem-cl-onto-041\"></a>GEM-CL-ONTO-041 | **partly** | RIGOR v1 uses MPNet for retrieval and MiniLM for evaluation. The cited current PDF is v2 and does use MiniLM retrieval. The report mixes revisions. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2), [LIT-233](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-042",
+          "markdown": "| <a id=\"gem-cl-onto-042\"></a>GEM-CL-ONTO-042 | **partly** | V2 explicitly sets k=3 per source. Both revisions retrieve ontology, external-repository and documentation context, broader than labels/definitions alone. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    },
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-043",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "LIT-043, Meta FAIR/contributors, [FAISS README](https://github.com/facebookresearch/faiss)",
+      "summary": "CPU index toolkit, MIT licence and compressed/exact/approximate families; no universal budget.",
+      "evidence_scope": "CPU index toolkit, MIT licence and compressed/exact/approximate families; no universal budget.",
+      "source_urls": [
+        "https://github.com/facebookresearch/faiss"
+      ],
+      "verified_urls": [
+        "https://github.com/facebookresearch/faiss"
+      ],
+      "source_entry_markdown": "| LIT-043, Meta FAIR/contributors, [FAISS README](https://github.com/facebookresearch/faiss) | CPU index toolkit, MIT licence and compressed/exact/approximate families; no universal budget. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-02",
+          "markdown": "| GEM-CL-VEC-02 | All one-million-vector HNSW configurations inevitably OOM small laptops. | not verifiable | Raw float32 storage is large; connectivity, precision, available RAM and paging differ. Inevitability is not measured (LIT-042/043/044/328). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-27",
+          "markdown": "| GEM-CL-VEC-27 | FAISS has an on-disk IVF path as well as in-memory index families. | yes | LIT-043/355 verify this. It does not prove a universal small memory budget. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

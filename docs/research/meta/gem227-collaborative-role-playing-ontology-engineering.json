@@ -1,0 +1,105 @@
+{
+  "key": "gem227-collaborative-role-playing-ontology-engineering",
+  "area": "ontology",
+  "title": "Automating agentic collaborative ontology engineering with role-playing simulation of LLM-powered agents and RAG technology",
+  "source_type": "paper",
+  "authors": [
+    "Andreas Soularidis",
+    "Dimitrios Doumanas",
+    "Konstantinos Kotis",
+    "George A. Vouros"
+  ],
+  "venue": "The Knowledge Engineering Review 40, e10, Cambridge University Press, online 2025-12-19",
+  "year": 2025,
+  "version_date": "2025-12-19",
+  "lit_ids": [
+    "LIT-227"
+  ],
+  "source_urls": [
+    "https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659"
+  ],
+  "verified_urls": [
+    "https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659",
+  "schema_version": 1,
+  "fullcitation": "Andreas Soularidis, Dimitrios Doumanas, Konstantinos Kotis and George A. Vouros. Automating agentic collaborative ontology engineering with role-playing simulation of LLM-powered agents and RAG technology. The Knowledge Engineering Review 40, e10, Cambridge University Press, online 2025-12-19; DOI 10.1017/S026988892510009X.",
+  "summary": "LLM4ACOE combines role-playing agents with retrieval of domain documents, OWL documentation and ReAct guidance. It studies generated search-and-rescue ontologies. It does not establish per-document MCP telemetry tooling or a 60–80% saving for DMW.",
+  "claims": "| <a id=\"gem-cl-onto-080\"></a>GEM-CL-ONTO-080 | **partly** | LangSmith and an OpenCheir ecosystem integration are real. The Cambridge paper does not establish the report’s specific telemetry mechanism or token targets. | [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-247](https://www.langchain.com/langsmith/observability), [LIT-248](https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md) |\n| <a id=\"gem-cl-onto-100\"></a>GEM-CL-ONTO-100 | **not verifiable** | At most 3.5 calls/4,000 tokens per document and 60–80% savings against GraphRAG were not tested on a shared DMW baseline. | [LIT-193](https://arxiv.org/html/2501.14300v1), [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Publisher metadata, abstract, experiment/results and limitations; search for telemetry names.",
+  "evidence_scope": "Publisher metadata, abstract, experiment/results and limitations; search for telemetry names.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem227-collaborative-role-playing-ontology-engineering",
+      "title": "Automating agentic collaborative ontology engineering with role-playing simulation of LLM-powered agents and RAG technology",
+      "urls": [
+        "https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-227",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Andreas Soularidis, Dimitrios Doumanas, Konstantinos Kotis and George A. Vouros. Automating agentic collaborative ontology engineering with role-playing simulation of LLM-powered agents and RAG technology. The Knowledge Engineering Review 40, e10, Cambridge University Press, online 2025-12-19; DOI 10.1017/S026988892510009X.",
+      "summary": "LLM4ACOE combines role-playing agents with retrieval of domain documents, OWL documentation and ReAct guidance. It studies generated search-and-rescue ontologies. It does not establish per-document MCP telemetry tooling or a 60–80% saving for DMW.",
+      "evidence_scope": "Publisher metadata, abstract, experiment/results and limitations; search for telemetry names.",
+      "source_urls": [
+        "https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659"
+      ],
+      "verified_urls": [
+        "https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659"
+      ],
+      "source_entry_markdown": "### LIT-227 — Collaborative role-playing ontology engineering\n\n**Citation:** Andreas Soularidis, Dimitrios Doumanas, Konstantinos Kotis and George A. Vouros. Automating agentic collaborative ontology engineering with role-playing simulation of LLM-powered agents and RAG technology. The Knowledge Engineering Review 40, e10, Cambridge University Press, online 2025-12-19; DOI 10.1017/S026988892510009X.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nLLM4ACOE combines role-playing agents with retrieval of domain documents, OWL documentation and ReAct guidance. It studies generated search-and-rescue ontologies. It does not establish per-document MCP telemetry tooling or a 60–80% saving for DMW.\n\n**Evidence read:** Publisher metadata, abstract, experiment/results and limitations; search for telemetry names. **Report claims:** [GEM-CL-ONTO-080](#gem-cl-onto-080).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-080",
+          "markdown": "| <a id=\"gem-cl-onto-080\"></a>GEM-CL-ONTO-080 | **partly** | LangSmith and an OpenCheir ecosystem integration are real. The Cambridge paper does not establish the report’s specific telemetry mechanism or token targets. | [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-247](https://www.langchain.com/langsmith/observability), [LIT-248](https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-100",
+          "markdown": "| <a id=\"gem-cl-onto-100\"></a>GEM-CL-ONTO-100 | **not verifiable** | At most 3.5 calls/4,000 tokens per document and 60–80% savings against GraphRAG were not tested on a shared DMW baseline. | [LIT-193](https://arxiv.org/html/2501.14300v1), [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 70,
+          "markdown": "| 70 | [supplied](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659) | [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659) | Publisher full article read; no support found for the named telemetry attribution. | partly |",
+          "supplied_urls": [
+            "https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659"
+          ],
+          "lit_ids": [
+            "LIT-227"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-227 — Collaborative role-playing ontology engineering\n\n**Citation:** Andreas Soularidis, Dimitrios Doumanas, Konstantinos Kotis and George A. Vouros. Automating agentic collaborative ontology engineering with role-playing simulation of LLM-powered agents and RAG technology. The Knowledge Engineering Review 40, e10, Cambridge University Press, online 2025-12-19; DOI 10.1017/S026988892510009X.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nLLM4ACOE combines role-playing agents with retrieval of domain documents, OWL documentation and ReAct guidance. It studies generated search-and-rescue ontologies. It does not establish per-document MCP telemetry tooling or a 60–80% saving for DMW.\n\n**Evidence read:** Publisher metadata, abstract, experiment/results and limitations; search for telemetry names. **Report claims:** [GEM-CL-ONTO-080](#gem-cl-onto-080).",
+    "summary_markdown": "LLM4ACOE combines role-playing agents with retrieval of domain documents, OWL documentation and ReAct guidance. It studies generated search-and-rescue ontologies. It does not establish per-document MCP telemetry tooling or a 60–80% saving for DMW.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-080\"></a>GEM-CL-ONTO-080 | **partly** | LangSmith and an OpenCheir ecosystem integration are real. The Cambridge paper does not establish the report’s specific telemetry mechanism or token targets. | [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-247](https://www.langchain.com/langsmith/observability), [LIT-248](https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md) |\n| <a id=\"gem-cl-onto-100\"></a>GEM-CL-ONTO-100 | **not verifiable** | At most 3.5 calls/4,000 tokens per document and 60–80% savings against GraphRAG were not tested on a shared DMW baseline. | [LIT-193](https://arxiv.org/html/2501.14300v1), [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

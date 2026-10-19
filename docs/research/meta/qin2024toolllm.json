@@ -1,0 +1,87 @@
+{
+  "key": "qin2024toolllm",
+  "area": "ontology",
+  "title": "ToolLLM: Facilitating Large Language Models to Master 16000+ Real-world APIs",
+  "year": 2024,
+  "source_type": "paper",
+  "authors": [
+    "Yujia Qin",
+    "Shihao Liang",
+    "Yining Ye",
+    "Kunlun Zhu",
+    "Lan Yan",
+    "Yaxi Lu",
+    "Yankai Lin",
+    "Xin Cong",
+    "Xiangru Tang",
+    "Bill Qian",
+    "Sihan Zhao",
+    "Lauren Hong",
+    "Runchu Tian",
+    "Ruobing Xie",
+    "Jie Zhou",
+    "Mark Gerstein",
+    "Dahai Li",
+    "Zhiyuan Liu",
+    "Maosong Sun"
+  ],
+  "venue": "ICLR 2024",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-011"
+  ],
+  "url": "https://arxiv.org/abs/2307.16789",
+  "source_urls": [
+    "https://arxiv.org/abs/2307.16789",
+    "https://openreview.net/notes/edits/attachment?id=vBiFw5SoQe&name=pdf"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2307.16789",
+    "https://openreview.net/notes/edits/attachment?id=vBiFw5SoQe&name=pdf"
+  ],
+  "fullcitation": "Yujia Qin, Shihao Liang, Yining Ye, Kunlun Zhu, Lan Yan, Yaxi Lu, Yankai Lin, Xin Cong, Xiangru Tang, Bill Qian, Sihan Zhao, Lauren Hong, Runchu Tian, Ruobing Xie, Jie Zhou, Mark Gerstein, Dahai Li, Zhiyuan Liu and Maosong Sun. *ToolLLM: Facilitating Large Language Models to Master 16000+ Real-world APIs*. ICLR 2024; arXiv v2 dated 2023-10-03, first submitted 2023-07-31. [Identity](https://arxiv.org/abs/2307.16789); [conference paper](https://openreview.net/notes/edits/attachment?id=vBiFw5SoQe&name=pdf). Identity/URLs: verified. Claim-support verdict: **yes**.",
+  "summary": "ToolLLM constructs tool-use data, trains a model and includes retrieval to select APIs. The API collection contains 16,464 REST APIs. This supports considering retrieval when the tool catalogue is large. It does not show that a small ontology skill requires a tool retriever or that its API-selection results transfer to term selection.",
+  "claims": "- CL-ONTO-019 — **yes**: the report's API count and retrieval/selection attribution are supported by the data-collection and retrieval sections.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Data-collection and retrieval sections",
+  "evidence_scope": "Data-collection and retrieval sections; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "qin2024toolllm",
+      "title": "ToolLLM: Facilitating Large Language Models to Master 16000+ Real-world APIs",
+      "urls": [
+        "https://arxiv.org/abs/2307.16789",
+        "https://openreview.net/notes/edits/attachment?id=vBiFw5SoQe&name=pdf"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-011 — ToolLLM",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-011 — ToolLLM\n\n**Citation:** Yujia Qin, Shihao Liang, Yining Ye, Kunlun Zhu, Lan Yan, Yaxi Lu, Yankai Lin, Xin Cong, Xiangru Tang, Bill Qian, Sihan Zhao, Lauren Hong, Runchu Tian, Ruobing Xie, Jie Zhou, Mark Gerstein, Dahai Li, Zhiyuan Liu and Maosong Sun. *ToolLLM: Facilitating Large Language Models to Master 16000+ Real-world APIs*. ICLR 2024; arXiv v2 dated 2023-10-03, first submitted 2023-07-31. [Identity](https://arxiv.org/abs/2307.16789); [conference paper](https://openreview.net/notes/edits/attachment?id=vBiFw5SoQe&name=pdf). Identity/URLs: verified. Claim-support verdict: **yes**.\n\nToolLLM constructs tool-use data, trains a model and includes retrieval to select APIs. The API collection contains 16,464 REST APIs. This supports considering retrieval when the tool catalogue is large. It does not show that a small ontology skill requires a tool retriever or that its API-selection results transfer to term selection.\n\n- CL-ONTO-019 — **yes**: the report's API count and retrieval/selection attribution are supported by the data-collection and retrieval sections.",
+    "summary_markdown": "ToolLLM constructs tool-use data, trains a model and includes retrieval to select APIs. The API collection contains 16,464 REST APIs. This supports considering retrieval when the tool catalogue is large. It does not show that a small ontology skill requires a tool retriever or that its API-selection results transfer to term selection.",
+    "claims_markdown": "- CL-ONTO-019 — **yes**: the report's API count and retrieval/selection attribution are supported by the data-collection and retrieval sections.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v2",
+  "version_date": "2023-10-03",
+  "version_date_kind": "preprint revision"
+}

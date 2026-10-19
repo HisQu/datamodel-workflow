@@ -1,0 +1,100 @@
+{
+  "key": "gem342-nomic-multilingual-moe-model-card",
+  "area": "retrieval",
+  "title": "nomic-ai/nomic-embed-text-v2-moe",
+  "source_type": "document",
+  "authors": [
+    "Nomic AI contributors"
+  ],
+  "venue": "Official undated living model card, ",
+  "lit_ids": [
+    "LIT-342"
+  ],
+  "source_urls": [
+    "https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe",
+    "https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe/raw/main/README.md"
+  ],
+  "verified_urls": [
+    "https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe",
+    "https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe/raw/main/README.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe",
+  "schema_version": 1,
+  "fullcitation": "Nomic AI contributors. *nomic-ai/nomic-embed-text-v2-moe*. Official undated living model card, retrieved 2026-10-19; no model commit pinned. **Identity verified: yes. Support: partly.** [Working card](https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe), [raw README](https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe/raw/main/README.md).",
+  "summary": "The architecture section supports 475M total/305M active parameters, 768 dimensions with trained reductions, multilingual coverage and Apache-2.0. This resolves the report's shortened Nomic name; the exact official ID includes `-moe`. It does not establish the reported 580-chunks/s speed, 93% historical cross-lingual retrieval or out-of-box Python FastEmbed support. Active parameter count is not resident weight memory. Encoding roles and representation settings must remain part of the configuration identity.",
+  "claims": "| GEM-CL-VEC-28 | The report's encoder dimensions, model names and licences can be treated as a fixed application table. | partly | Several cards support dimensions/licences, but exact IDs and versions matter. Nomic's ID includes -moe and Jina v3 has a non-commercial licence (LIT-342-345). |\n| GEM-CL-VEC-31 | Nomic v2 MoE has 475M total, 305M active parameters and 768d output. | yes | LIT-342 primary architecture section verifies the specific -moe model; active parameters are not resident weight size. |\n| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The architecture section supports 475M total/305M active parameters, 768 dimensions with trained reductions, multilingual coverage and Apache-2.0. This resolves the report's shortened Nomic name; the exact official ID includes `-moe`. It does not establish the reported 580-chunks/s speed, 93% historical cross-lingual retrieval or out-of-box Python FastEmbed support. Active parameter count is not resident weight memory. Encoding roles and representation settings must remain part of the configuration identity.",
+  "evidence_scope": "The architecture section supports 475M total/305M active parameters, 768 dimensions with trained reductions, multilingual coverage and Apache-2.0. This resolves the report's shortened Nomic name; the exact official ID includes `-moe`. It does not establish the reported 580-chunks/s speed, 93% historical cross-lingual retrieval or out-of-box Python FastEmbed support. Active parameter count is not resident weight memory. Encoding roles and representation settings must remain part of the configuration identity.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-342",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Nomic AI contributors. *nomic-ai/nomic-embed-text-v2-moe*. Official undated living model card, retrieved 2026-10-19; no model commit pinned. **Identity verified: yes. Support: partly.** [Working card](https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe), [raw README](https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe/raw/main/README.md).",
+      "summary": "The architecture section supports 475M total/305M active parameters, 768 dimensions with trained reductions, multilingual coverage and Apache-2.0. This resolves the report's shortened Nomic name; the exact official ID includes `-moe`. It does not establish the reported 580-chunks/s speed, 93% historical cross-lingual retrieval or out-of-box Python FastEmbed support. Active parameter count is not resident weight memory. Encoding roles and representation settings must remain part of the configuration identity.",
+      "evidence_scope": "The architecture section supports 475M total/305M active parameters, 768 dimensions with trained reductions, multilingual coverage and Apache-2.0. This resolves the report's shortened Nomic name; the exact official ID includes `-moe`. It does not establish the reported 580-chunks/s speed, 93% historical cross-lingual retrieval or out-of-box Python FastEmbed support. Active parameter count is not resident weight memory. Encoding roles and representation settings must remain part of the configuration identity.",
+      "source_urls": [
+        "https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe",
+        "https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe/raw/main/README.md"
+      ],
+      "verified_urls": [
+        "https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe",
+        "https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe/raw/main/README.md"
+      ],
+      "source_entry_markdown": "### LIT-342 - Nomic multilingual MoE model card\n\n**Citation:** Nomic AI contributors. *nomic-ai/nomic-embed-text-v2-moe*. Official undated living model card, retrieved 2026-10-19; no model commit pinned. **Identity verified: yes. Support: partly.** [Working card](https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe), [raw README](https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe/raw/main/README.md).\n\nThe architecture section supports 475M total/305M active parameters, 768 dimensions with trained reductions, multilingual coverage and Apache-2.0. This resolves the report's shortened Nomic name; the exact official ID includes `-moe`. It does not establish the reported 580-chunks/s speed, 93% historical cross-lingual retrieval or out-of-box Python FastEmbed support. Active parameter count is not resident weight memory. Encoding roles and representation settings must remain part of the configuration identity.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-28",
+          "markdown": "| GEM-CL-VEC-28 | The report's encoder dimensions, model names and licences can be treated as a fixed application table. | partly | Several cards support dimensions/licences, but exact IDs and versions matter. Nomic's ID includes -moe and Jina v3 has a non-commercial licence (LIT-342-345). |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-VEC-31",
+          "markdown": "| GEM-CL-VEC-31 | Nomic v2 MoE has 475M total, 305M active parameters and 768d output. | yes | LIT-342 primary architecture section verifies the specific -moe model; active parameters are not resident weight size. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-VEC-40",
+          "markdown": "| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 9,
+          "markdown": "| 9 | <https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026> | [LIT-287](https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026); primary [LIT-342](https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026"
+          ],
+          "lit_ids": [
+            "LIT-287",
+            "LIT-342"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-342 - Nomic multilingual MoE model card\n\n**Citation:** Nomic AI contributors. *nomic-ai/nomic-embed-text-v2-moe*. Official undated living model card, retrieved 2026-10-19; no model commit pinned. **Identity verified: yes. Support: partly.** [Working card](https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe), [raw README](https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe/raw/main/README.md).\n\nThe architecture section supports 475M total/305M active parameters, 768 dimensions with trained reductions, multilingual coverage and Apache-2.0. This resolves the report's shortened Nomic name; the exact official ID includes `-moe`. It does not establish the reported 580-chunks/s speed, 93% historical cross-lingual retrieval or out-of-box Python FastEmbed support. Active parameter count is not resident weight memory. Encoding roles and representation settings must remain part of the configuration identity.",
+    "summary_markdown": "The architecture section supports 475M total/305M active parameters, 768 dimensions with trained reductions, multilingual coverage and Apache-2.0. This resolves the report's shortened Nomic name; the exact official ID includes `-moe`. It does not establish the reported 580-chunks/s speed, 93% historical cross-lingual retrieval or out-of-box Python FastEmbed support. Active parameter count is not resident weight memory. Encoding roles and representation settings must remain part of the configuration identity.",
+    "claims_markdown": "| GEM-CL-VEC-28 | The report's encoder dimensions, model names and licences can be treated as a fixed application table. | partly | Several cards support dimensions/licences, but exact IDs and versions matter. Nomic's ID includes -moe and Jina v3 has a non-commercial licence (LIT-342-345). |\n| GEM-CL-VEC-31 | Nomic v2 MoE has 475M total, 305M active parameters and 768d output. | yes | LIT-342 primary architecture section verifies the specific -moe model; active parameters are not resident weight size. |\n| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

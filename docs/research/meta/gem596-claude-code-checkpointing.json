@@ -1,0 +1,85 @@
+{
+  "key": "gem596-claude-code-checkpointing",
+  "area": "runtime",
+  "title": "Checkpointing",
+  "source_type": "document",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Claude Code documentation",
+  "lit_ids": [
+    "LIT-596"
+  ],
+  "source_urls": [
+    "https://code.claude.com/docs/en/checkpointing"
+  ],
+  "verified_urls": [
+    "https://code.claude.com/docs/en/checkpointing"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://code.claude.com/docs/en/checkpointing",
+  "schema_version": 1,
+  "fullcitation": "Anthropic. Checkpointing. Claude Code documentation. Undated living document; retrieved 2026-10-19.",
+  "summary": "The guide documents 100 recent checkpoint snapshots and roughly 30-day retention. It explains rewind and selective summaries. Coverage follows files edited in the session, not Git tracked status. Some subagent and shell changes are outside coverage.",
+  "claims": "| GEM-CL-SESSION-17 | Claude has project/worktree-local transcripts, resume/rewind, 100 checkpoint snapshots and roughly 30-day retention. | LIT-125/596/597; checkpointed files follow session editing coverage, not simply Git tracked files. | partly |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Automatic tracking; rewind actions; Bash, subagent and external-edit limitations.",
+  "evidence_scope": "Automatic tracking; rewind actions; Bash, subagent and external-edit limitations.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-596",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Anthropic. Checkpointing. Claude Code documentation. Undated living document; retrieved 2026-10-19.",
+      "summary": "The guide documents 100 recent checkpoint snapshots and roughly 30-day retention. It explains rewind and selective summaries. Coverage follows files edited in the session, not Git tracked status. Some subagent and shell changes are outside coverage.",
+      "evidence_scope": "Automatic tracking; rewind actions; Bash, subagent and external-edit limitations.",
+      "source_urls": [
+        "https://code.claude.com/docs/en/checkpointing"
+      ],
+      "verified_urls": [
+        "https://code.claude.com/docs/en/checkpointing"
+      ],
+      "source_entry_markdown": "### LIT-596 · Claude Code checkpointing\n\n**Full citation:** Anthropic. Checkpointing. Claude Code documentation. Undated living document; retrieved 2026-10-19.\n\n**URLs:** [source](https://code.claude.com/docs/en/checkpointing) **Citation IDs:** 23.\n\nThe guide documents 100 recent checkpoint snapshots and roughly 30-day retention. It explains rewind and selective summaries. Coverage follows files edited in the session, not Git tracked status. Some subagent and shell changes are outside coverage.\n\n**Attributed report claims:** 17–18: snapshot count, retention and editing boundaries. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Automatic tracking; rewind actions; Bash, subagent and external-edit limitations.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-17",
+          "markdown": "| GEM-CL-SESSION-17 | Claude has project/worktree-local transcripts, resume/rewind, 100 checkpoint snapshots and roughly 30-day retention. | LIT-125/596/597; checkpointed files follow session editing coverage, not simply Git tracked files. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 23,
+          "markdown": "| 23 | [supplied 23](https://code.claude.com/docs/en/checkpointing) | LIT-596 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://code.claude.com/docs/en/checkpointing"
+          ],
+          "lit_ids": [
+            "LIT-596"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-596 · Claude Code checkpointing\n\n**Full citation:** Anthropic. Checkpointing. Claude Code documentation. Undated living document; retrieved 2026-10-19.\n\n**URLs:** [source](https://code.claude.com/docs/en/checkpointing) **Citation IDs:** 23.\n\nThe guide documents 100 recent checkpoint snapshots and roughly 30-day retention. It explains rewind and selective summaries. Coverage follows files edited in the session, not Git tracked status. Some subagent and shell changes are outside coverage.\n\n**Attributed report claims:** 17–18: snapshot count, retention and editing boundaries. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Automatic tracking; rewind actions; Bash, subagent and external-edit limitations.",
+    "summary_markdown": "The guide documents 100 recent checkpoint snapshots and roughly 30-day retention. It explains rewind and selective summaries. Coverage follows files edited in the session, not Git tracked status. Some subagent and shell changes are outside coverage.",
+    "claims_markdown": "| GEM-CL-SESSION-17 | Claude has project/worktree-local transcripts, resume/rewind, 100 checkpoint snapshots and roughly 30-day retention. | LIT-125/596/597; checkpointed files follow session editing coverage, not simply Git tracked files. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

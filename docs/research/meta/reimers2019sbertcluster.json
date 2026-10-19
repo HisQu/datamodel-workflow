@@ -1,0 +1,106 @@
+{
+  "key": "reimers2019sbertcluster",
+  "area": "ontology",
+  "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks / Sentence Transformers usage",
+  "year": 2019,
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "Nils Reimers",
+    "Iryna Gurevych"
+  ],
+  "venue": "EMNLP-IJCNLP 2019; Sentence Transformers documentation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-022"
+  ],
+  "url": "https://aclanthology.org/D19-1410/",
+  "source_urls": [
+    "https://aclanthology.org/D19-1410/",
+    "https://sbert.net/docs/sentence_transformer/usage/usage.html"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/D19-1410/",
+    "https://sbert.net/docs/sentence_transformer/usage/usage.html"
+  ],
+  "fullcitation": "Nils Reimers and Iryna Gurevych. *Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks*. EMNLP-IJCNLP 2019, Association for Computational Linguistics, November 2019. [Publisher record and abstract](https://aclanthology.org/D19-1410/). Implementation documentation: Sentence Transformers contributors, [usage documentation](https://sbert.net/docs/sentence_transformer/usage/usage.html), undated living docs retrieved 2026-10-19. Identity/URLs: verified. Claim-support verdict: **partly**.",
+  "summary": "Sentence-BERT produces sentence embeddings usable for similarity comparison. Sentence Transformers documents the local encoding flow. This establishes the method's identity and practical availability. It does not establish historical-language accuracy, suitable DMW model settings or a fixed hardware requirement. ToG's weaker SentenceBERT pruning result is a different experiment from v1's few-shot embedding flow.",
+  "claims": "- CL-ONTO-033 — **yes**: SentenceBERT is a real lightweight similarity alternative in the report's pruning discussion; ToG supplies the comparative numbers.\n- CL-ONTO-034 — **partly**: CPU feasibility for a small term index is plausible, but depends on the selected checkpoint, workload and hardware. No latency or capacity measurement for DMW was supplied.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Publisher abstract; Sentence Transformers usage documentation",
+  "evidence_scope": "Publisher abstract; Sentence Transformers usage documentation; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "reimers2019sbert",
+      "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
+      "urls": [
+        "https://aclanthology.org/D19-1410/"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-022 — Sentence-BERT and sentence-transformers source cluster",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-022 — Sentence-BERT and sentence-transformers source cluster\n\n**Citation:** Nils Reimers and Iryna Gurevych. *Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks*. EMNLP-IJCNLP 2019, Association for Computational Linguistics, November 2019. [Publisher record and abstract](https://aclanthology.org/D19-1410/). Implementation documentation: Sentence Transformers contributors, [usage documentation](https://sbert.net/docs/sentence_transformer/usage/usage.html), undated living docs retrieved 2026-10-19. Identity/URLs: verified. Claim-support verdict: **partly**.\n\nSentence-BERT produces sentence embeddings usable for similarity comparison. Sentence Transformers documents the local encoding flow. This establishes the method's identity and practical availability. It does not establish historical-language accuracy, suitable DMW model settings or a fixed hardware requirement. ToG's weaker SentenceBERT pruning result is a different experiment from v1's few-shot embedding flow.\n\n- CL-ONTO-033 — **yes**: SentenceBERT is a real lightweight similarity alternative in the report's pruning discussion; ToG supplies the comparative numbers.\n- CL-ONTO-034 — **partly**: CPU feasibility for a small term index is plausible, but depends on the selected checkpoint, workload and hardware. No latency or capacity measurement for DMW was supplied.",
+    "summary_markdown": "Sentence-BERT produces sentence embeddings usable for similarity comparison. Sentence Transformers documents the local encoding flow. This establishes the method's identity and practical availability. It does not establish historical-language accuracy, suitable DMW model settings or a fixed hardware requirement. ToG's weaker SentenceBERT pruning result is a different experiment from v1's few-shot embedding flow.",
+    "claims_markdown": "- CL-ONTO-033 — **yes**: SentenceBERT is a real lightweight similarity alternative in the report's pruning discussion; ToG supplies the comparative numbers.\n- CL-ONTO-034 — **partly**: CPU feasibility for a small term index is plausible, but depends on the selected checkpoint, workload and hardware. No latency or capacity measurement for DMW was supplied.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-022",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Reuse LIT-022: Nils Reimers and Iryna Gurevych. Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks. EMNLP-IJCNLP 2019, ACL, pp. 3982–3992, November 2019. Official Sentence Transformers usage documentation, undated, retrieved 2026-10-19.",
+      "summary": "Sentence encoders support reusable local text vectors. This is a methodological basis for retaining v1’s flow. It does not establish a particular historical-language score or sub-8-ms CPU latency.",
+      "evidence_scope": "Publisher abstract and https://sbert.net/docs/sentence_transformer/usage/usage.html reopened.",
+      "source_urls": [
+        "https://aclanthology.org/D19-1410/",
+        "https://sbert.net/docs/sentence_transformer/usage/usage.html"
+      ],
+      "verified_urls": [
+        "https://aclanthology.org/D19-1410/"
+      ],
+      "source_entry_markdown": "### LIT-022 — Reused Sentence-BERT / local encoding cluster\n\n**Citation:** Reuse LIT-022: Nils Reimers and Iryna Gurevych. Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks. EMNLP-IJCNLP 2019, ACL, pp. 3982–3992, November 2019. Official Sentence Transformers usage documentation, undated, retrieved 2026-10-19.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://aclanthology.org/D19-1410/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nSentence encoders support reusable local text vectors. This is a methodological basis for retaining v1’s flow. It does not establish a particular historical-language score or sub-8-ms CPU latency.\n\n**Evidence read:** Publisher abstract and https://sbert.net/docs/sentence_transformer/usage/usage.html reopened. **Report claims:** [GEM-CL-ONTO-084](#gem-cl-onto-084), [GEM-CL-ONTO-086](#gem-cl-onto-086), [GEM-CL-ONTO-101](#gem-cl-onto-101).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-084",
+          "markdown": "| <a id=\"gem-cl-onto-084\"></a>GEM-CL-ONTO-084 | **partly** | Under 10 MB can cover 5,000 384-D float32 vectors (7.68 MB), not 1,024-D BGE-M3 vectors (20.48 MB) or the complete encoder/index process. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-086",
+          "markdown": "| <a id=\"gem-cl-onto-086\"></a>GEM-CL-ONTO-086 | **not verifiable** | Sub-8-ms quantized query embeddings on a standard CPU have no reproducible hardware/model/tokenizer/thread benchmark in the cited evidence. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-101",
+          "markdown": "| <a id=\"gem-cl-onto-101\"></a>GEM-CL-ONTO-101 | **no** | The report’s phase-two server ONNX replacement conflicts with supplied local-first and v1 sentence-transformers-first intent. This is a design comparison, not a literature performance finding. | [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "key": "gem589-gemini-cache-rent-analysis",
+  "area": "runtime",
+  "title": "Gemini context caching: the only cache that bills you for doing nothing",
+  "source_type": "document",
+  "authors": [
+    "Coolhand Labs"
+  ],
+  "venue": "2026-08-17",
+  "year": 2026,
+  "version_date": "2026-08-17",
+  "lit_ids": [
+    "LIT-589"
+  ],
+  "source_urls": [
+    "https://coolhandlabs.com/updates/llm-prompt-caching-gemini-how-to-and-pro-tips"
+  ],
+  "verified_urls": [
+    "https://coolhandlabs.com/updates/llm-prompt-caching-gemini-how-to-and-pro-tips"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://coolhandlabs.com/updates/llm-prompt-caching-gemini-how-to-and-pro-tips",
+  "schema_version": 1,
+  "fullcitation": "Coolhand Labs. Gemini context caching: the only cache that bills you for doing nothing. 2026-08-17. No individual byline established.",
+  "summary": "The article warns about explicit cache storage rent and recommends job-scoped lifetimes. Break-even depends on input rates, storage duration, creation cost and reuse. Its hourly shortcut is not a complete finite-job calculation.",
+  "claims": "**Full citation:** Coolhand Labs. Gemini context caching: the only cache that bills you for doing nothing. 2026-08-17. No individual byline established.\n\n**URLs:** [source](https://coolhandlabs.com/updates/llm-prompt-caching-gemini-how-to-and-pro-tips) **Citation IDs:** 14.\n\nThe article warns about explicit cache storage rent and recommends job-scoped lifetimes. Break-even depends on input rates, storage duration, creation cost and reuse. Its hourly shortcut is not a complete finite-job calculation.\n\n**Attributed report claims:** 29–32: rent, break-even and cleanup advice. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Full article: rent calculations and batch lifecycle advice.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Full article: rent calculations and batch lifecycle advice.",
+  "evidence_scope": "Full article: rent calculations and batch lifecycle advice.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-589",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Coolhand Labs. Gemini context caching: the only cache that bills you for doing nothing. 2026-08-17. No individual byline established.",
+      "summary": "The article warns about explicit cache storage rent and recommends job-scoped lifetimes. Break-even depends on input rates, storage duration, creation cost and reuse. Its hourly shortcut is not a complete finite-job calculation.",
+      "evidence_scope": "Full article: rent calculations and batch lifecycle advice.",
+      "source_urls": [
+        "https://coolhandlabs.com/updates/llm-prompt-caching-gemini-how-to-and-pro-tips"
+      ],
+      "verified_urls": [
+        "https://coolhandlabs.com/updates/llm-prompt-caching-gemini-how-to-and-pro-tips"
+      ],
+      "source_entry_markdown": "### LIT-589 · Gemini cache-rent analysis\n\n**Full citation:** Coolhand Labs. Gemini context caching: the only cache that bills you for doing nothing. 2026-08-17. No individual byline established.\n\n**URLs:** [source](https://coolhandlabs.com/updates/llm-prompt-caching-gemini-how-to-and-pro-tips) **Citation IDs:** 14.\n\nThe article warns about explicit cache storage rent and recommends job-scoped lifetimes. Break-even depends on input rates, storage duration, creation cost and reuse. Its hourly shortcut is not a complete finite-job calculation.\n\n**Attributed report claims:** 29–32: rent, break-even and cleanup advice. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Full article: rent calculations and batch lifecycle advice.",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-589 · Gemini cache-rent analysis\n\n**Full citation:** Coolhand Labs. Gemini context caching: the only cache that bills you for doing nothing. 2026-08-17. No individual byline established.\n\n**URLs:** [source](https://coolhandlabs.com/updates/llm-prompt-caching-gemini-how-to-and-pro-tips) **Citation IDs:** 14.\n\nThe article warns about explicit cache storage rent and recommends job-scoped lifetimes. Break-even depends on input rates, storage duration, creation cost and reuse. Its hourly shortcut is not a complete finite-job calculation.\n\n**Attributed report claims:** 29–32: rent, break-even and cleanup advice. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Full article: rent calculations and batch lifecycle advice.",
+    "summary_markdown": "The article warns about explicit cache storage rent and recommends job-scoped lifetimes. Break-even depends on input rates, storage duration, creation cost and reuse. Its hourly shortcut is not a complete finite-job calculation.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

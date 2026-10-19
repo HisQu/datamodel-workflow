@@ -1,0 +1,136 @@
+{
+  "key": "gem498-pi-ollama-cloud-packages-pi",
+  "area": "providers",
+  "title": "pi-ollama-cloud · Packages · Pi",
+  "source_type": "document",
+  "authors": [
+    "fgrehm, public maintainer handle"
+  ],
+  "venue": "pi.dev",
+  "year": 2026,
+  "version": "v0.13.0",
+  "version_date": "2026-10-07",
+  "lit_ids": [
+    "LIT-498"
+  ],
+  "source_urls": [
+    "https://pi.dev/packages/pi-ollama-cloud"
+  ],
+  "verified_urls": [
+    "https://pi.dev/packages/pi-ollama-cloud"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://pi.dev/packages/pi-ollama-cloud",
+  "schema_version": 1,
+  "fullcitation": "fgrehm, public maintainer handle. *pi-ollama-cloud · Packages · Pi*. Publisher/platform: pi.dev. Pi package pi-ollama-cloud v0.13.0, published 2026-10-07. Retrieved/checked 2026-10-19. Citation IDs: 23.",
+  "summary": "The package describes live cloud discovery plus baked-in fallback tables. It explicitly defaults missing context to 128000 and unprobed output to 32768. Unmatched prices default to zero. Those are plugin choices that conflict with evidence-only DMW discovery. Its environment override also outranks config files.",
+  "claims": "| GEM-CL-CAP-12 | Ollama cloud /v1/models and local /api/tags share the full file-metadata response listed in the report. | no | LIT-497, LIT-498. The report conflates OpenAI-compatible inventory with native local tags metadata. |\n| GEM-CL-CAP-15 | Cloud output limits need a fallback of 32768 when absent. | partly | LIT-498, LIT-099. 32768 is the plugin's fallback, not a verified provider limit or a DMW requirement. Keep unknown instead. |\n| GEM-CL-CAP-54 | Five strict precedence layers are necessary and sufficient for durable capability resolution. | not verifiable | LIT-488, LIT-498, LIT-525. This is the report's architecture proposal. No cited contract or DMW validation establishes it. |\n| GEM-CL-CAP-55 | Bundled snapshots plus asynchronous refresh guarantee uninterrupted air-gapped operation. | partly | LIT-484, LIT-498, LIT-525, LIT-104. They can avoid network-dependent metadata startup. They cannot guarantee hosted inference, fresh access or model availability. |\n| GEM-CL-CAP-58 | Automatically probing unknowns or running optimistically with an assumption is the correct step gate. | not verifiable | LIT-488, LIT-498, LIT-518. Proposed policy, not demonstrated correctness. It differs from CAP-1/CAP-3 and P-15 E-6. |\n| GEM-CL-CAP-59 | A 1–5-token probe and HTTP 200/400/422 can resolve feature support reliably. | no | LIT-487, LIT-498, LIT-092, LIT-539. Acceptance can ignore input/parameters; failures can reflect auth, limits, schema or parser setup. No reliability experiment was run. |\n| GEM-CL-CAP-60 | Hashing base_url, model_id and creation/digest permits probing at most once per deployment lifecycle. | no | LIT-498, LIT-539. Same ID/weights can run with changed parsers, settings, account or operation. The proposed identity omits these changes. |\n| GEM-CL-CAP-61 | Referenced applications establish the report's exact project/global/environment override order. | not verifiable | LIT-498, LIT-487. Pi documents environment overrides above config. DMW's reviewed project overrides are a separate policy choice. |\n| GEM-CL-CAP-69 | Ollama thinking is universally a reversible boolean inferred from show. | partly | LIT-098, LIT-497, LIT-498. Some contracts expose boolean values; generation accepts levels too. Use the actual advertised choices, not a fixed toggle. |\n| GEM-CL-CAP-80 | Local inference or an academic host by itself verifies a zero price. | no | LIT-498, LIT-510, LIT-508. Record route-specific actual metering and terms. Local resource cost, subscription-equivalent prices, fair-use access and commercial routes differ. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Features, model registration field table and configuration precedence. Primary resolution: LIT-098, LIT-099.",
+  "evidence_scope": "Features, model registration field table and configuration precedence. Primary resolution: LIT-098, LIT-099.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-498",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "fgrehm, public maintainer handle. *pi-ollama-cloud · Packages · Pi*. Publisher/platform: pi.dev. Pi package pi-ollama-cloud v0.13.0, published 2026-10-07. Retrieved/checked 2026-10-19. Citation IDs: 23.",
+      "summary": "The package describes live cloud discovery plus baked-in fallback tables. It explicitly defaults missing context to 128000 and unprobed output to 32768. Unmatched prices default to zero. Those are plugin choices that conflict with evidence-only DMW discovery. Its environment override also outranks config files.",
+      "evidence_scope": "Features, model registration field table and configuration precedence. Primary resolution: LIT-098, LIT-099.",
+      "source_urls": [
+        "https://pi.dev/packages/pi-ollama-cloud"
+      ],
+      "verified_urls": [
+        "https://pi.dev/packages/pi-ollama-cloud"
+      ],
+      "source_entry_markdown": "### LIT-498 — pi-ollama-cloud · Packages · Pi\n\n**Citation:** fgrehm, public maintainer handle. *pi-ollama-cloud · Packages · Pi*. Publisher/platform: pi.dev. Pi package pi-ollama-cloud v0.13.0, published 2026-10-07. Retrieved/checked 2026-10-19. Citation IDs: 23.\n\n**Identity: verified. Working URL(s):** [23](https://pi.dev/packages/pi-ollama-cloud).\n\n**Summary:** The package describes live cloud discovery plus baked-in fallback tables. It explicitly defaults missing context to 128000 and unprobed output to 32768. Unmatched prices default to zero. Those are plugin choices that conflict with evidence-only DMW discovery. Its environment override also outranks config files.\n\n**Attributed claims:** GEM-CL-CAP-15, GEM-CL-CAP-55, GEM-CL-CAP-60, GEM-CL-CAP-61, GEM-CL-CAP-69, GEM-CL-CAP-80. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Features, model registration field table and configuration precedence. Primary resolution: LIT-098, LIT-099.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-12",
+          "markdown": "| GEM-CL-CAP-12 | Ollama cloud /v1/models and local /api/tags share the full file-metadata response listed in the report. | no | LIT-497, LIT-498. The report conflates OpenAI-compatible inventory with native local tags metadata. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-15",
+          "markdown": "| GEM-CL-CAP-15 | Cloud output limits need a fallback of 32768 when absent. | partly | LIT-498, LIT-099. 32768 is the plugin's fallback, not a verified provider limit or a DMW requirement. Keep unknown instead. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-54",
+          "markdown": "| GEM-CL-CAP-54 | Five strict precedence layers are necessary and sufficient for durable capability resolution. | not verifiable | LIT-488, LIT-498, LIT-525. This is the report's architecture proposal. No cited contract or DMW validation establishes it. |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-CAP-55",
+          "markdown": "| GEM-CL-CAP-55 | Bundled snapshots plus asynchronous refresh guarantee uninterrupted air-gapped operation. | partly | LIT-484, LIT-498, LIT-525, LIT-104. They can avoid network-dependent metadata startup. They cannot guarantee hosted inference, fresh access or model availability. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-58",
+          "markdown": "| GEM-CL-CAP-58 | Automatically probing unknowns or running optimistically with an assumption is the correct step gate. | not verifiable | LIT-488, LIT-498, LIT-518. Proposed policy, not demonstrated correctness. It differs from CAP-1/CAP-3 and P-15 E-6. |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-CAP-59",
+          "markdown": "| GEM-CL-CAP-59 | A 1–5-token probe and HTTP 200/400/422 can resolve feature support reliably. | no | LIT-487, LIT-498, LIT-092, LIT-539. Acceptance can ignore input/parameters; failures can reflect auth, limits, schema or parser setup. No reliability experiment was run. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-60",
+          "markdown": "| GEM-CL-CAP-60 | Hashing base_url, model_id and creation/digest permits probing at most once per deployment lifecycle. | no | LIT-498, LIT-539. Same ID/weights can run with changed parsers, settings, account or operation. The proposed identity omits these changes. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-61",
+          "markdown": "| GEM-CL-CAP-61 | Referenced applications establish the report's exact project/global/environment override order. | not verifiable | LIT-498, LIT-487. Pi documents environment overrides above config. DMW's reviewed project overrides are a separate policy choice. |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-CAP-69",
+          "markdown": "| GEM-CL-CAP-69 | Ollama thinking is universally a reversible boolean inferred from show. | partly | LIT-098, LIT-497, LIT-498. Some contracts expose boolean values; generation accepts levels too. Use the actual advertised choices, not a fixed toggle. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-80",
+          "markdown": "| GEM-CL-CAP-80 | Local inference or an academic host by itself verifies a zero price. | no | LIT-498, LIT-510, LIT-508. Record route-specific actual metering and terms. Local resource cost, subscription-equivalent prices, fair-use access and commercial routes differ. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 23,
+          "markdown": "| 23 | <https://pi.dev/packages/pi-ollama-cloud> | LIT-498; [primary evidence](https://docs.ollama.com/api-reference/show-model-details) LIT-098, LIT-099 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://pi.dev/packages/pi-ollama-cloud"
+          ],
+          "lit_ids": [
+            "LIT-498",
+            "LIT-098",
+            "LIT-099"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-498 — pi-ollama-cloud · Packages · Pi\n\n**Citation:** fgrehm, public maintainer handle. *pi-ollama-cloud · Packages · Pi*. Publisher/platform: pi.dev. Pi package pi-ollama-cloud v0.13.0, published 2026-10-07. Retrieved/checked 2026-10-19. Citation IDs: 23.\n\n**Identity: verified. Working URL(s):** [23](https://pi.dev/packages/pi-ollama-cloud).\n\n**Summary:** The package describes live cloud discovery plus baked-in fallback tables. It explicitly defaults missing context to 128000 and unprobed output to 32768. Unmatched prices default to zero. Those are plugin choices that conflict with evidence-only DMW discovery. Its environment override also outranks config files.\n\n**Attributed claims:** GEM-CL-CAP-15, GEM-CL-CAP-55, GEM-CL-CAP-60, GEM-CL-CAP-61, GEM-CL-CAP-69, GEM-CL-CAP-80. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Features, model registration field table and configuration precedence. Primary resolution: LIT-098, LIT-099.",
+    "summary_markdown": "The package describes live cloud discovery plus baked-in fallback tables. It explicitly defaults missing context to 128000 and unprobed output to 32768. Unmatched prices default to zero. Those are plugin choices that conflict with evidence-only DMW discovery. Its environment override also outranks config files.",
+    "claims_markdown": "| GEM-CL-CAP-12 | Ollama cloud /v1/models and local /api/tags share the full file-metadata response listed in the report. | no | LIT-497, LIT-498. The report conflates OpenAI-compatible inventory with native local tags metadata. |\n| GEM-CL-CAP-15 | Cloud output limits need a fallback of 32768 when absent. | partly | LIT-498, LIT-099. 32768 is the plugin's fallback, not a verified provider limit or a DMW requirement. Keep unknown instead. |\n| GEM-CL-CAP-54 | Five strict precedence layers are necessary and sufficient for durable capability resolution. | not verifiable | LIT-488, LIT-498, LIT-525. This is the report's architecture proposal. No cited contract or DMW validation establishes it. |\n| GEM-CL-CAP-55 | Bundled snapshots plus asynchronous refresh guarantee uninterrupted air-gapped operation. | partly | LIT-484, LIT-498, LIT-525, LIT-104. They can avoid network-dependent metadata startup. They cannot guarantee hosted inference, fresh access or model availability. |\n| GEM-CL-CAP-58 | Automatically probing unknowns or running optimistically with an assumption is the correct step gate. | not verifiable | LIT-488, LIT-498, LIT-518. Proposed policy, not demonstrated correctness. It differs from CAP-1/CAP-3 and P-15 E-6. |\n| GEM-CL-CAP-59 | A 1–5-token probe and HTTP 200/400/422 can resolve feature support reliably. | no | LIT-487, LIT-498, LIT-092, LIT-539. Acceptance can ignore input/parameters; failures can reflect auth, limits, schema or parser setup. No reliability experiment was run. |\n| GEM-CL-CAP-60 | Hashing base_url, model_id and creation/digest permits probing at most once per deployment lifecycle. | no | LIT-498, LIT-539. Same ID/weights can run with changed parsers, settings, account or operation. The proposed identity omits these changes. |\n| GEM-CL-CAP-61 | Referenced applications establish the report's exact project/global/environment override order. | not verifiable | LIT-498, LIT-487. Pi documents environment overrides above config. DMW's reviewed project overrides are a separate policy choice. |\n| GEM-CL-CAP-69 | Ollama thinking is universally a reversible boolean inferred from show. | partly | LIT-098, LIT-497, LIT-498. Some contracts expose boolean values; generation accepts levels too. Use the actual advertised choices, not a fixed toggle. |\n| GEM-CL-CAP-80 | Local inference or an academic host by itself verifies a zero price. | no | LIT-498, LIT-510, LIT-508. Record route-specific actual metering and terms. Local resource cost, subscription-equivalent prices, fair-use access and commercial routes differ. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,111 @@
+{
+  "key": "gem338-epr-preprint-edition",
+  "area": "retrieval",
+  "title": "Learning To Retrieve Prompts for In-Context Learning",
+  "source_type": "paper",
+  "authors": [
+    "Ohad Rubin",
+    "Jonathan Herzig",
+    "Jonathan Berant"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2022,
+  "version": "arXiv v2",
+  "version_date": "2022-05-08",
+  "lit_ids": [
+    "LIT-338"
+  ],
+  "source_urls": [
+    "https://arxiv.org/abs/2112.08633",
+    "https://arxiv.org/html/2112.08633v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2112.08633",
+    "https://arxiv.org/html/2112.08633v2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/abs/2112.08633",
+  "schema_version": 1,
+  "fullcitation": "Ohad Rubin, Jonathan Herzig and Jonathan Berant. *Learning To Retrieve Prompts for In-Context Learning*. arXiv:2112.08633v2, 2022-05-08; v1 2021-12-16. **Identity verified: yes. Support: partly.** [Working record](https://arxiv.org/abs/2112.08633), [v2 text](https://arxiv.org/html/2112.08633v2).",
+  "summary": "The primary method trains a dense retriever using the language model's likelihood of a correct demonstrated output. This supports utility-aware selection as a research alternative. It does not show that representativeness/diversity is the single primary determinant of all few-shot accuracy or that DMW should train EPR now. The published NAACL edition is already LIT-050; this explicitly cited preprint edition is kept distinct rather than assuming identical revisions.",
+  "claims": "| GEM-CL-VEC-64 | EPR and IDEAL demonstrate task-aware prompt/annotation selection methods. | yes | LIT-050/338/339 support their bounded methods. They do not establish one universal determinant of accuracy. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The primary method trains a dense retriever using the language model's likelihood of a correct demonstrated output. This supports utility-aware selection as a research alternative. It does not show that representativeness/diversity is the single primary determinant of all few-shot accuracy or that DMW should train EPR now. The published NAACL edition is already LIT-050; this explicitly cited preprint edition is kept distinct rather than assuming identical revisions.",
+  "evidence_scope": "The primary method trains a dense retriever using the language model's likelihood of a correct demonstrated output. This supports utility-aware selection as a research alternative. It does not show that representativeness/diversity is the single primary determinant of all few-shot accuracy or that DMW should train EPR now. The published NAACL edition is already LIT-050; this explicitly cited preprint edition is kept distinct rather than assuming identical revisions.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "rubin2022prompts",
+      "title": "Learning To Retrieve Prompts for In-Context Learning",
+      "urls": [
+        "https://arxiv.org/abs/2112.08633",
+        "https://arxiv.org/html/2112.08633v2"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only.",
+      "identifiers": {
+        "arxiv": "2112.08633",
+        "doi": "10.18653/v1/2022.naacl-main.191",
+        "relation_evidence": "Exact authors/title identify the NAACL paper (LIT-050) and its separately audited arXiv v2 edition (LIT-338). Source records remain distinct."
+      }
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-338",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Ohad Rubin, Jonathan Herzig and Jonathan Berant. *Learning To Retrieve Prompts for In-Context Learning*. arXiv:2112.08633v2, 2022-05-08; v1 2021-12-16. **Identity verified: yes. Support: partly.** [Working record](https://arxiv.org/abs/2112.08633), [v2 text](https://arxiv.org/html/2112.08633v2).",
+      "summary": "The primary method trains a dense retriever using the language model's likelihood of a correct demonstrated output. This supports utility-aware selection as a research alternative. It does not show that representativeness/diversity is the single primary determinant of all few-shot accuracy or that DMW should train EPR now. The published NAACL edition is already LIT-050; this explicitly cited preprint edition is kept distinct rather than assuming identical revisions.",
+      "evidence_scope": "The primary method trains a dense retriever using the language model's likelihood of a correct demonstrated output. This supports utility-aware selection as a research alternative. It does not show that representativeness/diversity is the single primary determinant of all few-shot accuracy or that DMW should train EPR now. The published NAACL edition is already LIT-050; this explicitly cited preprint edition is kept distinct rather than assuming identical revisions.",
+      "source_urls": [
+        "https://arxiv.org/abs/2112.08633",
+        "https://arxiv.org/html/2112.08633v2"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/abs/2112.08633",
+        "https://arxiv.org/html/2112.08633v2"
+      ],
+      "source_entry_markdown": "### LIT-338 - EPR preprint edition\n\n**Citation:** Ohad Rubin, Jonathan Herzig and Jonathan Berant. *Learning To Retrieve Prompts for In-Context Learning*. arXiv:2112.08633v2, 2022-05-08; v1 2021-12-16. **Identity verified: yes. Support: partly.** [Working record](https://arxiv.org/abs/2112.08633), [v2 text](https://arxiv.org/html/2112.08633v2).\n\nThe primary method trains a dense retriever using the language model's likelihood of a correct demonstrated output. This supports utility-aware selection as a research alternative. It does not show that representativeness/diversity is the single primary determinant of all few-shot accuracy or that DMW should train EPR now. The published NAACL edition is already LIT-050; this explicitly cited preprint edition is kept distinct rather than assuming identical revisions.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-64",
+          "markdown": "| GEM-CL-VEC-64 | EPR and IDEAL demonstrate task-aware prompt/annotation selection methods. | yes | LIT-050/338/339 support their bounded methods. They do not establish one universal determinant of accuracy. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 73,
+          "markdown": "| 73 | <https://arxiv.org/abs/2112.08633> | [LIT-338](https://arxiv.org/abs/2112.08633) | arXiv v2 record and full text read; separate edition from LIT-050. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/abs/2112.08633"
+          ],
+          "lit_ids": [
+            "LIT-338",
+            "LIT-050"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-338 - EPR preprint edition\n\n**Citation:** Ohad Rubin, Jonathan Herzig and Jonathan Berant. *Learning To Retrieve Prompts for In-Context Learning*. arXiv:2112.08633v2, 2022-05-08; v1 2021-12-16. **Identity verified: yes. Support: partly.** [Working record](https://arxiv.org/abs/2112.08633), [v2 text](https://arxiv.org/html/2112.08633v2).\n\nThe primary method trains a dense retriever using the language model's likelihood of a correct demonstrated output. This supports utility-aware selection as a research alternative. It does not show that representativeness/diversity is the single primary determinant of all few-shot accuracy or that DMW should train EPR now. The published NAACL edition is already LIT-050; this explicitly cited preprint edition is kept distinct rather than assuming identical revisions.",
+    "summary_markdown": "The primary method trains a dense retriever using the language model's likelihood of a correct demonstrated output. This supports utility-aware selection as a research alternative. It does not show that representativeness/diversity is the single primary determinant of all few-shot accuracy or that DMW should train EPR now. The published NAACL edition is already LIT-050; this explicitly cited preprint edition is kept distinct rather than assuming identical revisions.",
+    "claims_markdown": "| GEM-CL-VEC-64 | EPR and IDEAL demonstrate task-aware prompt/annotation selection methods. | yes | LIT-050/338/339 support their bounded methods. They do not establish one universal determinant of accuracy. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

@@ -1,0 +1,79 @@
+{
+  "key": "qdrantndlocal",
+  "area": "vectors",
+  "title": "Python Qdrant Client — Local mode",
+  "source_type": "software_documentation",
+  "authors": [
+    "Qdrant contributors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-045"
+  ],
+  "url": "https://github.com/qdrant/qdrant-client",
+  "source_urls": [
+    "https://github.com/qdrant/qdrant-client"
+  ],
+  "verified_urls": [
+    "https://github.com/qdrant/qdrant-client"
+  ],
+  "fullcitation": "Qdrant contributors. “Python Qdrant Client,” Local mode section. Official qdrant-client repository, undated living README, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [client README](https://github.com/qdrant/qdrant-client) explicitly documents in-memory local mode and QdrantClient(path=...) for persistent local storage without a Qdrant server. It describes this mode as useful for development, prototyping and testing and directs scaling deployments to server mode. This supports the report's distinction between local Python mode and the full engine. It does not provide a one-million-vector DMW benchmark.",
+  "claims": "**C-045 — yes:** The report accurately describes persistent in-process local mode and the maintainers' intended use. “Unnecessarily heavy” is an architectural preference, not demonstrated performance evidence.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-045 · Qdrant Python local mode",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-045 · Qdrant Python local mode\n\n**Citation:** Qdrant contributors. “Python Qdrant Client,” Local mode section. Official qdrant-client repository, undated living README, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [client README](https://github.com/qdrant/qdrant-client) explicitly documents in-memory local mode and QdrantClient(path=...) for persistent local storage without a Qdrant server. It describes this mode as useful for development, prototyping and testing and directs scaling deployments to server mode. This supports the report's distinction between local Python mode and the full engine. It does not provide a one-million-vector DMW benchmark.\n\n**C-045 — yes:** The report accurately describes persistent in-process local mode and the maintainers' intended use. “Unnecessarily heavy” is an architectural preference, not demonstrated performance evidence.",
+    "summary_markdown": "The [client README](https://github.com/qdrant/qdrant-client) explicitly documents in-memory local mode and QdrantClient(path=...) for persistent local storage without a Qdrant server. It describes this mode as useful for development, prototyping and testing and directs scaling deployments to server mode. This supports the report's distinction between local Python mode and the full engine. It does not provide a one-million-vector DMW benchmark.",
+    "claims_markdown": "**C-045 — yes:** The report accurately describes persistent in-process local mode and the maintainers' intended use. “Unnecessarily heavy” is an architectural preference, not demonstrated performance evidence.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-045",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "LIT-045, Qdrant contributors, [client README](https://github.com/qdrant/qdrant-client)",
+      "summary": "Local mode section supports persistent Python local mode intended for development/prototyping/testing; no million-vector result.",
+      "evidence_scope": "Local mode section supports persistent Python local mode intended for development/prototyping/testing; no million-vector result.",
+      "source_urls": [
+        "https://github.com/qdrant/qdrant-client"
+      ],
+      "verified_urls": [
+        "https://github.com/qdrant/qdrant-client"
+      ],
+      "source_entry_markdown": "| LIT-045, Qdrant contributors, [client README](https://github.com/qdrant/qdrant-client) | Local mode section supports persistent Python local mode intended for development/prototyping/testing; no million-vector result. | yes |",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ]
+}

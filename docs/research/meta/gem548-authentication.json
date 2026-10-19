@@ -1,0 +1,86 @@
+{
+  "key": "gem548-authentication",
+  "area": "providers",
+  "title": "Authentication",
+  "source_type": "document",
+  "authors": [
+    "Anthropic / Claude Code contributors"
+  ],
+  "venue": "code.claude.com",
+  "lit_ids": [
+    "LIT-548"
+  ],
+  "source_urls": [
+    "https://code.claude.com/docs/en/authentication"
+  ],
+  "verified_urls": [
+    "https://code.claude.com/docs/en/authentication"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://code.claude.com/docs/en/authentication",
+  "schema_version": 1,
+  "fullcitation": "Anthropic / Claude Code contributors. *Authentication*. Publisher/platform: code.claude.com. Undated living Claude Code documentation. Retrieved/checked 2026-10-19.",
+  "summary": "The official page documents claude setup-token as a one-year OAuth option for noninteractive environments and states its subscription and feature restrictions. This confirms the option. It does not establish that normal Claude Code/ACP sessions inevitably fail after eight hours or require this workaround.",
+  "claims": "| GEM-CL-CAP-37 | Claude subscription ACP inevitably fails after eight hours unless a one-year token is configured. | partly | LIT-523, LIT-548. One application's copied-token bug is real; normal login can self-refresh. Official one-year option exists with restrictions. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "** Generate a long-lived token and restrictions.",
+  "evidence_scope": "** Generate a long-lived token and restrictions.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-548",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Anthropic / Claude Code contributors. *Authentication*. Publisher/platform: code.claude.com. Undated living Claude Code documentation. Retrieved/checked 2026-10-19.",
+      "summary": "The official page documents claude setup-token as a one-year OAuth option for noninteractive environments and states its subscription and feature restrictions. This confirms the option. It does not establish that normal Claude Code/ACP sessions inevitably fail after eight hours or require this workaround.",
+      "evidence_scope": "** Generate a long-lived token and restrictions.",
+      "source_urls": [
+        "https://code.claude.com/docs/en/authentication"
+      ],
+      "verified_urls": [
+        "https://code.claude.com/docs/en/authentication"
+      ],
+      "source_entry_markdown": "### LIT-548 — Authentication\n\n**Citation:** Anthropic / Claude Code contributors. *Authentication*. Publisher/platform: code.claude.com. Undated living Claude Code documentation. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://code.claude.com/docs/en/authentication).\n\n**Summary:** The official page documents claude setup-token as a one-year OAuth option for noninteractive environments and states its subscription and feature restrictions. This confirms the option. It does not establish that normal Claude Code/ACP sessions inevitably fail after eight hours or require this workaround.\n\n**Attributed claims:** GEM-CL-CAP-37. **Support: partly. Evidence read:** Generate a long-lived token and restrictions.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-37",
+          "markdown": "| GEM-CL-CAP-37 | Claude subscription ACP inevitably fails after eight hours unless a one-year token is configured. | partly | LIT-523, LIT-548. One application's copied-token bug is real; normal login can self-refresh. Official one-year option exists with restrictions. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 49,
+          "markdown": "| 49 | <https://github.com/paperclipai/paperclip/issues/14182> | LIT-523; [primary evidence](https://code.claude.com/docs/en/authentication) LIT-548 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://github.com/paperclipai/paperclip/issues/14182"
+          ],
+          "lit_ids": [
+            "LIT-523",
+            "LIT-548"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-548 — Authentication\n\n**Citation:** Anthropic / Claude Code contributors. *Authentication*. Publisher/platform: code.claude.com. Undated living Claude Code documentation. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://code.claude.com/docs/en/authentication).\n\n**Summary:** The official page documents claude setup-token as a one-year OAuth option for noninteractive environments and states its subscription and feature restrictions. This confirms the option. It does not establish that normal Claude Code/ACP sessions inevitably fail after eight hours or require this workaround.\n\n**Attributed claims:** GEM-CL-CAP-37. **Support: partly. Evidence read:** Generate a long-lived token and restrictions.",
+    "summary_markdown": "The official page documents claude setup-token as a one-year OAuth option for noninteractive environments and states its subscription and feature restrictions. This confirms the option. It does not establish that normal Claude Code/ACP sessions inevitably fail after eight hours or require this workaround.",
+    "claims_markdown": "| GEM-CL-CAP-37 | Claude subscription ACP inevitably fails after eight hours unless a one-year token is configured. | partly | LIT-523, LIT-548. One application's copied-token bug is real; normal login can self-refresh. Official one-year option exists with restrictions. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

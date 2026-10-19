@@ -1,0 +1,83 @@
+{
+  "key": "gem391-openai-codex-cli-sandbox-analysis-report-agent-safehouse",
+  "area": "agents",
+  "title": "OpenAI Codex CLI -- Sandbox Analysis Report - Agent Safehouse",
+  "source_type": "document",
+  "authors": [
+    "Agent Safehouse maintainers; individual byline not shown"
+  ],
+  "venue": "Agent Safehouse, analysis dated 12 February 2026",
+  "year": 2026,
+  "version_date": "2026-02-12",
+  "lit_ids": [
+    "LIT-391"
+  ],
+  "source_urls": [
+    "https://agent-safehouse.dev/docs/agent-investigations/codex"
+  ],
+  "verified_urls": [
+    "https://agent-safehouse.dev/docs/agent-investigations/codex"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://agent-safehouse.dev/docs/agent-investigations/codex",
+  "schema_version": 1,
+  "fullcitation": "Agent Safehouse maintainers; individual byline not shown. *OpenAI Codex CLI -- Sandbox Analysis Report - Agent Safehouse*. Agent Safehouse, analysis dated 12 February 2026; stated commit 26d9bddc52f88d9c88f5dd3740b65f675b7eac42. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://agent-safehouse.dev/docs/agent-investigations/codex>. Citation **15**.",
+  "summary": "This third-party analysis names a Codex source commit and sandbox-related environment markers. It is a snapshot, not a timeless statement of Codex behavior. Environment markers describe sandbox state; they do not create confinement.",
+  "claims": "**Citation:** Agent Safehouse maintainers; individual byline not shown. *OpenAI Codex CLI -- Sandbox Analysis Report - Agent Safehouse*. Agent Safehouse, analysis dated 12 February 2026; stated commit 26d9bddc52f88d9c88f5dd3740b65f675b7eac42. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://agent-safehouse.dev/docs/agent-investigations/codex>. Citation **15**.\n\nThis third-party analysis names a Codex source commit and sandbox-related environment markers. It is a snapshot, not a timeless statement of Codex behavior. Environment markers describe sandbox state; they do not create confinement.\n\n**Report attribution:** Sections 1–2 and review checklist: CODEX_SANDBOX, Seatbelt path and protected configuration. **Evidence read:** Analysis header and sandbox/environment sections. No local Codex state or credentials were inspected.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Analysis header and sandbox/environment sections. No local Codex state or credentials were inspected.",
+  "evidence_scope": "Analysis header and sandbox/environment sections. No local Codex state or credentials were inspected.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-391",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Agent Safehouse maintainers; individual byline not shown. *OpenAI Codex CLI -- Sandbox Analysis Report - Agent Safehouse*. Agent Safehouse, analysis dated 12 February 2026; stated commit 26d9bddc52f88d9c88f5dd3740b65f675b7eac42. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://agent-safehouse.dev/docs/agent-investigations/codex>. Citation **15**.",
+      "summary": "This third-party analysis names a Codex source commit and sandbox-related environment markers. It is a snapshot, not a timeless statement of Codex behavior. Environment markers describe sandbox state; they do not create confinement.",
+      "evidence_scope": "Analysis header and sandbox/environment sections. No local Codex state or credentials were inspected.",
+      "source_urls": [
+        "https://agent-safehouse.dev/docs/agent-investigations/codex"
+      ],
+      "verified_urls": [
+        "https://agent-safehouse.dev/docs/agent-investigations/codex"
+      ],
+      "source_entry_markdown": "#### LIT-391 — OpenAI Codex CLI -- Sandbox Analysis Report - Agent Safehouse\n\n**Citation:** Agent Safehouse maintainers; individual byline not shown. *OpenAI Codex CLI -- Sandbox Analysis Report - Agent Safehouse*. Agent Safehouse, analysis dated 12 February 2026; stated commit 26d9bddc52f88d9c88f5dd3740b65f675b7eac42. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://agent-safehouse.dev/docs/agent-investigations/codex>. Citation **15**.\n\nThis third-party analysis names a Codex source commit and sandbox-related environment markers. It is a snapshot, not a timeless statement of Codex behavior. Environment markers describe sandbox state; they do not create confinement.\n\n**Report attribution:** Sections 1–2 and review checklist: CODEX_SANDBOX, Seatbelt path and protected configuration. **Evidence read:** Analysis header and sandbox/environment sections. No local Codex state or credentials were inspected.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 15,
+          "markdown": "| 15 | <https://agent-safehouse.dev/docs/agent-investigations/codex> | LIT-391; primary LIT-439 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://agent-safehouse.dev/docs/agent-investigations/codex"
+          ],
+          "lit_ids": [
+            "LIT-391",
+            "LIT-439"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-391 — OpenAI Codex CLI -- Sandbox Analysis Report - Agent Safehouse\n\n**Citation:** Agent Safehouse maintainers; individual byline not shown. *OpenAI Codex CLI -- Sandbox Analysis Report - Agent Safehouse*. Agent Safehouse, analysis dated 12 February 2026; stated commit 26d9bddc52f88d9c88f5dd3740b65f675b7eac42. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://agent-safehouse.dev/docs/agent-investigations/codex>. Citation **15**.\n\nThis third-party analysis names a Codex source commit and sandbox-related environment markers. It is a snapshot, not a timeless statement of Codex behavior. Environment markers describe sandbox state; they do not create confinement.\n\n**Report attribution:** Sections 1–2 and review checklist: CODEX_SANDBOX, Seatbelt path and protected configuration. **Evidence read:** Analysis header and sandbox/environment sections. No local Codex state or credentials were inspected.",
+    "summary_markdown": "This third-party analysis names a Codex source commit and sandbox-related environment markers. It is a snapshot, not a timeless statement of Codex behavior. Environment markers describe sandbox state; they do not create confinement.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,137 @@
+{
+  "key": "gem547-streamable-http-websocket-transport",
+  "area": "providers",
+  "title": "Streamable HTTP & WebSocket Transport",
+  "source_type": "document",
+  "authors": [
+    "alexhancock; jh-block, public author handles; anna239, champion; ACP contributors"
+  ],
+  "venue": "raw.githubusercontent.com",
+  "year": 2026,
+  "version_date": "2026-07-02",
+  "lit_ids": [
+    "LIT-547"
+  ],
+  "source_urls": [
+    "https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/rfds/streamable-http-websocket-transport.mdx"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/rfds/streamable-http-websocket-transport.mdx"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/rfds/streamable-http-websocket-transport.mdx",
+  "schema_version": 1,
+  "fullcitation": "alexhancock; jh-block, public author handles; anna239, champion; ACP contributors. *Streamable HTTP & WebSocket Transport*. Publisher/platform: raw.githubusercontent.com. ACP RFD; moved to Active 2026-07-02; no completed status established. Retrieved/checked 2026-10-19.",
+  "summary": "The proposal describes long-lived GET SSE streams, POST messages, connection/session headers, HTTP/2 and WebSocket upgrades. Its roadmap and revision history still describe proposal and hardening work. It is real primary design evidence. It is not a universal stable transport contract implemented by every ACP agent.",
+  "claims": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "** Elevator pitch, status quo, proposal, implementation roadmap and revision history.",
+  "evidence_scope": "** Elevator pitch, status quo, proposal, implementation roadmap and revision history.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-547",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "alexhancock; jh-block, public author handles; anna239, champion; ACP contributors. *Streamable HTTP & WebSocket Transport*. Publisher/platform: raw.githubusercontent.com. ACP RFD; moved to Active 2026-07-02; no completed status established. Retrieved/checked 2026-10-19.",
+      "summary": "The proposal describes long-lived GET SSE streams, POST messages, connection/session headers, HTTP/2 and WebSocket upgrades. Its roadmap and revision history still describe proposal and hardening work. It is real primary design evidence. It is not a universal stable transport contract implemented by every ACP agent.",
+      "evidence_scope": "** Elevator pitch, status quo, proposal, implementation roadmap and revision history.",
+      "source_urls": [
+        "https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/rfds/streamable-http-websocket-transport.mdx"
+      ],
+      "verified_urls": [
+        "https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/rfds/streamable-http-websocket-transport.mdx"
+      ],
+      "source_entry_markdown": "### LIT-547 — Streamable HTTP & WebSocket Transport\n\n**Citation:** alexhancock; jh-block, public author handles; anna239, champion; ACP contributors. *Streamable HTTP & WebSocket Transport*. Publisher/platform: raw.githubusercontent.com. ACP RFD; moved to Active 2026-07-02; no completed status established. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/rfds/streamable-http-websocket-transport.mdx).\n\n**Summary:** The proposal describes long-lived GET SSE streams, POST messages, connection/session headers, HTTP/2 and WebSocket upgrades. Its roadmap and revision history still describe proposal and hardening work. It is real primary design evidence. It is not a universal stable transport contract implemented by every ACP agent.\n\n**Attributed claims:** GEM-CL-CAP-31. **Support: partly. Evidence read:** Elevator pitch, status quo, proposal, implementation roadmap and revision history.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-31",
+          "markdown": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 4,
+          "markdown": "| 4 | <https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/> | LIT-483; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-120, LIT-547 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/"
+          ],
+          "lit_ids": [
+            "LIT-483",
+            "LIT-109",
+            "LIT-120",
+            "LIT-547"
+          ]
+        },
+        {
+          "citation_id": 37,
+          "markdown": "| 37 | <https://www.philschmid.de/acp-overview> | LIT-512; [primary evidence](https://github.com/agentclientprotocol/agent-client-protocol) LIT-516, LIT-547 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.philschmid.de/acp-overview"
+          ],
+          "lit_ids": [
+            "LIT-512",
+            "LIT-516",
+            "LIT-547"
+          ]
+        },
+        {
+          "citation_id": 39,
+          "markdown": "| 39 | <https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server> | LIT-514; [primary evidence](https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/rfds/streamable-http-websocket-transport.mdx) LIT-547 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server"
+          ],
+          "lit_ids": [
+            "LIT-514",
+            "LIT-547"
+          ]
+        },
+        {
+          "citation_id": 40,
+          "markdown": "| 40 | <https://github.com/QwenLM/qwen-code/issues/4782> | LIT-515; [primary evidence](https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/rfds/streamable-http-websocket-transport.mdx) LIT-547 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://github.com/QwenLM/qwen-code/issues/4782"
+          ],
+          "lit_ids": [
+            "LIT-515",
+            "LIT-547"
+          ]
+        },
+        {
+          "citation_id": 50,
+          "markdown": "| 50 | <https://agentclientprotocol.com/get-started/introduction> | LIT-524; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-547 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/get-started/introduction"
+          ],
+          "lit_ids": [
+            "LIT-524",
+            "LIT-109",
+            "LIT-547"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-547 — Streamable HTTP & WebSocket Transport\n\n**Citation:** alexhancock; jh-block, public author handles; anna239, champion; ACP contributors. *Streamable HTTP & WebSocket Transport*. Publisher/platform: raw.githubusercontent.com. ACP RFD; moved to Active 2026-07-02; no completed status established. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/rfds/streamable-http-websocket-transport.mdx).\n\n**Summary:** The proposal describes long-lived GET SSE streams, POST messages, connection/session headers, HTTP/2 and WebSocket upgrades. Its roadmap and revision history still describe proposal and hardening work. It is real primary design evidence. It is not a universal stable transport contract implemented by every ACP agent.\n\n**Attributed claims:** GEM-CL-CAP-31. **Support: partly. Evidence read:** Elevator pitch, status quo, proposal, implementation roadmap and revision history.",
+    "summary_markdown": "The proposal describes long-lived GET SSE streams, POST messages, connection/session headers, HTTP/2 and WebSocket upgrades. Its roadmap and revision history still describe proposal and hardening work. It is real primary design evidence. It is not a universal stable transport contract implemented by every ACP agent.",
+    "claims_markdown": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

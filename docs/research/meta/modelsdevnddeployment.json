@@ -1,0 +1,57 @@
+{
+  "key": "modelsdevnddeployment",
+  "area": "capabilities",
+  "title": "LICENSE / Deploy",
+  "source_type": "software_source_cluster",
+  "authors": [
+    "Models.dev contributors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-102"
+  ],
+  "url": "https://raw.githubusercontent.com/anomalyco/models.dev/dev/LICENSE",
+  "source_urls": [
+    "https://raw.githubusercontent.com/anomalyco/models.dev/dev/LICENSE",
+    "https://raw.githubusercontent.com/anomalyco/models.dev/dev/.github/workflows/deploy.yml"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/anomalyco/models.dev/dev/LICENSE",
+    "https://raw.githubusercontent.com/anomalyco/models.dev/dev/.github/workflows/deploy.yml"
+  ],
+  "fullcitation": "Models.dev contributors. *LICENSE*; *Deploy* workflow. GitHub `anomalyco/models.dev`, `dev` branch. Licence copyright 2025 models.dev; workflow undated, retrieved 2026-10-19.",
+  "summary": "The repository licence is MIT. The inspected workflow is triggered by pushes to `dev` and manual dispatch, subject to its repository condition. This explains the publication mechanism. It does not promise that every change is correct, published immediately or served with a freshness SLA.",
+  "claims": "**C-102, attributed report claims:** The registry comparison says Models.dev is MIT-licensed and its deployment workflow runs on pushes to its development branch. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** These moving branch URLs are retrieval evidence, not pinned historical snapshots.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-102 — Models.dev licence and deployment workflow",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-102 — Models.dev licence and deployment workflow\n\n**Citation:** Models.dev contributors. *LICENSE*; *Deploy* workflow. GitHub `anomalyco/models.dev`, `dev` branch. Licence copyright 2025 models.dev; workflow undated, retrieved 2026-10-19.\n\n**Opened URLs:** [Licence](https://raw.githubusercontent.com/anomalyco/models.dev/dev/LICENSE); [Deployment workflow](https://raw.githubusercontent.com/anomalyco/models.dev/dev/.github/workflows/deploy.yml).\n\n**Summary:** The repository licence is MIT. The inspected workflow is triggered by pushes to `dev` and manual dispatch, subject to its repository condition. This explains the publication mechanism. It does not promise that every change is correct, published immediately or served with a freshness SLA.\n\n**C-102, attributed report claims:** The registry comparison says Models.dev is MIT-licensed and its deployment workflow runs on pushes to its development branch. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** These moving branch URLs are retrieval evidence, not pinned historical snapshots.",
+    "summary_markdown": "The repository licence is MIT. The inspected workflow is triggered by pushes to `dev` and manual dispatch, subject to its repository condition. This explains the publication mechanism. It does not promise that every change is correct, published immediately or served with a freshness SLA.",
+    "claims_markdown": "**C-102, attributed report claims:** The registry comparison says Models.dev is MIT-licensed and its deployment workflow runs on pushes to its development branch. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** These moving branch URLs are retrieval evidence, not pinned historical snapshots.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

@@ -1,0 +1,66 @@
+{
+  "key": "tahmid2026graspmcp",
+  "area": "ontology",
+  "title": "From Transport to Grounding: Designing MCP Connectors for Reliable SPARQL Querying by LLMs",
+  "year": 2026,
+  "source_type": "paper",
+  "authors": [
+    "Talha Tahmid",
+    "Humera Sabir",
+    "Ashraf Aboulnaga"
+  ],
+  "venue": "VLDB 2026 Workshop: Tabular Data Analysis (TaDA)",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-005"
+  ],
+  "url": "https://tabular-data-analysis.github.io/tada2026/papers/TaDA26_10.pdf",
+  "oa_url": "https://tabular-data-analysis.github.io/tada2026/papers/TaDA26_10.pdf",
+  "source_urls": [
+    "https://tabular-data-analysis.github.io/tada2026/papers/TaDA26_10.pdf"
+  ],
+  "verified_urls": [
+    "https://tabular-data-analysis.github.io/tada2026/papers/TaDA26_10.pdf"
+  ],
+  "fullcitation": "Talha Tahmid, Humera Sabir and Ashraf Aboulnaga. *From Transport to Grounding: Designing MCP Connectors for Reliable SPARQL Querying by LLMs*. VLDB 2026 Workshop: Tabular Data Analysis (TaDA), nine-page workshop paper. No revision number or exact publication day is stated in the opened PDF. [Paper](https://tabular-data-analysis.github.io/tada2026/papers/TaDA26_10.pdf). Identity/URL: verified. Claim-support verdict: **partly**.",
+  "summary": "GraSP-MCP decomposes SPARQL work into entity search, property search, schema inspection, validated execution and error repair. It rejects identifiers that were not grounded in the session. Its QAWiki experiments support this connector design; the Rhea comparison uses an LLM judge rather than gold answer sets. It still exposes SPARQL execution. Its results support grounding before execution, rather than a universal ban on query tools. Relevant evidence: §§3–5 and Tables 2–3.",
+  "claims": "- CL-ONTO-010 — **yes**: execution-only MCP underperforms no MCP on QAWiki; the designed connector reports a 15-percentage-point exact-match gain for its main model configuration.\n- CL-ONTO-011 — **yes**: the GPT-5 experiment reports 94.6% execution success and 37.4% exact match. Technical success is not semantic accuracy.\n- CL-ONTO-012 — **partly**: the report uses this to argue against free SPARQL as a normal annotation tool. That is reasonable DMW advice, but the paper tests grounded SPARQL tools, not the report's six ontology tools or an OWL annotator.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "§§3–5; Tables 2–3",
+  "evidence_scope": "§§3–5; Tables 2–3; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "tahmid2026graspmcp",
+      "title": "From Transport to Grounding: Designing MCP Connectors for Reliable SPARQL Querying by LLMs",
+      "urls": [
+        "https://tabular-data-analysis.github.io/tada2026/papers/TaDA26_10.pdf"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-005 — GraSP-MCP",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-005 — GraSP-MCP\n\n**Citation:** Talha Tahmid, Humera Sabir and Ashraf Aboulnaga. *From Transport to Grounding: Designing MCP Connectors for Reliable SPARQL Querying by LLMs*. VLDB 2026 Workshop: Tabular Data Analysis (TaDA), nine-page workshop paper. No revision number or exact publication day is stated in the opened PDF. [Paper](https://tabular-data-analysis.github.io/tada2026/papers/TaDA26_10.pdf). Identity/URL: verified. Claim-support verdict: **partly**.\n\nGraSP-MCP decomposes SPARQL work into entity search, property search, schema inspection, validated execution and error repair. It rejects identifiers that were not grounded in the session. Its QAWiki experiments support this connector design; the Rhea comparison uses an LLM judge rather than gold answer sets. It still exposes SPARQL execution. Its results support grounding before execution, rather than a universal ban on query tools. Relevant evidence: §§3–5 and Tables 2–3.\n\n- CL-ONTO-010 — **yes**: execution-only MCP underperforms no MCP on QAWiki; the designed connector reports a 15-percentage-point exact-match gain for its main model configuration.\n- CL-ONTO-011 — **yes**: the GPT-5 experiment reports 94.6% execution success and 37.4% exact match. Technical success is not semantic accuracy.\n- CL-ONTO-012 — **partly**: the report uses this to argue against free SPARQL as a normal annotation tool. That is reasonable DMW advice, but the paper tests grounded SPARQL tools, not the report's six ontology tools or an OWL annotator.",
+    "summary_markdown": "GraSP-MCP decomposes SPARQL work into entity search, property search, schema inspection, validated execution and error repair. It rejects identifiers that were not grounded in the session. Its QAWiki experiments support this connector design; the Rhea comparison uses an LLM judge rather than gold answer sets. It still exposes SPARQL execution. Its results support grounding before execution, rather than a universal ban on query tools. Relevant evidence: §§3–5 and Tables 2–3.",
+    "claims_markdown": "- CL-ONTO-010 — **yes**: execution-only MCP underperforms no MCP on QAWiki; the designed connector reports a 15-percentage-point exact-match gain for its main model configuration.\n- CL-ONTO-011 — **yes**: the GPT-5 experiment reports 94.6% execution success and 37.4% exact match. Technical success is not semantic accuracy.\n- CL-ONTO-012 — **partly**: the report uses this to argue against free SPARQL as a normal annotation tool. That is reasonable DMW advice, but the paper tests grounded SPARQL tools, not the report's six ontology tools or an OWL annotator.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

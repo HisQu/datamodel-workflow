@@ -1,0 +1,89 @@
+{
+  "key": "gem515-tracking-serve-acp-streamable-http-transport-implementation-statu",
+  "area": "providers",
+  "title": "tracking(serve): ACP Streamable HTTP transport — implementation status, RFD alignment & upgrade plan · Issue #4782 · QwenLM/qwen-code · GitHub",
+  "source_type": "document",
+  "authors": [
+    "chiga0, public issue author; Qwen Code contributors"
+  ],
+  "venue": "github.com",
+  "year": 2026,
+  "version_date": "2026-06-04",
+  "lit_ids": [
+    "LIT-515"
+  ],
+  "source_urls": [
+    "https://github.com/QwenLM/qwen-code/issues/4782"
+  ],
+  "verified_urls": [
+    "https://github.com/QwenLM/qwen-code/issues/4782"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/QwenLM/qwen-code/issues/4782",
+  "schema_version": 1,
+  "fullcitation": "chiga0, public issue author; Qwen Code contributors. *tracking(serve): ACP Streamable HTTP transport — implementation status, RFD alignment & upgrade plan · Issue #4782 · QwenLM/qwen-code · GitHub*. Publisher/platform: github.com. Qwen Code tracking issue 4782, opened 2026-06-04; open when checked. Retrieved/checked 2026-10-19. Citation IDs: 40.",
+  "summary": "The issue describes Qwen's /acp remote implementation and its transport alignment plan. It explicitly says it did not wait for a stable transport RFD. It verifies that implementation's claims, not completed standardization across ACP agents or clients.",
+  "claims": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "TL;DR, implementation status and RFD caveat. Primary resolution: LIT-547.",
+  "evidence_scope": "TL;DR, implementation status and RFD caveat. Primary resolution: LIT-547.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-515",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "chiga0, public issue author; Qwen Code contributors. *tracking(serve): ACP Streamable HTTP transport — implementation status, RFD alignment & upgrade plan · Issue #4782 · QwenLM/qwen-code · GitHub*. Publisher/platform: github.com. Qwen Code tracking issue 4782, opened 2026-06-04; open when checked. Retrieved/checked 2026-10-19. Citation IDs: 40.",
+      "summary": "The issue describes Qwen's /acp remote implementation and its transport alignment plan. It explicitly says it did not wait for a stable transport RFD. It verifies that implementation's claims, not completed standardization across ACP agents or clients.",
+      "evidence_scope": "TL;DR, implementation status and RFD caveat. Primary resolution: LIT-547.",
+      "source_urls": [
+        "https://github.com/QwenLM/qwen-code/issues/4782"
+      ],
+      "verified_urls": [
+        "https://github.com/QwenLM/qwen-code/issues/4782"
+      ],
+      "source_entry_markdown": "### LIT-515 — tracking(serve): ACP Streamable HTTP transport — implementation status, RFD alignment & upgrade plan · Issue #4782 · QwenLM/qwen-code · GitHub\n\n**Citation:** chiga0, public issue author; Qwen Code contributors. *tracking(serve): ACP Streamable HTTP transport — implementation status, RFD alignment & upgrade plan · Issue #4782 · QwenLM/qwen-code · GitHub*. Publisher/platform: github.com. Qwen Code tracking issue 4782, opened 2026-06-04; open when checked. Retrieved/checked 2026-10-19. Citation IDs: 40.\n\n**Identity: verified. Working URL(s):** [40](https://github.com/QwenLM/qwen-code/issues/4782).\n\n**Summary:** The issue describes Qwen's /acp remote implementation and its transport alignment plan. It explicitly says it did not wait for a stable transport RFD. It verifies that implementation's claims, not completed standardization across ACP agents or clients.\n\n**Attributed claims:** GEM-CL-CAP-31. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** TL;DR, implementation status and RFD caveat. Primary resolution: LIT-547.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-31",
+          "markdown": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 40,
+          "markdown": "| 40 | <https://github.com/QwenLM/qwen-code/issues/4782> | LIT-515; [primary evidence](https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/rfds/streamable-http-websocket-transport.mdx) LIT-547 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://github.com/QwenLM/qwen-code/issues/4782"
+          ],
+          "lit_ids": [
+            "LIT-515",
+            "LIT-547"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-515 — tracking(serve): ACP Streamable HTTP transport — implementation status, RFD alignment & upgrade plan · Issue #4782 · QwenLM/qwen-code · GitHub\n\n**Citation:** chiga0, public issue author; Qwen Code contributors. *tracking(serve): ACP Streamable HTTP transport — implementation status, RFD alignment & upgrade plan · Issue #4782 · QwenLM/qwen-code · GitHub*. Publisher/platform: github.com. Qwen Code tracking issue 4782, opened 2026-06-04; open when checked. Retrieved/checked 2026-10-19. Citation IDs: 40.\n\n**Identity: verified. Working URL(s):** [40](https://github.com/QwenLM/qwen-code/issues/4782).\n\n**Summary:** The issue describes Qwen's /acp remote implementation and its transport alignment plan. It explicitly says it did not wait for a stable transport RFD. It verifies that implementation's claims, not completed standardization across ACP agents or clients.\n\n**Attributed claims:** GEM-CL-CAP-31. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** TL;DR, implementation status and RFD caveat. Primary resolution: LIT-547.",
+    "summary_markdown": "The issue describes Qwen's /acp remote implementation and its transport alignment plan. It explicitly says it did not wait for a stable transport RFD. It verifies that implementation's claims, not completed standardization across ACP agents or clients.",
+    "claims_markdown": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

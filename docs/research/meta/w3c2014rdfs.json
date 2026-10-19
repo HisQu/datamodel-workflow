@@ -1,0 +1,67 @@
+{
+  "key": "w3c2014rdfs",
+  "area": "ontology",
+  "title": "RDF Schema 1.1",
+  "year": 2014,
+  "source_type": "standard",
+  "authors": [
+    "Dan Brickley",
+    "R. V. Guha"
+  ],
+  "venue": "W3C; exact Recommendation/Note/draft status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-018"
+  ],
+  "url": "https://www.w3.org/TR/rdf-schema/",
+  "source_urls": [
+    "https://www.w3.org/TR/rdf-schema/",
+    "https://www.w3.org/TR/2014/REC-rdf-schema-20140225/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/rdf-schema/",
+    "https://www.w3.org/TR/2014/REC-rdf-schema-20140225/"
+  ],
+  "fullcitation": "Dan Brickley and R. V. Guha, editors. *RDF Schema 1.1*. W3C Recommendation, 2014-02-25; document-status correction 2023-12-01. [Official text](https://www.w3.org/TR/rdf-schema/); [dated version](https://www.w3.org/TR/2014/REC-rdf-schema-20140225/). Identity/URLs: verified. Claim-support verdict: **yes**.",
+  "summary": "RDFS defines class, property, subclass, subproperty, domain, range, label and comment vocabulary. Domain and range statements have inferential meaning. Multiple domains do not create a union of alternatives. RDFS labels provide human-readable strings rather than globally unique term identity. These details matter when an ontology card lists several domains or when lexical matching selects a candidate.",
+  "claims": "- CL-ONTO-028 — **yes**: the report's use of `rdfs:label`, subclass links, domain and range is grounded in this vocabulary. A list of relevant properties must not be presented as an exhaustive permission list.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "RDFS vocabulary and domain/range semantics",
+  "evidence_scope": "RDFS vocabulary and domain/range semantics; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-018 — RDF Schema",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-018 — RDF Schema\n\n**Citation:** Dan Brickley and R. V. Guha, editors. *RDF Schema 1.1*. W3C Recommendation, 2014-02-25; document-status correction 2023-12-01. [Official text](https://www.w3.org/TR/rdf-schema/); [dated version](https://www.w3.org/TR/2014/REC-rdf-schema-20140225/). Identity/URLs: verified. Claim-support verdict: **yes**.\n\nRDFS defines class, property, subclass, subproperty, domain, range, label and comment vocabulary. Domain and range statements have inferential meaning. Multiple domains do not create a union of alternatives. RDFS labels provide human-readable strings rather than globally unique term identity. These details matter when an ontology card lists several domains or when lexical matching selects a candidate.\n\n- CL-ONTO-028 — **yes**: the report's use of `rdfs:label`, subclass links, domain and range is grounded in this vocabulary. A list of relevant properties must not be presented as an exhaustive permission list.",
+    "summary_markdown": "RDFS defines class, property, subclass, subproperty, domain, range, label and comment vocabulary. Domain and range statements have inferential meaning. Multiple domains do not create a union of alternatives. RDFS labels provide human-readable strings rather than globally unique term identity. These details matter when an ontology card lists several domains or when lexical matching selects a candidate.",
+    "claims_markdown": "- CL-ONTO-028 — **yes**: the report's use of `rdfs:label`, subclass links, domain and range is grounded in this vocabulary. A list of relevant properties must not be presented as an exhaustive permission list.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "RDF Schema 1.1",
+  "version_date": "2014-02-25",
+  "version_date_kind": "W3C Recommendation publication; status correction recorded separately",
+  "source_versions": [
+    {
+      "kind": "document status correction",
+      "date": "2023-12-01"
+    }
+  ]
+}

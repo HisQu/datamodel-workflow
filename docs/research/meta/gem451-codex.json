@@ -1,0 +1,68 @@
+{
+  "key": "gem451-codex",
+  "area": "agents",
+  "title": "Codex",
+  "source_type": "document",
+  "authors": [
+    "OpenAI and Codex contributors"
+  ],
+  "venue": "GitHub, undated moving main repository",
+  "lit_ids": [
+    "LIT-451"
+  ],
+  "source_urls": [
+    "https://github.com/openai/codex"
+  ],
+  "verified_urls": [
+    "https://github.com/openai/codex"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/openai/codex",
+  "schema_version": 1,
+  "fullcitation": "OpenAI and Codex contributors. *Codex*. GitHub, undated moving main repository; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://github.com/openai/codex).",
+  "summary": "The official repository verifies product and source identity. Only its public root and README were read for this URL. The report calls a Windows helper windows-sandbox-rs; that exact internal component name was not verified from this root page.",
+  "claims": "**Citation:** OpenAI and Codex contributors. *Codex*. GitHub, undated moving main repository; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://github.com/openai/codex).\n\nThe official repository verifies product and source identity. Only its public root and README were read for this URL. The report calls a Windows helper windows-sandbox-rs; that exact internal component name was not verified from this root page.\n\n**Report attribution:** Section 2: supplied source repository and Windows helper naming. **Evidence read:** Repository root/README; detailed architecture instead uses LIT-439. No source-wide implementation audit.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Repository root/README; detailed architecture instead uses LIT-439. No source-wide implementation audit.",
+  "evidence_scope": "Repository root/README; detailed architecture instead uses LIT-439. No source-wide implementation audit.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-451",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "OpenAI and Codex contributors. *Codex*. GitHub, undated moving main repository; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://github.com/openai/codex).",
+      "summary": "The official repository verifies product and source identity. Only its public root and README were read for this URL. The report calls a Windows helper windows-sandbox-rs; that exact internal component name was not verified from this root page.",
+      "evidence_scope": "Repository root/README; detailed architecture instead uses LIT-439. No source-wide implementation audit.",
+      "source_urls": [
+        "https://github.com/openai/codex"
+      ],
+      "verified_urls": [
+        "https://github.com/openai/codex"
+      ],
+      "source_entry_markdown": "#### LIT-451 — Codex\n\n**Citation:** OpenAI and Codex contributors. *Codex*. GitHub, undated moving main repository; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://github.com/openai/codex).\n\nThe official repository verifies product and source identity. Only its public root and README were read for this URL. The report calls a Windows helper windows-sandbox-rs; that exact internal component name was not verified from this root page.\n\n**Report attribution:** Section 2: supplied source repository and Windows helper naming. **Evidence read:** Repository root/README; detailed architecture instead uses LIT-439. No source-wide implementation audit.",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-451 — Codex\n\n**Citation:** OpenAI and Codex contributors. *Codex*. GitHub, undated moving main repository; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://github.com/openai/codex).\n\nThe official repository verifies product and source identity. Only its public root and README were read for this URL. The report calls a Windows helper windows-sandbox-rs; that exact internal component name was not verified from this root page.\n\n**Report attribution:** Section 2: supplied source repository and Windows helper naming. **Evidence read:** Repository root/README; detailed architecture instead uses LIT-439. No source-wide implementation audit.",
+    "summary_markdown": "The official repository verifies product and source identity. Only its public root and README were read for this URL. The report calls a Windows helper windows-sandbox-rs; that exact internal component name was not verified from this root page.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

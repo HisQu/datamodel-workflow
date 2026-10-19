@@ -1,0 +1,74 @@
+{
+  "key": "gem246-rdflib",
+  "area": "ontology",
+  "title": "RDFLib documentation, Overview",
+  "source_type": "document",
+  "authors": [
+    "RDFLib contributors"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-246"
+  ],
+  "source_urls": [
+    "https://rdflib.readthedocs.io/en/stable/"
+  ],
+  "verified_urls": [
+    "https://rdflib.readthedocs.io/en/stable/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://rdflib.readthedocs.io/en/stable/",
+  "schema_version": 1,
+  "fullcitation": "RDFLib contributors. RDFLib documentation, Overview. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "RDFLib offers RDF graph processing and several serialization formats. This establishes an ingestion tool, not a universal comparative advantage of Turtle over JSON-LD for every generation task.",
+  "claims": "| <a id=\"gem-cl-onto-067\"></a>GEM-CL-ONTO-067 | **partly** | NeOn-GPT emits Turtle and RDFLib can ingest RDF. The cited pipeline does not compare all output formats under controlled conditions. | [LIT-212](https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf), [LIT-246](https://rdflib.readthedocs.io/en/stable/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Official overview and RDF parsing/serialization capabilities; older intro route failed.",
+  "evidence_scope": "Official overview and RDF parsing/serialization capabilities; older intro route failed.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-246",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "RDFLib contributors. RDFLib documentation, Overview. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "RDFLib offers RDF graph processing and several serialization formats. This establishes an ingestion tool, not a universal comparative advantage of Turtle over JSON-LD for every generation task.",
+      "evidence_scope": "Official overview and RDF parsing/serialization capabilities; older intro route failed.",
+      "source_urls": [
+        "https://rdflib.readthedocs.io/en/stable/"
+      ],
+      "verified_urls": [
+        "https://rdflib.readthedocs.io/en/stable/"
+      ],
+      "source_entry_markdown": "### LIT-246 — RDFLib\n\n**Citation:** RDFLib contributors. RDFLib documentation, Overview. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://rdflib.readthedocs.io/en/stable/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nRDFLib offers RDF graph processing and several serialization formats. This establishes an ingestion tool, not a universal comparative advantage of Turtle over JSON-LD for every generation task.\n\n**Evidence read:** Official overview and RDF parsing/serialization capabilities; older intro route failed. **Report claims:** [GEM-CL-ONTO-067](#gem-cl-onto-067).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-067",
+          "markdown": "| <a id=\"gem-cl-onto-067\"></a>GEM-CL-ONTO-067 | **partly** | NeOn-GPT emits Turtle and RDFLib can ingest RDF. The cited pipeline does not compare all output formats under controlled conditions. | [LIT-212](https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf), [LIT-246](https://rdflib.readthedocs.io/en/stable/) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-246 — RDFLib\n\n**Citation:** RDFLib contributors. RDFLib documentation, Overview. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://rdflib.readthedocs.io/en/stable/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nRDFLib offers RDF graph processing and several serialization formats. This establishes an ingestion tool, not a universal comparative advantage of Turtle over JSON-LD for every generation task.\n\n**Evidence read:** Official overview and RDF parsing/serialization capabilities; older intro route failed. **Report claims:** [GEM-CL-ONTO-067](#gem-cl-onto-067).",
+    "summary_markdown": "RDFLib offers RDF graph processing and several serialization formats. This establishes an ingestion tool, not a universal comparative advantage of Turtle over JSON-LD for every generation task.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-067\"></a>GEM-CL-ONTO-067 | **partly** | NeOn-GPT emits Turtle and RDFLib can ingest RDF. The cited pipeline does not compare all output formats under controlled conditions. | [LIT-212](https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf), [LIT-246](https://rdflib.readthedocs.io/en/stable/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,94 @@
+{
+  "key": "gem513-zed-acp-guide-connect-any-ai-agent-to-your-editor",
+  "area": "providers",
+  "title": "Zed ACP Guide: Connect Any AI Agent to Your Editor",
+  "source_type": "document",
+  "authors": [
+    "Kimi; individual author not established"
+  ],
+  "venue": "www.kimi.ai",
+  "year": 2026,
+  "version_date": "2026-10-08",
+  "lit_ids": [
+    "LIT-513"
+  ],
+  "source_urls": [
+    "https://www.kimi.ai/resources/zed-acp"
+  ],
+  "verified_urls": [
+    "https://www.kimi.ai/resources/zed-acp"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.kimi.ai/resources/zed-acp",
+  "schema_version": 1,
+  "fullcitation": "Kimi; individual author not established. *Zed ACP Guide: Connect Any AI Agent to Your Editor*. Publisher/platform: www.kimi.ai. Zed ACP guide, updated 2026-10-08. Retrieved/checked 2026-10-19. Citation IDs: 38.",
+  "summary": "The vendor guide explains editor-agent integration and Kimi Code use. It supports the broad ecosystem context. It does not prove every named agent has the same controls or that a model ID is required to observe context size.",
+  "claims": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-38 | ACP cannot expose context capacity unless it exposes a model ID. | no | LIT-516. Optional usage_update directly supplies size and used. Neither model ID nor a model-name lookup is necessary for that evidence. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "ACP architecture, ecosystem and troubleshooting. Primary resolution: LIT-516.",
+  "evidence_scope": "ACP architecture, ecosystem and troubleshooting. Primary resolution: LIT-516.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-513",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Kimi; individual author not established. *Zed ACP Guide: Connect Any AI Agent to Your Editor*. Publisher/platform: www.kimi.ai. Zed ACP guide, updated 2026-10-08. Retrieved/checked 2026-10-19. Citation IDs: 38.",
+      "summary": "The vendor guide explains editor-agent integration and Kimi Code use. It supports the broad ecosystem context. It does not prove every named agent has the same controls or that a model ID is required to observe context size.",
+      "evidence_scope": "ACP architecture, ecosystem and troubleshooting. Primary resolution: LIT-516.",
+      "source_urls": [
+        "https://www.kimi.ai/resources/zed-acp"
+      ],
+      "verified_urls": [
+        "https://www.kimi.ai/resources/zed-acp"
+      ],
+      "source_entry_markdown": "### LIT-513 — Zed ACP Guide: Connect Any AI Agent to Your Editor\n\n**Citation:** Kimi; individual author not established. *Zed ACP Guide: Connect Any AI Agent to Your Editor*. Publisher/platform: www.kimi.ai. Zed ACP guide, updated 2026-10-08. Retrieved/checked 2026-10-19. Citation IDs: 38.\n\n**Identity: verified. Working URL(s):** [38](https://www.kimi.ai/resources/zed-acp).\n\n**Summary:** The vendor guide explains editor-agent integration and Kimi Code use. It supports the broad ecosystem context. It does not prove every named agent has the same controls or that a model ID is required to observe context size.\n\n**Attributed claims:** GEM-CL-CAP-28, GEM-CL-CAP-38. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** ACP architecture, ecosystem and troubleshooting. Primary resolution: LIT-516.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-28",
+          "markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-38",
+          "markdown": "| GEM-CL-CAP-38 | ACP cannot expose context capacity unless it exposes a model ID. | no | LIT-516. Optional usage_update directly supplies size and used. Neither model ID nor a model-name lookup is necessary for that evidence. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 38,
+          "markdown": "| 38 | <https://www.kimi.ai/resources/zed-acp> | LIT-513; [primary evidence](https://github.com/agentclientprotocol/agent-client-protocol) LIT-516 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.kimi.ai/resources/zed-acp"
+          ],
+          "lit_ids": [
+            "LIT-513",
+            "LIT-516"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-513 — Zed ACP Guide: Connect Any AI Agent to Your Editor\n\n**Citation:** Kimi; individual author not established. *Zed ACP Guide: Connect Any AI Agent to Your Editor*. Publisher/platform: www.kimi.ai. Zed ACP guide, updated 2026-10-08. Retrieved/checked 2026-10-19. Citation IDs: 38.\n\n**Identity: verified. Working URL(s):** [38](https://www.kimi.ai/resources/zed-acp).\n\n**Summary:** The vendor guide explains editor-agent integration and Kimi Code use. It supports the broad ecosystem context. It does not prove every named agent has the same controls or that a model ID is required to observe context size.\n\n**Attributed claims:** GEM-CL-CAP-28, GEM-CL-CAP-38. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** ACP architecture, ecosystem and troubleshooting. Primary resolution: LIT-516.",
+    "summary_markdown": "The vendor guide explains editor-agent integration and Kimi Code use. It supports the broad ecosystem context. It does not prove every named agent has the same controls or that a model ID is required to observe context size.",
+    "claims_markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-38 | ACP cannot expose context capacity unless it exposes a model ID. | no | LIT-516. Optional usage_update directly supplies size and used. Neither model ID nor a model-name lookup is necessary for that evidence. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

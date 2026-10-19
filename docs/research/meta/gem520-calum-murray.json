@@ -1,0 +1,100 @@
+{
+  "key": "gem520-calum-murray",
+  "area": "providers",
+  "title": "Calum Murray",
+  "source_type": "document",
+  "authors": [
+    "Calum Murray"
+  ],
+  "venue": "www.calummurray.ca",
+  "year": 2026,
+  "version_date": "2026-02-05",
+  "lit_ids": [
+    "LIT-520"
+  ],
+  "source_urls": [
+    "https://www.calummurray.ca/blog/intro-to-acp"
+  ],
+  "verified_urls": [
+    "https://www.calummurray.ca/blog/intro-to-acp"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.calummurray.ca/blog/intro-to-acp",
+  "schema_version": 1,
+  "fullcitation": "Calum Murray. *Calum Murray*. Publisher/platform: www.calummurray.ca. A Developer's Intro to the Agent Client Protocol (ACP), personal technical blog, 2026-02-05. Retrieved/checked 2026-10-19. Citation IDs: 46.",
+  "summary": "The article explains the many-client/many-agent integration problem and ACP's layer relative to MCP and A2A. It is an introduction. It does not define the report's output callback protocol or prove an injected submit tool will be invoked. Its September launch description differs from Zed's August news.",
+  "claims": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |\n| GEM-CL-CAP-77 | An attached MCP submit tool can capture schema-validated structured output from an ACP agent. | partly | LIT-120, LIT-524, LIT-520, LIT-550. Feasible design inference. Validation protects accepted payloads, not invocation/completion; missing or repeated submission and authorization require explicit state. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Introduction and ACP architecture. Primary resolution: LIT-480, LIT-109.",
+  "evidence_scope": "Introduction and ACP architecture. Primary resolution: LIT-480, LIT-109.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-520",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Calum Murray. *Calum Murray*. Publisher/platform: www.calummurray.ca. A Developer's Intro to the Agent Client Protocol (ACP), personal technical blog, 2026-02-05. Retrieved/checked 2026-10-19. Citation IDs: 46.",
+      "summary": "The article explains the many-client/many-agent integration problem and ACP's layer relative to MCP and A2A. It is an introduction. It does not define the report's output callback protocol or prove an injected submit tool will be invoked. Its September launch description differs from Zed's August news.",
+      "evidence_scope": "Introduction and ACP architecture. Primary resolution: LIT-480, LIT-109.",
+      "source_urls": [
+        "https://www.calummurray.ca/blog/intro-to-acp"
+      ],
+      "verified_urls": [
+        "https://www.calummurray.ca/blog/intro-to-acp"
+      ],
+      "source_entry_markdown": "### LIT-520 — Calum Murray\n\n**Citation:** Calum Murray. *Calum Murray*. Publisher/platform: www.calummurray.ca. A Developer's Intro to the Agent Client Protocol (ACP), personal technical blog, 2026-02-05. Retrieved/checked 2026-10-19. Citation IDs: 46.\n\n**Identity: verified. Working URL(s):** [46](https://www.calummurray.ca/blog/intro-to-acp).\n\n**Summary:** The article explains the many-client/many-agent integration problem and ACP's layer relative to MCP and A2A. It is an introduction. It does not define the report's output callback protocol or prove an injected submit tool will be invoked. Its September launch description differs from Zed's August news.\n\n**Attributed claims:** GEM-CL-CAP-28, GEM-CL-CAP-71, GEM-CL-CAP-77. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Introduction and ACP architecture. Primary resolution: LIT-480, LIT-109.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-28",
+          "markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-71",
+          "markdown": "| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-77",
+          "markdown": "| GEM-CL-CAP-77 | An attached MCP submit tool can capture schema-validated structured output from an ACP agent. | partly | LIT-120, LIT-524, LIT-520, LIT-550. Feasible design inference. Validation protects accepted payloads, not invocation/completion; missing or repeated submission and authorization require explicit state. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 46,
+          "markdown": "| 46 | <https://www.calummurray.ca/blog/intro-to-acp> | LIT-520; [primary evidence](https://zed.dev/acp) LIT-480, LIT-109 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.calummurray.ca/blog/intro-to-acp"
+          ],
+          "lit_ids": [
+            "LIT-520",
+            "LIT-480",
+            "LIT-109"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-520 — Calum Murray\n\n**Citation:** Calum Murray. *Calum Murray*. Publisher/platform: www.calummurray.ca. A Developer's Intro to the Agent Client Protocol (ACP), personal technical blog, 2026-02-05. Retrieved/checked 2026-10-19. Citation IDs: 46.\n\n**Identity: verified. Working URL(s):** [46](https://www.calummurray.ca/blog/intro-to-acp).\n\n**Summary:** The article explains the many-client/many-agent integration problem and ACP's layer relative to MCP and A2A. It is an introduction. It does not define the report's output callback protocol or prove an injected submit tool will be invoked. Its September launch description differs from Zed's August news.\n\n**Attributed claims:** GEM-CL-CAP-28, GEM-CL-CAP-71, GEM-CL-CAP-77. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Introduction and ACP architecture. Primary resolution: LIT-480, LIT-109.",
+    "summary_markdown": "The article explains the many-client/many-agent integration problem and ACP's layer relative to MCP and A2A. It is an introduction. It does not define the report's output callback protocol or prove an injected submit tool will be invoked. Its September launch description differs from Zed's August news.",
+    "claims_markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |\n| GEM-CL-CAP-77 | An attached MCP submit tool can capture schema-validated structured output from an ACP agent. | partly | LIT-120, LIT-524, LIT-520, LIT-550. Feasible design inference. Validation protects accepted payloads, not invocation/completion; missing or repeated submission and authorization require explicit state. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

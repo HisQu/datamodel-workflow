@@ -1,0 +1,87 @@
+{
+  "key": "gem324-qdrant-deployment-guide",
+  "area": "retrieval",
+  "title": "How to Deploy Qdrant in Production (2026 Complete Guide)",
+  "source_type": "document",
+  "authors": [
+    "Priyanka K, as page metadata states; full surname not supplied"
+  ],
+  "venue": "Antryk, modified 2026-05-31 in metadata",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-324"
+  ],
+  "source_urls": [
+    "https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026"
+  ],
+  "verified_urls": [
+    "https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026",
+  "schema_version": 1,
+  "fullcitation": "Priyanka K, as page metadata states; full surname not supplied. *How to Deploy Qdrant in Production (2026 Complete Guide)*. Antryk, modified 2026-05-31 in metadata; original publication day unverified. **Identity verified: yes from page metadata. Support: not verifiable for the cited fixed budget.** [Supplied URL](https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026).",
+  "summary": "An initial cached page was reachable; direct HTML extraction later yielded no article body and a follow-up text fetch failed. No complete body read is claimed. Gemini cites it for on-disk deployment advice and a 250-450 MB memory envelope. Primary Qdrant documentation LIT-294 verifies the configurable storage mechanism. It does not verify this guide's exact numbers or a DMW bound. Metadata availability is kept separate from technical claim verification.",
+  "claims": "| GEM-CL-VEC-21 | Qdrant Edge/Local needs 250-450 MB and 180-400s build at 1M. | not verifiable | No matching primary workload verifies these combined settings or implementation equivalence. LIT-324's body could not be read fully. |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "An initial cached page was reachable; direct HTML extraction later yielded no article body and a follow-up text fetch failed. No complete body read is claimed. Gemini cites it for on-disk deployment advice and a 250-450 MB memory envelope. Primary Qdrant documentation LIT-294 verifies the configurable storage mechanism. It does not verify this guide's exact numbers or a DMW bound. Metadata availability is kept separate from technical claim verification.",
+  "evidence_scope": "An initial cached page was reachable; direct HTML extraction later yielded no article body and a follow-up text fetch failed. No complete body read is claimed. Gemini cites it for on-disk deployment advice and a 250-450 MB memory envelope. Primary Qdrant documentation LIT-294 verifies the configurable storage mechanism. It does not verify this guide's exact numbers or a DMW bound. Metadata availability is kept separate from technical claim verification.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-324",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "not verifiable",
+      "fullcitation": "Priyanka K, as page metadata states; full surname not supplied. *How to Deploy Qdrant in Production (2026 Complete Guide)*. Antryk, modified 2026-05-31 in metadata; original publication day unverified. **Identity verified: yes from page metadata. Support: not verifiable for the cited fixed budget.** [Supplied URL](https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026).",
+      "summary": "An initial cached page was reachable; direct HTML extraction later yielded no article body and a follow-up text fetch failed. No complete body read is claimed. Gemini cites it for on-disk deployment advice and a 250-450 MB memory envelope. Primary Qdrant documentation LIT-294 verifies the configurable storage mechanism. It does not verify this guide's exact numbers or a DMW bound. Metadata availability is kept separate from technical claim verification.",
+      "evidence_scope": "An initial cached page was reachable; direct HTML extraction later yielded no article body and a follow-up text fetch failed. No complete body read is claimed. Gemini cites it for on-disk deployment advice and a 250-450 MB memory envelope. Primary Qdrant documentation LIT-294 verifies the configurable storage mechanism. It does not verify this guide's exact numbers or a DMW bound. Metadata availability is kept separate from technical claim verification.",
+      "source_urls": [
+        "https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026"
+      ],
+      "verified_urls": [
+        "https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026"
+      ],
+      "source_entry_markdown": "### LIT-324 - Qdrant deployment guide\n\n**Citation:** Priyanka K, as page metadata states; full surname not supplied. *How to Deploy Qdrant in Production (2026 Complete Guide)*. Antryk, modified 2026-05-31 in metadata; original publication day unverified. **Identity verified: yes from page metadata. Support: not verifiable for the cited fixed budget.** [Supplied URL](https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026).\n\nAn initial cached page was reachable; direct HTML extraction later yielded no article body and a follow-up text fetch failed. No complete body read is claimed. Gemini cites it for on-disk deployment advice and a 250-450 MB memory envelope. Primary Qdrant documentation LIT-294 verifies the configurable storage mechanism. It does not verify this guide's exact numbers or a DMW bound. Metadata availability is kept separate from technical claim verification.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-21",
+          "markdown": "| GEM-CL-VEC-21 | Qdrant Edge/Local needs 250-450 MB and 180-400s build at 1M. | not verifiable | No matching primary workload verifies these combined settings or implementation equivalence. LIT-324's body could not be read fully. |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 51,
+          "markdown": "| 51 | <https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026> | [LIT-324](https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026); primary [LIT-294](https://qdrant.tech/documentation/manage-data/storage/) | Opened; relevant article, README or reference sections read. | not verifiable |",
+          "supplied_urls": [
+            "https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026"
+          ],
+          "lit_ids": [
+            "LIT-324",
+            "LIT-294"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-324 - Qdrant deployment guide\n\n**Citation:** Priyanka K, as page metadata states; full surname not supplied. *How to Deploy Qdrant in Production (2026 Complete Guide)*. Antryk, modified 2026-05-31 in metadata; original publication day unverified. **Identity verified: yes from page metadata. Support: not verifiable for the cited fixed budget.** [Supplied URL](https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026).\n\nAn initial cached page was reachable; direct HTML extraction later yielded no article body and a follow-up text fetch failed. No complete body read is claimed. Gemini cites it for on-disk deployment advice and a 250-450 MB memory envelope. Primary Qdrant documentation LIT-294 verifies the configurable storage mechanism. It does not verify this guide's exact numbers or a DMW bound. Metadata availability is kept separate from technical claim verification.",
+    "summary_markdown": "An initial cached page was reachable; direct HTML extraction later yielded no article body and a follow-up text fetch failed. No complete body read is claimed. Gemini cites it for on-disk deployment advice and a 250-450 MB memory envelope. Primary Qdrant documentation LIT-294 verifies the configurable storage mechanism. It does not verify this guide's exact numbers or a DMW bound. Metadata availability is kept separate from technical claim verification.",
+    "claims_markdown": "| GEM-CL-VEC-21 | Qdrant Edge/Local needs 250-450 MB and 180-400s build at 1M. | not verifiable | No matching primary workload verifies these combined settings or implementation equivalence. LIT-324's body could not be read fully. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

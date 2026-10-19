@@ -1,0 +1,96 @@
+{
+  "key": "gem510-ai-toollab-llm-api-access-ag-generative-ki",
+  "area": "providers",
+  "title": "AI-ToolLab: LLM API Access – AG: Generative KI",
+  "source_type": "document",
+  "authors": [
+    "studiumdigitale, Goethe University Frankfurt"
+  ],
+  "venue": "gki.studiumdigitale.uni-frankfurt.de",
+  "lit_ids": [
+    "LIT-510"
+  ],
+  "source_urls": [
+    "https://gki.studiumdigitale.uni-frankfurt.de/ai-toollab-2-0/ai-toollab-llm-api-access/?lang=en"
+  ],
+  "verified_urls": [
+    "https://gki.studiumdigitale.uni-frankfurt.de/ai-toollab-2-0/ai-toollab-llm-api-access/?lang=en"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://gki.studiumdigitale.uni-frankfurt.de/ai-toollab-2-0/ai-toollab-llm-api-access/?lang=en",
+  "schema_version": 1,
+  "fullcitation": "studiumdigitale, Goethe University Frankfurt. *AI-ToolLab: LLM API Access – AG: Generative KI*. Publisher/platform: gki.studiumdigitale.uni-frankfurt.de. Undated living AI-ToolLab guide; availability notice dated 2026-03-02. Retrieved/checked 2026-10-19. Citation IDs: 35.",
+  "summary": "The guide documents a university LiteLLM gateway, account conditions and free introductory access. The rich model_name, description, hosted_by and price example comes from /model/info. It is not the /v1/models schema of all academic gateways. Its budget and commercial-route caveats limit a blanket zero-price inference.",
+  "claims": "| GEM-CL-CAP-24 | Academic /v1/models generally returns model_name, hosted_by and zero token prices. | no | LIT-510, LIT-100. The rich example is Goethe's /model/info. It is not evidence for the asserted common /models response. |\n| GEM-CL-CAP-26 | A hosted_by field can mark every external model's tools unsupported. | no | LIT-507, LIT-510. Hosting location does not establish native function calling or all API-hosted tool support. |\n| GEM-CL-CAP-80 | Local inference or an academic host by itself verifies a zero price. | no | LIT-498, LIT-510, LIT-508. Record route-specific actual metering and terms. Local resource cost, subscription-equivalent prices, fair-use access and commercial routes differ. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Endpoints, model listing, /model/info example, hosting and budget notes. Primary resolution: LIT-100.",
+  "evidence_scope": "Endpoints, model listing, /model/info example, hosting and budget notes. Primary resolution: LIT-100.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-510",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "studiumdigitale, Goethe University Frankfurt. *AI-ToolLab: LLM API Access – AG: Generative KI*. Publisher/platform: gki.studiumdigitale.uni-frankfurt.de. Undated living AI-ToolLab guide; availability notice dated 2026-03-02. Retrieved/checked 2026-10-19. Citation IDs: 35.",
+      "summary": "The guide documents a university LiteLLM gateway, account conditions and free introductory access. The rich model_name, description, hosted_by and price example comes from /model/info. It is not the /v1/models schema of all academic gateways. Its budget and commercial-route caveats limit a blanket zero-price inference.",
+      "evidence_scope": "Endpoints, model listing, /model/info example, hosting and budget notes. Primary resolution: LIT-100.",
+      "source_urls": [
+        "https://gki.studiumdigitale.uni-frankfurt.de/ai-toollab-2-0/ai-toollab-llm-api-access/?lang=en"
+      ],
+      "verified_urls": [
+        "https://gki.studiumdigitale.uni-frankfurt.de/ai-toollab-2-0/ai-toollab-llm-api-access/?lang=en"
+      ],
+      "source_entry_markdown": "### LIT-510 — AI-ToolLab: LLM API Access – AG: Generative KI\n\n**Citation:** studiumdigitale, Goethe University Frankfurt. *AI-ToolLab: LLM API Access – AG: Generative KI*. Publisher/platform: gki.studiumdigitale.uni-frankfurt.de. Undated living AI-ToolLab guide; availability notice dated 2026-03-02. Retrieved/checked 2026-10-19. Citation IDs: 35.\n\n**Identity: verified. Working URL(s):** [35](https://gki.studiumdigitale.uni-frankfurt.de/ai-toollab-2-0/ai-toollab-llm-api-access/?lang=en).\n\n**Summary:** The guide documents a university LiteLLM gateway, account conditions and free introductory access. The rich model_name, description, hosted_by and price example comes from /model/info. It is not the /v1/models schema of all academic gateways. Its budget and commercial-route caveats limit a blanket zero-price inference.\n\n**Attributed claims:** GEM-CL-CAP-24, GEM-CL-CAP-26, GEM-CL-CAP-80. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Endpoints, model listing, /model/info example, hosting and budget notes. Primary resolution: LIT-100.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-24",
+          "markdown": "| GEM-CL-CAP-24 | Academic /v1/models generally returns model_name, hosted_by and zero token prices. | no | LIT-510, LIT-100. The rich example is Goethe's /model/info. It is not evidence for the asserted common /models response. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-26",
+          "markdown": "| GEM-CL-CAP-26 | A hosted_by field can mark every external model's tools unsupported. | no | LIT-507, LIT-510. Hosting location does not establish native function calling or all API-hosted tool support. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-80",
+          "markdown": "| GEM-CL-CAP-80 | Local inference or an academic host by itself verifies a zero price. | no | LIT-498, LIT-510, LIT-508. Record route-specific actual metering and terms. Local resource cost, subscription-equivalent prices, fair-use access and commercial routes differ. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 35,
+          "markdown": "| 35 | <https://gki.studiumdigitale.uni-frankfurt.de/ai-toollab-2-0/ai-toollab-llm-api-access/?lang=en> | LIT-510; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://gki.studiumdigitale.uni-frankfurt.de/ai-toollab-2-0/ai-toollab-llm-api-access/?lang=en"
+          ],
+          "lit_ids": [
+            "LIT-510",
+            "LIT-100"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-510 — AI-ToolLab: LLM API Access – AG: Generative KI\n\n**Citation:** studiumdigitale, Goethe University Frankfurt. *AI-ToolLab: LLM API Access – AG: Generative KI*. Publisher/platform: gki.studiumdigitale.uni-frankfurt.de. Undated living AI-ToolLab guide; availability notice dated 2026-03-02. Retrieved/checked 2026-10-19. Citation IDs: 35.\n\n**Identity: verified. Working URL(s):** [35](https://gki.studiumdigitale.uni-frankfurt.de/ai-toollab-2-0/ai-toollab-llm-api-access/?lang=en).\n\n**Summary:** The guide documents a university LiteLLM gateway, account conditions and free introductory access. The rich model_name, description, hosted_by and price example comes from /model/info. It is not the /v1/models schema of all academic gateways. Its budget and commercial-route caveats limit a blanket zero-price inference.\n\n**Attributed claims:** GEM-CL-CAP-24, GEM-CL-CAP-26, GEM-CL-CAP-80. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Endpoints, model listing, /model/info example, hosting and budget notes. Primary resolution: LIT-100.",
+    "summary_markdown": "The guide documents a university LiteLLM gateway, account conditions and free introductory access. The rich model_name, description, hosted_by and price example comes from /model/info. It is not the /v1/models schema of all academic gateways. Its budget and commercial-route caveats limit a blanket zero-price inference.",
+    "claims_markdown": "| GEM-CL-CAP-24 | Academic /v1/models generally returns model_name, hosted_by and zero token prices. | no | LIT-510, LIT-100. The rich example is Goethe's /model/info. It is not evidence for the asserted common /models response. |\n| GEM-CL-CAP-26 | A hosted_by field can mark every external model's tools unsupported. | no | LIT-507, LIT-510. Hosting location does not establish native function calling or all API-hosted tool support. |\n| GEM-CL-CAP-80 | Local inference or an academic host by itself verifies a zero price. | no | LIT-498, LIT-510, LIT-508. Record route-specific actual metering and terms. Local resource cost, subscription-equivalent prices, fair-use access and commercial routes differ. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

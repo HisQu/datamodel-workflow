@@ -1,0 +1,83 @@
+{
+  "key": "gem386-claude-code-is-an-operating-system-in-miniature",
+  "area": "agents",
+  "title": "Claude Code is an operating system in miniature",
+  "source_type": "document",
+  "authors": [
+    "Tom Johnson"
+  ],
+  "venue": "The Computer Science Book, 29 May 2026",
+  "year": 2026,
+  "version_date": "2026-05-29",
+  "lit_ids": [
+    "LIT-386"
+  ],
+  "source_urls": [
+    "https://thecomputersciencebook.com/posts/claude-code-os-in-miniature/"
+  ],
+  "verified_urls": [
+    "https://thecomputersciencebook.com/posts/claude-code-os-in-miniature/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://thecomputersciencebook.com/posts/claude-code-os-in-miniature/",
+  "schema_version": 1,
+  "fullcitation": "Tom Johnson. *Claude Code is an operating system in miniature*. The Computer Science Book, 29 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://thecomputersciencebook.com/posts/claude-code-os-in-miniature/>. Citation **7**.",
+  "summary": "The post interprets coding-harness behavior using OS concepts. It explicitly relies on a leaked-source mirror. It is useful explanatory context but cannot establish a supported vendor API or arbitrary native-package compatibility.",
+  "claims": "**Citation:** Tom Johnson. *Claude Code is an operating system in miniature*. The Computer Science Book, 29 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://thecomputersciencebook.com/posts/claude-code-os-in-miniature/>. Citation **7**.\n\nThe post interprets coding-harness behavior using OS concepts. It explicitly relies on a leaked-source mirror. It is useful explanatory context but cannot establish a supported vendor API or arbitrary native-package compatibility.\n\n**Report attribution:** Sections 1–2 and review checklist: policy versus enforcement, environment and native Python. **Evidence read:** Article introduction and permission/sandbox discussion; technical conclusions use official SRT, Apple and kernel material instead.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Article introduction and permission/sandbox discussion; technical conclusions use official SRT, Apple and kernel material instead.",
+  "evidence_scope": "Article introduction and permission/sandbox discussion; technical conclusions use official SRT, Apple and kernel material instead.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-386",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Tom Johnson. *Claude Code is an operating system in miniature*. The Computer Science Book, 29 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://thecomputersciencebook.com/posts/claude-code-os-in-miniature/>. Citation **7**.",
+      "summary": "The post interprets coding-harness behavior using OS concepts. It explicitly relies on a leaked-source mirror. It is useful explanatory context but cannot establish a supported vendor API or arbitrary native-package compatibility.",
+      "evidence_scope": "Article introduction and permission/sandbox discussion; technical conclusions use official SRT, Apple and kernel material instead.",
+      "source_urls": [
+        "https://thecomputersciencebook.com/posts/claude-code-os-in-miniature/"
+      ],
+      "verified_urls": [
+        "https://thecomputersciencebook.com/posts/claude-code-os-in-miniature/"
+      ],
+      "source_entry_markdown": "#### LIT-386 — Claude Code is an operating system in miniature\n\n**Citation:** Tom Johnson. *Claude Code is an operating system in miniature*. The Computer Science Book, 29 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://thecomputersciencebook.com/posts/claude-code-os-in-miniature/>. Citation **7**.\n\nThe post interprets coding-harness behavior using OS concepts. It explicitly relies on a leaked-source mirror. It is useful explanatory context but cannot establish a supported vendor API or arbitrary native-package compatibility.\n\n**Report attribution:** Sections 1–2 and review checklist: policy versus enforcement, environment and native Python. **Evidence read:** Article introduction and permission/sandbox discussion; technical conclusions use official SRT, Apple and kernel material instead.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 7,
+          "markdown": "| 7 | <https://thecomputersciencebook.com/posts/claude-code-os-in-miniature/> | LIT-386; primary LIT-389 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://thecomputersciencebook.com/posts/claude-code-os-in-miniature/"
+          ],
+          "lit_ids": [
+            "LIT-386",
+            "LIT-389"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-386 — Claude Code is an operating system in miniature\n\n**Citation:** Tom Johnson. *Claude Code is an operating system in miniature*. The Computer Science Book, 29 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://thecomputersciencebook.com/posts/claude-code-os-in-miniature/>. Citation **7**.\n\nThe post interprets coding-harness behavior using OS concepts. It explicitly relies on a leaked-source mirror. It is useful explanatory context but cannot establish a supported vendor API or arbitrary native-package compatibility.\n\n**Report attribution:** Sections 1–2 and review checklist: policy versus enforcement, environment and native Python. **Evidence read:** Article introduction and permission/sandbox discussion; technical conclusions use official SRT, Apple and kernel material instead.",
+    "summary_markdown": "The post interprets coding-harness behavior using OS concepts. It explicitly relies on a leaked-source mirror. It is useful explanatory context but cannot establish a supported vendor API or arbitrary native-package compatibility.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

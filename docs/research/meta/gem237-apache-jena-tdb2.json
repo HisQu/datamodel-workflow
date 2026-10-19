@@ -1,0 +1,92 @@
+{
+  "key": "gem237-apache-jena-tdb2",
+  "area": "ontology",
+  "title": "TDB2",
+  "source_type": "document",
+  "authors": [
+    "Apache Jena / Apache Software Foundation"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-237"
+  ],
+  "source_urls": [
+    "https://jena.apache.org/documentation/tdb2/"
+  ],
+  "verified_urls": [
+    "https://jena.apache.org/documentation/tdb2/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://jena.apache.org/documentation/tdb2/",
+  "schema_version": 1,
+  "fullcitation": "Apache Jena / Apache Software Foundation. TDB2. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "TDB2 stores and queries RDF on a single machine and uses transactions. It is an option for persistence. It is not itself evidence for replacing DMW’s existing canonical versioned content or for the claimed workflow optimum.",
+  "claims": "| <a id=\"gem-cl-onto-015\"></a>GEM-CL-ONTO-015 | **not verifiable** | Replacing the canonical store with in-memory Oxigraph/Jena as the optimal architecture is a proposal, not an evaluated DMW conclusion. | [LIT-188](https://developer.cloud.tencent.com/article/2740310), [LIT-237](https://jena.apache.org/documentation/tdb2/) |\n| <a id=\"gem-cl-onto-087\"></a>GEM-CL-ONTO-087 | **no** | An RDF store is not automatically an OWL DL reasoner or SHACL gate. The report’s database/validator interchangeability is incorrect. | [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-237](https://jena.apache.org/documentation/tdb2/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Official storage/query overview and transaction requirements.",
+  "evidence_scope": "Official storage/query overview and transaction requirements.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-237",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Apache Jena / Apache Software Foundation. TDB2. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "TDB2 stores and queries RDF on a single machine and uses transactions. It is an option for persistence. It is not itself evidence for replacing DMW’s existing canonical versioned content or for the claimed workflow optimum.",
+      "evidence_scope": "Official storage/query overview and transaction requirements.",
+      "source_urls": [
+        "https://jena.apache.org/documentation/tdb2/"
+      ],
+      "verified_urls": [
+        "https://jena.apache.org/documentation/tdb2/"
+      ],
+      "source_entry_markdown": "### LIT-237 — Apache Jena TDB2\n\n**Citation:** Apache Jena / Apache Software Foundation. TDB2. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://jena.apache.org/documentation/tdb2/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nTDB2 stores and queries RDF on a single machine and uses transactions. It is an option for persistence. It is not itself evidence for replacing DMW’s existing canonical versioned content or for the claimed workflow optimum.\n\n**Evidence read:** Official storage/query overview and transaction requirements. **Report claims:** [GEM-CL-ONTO-015](#gem-cl-onto-015), [GEM-CL-ONTO-087](#gem-cl-onto-087).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-015",
+          "markdown": "| <a id=\"gem-cl-onto-015\"></a>GEM-CL-ONTO-015 | **not verifiable** | Replacing the canonical store with in-memory Oxigraph/Jena as the optimal architecture is a proposal, not an evaluated DMW conclusion. | [LIT-188](https://developer.cloud.tencent.com/article/2740310), [LIT-237](https://jena.apache.org/documentation/tdb2/) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-087",
+          "markdown": "| <a id=\"gem-cl-onto-087\"></a>GEM-CL-ONTO-087 | **no** | An RDF store is not automatically an OWL DL reasoner or SHACL gate. The report’s database/validator interchangeability is incorrect. | [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-237](https://jena.apache.org/documentation/tdb2/) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 13,
+          "markdown": "| 13 | [supplied](https://developer.cloud.tencent.com/article/2740310) | [LIT-236 / LIT-237](https://github.com/oxigraph/oxigraph); supplied item LIT-188 | Secondary Chinese overview read; technical claims checked elsewhere. | partly |",
+          "supplied_urls": [
+            "https://developer.cloud.tencent.com/article/2740310"
+          ],
+          "lit_ids": [
+            "LIT-236",
+            "LIT-237",
+            "LIT-188"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-237 — Apache Jena TDB2\n\n**Citation:** Apache Jena / Apache Software Foundation. TDB2. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://jena.apache.org/documentation/tdb2/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nTDB2 stores and queries RDF on a single machine and uses transactions. It is an option for persistence. It is not itself evidence for replacing DMW’s existing canonical versioned content or for the claimed workflow optimum.\n\n**Evidence read:** Official storage/query overview and transaction requirements. **Report claims:** [GEM-CL-ONTO-015](#gem-cl-onto-015), [GEM-CL-ONTO-087](#gem-cl-onto-087).",
+    "summary_markdown": "TDB2 stores and queries RDF on a single machine and uses transactions. It is an option for persistence. It is not itself evidence for replacing DMW’s existing canonical versioned content or for the claimed workflow optimum.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-015\"></a>GEM-CL-ONTO-015 | **not verifiable** | Replacing the canonical store with in-memory Oxigraph/Jena as the optimal architecture is a proposal, not an evaluated DMW conclusion. | [LIT-188](https://developer.cloud.tencent.com/article/2740310), [LIT-237](https://jena.apache.org/documentation/tdb2/) |\n| <a id=\"gem-cl-onto-087\"></a>GEM-CL-ONTO-087 | **no** | An RDF store is not automatically an OWL DL reasoner or SHACL gate. The report’s database/validator interchangeability is incorrect. | [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-237](https://jena.apache.org/documentation/tdb2/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

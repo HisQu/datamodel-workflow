@@ -1,0 +1,116 @@
+{
+  "key": "gem191-aruqula-paper-and-official-implementation-cluster",
+  "area": "ontology",
+  "title": "ARUQULA – An LLM based Text2SPARQL Approach using ReAct and Knowledge Graph Exploration Utilities",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "Felix Brei",
+    "Lorenz Bühmann",
+    "Johannes Frey",
+    "Daniel Gerber",
+    "Lars-Peter Meyer",
+    "Claus Stadler",
+    "Kirill Bulert"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2025,
+  "version": "arXiv v1",
+  "version_date": "2025-10-02",
+  "lit_ids": [
+    "LIT-191"
+  ],
+  "source_urls": [
+    "https://arxiv.org/abs/2510.02200",
+    "https://github.com/AKSW/ARUQULA"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2510.02200"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/abs/2510.02200",
+  "schema_version": 1,
+  "fullcitation": "Felix Brei, Lorenz Bühmann, Johannes Frey, Daniel Gerber, Lars-Peter Meyer, Claus Stadler and Kirill Bulert. ARUQULA – An LLM based Text2SPARQL Approach using ReAct and Knowledge Graph Exploration Utilities. First TEXT2SPARQL Challenge at ESWC 2025, CEUR-WS 4094, pp. 49–63; arXiv:2510.02200v1, 2025-10-02. AKSW repository, living README retrieved 2026-10-19.",
+  "summary": "The official project says it builds on SPINACH and reports first in Corporate and DBpedia English, second overall in the 2025 challenge. The report blurs 2025 and 2026. These are Text2SPARQL results, not evidence of an OWL annotation skill’s quality.",
+  "claims": "| <a id=\"gem-cl-onto-027\"></a>GEM-CL-ONTO-027 | **partly** | ARUQULA’s repository reports the stated first/first/second ranks for 2025. Labeling the result ambiguously as 2025/2026 is inaccurate. | [LIT-191](https://arxiv.org/abs/2510.02200) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Abstract and official repository citation/challenge-result section; https://github.com/AKSW/ARUQULA.",
+  "evidence_scope": "Abstract and official repository citation/challenge-result section; https://github.com/AKSW/ARUQULA.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2510.02200",
+      "title": "ARUQULA – An LLM based Text2SPARQL Approach using ReAct and Knowledge Graph Exploration Utilities",
+      "urls": [
+        "https://arxiv.org/abs/2510.02200"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-191",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Felix Brei, Lorenz Bühmann, Johannes Frey, Daniel Gerber, Lars-Peter Meyer, Claus Stadler and Kirill Bulert. ARUQULA – An LLM based Text2SPARQL Approach using ReAct and Knowledge Graph Exploration Utilities. First TEXT2SPARQL Challenge at ESWC 2025, CEUR-WS 4094, pp. 49–63; arXiv:2510.02200v1, 2025-10-02. AKSW repository, living README retrieved 2026-10-19.",
+      "summary": "The official project says it builds on SPINACH and reports first in Corporate and DBpedia English, second overall in the 2025 challenge. The report blurs 2025 and 2026. These are Text2SPARQL results, not evidence of an OWL annotation skill’s quality.",
+      "evidence_scope": "Abstract and official repository citation/challenge-result section; https://github.com/AKSW/ARUQULA.",
+      "source_urls": [
+        "https://arxiv.org/abs/2510.02200",
+        "https://github.com/AKSW/ARUQULA"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/abs/2510.02200"
+      ],
+      "source_entry_markdown": "### LIT-191 — ARUQULA paper and official implementation cluster\n\n**Citation:** Felix Brei, Lorenz Bühmann, Johannes Frey, Daniel Gerber, Lars-Peter Meyer, Claus Stadler and Kirill Bulert. ARUQULA – An LLM based Text2SPARQL Approach using ReAct and Knowledge Graph Exploration Utilities. First TEXT2SPARQL Challenge at ESWC 2025, CEUR-WS 4094, pp. 49–63; arXiv:2510.02200v1, 2025-10-02. AKSW repository, living README retrieved 2026-10-19.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/abs/2510.02200). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe official project says it builds on SPINACH and reports first in Corporate and DBpedia English, second overall in the 2025 challenge. The report blurs 2025 and 2026. These are Text2SPARQL results, not evidence of an OWL annotation skill’s quality.\n\n**Evidence read:** Abstract and official repository citation/challenge-result section; https://github.com/AKSW/ARUQULA. **Report claims:** [GEM-CL-ONTO-027](#gem-cl-onto-027).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-027",
+          "markdown": "| <a id=\"gem-cl-onto-027\"></a>GEM-CL-ONTO-027 | **partly** | ARUQULA’s repository reports the stated first/first/second ranks for 2025. Labeling the result ambiguously as 2025/2026 is inaccurate. | [LIT-191](https://arxiv.org/abs/2510.02200) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 22,
+          "markdown": "| 22 | [supplied](https://github.com/AKSW/ARUQULA) | [LIT-191](https://arxiv.org/abs/2510.02200) | Official README read; ranks are for 2025. | partly |",
+          "supplied_urls": [
+            "https://github.com/AKSW/ARUQULA"
+          ],
+          "lit_ids": [
+            "LIT-191"
+          ]
+        },
+        {
+          "citation_id": 23,
+          "markdown": "| 23 | [supplied](https://arxiv.org/abs/2510.02200) | [LIT-191](https://arxiv.org/abs/2510.02200) | Primary abstract/citation read; implementation supports ranks. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/abs/2510.02200"
+          ],
+          "lit_ids": [
+            "LIT-191"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-191 — ARUQULA paper and official implementation cluster\n\n**Citation:** Felix Brei, Lorenz Bühmann, Johannes Frey, Daniel Gerber, Lars-Peter Meyer, Claus Stadler and Kirill Bulert. ARUQULA – An LLM based Text2SPARQL Approach using ReAct and Knowledge Graph Exploration Utilities. First TEXT2SPARQL Challenge at ESWC 2025, CEUR-WS 4094, pp. 49–63; arXiv:2510.02200v1, 2025-10-02. AKSW repository, living README retrieved 2026-10-19.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/abs/2510.02200). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe official project says it builds on SPINACH and reports first in Corporate and DBpedia English, second overall in the 2025 challenge. The report blurs 2025 and 2026. These are Text2SPARQL results, not evidence of an OWL annotation skill’s quality.\n\n**Evidence read:** Abstract and official repository citation/challenge-result section; https://github.com/AKSW/ARUQULA. **Report claims:** [GEM-CL-ONTO-027](#gem-cl-onto-027).",
+    "summary_markdown": "The official project says it builds on SPINACH and reports first in Corporate and DBpedia English, second overall in the 2025 challenge. The report blurs 2025 and 2026. These are Text2SPARQL results, not evidence of an OWL annotation skill’s quality.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-027\"></a>GEM-CL-ONTO-027 | **partly** | ARUQULA’s repository reports the stated first/first/second ranks for 2025. Labeling the result ambiguously as 2025/2026 is inaccurate. | [LIT-191](https://arxiv.org/abs/2510.02200) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

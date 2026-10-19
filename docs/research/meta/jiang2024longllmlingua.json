@@ -1,0 +1,81 @@
+{
+  "key": "jiang2024longllmlingua",
+  "area": "sessions",
+  "title": "LongLLMLingua: Accelerating and Enhancing LLMs in Long Context Scenarios via Prompt Compression",
+  "year": 2024,
+  "source_type": "paper",
+  "authors": [
+    "Huiqiang Jiang",
+    "Qianhui Wu",
+    "Xufang Luo",
+    "Dongsheng Li",
+    "Chin-Yew Lin",
+    "Yuqing Yang",
+    "Lili Qiu"
+  ],
+  "venue": "ACL 2024, Volume 1: Long Papers",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-141"
+  ],
+  "url": "https://aclanthology.org/2024.acl-long.91/",
+  "oa_url": "https://aclanthology.org/2024.acl-long.91.pdf",
+  "source_urls": [
+    "https://aclanthology.org/2024.acl-long.91/",
+    "https://aclanthology.org/2024.acl-long.91.pdf",
+    "https://arxiv.org/html/2310.06839v2"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2024.acl-long.91/",
+    "https://aclanthology.org/2024.acl-long.91.pdf",
+    "https://arxiv.org/html/2310.06839v2"
+  ],
+  "fullcitation": "Huiqiang Jiang, Qianhui Wu, Xufang Luo, Dongsheng Li, Chin-Yew Lin, Yuqing Yang and Lili Qiu. 2024. *LongLLMLingua: Accelerating and Enhancing LLMs in Long Context Scenarios via Prompt Compression*. Proceedings of ACL 2024, Volume 1: Long Papers, pp. 1658–1677. Association for Computational Linguistics. DOI: `10.18653/v1/2024.acl-long.91`. Preprint `2310.06839`, v1 2023-10-10; v2 2024-08-12. **URLs:** [publisher record](https://aclanthology.org/2024.acl-long.91/), [full paper](https://aclanthology.org/2024.acl-long.91.pdf), [versioned preprint](https://arxiv.org/html/2310.06839v2).",
+  "summary": "The method uses question-aware selection, compression and reordering. The published abstract reports 1.4–2.6× end-to-end acceleration for roughly 10k-token prompts compressed 2–6×. Latency experiments include compression time and use a V100-32G. These are task- and hardware-specific results. Selective prompt compression is different from repeatedly generating free conversation summaries. The paper supplies no invariant that every constraint, permission or source reference survives compression.",
+  "claims": "**Report attribution:** SC-37. The cited numeric range is genuine. It motivates evaluation, not DMW savings forecasts or summary correctness. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. DOI navigation failed in the web tool; publisher PDF and preprint were readable.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Abstract; latency experiments including compression time and V100-32G setup",
+  "evidence_scope": "Abstract; latency experiments including compression time and V100-32G setup; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "jiang2024longllmlingua",
+      "title": "LongLLMLingua: Accelerating and Enhancing LLMs in Long Context Scenarios via Prompt Compression",
+      "urls": [
+        "https://aclanthology.org/2024.acl-long.91/",
+        "https://aclanthology.org/2024.acl-long.91.pdf",
+        "https://arxiv.org/html/2310.06839v2"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-141 · LongLLMLingua",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-141 · LongLLMLingua\n\n**Citation:** Huiqiang Jiang, Qianhui Wu, Xufang Luo, Dongsheng Li, Chin-Yew Lin, Yuqing Yang and Lili Qiu. 2024. *LongLLMLingua: Accelerating and Enhancing LLMs in Long Context Scenarios via Prompt Compression*. Proceedings of ACL 2024, Volume 1: Long Papers, pp. 1658–1677. Association for Computational Linguistics. DOI: `10.18653/v1/2024.acl-long.91`. Preprint `2310.06839`, v1 2023-10-10; v2 2024-08-12. **URLs:** [publisher record](https://aclanthology.org/2024.acl-long.91/), [full paper](https://aclanthology.org/2024.acl-long.91.pdf), [versioned preprint](https://arxiv.org/html/2310.06839v2).\n\n**Summary:** The method uses question-aware selection, compression and reordering. The published abstract reports 1.4–2.6× end-to-end acceleration for roughly 10k-token prompts compressed 2–6×. Latency experiments include compression time and use a V100-32G. These are task- and hardware-specific results. Selective prompt compression is different from repeatedly generating free conversation summaries. The paper supplies no invariant that every constraint, permission or source reference survives compression.\n\n**Report attribution:** SC-37. The cited numeric range is genuine. It motivates evaluation, not DMW savings forecasts or summary correctness. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. DOI navigation failed in the web tool; publisher PDF and preprint were readable.",
+    "summary_markdown": "The method uses question-aware selection, compression and reordering. The published abstract reports 1.4–2.6× end-to-end acceleration for roughly 10k-token prompts compressed 2–6×. Latency experiments include compression time and use a V100-32G. These are task- and hardware-specific results. Selective prompt compression is different from repeatedly generating free conversation summaries. The paper supplies no invariant that every constraint, permission or source reference survives compression.",
+    "claims_markdown": "**Report attribution:** SC-37. The cited numeric range is genuine. It motivates evaluation, not DMW savings forecasts or summary correctness. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. DOI navigation failed in the web tool; publisher PDF and preprint were readable.",
+    "related_report_ledger_rows": [
+      "| SC-37 | LongLLMLingua reported 1.4–2.6× latency acceleration around 10k tokens at 2–6× compression. | LIT-141; original experimental conditions | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v2",
+  "version_date": "2024-08-12",
+  "version_date_kind": "preprint revision; ACL publication is separately cited"
+}

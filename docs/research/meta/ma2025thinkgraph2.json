@@ -1,0 +1,130 @@
+{
+  "key": "ma2025thinkgraph2",
+  "area": "ontology",
+  "title": "Think-on-Graph 2.0: Deep and Faithful Large Language Model Reasoning with Knowledge-guided Retrieval Augmented Generation",
+  "year": 2025,
+  "source_type": "paper",
+  "authors": [
+    "Shengjie Ma",
+    "Chengjin Xu",
+    "Xuhui Jiang",
+    "Muzhi Li",
+    "Huaren Qu",
+    "Cehao Yang",
+    "Jiaxin Mao",
+    "Jian Guo"
+  ],
+  "venue": "ICLR 2025",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-004"
+  ],
+  "url": "https://arxiv.org/abs/2407.10805",
+  "oa_url": "https://arxiv.org/html/2407.10805v7",
+  "source_urls": [
+    "https://arxiv.org/abs/2407.10805",
+    "https://arxiv.org/html/2407.10805v7",
+    "https://proceedings.iclr.cc/paper_files/paper/2025/file/830b1abc6d2da85f23d41169fa44d185-Paper-Conference.pdf"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2407.10805",
+    "https://arxiv.org/html/2407.10805v7",
+    "https://proceedings.iclr.cc/paper_files/paper/2025/file/830b1abc6d2da85f23d41169fa44d185-Paper-Conference.pdf"
+  ],
+  "fullcitation": "Shengjie Ma, Chengjin Xu, Xuhui Jiang, Muzhi Li, Huaren Qu, Cehao Yang, Jiaxin Mao and Jian Guo. *Think-on-Graph 2.0: Deep and Faithful Large Language Model Reasoning with Knowledge-guided Retrieval Augmented Generation*. ICLR 2025; arXiv first submitted 2024-07-15, v7 dated 2025-02-10. [Identity](https://arxiv.org/abs/2407.10805); [full text](https://arxiv.org/html/2407.10805v7); [conference paper](https://proceedings.iclr.cc/paper_files/paper/2025/file/830b1abc6d2da85f23d41169fa44d185-Paper-Conference.pdf). Identity/URLs: verified. Claim-support verdict: **yes**.",
+  "summary": "ToG-2 alternates graph and document retrieval. Retrieved documents help select graph entities, while graph entities guide document retrieval. It also batches relation selection across topic entities to reduce API calls. This supports testing a hybrid when text contains needed evidence beyond the graph. Its coupled retrieval is more elaborate than the report's proposed small term-metadata index.",
+  "claims": "- CL-ONTO-008 — **yes**: the report correctly attributes coupled retrieval, sufficiency checking and six-of-seven reported best results with GPT-3.5 to ToG-2.\n- CL-ONTO-009 — **yes**: §3.2's joint relation pruning reduces API calls; batching can also enlarge the prompt. The report's claim that batching is DMW's most important optimization remains an inference.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Method; §3.2 joint relation pruning; reported results",
+  "evidence_scope": "Method; §3.2 joint relation pruning; reported results; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "ma2025thinkgraph2",
+      "title": "Think-on-Graph 2.0: Deep and Faithful Large Language Model Reasoning with Knowledge-guided Retrieval Augmented Generation",
+      "urls": [
+        "https://arxiv.org/abs/2407.10805",
+        "https://arxiv.org/html/2407.10805v7",
+        "https://proceedings.iclr.cc/paper_files/paper/2025/file/830b1abc6d2da85f23d41169fa44d185-Paper-Conference.pdf"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-004 — Think-on-Graph 2.0",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-004 — Think-on-Graph 2.0\n\n**Citation:** Shengjie Ma, Chengjin Xu, Xuhui Jiang, Muzhi Li, Huaren Qu, Cehao Yang, Jiaxin Mao and Jian Guo. *Think-on-Graph 2.0: Deep and Faithful Large Language Model Reasoning with Knowledge-guided Retrieval Augmented Generation*. ICLR 2025; arXiv first submitted 2024-07-15, v7 dated 2025-02-10. [Identity](https://arxiv.org/abs/2407.10805); [full text](https://arxiv.org/html/2407.10805v7); [conference paper](https://proceedings.iclr.cc/paper_files/paper/2025/file/830b1abc6d2da85f23d41169fa44d185-Paper-Conference.pdf). Identity/URLs: verified. Claim-support verdict: **yes**.\n\nToG-2 alternates graph and document retrieval. Retrieved documents help select graph entities, while graph entities guide document retrieval. It also batches relation selection across topic entities to reduce API calls. This supports testing a hybrid when text contains needed evidence beyond the graph. Its coupled retrieval is more elaborate than the report's proposed small term-metadata index.\n\n- CL-ONTO-008 — **yes**: the report correctly attributes coupled retrieval, sufficiency checking and six-of-seven reported best results with GPT-3.5 to ToG-2.\n- CL-ONTO-009 — **yes**: §3.2's joint relation pruning reduces API calls; batching can also enlarge the prompt. The report's claim that batching is DMW's most important optimization remains an inference.",
+    "summary_markdown": "ToG-2 alternates graph and document retrieval. Retrieved documents help select graph entities, while graph entities guide document retrieval. It also batches relation selection across topic entities to reduce API calls. This supports testing a hybrid when text contains needed evidence beyond the graph. Its coupled retrieval is more elaborate than the report's proposed small term-metadata index.",
+    "claims_markdown": "- CL-ONTO-008 — **yes**: the report correctly attributes coupled retrieval, sufficiency checking and six-of-seven reported best results with GPT-3.5 to ToG-2.\n- CL-ONTO-009 — **yes**: §3.2's joint relation pruning reduces API calls; batching can also enlarge the prompt. The report's claim that batching is DMW's most important optimization remains an inference.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v7",
+  "version_date": "2025-02-10",
+  "version_date_kind": "preprint revision",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-004",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Reuse LIT-004: Shengjie Ma, Chengjin Xu, Xuhui Jiang, Muzhi Li, Huaren Qu, Cehao Yang, Jiaxin Mao and Jian Guo. Think-on-Graph 2.0. ICLR 2025; arXiv:2407.10805. Report cites v1 (2024-07-15), with an earlier title, as well as the latest abstract; original audit pins v7 (2025-02-10).",
+      "summary": "This is the same evolving work, not a new source identity. It couples graph and text retrieval. That hybrid is materially different from rejecting retrieval or proving all graph constraints should be handled through seven fixed tools.",
+      "evidence_scope": "Exact cited v1 HTML and abstract opened; alphaXiv failed in web tool but direct route returned its summary.",
+      "source_urls": [
+        "https://arxiv.org/abs/2407.10805"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/abs/2407.10805"
+      ],
+      "source_entry_markdown": "### LIT-004 — Reused Think-on-Graph 2.0 identity\n\n**Citation:** Reuse LIT-004: Shengjie Ma, Chengjin Xu, Xuhui Jiang, Muzhi Li, Huaren Qu, Cehao Yang, Jiaxin Mao and Jian Guo. Think-on-Graph 2.0. ICLR 2025; arXiv:2407.10805. Report cites v1 (2024-07-15), with an earlier title, as well as the latest abstract; original audit pins v7 (2025-02-10).\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/abs/2407.10805). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThis is the same evolving work, not a new source identity. It couples graph and text retrieval. That hybrid is materially different from rejecting retrieval or proving all graph constraints should be handled through seven fixed tools.\n\n**Evidence read:** Exact cited v1 HTML and abstract opened; alphaXiv failed in web tool but direct route returned its summary. **Report claims:** [GEM-CL-ONTO-090](#gem-cl-onto-090).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-090",
+          "markdown": "| <a id=\"gem-cl-onto-090\"></a>GEM-CL-ONTO-090 | **partly** | ToG reports six-of-nine best results; both ToG-2 revisions couple graph/text retrieval. None proves all vector retrieval fails on formal constraints. | [LIT-001](https://arxiv.org/abs/2307.07697), [LIT-004](https://arxiv.org/abs/2407.10805), [LIT-253](https://arxiv.org/html/2407.10805v1) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 26,
+          "markdown": "| 26 | [supplied](https://arxiv.org/abs/2407.10805) | [LIT-004](https://arxiv.org/abs/2407.10805) | Primary abstract reopened; later title/revision distinguished from citation 5. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/abs/2407.10805"
+          ],
+          "lit_ids": [
+            "LIT-004"
+          ]
+        },
+        {
+          "citation_id": 27,
+          "markdown": "| 27 | [supplied](https://www.alphaxiv.org/abs/2407.10805) | [LIT-004](https://arxiv.org/abs/2407.10805); supplied item LIT-004 | Web error; direct alphaXiv summary readable. Primary source at citation 26. | partly |",
+          "supplied_urls": [
+            "https://www.alphaxiv.org/abs/2407.10805"
+          ],
+          "lit_ids": [
+            "LIT-004"
+          ]
+        }
+      ]
+    }
+  ]
+}

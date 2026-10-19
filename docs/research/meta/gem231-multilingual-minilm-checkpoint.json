@@ -1,0 +1,79 @@
+{
+  "key": "gem231-multilingual-minilm-checkpoint",
+  "area": "retrieval",
+  "title": "paraphrase-multilingual-MiniLM-L12-v2 model card",
+  "source_type": "document",
+  "authors": [
+    "Sentence Transformers contributors"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-231"
+  ],
+  "source_urls": [
+    "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+  ],
+  "verified_urls": [
+    "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "schema_version": 1,
+  "fullcitation": "Sentence Transformers contributors. paraphrase-multilingual-MiniLM-L12-v2 model card. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "The card gives 384 dimensions and a local SentenceTransformer flow. Five thousand float32 vectors need 7.68 MB of vector bytes. That is not the total resident memory of the index plus encoder. Historical Latin quality and quantized latency remain untested.",
+  "claims": "| <a id=\"gem-cl-onto-084\"></a>GEM-CL-ONTO-084 | **partly** | Under 10 MB can cover 5,000 384-D float32 vectors (7.68 MB), not 1,024-D BGE-M3 vectors (20.48 MB) or the complete encoder/index process. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) |\n| <a id=\"gem-cl-onto-086\"></a>GEM-CL-ONTO-086 | **not verifiable** | Sub-8-ms quantized query embeddings on a standard CPU have no reproducible hardware/model/tokenizer/thread benchmark in the cited evidence. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Card dimensions, pooling, architecture and local encoding example.",
+  "evidence_scope": "Card dimensions, pooling, architecture and local encoding example.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-231",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Sentence Transformers contributors. paraphrase-multilingual-MiniLM-L12-v2 model card. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "The card gives 384 dimensions and a local SentenceTransformer flow. Five thousand float32 vectors need 7.68 MB of vector bytes. That is not the total resident memory of the index plus encoder. Historical Latin quality and quantized latency remain untested.",
+      "evidence_scope": "Card dimensions, pooling, architecture and local encoding example.",
+      "source_urls": [
+        "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+      ],
+      "verified_urls": [
+        "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+      ],
+      "source_entry_markdown": "### LIT-231 — Multilingual MiniLM checkpoint\n\n**Citation:** Sentence Transformers contributors. paraphrase-multilingual-MiniLM-L12-v2 model card. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe card gives 384 dimensions and a local SentenceTransformer flow. Five thousand float32 vectors need 7.68 MB of vector bytes. That is not the total resident memory of the index plus encoder. Historical Latin quality and quantized latency remain untested.\n\n**Evidence read:** Card dimensions, pooling, architecture and local encoding example. **Report claims:** [GEM-CL-ONTO-084](#gem-cl-onto-084).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-084",
+          "markdown": "| <a id=\"gem-cl-onto-084\"></a>GEM-CL-ONTO-084 | **partly** | Under 10 MB can cover 5,000 384-D float32 vectors (7.68 MB), not 1,024-D BGE-M3 vectors (20.48 MB) or the complete encoder/index process. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-086",
+          "markdown": "| <a id=\"gem-cl-onto-086\"></a>GEM-CL-ONTO-086 | **not verifiable** | Sub-8-ms quantized query embeddings on a standard CPU have no reproducible hardware/model/tokenizer/thread benchmark in the cited evidence. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-231 — Multilingual MiniLM checkpoint\n\n**Citation:** Sentence Transformers contributors. paraphrase-multilingual-MiniLM-L12-v2 model card. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe card gives 384 dimensions and a local SentenceTransformer flow. Five thousand float32 vectors need 7.68 MB of vector bytes. That is not the total resident memory of the index plus encoder. Historical Latin quality and quantized latency remain untested.\n\n**Evidence read:** Card dimensions, pooling, architecture and local encoding example. **Report claims:** [GEM-CL-ONTO-084](#gem-cl-onto-084).",
+    "summary_markdown": "The card gives 384 dimensions and a local SentenceTransformer flow. Five thousand float32 vectors need 7.68 MB of vector bytes. That is not the total resident memory of the index plus encoder. Historical Latin quality and quantized latency remain untested.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-084\"></a>GEM-CL-ONTO-084 | **partly** | Under 10 MB can cover 5,000 384-D float32 vectors (7.68 MB), not 1,024-D BGE-M3 vectors (20.48 MB) or the complete encoder/index process. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) |\n| <a id=\"gem-cl-onto-086\"></a>GEM-CL-ONTO-086 | **not verifiable** | Sub-8-ms quantized query embeddings on a standard CPU have no reproducible hardware/model/tokenizer/thread benchmark in the cited evidence. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

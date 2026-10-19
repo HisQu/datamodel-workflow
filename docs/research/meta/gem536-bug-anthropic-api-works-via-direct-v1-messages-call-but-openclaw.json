@@ -1,0 +1,86 @@
+{
+  "key": "gem536-bug-anthropic-api-works-via-direct-v1-messages-call-but-openclaw",
+  "area": "providers",
+  "title": "[Bug]: Anthropic API works via direct /v1/messages call, but OpenClaw 2026.3.2 classifies provider as billing issue · Issue #38465 · openclaw/openclaw · GitHub",
+  "source_type": "document",
+  "authors": [
+    "vactorlsh, public issue author; OpenClaw contributors"
+  ],
+  "venue": "github.com",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-536"
+  ],
+  "source_urls": [
+    "https://github.com/openclaw/openclaw/issues/38465"
+  ],
+  "verified_urls": [
+    "https://github.com/openclaw/openclaw/issues/38465"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/openclaw/openclaw/issues/38465",
+  "schema_version": 1,
+  "fullcitation": "vactorlsh, public issue author; OpenClaw contributors. *[Bug]: Anthropic API works via direct /v1/messages call, but OpenClaw 2026.3.2 classifies provider as billing issue · Issue #38465 · openclaw/openclaw · GitHub*. Publisher/platform: github.com. OpenClaw issue 38465, opened 2026-03-07; tested 2026.3.2; closed. Retrieved/checked 2026-10-19. Citation IDs: 66.",
+  "summary": "The reporter says direct Anthropic calls succeed while OpenClaw classifies the route as a billing problem. It is evidence of one application's error classification, not proof that a provider changed model capacity or that a manifest can identify the exact cause of every later output change.",
+  "claims": "| GEM-CL-CAP-63 | Manifest differences immediately identify the exact cause of changed scientific output. | no | LIT-113, LIT-536. They reveal recorded input differences, not causal attribution or all opaque provider changes. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Environment, direct request, failure and possible cause.",
+  "evidence_scope": "Environment, direct request, failure and possible cause.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-536",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "vactorlsh, public issue author; OpenClaw contributors. *[Bug]: Anthropic API works via direct /v1/messages call, but OpenClaw 2026.3.2 classifies provider as billing issue · Issue #38465 · openclaw/openclaw · GitHub*. Publisher/platform: github.com. OpenClaw issue 38465, opened 2026-03-07; tested 2026.3.2; closed. Retrieved/checked 2026-10-19. Citation IDs: 66.",
+      "summary": "The reporter says direct Anthropic calls succeed while OpenClaw classifies the route as a billing problem. It is evidence of one application's error classification, not proof that a provider changed model capacity or that a manifest can identify the exact cause of every later output change.",
+      "evidence_scope": "Environment, direct request, failure and possible cause.",
+      "source_urls": [
+        "https://github.com/openclaw/openclaw/issues/38465"
+      ],
+      "verified_urls": [
+        "https://github.com/openclaw/openclaw/issues/38465"
+      ],
+      "source_entry_markdown": "### LIT-536 — [Bug]: Anthropic API works via direct /v1/messages call, but OpenClaw 2026.3.2 classifies provider as billing issue · Issue #38465 · openclaw/openclaw · GitHub\n\n**Citation:** vactorlsh, public issue author; OpenClaw contributors. *[Bug]: Anthropic API works via direct /v1/messages call, but OpenClaw 2026.3.2 classifies provider as billing issue · Issue #38465 · openclaw/openclaw · GitHub*. Publisher/platform: github.com. OpenClaw issue 38465, opened 2026-03-07; tested 2026.3.2; closed. Retrieved/checked 2026-10-19. Citation IDs: 66.\n\n**Identity: verified. Working URL(s):** [66](https://github.com/openclaw/openclaw/issues/38465).\n\n**Summary:** The reporter says direct Anthropic calls succeed while OpenClaw classifies the route as a billing problem. It is evidence of one application's error classification, not proof that a provider changed model capacity or that a manifest can identify the exact cause of every later output change.\n\n**Attributed claims:** GEM-CL-CAP-63. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Environment, direct request, failure and possible cause.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-63",
+          "markdown": "| GEM-CL-CAP-63 | Manifest differences immediately identify the exact cause of changed scientific output. | no | LIT-113, LIT-536. They reveal recorded input differences, not causal attribution or all opaque provider changes. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 66,
+          "markdown": "| 66 | <https://github.com/openclaw/openclaw/issues/38465> | LIT-536; [primary/project source](https://github.com/openclaw/openclaw/issues/38465) | HTTP 200; relevant text/schema read | partly |",
+          "supplied_urls": [
+            "https://github.com/openclaw/openclaw/issues/38465"
+          ],
+          "lit_ids": [
+            "LIT-536"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-536 — [Bug]: Anthropic API works via direct /v1/messages call, but OpenClaw 2026.3.2 classifies provider as billing issue · Issue #38465 · openclaw/openclaw · GitHub\n\n**Citation:** vactorlsh, public issue author; OpenClaw contributors. *[Bug]: Anthropic API works via direct /v1/messages call, but OpenClaw 2026.3.2 classifies provider as billing issue · Issue #38465 · openclaw/openclaw · GitHub*. Publisher/platform: github.com. OpenClaw issue 38465, opened 2026-03-07; tested 2026.3.2; closed. Retrieved/checked 2026-10-19. Citation IDs: 66.\n\n**Identity: verified. Working URL(s):** [66](https://github.com/openclaw/openclaw/issues/38465).\n\n**Summary:** The reporter says direct Anthropic calls succeed while OpenClaw classifies the route as a billing problem. It is evidence of one application's error classification, not proof that a provider changed model capacity or that a manifest can identify the exact cause of every later output change.\n\n**Attributed claims:** GEM-CL-CAP-63. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Environment, direct request, failure and possible cause.",
+    "summary_markdown": "The reporter says direct Anthropic calls succeed while OpenClaw classifies the route as a billing problem. It is evidence of one application's error classification, not proof that a provider changed model capacity or that a manifest can identify the exact cause of every later output change.",
+    "claims_markdown": "| GEM-CL-CAP-63 | Manifest differences immediately identify the exact cause of changed scientific output. | no | LIT-113, LIT-536. They reveal recorded input differences, not causal attribution or all opaque provider changes. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,56 @@
+{
+  "key": "sqlitendwith",
+  "area": "vectors",
+  "title": "The WITH Clause",
+  "source_type": "documentation",
+  "authors": [
+    "SQLite developers"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-054"
+  ],
+  "url": "https://www.sqlite.org/lang_with.html",
+  "source_urls": [
+    "https://www.sqlite.org/lang_with.html"
+  ],
+  "verified_urls": [
+    "https://www.sqlite.org/lang_with.html"
+  ],
+  "fullcitation": "SQLite developers. “The WITH Clause.” Official SQLite language documentation, undated living documentation, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [official documentation](https://www.sqlite.org/lang_with.html) demonstrates recursive common table expressions for trees and graphs. This supports the feasibility of resolving parent/child scopes in a local relational projection. It does not prove a specific schema, materialised path design, one-million-entry latency or low-RAM behaviour. A local SQLite projection also does not replace the canonical versioned corpus store specified by DMW.",
+  "claims": "**C-054 — yes:** The report's relational treatment of hierarchy has an official implementation basis. Keeping SQLite as a local derived projection is an architectural inference, not a change of DMW's source of truth.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-054 · SQLite hierarchy queries, supplemental official source",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-054 · SQLite hierarchy queries, supplemental official source\n\n**Citation:** SQLite developers. “The WITH Clause.” Official SQLite language documentation, undated living documentation, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [official documentation](https://www.sqlite.org/lang_with.html) demonstrates recursive common table expressions for trees and graphs. This supports the feasibility of resolving parent/child scopes in a local relational projection. It does not prove a specific schema, materialised path design, one-million-entry latency or low-RAM behaviour. A local SQLite projection also does not replace the canonical versioned corpus store specified by DMW.\n\n**C-054 — yes:** The report's relational treatment of hierarchy has an official implementation basis. Keeping SQLite as a local derived projection is an architectural inference, not a change of DMW's source of truth.",
+    "summary_markdown": "The [official documentation](https://www.sqlite.org/lang_with.html) demonstrates recursive common table expressions for trees and graphs. This supports the feasibility of resolving parent/child scopes in a local relational projection. It does not prove a specific schema, materialised path design, one-million-entry latency or low-RAM behaviour. A local SQLite projection also does not replace the canonical versioned corpus store specified by DMW.",
+    "claims_markdown": "**C-054 — yes:** The report's relational treatment of hierarchy has an official implementation basis. Keeping SQLite as a local derived projection is an architectural inference, not a change of DMW's source of truth.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

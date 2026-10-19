@@ -1,0 +1,101 @@
+{
+  "key": "gem335-xmen",
+  "area": "retrieval",
+  "title": "xMEN: a modular toolkit for cross-lingual medical entity normalization",
+  "source_type": "paper",
+  "authors": [
+    "Florian Borchert",
+    "Ignacio Llorca",
+    "Roland Roller",
+    "Bert Arnrich",
+    "Matthieu-P Schapranow"
+  ],
+  "venue": "JAMIA Open 8(1):ooae147, Oxford University Press",
+  "year": 2024,
+  "version_date": "2024-12-26",
+  "lit_ids": [
+    "LIT-335"
+  ],
+  "source_urls": [
+    "https://github.com/hpi-dhc/xmen"
+  ],
+  "verified_urls": [
+    "https://github.com/hpi-dhc/xmen"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/hpi-dhc/xmen",
+  "schema_version": 1,
+  "fullcitation": "Florian Borchert, Ignacio Llorca, Roland Roller, Bert Arnrich and Matthieu-P Schapranow. *xMEN: a modular toolkit for cross-lingual medical entity normalization*. JAMIA Open 8(1):ooae147, Oxford University Press; online 2024-12-26, issue February 2025. DOI 10.1093/jamiaopen/ooae147. **Identity verified: yes through primary repository/metadata. Support: no for the cited algorithm identity.** [Working official repository](https://github.com/hpi-dhc/xmen).",
+  "summary": "The supplied publisher URL failed; the PMC URL served a browser challenge, so no full article read is claimed. The repository citation/overview and accessible abstract describe medical entity normalization and cross-language candidate ranking. This is not the original Schwartz-Hearst abbreviation algorithm, despite Gemini linking it as that algorithm. Medical concept normalization is also distinct from orthographic normalization. The citation cannot support a historical expansion guarantee.",
+  "claims": "| GEM-CL-VEC-55 | xMEN is the Schwartz-Hearst abbreviation-expansion algorithm. | no | LIT-335 is a medical entity-normalization toolkit. The original algorithm is a different publication; Gemini's linked identity is wrong. |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The supplied publisher URL failed; the PMC URL served a browser challenge, so no full article read is claimed. The repository citation/overview and accessible abstract describe medical entity normalization and cross-language candidate ranking. This is not the original Schwartz-Hearst abbreviation algorithm, despite Gemini linking it as that algorithm. Medical concept normalization is also distinct from orthographic normalization. The citation cannot support a historical expansion guarantee.",
+  "evidence_scope": "The supplied publisher URL failed; the PMC URL served a browser challenge, so no full article read is claimed. The repository citation/overview and accessible abstract describe medical entity normalization and cross-language candidate ranking. This is not the original Schwartz-Hearst abbreviation algorithm, despite Gemini linking it as that algorithm. Medical concept normalization is also distinct from orthographic normalization. The citation cannot support a historical expansion guarantee.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem335-xmen",
+      "title": "xMEN: a modular toolkit for cross-lingual medical entity normalization",
+      "urls": [
+        "https://github.com/hpi-dhc/xmen"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-335",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "Florian Borchert, Ignacio Llorca, Roland Roller, Bert Arnrich and Matthieu-P Schapranow. *xMEN: a modular toolkit for cross-lingual medical entity normalization*. JAMIA Open 8(1):ooae147, Oxford University Press; online 2024-12-26, issue February 2025. DOI 10.1093/jamiaopen/ooae147. **Identity verified: yes through primary repository/metadata. Support: no for the cited algorithm identity.** [Working official repository](https://github.com/hpi-dhc/xmen).",
+      "summary": "The supplied publisher URL failed; the PMC URL served a browser challenge, so no full article read is claimed. The repository citation/overview and accessible abstract describe medical entity normalization and cross-language candidate ranking. This is not the original Schwartz-Hearst abbreviation algorithm, despite Gemini linking it as that algorithm. Medical concept normalization is also distinct from orthographic normalization. The citation cannot support a historical expansion guarantee.",
+      "evidence_scope": "The supplied publisher URL failed; the PMC URL served a browser challenge, so no full article read is claimed. The repository citation/overview and accessible abstract describe medical entity normalization and cross-language candidate ranking. This is not the original Schwartz-Hearst abbreviation algorithm, despite Gemini linking it as that algorithm. Medical concept normalization is also distinct from orthographic normalization. The citation cannot support a historical expansion guarantee.",
+      "source_urls": [
+        "https://github.com/hpi-dhc/xmen"
+      ],
+      "verified_urls": [
+        "https://github.com/hpi-dhc/xmen"
+      ],
+      "source_entry_markdown": "### LIT-335 - xMEN\n\n**Citation:** Florian Borchert, Ignacio Llorca, Roland Roller, Bert Arnrich and Matthieu-P Schapranow. *xMEN: a modular toolkit for cross-lingual medical entity normalization*. JAMIA Open 8(1):ooae147, Oxford University Press; online 2024-12-26, issue February 2025. DOI 10.1093/jamiaopen/ooae147. **Identity verified: yes through primary repository/metadata. Support: no for the cited algorithm identity.** [Working official repository](https://github.com/hpi-dhc/xmen).\n\nThe supplied publisher URL failed; the PMC URL served a browser challenge, so no full article read is claimed. The repository citation/overview and accessible abstract describe medical entity normalization and cross-language candidate ranking. This is not the original Schwartz-Hearst abbreviation algorithm, despite Gemini linking it as that algorithm. Medical concept normalization is also distinct from orthographic normalization. The citation cannot support a historical expansion guarantee.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-55",
+          "markdown": "| GEM-CL-VEC-55 | xMEN is the Schwartz-Hearst abbreviation-expansion algorithm. | no | LIT-335 is a medical entity-normalization toolkit. The original algorithm is a different publication; Gemini's linked identity is wrong. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 68,
+          "markdown": "| 68 | <https://academic.oup.com/jamiaopen/article/8/1/ooae147/7933297> | [LIT-335](https://github.com/hpi-dhc/xmen) | Publisher failed; repository README/abstract read; PMC browser challenge. | no |",
+          "supplied_urls": [
+            "https://academic.oup.com/jamiaopen/article/8/1/ooae147/7933297"
+          ],
+          "lit_ids": [
+            "LIT-335"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-335 - xMEN\n\n**Citation:** Florian Borchert, Ignacio Llorca, Roland Roller, Bert Arnrich and Matthieu-P Schapranow. *xMEN: a modular toolkit for cross-lingual medical entity normalization*. JAMIA Open 8(1):ooae147, Oxford University Press; online 2024-12-26, issue February 2025. DOI 10.1093/jamiaopen/ooae147. **Identity verified: yes through primary repository/metadata. Support: no for the cited algorithm identity.** [Working official repository](https://github.com/hpi-dhc/xmen).\n\nThe supplied publisher URL failed; the PMC URL served a browser challenge, so no full article read is claimed. The repository citation/overview and accessible abstract describe medical entity normalization and cross-language candidate ranking. This is not the original Schwartz-Hearst abbreviation algorithm, despite Gemini linking it as that algorithm. Medical concept normalization is also distinct from orthographic normalization. The citation cannot support a historical expansion guarantee.",
+    "summary_markdown": "The supplied publisher URL failed; the PMC URL served a browser challenge, so no full article read is claimed. The repository citation/overview and accessible abstract describe medical entity normalization and cross-language candidate ranking. This is not the original Schwartz-Hearst abbreviation algorithm, despite Gemini linking it as that algorithm. Medical concept normalization is also distinct from orthographic normalization. The citation cannot support a historical expansion guarantee.",
+    "claims_markdown": "| GEM-CL-VEC-55 | xMEN is the Schwartz-Hearst abbreviation-expansion algorithm. | no | LIT-335 is a medical entity-normalization toolkit. The original algorithm is a different publication; Gemini's linked identity is wrong. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

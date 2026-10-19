@@ -1,0 +1,100 @@
+{
+  "key": "gem346-qdrant-edge-primary-cluster",
+  "area": "retrieval",
+  "title": "Qdrant Edge",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "Qdrant Team"
+  ],
+  "venue": "*Edge Quickstart*, and *qdrant-edge-py* package, **0.8.0** at retrieval",
+  "version": "qdrant-edge-py 0.8.0",
+  "lit_ids": [
+    "LIT-346"
+  ],
+  "source_urls": [
+    "https://qdrant.tech/documentation/edge/",
+    "https://qdrant.tech/documentation/edge/edge-quickstart/",
+    "https://pypi.org/project/qdrant-edge-py/"
+  ],
+  "verified_urls": [
+    "https://qdrant.tech/documentation/edge/",
+    "https://qdrant.tech/documentation/edge/edge-quickstart/",
+    "https://pypi.org/project/qdrant-edge-py/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://qdrant.tech/documentation/edge/",
+  "schema_version": 1,
+  "fullcitation": "Qdrant Team. *Qdrant Edge*, *Edge Quickstart*, and *qdrant-edge-py* package, **0.8.0** at retrieval. Official living documentation/package metadata, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Overview](https://qdrant.tech/documentation/edge/), [correct quickstart](https://qdrant.tech/documentation/edge/edge-quickstart/), [package](https://pypi.org/project/qdrant-edge-py/).",
+  "summary": "The overview says beta and describes independent local Edge Shards with optional server sync. Package metadata confirms Apache-2.0 and wheels for Windows AMD64, Linux x86_64/AArch64, macOS ARM64 and x86_64. Gemini's `qdrant-edge` Python package name is wrong; that name is used by the Rust crate. Central-server synchronization and disabling graph construction are not mandatory conditions of local operation. Its fixed memory/build figures remain untested. Python local mode is a different implementation, LIT-045.",
+  "claims": "| GEM-CL-VEC-19 | The Python package is named qdrant-edge and a central server is required. | no | LIT-346 identifies qdrant-edge-py; qdrant-edge is the Rust crate. The primary overview makes server synchronization optional. |\n| GEM-CL-VEC-20 | Qdrant Edge has Windows AMD64, Linux and macOS wheels. | yes | LIT-346 package 0.8.0 lists those wheel families, including macOS x86_64 and ARM64. No local install test was run. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The overview says beta and describes independent local Edge Shards with optional server sync. Package metadata confirms Apache-2.0 and wheels for Windows AMD64, Linux x86_64/AArch64, macOS ARM64 and x86_64. Gemini's `qdrant-edge` Python package name is wrong; that name is used by the Rust crate. Central-server synchronization and disabling graph construction are not mandatory conditions of local operation. Its fixed memory/build figures remain untested. Python local mode is a different implementation, LIT-045.",
+  "evidence_scope": "The overview says beta and describes independent local Edge Shards with optional server sync. Package metadata confirms Apache-2.0 and wheels for Windows AMD64, Linux x86_64/AArch64, macOS ARM64 and x86_64. Gemini's `qdrant-edge` Python package name is wrong; that name is used by the Rust crate. Central-server synchronization and disabling graph construction are not mandatory conditions of local operation. Its fixed memory/build figures remain untested. Python local mode is a different implementation, LIT-045.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-346",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Qdrant Team. *Qdrant Edge*, *Edge Quickstart*, and *qdrant-edge-py* package, **0.8.0** at retrieval. Official living documentation/package metadata, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Overview](https://qdrant.tech/documentation/edge/), [correct quickstart](https://qdrant.tech/documentation/edge/edge-quickstart/), [package](https://pypi.org/project/qdrant-edge-py/).",
+      "summary": "The overview says beta and describes independent local Edge Shards with optional server sync. Package metadata confirms Apache-2.0 and wheels for Windows AMD64, Linux x86_64/AArch64, macOS ARM64 and x86_64. Gemini's `qdrant-edge` Python package name is wrong; that name is used by the Rust crate. Central-server synchronization and disabling graph construction are not mandatory conditions of local operation. Its fixed memory/build figures remain untested. Python local mode is a different implementation, LIT-045.",
+      "evidence_scope": "The overview says beta and describes independent local Edge Shards with optional server sync. Package metadata confirms Apache-2.0 and wheels for Windows AMD64, Linux x86_64/AArch64, macOS ARM64 and x86_64. Gemini's `qdrant-edge` Python package name is wrong; that name is used by the Rust crate. Central-server synchronization and disabling graph construction are not mandatory conditions of local operation. Its fixed memory/build figures remain untested. Python local mode is a different implementation, LIT-045.",
+      "source_urls": [
+        "https://qdrant.tech/documentation/edge/",
+        "https://qdrant.tech/documentation/edge/edge-quickstart/",
+        "https://pypi.org/project/qdrant-edge-py/"
+      ],
+      "verified_urls": [
+        "https://qdrant.tech/documentation/edge/",
+        "https://qdrant.tech/documentation/edge/edge-quickstart/",
+        "https://pypi.org/project/qdrant-edge-py/"
+      ],
+      "source_entry_markdown": "### LIT-346 - Qdrant Edge primary cluster\n\n**Citation:** Qdrant Team. *Qdrant Edge*, *Edge Quickstart*, and *qdrant-edge-py* package, **0.8.0** at retrieval. Official living documentation/package metadata, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Overview](https://qdrant.tech/documentation/edge/), [correct quickstart](https://qdrant.tech/documentation/edge/edge-quickstart/), [package](https://pypi.org/project/qdrant-edge-py/).\n\nThe overview says beta and describes independent local Edge Shards with optional server sync. Package metadata confirms Apache-2.0 and wheels for Windows AMD64, Linux x86_64/AArch64, macOS ARM64 and x86_64. Gemini's `qdrant-edge` Python package name is wrong; that name is used by the Rust crate. Central-server synchronization and disabling graph construction are not mandatory conditions of local operation. Its fixed memory/build figures remain untested. Python local mode is a different implementation, LIT-045.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-19",
+          "markdown": "| GEM-CL-VEC-19 | The Python package is named qdrant-edge and a central server is required. | no | LIT-346 identifies qdrant-edge-py; qdrant-edge is the Rust crate. The primary overview makes server synchronization optional. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-VEC-20",
+          "markdown": "| GEM-CL-VEC-20 | Qdrant Edge has Windows AMD64, Linux and macOS wheels. | yes | LIT-346 package 0.8.0 lists those wheel families, including macOS x86_64 and ARM64. No local install test was run. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 4,
+          "markdown": "| 4 | <https://www.actian.com/blog/developer/comparing-embedded-vector-databases/> | [LIT-283](https://www.actian.com/blog/developer/comparing-embedded-vector-databases/); primary [LIT-346](https://qdrant.tech/documentation/edge/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://www.actian.com/blog/developer/comparing-embedded-vector-databases/"
+          ],
+          "lit_ids": [
+            "LIT-283",
+            "LIT-346"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-346 - Qdrant Edge primary cluster\n\n**Citation:** Qdrant Team. *Qdrant Edge*, *Edge Quickstart*, and *qdrant-edge-py* package, **0.8.0** at retrieval. Official living documentation/package metadata, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Overview](https://qdrant.tech/documentation/edge/), [correct quickstart](https://qdrant.tech/documentation/edge/edge-quickstart/), [package](https://pypi.org/project/qdrant-edge-py/).\n\nThe overview says beta and describes independent local Edge Shards with optional server sync. Package metadata confirms Apache-2.0 and wheels for Windows AMD64, Linux x86_64/AArch64, macOS ARM64 and x86_64. Gemini's `qdrant-edge` Python package name is wrong; that name is used by the Rust crate. Central-server synchronization and disabling graph construction are not mandatory conditions of local operation. Its fixed memory/build figures remain untested. Python local mode is a different implementation, LIT-045.",
+    "summary_markdown": "The overview says beta and describes independent local Edge Shards with optional server sync. Package metadata confirms Apache-2.0 and wheels for Windows AMD64, Linux x86_64/AArch64, macOS ARM64 and x86_64. Gemini's `qdrant-edge` Python package name is wrong; that name is used by the Rust crate. Central-server synchronization and disabling graph construction are not mandatory conditions of local operation. Its fixed memory/build figures remain untested. Python local mode is a different implementation, LIT-045.",
+    "claims_markdown": "| GEM-CL-VEC-19 | The Python package is named qdrant-edge and a central server is required. | no | LIT-346 identifies qdrant-edge-py; qdrant-edge is the Rust crate. The primary overview makes server synchronization optional. |\n| GEM-CL-VEC-20 | Qdrant Edge has Windows AMD64, Linux and macOS wheels. | yes | LIT-346 package 0.8.0 lists those wheel families, including macOS x86_64 and ARM64. No local install test was run. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

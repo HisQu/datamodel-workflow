@@ -1,0 +1,91 @@
+{
+  "key": "gem598-claude-acp-adapter",
+  "area": "runtime",
+  "title": "claude-agent-acp README",
+  "source_type": "document",
+  "authors": [
+    "Agent Client Protocol / Zed adapter contributors"
+  ],
+  "venue": "Official GitHub repository, moving main",
+  "lit_ids": [
+    "LIT-598"
+  ],
+  "source_urls": [
+    "https://www.npmjs.com/package/@agentclientprotocol/claude-agent-acp",
+    "https://github.com/agentclientprotocol/claude-agent-acp",
+    "https://raw.githubusercontent.com/agentclientprotocol/claude-agent-acp/main/README.md"
+  ],
+  "verified_urls": [
+    "https://github.com/agentclientprotocol/claude-agent-acp",
+    "https://raw.githubusercontent.com/agentclientprotocol/claude-agent-acp/main/README.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/agentclientprotocol/claude-agent-acp",
+  "schema_version": 1,
+  "fullcitation": "Agent Client Protocol / Zed adapter contributors. claude-agent-acp README. Official GitHub repository, moving main; undated living source retrieved 2026-10-19. npm release version not verified.",
+  "summary": "The official README identifies the package and advertises fork plus draft v2 lifecycle support. This corroborates adapter-level facilities. It does not prove every installed npm release has those capabilities.",
+  "claims": "| GEM-CL-SESSION-08 | fork is draft/head-oriented, Claude adapter supports it, dart_acp implements it as an agent, and Goose limitations show codex-acp universally lacks it. | LIT-121/598 support the bounded fork case. LIT-612 is a client. LIT-602/613 are integration-specific. | partly |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "npm URL 403; official GitHub redirect and raw README read.",
+  "evidence_scope": "npm URL 403; official GitHub redirect and raw README read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-598",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Agent Client Protocol / Zed adapter contributors. claude-agent-acp README. Official GitHub repository, moving main; undated living source retrieved 2026-10-19. npm release version not verified.",
+      "summary": "The official README identifies the package and advertises fork plus draft v2 lifecycle support. This corroborates adapter-level facilities. It does not prove every installed npm release has those capabilities.",
+      "evidence_scope": "npm URL 403; official GitHub redirect and raw README read.",
+      "source_urls": [
+        "https://www.npmjs.com/package/@agentclientprotocol/claude-agent-acp",
+        "https://github.com/agentclientprotocol/claude-agent-acp",
+        "https://raw.githubusercontent.com/agentclientprotocol/claude-agent-acp/main/README.md"
+      ],
+      "verified_urls": [
+        "https://github.com/agentclientprotocol/claude-agent-acp",
+        "https://raw.githubusercontent.com/agentclientprotocol/claude-agent-acp/main/README.md"
+      ],
+      "source_entry_markdown": "### LIT-598 · Claude ACP adapter\n\n**Full citation:** Agent Client Protocol / Zed adapter contributors. claude-agent-acp README. Official GitHub repository, moving main; undated living source retrieved 2026-10-19. npm release version not verified.\n\n**URLs:** [source](https://www.npmjs.com/package/@agentclientprotocol/claude-agent-acp); [additional evidence 1](https://github.com/agentclientprotocol/claude-agent-acp); [additional evidence 2](https://raw.githubusercontent.com/agentclientprotocol/claude-agent-acp/main/README.md) **Citation IDs:** 25.\n\nThe official README identifies the package and advertises fork plus draft v2 lifecycle support. This corroborates adapter-level facilities. It does not prove every installed npm release has those capabilities.\n\n**Attributed report claims:** 08: adapter fork/config support. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** npm URL 403; official GitHub redirect and raw README read.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-08",
+          "markdown": "| GEM-CL-SESSION-08 | fork is draft/head-oriented, Claude adapter supports it, dart_acp implements it as an agent, and Goose limitations show codex-acp universally lacks it. | LIT-121/598 support the bounded fork case. LIT-612 is a client. LIT-602/613 are integration-specific. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 25,
+          "markdown": "| 25 | [supplied 25](https://www.npmjs.com/package/@agentclientprotocol/claude-agent-acp) | LIT-598 official repository | Supplied npm 403; official README opened | yes |",
+          "supplied_urls": [
+            "https://www.npmjs.com/package/@agentclientprotocol/claude-agent-acp"
+          ],
+          "lit_ids": [
+            "LIT-598"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-598 · Claude ACP adapter\n\n**Full citation:** Agent Client Protocol / Zed adapter contributors. claude-agent-acp README. Official GitHub repository, moving main; undated living source retrieved 2026-10-19. npm release version not verified.\n\n**URLs:** [source](https://www.npmjs.com/package/@agentclientprotocol/claude-agent-acp); [additional evidence 1](https://github.com/agentclientprotocol/claude-agent-acp); [additional evidence 2](https://raw.githubusercontent.com/agentclientprotocol/claude-agent-acp/main/README.md) **Citation IDs:** 25.\n\nThe official README identifies the package and advertises fork plus draft v2 lifecycle support. This corroborates adapter-level facilities. It does not prove every installed npm release has those capabilities.\n\n**Attributed report claims:** 08: adapter fork/config support. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** npm URL 403; official GitHub redirect and raw README read.",
+    "summary_markdown": "The official README identifies the package and advertises fork plus draft v2 lifecycle support. This corroborates adapter-level facilities. It does not prove every installed npm release has those capabilities.",
+    "claims_markdown": "| GEM-CL-SESSION-08 | fork is draft/head-oriented, Claude adapter supports it, dart_acp implements it as an agent, and Goose limitations show codex-acp universally lacks it. | LIT-121/598 support the bounded fork case. LIT-612 is a client. LIT-602/613 are integration-specific. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

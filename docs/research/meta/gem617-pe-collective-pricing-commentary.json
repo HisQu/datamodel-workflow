@@ -1,0 +1,68 @@
+{
+  "key": "gem617-pe-collective-pricing-commentary",
+  "area": "runtime",
+  "title": "Claude Prompt Caching Pricing: Cut API Costs",
+  "source_type": "document",
+  "authors": [
+    "PE Collective contributors"
+  ],
+  "venue": "Website guide",
+  "lit_ids": [
+    "LIT-617"
+  ],
+  "source_urls": [
+    "https://pecollective.com/tools/claude-pricing-guide/"
+  ],
+  "verified_urls": [
+    "https://pecollective.com/tools/claude-pricing-guide/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://pecollective.com/tools/claude-pricing-guide/",
+  "schema_version": 1,
+  "fullcitation": "PE Collective contributors. Claude Prompt Caching Pricing: Cut API Costs. Website guide; exact publication date not established; retrieved 2026-10-19.",
+  "summary": "The guide provides legacy rate and minimum-length heuristics. Its 1,024/2,048 minimums disagree with the current official table for the report's named models. Batch stacking is a separate discount condition.",
+  "claims": "**Full citation:** PE Collective contributors. Claude Prompt Caching Pricing: Cut API Costs. Website guide; exact publication date not established; retrieved 2026-10-19.\n\n**URLs:** [source](https://pecollective.com/tools/claude-pricing-guide/) **Citation IDs:** 52.\n\nThe guide provides legacy rate and minimum-length heuristics. Its 1,024/2,048 minimums disagree with the current official table for the report's named models. Batch stacking is a separate discount condition.\n\n**Attributed report claims:** 23–24: legacy minimums and batch discount. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** FAQ, minimum cache size and batch discussion; official documentation controls minimums.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "FAQ, minimum cache size and batch discussion; official documentation controls minimums.",
+  "evidence_scope": "FAQ, minimum cache size and batch discussion; official documentation controls minimums.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-617",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "PE Collective contributors. Claude Prompt Caching Pricing: Cut API Costs. Website guide; exact publication date not established; retrieved 2026-10-19.",
+      "summary": "The guide provides legacy rate and minimum-length heuristics. Its 1,024/2,048 minimums disagree with the current official table for the report's named models. Batch stacking is a separate discount condition.",
+      "evidence_scope": "FAQ, minimum cache size and batch discussion; official documentation controls minimums.",
+      "source_urls": [
+        "https://pecollective.com/tools/claude-pricing-guide/"
+      ],
+      "verified_urls": [
+        "https://pecollective.com/tools/claude-pricing-guide/"
+      ],
+      "source_entry_markdown": "### LIT-617 · PE Collective pricing commentary\n\n**Full citation:** PE Collective contributors. Claude Prompt Caching Pricing: Cut API Costs. Website guide; exact publication date not established; retrieved 2026-10-19.\n\n**URLs:** [source](https://pecollective.com/tools/claude-pricing-guide/) **Citation IDs:** 52.\n\nThe guide provides legacy rate and minimum-length heuristics. Its 1,024/2,048 minimums disagree with the current official table for the report's named models. Batch stacking is a separate discount condition.\n\n**Attributed report claims:** 23–24: legacy minimums and batch discount. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** FAQ, minimum cache size and batch discussion; official documentation controls minimums.",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-617 · PE Collective pricing commentary\n\n**Full citation:** PE Collective contributors. Claude Prompt Caching Pricing: Cut API Costs. Website guide; exact publication date not established; retrieved 2026-10-19.\n\n**URLs:** [source](https://pecollective.com/tools/claude-pricing-guide/) **Citation IDs:** 52.\n\nThe guide provides legacy rate and minimum-length heuristics. Its 1,024/2,048 minimums disagree with the current official table for the report's named models. Batch stacking is a separate discount condition.\n\n**Attributed report claims:** 23–24: legacy minimums and batch discount. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** FAQ, minimum cache size and batch discussion; official documentation controls minimums.",
+    "summary_markdown": "The guide provides legacy rate and minimum-length heuristics. Its 1,024/2,048 minimums disagree with the current official table for the report's named models. Batch stacking is a separate discount condition.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

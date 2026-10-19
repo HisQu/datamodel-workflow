@@ -1,0 +1,61 @@
+{
+  "key": "denondbroker",
+  "area": "skills-tools",
+  "title": "Permission broker",
+  "source_type": "software_documentation_cluster",
+  "authors": [
+    "Deno authors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-072"
+  ],
+  "url": "https://docs.deno.com/runtime/fundamentals/security/#permission-broker",
+  "source_urls": [
+    "https://docs.deno.com/runtime/fundamentals/security/#permission-broker",
+    "https://github.com/denoland/deno/blob/main/cli/schemas/permission-broker-request.v1.json",
+    "https://github.com/denoland/deno/blob/main/cli/schemas/permission-broker-response.v1.json"
+  ],
+  "verified_urls": [
+    "https://docs.deno.com/runtime/fundamentals/security/#permission-broker",
+    "https://github.com/denoland/deno/blob/main/cli/schemas/permission-broker-request.v1.json",
+    "https://github.com/denoland/deno/blob/main/cli/schemas/permission-broker-response.v1.json"
+  ],
+  "fullcitation": "Deno authors. *Permission broker* section and `permission-broker-request.v1.json` / `permission-broker-response.v1.json`. Deno Docs and official Deno repository, broker schema **v1**, moving `main`; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "Broker mode delegates permission decisions over Unix sockets or Windows named pipes and terminates on protocol failure. CLI allow/deny flags are ignored. The broker owns the policy; flags supply no independent deny layer. [Broker documentation](https://docs.deno.com/runtime/fundamentals/security/#permission-broker)",
+  "claims": "- **C-SKILL-024 — yes:** The report's broker transport and fail-closed claims are supported. Its proposed Node integration is untested.\n- **C-SKILL-025 — yes:** Supplemental correction: `DENO_PERMISSION_BROKER_PATH` replaces CLI permission decisions; it does not merely supplement them.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-072 · Deno permission broker protocol",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-072 · Deno permission broker protocol\n\n**Citation:** Deno authors. *Permission broker* section and `permission-broker-request.v1.json` / `permission-broker-response.v1.json`. Deno Docs and official Deno repository, broker schema **v1**, moving `main`; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [Broker documentation](https://docs.deno.com/runtime/fundamentals/security/#permission-broker); [Request schema](https://github.com/denoland/deno/blob/main/cli/schemas/permission-broker-request.v1.json); [Response schema](https://github.com/denoland/deno/blob/main/cli/schemas/permission-broker-response.v1.json).\n\n**Summary:** Broker mode delegates permission decisions over Unix sockets or Windows named pipes and terminates on protocol failure. CLI allow/deny flags are ignored. The broker owns the policy; flags supply no independent deny layer. [Broker documentation](https://docs.deno.com/runtime/fundamentals/security/#permission-broker)\n\n- **C-SKILL-024 — yes:** The report's broker transport and fail-closed claims are supported. Its proposed Node integration is untested.\n- **C-SKILL-025 — yes:** Supplemental correction: `DENO_PERMISSION_BROKER_PATH` replaces CLI permission decisions; it does not merely supplement them.",
+    "summary_markdown": "Broker mode delegates permission decisions over Unix sockets or Windows named pipes and terminates on protocol failure. CLI allow/deny flags are ignored. The broker owns the policy; flags supply no independent deny layer. [Broker documentation](https://docs.deno.com/runtime/fundamentals/security/#permission-broker)",
+    "claims_markdown": "- **C-SKILL-024 — yes:** The report's broker transport and fail-closed claims are supported. Its proposed Node integration is untested.\n- **C-SKILL-025 — yes:** Supplemental correction: `DENO_PERMISSION_BROKER_PATH` replaces CLI permission decisions; it does not merely supplement them.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "Permission broker schema v1, moving main"
+}

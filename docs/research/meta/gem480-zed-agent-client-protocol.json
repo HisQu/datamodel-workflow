@@ -1,0 +1,107 @@
+{
+  "key": "gem480-zed-agent-client-protocol",
+  "area": "providers",
+  "title": "Zed — Agent Client Protocol",
+  "source_type": "document",
+  "authors": [
+    "Zed Industries"
+  ],
+  "venue": "zed.dev",
+  "lit_ids": [
+    "LIT-480"
+  ],
+  "source_urls": [
+    "https://zed.dev/acp"
+  ],
+  "verified_urls": [
+    "https://zed.dev/acp"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://zed.dev/acp",
+  "schema_version": 1,
+  "fullcitation": "Zed Industries. *Zed — Agent Client Protocol*. Publisher/platform: zed.dev. Undated living product page; news links dated 2025. Retrieved/checked 2026-10-19. Citation IDs: 1.",
+  "summary": "Zed presents ACP as an editor-to-agent integration standard. Its ecosystem list includes native integrations and adapters. This verifies the integration context. It does not establish base-model limits or the report's proposed resolver architecture.",
+  "claims": "| GEM-CL-CAP-01 | The inspected discovery surfaces expose materially different metadata. | yes | LIT-090, LIT-094, LIT-096, LIT-098, LIT-539. Verified provider contracts support the bounded comparison, not a universal nonexistence theorem. |\n| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Product overview, integration list and news.",
+  "evidence_scope": "Product overview, integration list and news.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-480",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Zed Industries. *Zed — Agent Client Protocol*. Publisher/platform: zed.dev. Undated living product page; news links dated 2025. Retrieved/checked 2026-10-19. Citation IDs: 1.",
+      "summary": "Zed presents ACP as an editor-to-agent integration standard. Its ecosystem list includes native integrations and adapters. This verifies the integration context. It does not establish base-model limits or the report's proposed resolver architecture.",
+      "evidence_scope": "Product overview, integration list and news.",
+      "source_urls": [
+        "https://zed.dev/acp"
+      ],
+      "verified_urls": [
+        "https://zed.dev/acp"
+      ],
+      "source_entry_markdown": "### LIT-480 — Zed — Agent Client Protocol\n\n**Citation:** Zed Industries. *Zed — Agent Client Protocol*. Publisher/platform: zed.dev. Undated living product page; news links dated 2025. Retrieved/checked 2026-10-19. Citation IDs: 1.\n\n**Identity: verified. Working URL(s):** [1](https://zed.dev/acp).\n\n**Summary:** Zed presents ACP as an editor-to-agent integration standard. Its ecosystem list includes native integrations and adapters. This verifies the integration context. It does not establish base-model limits or the report's proposed resolver architecture.\n\n**Attributed claims:** GEM-CL-CAP-01, GEM-CL-CAP-28, GEM-CL-CAP-71. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Product overview, integration list and news.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-01",
+          "markdown": "| GEM-CL-CAP-01 | The inspected discovery surfaces expose materially different metadata. | yes | LIT-090, LIT-094, LIT-096, LIT-098, LIT-539. Verified provider contracts support the bounded comparison, not a universal nonexistence theorem. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-28",
+          "markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-71",
+          "markdown": "| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 1,
+          "markdown": "| 1 | <https://zed.dev/acp> | LIT-480; [primary/project source](https://zed.dev/acp) | HTTP 200; relevant text/schema read | yes |",
+          "supplied_urls": [
+            "https://zed.dev/acp"
+          ],
+          "lit_ids": [
+            "LIT-480"
+          ]
+        },
+        {
+          "citation_id": 46,
+          "markdown": "| 46 | <https://www.calummurray.ca/blog/intro-to-acp> | LIT-520; [primary evidence](https://zed.dev/acp) LIT-480, LIT-109 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.calummurray.ca/blog/intro-to-acp"
+          ],
+          "lit_ids": [
+            "LIT-520",
+            "LIT-480",
+            "LIT-109"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-480 — Zed — Agent Client Protocol\n\n**Citation:** Zed Industries. *Zed — Agent Client Protocol*. Publisher/platform: zed.dev. Undated living product page; news links dated 2025. Retrieved/checked 2026-10-19. Citation IDs: 1.\n\n**Identity: verified. Working URL(s):** [1](https://zed.dev/acp).\n\n**Summary:** Zed presents ACP as an editor-to-agent integration standard. Its ecosystem list includes native integrations and adapters. This verifies the integration context. It does not establish base-model limits or the report's proposed resolver architecture.\n\n**Attributed claims:** GEM-CL-CAP-01, GEM-CL-CAP-28, GEM-CL-CAP-71. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Product overview, integration list and news.",
+    "summary_markdown": "Zed presents ACP as an editor-to-agent integration standard. Its ecosystem list includes native integrations and adapters. This verifies the integration context. It does not establish base-model limits or the report's proposed resolver architecture.",
+    "claims_markdown": "| GEM-CL-CAP-01 | The inspected discovery surfaces expose materially different metadata. | yes | LIT-090, LIT-094, LIT-096, LIT-098, LIT-539. Verified provider contracts support the bounded comparison, not a universal nonexistence theorem. |\n| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

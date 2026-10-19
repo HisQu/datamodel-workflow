@@ -1,0 +1,112 @@
+{
+  "key": "gem508-institutional-access-to-ai-services-documentation-for-hpc",
+  "area": "providers",
+  "title": "Institutional Access to AI Services :: Documentation for HPC",
+  "source_type": "document",
+  "authors": [
+    "GWDG"
+  ],
+  "venue": "docs.hpc.gwdg.de",
+  "year": 2026,
+  "version_date": "2026-10-15",
+  "lit_ids": [
+    "LIT-508"
+  ],
+  "source_urls": [
+    "https://docs.hpc.gwdg.de/start_here/using_ai_services/contracts_ai/index.html"
+  ],
+  "verified_urls": [
+    "https://docs.hpc.gwdg.de/start_here/using_ai_services/contracts_ai/index.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://docs.hpc.gwdg.de/start_here/using_ai_services/contracts_ai/index.html",
+  "schema_version": 1,
+  "fullcitation": "GWDG. *Institutional Access to AI Services :: Documentation for HPC*. Publisher/platform: docs.hpc.gwdg.de. Institutional Access to AI Services; modified 2026-10-15. Retrieved/checked 2026-10-19. Citation IDs: 33.",
+  "summary": "The institutional guide distinguishes hosted and external service contracts, deployments and model restrictions. Some external API access needs an additional key. This is concrete evidence for account- and route-scoped availability, not an account-independent list of usable models.",
+  "claims": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |\n| GEM-CL-CAP-23 | The enumerated GWDG model catalog is current and uniformly usable. | partly | LIT-482, LIT-100, LIT-507, LIT-508, LIT-509. The current table verifies many names but differs on entries such as GLM and smaller Qwen variants; institutional access can restrict models. |\n| GEM-CL-CAP-80 | Local inference or an academic host by itself verifies a zero price. | no | LIT-498, LIT-510, LIT-508. Record route-specific actual metering and terms. Local resource cost, subscription-equivalent prices, fair-use access and commercial routes differ. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Contract Selection, deployment and Limiting Access. Primary resolution: LIT-100.",
+  "evidence_scope": "Contract Selection, deployment and Limiting Access. Primary resolution: LIT-100.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-508",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "GWDG. *Institutional Access to AI Services :: Documentation for HPC*. Publisher/platform: docs.hpc.gwdg.de. Institutional Access to AI Services; modified 2026-10-15. Retrieved/checked 2026-10-19. Citation IDs: 33.",
+      "summary": "The institutional guide distinguishes hosted and external service contracts, deployments and model restrictions. Some external API access needs an additional key. This is concrete evidence for account- and route-scoped availability, not an account-independent list of usable models.",
+      "evidence_scope": "Contract Selection, deployment and Limiting Access. Primary resolution: LIT-100.",
+      "source_urls": [
+        "https://docs.hpc.gwdg.de/start_here/using_ai_services/contracts_ai/index.html"
+      ],
+      "verified_urls": [
+        "https://docs.hpc.gwdg.de/start_here/using_ai_services/contracts_ai/index.html"
+      ],
+      "source_entry_markdown": "### LIT-508 — Institutional Access to AI Services :: Documentation for HPC\n\n**Citation:** GWDG. *Institutional Access to AI Services :: Documentation for HPC*. Publisher/platform: docs.hpc.gwdg.de. Institutional Access to AI Services; modified 2026-10-15. Retrieved/checked 2026-10-19. Citation IDs: 33.\n\n**Identity: verified. Working URL(s):** [33](https://docs.hpc.gwdg.de/start_here/using_ai_services/contracts_ai/index.html).\n\n**Summary:** The institutional guide distinguishes hosted and external service contracts, deployments and model restrictions. Some external API access needs an additional key. This is concrete evidence for account- and route-scoped availability, not an account-independent list of usable models.\n\n**Attributed claims:** GEM-CL-CAP-22, GEM-CL-CAP-23. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Contract Selection, deployment and Limiting Access. Primary resolution: LIT-100.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-22",
+          "markdown": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-23",
+          "markdown": "| GEM-CL-CAP-23 | The enumerated GWDG model catalog is current and uniformly usable. | partly | LIT-482, LIT-100, LIT-507, LIT-508, LIT-509. The current table verifies many names but differs on entries such as GLM and smaller Qwen variants; institutional access can restrict models. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-80",
+          "markdown": "| GEM-CL-CAP-80 | Local inference or an academic host by itself verifies a zero price. | no | LIT-498, LIT-510, LIT-508. Record route-specific actual metering and terms. Local resource cost, subscription-equivalent prices, fair-use access and commercial routes differ. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 3,
+          "markdown": "| 3 | <https://freeinferencing.com/provider/gwdg_saia/> | LIT-482; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100, LIT-507, LIT-508 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://freeinferencing.com/provider/gwdg_saia/"
+          ],
+          "lit_ids": [
+            "LIT-482",
+            "LIT-100",
+            "LIT-507",
+            "LIT-508"
+          ]
+        },
+        {
+          "citation_id": 33,
+          "markdown": "| 33 | <https://docs.hpc.gwdg.de/start_here/using_ai_services/contracts_ai/index.html> | LIT-508; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100 | HTTP 200; relevant cited text read; primary evidence checked | yes |",
+          "supplied_urls": [
+            "https://docs.hpc.gwdg.de/start_here/using_ai_services/contracts_ai/index.html"
+          ],
+          "lit_ids": [
+            "LIT-508",
+            "LIT-100"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-508 — Institutional Access to AI Services :: Documentation for HPC\n\n**Citation:** GWDG. *Institutional Access to AI Services :: Documentation for HPC*. Publisher/platform: docs.hpc.gwdg.de. Institutional Access to AI Services; modified 2026-10-15. Retrieved/checked 2026-10-19. Citation IDs: 33.\n\n**Identity: verified. Working URL(s):** [33](https://docs.hpc.gwdg.de/start_here/using_ai_services/contracts_ai/index.html).\n\n**Summary:** The institutional guide distinguishes hosted and external service contracts, deployments and model restrictions. Some external API access needs an additional key. This is concrete evidence for account- and route-scoped availability, not an account-independent list of usable models.\n\n**Attributed claims:** GEM-CL-CAP-22, GEM-CL-CAP-23. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Contract Selection, deployment and Limiting Access. Primary resolution: LIT-100.",
+    "summary_markdown": "The institutional guide distinguishes hosted and external service contracts, deployments and model restrictions. Some external API access needs an additional key. This is concrete evidence for account- and route-scoped availability, not an account-independent list of usable models.",
+    "claims_markdown": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |\n| GEM-CL-CAP-23 | The enumerated GWDG model catalog is current and uniformly usable. | partly | LIT-482, LIT-100, LIT-507, LIT-508, LIT-509. The current table verifies many names but differs on entries such as GLM and smaller Qwen variants; institutional access can restrict models. |\n| GEM-CL-CAP-80 | Local inference or an academic host by itself verifies a zero price. | no | LIT-498, LIT-510, LIT-508. Record route-specific actual metering and terms. Local resource cost, subscription-equivalent prices, fair-use access and commercial routes differ. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

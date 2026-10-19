@@ -1,0 +1,55 @@
+{
+  "key": "anthropicndratelimits",
+  "area": "capabilities",
+  "title": "Rate limits",
+  "source_type": "documentation",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-095"
+  ],
+  "url": "https://platform.claude.com/docs/en/api/rate-limits",
+  "source_urls": [
+    "https://platform.claude.com/docs/en/api/rate-limits"
+  ],
+  "verified_urls": [
+    "https://platform.claude.com/docs/en/api/rate-limits"
+  ],
+  "fullcitation": "Anthropic. *Rate limits*. Claude API documentation. Undated living documentation, retrieved 2026-10-19.",
+  "summary": "Organization and workspace limits are separately relevant. The page exposes ways to inspect current limits and identifies workspace response metadata. This supports retaining the account/workspace scope and treating rate-limit failure as an operational constraint. A rate-limit error is not evidence that a model lacks tools or images.",
+  "claims": "**C-095, attributed report claims:** The proposed `deployment.account_scope_hash` and per-account cache separation reflect real account-specific constraints. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** The suggested hash field is an implementation proposal, not an Anthropic requirement.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-095 — Anthropic organization and workspace limits",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-095 — Anthropic organization and workspace limits\n\n**Citation:** Anthropic. *Rate limits*. Claude API documentation. Undated living documentation, retrieved 2026-10-19.\n\n**Opened URL:** [Rate limits](https://platform.claude.com/docs/en/api/rate-limits).\n\n**Summary:** Organization and workspace limits are separately relevant. The page exposes ways to inspect current limits and identifies workspace response metadata. This supports retaining the account/workspace scope and treating rate-limit failure as an operational constraint. A rate-limit error is not evidence that a model lacks tools or images.\n\n**C-095, attributed report claims:** The proposed `deployment.account_scope_hash` and per-account cache separation reflect real account-specific constraints. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** The suggested hash field is an implementation proposal, not an Anthropic requirement.",
+    "summary_markdown": "Organization and workspace limits are separately relevant. The page exposes ways to inspect current limits and identifies workspace response metadata. This supports retaining the account/workspace scope and treating rate-limit failure as an operational constraint. A rate-limit error is not evidence that a model lacks tools or images.",
+    "claims_markdown": "**C-095, attributed report claims:** The proposed `deployment.account_scope_hash` and per-account cache separation reflect real account-specific constraints. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** The suggested hash field is an implementation proposal, not an Anthropic requirement.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

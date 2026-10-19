@@ -1,0 +1,86 @@
+{
+  "key": "gem509-components-and-implementations-monapipe",
+  "area": "providers",
+  "title": "Components and implementations - MONAPipe",
+  "source_type": "document",
+  "authors": [
+    "MONAPipe / Text+ project contributors; individual page authors not established"
+  ],
+  "venue": "textplus.pages.gwdg.de",
+  "lit_ids": [
+    "LIT-509"
+  ],
+  "source_urls": [
+    "https://textplus.pages.gwdg.de/collections/mona-pipe/getting_started/component_overview/"
+  ],
+  "verified_urls": [
+    "https://textplus.pages.gwdg.de/collections/mona-pipe/getting_started/component_overview/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://textplus.pages.gwdg.de/collections/mona-pipe/getting_started/component_overview/",
+  "schema_version": 1,
+  "fullcitation": "MONAPipe / Text+ project contributors; individual page authors not established. *Components and implementations - MONAPipe*. Publisher/platform: textplus.pages.gwdg.de. Undated living component documentation. Retrieved/checked 2026-10-19. Citation IDs: 34.",
+  "summary": "The LLM NER component uses a configurable OpenAI-compliant base URL and points to GWDG. It names openai-gpt-oss-120b as its default. It demonstrates one application configuration. It cannot verify the entire current GWDG catalog or model features on other routes.",
+  "claims": "| GEM-CL-CAP-23 | The enumerated GWDG model catalog is current and uniformly usable. | partly | LIT-482, LIT-100, LIT-507, LIT-508, LIT-509. The current table verifies many names but differs on entries such as GLM and smaller Qwen variants; institutional access can restrict models. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "LLM NER component implementation paragraph. Primary resolution: LIT-100.",
+  "evidence_scope": "LLM NER component implementation paragraph. Primary resolution: LIT-100.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-509",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "MONAPipe / Text+ project contributors; individual page authors not established. *Components and implementations - MONAPipe*. Publisher/platform: textplus.pages.gwdg.de. Undated living component documentation. Retrieved/checked 2026-10-19. Citation IDs: 34.",
+      "summary": "The LLM NER component uses a configurable OpenAI-compliant base URL and points to GWDG. It names openai-gpt-oss-120b as its default. It demonstrates one application configuration. It cannot verify the entire current GWDG catalog or model features on other routes.",
+      "evidence_scope": "LLM NER component implementation paragraph. Primary resolution: LIT-100.",
+      "source_urls": [
+        "https://textplus.pages.gwdg.de/collections/mona-pipe/getting_started/component_overview/"
+      ],
+      "verified_urls": [
+        "https://textplus.pages.gwdg.de/collections/mona-pipe/getting_started/component_overview/"
+      ],
+      "source_entry_markdown": "### LIT-509 — Components and implementations - MONAPipe\n\n**Citation:** MONAPipe / Text+ project contributors; individual page authors not established. *Components and implementations - MONAPipe*. Publisher/platform: textplus.pages.gwdg.de. Undated living component documentation. Retrieved/checked 2026-10-19. Citation IDs: 34.\n\n**Identity: verified. Working URL(s):** [34](https://textplus.pages.gwdg.de/collections/mona-pipe/getting_started/component_overview/).\n\n**Summary:** The LLM NER component uses a configurable OpenAI-compliant base URL and points to GWDG. It names openai-gpt-oss-120b as its default. It demonstrates one application configuration. It cannot verify the entire current GWDG catalog or model features on other routes.\n\n**Attributed claims:** GEM-CL-CAP-23. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** LLM NER component implementation paragraph. Primary resolution: LIT-100.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-23",
+          "markdown": "| GEM-CL-CAP-23 | The enumerated GWDG model catalog is current and uniformly usable. | partly | LIT-482, LIT-100, LIT-507, LIT-508, LIT-509. The current table verifies many names but differs on entries such as GLM and smaller Qwen variants; institutional access can restrict models. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 34,
+          "markdown": "| 34 | <https://textplus.pages.gwdg.de/collections/mona-pipe/getting_started/component_overview/> | LIT-509; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://textplus.pages.gwdg.de/collections/mona-pipe/getting_started/component_overview/"
+          ],
+          "lit_ids": [
+            "LIT-509",
+            "LIT-100"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-509 — Components and implementations - MONAPipe\n\n**Citation:** MONAPipe / Text+ project contributors; individual page authors not established. *Components and implementations - MONAPipe*. Publisher/platform: textplus.pages.gwdg.de. Undated living component documentation. Retrieved/checked 2026-10-19. Citation IDs: 34.\n\n**Identity: verified. Working URL(s):** [34](https://textplus.pages.gwdg.de/collections/mona-pipe/getting_started/component_overview/).\n\n**Summary:** The LLM NER component uses a configurable OpenAI-compliant base URL and points to GWDG. It names openai-gpt-oss-120b as its default. It demonstrates one application configuration. It cannot verify the entire current GWDG catalog or model features on other routes.\n\n**Attributed claims:** GEM-CL-CAP-23. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** LLM NER component implementation paragraph. Primary resolution: LIT-100.",
+    "summary_markdown": "The LLM NER component uses a configurable OpenAI-compliant base URL and points to GWDG. It names openai-gpt-oss-120b as its default. It demonstrates one application configuration. It cannot verify the entire current GWDG catalog or model features on other routes.",
+    "claims_markdown": "| GEM-CL-CAP-23 | The enumerated GWDG model catalog is current and uniformly usable. | partly | LIT-482, LIT-100, LIT-507, LIT-508, LIT-509. The current table verifies many names but differs on entries such as GLM and smaller Qwen variants; institutional access can restrict models. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

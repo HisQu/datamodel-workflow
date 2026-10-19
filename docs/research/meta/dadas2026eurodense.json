@@ -1,0 +1,75 @@
+{
+  "key": "dadas2026eurodense",
+  "area": "vectors",
+  "title": "Parameter-Efficient Retrievers for Polish and European Languages",
+  "year": 2026,
+  "source_type": "paper",
+  "authors": [
+    "Sławomir Dadas",
+    "Rafał Poświata",
+    "Małgorzata Grębowiec",
+    "Michał Perełkiewicz"
+  ],
+  "venue": "arXiv preprint",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-039"
+  ],
+  "url": "https://arxiv.org/abs/2609.12913",
+  "oa_url": "https://arxiv.org/html/2609.12913v2",
+  "source_urls": [
+    "https://arxiv.org/abs/2609.12913",
+    "https://arxiv.org/html/2609.12913v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2609.12913",
+    "https://arxiv.org/html/2609.12913v2"
+  ],
+  "fullcitation": "Sławomir Dadas, Rafał Poświata, Małgorzata Grębowiec and Michał Perełkiewicz. “Parameter-Efficient Retrievers for Polish and European Languages.” arXiv:2609.12913, v1 2026-09-11; v2 2026-09-16. Preprint, no peer-reviewed venue asserted. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [record](https://arxiv.org/abs/2609.12913) and [v2 full text](https://arxiv.org/html/2609.12913v2) describe PolDense and EuroDense and compare multilingual retrievers. Appendix C lists six modern German retrieval tasks. Appendix D says Voyage-4-Nano wins four German tasks, while EuroDense's aggregate is slightly better. This resolves the report's unnamed 2026 European-retriever reference. The evaluation is not about Early New High German, medieval Latin or RG. It comes from a competing model's authors, independent of Voyage but not a neutral replication of all vendor claims.",
+  "claims": "**C-039 — yes:** The narrow report claim of strong Voyage nano results on several modern German tasks is supported. Transfer to historical orthography is not claimed as established evidence.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "v2 full text: Appendices C–D and comparative results",
+  "evidence_scope": "v2 full text: Appendices C–D and comparative results; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "dadas2026eurodense",
+      "title": "Parameter-Efficient Retrievers for Polish and European Languages",
+      "urls": [
+        "https://arxiv.org/abs/2609.12913",
+        "https://arxiv.org/html/2609.12913v2"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-039 · European dense-retriever study",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-039 · European dense-retriever study\n\n**Citation:** Sławomir Dadas, Rafał Poświata, Małgorzata Grębowiec and Michał Perełkiewicz. “Parameter-Efficient Retrievers for Polish and European Languages.” arXiv:2609.12913, v1 2026-09-11; v2 2026-09-16. Preprint, no peer-reviewed venue asserted. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [record](https://arxiv.org/abs/2609.12913) and [v2 full text](https://arxiv.org/html/2609.12913v2) describe PolDense and EuroDense and compare multilingual retrievers. Appendix C lists six modern German retrieval tasks. Appendix D says Voyage-4-Nano wins four German tasks, while EuroDense's aggregate is slightly better. This resolves the report's unnamed 2026 European-retriever reference. The evaluation is not about Early New High German, medieval Latin or RG. It comes from a competing model's authors, independent of Voyage but not a neutral replication of all vendor claims.\n\n**C-039 — yes:** The narrow report claim of strong Voyage nano results on several modern German tasks is supported. Transfer to historical orthography is not claimed as established evidence.",
+    "summary_markdown": "The [record](https://arxiv.org/abs/2609.12913) and [v2 full text](https://arxiv.org/html/2609.12913v2) describe PolDense and EuroDense and compare multilingual retrievers. Appendix C lists six modern German retrieval tasks. Appendix D says Voyage-4-Nano wins four German tasks, while EuroDense's aggregate is slightly better. This resolves the report's unnamed 2026 European-retriever reference. The evaluation is not about Early New High German, medieval Latin or RG. It comes from a competing model's authors, independent of Voyage but not a neutral replication of all vendor claims.",
+    "claims_markdown": "**C-039 — yes:** The narrow report claim of strong Voyage nano results on several modern German tasks is supported. Transfer to historical orthography is not claimed as established evidence.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v2",
+  "version_date": "2026-09-16",
+  "version_date_kind": "preprint revision"
+}

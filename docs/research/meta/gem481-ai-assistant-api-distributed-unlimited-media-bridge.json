@@ -1,0 +1,98 @@
+{
+  "key": "gem481-ai-assistant-api-distributed-unlimited-media-bridge",
+  "area": "providers",
+  "title": "AI Assistant API - Distributed Unlimited Media Bridge",
+  "source_type": "document",
+  "authors": [
+    "DUMB Team"
+  ],
+  "venue": "dumbarr.com",
+  "lit_ids": [
+    "LIT-481"
+  ],
+  "source_urls": [
+    "https://dumbarr.com/api/ai/"
+  ],
+  "verified_urls": [
+    "https://dumbarr.com/api/ai/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://dumbarr.com/api/ai/",
+  "schema_version": 1,
+  "fullcitation": "DUMB Team. *AI Assistant API - Distributed Unlimited Media Bridge*. Publisher/platform: dumbarr.com. Undated living documentation. Retrieved/checked 2026-10-19. Citation IDs: 2.",
+  "summary": "This is documentation for a media application's own adapters. It lists native discovery paths, filters Gemini listings to generateContent, and uses Responses for its native OpenAI route. Its lifecycle enrichment is application-maintained data. These are useful implementation examples, not provider guarantees or portable reasoning settings.",
+  "claims": "| GEM-CL-CAP-01 | The inspected discovery surfaces expose materially different metadata. | yes | LIT-090, LIT-094, LIT-096, LIT-098, LIT-539. Verified provider contracts support the bounded comparison, not a universal nonexistence theorem. |\n| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |\n| GEM-CL-CAP-66 | OpenAI Responses and Chat Completions both accept native reasoning_effort and response_format identically. | no | LIT-092, LIT-551, LIT-491, LIT-537. Responses uses reasoning.effort and text.format. Allowed levels and compatible tools vary by model/operation. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Settings, POST /ai/models and compatibility sections. Primary resolution: LIT-090, LIT-096, LIT-493.",
+  "evidence_scope": "Settings, POST /ai/models and compatibility sections. Primary resolution: LIT-090, LIT-096, LIT-493.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-481",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "DUMB Team. *AI Assistant API - Distributed Unlimited Media Bridge*. Publisher/platform: dumbarr.com. Undated living documentation. Retrieved/checked 2026-10-19. Citation IDs: 2.",
+      "summary": "This is documentation for a media application's own adapters. It lists native discovery paths, filters Gemini listings to generateContent, and uses Responses for its native OpenAI route. Its lifecycle enrichment is application-maintained data. These are useful implementation examples, not provider guarantees or portable reasoning settings.",
+      "evidence_scope": "Settings, POST /ai/models and compatibility sections. Primary resolution: LIT-090, LIT-096, LIT-493.",
+      "source_urls": [
+        "https://dumbarr.com/api/ai/"
+      ],
+      "verified_urls": [
+        "https://dumbarr.com/api/ai/"
+      ],
+      "source_entry_markdown": "### LIT-481 — AI Assistant API - Distributed Unlimited Media Bridge\n\n**Citation:** DUMB Team. *AI Assistant API - Distributed Unlimited Media Bridge*. Publisher/platform: dumbarr.com. Undated living documentation. Retrieved/checked 2026-10-19. Citation IDs: 2.\n\n**Identity: verified. Working URL(s):** [2](https://dumbarr.com/api/ai/).\n\n**Summary:** This is documentation for a media application's own adapters. It lists native discovery paths, filters Gemini listings to generateContent, and uses Responses for its native OpenAI route. Its lifecycle enrichment is application-maintained data. These are useful implementation examples, not provider guarantees or portable reasoning settings.\n\n**Attributed claims:** GEM-CL-CAP-01, GEM-CL-CAP-04, GEM-CL-CAP-66. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Settings, POST /ai/models and compatibility sections. Primary resolution: LIT-090, LIT-096, LIT-493.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-01",
+          "markdown": "| GEM-CL-CAP-01 | The inspected discovery surfaces expose materially different metadata. | yes | LIT-090, LIT-094, LIT-096, LIT-098, LIT-539. Verified provider contracts support the bounded comparison, not a universal nonexistence theorem. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-04",
+          "markdown": "| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-66",
+          "markdown": "| GEM-CL-CAP-66 | OpenAI Responses and Chat Completions both accept native reasoning_effort and response_format identically. | no | LIT-092, LIT-551, LIT-491, LIT-537. Responses uses reasoning.effort and text.format. Allowed levels and compatible tools vary by model/operation. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 2,
+          "markdown": "| 2 | <https://dumbarr.com/api/ai/> | LIT-481; [primary evidence](https://developers.openai.com/api/reference/resources/models/methods/list) LIT-090, LIT-096, LIT-493 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://dumbarr.com/api/ai/"
+          ],
+          "lit_ids": [
+            "LIT-481",
+            "LIT-090",
+            "LIT-096",
+            "LIT-493"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-481 — AI Assistant API - Distributed Unlimited Media Bridge\n\n**Citation:** DUMB Team. *AI Assistant API - Distributed Unlimited Media Bridge*. Publisher/platform: dumbarr.com. Undated living documentation. Retrieved/checked 2026-10-19. Citation IDs: 2.\n\n**Identity: verified. Working URL(s):** [2](https://dumbarr.com/api/ai/).\n\n**Summary:** This is documentation for a media application's own adapters. It lists native discovery paths, filters Gemini listings to generateContent, and uses Responses for its native OpenAI route. Its lifecycle enrichment is application-maintained data. These are useful implementation examples, not provider guarantees or portable reasoning settings.\n\n**Attributed claims:** GEM-CL-CAP-01, GEM-CL-CAP-04, GEM-CL-CAP-66. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Settings, POST /ai/models and compatibility sections. Primary resolution: LIT-090, LIT-096, LIT-493.",
+    "summary_markdown": "This is documentation for a media application's own adapters. It lists native discovery paths, filters Gemini listings to generateContent, and uses Responses for its native OpenAI route. Its lifecycle enrichment is application-maintained data. These are useful implementation examples, not provider guarantees or portable reasoning settings.",
+    "claims_markdown": "| GEM-CL-CAP-01 | The inspected discovery surfaces expose materially different metadata. | yes | LIT-090, LIT-094, LIT-096, LIT-098, LIT-539. Verified provider contracts support the bounded comparison, not a universal nonexistence theorem. |\n| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |\n| GEM-CL-CAP-66 | OpenAI Responses and Chat Completions both accept native reasoning_effort and response_format identically. | no | LIT-092, LIT-551, LIT-491, LIT-537. Responses uses reasoning.effort and text.format. Allowed levels and compatible tools vary by model/operation. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

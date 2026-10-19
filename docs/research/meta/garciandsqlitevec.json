@@ -1,0 +1,116 @@
+{
+  "key": "garciandsqlitevec",
+  "area": "vectors",
+  "title": "sqlite-vec / KNN queries / vec0 Virtual Table",
+  "source_type": "software_documentation_cluster",
+  "authors": [
+    "Alex Garcia",
+    "sqlite-vec contributors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-032"
+  ],
+  "url": "https://github.com/asg017/sqlite-vec",
+  "source_urls": [
+    "https://github.com/asg017/sqlite-vec",
+    "https://alexgarcia.xyz/sqlite-vec/features/knn.html",
+    "https://alexgarcia.xyz/sqlite-vec/features/vec0.html"
+  ],
+  "verified_urls": [
+    "https://github.com/asg017/sqlite-vec",
+    "https://alexgarcia.xyz/sqlite-vec/features/knn.html",
+    "https://alexgarcia.xyz/sqlite-vec/features/vec0.html"
+  ],
+  "fullcitation": "Alex Garcia and sqlite-vec contributors. “sqlite-vec”; “KNN queries”; “vec0 Virtual Table.” Official repository and documentation, undated living documentation; documentation banner v0.1.10-alpha.4 when retrieved. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [repository](https://github.com/asg017/sqlite-vec) documents pure C, float/int8/binary vectors, broad SQLite platforms and a pre-v1 warning. The [KNN page](https://alexgarcia.xyz/sqlite-vec/features/knn.html) documents virtual-table search and manual brute-force distance ordering. The [vec0 page](https://alexgarcia.xyz/sqlite-vec/features/vec0.html) separates metadata, partition and auxiliary columns. These have different filtering semantics. A SQL join after top-k selection does not by itself produce top-k within an arbitrary scope. The project is dual MIT/Apache-2.0 licensed. This evidence concerns the documented vec0 path; experimental files on the repository's moving main branch are not a released ANN guarantee.",
+  "claims": "**C-032 — yes:** The report's documented exact-search option, datatypes, metadata facilities, platforms, licence and pre-v1 caveat are supported. “Ideal” performance remains C-VEC-01/05. The current DMW spec's suggestion of sqlite-vec as an approximate index needs clarification; vec0 exact KNN is not HNSW.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-032 · sqlite-vec official project and query documentation cluster",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-032 · sqlite-vec official project and query documentation cluster\n\n**Citation:** Alex Garcia and sqlite-vec contributors. “sqlite-vec”; “KNN queries”; “vec0 Virtual Table.” Official repository and documentation, undated living documentation; documentation banner v0.1.10-alpha.4 when retrieved. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [repository](https://github.com/asg017/sqlite-vec) documents pure C, float/int8/binary vectors, broad SQLite platforms and a pre-v1 warning. The [KNN page](https://alexgarcia.xyz/sqlite-vec/features/knn.html) documents virtual-table search and manual brute-force distance ordering. The [vec0 page](https://alexgarcia.xyz/sqlite-vec/features/vec0.html) separates metadata, partition and auxiliary columns. These have different filtering semantics. A SQL join after top-k selection does not by itself produce top-k within an arbitrary scope. The project is dual MIT/Apache-2.0 licensed. This evidence concerns the documented vec0 path; experimental files on the repository's moving main branch are not a released ANN guarantee.\n\n**C-032 — yes:** The report's documented exact-search option, datatypes, metadata facilities, platforms, licence and pre-v1 caveat are supported. “Ideal” performance remains C-VEC-01/05. The current DMW spec's suggestion of sqlite-vec as an approximate index needs clarification; vec0 exact KNN is not HNSW.",
+    "summary_markdown": "The [repository](https://github.com/asg017/sqlite-vec) documents pure C, float/int8/binary vectors, broad SQLite platforms and a pre-v1 warning. The [KNN page](https://alexgarcia.xyz/sqlite-vec/features/knn.html) documents virtual-table search and manual brute-force distance ordering. The [vec0 page](https://alexgarcia.xyz/sqlite-vec/features/vec0.html) separates metadata, partition and auxiliary columns. These have different filtering semantics. A SQL join after top-k selection does not by itself produce top-k within an arbitrary scope. The project is dual MIT/Apache-2.0 licensed. This evidence concerns the documented vec0 path; experimental files on the repository's moving main branch are not a released ANN guarantee.",
+    "claims_markdown": "**C-032 — yes:** The report's documented exact-search option, datatypes, metadata facilities, platforms, licence and pre-v1 caveat are supported. “Ideal” performance remains C-VEC-01/05. The current DMW spec's suggestion of sqlite-vec as an approximate index needs clarification; vec0 exact KNN is not HNSW.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "Documentation banner v0.1.10-alpha.4",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-032",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "LIT-032, Alex Garcia/contributors, [repository](https://github.com/asg017/sqlite-vec), [KNN](https://alexgarcia.xyz/sqlite-vec/features/knn.html)",
+      "summary": "Stable exact KNN, vector types and metadata/partition distinctions; no universal scan-time/RAM guarantee.",
+      "evidence_scope": "Stable exact KNN, vector types and metadata/partition distinctions; no universal scan-time/RAM guarantee.",
+      "source_urls": [
+        "https://github.com/asg017/sqlite-vec",
+        "https://alexgarcia.xyz/sqlite-vec/features/knn.html"
+      ],
+      "verified_urls": [
+        "https://github.com/asg017/sqlite-vec",
+        "https://alexgarcia.xyz/sqlite-vec/features/knn.html"
+      ],
+      "source_entry_markdown": "| LIT-032, Alex Garcia/contributors, [repository](https://github.com/asg017/sqlite-vec), [KNN](https://alexgarcia.xyz/sqlite-vec/features/knn.html) | Stable exact KNN, vector types and metadata/partition distinctions; no universal scan-time/RAM guarantee. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-05",
+          "markdown": "| GEM-CL-VEC-05 | Stable sqlite-vec vec0 is exhaustive; prerelease ANN work is separate. | yes | LIT-032/284 distinguish stable exact search and experimental roadmap work. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 7,
+          "markdown": "| 7 | <https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2> | [LIT-285](https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2); primary [LIT-032](https://alexgarcia.xyz/sqlite-vec/features/knn.html) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2"
+          ],
+          "lit_ids": [
+            "LIT-285",
+            "LIT-032"
+          ]
+        },
+        {
+          "citation_id": 62,
+          "markdown": "| 62 | <https://blog.stackademic.com/instant-semantic-search-api-sqlite-fts5-python-fastapi-3298c6776935> | [LIT-330; primary LIT-032](https://alexgarcia.xyz/sqlite-vec/features/knn.html) | Cached article read; direct HTTP 403. | no |",
+          "supplied_urls": [
+            "https://blog.stackademic.com/instant-semantic-search-api-sqlite-fts5-python-fastapi-3298c6776935"
+          ],
+          "lit_ids": [
+            "LIT-330",
+            "LIT-032"
+          ]
+        }
+      ]
+    }
+  ]
+}

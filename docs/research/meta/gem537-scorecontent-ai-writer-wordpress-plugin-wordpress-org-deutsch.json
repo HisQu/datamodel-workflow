@@ -1,0 +1,104 @@
+{
+  "key": "gem537-scorecontent-ai-writer-wordpress-plugin-wordpress-org-deutsch",
+  "area": "providers",
+  "title": "ScoreContent AI Writer – WordPress-Plugin | WordPress.org Deutsch",
+  "source_type": "document",
+  "authors": [
+    "ScoreContent contributors; individual author not established"
+  ],
+  "venue": "de.wordpress.org",
+  "lit_ids": [
+    "LIT-537"
+  ],
+  "source_urls": [
+    "https://de.wordpress.org/plugins/scorecontent-ai-writer/"
+  ],
+  "verified_urls": [
+    "https://de.wordpress.org/plugins/scorecontent-ai-writer/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://de.wordpress.org/plugins/scorecontent-ai-writer/",
+  "schema_version": 1,
+  "fullcitation": "ScoreContent contributors; individual author not established. *ScoreContent AI Writer – WordPress-Plugin | WordPress.org Deutsch*. Publisher/platform: de.wordpress.org. Living plugin directory page, displayed version 1.1.4; relative update label only, exact update date not established. Retrieved/checked 2026-10-19. Citation IDs: 67.",
+  "summary": "The plugin description advertises provider selection and controls for effort/reasoning. It does not document four universal reasoning paradigms, their wire parameters or a capability resolution standard. Its existence is verified; it supplies no adequate support for those technical generalizations.",
+  "claims": "| GEM-CL-CAP-66 | OpenAI Responses and Chat Completions both accept native reasoning_effort and response_format identically. | no | LIT-092, LIT-551, LIT-491, LIT-537. Responses uses reasoning.effort and text.format. Allowed levels and compatible tools vary by model/operation. |\n| GEM-CL-CAP-67 | Anthropic effort, manual budgets and context clearing normalize transparently. | partly | LIT-094, LIT-542, LIT-538. Controls exist. Manual-budget exceptions, generation differences and context-editing beta/config rules defeat automatic proportional equivalence. |\n| GEM-CL-CAP-68 | Gemini thinking and traces have one portable thinkingConfig/part mapping. | partly | LIT-096, LIT-544, LIT-545. Controls exist but operations/generations differ; current Interactions also uses thought steps and signatures. |\n| GEM-CL-CAP-69 | Ollama thinking is universally a reversible boolean inferred from show. | partly | LIT-098, LIT-497, LIT-498. Some contracts expose boolean values; generation accepts levels too. Use the actual advertised choices, not a fixed toggle. |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Plugin description, provider controls and external service section. Primary resolution: LIT-092, LIT-542, LIT-545, LIT-098.",
+  "evidence_scope": "Plugin description, provider controls and external service section. Primary resolution: LIT-092, LIT-542, LIT-545, LIT-098.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-537",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "ScoreContent contributors; individual author not established. *ScoreContent AI Writer – WordPress-Plugin | WordPress.org Deutsch*. Publisher/platform: de.wordpress.org. Living plugin directory page, displayed version 1.1.4; relative update label only, exact update date not established. Retrieved/checked 2026-10-19. Citation IDs: 67.",
+      "summary": "The plugin description advertises provider selection and controls for effort/reasoning. It does not document four universal reasoning paradigms, their wire parameters or a capability resolution standard. Its existence is verified; it supplies no adequate support for those technical generalizations.",
+      "evidence_scope": "Plugin description, provider controls and external service section. Primary resolution: LIT-092, LIT-542, LIT-545, LIT-098.",
+      "source_urls": [
+        "https://de.wordpress.org/plugins/scorecontent-ai-writer/"
+      ],
+      "verified_urls": [
+        "https://de.wordpress.org/plugins/scorecontent-ai-writer/"
+      ],
+      "source_entry_markdown": "### LIT-537 — ScoreContent AI Writer – WordPress-Plugin · WordPress.org Deutsch\n\n**Citation:** ScoreContent contributors; individual author not established. *ScoreContent AI Writer – WordPress-Plugin | WordPress.org Deutsch*. Publisher/platform: de.wordpress.org. Living plugin directory page, displayed version 1.1.4; relative update label only, exact update date not established. Retrieved/checked 2026-10-19. Citation IDs: 67.\n\n**Identity: verified. Working URL(s):** [67](https://de.wordpress.org/plugins/scorecontent-ai-writer/).\n\n**Summary:** The plugin description advertises provider selection and controls for effort/reasoning. It does not document four universal reasoning paradigms, their wire parameters or a capability resolution standard. Its existence is verified; it supplies no adequate support for those technical generalizations.\n\n**Attributed claims:** GEM-CL-CAP-66, GEM-CL-CAP-67, GEM-CL-CAP-68, GEM-CL-CAP-69. **Support: no.** See the ledger for the exact claim and qualification. **Evidence read:** Plugin description, provider controls and external service section. Primary resolution: LIT-092, LIT-542, LIT-545, LIT-098.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-66",
+          "markdown": "| GEM-CL-CAP-66 | OpenAI Responses and Chat Completions both accept native reasoning_effort and response_format identically. | no | LIT-092, LIT-551, LIT-491, LIT-537. Responses uses reasoning.effort and text.format. Allowed levels and compatible tools vary by model/operation. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-67",
+          "markdown": "| GEM-CL-CAP-67 | Anthropic effort, manual budgets and context clearing normalize transparently. | partly | LIT-094, LIT-542, LIT-538. Controls exist. Manual-budget exceptions, generation differences and context-editing beta/config rules defeat automatic proportional equivalence. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-68",
+          "markdown": "| GEM-CL-CAP-68 | Gemini thinking and traces have one portable thinkingConfig/part mapping. | partly | LIT-096, LIT-544, LIT-545. Controls exist but operations/generations differ; current Interactions also uses thought steps and signatures. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-69",
+          "markdown": "| GEM-CL-CAP-69 | Ollama thinking is universally a reversible boolean inferred from show. | partly | LIT-098, LIT-497, LIT-498. Some contracts expose boolean values; generation accepts levels too. Use the actual advertised choices, not a fixed toggle. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 67,
+          "markdown": "| 67 | <https://de.wordpress.org/plugins/scorecontent-ai-writer/> | LIT-537; [primary evidence](https://developers.openai.com/api/docs/guides/reasoning) LIT-092, LIT-542, LIT-545, LIT-098 | HTTP 200; relevant cited text read; primary evidence checked | no |",
+          "supplied_urls": [
+            "https://de.wordpress.org/plugins/scorecontent-ai-writer/"
+          ],
+          "lit_ids": [
+            "LIT-537",
+            "LIT-092",
+            "LIT-542",
+            "LIT-545",
+            "LIT-098"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-537 — ScoreContent AI Writer – WordPress-Plugin · WordPress.org Deutsch\n\n**Citation:** ScoreContent contributors; individual author not established. *ScoreContent AI Writer – WordPress-Plugin | WordPress.org Deutsch*. Publisher/platform: de.wordpress.org. Living plugin directory page, displayed version 1.1.4; relative update label only, exact update date not established. Retrieved/checked 2026-10-19. Citation IDs: 67.\n\n**Identity: verified. Working URL(s):** [67](https://de.wordpress.org/plugins/scorecontent-ai-writer/).\n\n**Summary:** The plugin description advertises provider selection and controls for effort/reasoning. It does not document four universal reasoning paradigms, their wire parameters or a capability resolution standard. Its existence is verified; it supplies no adequate support for those technical generalizations.\n\n**Attributed claims:** GEM-CL-CAP-66, GEM-CL-CAP-67, GEM-CL-CAP-68, GEM-CL-CAP-69. **Support: no.** See the ledger for the exact claim and qualification. **Evidence read:** Plugin description, provider controls and external service section. Primary resolution: LIT-092, LIT-542, LIT-545, LIT-098.",
+    "summary_markdown": "The plugin description advertises provider selection and controls for effort/reasoning. It does not document four universal reasoning paradigms, their wire parameters or a capability resolution standard. Its existence is verified; it supplies no adequate support for those technical generalizations.",
+    "claims_markdown": "| GEM-CL-CAP-66 | OpenAI Responses and Chat Completions both accept native reasoning_effort and response_format identically. | no | LIT-092, LIT-551, LIT-491, LIT-537. Responses uses reasoning.effort and text.format. Allowed levels and compatible tools vary by model/operation. |\n| GEM-CL-CAP-67 | Anthropic effort, manual budgets and context clearing normalize transparently. | partly | LIT-094, LIT-542, LIT-538. Controls exist. Manual-budget exceptions, generation differences and context-editing beta/config rules defeat automatic proportional equivalence. |\n| GEM-CL-CAP-68 | Gemini thinking and traces have one portable thinkingConfig/part mapping. | partly | LIT-096, LIT-544, LIT-545. Controls exist but operations/generations differ; current Interactions also uses thought steps and signatures. |\n| GEM-CL-CAP-69 | Ollama thinking is universally a reversible boolean inferred from show. | partly | LIT-098, LIT-497, LIT-498. Some contracts expose boolean values; generation accepts levels too. Use the actual advertised choices, not a fixed toggle. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

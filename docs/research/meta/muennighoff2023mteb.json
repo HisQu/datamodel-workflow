@@ -1,0 +1,68 @@
+{
+  "key": "muennighoff2023mteb",
+  "area": "vectors",
+  "title": "MTEB: Massive Text Embedding Benchmark",
+  "year": 2023,
+  "source_type": "paper",
+  "authors": [
+    "Niklas Muennighoff",
+    "Nouamane Tazi",
+    "Loic Magne",
+    "Nils Reimers"
+  ],
+  "venue": "EACL 2023, ACL",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-048"
+  ],
+  "url": "https://aclanthology.org/2023.eacl-main.148/",
+  "source_urls": [
+    "https://aclanthology.org/2023.eacl-main.148/"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2023.eacl-main.148/"
+  ],
+  "fullcitation": "Niklas Muennighoff, Nouamane Tazi, Loic Magne and Nils Reimers. “MTEB: Massive Text Embedding Benchmark.” EACL 2023, ACL, pp. 2014–2037, May 2023. DOI: 10.18653/v1/2023.eacl-main.148. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [publisher record](https://aclanthology.org/2023.eacl-main.148/) describes eight task types, 58 datasets and 112 languages in the original benchmark. It finds no embedding method dominates every task. The numbers describe this paper, not the changing current leaderboard. This supports comparing tasks and domains rather than selecting by one aggregate. It cannot establish the absence of all relevant historical-language benchmarks worldwide.",
+  "claims": "**C-048 — partly:** The report's warning against treating an MTEB aggregate as the DMW model decision is well supported. Its broad absence-of-evidence claim about historical Latin is limited to the reviewed sources, not an exhaustive negative finding.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Publisher record only",
+  "evidence_scope": "Publisher record only; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "muennighoff2023mteb",
+      "title": "MTEB: Massive Text Embedding Benchmark",
+      "urls": [
+        "https://aclanthology.org/2023.eacl-main.148/"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-048 · MTEB",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-048 · MTEB\n\n**Citation:** Niklas Muennighoff, Nouamane Tazi, Loic Magne and Nils Reimers. “MTEB: Massive Text Embedding Benchmark.” EACL 2023, ACL, pp. 2014–2037, May 2023. DOI: 10.18653/v1/2023.eacl-main.148. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [publisher record](https://aclanthology.org/2023.eacl-main.148/) describes eight task types, 58 datasets and 112 languages in the original benchmark. It finds no embedding method dominates every task. The numbers describe this paper, not the changing current leaderboard. This supports comparing tasks and domains rather than selecting by one aggregate. It cannot establish the absence of all relevant historical-language benchmarks worldwide.\n\n**C-048 — partly:** The report's warning against treating an MTEB aggregate as the DMW model decision is well supported. Its broad absence-of-evidence claim about historical Latin is limited to the reviewed sources, not an exhaustive negative finding.",
+    "summary_markdown": "The [publisher record](https://aclanthology.org/2023.eacl-main.148/) describes eight task types, 58 datasets and 112 languages in the original benchmark. It finds no embedding method dominates every task. The numbers describe this paper, not the changing current leaderboard. This supports comparing tasks and domains rather than selecting by one aggregate. It cannot establish the absence of all relevant historical-language benchmarks worldwide.",
+    "claims_markdown": "**C-048 — partly:** The report's warning against treating an MTEB aggregate as the DMW model decision is well supported. Its broad absence-of-evidence claim about historical Latin is limited to the reviewed sources, not an exhaustive negative finding.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

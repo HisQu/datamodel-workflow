@@ -1,0 +1,131 @@
+{
+  "key": "gem483-agent-client-protocol-acp-agentic-ai-knowledge-base",
+  "area": "providers",
+  "title": "Agent Client Protocol (ACP) - Agentic AI Knowledge Base",
+  "source_type": "document",
+  "authors": [
+    "Ankur Kumar"
+  ],
+  "venue": "agentic-ai.readthedocs.io",
+  "lit_ids": [
+    "LIT-483",
+    "LIT-605"
+  ],
+  "source_urls": [
+    "https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/"
+  ],
+  "verified_urls": [
+    "https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/",
+  "schema_version": 1,
+  "fullcitation": "Ankur Kumar. *Agent Client Protocol (ACP) - Agentic AI Knowledge Base*. Publisher/platform: agentic-ai.readthedocs.io. Undated living knowledge-base documentation. Retrieved/checked 2026-10-19. Citation IDs: 4.",
+  "summary": "This overview separates ACP editor communication from MCP tool discovery. It describes stdio, sessions, permission requests and content updates. It is a secondary overview, not a normative source for remote transport stability, model-context introspection or guaranteed structured-output callbacks.",
+  "claims": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |\n| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |\n| GEM-CL-CAP-77 | An attached MCP submit tool can capture schema-validated structured output from an ACP agent. | partly | LIT-120, LIT-524, LIT-520, LIT-550. Feasible design inference. Validation protects accepted payloads, not invocation/completion; missing or repeated submission and authorization require explicit state. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Overview, architecture, lifecycle, content and MCP comparison. Primary resolution: LIT-109, LIT-120, LIT-547.",
+  "evidence_scope": "Overview, architecture, lifecycle, content and MCP comparison. Primary resolution: LIT-109, LIT-120, LIT-547.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-483",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Ankur Kumar. *Agent Client Protocol (ACP) - Agentic AI Knowledge Base*. Publisher/platform: agentic-ai.readthedocs.io. Undated living knowledge-base documentation. Retrieved/checked 2026-10-19. Citation IDs: 4.",
+      "summary": "This overview separates ACP editor communication from MCP tool discovery. It describes stdio, sessions, permission requests and content updates. It is a secondary overview, not a normative source for remote transport stability, model-context introspection or guaranteed structured-output callbacks.",
+      "evidence_scope": "Overview, architecture, lifecycle, content and MCP comparison. Primary resolution: LIT-109, LIT-120, LIT-547.",
+      "source_urls": [
+        "https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/"
+      ],
+      "verified_urls": [
+        "https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/"
+      ],
+      "source_entry_markdown": "### LIT-483 — Agent Client Protocol (ACP) - Agentic AI Knowledge Base\n\n**Citation:** Ankur Kumar. *Agent Client Protocol (ACP) - Agentic AI Knowledge Base*. Publisher/platform: agentic-ai.readthedocs.io. Undated living knowledge-base documentation. Retrieved/checked 2026-10-19. Citation IDs: 4.\n\n**Identity: verified. Working URL(s):** [4](https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/).\n\n**Summary:** This overview separates ACP editor communication from MCP tool discovery. It describes stdio, sessions, permission requests and content updates. It is a secondary overview, not a normative source for remote transport stability, model-context introspection or guaranteed structured-output callbacks.\n\n**Attributed claims:** GEM-CL-CAP-28, GEM-CL-CAP-31, GEM-CL-CAP-71, GEM-CL-CAP-77. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Overview, architecture, lifecycle, content and MCP comparison. Primary resolution: LIT-109, LIT-120, LIT-547.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-28",
+          "markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-31",
+          "markdown": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-71",
+          "markdown": "| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-77",
+          "markdown": "| GEM-CL-CAP-77 | An attached MCP submit tool can capture schema-validated structured output from an ACP agent. | partly | LIT-120, LIT-524, LIT-520, LIT-550. Feasible design inference. Validation protects accepted payloads, not invocation/completion; missing or repeated submission and authorization require explicit state. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 4,
+          "markdown": "| 4 | <https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/> | LIT-483; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-120, LIT-547 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/"
+          ],
+          "lit_ids": [
+            "LIT-483",
+            "LIT-109",
+            "LIT-120",
+            "LIT-547"
+          ]
+        }
+      ]
+    },
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-605",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Ankur Kumar. Agent Client Protocol (ACP). Agentic AI Knowledge Base / Read the Docs. Undated living page; retrieved 2026-10-19.",
+      "summary": "The overview describes ACP history and lifecycle in secondary form. Some capability examples differ from current normative names. The official versioned specification takes precedence.",
+      "evidence_scope": "Overview, architecture and capability examples; compared with ACP v1.",
+      "source_urls": [
+        "https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/"
+      ],
+      "verified_urls": [
+        "https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/"
+      ],
+      "source_entry_markdown": "### LIT-605 · ACP knowledge-base overview\n\n**Full citation:** Ankur Kumar. Agent Client Protocol (ACP). Agentic AI Knowledge Base / Read the Docs. Undated living page; retrieved 2026-10-19.\n\n**URLs:** [source](https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/) **Citation IDs:** 33.\n\nThe overview describes ACP history and lifecycle in secondary form. Some capability examples differ from current normative names. The official versioned specification takes precedence.\n\n**Attributed report claims:** 01–03: protocol history, scope and field names. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Overview, architecture and capability examples; compared with ACP v1.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-01",
+          "markdown": "| GEM-CL-SESSION-01 | ACP connects editors and agents; MCP connects agents to tools. August-2025 origin and co-governance are presented as one protocol fact. | LIT-580/605–607 support scope; exact founding/governance chronology was not independently resolved to an original announcement. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-483 — Agent Client Protocol (ACP) - Agentic AI Knowledge Base\n\n**Citation:** Ankur Kumar. *Agent Client Protocol (ACP) - Agentic AI Knowledge Base*. Publisher/platform: agentic-ai.readthedocs.io. Undated living knowledge-base documentation. Retrieved/checked 2026-10-19. Citation IDs: 4.\n\n**Identity: verified. Working URL(s):** [4](https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/).\n\n**Summary:** This overview separates ACP editor communication from MCP tool discovery. It describes stdio, sessions, permission requests and content updates. It is a secondary overview, not a normative source for remote transport stability, model-context introspection or guaranteed structured-output callbacks.\n\n**Attributed claims:** GEM-CL-CAP-28, GEM-CL-CAP-31, GEM-CL-CAP-71, GEM-CL-CAP-77. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Overview, architecture, lifecycle, content and MCP comparison. Primary resolution: LIT-109, LIT-120, LIT-547.",
+    "summary_markdown": "This overview separates ACP editor communication from MCP tool discovery. It describes stdio, sessions, permission requests and content updates. It is a secondary overview, not a normative source for remote transport stability, model-context introspection or guaranteed structured-output callbacks.",
+    "claims_markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |\n| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |\n| GEM-CL-CAP-77 | An attached MCP submit tool can capture schema-validated structured output from an ACP agent. | partly | LIT-120, LIT-524, LIT-520, LIT-550. Feasible design inference. Validation protects accepted payloads, not invocation/completion; missing or repeated submission and authorization require explicit state. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

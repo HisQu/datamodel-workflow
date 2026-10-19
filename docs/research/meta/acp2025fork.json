@@ -1,0 +1,112 @@
+{
+  "key": "acp2025fork",
+  "area": "sessions",
+  "title": "Forking of existing sessions",
+  "year": 2025,
+  "source_type": "standard_draft",
+  "authors": [
+    "@josevalim, author",
+    "@benbrandt, champion",
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "Agent Client Protocol; exact draft/completed status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-121"
+  ],
+  "url": "https://agentclientprotocol.com/rfds/session-fork",
+  "source_urls": [
+    "https://agentclientprotocol.com/rfds/session-fork"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/rfds/session-fork"
+  ],
+  "fullcitation": "@josevalim, author; @benbrandt, champion; Agent Client Protocol contributors. *Forking of existing sessions*. ACP RFD, **Draft**; revisions 2025-11-17 through 2026-10-12. **URL:** [fork RFD](https://agentclientprotocol.com/rfds/session-fork).",
+  "summary": "The proposal creates a distinct active session from an existing session. Its request includes the source session ID, working directory and MCP configuration. Its October revision says the returned fork can be prompted immediately. An optional message ID is described as a possible future addition. The draft example still uses `session: {fork: {}}`; implementations can expose a different versioned capability shape. A proposal example is not a safe substitute for checking the negotiated schema and agent response.",
+  "claims": "**Report attribution:** SC-19–SC-20: draft status, request shape and absence of a standardized arbitrary-message fork. The report accurately quotes the draft shape, but should not present it as a stable v1 capability path. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-121 · ACP fork proposal",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-121 · ACP fork proposal\n\n**Citation:** @josevalim, author; @benbrandt, champion; Agent Client Protocol contributors. *Forking of existing sessions*. ACP RFD, **Draft**; revisions 2025-11-17 through 2026-10-12. **URL:** [fork RFD](https://agentclientprotocol.com/rfds/session-fork).\n\n**Summary:** The proposal creates a distinct active session from an existing session. Its request includes the source session ID, working directory and MCP configuration. Its October revision says the returned fork can be prompted immediately. An optional message ID is described as a possible future addition. The draft example still uses `session: {fork: {}}`; implementations can expose a different versioned capability shape. A proposal example is not a safe substitute for checking the negotiated schema and agent response.\n\n**Report attribution:** SC-19–SC-20: draft status, request shape and absence of a standardized arbitrary-message fork. The report accurately quotes the draft shape, but should not present it as a stable v1 capability path. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "The proposal creates a distinct active session from an existing session. Its request includes the source session ID, working directory and MCP configuration. Its October revision says the returned fork can be prompted immediately. An optional message ID is described as a possible future addition. The draft example still uses `session: {fork: {}}`; implementations can expose a different versioned capability shape. A proposal example is not a safe substitute for checking the negotiated schema and agent response.",
+    "claims_markdown": "**Report attribution:** SC-19–SC-20: draft status, request shape and absence of a standardized arbitrary-message fork. The report accurately quotes the draft shape, but should not present it as a stable v1 capability path. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-19 | ACP fork remains Draft; the proposal takes session/cwd/MCP options and returns an active child. | LIT-121 | yes |",
+      "| SC-20 | A fork at an arbitrary message ID is not guaranteed by that proposal. | LIT-121 | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "ACP fork RFD, Draft",
+  "source_versions": [
+    {
+      "kind": "earliest cited draft revision",
+      "date": "2025-11-17"
+    },
+    {
+      "kind": "latest cited draft revision",
+      "date": "2026-10-12"
+    }
+  ],
+  "version_note": "draft revision range recorded separately",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-121",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "[ACP fork proposal](https://agentclientprotocol.com/rfds/session-fork)",
+      "summary": "The draft returns an active child and leaves arbitrary-message boundaries for a possible extension. This supports capability-gated local acceleration, not a portable historical fork.",
+      "evidence_scope": "Request, capability example, active fork clarification and optional-message future.",
+      "source_urls": [
+        "https://agentclientprotocol.com/rfds/session-fork"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/rfds/session-fork"
+      ],
+      "source_entry_markdown": "| [LIT-121](../agent-sessions-caching-and-compaction.md) | [ACP fork proposal](https://agentclientprotocol.com/rfds/session-fork) | The draft returns an active child and leaves arbitrary-message boundaries for a possible extension. This supports capability-gated local acceleration, not a portable historical fork. | GEM-CL-SESSION-08 | Request, capability example, active fork clarification and optional-message future. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-08",
+          "markdown": "| GEM-CL-SESSION-08 | fork is draft/head-oriented, Claude adapter supports it, dart_acp implements it as an agent, and Goose limitations show codex-acp universally lacks it. | LIT-121/598 support the bounded fork case. LIT-612 is a client. LIT-602/613 are integration-specific. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 11,
+          "markdown": "| 11 | [supplied 11](https://agentclientprotocol.com/rfds/session-fork) | LIT-121 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/rfds/session-fork"
+          ],
+          "lit_ids": [
+            "LIT-121"
+          ]
+        }
+      ]
+    }
+  ]
+}

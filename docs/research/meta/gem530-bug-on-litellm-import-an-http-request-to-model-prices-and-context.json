@@ -1,0 +1,89 @@
+{
+  "key": "gem530-bug-on-litellm-import-an-http-request-to-model-prices-and-context",
+  "area": "providers",
+  "title": "[Bug]: on litellm import, an http request to model_prices_and_context_window.json is executed, even if cost is not used · Issue #10293 · BerriAI/litellm · GitHub",
+  "source_type": "document",
+  "authors": [
+    "nonZero, public issue author; dacox; jankrepl; LiteLLM contributors"
+  ],
+  "venue": "github.com",
+  "year": 2025,
+  "version": "v1.67.2",
+  "lit_ids": [
+    "LIT-530"
+  ],
+  "source_urls": [
+    "https://github.com/BerriAI/litellm/issues/10293"
+  ],
+  "verified_urls": [
+    "https://github.com/BerriAI/litellm/issues/10293"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/BerriAI/litellm/issues/10293",
+  "schema_version": 1,
+  "fullcitation": "nonZero, public issue author; dacox; jankrepl; LiteLLM contributors. *[Bug]: on litellm import, an http request to model_prices_and_context_window.json is executed, even if cost is not used · Issue #10293 · BerriAI/litellm · GitHub*. Publisher/platform: github.com. LiteLLM issue 10293, opened 2025-04-24; v1.67.2; closed stale 2025-10-20. Retrieved/checked 2026-10-19. Citation IDs: 60.",
+  "summary": "The issue supplies a reproducible import-time HTTP fetch and a linked __init__.py line. Closure was automated, not proof the behavior disappeared. Current first-party sync and loader documentation independently confirm configured remote loading and local-only exceptions.",
+  "claims": "| GEM-CL-CAP-46 | LiteLLM always synchronously fetches the remote map on import unless only one environment flag is set. | partly | LIT-530, LIT-525, LIT-104. Import/startup fetch is real. Current loader has local-only configuration and CLI exceptions, so 'always' is too broad. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Issue body, reproduction and closure history. Primary resolution: LIT-104, LIT-525.",
+  "evidence_scope": "Issue body, reproduction and closure history. Primary resolution: LIT-104, LIT-525.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-530",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "nonZero, public issue author; dacox; jankrepl; LiteLLM contributors. *[Bug]: on litellm import, an http request to model_prices_and_context_window.json is executed, even if cost is not used · Issue #10293 · BerriAI/litellm · GitHub*. Publisher/platform: github.com. LiteLLM issue 10293, opened 2025-04-24; v1.67.2; closed stale 2025-10-20. Retrieved/checked 2026-10-19. Citation IDs: 60.",
+      "summary": "The issue supplies a reproducible import-time HTTP fetch and a linked __init__.py line. Closure was automated, not proof the behavior disappeared. Current first-party sync and loader documentation independently confirm configured remote loading and local-only exceptions.",
+      "evidence_scope": "Issue body, reproduction and closure history. Primary resolution: LIT-104, LIT-525.",
+      "source_urls": [
+        "https://github.com/BerriAI/litellm/issues/10293"
+      ],
+      "verified_urls": [
+        "https://github.com/BerriAI/litellm/issues/10293"
+      ],
+      "source_entry_markdown": "### LIT-530 — [Bug]: on litellm import, an http request to model_prices_and_context_window.json is executed, even if cost is not used · Issue #10293 · BerriAI/litellm · GitHub\n\n**Citation:** nonZero, public issue author; dacox; jankrepl; LiteLLM contributors. *[Bug]: on litellm import, an http request to model_prices_and_context_window.json is executed, even if cost is not used · Issue #10293 · BerriAI/litellm · GitHub*. Publisher/platform: github.com. LiteLLM issue 10293, opened 2025-04-24; v1.67.2; closed stale 2025-10-20. Retrieved/checked 2026-10-19. Citation IDs: 60.\n\n**Identity: verified. Working URL(s):** [60](https://github.com/BerriAI/litellm/issues/10293).\n\n**Summary:** The issue supplies a reproducible import-time HTTP fetch and a linked __init__.py line. Closure was automated, not proof the behavior disappeared. Current first-party sync and loader documentation independently confirm configured remote loading and local-only exceptions.\n\n**Attributed claims:** GEM-CL-CAP-46. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Issue body, reproduction and closure history. Primary resolution: LIT-104, LIT-525.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-46",
+          "markdown": "| GEM-CL-CAP-46 | LiteLLM always synchronously fetches the remote map on import unless only one environment flag is set. | partly | LIT-530, LIT-525, LIT-104. Import/startup fetch is real. Current loader has local-only configuration and CLI exceptions, so 'always' is too broad. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 60,
+          "markdown": "| 60 | <https://github.com/BerriAI/litellm/issues/10293> | LIT-530; [primary evidence](https://raw.githubusercontent.com/BerriAI/litellm/main/litellm/litellm_core_utils/get_model_cost_map.py) LIT-104, LIT-525 | HTTP 200; relevant cited text read; primary evidence checked | yes |",
+          "supplied_urls": [
+            "https://github.com/BerriAI/litellm/issues/10293"
+          ],
+          "lit_ids": [
+            "LIT-530",
+            "LIT-104",
+            "LIT-525"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-530 — [Bug]: on litellm import, an http request to model_prices_and_context_window.json is executed, even if cost is not used · Issue #10293 · BerriAI/litellm · GitHub\n\n**Citation:** nonZero, public issue author; dacox; jankrepl; LiteLLM contributors. *[Bug]: on litellm import, an http request to model_prices_and_context_window.json is executed, even if cost is not used · Issue #10293 · BerriAI/litellm · GitHub*. Publisher/platform: github.com. LiteLLM issue 10293, opened 2025-04-24; v1.67.2; closed stale 2025-10-20. Retrieved/checked 2026-10-19. Citation IDs: 60.\n\n**Identity: verified. Working URL(s):** [60](https://github.com/BerriAI/litellm/issues/10293).\n\n**Summary:** The issue supplies a reproducible import-time HTTP fetch and a linked __init__.py line. Closure was automated, not proof the behavior disappeared. Current first-party sync and loader documentation independently confirm configured remote loading and local-only exceptions.\n\n**Attributed claims:** GEM-CL-CAP-46. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Issue body, reproduction and closure history. Primary resolution: LIT-104, LIT-525.",
+    "summary_markdown": "The issue supplies a reproducible import-time HTTP fetch and a linked __init__.py line. Closure was automated, not proof the behavior disappeared. Current first-party sync and loader documentation independently confirm configured remote loading and local-only exceptions.",
+    "claims_markdown": "| GEM-CL-CAP-46 | LiteLLM always synchronously fetches the remote map on import unless only one environment flag is set. | partly | LIT-530, LIT-525, LIT-104. Import/startup fetch is real. Current loader has local-only configuration and CLI exceptions, so 'always' is too broad. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

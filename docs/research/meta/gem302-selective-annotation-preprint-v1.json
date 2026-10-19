@@ -1,0 +1,113 @@
+{
+  "key": "gem302-selective-annotation-preprint-v1",
+  "area": "retrieval",
+  "title": "Selective Annotation Makes Language Models Better Few-Shot Learners",
+  "source_type": "paper",
+  "authors": [
+    "Hongjin Su",
+    "Jungo Kasai",
+    "Chen Henry Wu",
+    "Weijia Shi",
+    "Tianlu Wang",
+    "Jiayi Xin",
+    "Rui Zhang",
+    "Mari Ostendorf",
+    "Luke Zettlemoyer",
+    "Noah A. Smith",
+    "Tao Yu"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2022,
+  "version": "arXiv v1",
+  "version_date": "2022-09-05",
+  "lit_ids": [
+    "LIT-302"
+  ],
+  "source_urls": [
+    "https://arxiv.org/abs/2209.01975"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2209.01975"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/abs/2209.01975",
+  "schema_version": 1,
+  "fullcitation": "Hongjin Su, Jungo Kasai, Chen Henry Wu, Weijia Shi, Tianlu Wang, Jiayi Xin, Rui Zhang, Mari Ostendorf, Luke Zettlemoyer, Noah A. Smith and Tao Yu. *Selective Annotation Makes Language Models Better Few-Shot Learners*. arXiv:2209.01975v1, 2022-09-05. **Identity verified: yes. Support: yes for the reported experiment.** [Working record](https://arxiv.org/abs/2209.01975).",
+  "summary": "The primary abstract states ten datasets, a two-stage annotation/retrieval framework, and relative gains of 12.9%/11.4% at annotation budgets 18/100 against random selection. These numbers are attributable to the study. They are not percentage-point gains, historical-corpus results or evidence that every downstream component should use vote-k. Full conference text was inaccessible; this preprint edition has its own ID to avoid silently substituting revisions.",
+  "claims": "| GEM-CL-VEC-58 | vote-k gives 12.9%/11.4% relative gains at annotation budgets 18/100 in the reported study. | yes | LIT-302 abstract supports these averages over ten datasets. Relative gain is not percentage points or shot count. |\n| GEM-CL-VEC-59 | Those vote-k gains measure the proposed vote-k plus coverage-MMR historical pipeline. | no | The measured method and datasets differ. No combined DMW experiment exists (LIT-301/302/340). |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The primary abstract states ten datasets, a two-stage annotation/retrieval framework, and relative gains of 12.9%/11.4% at annotation budgets 18/100 against random selection. These numbers are attributable to the study. They are not percentage-point gains, historical-corpus results or evidence that every downstream component should use vote-k. Full conference text was inaccessible; this preprint edition has its own ID to avoid silently substituting revisions.",
+  "evidence_scope": "The primary abstract states ten datasets, a two-stage annotation/retrieval framework, and relative gains of 12.9%/11.4% at annotation budgets 18/100 against random selection. These numbers are attributable to the study. They are not percentage-point gains, historical-corpus results or evidence that every downstream component should use vote-k. Full conference text was inaccessible; this preprint edition has its own ID to avoid silently substituting revisions.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2209.01975",
+      "title": "Selective Annotation Makes Language Models Better Few-Shot Learners",
+      "urls": [
+        "https://arxiv.org/abs/2209.01975"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-302",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Hongjin Su, Jungo Kasai, Chen Henry Wu, Weijia Shi, Tianlu Wang, Jiayi Xin, Rui Zhang, Mari Ostendorf, Luke Zettlemoyer, Noah A. Smith and Tao Yu. *Selective Annotation Makes Language Models Better Few-Shot Learners*. arXiv:2209.01975v1, 2022-09-05. **Identity verified: yes. Support: yes for the reported experiment.** [Working record](https://arxiv.org/abs/2209.01975).",
+      "summary": "The primary abstract states ten datasets, a two-stage annotation/retrieval framework, and relative gains of 12.9%/11.4% at annotation budgets 18/100 against random selection. These numbers are attributable to the study. They are not percentage-point gains, historical-corpus results or evidence that every downstream component should use vote-k. Full conference text was inaccessible; this preprint edition has its own ID to avoid silently substituting revisions.",
+      "evidence_scope": "The primary abstract states ten datasets, a two-stage annotation/retrieval framework, and relative gains of 12.9%/11.4% at annotation budgets 18/100 against random selection. These numbers are attributable to the study. They are not percentage-point gains, historical-corpus results or evidence that every downstream component should use vote-k. Full conference text was inaccessible; this preprint edition has its own ID to avoid silently substituting revisions.",
+      "source_urls": [
+        "https://arxiv.org/abs/2209.01975"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/abs/2209.01975"
+      ],
+      "source_entry_markdown": "### LIT-302 - Selective annotation, preprint v1\n\n**Citation:** Hongjin Su, Jungo Kasai, Chen Henry Wu, Weijia Shi, Tianlu Wang, Jiayi Xin, Rui Zhang, Mari Ostendorf, Luke Zettlemoyer, Noah A. Smith and Tao Yu. *Selective Annotation Makes Language Models Better Few-Shot Learners*. arXiv:2209.01975v1, 2022-09-05. **Identity verified: yes. Support: yes for the reported experiment.** [Working record](https://arxiv.org/abs/2209.01975).\n\nThe primary abstract states ten datasets, a two-stage annotation/retrieval framework, and relative gains of 12.9%/11.4% at annotation budgets 18/100 against random selection. These numbers are attributable to the study. They are not percentage-point gains, historical-corpus results or evidence that every downstream component should use vote-k. Full conference text was inaccessible; this preprint edition has its own ID to avoid silently substituting revisions.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-58",
+          "markdown": "| GEM-CL-VEC-58 | vote-k gives 12.9%/11.4% relative gains at annotation budgets 18/100 in the reported study. | yes | LIT-302 abstract supports these averages over ten datasets. Relative gain is not percentage points or shot count. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-VEC-59",
+          "markdown": "| GEM-CL-VEC-59 | Those vote-k gains measure the proposed vote-k plus coverage-MMR historical pipeline. | no | The measured method and datasets differ. No combined DMW experiment exists (LIT-301/302/340). |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 71,
+          "markdown": "| 71 | <https://arxiv.org/abs/2209.01975> | [LIT-302](https://arxiv.org/abs/2209.01975) | Opened; relevant article, README or reference sections read. | yes |",
+          "supplied_urls": [
+            "https://arxiv.org/abs/2209.01975"
+          ],
+          "lit_ids": [
+            "LIT-302"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-302 - Selective annotation, preprint v1\n\n**Citation:** Hongjin Su, Jungo Kasai, Chen Henry Wu, Weijia Shi, Tianlu Wang, Jiayi Xin, Rui Zhang, Mari Ostendorf, Luke Zettlemoyer, Noah A. Smith and Tao Yu. *Selective Annotation Makes Language Models Better Few-Shot Learners*. arXiv:2209.01975v1, 2022-09-05. **Identity verified: yes. Support: yes for the reported experiment.** [Working record](https://arxiv.org/abs/2209.01975).\n\nThe primary abstract states ten datasets, a two-stage annotation/retrieval framework, and relative gains of 12.9%/11.4% at annotation budgets 18/100 against random selection. These numbers are attributable to the study. They are not percentage-point gains, historical-corpus results or evidence that every downstream component should use vote-k. Full conference text was inaccessible; this preprint edition has its own ID to avoid silently substituting revisions.",
+    "summary_markdown": "The primary abstract states ten datasets, a two-stage annotation/retrieval framework, and relative gains of 12.9%/11.4% at annotation budgets 18/100 against random selection. These numbers are attributable to the study. They are not percentage-point gains, historical-corpus results or evidence that every downstream component should use vote-k. Full conference text was inaccessible; this preprint edition has its own ID to avoid silently substituting revisions.",
+    "claims_markdown": "| GEM-CL-VEC-58 | vote-k gives 12.9%/11.4% relative gains at annotation budgets 18/100 in the reported study. | yes | LIT-302 abstract supports these averages over ten datasets. Relative gain is not percentage points or shot count. |\n| GEM-CL-VEC-59 | Those vote-k gains measure the proposed vote-k plus coverage-MMR historical pipeline. | no | The measured method and datasets differ. No combined DMW experiment exists (LIT-301/302/340). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

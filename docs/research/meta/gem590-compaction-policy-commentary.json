@@ -1,0 +1,68 @@
+{
+  "key": "gem590-compaction-policy-commentary",
+  "area": "runtime",
+  "title": "Scoring a Compaction Policy on Latency and Billed Cost",
+  "source_type": "document",
+  "authors": [
+    "AgentPatterns.ai contributors"
+  ],
+  "venue": "Undated living article",
+  "lit_ids": [
+    "LIT-590"
+  ],
+  "source_urls": [
+    "https://agentpatterns.ai/context-engineering/compaction-policy-latency-and-cost/"
+  ],
+  "verified_urls": [
+    "https://agentpatterns.ai/context-engineering/compaction-policy-latency-and-cost/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://agentpatterns.ai/context-engineering/compaction-policy-latency-and-cost/",
+  "schema_version": 1,
+  "fullcitation": "AgentPatterns.ai contributors. Scoring a Compaction Policy on Latency and Billed Cost. Undated living article; retrieved 2026-10-19.",
+  "summary": "This commentary links to Satish and colleagues and explicitly calls the cost estimates input-cost estimates. It does not test the proposed DMW hybrid. Its workload qualifications are stronger than the report's governing-law language.",
+  "claims": "**Full citation:** AgentPatterns.ai contributors. Scoring a Compaction Policy on Latency and Billed Cost. Undated living article; retrieved 2026-10-19.\n\n**URLs:** [source](https://agentpatterns.ai/context-engineering/compaction-policy-latency-and-cost/) **Citation IDs:** 15.\n\nThis commentary links to Satish and colleagues and explicitly calls the cost estimates input-cost estimates. It does not test the proposed DMW hybrid. Its workload qualifications are stronger than the report's governing-law language.\n\n**Attributed report claims:** 38–45, 56–60: paper interpretation and policy extrapolation. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Cost qualification, task turnover and threshold discussion; original paper independently read.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Cost qualification, task turnover and threshold discussion; original paper independently read.",
+  "evidence_scope": "Cost qualification, task turnover and threshold discussion; original paper independently read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-590",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "AgentPatterns.ai contributors. Scoring a Compaction Policy on Latency and Billed Cost. Undated living article; retrieved 2026-10-19.",
+      "summary": "This commentary links to Satish and colleagues and explicitly calls the cost estimates input-cost estimates. It does not test the proposed DMW hybrid. Its workload qualifications are stronger than the report's governing-law language.",
+      "evidence_scope": "Cost qualification, task turnover and threshold discussion; original paper independently read.",
+      "source_urls": [
+        "https://agentpatterns.ai/context-engineering/compaction-policy-latency-and-cost/"
+      ],
+      "verified_urls": [
+        "https://agentpatterns.ai/context-engineering/compaction-policy-latency-and-cost/"
+      ],
+      "source_entry_markdown": "### LIT-590 · Compaction policy commentary\n\n**Full citation:** AgentPatterns.ai contributors. Scoring a Compaction Policy on Latency and Billed Cost. Undated living article; retrieved 2026-10-19.\n\n**URLs:** [source](https://agentpatterns.ai/context-engineering/compaction-policy-latency-and-cost/) **Citation IDs:** 15.\n\nThis commentary links to Satish and colleagues and explicitly calls the cost estimates input-cost estimates. It does not test the proposed DMW hybrid. Its workload qualifications are stronger than the report's governing-law language.\n\n**Attributed report claims:** 38–45, 56–60: paper interpretation and policy extrapolation. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Cost qualification, task turnover and threshold discussion; original paper independently read.",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-590 · Compaction policy commentary\n\n**Full citation:** AgentPatterns.ai contributors. Scoring a Compaction Policy on Latency and Billed Cost. Undated living article; retrieved 2026-10-19.\n\n**URLs:** [source](https://agentpatterns.ai/context-engineering/compaction-policy-latency-and-cost/) **Citation IDs:** 15.\n\nThis commentary links to Satish and colleagues and explicitly calls the cost estimates input-cost estimates. It does not test the proposed DMW hybrid. Its workload qualifications are stronger than the report's governing-law language.\n\n**Attributed report claims:** 38–45, 56–60: paper interpretation and policy extrapolation. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Cost qualification, task turnover and threshold discussion; original paper independently read.",
+    "summary_markdown": "This commentary links to Satish and colleagues and explicitly calls the cost estimates input-cost estimates. It does not test the proposed DMW hybrid. Its workload qualifications are stronger than the report's governing-law language.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

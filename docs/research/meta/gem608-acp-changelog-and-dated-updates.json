@@ -1,0 +1,107 @@
+{
+  "key": "gem608-acp-changelog-and-dated-updates",
+  "area": "runtime",
+  "title": "CHANGELOG.md; Updates",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "Official repository and documentation cluster",
+  "year": 2026,
+  "version_date": "2026-10-16",
+  "lit_ids": [
+    "LIT-608"
+  ],
+  "source_urls": [
+    "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md",
+    "https://agentclientprotocol.com/updates"
+  ],
+  "verified_urls": [
+    "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md",
+    "https://agentclientprotocol.com/updates"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md",
+  "schema_version": 1,
+  "fullcitation": "Agent Client Protocol contributors. CHANGELOG.md; Updates. Official repository and documentation cluster. Changelog includes 1.12.0, 2026-10-16; retrieved 2026-10-19.",
+  "summary": "The history records JSON-key ordering repair and separation of turn-usage work. Dated announcements place list stabilization in March, not February. A changelog entry about an RFD is not a complete implemented accounting contract.",
+  "claims": "| GEM-CL-SESSION-06 | session/list stabilized in February 2026 and lists metadata with cursors. | LIT-610/608 verify pagination but date stabilization March 9. | partly |\n| GEM-CL-SESSION-61 | ACP #1345 establishes stable detailed per-turn usage accounting. | LIT-608 verifies separation of RFD work; earlier audit LIT-122 distinguishes completed session usage from unfinished end-turn token accounting. | no |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Changelog #1393/#1345; Updates chronology.",
+  "evidence_scope": "Changelog #1393/#1345; Updates chronology.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-608",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Agent Client Protocol contributors. CHANGELOG.md; Updates. Official repository and documentation cluster. Changelog includes 1.12.0, 2026-10-16; retrieved 2026-10-19.",
+      "summary": "The history records JSON-key ordering repair and separation of turn-usage work. Dated announcements place list stabilization in March, not February. A changelog entry about an RFD is not a complete implemented accounting contract.",
+      "evidence_scope": "Changelog #1393/#1345; Updates chronology.",
+      "source_urls": [
+        "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md",
+        "https://agentclientprotocol.com/updates"
+      ],
+      "verified_urls": [
+        "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md",
+        "https://agentclientprotocol.com/updates"
+      ],
+      "source_entry_markdown": "### LIT-608 · ACP changelog and dated updates\n\n**Full citation:** Agent Client Protocol contributors. CHANGELOG.md; Updates. Official repository and documentation cluster. Changelog includes 1.12.0, 2026-10-16; retrieved 2026-10-19.\n\n**URLs:** [source](https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md); [additional evidence 1](https://agentclientprotocol.com/updates) **Citation IDs:** 36, 42.\n\nThe history records JSON-key ordering repair and separation of turn-usage work. Dated announcements place list stabilization in March, not February. A changelog entry about an RFD is not a complete implemented accounting contract.\n\n**Attributed report claims:** 04, 06–07, 61: dates, #1393 and #1345. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Changelog #1393/#1345; Updates chronology.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-06",
+          "markdown": "| GEM-CL-SESSION-06 | session/list stabilized in February 2026 and lists metadata with cursors. | LIT-610/608 verify pagination but date stabilization March 9. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-61",
+          "markdown": "| GEM-CL-SESSION-61 | ACP #1345 establishes stable detailed per-turn usage accounting. | LIT-608 verifies separation of RFD work; earlier audit LIT-122 distinguishes completed session usage from unfinished end-turn token accounting. | no |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 36,
+          "markdown": "| 36 | [supplied 36](https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md) | LIT-608 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md"
+          ],
+          "lit_ids": [
+            "LIT-608"
+          ]
+        },
+        {
+          "citation_id": 42,
+          "markdown": "| 42 | [supplied 42](https://agentclientprotocol.com/updates) | LIT-608 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/updates"
+          ],
+          "lit_ids": [
+            "LIT-608"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-608 · ACP changelog and dated updates\n\n**Full citation:** Agent Client Protocol contributors. CHANGELOG.md; Updates. Official repository and documentation cluster. Changelog includes 1.12.0, 2026-10-16; retrieved 2026-10-19.\n\n**URLs:** [source](https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md); [additional evidence 1](https://agentclientprotocol.com/updates) **Citation IDs:** 36, 42.\n\nThe history records JSON-key ordering repair and separation of turn-usage work. Dated announcements place list stabilization in March, not February. A changelog entry about an RFD is not a complete implemented accounting contract.\n\n**Attributed report claims:** 04, 06–07, 61: dates, #1393 and #1345. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Changelog #1393/#1345; Updates chronology.",
+    "summary_markdown": "The history records JSON-key ordering repair and separation of turn-usage work. Dated announcements place list stabilization in March, not February. A changelog entry about an RFD is not a complete implemented accounting contract.",
+    "claims_markdown": "| GEM-CL-SESSION-06 | session/list stabilized in February 2026 and lists metadata with cursors. | LIT-610/608 verify pagination but date stabilization March 9. | partly |\n| GEM-CL-SESSION-61 | ACP #1345 establishes stable detailed per-turn usage accounting. | LIT-608 verifies separation of RFD work; earlier audit LIT-122 distinguishes completed session usage from unfinished end-turn token accounting. | no |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,56 @@
+{
+  "key": "voyagendembeddings",
+  "area": "vectors",
+  "title": "Text Embeddings",
+  "source_type": "documentation",
+  "authors": [
+    "Voyage AI"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-034"
+  ],
+  "url": "https://docs.voyageai.com/docs/embeddings",
+  "source_urls": [
+    "https://docs.voyageai.com/docs/embeddings"
+  ],
+  "verified_urls": [
+    "https://docs.voyageai.com/docs/embeddings"
+  ],
+  "fullcitation": "Voyage AI. “Text Embeddings.” Official API documentation, undated living documentation, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [official model table and parameters](https://docs.voyageai.com/docs/embeddings) list voyage-4-large, voyage-4 and voyage-4-lite with 32,000-token contexts and 256/512/1024/2048 output dimensions. It states that the 4-series embedding spaces are compatible, including the open nano model. Query/document input types prepend different prompts. “Best general-purpose and multilingual retrieval quality” is the vendor's own description of large. It is not a historical-language evaluation.",
+  "claims": "**C-034 — partly:** The report's dimensions, role-specific prompts and vendor-declared space compatibility are supported. Its quality preference is vendor positioning plus inference. Matching dimensions, representation and encoding settings still matter; DMW recall across mixed models remains untested.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-034 · Voyage embedding API documentation",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-034 · Voyage embedding API documentation\n\n**Citation:** Voyage AI. “Text Embeddings.” Official API documentation, undated living documentation, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [official model table and parameters](https://docs.voyageai.com/docs/embeddings) list voyage-4-large, voyage-4 and voyage-4-lite with 32,000-token contexts and 256/512/1024/2048 output dimensions. It states that the 4-series embedding spaces are compatible, including the open nano model. Query/document input types prepend different prompts. “Best general-purpose and multilingual retrieval quality” is the vendor's own description of large. It is not a historical-language evaluation.\n\n**C-034 — partly:** The report's dimensions, role-specific prompts and vendor-declared space compatibility are supported. Its quality preference is vendor positioning plus inference. Matching dimensions, representation and encoding settings still matter; DMW recall across mixed models remains untested.",
+    "summary_markdown": "The [official model table and parameters](https://docs.voyageai.com/docs/embeddings) list voyage-4-large, voyage-4 and voyage-4-lite with 32,000-token contexts and 256/512/1024/2048 output dimensions. It states that the 4-series embedding spaces are compatible, including the open nano model. Query/document input types prepend different prompts. “Best general-purpose and multilingual retrieval quality” is the vendor's own description of large. It is not a historical-language evaluation.",
+    "claims_markdown": "**C-034 — partly:** The report's dimensions, role-specific prompts and vendor-declared space compatibility are supported. Its quality preference is vendor positioning plus inference. Matching dimensions, representation and encoding settings still matter; DMW recall across mixed models remains untested.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

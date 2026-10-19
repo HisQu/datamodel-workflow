@@ -1,0 +1,85 @@
+{
+  "key": "gem203-ekzhu-sparql-mcp",
+  "area": "ontology",
+  "title": "mcp-server-sparql",
+  "source_type": "document",
+  "authors": [
+    "ekzhu and contributors"
+  ],
+  "venue": "Undated living README, ",
+  "lit_ids": [
+    "LIT-203"
+  ],
+  "source_urls": [
+    "https://github.com/ekzhu/mcp-server-sparql"
+  ],
+  "verified_urls": [
+    "https://github.com/ekzhu/mcp-server-sparql"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/ekzhu/mcp-server-sparql",
+  "schema_version": 1,
+  "fullcitation": "ekzhu and contributors. mcp-server-sparql. Undated living README, retrieved 2026-10-19; full personal author name and release not verified.",
+  "summary": "The server documents a query primitive taking SPARQL and returning JSON. This supports the report’s narrow-wrapper example. It supplies no Mondial success-rate experiment or comparison against a grounded tool suite.",
+  "claims": "| <a id=\"gem-cl-onto-050\"></a>GEM-CL-ONTO-050 | **no** | The Mondial result is 0/5 correct answers with 5/5 syntactically valid queries, not zero execution success, and it predates the cited MCP wrappers. | [LIT-202](https://arxiv.org/pdf/2307.06917), [LIT-203](https://github.com/ekzhu/mcp-server-sparql), [LIT-204](https://github.com/rareba/sparql-mcp) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "README’s query tool and input/output description.",
+  "evidence_scope": "README’s query tool and input/output description.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-203",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "ekzhu and contributors. mcp-server-sparql. Undated living README, retrieved 2026-10-19; full personal author name and release not verified.",
+      "summary": "The server documents a query primitive taking SPARQL and returning JSON. This supports the report’s narrow-wrapper example. It supplies no Mondial success-rate experiment or comparison against a grounded tool suite.",
+      "evidence_scope": "README’s query tool and input/output description.",
+      "source_urls": [
+        "https://github.com/ekzhu/mcp-server-sparql"
+      ],
+      "verified_urls": [
+        "https://github.com/ekzhu/mcp-server-sparql"
+      ],
+      "source_entry_markdown": "### LIT-203 — ekzhu SPARQL MCP\n\n**Citation:** ekzhu and contributors. mcp-server-sparql. Undated living README, retrieved 2026-10-19; full personal author name and release not verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/ekzhu/mcp-server-sparql). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe server documents a query primitive taking SPARQL and returning JSON. This supports the report’s narrow-wrapper example. It supplies no Mondial success-rate experiment or comparison against a grounded tool suite.\n\n**Evidence read:** README’s query tool and input/output description. **Report claims:** [GEM-CL-ONTO-050](#gem-cl-onto-050).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-050",
+          "markdown": "| <a id=\"gem-cl-onto-050\"></a>GEM-CL-ONTO-050 | **no** | The Mondial result is 0/5 correct answers with 5/5 syntactically valid queries, not zero execution success, and it predates the cited MCP wrappers. | [LIT-202](https://arxiv.org/pdf/2307.06917), [LIT-203](https://github.com/ekzhu/mcp-server-sparql), [LIT-204](https://github.com/rareba/sparql-mcp) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 43,
+          "markdown": "| 43 | [supplied](https://github.com/ekzhu/mcp-server-sparql) | [LIT-203](https://github.com/ekzhu/mcp-server-sparql) | Official README read; single query primitive. | partly |",
+          "supplied_urls": [
+            "https://github.com/ekzhu/mcp-server-sparql"
+          ],
+          "lit_ids": [
+            "LIT-203"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-203 — ekzhu SPARQL MCP\n\n**Citation:** ekzhu and contributors. mcp-server-sparql. Undated living README, retrieved 2026-10-19; full personal author name and release not verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/ekzhu/mcp-server-sparql). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe server documents a query primitive taking SPARQL and returning JSON. This supports the report’s narrow-wrapper example. It supplies no Mondial success-rate experiment or comparison against a grounded tool suite.\n\n**Evidence read:** README’s query tool and input/output description. **Report claims:** [GEM-CL-ONTO-050](#gem-cl-onto-050).",
+    "summary_markdown": "The server documents a query primitive taking SPARQL and returning JSON. This supports the report’s narrow-wrapper example. It supplies no Mondial success-rate experiment or comparison against a grounded tool suite.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-050\"></a>GEM-CL-ONTO-050 | **no** | The Mondial result is 0/5 correct answers with 5/5 syntactically valid queries, not zero execution success, and it predates the cited MCP wrappers. | [LIT-202](https://arxiv.org/pdf/2307.06917), [LIT-203](https://github.com/ekzhu/mcp-server-sparql), [LIT-204](https://github.com/rareba/sparql-mcp) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

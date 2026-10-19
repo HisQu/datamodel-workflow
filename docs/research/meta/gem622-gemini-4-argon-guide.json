@@ -1,0 +1,90 @@
+{
+  "key": "gem622-gemini-4-argon-guide",
+  "area": "runtime",
+  "title": "Developer's guide to Gemini 4 Argon",
+  "source_type": "document",
+  "authors": [
+    "Google Cloud"
+  ],
+  "venue": "Gemini Enterprise Agent Platform documentation",
+  "lit_ids": [
+    "LIT-622"
+  ],
+  "source_urls": [
+    "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-argon"
+  ],
+  "verified_urls": [
+    "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-argon"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-argon",
+  "schema_version": 1,
+  "fullcitation": "Google Cloud. Developer's guide to Gemini 4 Argon. Gemini Enterprise Agent Platform documentation. Undated living page; retrieved 2026-10-19.",
+  "summary": "The guide explicitly documents implicit caching and excludes explicit cache objects. Its 6,144-token statement differs from the caching overview's generic 4,096 row. This discrepancy must remain visible rather than being normalized into one constant.",
+  "claims": "| GEM-CL-SESSION-28 | Gemini implicit caching is default, has current model-specific minima, and Cloud durable entries last at most 24 hours. | LIT-138/139 support this. Report's blanket 6,144 for Argon/3.x hides exceptions and an Argon-guide discrepancy (LIT-622). | partly |\n| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Caching section and migration notes. Identity/features verified; minimum discrepancy discussed in claims.",
+  "evidence_scope": "Caching section and migration notes. Identity/features verified; minimum discrepancy discussed in claims.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-622",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Google Cloud. Developer's guide to Gemini 4 Argon. Gemini Enterprise Agent Platform documentation. Undated living page; retrieved 2026-10-19.",
+      "summary": "The guide explicitly documents implicit caching and excludes explicit cache objects. Its 6,144-token statement differs from the caching overview's generic 4,096 row. This discrepancy must remain visible rather than being normalized into one constant.",
+      "evidence_scope": "Caching section and migration notes. Identity/features verified; minimum discrepancy discussed in claims.",
+      "source_urls": [
+        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-argon"
+      ],
+      "verified_urls": [
+        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-argon"
+      ],
+      "source_entry_markdown": "### LIT-622 · Gemini 4 Argon guide\n\n**Full citation:** Google Cloud. Developer's guide to Gemini 4 Argon. Gemini Enterprise Agent Platform documentation. Undated living page; retrieved 2026-10-19.\n\n**URLs:** [source](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-argon) **Citation IDs:** 58.\n\nThe guide explicitly documents implicit caching and excludes explicit cache objects. Its 6,144-token statement differs from the caching overview's generic 4,096 row. This discrepancy must remain visible rather than being normalized into one constant.\n\n**Attributed report claims:** 28–29, 69: model-specific caching and controls. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Caching section and migration notes. Identity/features verified; minimum discrepancy discussed in claims.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-28",
+          "markdown": "| GEM-CL-SESSION-28 | Gemini implicit caching is default, has current model-specific minima, and Cloud durable entries last at most 24 hours. | LIT-138/139 support this. Report's blanket 6,144 for Argon/3.x hides exceptions and an Argon-guide discrepancy (LIT-622). | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-29",
+          "markdown": "| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 58,
+          "markdown": "| 58 | [supplied 58](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-argon) | LIT-622 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-argon"
+          ],
+          "lit_ids": [
+            "LIT-622"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-622 · Gemini 4 Argon guide\n\n**Full citation:** Google Cloud. Developer's guide to Gemini 4 Argon. Gemini Enterprise Agent Platform documentation. Undated living page; retrieved 2026-10-19.\n\n**URLs:** [source](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-argon) **Citation IDs:** 58.\n\nThe guide explicitly documents implicit caching and excludes explicit cache objects. Its 6,144-token statement differs from the caching overview's generic 4,096 row. This discrepancy must remain visible rather than being normalized into one constant.\n\n**Attributed report claims:** 28–29, 69: model-specific caching and controls. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Caching section and migration notes. Identity/features verified; minimum discrepancy discussed in claims.",
+    "summary_markdown": "The guide explicitly documents implicit caching and excludes explicit cache objects. Its 6,144-token statement differs from the caching overview's generic 4,096 row. This discrepancy must remain visible rather than being normalized into one constant.",
+    "claims_markdown": "| GEM-CL-SESSION-28 | Gemini implicit caching is default, has current model-specific minima, and Cloud durable entries last at most 24 hours. | LIT-138/139 support this. Report's blanket 6,144 for Argon/3.x hides exceptions and an Argon-guide discrepancy (LIT-622). | partly |\n| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

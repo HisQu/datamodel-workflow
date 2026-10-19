@@ -1,0 +1,91 @@
+{
+  "key": "gem285-node-sqlite-tutorial",
+  "area": "retrieval",
+  "title": "RAG in One .db File: node:sqlite Plus sqlite-vec, No Vector Database",
+  "source_type": "document",
+  "authors": [
+    "Gabriel Anhaia, displayed account `gabrielanhaia`"
+  ],
+  "venue": "DEV Community, living article",
+  "lit_ids": [
+    "LIT-285"
+  ],
+  "source_urls": [
+    "https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2"
+  ],
+  "verified_urls": [
+    "https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2",
+  "schema_version": 1,
+  "fullcitation": "Gabriel Anhaia, displayed account `gabrielanhaia`. *RAG in One .db File: node:sqlite Plus sqlite-vec, No Vector Database*. DEV Community, living article; publication year/date not independently fixed. **Identity verified: yes. Support: partly.** [Working article](https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2).",
+  "summary": "The implementation and scale section cite Garcia's 2024 scan results and distinguish prerelease ANN from stable exhaustive search. This is a JavaScript integration example, not another independent benchmark. Gemini reuses its numbers as current general limits. Primary release/query evidence is LIT-284/032. A post-query SQL join and metadata prefiltering are different operations; a join after global top-k cannot recover excluded scoped neighbours.",
+  "claims": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-06 | Exact scans have a universal 250k/100ms ceiling and are 100-1000 times slower at 1M. | not verifiable | Launch and Go tutorial workloads differ. Dimensionality, quantization, hardware, filters and cache state alter the crossover (LIT-280/284/285). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The implementation and scale section cite Garcia's 2024 scan results and distinguish prerelease ANN from stable exhaustive search. This is a JavaScript integration example, not another independent benchmark. Gemini reuses its numbers as current general limits. Primary release/query evidence is LIT-284/032. A post-query SQL join and metadata prefiltering are different operations; a join after global top-k cannot recover excluded scoped neighbours.",
+  "evidence_scope": "The implementation and scale section cite Garcia's 2024 scan results and distinguish prerelease ANN from stable exhaustive search. This is a JavaScript integration example, not another independent benchmark. Gemini reuses its numbers as current general limits. Primary release/query evidence is LIT-284/032. A post-query SQL join and metadata prefiltering are different operations; a join after global top-k cannot recover excluded scoped neighbours.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-285",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Gabriel Anhaia, displayed account `gabrielanhaia`. *RAG in One .db File: node:sqlite Plus sqlite-vec, No Vector Database*. DEV Community, living article; publication year/date not independently fixed. **Identity verified: yes. Support: partly.** [Working article](https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2).",
+      "summary": "The implementation and scale section cite Garcia's 2024 scan results and distinguish prerelease ANN from stable exhaustive search. This is a JavaScript integration example, not another independent benchmark. Gemini reuses its numbers as current general limits. Primary release/query evidence is LIT-284/032. A post-query SQL join and metadata prefiltering are different operations; a join after global top-k cannot recover excluded scoped neighbours.",
+      "evidence_scope": "The implementation and scale section cite Garcia's 2024 scan results and distinguish prerelease ANN from stable exhaustive search. This is a JavaScript integration example, not another independent benchmark. Gemini reuses its numbers as current general limits. Primary release/query evidence is LIT-284/032. A post-query SQL join and metadata prefiltering are different operations; a join after global top-k cannot recover excluded scoped neighbours.",
+      "source_urls": [
+        "https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2"
+      ],
+      "verified_urls": [
+        "https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2"
+      ],
+      "source_entry_markdown": "### LIT-285 - node:sqlite tutorial\n\n**Citation:** Gabriel Anhaia, displayed account `gabrielanhaia`. *RAG in One .db File: node:sqlite Plus sqlite-vec, No Vector Database*. DEV Community, living article; publication year/date not independently fixed. **Identity verified: yes. Support: partly.** [Working article](https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2).\n\nThe implementation and scale section cite Garcia's 2024 scan results and distinguish prerelease ANN from stable exhaustive search. This is a JavaScript integration example, not another independent benchmark. Gemini reuses its numbers as current general limits. Primary release/query evidence is LIT-284/032. A post-query SQL join and metadata prefiltering are different operations; a join after global top-k cannot recover excluded scoped neighbours.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-01",
+          "markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-06",
+          "markdown": "| GEM-CL-VEC-06 | Exact scans have a universal 250k/100ms ceiling and are 100-1000 times slower at 1M. | not verifiable | Launch and Go tutorial workloads differ. Dimensionality, quantization, hardware, filters and cache state alter the crossover (LIT-280/284/285). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 7,
+          "markdown": "| 7 | <https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2> | [LIT-285](https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2); primary [LIT-032](https://alexgarcia.xyz/sqlite-vec/features/knn.html) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2"
+          ],
+          "lit_ids": [
+            "LIT-285",
+            "LIT-032"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-285 - node:sqlite tutorial\n\n**Citation:** Gabriel Anhaia, displayed account `gabrielanhaia`. *RAG in One .db File: node:sqlite Plus sqlite-vec, No Vector Database*. DEV Community, living article; publication year/date not independently fixed. **Identity verified: yes. Support: partly.** [Working article](https://dev.to/gabrielanhaia/rag-in-one-db-file-nodesqlite-plus-sqlite-vec-no-vector-database-2dl2).\n\nThe implementation and scale section cite Garcia's 2024 scan results and distinguish prerelease ANN from stable exhaustive search. This is a JavaScript integration example, not another independent benchmark. Gemini reuses its numbers as current general limits. Primary release/query evidence is LIT-284/032. A post-query SQL join and metadata prefiltering are different operations; a join after global top-k cannot recover excluded scoped neighbours.",
+    "summary_markdown": "The implementation and scale section cite Garcia's 2024 scan results and distinguish prerelease ANN from stable exhaustive search. This is a JavaScript integration example, not another independent benchmark. Gemini reuses its numbers as current general limits. Primary release/query evidence is LIT-284/032. A post-query SQL join and metadata prefiltering are different operations; a join after global top-k cannot recover excluded scoped neighbours.",
+    "claims_markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-06 | Exact scans have a universal 250k/100ms ceiling and are 100-1000 times slower at 1M. | not verifiable | Launch and Go tutorial workloads differ. Dimensionality, quantization, hardware, filters and cache state alter the crossover (LIT-280/284/285). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

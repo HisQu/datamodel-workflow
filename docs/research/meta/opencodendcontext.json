@@ -1,0 +1,128 @@
+{
+  "key": "opencodendcontext",
+  "area": "sessions",
+  "title": "Agents / Config / Troubleshooting",
+  "source_type": "documentation_cluster",
+  "authors": [
+    "OpenCode documentation contributors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-130"
+  ],
+  "url": "https://opencode.ai/docs/agents/",
+  "source_urls": [
+    "https://opencode.ai/docs/agents/",
+    "https://opencode.ai/docs/config/",
+    "https://opencode.ai/docs/troubleshooting/#storage"
+  ],
+  "verified_urls": [
+    "https://opencode.ai/docs/agents/",
+    "https://opencode.ai/docs/config/",
+    "https://opencode.ai/docs/troubleshooting/#storage"
+  ],
+  "fullcitation": "OpenCode documentation contributors. *Agents*, *Config* and *Troubleshooting*. Official OpenCode documentation cluster, undated living pages, retrieved 2026-10-19. **URLs:** [agents](https://opencode.ai/docs/agents/), [config](https://opencode.ai/docs/config/), [storage](https://opencode.ai/docs/troubleshooting/#storage).",
+  "summary": "The agent guide describes hidden compaction and summary agents and navigable child sessions. Configuration exposes automatic compaction, tool-output pruning and a reserved token buffer. Storage documentation places session/message state in local application data with project-specific storage. The current config page describes pruning as disabled by default; the report only names the option, so it does not contradict that default. These pages describe local persistence, not a shared canonical history service.",
+  "claims": "**Report attribution:** SC-09, SC-11 and SC-13. Local storage being a disposable accelerator for DMW is an architectural inference, not an upstream requirement. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-130 · OpenCode agents, compaction settings and disk storage",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-130 · OpenCode agents, compaction settings and disk storage\n\n**Citation:** OpenCode documentation contributors. *Agents*, *Config* and *Troubleshooting*. Official OpenCode documentation cluster, undated living pages, retrieved 2026-10-19. **URLs:** [agents](https://opencode.ai/docs/agents/), [config](https://opencode.ai/docs/config/), [storage](https://opencode.ai/docs/troubleshooting/#storage).\n\n**Summary:** The agent guide describes hidden compaction and summary agents and navigable child sessions. Configuration exposes automatic compaction, tool-output pruning and a reserved token buffer. Storage documentation places session/message state in local application data with project-specific storage. The current config page describes pruning as disabled by default; the report only names the option, so it does not contradict that default. These pages describe local persistence, not a shared canonical history service.\n\n**Report attribution:** SC-09, SC-11 and SC-13. Local storage being a disposable accelerator for DMW is an architectural inference, not an upstream requirement. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "The agent guide describes hidden compaction and summary agents and navigable child sessions. Configuration exposes automatic compaction, tool-output pruning and a reserved token buffer. Storage documentation places session/message state in local application data with project-specific storage. The current config page describes pruning as disabled by default; the report only names the option, so it does not contradict that default. These pages describe local persistence, not a shared canonical history service.",
+    "claims_markdown": "**Report attribution:** SC-09, SC-11 and SC-13. Local storage being a disposable accelerator for DMW is an architectural inference, not an upstream requirement. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-09 | OpenCode has hidden compaction/summary agents and child sessions. | LIT-130 | yes |",
+      "| SC-11 | OpenCode exposes `auto`, `prune` and a reserved compaction buffer. | LIT-130 | yes |",
+      "| SC-13 | OpenCode persists session/message state locally with project storage. | LIT-130 | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-130",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "[Current OpenCode agents and config](https://opencode.ai/docs/agents/)",
+      "summary": "Hidden compaction/title/summary agents and Explore/Scout are documented. Current configuration says pruning defaults to false. This differs from the report's automatic-pruning statement.",
+      "evidence_scope": "Built-in agents; config compaction block reopened at https://opencode.ai/docs/config/.",
+      "source_urls": [
+        "https://opencode.ai/docs/agents/"
+      ],
+      "verified_urls": [
+        "https://opencode.ai/docs/agents/"
+      ],
+      "source_entry_markdown": "| [LIT-130](../agent-sessions-caching-and-compaction.md) | [Current OpenCode agents and config](https://opencode.ai/docs/agents/) | Hidden compaction/title/summary agents and Explore/Scout are documented. Current configuration says pruning defaults to false. This differs from the report's automatic-pruning statement. | GEM-CL-SESSION-12–14 | Built-in agents; config compaction block reopened at https://opencode.ai/docs/config/. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-12",
+          "markdown": "| GEM-CL-SESSION-12 | github.com/opencode-ai/opencode is the current project behind opencode.ai and its TypeScript agent/API features. | LIT-599 is an archived Go project moved to Crush. Current source is anomalyco/opencode. | no |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-SESSION-14",
+          "markdown": "| GEM-CL-SESSION-14 | OpenCode offers continue/fork, generic TUI replay flags, hidden agents, and automatic pruning unless disabled. | LIT-130/638 support continue/fork and mini replay inputs. Mini is narrower than generic TUI; prune currently defaults false. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 17,
+          "markdown": "| 17 | [supplied 17](https://medium.com/@j3ffyang/agent-session-persistence-in-opencode-9c3440448c06) | LIT-130, 638 | Web body read; direct HTTP 403 | partly |",
+          "supplied_urls": [
+            "https://medium.com/@j3ffyang/agent-session-persistence-in-opencode-9c3440448c06"
+          ],
+          "lit_ids": [
+            "LIT-130"
+          ]
+        },
+        {
+          "citation_id": 26,
+          "markdown": "| 26 | [supplied 26](https://github.com/opencode-ai/opencode) | LIT-599 archived project; current LIT-130/638 differs | Opened; relevant body read | no |",
+          "supplied_urls": [
+            "https://github.com/opencode-ai/opencode"
+          ],
+          "lit_ids": [
+            "LIT-599",
+            "LIT-130"
+          ]
+        },
+        {
+          "citation_id": 27,
+          "markdown": "| 27 | [supplied 27](https://opencode.ai/docs/agents/) | LIT-130 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://opencode.ai/docs/agents/"
+          ],
+          "lit_ids": [
+            "LIT-130"
+          ]
+        }
+      ]
+    }
+  ]
+}

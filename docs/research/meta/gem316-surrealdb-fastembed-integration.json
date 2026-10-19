@@ -1,0 +1,86 @@
+{
+  "key": "gem316-surrealdb-fastembed-integration",
+  "area": "retrieval",
+  "title": "Fastembed",
+  "source_type": "document",
+  "authors": [
+    "SurrealDB contributors"
+  ],
+  "venue": "Embeddings providers integration documentation",
+  "lit_ids": [
+    "LIT-316"
+  ],
+  "source_urls": [
+    "https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed"
+  ],
+  "verified_urls": [
+    "https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed",
+  "schema_version": 1,
+  "fullcitation": "SurrealDB contributors. *Fastembed*, Embeddings providers integration documentation. Undated living documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied page](https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed).",
+  "summary": "The model overview and example describe local ONNX inference and a Rust crate integration. That is useful integration evidence. Gemini treats its model enum as proof of Python FastEmbed's out-of-box support and CPU throughput. Language bindings and registries differ, and the page provides no 280-chunks/s E5-base benchmark. Direct Python registry evidence is LIT-289. The integration supports local execution in principle but is not the current DMW connector contract.",
+  "claims": "| GEM-CL-VEC-30 | All named E5-small/base/large and Nomic-v2 models are out-of-box Python FastEmbed options. | not verifiable | The opened Python table/source verifies large and other listed models, not the whole shortlist. Rust/JS examples do not prove Python registration; no installed-version check was performed (LIT-289/316/317). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The model overview and example describe local ONNX inference and a Rust crate integration. That is useful integration evidence. Gemini treats its model enum as proof of Python FastEmbed's out-of-box support and CPU throughput. Language bindings and registries differ, and the page provides no 280-chunks/s E5-base benchmark. Direct Python registry evidence is LIT-289. The integration supports local execution in principle but is not the current DMW connector contract.",
+  "evidence_scope": "The model overview and example describe local ONNX inference and a Rust crate integration. That is useful integration evidence. Gemini treats its model enum as proof of Python FastEmbed's out-of-box support and CPU throughput. Language bindings and registries differ, and the page provides no 280-chunks/s E5-base benchmark. Direct Python registry evidence is LIT-289. The integration supports local execution in principle but is not the current DMW connector contract.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-316",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "SurrealDB contributors. *Fastembed*, Embeddings providers integration documentation. Undated living documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied page](https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed).",
+      "summary": "The model overview and example describe local ONNX inference and a Rust crate integration. That is useful integration evidence. Gemini treats its model enum as proof of Python FastEmbed's out-of-box support and CPU throughput. Language bindings and registries differ, and the page provides no 280-chunks/s E5-base benchmark. Direct Python registry evidence is LIT-289. The integration supports local execution in principle but is not the current DMW connector contract.",
+      "evidence_scope": "The model overview and example describe local ONNX inference and a Rust crate integration. That is useful integration evidence. Gemini treats its model enum as proof of Python FastEmbed's out-of-box support and CPU throughput. Language bindings and registries differ, and the page provides no 280-chunks/s E5-base benchmark. Direct Python registry evidence is LIT-289. The integration supports local execution in principle but is not the current DMW connector contract.",
+      "source_urls": [
+        "https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed"
+      ],
+      "verified_urls": [
+        "https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed"
+      ],
+      "source_entry_markdown": "### LIT-316 - SurrealDB FastEmbed integration\n\n**Citation:** SurrealDB contributors. *Fastembed*, Embeddings providers integration documentation. Undated living documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied page](https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed).\n\nThe model overview and example describe local ONNX inference and a Rust crate integration. That is useful integration evidence. Gemini treats its model enum as proof of Python FastEmbed's out-of-box support and CPU throughput. Language bindings and registries differ, and the page provides no 280-chunks/s E5-base benchmark. Direct Python registry evidence is LIT-289. The integration supports local execution in principle but is not the current DMW connector contract.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-30",
+          "markdown": "| GEM-CL-VEC-30 | All named E5-small/base/large and Nomic-v2 models are out-of-box Python FastEmbed options. | not verifiable | The opened Python table/source verifies large and other listed models, not the whole shortlist. Rust/JS examples do not prove Python registration; no installed-version check was performed (LIT-289/316/317). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 41,
+          "markdown": "| 41 | <https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed> | [LIT-316](https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed); primary [LIT-289](https://qdrant.github.io/fastembed/examples/Supported_Models/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed"
+          ],
+          "lit_ids": [
+            "LIT-316",
+            "LIT-289"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-316 - SurrealDB FastEmbed integration\n\n**Citation:** SurrealDB contributors. *Fastembed*, Embeddings providers integration documentation. Undated living documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied page](https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed).\n\nThe model overview and example describe local ONNX inference and a Rust crate integration. That is useful integration evidence. Gemini treats its model enum as proof of Python FastEmbed's out-of-box support and CPU throughput. Language bindings and registries differ, and the page provides no 280-chunks/s E5-base benchmark. Direct Python registry evidence is LIT-289. The integration supports local execution in principle but is not the current DMW connector contract.",
+    "summary_markdown": "The model overview and example describe local ONNX inference and a Rust crate integration. That is useful integration evidence. Gemini treats its model enum as proof of Python FastEmbed's out-of-box support and CPU throughput. Language bindings and registries differ, and the page provides no 280-chunks/s E5-base benchmark. Direct Python registry evidence is LIT-289. The integration supports local execution in principle but is not the current DMW connector contract.",
+    "claims_markdown": "| GEM-CL-VEC-30 | All named E5-small/base/large and Nomic-v2 models are out-of-box Python FastEmbed options. | not verifiable | The opened Python table/source verifies large and other listed models, not the whole shortlist. Rust/JS examples do not prove Python registration; no installed-version check was performed (LIT-289/316/317). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

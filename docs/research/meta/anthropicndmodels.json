@@ -1,0 +1,136 @@
+{
+  "key": "anthropicndmodels",
+  "area": "capabilities",
+  "title": "List Models",
+  "source_type": "documentation",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-094"
+  ],
+  "url": "https://platform.claude.com/docs/en/api/models/list",
+  "source_urls": [
+    "https://platform.claude.com/docs/en/api/models/list"
+  ],
+  "verified_urls": [
+    "https://platform.claude.com/docs/en/api/models/list"
+  ],
+  "fullcitation": "Anthropic. *List Models*. Claude API Reference. Undated living documentation, retrieved 2026-10-19. REST `/v1/models`; API version is supplied through `anthropic-version`.",
+  "summary": "The schema includes lifecycle dates, model line, input/output limits and a nullable capability object. Known capability keys are present when that object is provided. It distinguishes thinking, effort, image/PDF input, structured outputs and server tools. The line field explicitly forbids deriving the line from the ID. Pagination, workspace selection and lifecycle filtering matter. Deprecated models may remain callable only for organizations with existing access; retired entries require an explicit lifecycle filter.",
+  "claims": "**C-094, attributed report claims:** The Anthropic subsection lists these fields, thinking types and effort controls, calls known capability keys complete, and calls Anthropic the best native example. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** The documented fields are supported. The report omits the nullable parent and lifecycle/account qualifications. “Best” is an unevaluated comparison. A `server_tools` flag does not itself establish arbitrary client-defined tool support.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-094 — Anthropic Models API",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-094 — Anthropic Models API\n\n**Citation:** Anthropic. *List Models*. Claude API Reference. Undated living documentation, retrieved 2026-10-19. REST `/v1/models`; API version is supplied through `anthropic-version`.\n\n**Opened URL:** [List Models](https://platform.claude.com/docs/en/api/models/list).\n\n**Summary:** The schema includes lifecycle dates, model line, input/output limits and a nullable capability object. Known capability keys are present when that object is provided. It distinguishes thinking, effort, image/PDF input, structured outputs and server tools. The line field explicitly forbids deriving the line from the ID. Pagination, workspace selection and lifecycle filtering matter. Deprecated models may remain callable only for organizations with existing access; retired entries require an explicit lifecycle filter.\n\n**C-094, attributed report claims:** The Anthropic subsection lists these fields, thinking types and effort controls, calls known capability keys complete, and calls Anthropic the best native example. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** The documented fields are supported. The report omits the nullable parent and lifecycle/account qualifications. “Best” is an unevaluated comparison. A `server_tools` flag does not itself establish arbitrary client-defined tool support.",
+    "summary_markdown": "The schema includes lifecycle dates, model line, input/output limits and a nullable capability object. Known capability keys are present when that object is provided. It distinguishes thinking, effort, image/PDF input, structured outputs and server tools. The line field explicitly forbids deriving the line from the ID. Pagination, workspace selection and lifecycle filtering matter. Deprecated models may remain callable only for organizations with existing access; retired entries require an explicit lifecycle filter.",
+    "claims_markdown": "**C-094, attributed report claims:** The Anthropic subsection lists these fields, thinking types and effort controls, calls known capability keys complete, and calls Anthropic the best native example. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** The documented fields are supported. The report omits the nullable parent and lifecycle/account qualifications. “Best” is an unevaluated comparison. A `server_tools` flag does not itself establish arbitrary client-defined tool support.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-094",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Anthropic. *List Models - Claude API Reference*. Publisher/platform: platform.claude.com. Undated living Claude API Reference; REST /v1/models. Retrieved/checked 2026-10-19. Citation IDs: 6.",
+      "summary": "The exact schema includes nullable capabilities and limits, model line, lifecycle and retirement metadata. Retired entries require an explicit lifecycle filter. A past retirement date alone is not proof of retirement. The schema distinguishes feature substructures rather than one universal supported flag for every concept.",
+      "evidence_scope": "Query lifecycle/limit, ModelInfo, capability example and retirement field descriptions.",
+      "source_urls": [
+        "https://platform.claude.com/docs/en/api/models/list"
+      ],
+      "verified_urls": [
+        "https://platform.claude.com/docs/en/api/models/list"
+      ],
+      "source_entry_markdown": "### LIT-094 — List Models - Claude API Reference\n\n**Citation:** Anthropic. *List Models - Claude API Reference*. Publisher/platform: platform.claude.com. Undated living Claude API Reference; REST /v1/models. Retrieved/checked 2026-10-19. Citation IDs: 6.\n\n**Identity: verified. Working URL(s):** [6](https://platform.claude.com/docs/en/api/models/list).\n\n**Summary:** The exact schema includes nullable capabilities and limits, model line, lifecycle and retirement metadata. Retired entries require an explicit lifecycle filter. A past retirement date alone is not proof of retirement. The schema distinguishes feature substructures rather than one universal supported flag for every concept.\n\n**Attributed claims:** GEM-CL-CAP-07, GEM-CL-CAP-08. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Query lifecycle/limit, ModelInfo, capability example and retirement field descriptions.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-01",
+          "markdown": "| GEM-CL-CAP-01 | The inspected discovery surfaces expose materially different metadata. | yes | LIT-090, LIT-094, LIT-096, LIT-098, LIT-539. Verified provider contracts support the bounded comparison, not a universal nonexistence theorem. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-03",
+          "markdown": "| GEM-CL-CAP-03 | OpenAI is the industry's most minimalist and Anthropic the most granular native discovery API. | not verifiable | LIT-090, LIT-094. No exhaustive comparative coverage/quality study was supplied. |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-CAP-07",
+          "markdown": "| GEM-CL-CAP-07 | Anthropic ModelInfo supplies limits, line, capability and lifecycle structures exactly as summarized. | partly | LIT-094, LIT-495. Fields exist, but parent capabilities and limits can be null; some substructures have more than one supported flag. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-08",
+          "markdown": "| GEM-CL-CAP-08 | Haiku 3 retired 2026-04-20; Sonnet 4 and Opus 4 retired 2026-06-15; retirement is operationally important. | yes | LIT-094, LIT-541. Current primary history confirms dates. June is past, not upcoming. Default listings omit retired records; scheduled dates can change. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-57",
+          "markdown": "| GEM-CL-CAP-57 | Live provider fields must always override external data in exactly the proposed precedence order. | not verifiable | LIT-094, LIT-108, LIT-488. Scope-aware operational limits are useful. One universal precedence policy is not standardized or validated. |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-CAP-67",
+          "markdown": "| GEM-CL-CAP-67 | Anthropic effort, manual budgets and context clearing normalize transparently. | partly | LIT-094, LIT-542, LIT-538. Controls exist. Manual-budget exceptions, generation differences and context-editing beta/config rules defeat automatic proportional equivalence. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-72",
+          "markdown": "| GEM-CL-CAP-72 | Hosted server tools and /v1/skills can be treated as one uniform model tool-use flag. | partly | LIT-094, LIT-062, LIT-538. Hosted skills are real but require their environment and code-execution surface. Client tools and skills remain separate. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 6,
+          "markdown": "| 6 | <https://platform.claude.com/docs/en/api/models/list> | LIT-094; [primary/project source](https://platform.claude.com/docs/en/api/models/list) | HTTP 200; relevant text/schema read | partly |",
+          "supplied_urls": [
+            "https://platform.claude.com/docs/en/api/models/list"
+          ],
+          "lit_ids": [
+            "LIT-094"
+          ]
+        },
+        {
+          "citation_id": 20,
+          "markdown": "| 20 | <https://github.com/open-webui/open-webui/issues/18929> | LIT-495; [primary evidence](https://platform.claude.com/docs/en/api/models/list) LIT-094 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://github.com/open-webui/open-webui/issues/18929"
+          ],
+          "lit_ids": [
+            "LIT-495",
+            "LIT-094"
+          ]
+        }
+      ]
+    }
+  ]
+}

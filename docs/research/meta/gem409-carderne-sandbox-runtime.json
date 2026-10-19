@@ -1,0 +1,81 @@
+{
+  "key": "gem409-carderne-sandbox-runtime",
+  "area": "security",
+  "title": "carderne/sandbox-runtime - NPM",
+  "source_type": "document",
+  "authors": [
+    "carderne fork maintainers; package metadata names Anthropic PBC"
+  ],
+  "venue": "npm, @carderne/sandbox-runtime 0.0.76 in registry when ",
+  "version": "@carderne/sandbox-runtime 0.0.76",
+  "lit_ids": [
+    "LIT-409"
+  ],
+  "source_urls": [
+    "https://registry.npmjs.org/@carderne%2fsandbox-runtime/latest"
+  ],
+  "verified_urls": [
+    "https://registry.npmjs.org/@carderne%2fsandbox-runtime/latest"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://registry.npmjs.org/@carderne%2fsandbox-runtime/latest",
+  "schema_version": 1,
+  "fullcitation": "carderne fork maintainers; package metadata names Anthropic PBC. *carderne/sandbox-runtime - NPM*. npm, @carderne/sandbox-runtime 0.0.76 in registry when checked; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://registry.npmjs.org/@carderne%2fsandbox-runtime/latest>. Citation **33**.",
+  "summary": "The scoped package exists and points to carderne/sandbox-runtime. This is a fork identity, distinct from Anthropic’s official package. Metadata and a working registry endpoint do not verify the report’s Windows implementation claims.",
+  "claims": "**Citation:** carderne fork maintainers; package metadata names Anthropic PBC. *carderne/sandbox-runtime - NPM*. npm, @carderne/sandbox-runtime 0.0.76 in registry when checked; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://registry.npmjs.org/@carderne%2fsandbox-runtime/latest>. Citation **33**.\n\nThe scoped package exists and points to carderne/sandbox-runtime. This is a fork identity, distinct from Anthropic’s official package. Metadata and a working registry endpoint do not verify the report’s Windows implementation claims.\n\n**Report attribution:** Section 2: cross-platform runtime, proxy and Windows helper. **Evidence read:** Supplied npm page blocked (403); public registry metadata 200 verified name, version and repository. Implementation evidence uses LIT-389 instead.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Supplied npm page blocked (403); public registry metadata 200 verified name, version and repository. Implementation evidence uses LIT-389 instead.",
+  "evidence_scope": "Supplied npm page blocked (403); public registry metadata 200 verified name, version and repository. Implementation evidence uses LIT-389 instead.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-409",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "carderne fork maintainers; package metadata names Anthropic PBC. *carderne/sandbox-runtime - NPM*. npm, @carderne/sandbox-runtime 0.0.76 in registry when checked; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://registry.npmjs.org/@carderne%2fsandbox-runtime/latest>. Citation **33**.",
+      "summary": "The scoped package exists and points to carderne/sandbox-runtime. This is a fork identity, distinct from Anthropic’s official package. Metadata and a working registry endpoint do not verify the report’s Windows implementation claims.",
+      "evidence_scope": "Supplied npm page blocked (403); public registry metadata 200 verified name, version and repository. Implementation evidence uses LIT-389 instead.",
+      "source_urls": [
+        "https://registry.npmjs.org/@carderne%2fsandbox-runtime/latest"
+      ],
+      "verified_urls": [
+        "https://registry.npmjs.org/@carderne%2fsandbox-runtime/latest"
+      ],
+      "source_entry_markdown": "#### LIT-409 — carderne/sandbox-runtime\n\n**Citation:** carderne fork maintainers; package metadata names Anthropic PBC. *carderne/sandbox-runtime - NPM*. npm, @carderne/sandbox-runtime 0.0.76 in registry when checked; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://registry.npmjs.org/@carderne%2fsandbox-runtime/latest>. Citation **33**.\n\nThe scoped package exists and points to carderne/sandbox-runtime. This is a fork identity, distinct from Anthropic’s official package. Metadata and a working registry endpoint do not verify the report’s Windows implementation claims.\n\n**Report attribution:** Section 2: cross-platform runtime, proxy and Windows helper. **Evidence read:** Supplied npm page blocked (403); public registry metadata 200 verified name, version and repository. Implementation evidence uses LIT-389 instead.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 33,
+          "markdown": "| 33 | <https://www.npmjs.com/package/@carderne/sandbox-runtime> | LIT-409; primary LIT-389 | Supplied page blocked; registry metadata 200. Implementation not verified. | **partly** |",
+          "supplied_urls": [
+            "https://www.npmjs.com/package/@carderne/sandbox-runtime"
+          ],
+          "lit_ids": [
+            "LIT-409",
+            "LIT-389"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-409 — carderne/sandbox-runtime\n\n**Citation:** carderne fork maintainers; package metadata names Anthropic PBC. *carderne/sandbox-runtime - NPM*. npm, @carderne/sandbox-runtime 0.0.76 in registry when checked; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://registry.npmjs.org/@carderne%2fsandbox-runtime/latest>. Citation **33**.\n\nThe scoped package exists and points to carderne/sandbox-runtime. This is a fork identity, distinct from Anthropic’s official package. Metadata and a working registry endpoint do not verify the report’s Windows implementation claims.\n\n**Report attribution:** Section 2: cross-platform runtime, proxy and Windows helper. **Evidence read:** Supplied npm page blocked (403); public registry metadata 200 verified name, version and repository. Implementation evidence uses LIT-389 instead.",
+    "summary_markdown": "The scoped package exists and points to carderne/sandbox-runtime. This is a fork identity, distinct from Anthropic’s official package. Metadata and a working registry endpoint do not verify the report’s Windows implementation claims.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

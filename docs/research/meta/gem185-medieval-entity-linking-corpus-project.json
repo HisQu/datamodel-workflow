@@ -1,0 +1,95 @@
+{
+  "key": "gem185-medieval-entity-linking-corpus-project",
+  "area": "ontology",
+  "title": "Medieval Entity Linking Corpus – Die Maschine im Dienst der Mediävistik",
+  "source_type": "document",
+  "authors": [
+    "Universität Münster, project record; principal investigator Jakob Jünger"
+  ],
+  "venue": "Undated living institutional record, ",
+  "lit_ids": [
+    "LIT-185"
+  ],
+  "source_urls": [
+    "https://cris.uni-muenster.de/portal/de/project/198014724"
+  ],
+  "verified_urls": [
+    "https://cris.uni-muenster.de/portal/de/project/198014724"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://cris.uni-muenster.de/portal/de/project/198014724",
+  "schema_version": 1,
+  "fullcitation": "Universität Münster, project record; principal investigator Jakob Jünger. Medieval Entity Linking Corpus – Die Maschine im Dienst der Mediävistik. Undated living institutional record, retrieved 2026-10-19; listed project period 2027-04-01 to 2029-03-31.",
+  "summary": "The project plans to connect four historical research collections, including Regesta Imperii. It is a planned corpus project, not an evaluation of DMW. It establishes neither RG’s 160,000-record count nor a no-GPU constraint, and does not verify the report’s specific Latin/German vocabulary pairs.",
+  "claims": "| <a id=\"gem-cl-onto-014\"></a>GEM-CL-ONTO-014 | **no** | Citation 10 does not establish 160,000 papal records or no-GPU hardware. Those constraints come from supplied DMW intent, not that external project. | [LIT-185](https://cris.uni-muenster.de/portal/de/project/198014724) |\n| <a id=\"gem-cl-onto-061\"></a>GEM-CL-ONTO-061 | **partly** | The Latin linking paper supports cross-lingual difficulty and unseen-entity failures. It concerns classical people/antiquity, not medieval papal classes or the supplied translation pairs. | [LIT-185](https://cris.uni-muenster.de/portal/de/project/198014724), [LIT-222](https://aclanthology.org/2026.lt4hala-1.14.pdf) |\n| <a id=\"gem-cl-onto-095\"></a>GEM-CL-ONTO-095 | **not verifiable** | Example papal IRIs, usage count 412, scores 0.94/0.78 and cardinalities are illustrative. They were not verified against canonical DMW data. | [LIT-185](https://cris.uni-muenster.de/portal/de/project/198014724) |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Project description and dates.",
+  "evidence_scope": "Project description and dates.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-185",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "Universität Münster, project record; principal investigator Jakob Jünger. Medieval Entity Linking Corpus – Die Maschine im Dienst der Mediävistik. Undated living institutional record, retrieved 2026-10-19; listed project period 2027-04-01 to 2029-03-31.",
+      "summary": "The project plans to connect four historical research collections, including Regesta Imperii. It is a planned corpus project, not an evaluation of DMW. It establishes neither RG’s 160,000-record count nor a no-GPU constraint, and does not verify the report’s specific Latin/German vocabulary pairs.",
+      "evidence_scope": "Project description and dates.",
+      "source_urls": [
+        "https://cris.uni-muenster.de/portal/de/project/198014724"
+      ],
+      "verified_urls": [
+        "https://cris.uni-muenster.de/portal/de/project/198014724"
+      ],
+      "source_entry_markdown": "### LIT-185 — Medieval Entity Linking Corpus project\n\n**Citation:** Universität Münster, project record; principal investigator Jakob Jünger. Medieval Entity Linking Corpus – Die Maschine im Dienst der Mediävistik. Undated living institutional record, retrieved 2026-10-19; listed project period 2027-04-01 to 2029-03-31.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://cris.uni-muenster.de/portal/de/project/198014724). **Checked:** 2026-10-19. **Claim-bundle support:** **no**.\n\nThe project plans to connect four historical research collections, including Regesta Imperii. It is a planned corpus project, not an evaluation of DMW. It establishes neither RG’s 160,000-record count nor a no-GPU constraint, and does not verify the report’s specific Latin/German vocabulary pairs.\n\n**Evidence read:** Project description and dates. **Report claims:** [GEM-CL-ONTO-014](#gem-cl-onto-014), [GEM-CL-ONTO-061](#gem-cl-onto-061).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-014",
+          "markdown": "| <a id=\"gem-cl-onto-014\"></a>GEM-CL-ONTO-014 | **no** | Citation 10 does not establish 160,000 papal records or no-GPU hardware. Those constraints come from supplied DMW intent, not that external project. | [LIT-185](https://cris.uni-muenster.de/portal/de/project/198014724) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-061",
+          "markdown": "| <a id=\"gem-cl-onto-061\"></a>GEM-CL-ONTO-061 | **partly** | The Latin linking paper supports cross-lingual difficulty and unseen-entity failures. It concerns classical people/antiquity, not medieval papal classes or the supplied translation pairs. | [LIT-185](https://cris.uni-muenster.de/portal/de/project/198014724), [LIT-222](https://aclanthology.org/2026.lt4hala-1.14.pdf) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-095",
+          "markdown": "| <a id=\"gem-cl-onto-095\"></a>GEM-CL-ONTO-095 | **not verifiable** | Example papal IRIs, usage count 412, scores 0.94/0.78 and cardinalities are illustrative. They were not verified against canonical DMW data. | [LIT-185](https://cris.uni-muenster.de/portal/de/project/198014724) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 10,
+          "markdown": "| 10 | [supplied](https://cris.uni-muenster.de/portal/de/project/198014724) | [LIT-185](https://cris.uni-muenster.de/portal/de/project/198014724) | Official project page read; project starts in 2027. | no |",
+          "supplied_urls": [
+            "https://cris.uni-muenster.de/portal/de/project/198014724"
+          ],
+          "lit_ids": [
+            "LIT-185"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-185 — Medieval Entity Linking Corpus project\n\n**Citation:** Universität Münster, project record; principal investigator Jakob Jünger. Medieval Entity Linking Corpus – Die Maschine im Dienst der Mediävistik. Undated living institutional record, retrieved 2026-10-19; listed project period 2027-04-01 to 2029-03-31.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://cris.uni-muenster.de/portal/de/project/198014724). **Checked:** 2026-10-19. **Claim-bundle support:** **no**.\n\nThe project plans to connect four historical research collections, including Regesta Imperii. It is a planned corpus project, not an evaluation of DMW. It establishes neither RG’s 160,000-record count nor a no-GPU constraint, and does not verify the report’s specific Latin/German vocabulary pairs.\n\n**Evidence read:** Project description and dates. **Report claims:** [GEM-CL-ONTO-014](#gem-cl-onto-014), [GEM-CL-ONTO-061](#gem-cl-onto-061).",
+    "summary_markdown": "The project plans to connect four historical research collections, including Regesta Imperii. It is a planned corpus project, not an evaluation of DMW. It establishes neither RG’s 160,000-record count nor a no-GPU constraint, and does not verify the report’s specific Latin/German vocabulary pairs.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-014\"></a>GEM-CL-ONTO-014 | **no** | Citation 10 does not establish 160,000 papal records or no-GPU hardware. Those constraints come from supplied DMW intent, not that external project. | [LIT-185](https://cris.uni-muenster.de/portal/de/project/198014724) |\n| <a id=\"gem-cl-onto-061\"></a>GEM-CL-ONTO-061 | **partly** | The Latin linking paper supports cross-lingual difficulty and unseen-entity failures. It concerns classical people/antiquity, not medieval papal classes or the supplied translation pairs. | [LIT-185](https://cris.uni-muenster.de/portal/de/project/198014724), [LIT-222](https://aclanthology.org/2026.lt4hala-1.14.pdf) |\n| <a id=\"gem-cl-onto-095\"></a>GEM-CL-ONTO-095 | **not verifiable** | Example papal IRIs, usage count 412, scores 0.94/0.78 and cardinalities are illustrative. They were not verified against canonical DMW data. | [LIT-185](https://cris.uni-muenster.de/portal/de/project/198014724) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

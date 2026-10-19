@@ -1,0 +1,158 @@
+{
+  "key": "gem286-lancedb-official-operational-documentation-cluster",
+  "area": "retrieval",
+  "title": "LanceDB",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "LanceDB contributors"
+  ],
+  "venue": "*LanceDB OSS FAQ*, *Performance Tips and Best Practices*, *Keeping Indexes Up-to-Date with Reindexing*",
+  "lit_ids": [
+    "LIT-286"
+  ],
+  "source_urls": [
+    "https://docs.lancedb.com/",
+    "https://docs.lancedb.com/faq/faq-oss",
+    "https://docs.lancedb.com/performance",
+    "https://docs.lancedb.com/indexing/reindexing"
+  ],
+  "verified_urls": [
+    "https://docs.lancedb.com/",
+    "https://docs.lancedb.com/faq/faq-oss",
+    "https://docs.lancedb.com/performance",
+    "https://docs.lancedb.com/indexing/reindexing"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://docs.lancedb.com/",
+  "schema_version": 1,
+  "fullcitation": "LanceDB contributors. *LanceDB*, *LanceDB OSS FAQ*, *Performance Tips and Best Practices*, *Keeping Indexes Up-to-Date with Reindexing*. Official undated living documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.**",
+  "summary": "Read [overview](https://docs.lancedb.com/), [FAQ](https://docs.lancedb.com/faq/faq-oss), [performance](https://docs.lancedb.com/performance) and [reindexing](https://docs.lancedb.com/indexing/reindexing). They support embedded local storage, scalar indexes, `IVF_RQ`, prefiltering, exhaustive search of unindexed rows, and manual OSS `optimize()`. Cleanup defaults to seven days; compaction can temporarily increase disk use. Gemini's incremental-maintenance description is supported. Arbitrary exact-k completeness, <350 MB memory, constant filtered latency, live directory copying and few-second server optimization are not guarantees. The repository and Python API are reused LIT-041, not new identities.",
+  "claims": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-07 | LanceDB is embedded, disk-oriented and Apache-2.0. | yes | Official overview, FAQ, repository and API support this feature bundle (LIT-041/286). |\n| GEM-CL-VEC-12 | LanceDB prefiltering ensures each returned row satisfies the predicate. | yes | This narrower guarantee is explicitly documented in LIT-286; exact recall is separate. |\n| GEM-CL-VEC-14 | IVF/HNSW and scalar-index choices affect selective-filter behaviour. | partly | LIT-286 gives tuning guidance and HNSW latency-variance warnings. It does not establish constant performance for every RQ/PQ scope. |\n| GEM-CL-VEC-15 | LanceDB searches unindexed deltas and optimize updates indexes/compacts/prunes. | yes | LIT-286 directly documents these operations; fast_search can deliberately omit unindexed rows. |\n| GEM-CL-VEC-92 | IVF_RaBitQ is the verified Python API index_type string. | no | The opened API lists IVF_RQ. The report mixes conceptual names, literals and a code sample using the correct IVF_RQ spelling (LIT-041/286). |\n| GEM-CL-VEC-101 | LanceDB FAQ reports 100k pairs of 1000d vectors computed in under 20ms. | yes | LIT-286's FAQ states this vendor benchmark. It does not identify the complete DMW filtered query or establish the report's 160k/1M scan forecasts. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Read [overview](https://docs.lancedb.com/), [FAQ](https://docs.lancedb.com/faq/faq-oss), [performance](https://docs.lancedb.com/performance) and [reindexing](https://docs.lancedb.com/indexing/reindexing). They support embedded local storage, scalar indexes, `IVF_RQ`, prefiltering, exhaustive search of unindexed rows, and manual OSS `optimize()`. Cleanup defaults to seven days; compaction can temporarily increase disk use. Gemini's incremental-maintenance description is supported. Arbitrary exact-k completeness, <350 MB memory, constant filtered latency, live directory copying and few-second server optimization are not guarantees. The repository and Python API are reused LIT-041, not new identities.",
+  "evidence_scope": "Read [overview](https://docs.lancedb.com/), [FAQ](https://docs.lancedb.com/faq/faq-oss), [performance](https://docs.lancedb.com/performance) and [reindexing](https://docs.lancedb.com/indexing/reindexing). They support embedded local storage, scalar indexes, `IVF_RQ`, prefiltering, exhaustive search of unindexed rows, and manual OSS `optimize()`. Cleanup defaults to seven days; compaction can temporarily increase disk use. Gemini's incremental-maintenance description is supported. Arbitrary exact-k completeness, <350 MB memory, constant filtered latency, live directory copying and few-second server optimization are not guarantees. The repository and Python API are reused LIT-041, not new identities.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-286",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "LanceDB contributors. *LanceDB*, *LanceDB OSS FAQ*, *Performance Tips and Best Practices*, *Keeping Indexes Up-to-Date with Reindexing*. Official undated living documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.**",
+      "summary": "Read [overview](https://docs.lancedb.com/), [FAQ](https://docs.lancedb.com/faq/faq-oss), [performance](https://docs.lancedb.com/performance) and [reindexing](https://docs.lancedb.com/indexing/reindexing). They support embedded local storage, scalar indexes, `IVF_RQ`, prefiltering, exhaustive search of unindexed rows, and manual OSS `optimize()`. Cleanup defaults to seven days; compaction can temporarily increase disk use. Gemini's incremental-maintenance description is supported. Arbitrary exact-k completeness, <350 MB memory, constant filtered latency, live directory copying and few-second server optimization are not guarantees. The repository and Python API are reused LIT-041, not new identities.",
+      "evidence_scope": "Read [overview](https://docs.lancedb.com/), [FAQ](https://docs.lancedb.com/faq/faq-oss), [performance](https://docs.lancedb.com/performance) and [reindexing](https://docs.lancedb.com/indexing/reindexing). They support embedded local storage, scalar indexes, `IVF_RQ`, prefiltering, exhaustive search of unindexed rows, and manual OSS `optimize()`. Cleanup defaults to seven days; compaction can temporarily increase disk use. Gemini's incremental-maintenance description is supported. Arbitrary exact-k completeness, <350 MB memory, constant filtered latency, live directory copying and few-second server optimization are not guarantees. The repository and Python API are reused LIT-041, not new identities.",
+      "source_urls": [
+        "https://docs.lancedb.com/",
+        "https://docs.lancedb.com/faq/faq-oss",
+        "https://docs.lancedb.com/performance",
+        "https://docs.lancedb.com/indexing/reindexing"
+      ],
+      "verified_urls": [
+        "https://docs.lancedb.com/",
+        "https://docs.lancedb.com/faq/faq-oss",
+        "https://docs.lancedb.com/performance",
+        "https://docs.lancedb.com/indexing/reindexing"
+      ],
+      "source_entry_markdown": "### LIT-286 - LanceDB official operational documentation cluster\n\n**Citation:** LanceDB contributors. *LanceDB*, *LanceDB OSS FAQ*, *Performance Tips and Best Practices*, *Keeping Indexes Up-to-Date with Reindexing*. Official undated living documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.**\n\nRead [overview](https://docs.lancedb.com/), [FAQ](https://docs.lancedb.com/faq/faq-oss), [performance](https://docs.lancedb.com/performance) and [reindexing](https://docs.lancedb.com/indexing/reindexing). They support embedded local storage, scalar indexes, `IVF_RQ`, prefiltering, exhaustive search of unindexed rows, and manual OSS `optimize()`. Cleanup defaults to seven days; compaction can temporarily increase disk use. Gemini's incremental-maintenance description is supported. Arbitrary exact-k completeness, <350 MB memory, constant filtered latency, live directory copying and few-second server optimization are not guarantees. The repository and Python API are reused LIT-041, not new identities.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-01",
+          "markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-07",
+          "markdown": "| GEM-CL-VEC-07 | LanceDB is embedded, disk-oriented and Apache-2.0. | yes | Official overview, FAQ, repository and API support this feature bundle (LIT-041/286). |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-VEC-12",
+          "markdown": "| GEM-CL-VEC-12 | LanceDB prefiltering ensures each returned row satisfies the predicate. | yes | This narrower guarantee is explicitly documented in LIT-286; exact recall is separate. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-VEC-14",
+          "markdown": "| GEM-CL-VEC-14 | IVF/HNSW and scalar-index choices affect selective-filter behaviour. | partly | LIT-286 gives tuning guidance and HNSW latency-variance warnings. It does not establish constant performance for every RQ/PQ scope. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-VEC-15",
+          "markdown": "| GEM-CL-VEC-15 | LanceDB searches unindexed deltas and optimize updates indexes/compacts/prunes. | yes | LIT-286 directly documents these operations; fast_search can deliberately omit unindexed rows. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-VEC-92",
+          "markdown": "| GEM-CL-VEC-92 | IVF_RaBitQ is the verified Python API index_type string. | no | The opened API lists IVF_RQ. The report mixes conceptual names, literals and a code sample using the correct IVF_RQ spelling (LIT-041/286). |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-VEC-101",
+          "markdown": "| GEM-CL-VEC-101 | LanceDB FAQ reports 100k pairs of 1000d vectors computed in under 20ms. | yes | LIT-286's FAQ states this vendor benchmark. It does not identify the complete DMW filtered query or establish the report's 160k/1M scan forecasts. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 8,
+          "markdown": "| 8 | <https://docs.lancedb.com/faq/faq-oss> | [LIT-286](https://docs.lancedb.com/faq/faq-oss) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://docs.lancedb.com/faq/faq-oss"
+          ],
+          "lit_ids": [
+            "LIT-286"
+          ]
+        },
+        {
+          "citation_id": 15,
+          "markdown": "| 15 | <https://docs.lancedb.com/performance> | [LIT-286](https://docs.lancedb.com/performance) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://docs.lancedb.com/performance"
+          ],
+          "lit_ids": [
+            "LIT-286"
+          ]
+        },
+        {
+          "citation_id": 17,
+          "markdown": "| 17 | <https://docs.lancedb.com/indexing/reindexing> | [LIT-286](https://docs.lancedb.com/indexing/reindexing) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://docs.lancedb.com/indexing/reindexing"
+          ],
+          "lit_ids": [
+            "LIT-286"
+          ]
+        },
+        {
+          "citation_id": 47,
+          "markdown": "| 47 | <https://github.com/apache/doris/issues/66340> | [LIT-322](https://github.com/apache/doris/issues/66340); primary [LIT-286](https://docs.lancedb.com/performance) | Tracking issue read; implementation is not release availability. | partly |",
+          "supplied_urls": [
+            "https://github.com/apache/doris/issues/66340"
+          ],
+          "lit_ids": [
+            "LIT-322",
+            "LIT-286"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-286 - LanceDB official operational documentation cluster\n\n**Citation:** LanceDB contributors. *LanceDB*, *LanceDB OSS FAQ*, *Performance Tips and Best Practices*, *Keeping Indexes Up-to-Date with Reindexing*. Official undated living documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.**\n\nRead [overview](https://docs.lancedb.com/), [FAQ](https://docs.lancedb.com/faq/faq-oss), [performance](https://docs.lancedb.com/performance) and [reindexing](https://docs.lancedb.com/indexing/reindexing). They support embedded local storage, scalar indexes, `IVF_RQ`, prefiltering, exhaustive search of unindexed rows, and manual OSS `optimize()`. Cleanup defaults to seven days; compaction can temporarily increase disk use. Gemini's incremental-maintenance description is supported. Arbitrary exact-k completeness, <350 MB memory, constant filtered latency, live directory copying and few-second server optimization are not guarantees. The repository and Python API are reused LIT-041, not new identities.",
+    "summary_markdown": "Read [overview](https://docs.lancedb.com/), [FAQ](https://docs.lancedb.com/faq/faq-oss), [performance](https://docs.lancedb.com/performance) and [reindexing](https://docs.lancedb.com/indexing/reindexing). They support embedded local storage, scalar indexes, `IVF_RQ`, prefiltering, exhaustive search of unindexed rows, and manual OSS `optimize()`. Cleanup defaults to seven days; compaction can temporarily increase disk use. Gemini's incremental-maintenance description is supported. Arbitrary exact-k completeness, <350 MB memory, constant filtered latency, live directory copying and few-second server optimization are not guarantees. The repository and Python API are reused LIT-041, not new identities.",
+    "claims_markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-07 | LanceDB is embedded, disk-oriented and Apache-2.0. | yes | Official overview, FAQ, repository and API support this feature bundle (LIT-041/286). |\n| GEM-CL-VEC-12 | LanceDB prefiltering ensures each returned row satisfies the predicate. | yes | This narrower guarantee is explicitly documented in LIT-286; exact recall is separate. |\n| GEM-CL-VEC-14 | IVF/HNSW and scalar-index choices affect selective-filter behaviour. | partly | LIT-286 gives tuning guidance and HNSW latency-variance warnings. It does not establish constant performance for every RQ/PQ scope. |\n| GEM-CL-VEC-15 | LanceDB searches unindexed deltas and optimize updates indexes/compacts/prunes. | yes | LIT-286 directly documents these operations; fast_search can deliberately omit unindexed rows. |\n| GEM-CL-VEC-92 | IVF_RaBitQ is the verified Python API index_type string. | no | The opened API lists IVF_RQ. The report mixes conceptual names, literals and a code sample using the correct IVF_RQ spelling (LIT-041/286). |\n| GEM-CL-VEC-101 | LanceDB FAQ reports 100k pairs of 1000d vectors computed in under 20ms. | yes | LIT-286's FAQ states this vendor benchmark. It does not identify the complete DMW filtered query or establish the report's 160k/1M scan forecasts. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,103 @@
+{
+  "key": "gem482-gwdg-kisski-chat-ai-and-saia-free-inferencing",
+  "area": "providers",
+  "title": "GWDG KISSKI Chat AI and SAIA · Free Inferencing",
+  "source_type": "document",
+  "authors": [
+    "Hackers In the Loop"
+  ],
+  "venue": "freeinferencing.com",
+  "lit_ids": [
+    "LIT-482"
+  ],
+  "source_urls": [
+    "https://freeinferencing.com/provider/gwdg_saia/"
+  ],
+  "verified_urls": [
+    "https://freeinferencing.com/provider/gwdg_saia/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://freeinferencing.com/provider/gwdg_saia/",
+  "schema_version": 1,
+  "fullcitation": "Hackers In the Loop. *GWDG KISSKI Chat AI and SAIA · Free Inferencing*. Publisher/platform: freeinferencing.com. Living provider record; evidence snapshot labelled 2026-10-06. Retrieved/checked 2026-10-19. Citation IDs: 3.",
+  "summary": "The directory links nine first-party pages and explicitly bounds its zero-cost classification. It warns that account access, ceilings, models and terms can change. The model list differs from the report in some entries. The primary GWDG documentation verifies the service, not every claim about gateway response fields or deployment longevity.",
+  "claims": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |\n| GEM-CL-CAP-23 | The enumerated GWDG model catalog is current and uniformly usable. | partly | LIT-482, LIT-100, LIT-507, LIT-508, LIT-509. The current table verifies many names but differs on entries such as GLM and smaller Qwen variants; institutional access can restrict models. |\n| GEM-CL-CAP-52 | Unknown limits/prices must remain distinct from verified zero values. | yes | LIT-489, LIT-488, LIT-103. Supported as an evidence distinction. It does not imply every source implements it correctly. |\n| GEM-CL-CAP-80 | Local inference or an academic host by itself verifies a zero price. | no | LIT-498, LIT-510, LIT-508. Record route-specific actual metering and terms. Local resource cost, subscription-equivalent prices, fair-use access and commercial routes differ. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Provider record, source list and limits warnings. Primary resolution: LIT-100, LIT-507, LIT-508.",
+  "evidence_scope": "Provider record, source list and limits warnings. Primary resolution: LIT-100, LIT-507, LIT-508.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-482",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Hackers In the Loop. *GWDG KISSKI Chat AI and SAIA · Free Inferencing*. Publisher/platform: freeinferencing.com. Living provider record; evidence snapshot labelled 2026-10-06. Retrieved/checked 2026-10-19. Citation IDs: 3.",
+      "summary": "The directory links nine first-party pages and explicitly bounds its zero-cost classification. It warns that account access, ceilings, models and terms can change. The model list differs from the report in some entries. The primary GWDG documentation verifies the service, not every claim about gateway response fields or deployment longevity.",
+      "evidence_scope": "Provider record, source list and limits warnings. Primary resolution: LIT-100, LIT-507, LIT-508.",
+      "source_urls": [
+        "https://freeinferencing.com/provider/gwdg_saia/"
+      ],
+      "verified_urls": [
+        "https://freeinferencing.com/provider/gwdg_saia/"
+      ],
+      "source_entry_markdown": "### LIT-482 — GWDG KISSKI Chat AI and SAIA · Free Inferencing\n\n**Citation:** Hackers In the Loop. *GWDG KISSKI Chat AI and SAIA · Free Inferencing*. Publisher/platform: freeinferencing.com. Living provider record; evidence snapshot labelled 2026-10-06. Retrieved/checked 2026-10-19. Citation IDs: 3.\n\n**Identity: verified. Working URL(s):** [3](https://freeinferencing.com/provider/gwdg_saia/).\n\n**Summary:** The directory links nine first-party pages and explicitly bounds its zero-cost classification. It warns that account access, ceilings, models and terms can change. The model list differs from the report in some entries. The primary GWDG documentation verifies the service, not every claim about gateway response fields or deployment longevity.\n\n**Attributed claims:** GEM-CL-CAP-22, GEM-CL-CAP-23, GEM-CL-CAP-52, GEM-CL-CAP-80. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Provider record, source list and limits warnings. Primary resolution: LIT-100, LIT-507, LIT-508.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-22",
+          "markdown": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-23",
+          "markdown": "| GEM-CL-CAP-23 | The enumerated GWDG model catalog is current and uniformly usable. | partly | LIT-482, LIT-100, LIT-507, LIT-508, LIT-509. The current table verifies many names but differs on entries such as GLM and smaller Qwen variants; institutional access can restrict models. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-52",
+          "markdown": "| GEM-CL-CAP-52 | Unknown limits/prices must remain distinct from verified zero values. | yes | LIT-489, LIT-488, LIT-103. Supported as an evidence distinction. It does not imply every source implements it correctly. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-80",
+          "markdown": "| GEM-CL-CAP-80 | Local inference or an academic host by itself verifies a zero price. | no | LIT-498, LIT-510, LIT-508. Record route-specific actual metering and terms. Local resource cost, subscription-equivalent prices, fair-use access and commercial routes differ. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 3,
+          "markdown": "| 3 | <https://freeinferencing.com/provider/gwdg_saia/> | LIT-482; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100, LIT-507, LIT-508 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://freeinferencing.com/provider/gwdg_saia/"
+          ],
+          "lit_ids": [
+            "LIT-482",
+            "LIT-100",
+            "LIT-507",
+            "LIT-508"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-482 — GWDG KISSKI Chat AI and SAIA · Free Inferencing\n\n**Citation:** Hackers In the Loop. *GWDG KISSKI Chat AI and SAIA · Free Inferencing*. Publisher/platform: freeinferencing.com. Living provider record; evidence snapshot labelled 2026-10-06. Retrieved/checked 2026-10-19. Citation IDs: 3.\n\n**Identity: verified. Working URL(s):** [3](https://freeinferencing.com/provider/gwdg_saia/).\n\n**Summary:** The directory links nine first-party pages and explicitly bounds its zero-cost classification. It warns that account access, ceilings, models and terms can change. The model list differs from the report in some entries. The primary GWDG documentation verifies the service, not every claim about gateway response fields or deployment longevity.\n\n**Attributed claims:** GEM-CL-CAP-22, GEM-CL-CAP-23, GEM-CL-CAP-52, GEM-CL-CAP-80. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Provider record, source list and limits warnings. Primary resolution: LIT-100, LIT-507, LIT-508.",
+    "summary_markdown": "The directory links nine first-party pages and explicitly bounds its zero-cost classification. It warns that account access, ceilings, models and terms can change. The model list differs from the report in some entries. The primary GWDG documentation verifies the service, not every claim about gateway response fields or deployment longevity.",
+    "claims_markdown": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |\n| GEM-CL-CAP-23 | The enumerated GWDG model catalog is current and uniformly usable. | partly | LIT-482, LIT-100, LIT-507, LIT-508, LIT-509. The current table verifies many names but differs on entries such as GLM and smaller Qwen variants; institutional access can restrict models. |\n| GEM-CL-CAP-52 | Unknown limits/prices must remain distinct from verified zero values. | yes | LIT-489, LIT-488, LIT-103. Supported as an evidence distinction. It does not imply every source implements it correctly. |\n| GEM-CL-CAP-80 | Local inference or an academic host by itself verifies a zero price. | no | LIT-498, LIT-510, LIT-508. Record route-specific actual metering and terms. Local resource cost, subscription-equivalent prices, fair-use access and commercial routes differ. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

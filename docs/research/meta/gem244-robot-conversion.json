@@ -1,0 +1,74 @@
+{
+  "key": "gem244-robot-conversion",
+  "area": "ontology",
+  "title": "Convert",
+  "source_type": "document",
+  "authors": [
+    "ROBOT contributors"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-244"
+  ],
+  "source_urls": [
+    "https://robot.obolibrary.org/convert"
+  ],
+  "verified_urls": [
+    "https://robot.obolibrary.org/convert"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://robot.obolibrary.org/convert",
+  "schema_version": 1,
+  "fullcitation": "ROBOT contributors. Convert. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "ROBOT supports conversion among ontology formats, including Manchester. This supports the bioinformatics paper’s conversion step. It is a tooling capability, not evidence that every triple store accepts Manchester or that an LLM reads it best.",
+  "claims": "| <a id=\"gem-cl-onto-070\"></a>GEM-CL-ONTO-070 | **no** | ROBOT conversion to Manchester is documented; Owlready2’s direct parser list does not include Manchester. The blanket tooling-support claim is wrong. | [LIT-215](https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf), [LIT-216](https://www.scribd.com/document/1059801206/Comparative-Analysis-of-Open-Source-Knowledge-Graph-Systems-for-Military-Reconnaissance), [LIT-244](https://robot.obolibrary.org/convert), [LIT-245](https://owlready2.readthedocs.io/en/latest/onto.html) |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Supported output formats and conversion instructions.",
+  "evidence_scope": "Supported output formats and conversion instructions.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-244",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "ROBOT contributors. Convert. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "ROBOT supports conversion among ontology formats, including Manchester. This supports the bioinformatics paper’s conversion step. It is a tooling capability, not evidence that every triple store accepts Manchester or that an LLM reads it best.",
+      "evidence_scope": "Supported output formats and conversion instructions.",
+      "source_urls": [
+        "https://robot.obolibrary.org/convert"
+      ],
+      "verified_urls": [
+        "https://robot.obolibrary.org/convert"
+      ],
+      "source_entry_markdown": "### LIT-244 — ROBOT conversion\n\n**Citation:** ROBOT contributors. Convert. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://robot.obolibrary.org/convert). **Checked:** 2026-10-19. **Claim-bundle support:** **yes**.\n\nROBOT supports conversion among ontology formats, including Manchester. This supports the bioinformatics paper’s conversion step. It is a tooling capability, not evidence that every triple store accepts Manchester or that an LLM reads it best.\n\n**Evidence read:** Supported output formats and conversion instructions. **Report claims:** [GEM-CL-ONTO-070](#gem-cl-onto-070).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-070",
+          "markdown": "| <a id=\"gem-cl-onto-070\"></a>GEM-CL-ONTO-070 | **no** | ROBOT conversion to Manchester is documented; Owlready2’s direct parser list does not include Manchester. The blanket tooling-support claim is wrong. | [LIT-215](https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf), [LIT-216](https://www.scribd.com/document/1059801206/Comparative-Analysis-of-Open-Source-Knowledge-Graph-Systems-for-Military-Reconnaissance), [LIT-244](https://robot.obolibrary.org/convert), [LIT-245](https://owlready2.readthedocs.io/en/latest/onto.html) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-244 — ROBOT conversion\n\n**Citation:** ROBOT contributors. Convert. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://robot.obolibrary.org/convert). **Checked:** 2026-10-19. **Claim-bundle support:** **yes**.\n\nROBOT supports conversion among ontology formats, including Manchester. This supports the bioinformatics paper’s conversion step. It is a tooling capability, not evidence that every triple store accepts Manchester or that an LLM reads it best.\n\n**Evidence read:** Supported output formats and conversion instructions. **Report claims:** [GEM-CL-ONTO-070](#gem-cl-onto-070).",
+    "summary_markdown": "ROBOT supports conversion among ontology formats, including Manchester. This supports the bioinformatics paper’s conversion step. It is a tooling capability, not evidence that every triple store accepts Manchester or that an LLM reads it best.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-070\"></a>GEM-CL-ONTO-070 | **no** | ROBOT conversion to Manchester is documented; Owlready2’s direct parser list does not include Manchester. The blanket tooling-support claim is wrong. | [LIT-215](https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf), [LIT-216](https://www.scribd.com/document/1059801206/Comparative-Analysis-of-Open-Source-Knowledge-Graph-Systems-for-Military-Reconnaissance), [LIT-244](https://robot.obolibrary.org/convert), [LIT-245](https://owlready2.readthedocs.io/en/latest/onto.html) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,75 @@
+{
+  "key": "fatemi2024talkgraph",
+  "area": "ontology",
+  "title": "Talk like a Graph: Encoding Graphs for Large Language Models",
+  "year": 2024,
+  "source_type": "paper",
+  "authors": [
+    "Bahare Fatemi",
+    "Jonathan Halcrow",
+    "Bryan Perozzi"
+  ],
+  "venue": "ICLR 2024",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-008"
+  ],
+  "url": "https://arxiv.org/abs/2310.04560",
+  "oa_url": "https://arxiv.org/html/2310.04560v1",
+  "source_urls": [
+    "https://arxiv.org/abs/2310.04560",
+    "https://arxiv.org/html/2310.04560v1",
+    "https://proceedings.iclr.cc/paper_files/paper/2024/hash/bf72f65f30eedf5d48da6980ee02b589-Abstract-Conference.html"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2310.04560",
+    "https://arxiv.org/html/2310.04560v1",
+    "https://proceedings.iclr.cc/paper_files/paper/2024/hash/bf72f65f30eedf5d48da6980ee02b589-Abstract-Conference.html"
+  ],
+  "fullcitation": "Bahare Fatemi, Jonathan Halcrow and Bryan Perozzi. *Talk like a Graph: Encoding Graphs for Large Language Models*. ICLR 2024; arXiv v1 dated 2023-10-06. [Identity](https://arxiv.org/abs/2310.04560); [full text](https://arxiv.org/html/2310.04560v1); [conference record](https://proceedings.iclr.cc/paper_files/paper/2024/hash/bf72f65f30eedf5d48da6980ee02b589-Abstract-Conference.html). Identity/URLs: verified. Claim-support verdict: **yes**.",
+  "summary": "The authors vary graph-to-text encodings, graph tasks and graph structures. Results show that representation affects graph reasoning and interacts with the task. These experiments concern GraphQA graph tasks. They do not compare JSON ontology cards, Turtle and Manchester representations of equivalent OWL axioms.",
+  "claims": "- CL-ONTO-015 — **yes**: the report's 4.8%–61.8% range appears in the abstract and conclusion. Preserve the authors' percentage wording; do not relabel the whole range as percentage points or as an OWL result.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Abstract; conclusion; graph-task results",
+  "evidence_scope": "Abstract; conclusion; graph-task results; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "fatemi2024talkgraph",
+      "title": "Talk like a Graph: Encoding Graphs for Large Language Models",
+      "urls": [
+        "https://arxiv.org/abs/2310.04560",
+        "https://arxiv.org/html/2310.04560v1",
+        "https://proceedings.iclr.cc/paper_files/paper/2024/hash/bf72f65f30eedf5d48da6980ee02b589-Abstract-Conference.html"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-008 — Talk like a Graph",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-008 — Talk like a Graph\n\n**Citation:** Bahare Fatemi, Jonathan Halcrow and Bryan Perozzi. *Talk like a Graph: Encoding Graphs for Large Language Models*. ICLR 2024; arXiv v1 dated 2023-10-06. [Identity](https://arxiv.org/abs/2310.04560); [full text](https://arxiv.org/html/2310.04560v1); [conference record](https://proceedings.iclr.cc/paper_files/paper/2024/hash/bf72f65f30eedf5d48da6980ee02b589-Abstract-Conference.html). Identity/URLs: verified. Claim-support verdict: **yes**.\n\nThe authors vary graph-to-text encodings, graph tasks and graph structures. Results show that representation affects graph reasoning and interacts with the task. These experiments concern GraphQA graph tasks. They do not compare JSON ontology cards, Turtle and Manchester representations of equivalent OWL axioms.\n\n- CL-ONTO-015 — **yes**: the report's 4.8%–61.8% range appears in the abstract and conclusion. Preserve the authors' percentage wording; do not relabel the whole range as percentage points or as an OWL result.",
+    "summary_markdown": "The authors vary graph-to-text encodings, graph tasks and graph structures. Results show that representation affects graph reasoning and interacts with the task. These experiments concern GraphQA graph tasks. They do not compare JSON ontology cards, Turtle and Manchester representations of equivalent OWL axioms.",
+    "claims_markdown": "- CL-ONTO-015 — **yes**: the report's 4.8%–61.8% range appears in the abstract and conclusion. Preserve the authors' percentage wording; do not relabel the whole range as percentage points or as an OWL result.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v1",
+  "version_date": "2023-10-06",
+  "version_date_kind": "preprint revision"
+}

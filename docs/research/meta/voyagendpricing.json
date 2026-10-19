@@ -1,0 +1,56 @@
+{
+  "key": "voyagendpricing",
+  "area": "vectors",
+  "title": "Pricing",
+  "source_type": "documentation",
+  "authors": [
+    "Voyage AI"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-036"
+  ],
+  "url": "https://docs.voyageai.com/docs/pricing",
+  "source_urls": [
+    "https://docs.voyageai.com/docs/pricing"
+  ],
+  "verified_urls": [
+    "https://docs.voyageai.com/docs/pricing"
+  ],
+  "fullcitation": "Voyage AI. “Pricing.” Official pricing documentation, undated living page, retrieved 2026-10-19; page displays a relative update age, not a reliable fixed publication date. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [pricing page](https://docs.voyageai.com/docs/pricing) lists standard embedding prices per million tokens of $0.12 for voyage-4-large, $0.06 for voyage-4, and $0.02 for voyage-4-lite. It advertises the first 200 million tokens free for the listed models per account. Batch pricing has different conditions; the page says free token credits do not apply to batch requests. This verifies advertised terms, not an individual account's eligibility, remaining quota or future invoice.",
+  "claims": "**C-036 — yes:** The report's stated standard list prices and advertised free allowance exist in the primary source on the check date. Do not interpret the wording as a verified permanent or pooled family-wide entitlement.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-036 · Voyage pricing",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-036 · Voyage pricing\n\n**Citation:** Voyage AI. “Pricing.” Official pricing documentation, undated living page, retrieved 2026-10-19; page displays a relative update age, not a reliable fixed publication date. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [pricing page](https://docs.voyageai.com/docs/pricing) lists standard embedding prices per million tokens of $0.12 for voyage-4-large, $0.06 for voyage-4, and $0.02 for voyage-4-lite. It advertises the first 200 million tokens free for the listed models per account. Batch pricing has different conditions; the page says free token credits do not apply to batch requests. This verifies advertised terms, not an individual account's eligibility, remaining quota or future invoice.\n\n**C-036 — yes:** The report's stated standard list prices and advertised free allowance exist in the primary source on the check date. Do not interpret the wording as a verified permanent or pooled family-wide entitlement.",
+    "summary_markdown": "The [pricing page](https://docs.voyageai.com/docs/pricing) lists standard embedding prices per million tokens of $0.12 for voyage-4-large, $0.06 for voyage-4, and $0.02 for voyage-4-lite. It advertises the first 200 million tokens free for the listed models per account. Batch pricing has different conditions; the page says free token credits do not apply to batch requests. This verifies advertised terms, not an individual account's eligibility, remaining quota or future invoice.",
+    "claims_markdown": "**C-036 — yes:** The report's stated standard list prices and advertised free allowance exist in the primary source on the check date. Do not interpret the wording as a verified permanent or pooled family-wide entitlement.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

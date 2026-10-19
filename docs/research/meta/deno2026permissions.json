@@ -1,0 +1,88 @@
+{
+  "key": "deno2026permissions",
+  "area": "skills-tools",
+  "title": "Security and permissions",
+  "year": 2026,
+  "source_type": "documentation",
+  "authors": [
+    "Deno authors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-071"
+  ],
+  "url": "https://docs.deno.com/runtime/fundamentals/security/",
+  "source_urls": [
+    "https://docs.deno.com/runtime/fundamentals/security/"
+  ],
+  "verified_urls": [
+    "https://docs.deno.com/runtime/fundamentals/security/"
+  ],
+  "fullcitation": "Deno authors. *Security and permissions*. Deno Docs, living documentation, displayed update **17 June 2026**; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "Deno documents restricted I/O, shared thread privileges, dangerous native/subprocess grants and a static-import exception. It recommends multiple defenses for untrusted code. This supports evaluation, not declaring Deno the best DMW runtime. [Deno security](https://docs.deno.com/runtime/fundamentals/security/)",
+  "claims": "- **C-SKILL-022 — yes:** Default denial, scoped permissions, and dangerous `allow-run`/`allow-ffi` grants are documented.\n- **C-SKILL-023 — yes:** Static imports bypass ordinary I/O permission checks; dependencies must be controlled separately.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-071 · Deno permissions and untrusted code",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-071 · Deno permissions and untrusted code\n\n**Citation:** Deno authors. *Security and permissions*. Deno Docs, living documentation, displayed update **17 June 2026**; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [Security and permissions](https://docs.deno.com/runtime/fundamentals/security/).\n\n**Summary:** Deno documents restricted I/O, shared thread privileges, dangerous native/subprocess grants and a static-import exception. It recommends multiple defenses for untrusted code. This supports evaluation, not declaring Deno the best DMW runtime. [Deno security](https://docs.deno.com/runtime/fundamentals/security/)\n\n- **C-SKILL-022 — yes:** Default denial, scoped permissions, and dangerous `allow-run`/`allow-ffi` grants are documented.\n- **C-SKILL-023 — yes:** Static imports bypass ordinary I/O permission checks; dependencies must be controlled separately.",
+    "summary_markdown": "Deno documents restricted I/O, shared thread privileges, dangerous native/subprocess grants and a static-import exception. It recommends multiple defenses for untrusted code. This supports evaluation, not declaring Deno the best DMW runtime. [Deno security](https://docs.deno.com/runtime/fundamentals/security/)",
+    "claims_markdown": "- **C-SKILL-022 — yes:** Default denial, scoped permissions, and dangerous `allow-run`/`allow-ffi` grants are documented.\n- **C-SKILL-023 — yes:** Static imports bypass ordinary I/O permission checks; dependencies must be controlled separately.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version_date": "2026-06-17",
+  "version_date_kind": "documentation update",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-071",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Deno authors. Security and permissions. Living docs, retrieved 2026-10-19. [Source](https://docs.deno.com/runtime/fundamentals/security/)",
+      "summary": "Subprocess/FFI authority and import exceptions.",
+      "evidence_scope": "Subprocess/FFI authority and import exceptions.",
+      "source_urls": [
+        "https://docs.deno.com/runtime/fundamentals/security/"
+      ],
+      "verified_urls": [
+        "https://docs.deno.com/runtime/fundamentals/security/"
+      ],
+      "source_entry_markdown": "| LIT-071 | Deno authors. Security and permissions. Living docs, retrieved 2026-10-19. [Source](https://docs.deno.com/runtime/fundamentals/security/) | Subprocess/FFI authority and import exceptions. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-31",
+          "markdown": "- **GEM-CL-SKILL-31 — yes.** *Section 2: allowing native subprocesses does not propagate Node/Deno runtime API restrictions to arbitrary child binaries.* LIT-404 and LIT-071 support the boundary warning; OS isolation is separate.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

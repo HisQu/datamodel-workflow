@@ -1,0 +1,89 @@
+{
+  "key": "gem628-compactionrl-commentary",
+  "area": "runtime",
+  "title": "Context Compaction Is Becoming a Training Objective",
+  "source_type": "document",
+  "authors": [
+    "Blake Crosley"
+  ],
+  "venue": "Personal technical blog, 2026-07-08.",
+  "year": 2026,
+  "version_date": "2026-07-08",
+  "lit_ids": [
+    "LIT-628"
+  ],
+  "source_urls": [
+    "https://blakecrosley.com/blog/context-compaction-training-objective"
+  ],
+  "verified_urls": [
+    "https://blakecrosley.com/blog/context-compaction-training-objective"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://blakecrosley.com/blog/context-compaction-training-objective",
+  "schema_version": 1,
+  "fullcitation": "Blake Crosley. Context Compaction Is Becoming a Training Objective. Personal technical blog, 2026-07-08.",
+  "summary": "The article reports the July CompactionRL figures and discusses training memory policies. Its numbers fit v1. It cannot establish that the October revision still reports the same GLM-4.5-Air result.",
+  "claims": "| GEM-CL-SESSION-45 | The linked CompactionRL v2 reports Air 66.8%/+7.0 and Flash 56.0%/+5.5. | LIT-627/628 support v1; LIT-629 v2 Air is 66.4%/+6.6. Flash SWE result matches both. Training gains do not transfer automatically. | partly |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "CompactionRL discussion and paper link; v1/v2 independently compared.",
+  "evidence_scope": "CompactionRL discussion and paper link; v1/v2 independently compared.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-628",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Blake Crosley. Context Compaction Is Becoming a Training Objective. Personal technical blog, 2026-07-08.",
+      "summary": "The article reports the July CompactionRL figures and discusses training memory policies. Its numbers fit v1. It cannot establish that the October revision still reports the same GLM-4.5-Air result.",
+      "evidence_scope": "CompactionRL discussion and paper link; v1/v2 independently compared.",
+      "source_urls": [
+        "https://blakecrosley.com/blog/context-compaction-training-objective"
+      ],
+      "verified_urls": [
+        "https://blakecrosley.com/blog/context-compaction-training-objective"
+      ],
+      "source_entry_markdown": "### LIT-628 · CompactionRL commentary\n\n**Full citation:** Blake Crosley. Context Compaction Is Becoming a Training Objective. Personal technical blog, 2026-07-08.\n\n**URLs:** [source](https://blakecrosley.com/blog/context-compaction-training-objective) **Citation IDs:** 66.\n\nThe article reports the July CompactionRL figures and discusses training memory policies. Its numbers fit v1. It cannot establish that the October revision still reports the same GLM-4.5-Air result.\n\n**Attributed report claims:** 44–45: training result attribution and version issue. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** CompactionRL discussion and paper link; v1/v2 independently compared.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-45",
+          "markdown": "| GEM-CL-SESSION-45 | The linked CompactionRL v2 reports Air 66.8%/+7.0 and Flash 56.0%/+5.5. | LIT-627/628 support v1; LIT-629 v2 Air is 66.4%/+6.6. Flash SWE result matches both. Training gains do not transfer automatically. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 66,
+          "markdown": "| 66 | [supplied 66](https://blakecrosley.com/blog/context-compaction-training-objective) | LIT-627 v1; commentary LIT-628 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://blakecrosley.com/blog/context-compaction-training-objective"
+          ],
+          "lit_ids": [
+            "LIT-627",
+            "LIT-628"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-628 · CompactionRL commentary\n\n**Full citation:** Blake Crosley. Context Compaction Is Becoming a Training Objective. Personal technical blog, 2026-07-08.\n\n**URLs:** [source](https://blakecrosley.com/blog/context-compaction-training-objective) **Citation IDs:** 66.\n\nThe article reports the July CompactionRL figures and discusses training memory policies. Its numbers fit v1. It cannot establish that the October revision still reports the same GLM-4.5-Air result.\n\n**Attributed report claims:** 44–45: training result attribution and version issue. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** CompactionRL discussion and paper link; v1/v2 independently compared.",
+    "summary_markdown": "The article reports the July CompactionRL figures and discusses training memory policies. Its numbers fit v1. It cannot establish that the October revision still reports the same GLM-4.5-Air result.",
+    "claims_markdown": "| GEM-CL-SESSION-45 | The linked CompactionRL v2 reports Air 66.8%/+7.0 and Flash 56.0%/+5.5. | LIT-627/628 support v1; LIT-629 v2 Air is 66.4%/+6.6. Flash SWE result matches both. Training gains do not transfer automatically. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

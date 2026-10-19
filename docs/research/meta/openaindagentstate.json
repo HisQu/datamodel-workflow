@@ -1,0 +1,56 @@
+{
+  "key": "openaindagentstate",
+  "area": "sessions",
+  "title": "Results and state",
+  "source_type": "documentation",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-137"
+  ],
+  "url": "https://developers.openai.com/api/docs/guides/agents/results",
+  "source_urls": [
+    "https://developers.openai.com/api/docs/guides/agents/results"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/api/docs/guides/agents/results"
+  ],
+  "fullcitation": "OpenAI. *Results and state*. Agents SDK guide, official API documentation, undated living document, retrieved 2026-10-19. **URL:** [official SDK guide](https://developers.openai.com/api/docs/guides/agents/results).",
+  "summary": "The guide distinguishes application-owned history, SDK session persistence, provider-managed response chaining and serialized interrupted-run state. It advises keeping the chosen continuation mode consistent. An interrupted run with pending approvals is not a completed answer. This supplies a useful vocabulary for DMW: a native session transcript, a provider continuation ID and a suspended workflow are different forms of state. The guide does not prescribe DMW's storage authority or prove a capsule format sufficient.",
+  "claims": "**Report attribution:** Supplement S-05, related to the distinction in SC-26. This source was added for SDK comparison, rather than presented as an original report citation. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-137 · OpenAI Agents SDK state, supplementary",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-137 · OpenAI Agents SDK state, supplementary\n\n**Citation:** OpenAI. *Results and state*. Agents SDK guide, official API documentation, undated living document, retrieved 2026-10-19. **URL:** [official SDK guide](https://developers.openai.com/api/docs/guides/agents/results).\n\n**Summary:** The guide distinguishes application-owned history, SDK session persistence, provider-managed response chaining and serialized interrupted-run state. It advises keeping the chosen continuation mode consistent. An interrupted run with pending approvals is not a completed answer. This supplies a useful vocabulary for DMW: a native session transcript, a provider continuation ID and a suspended workflow are different forms of state. The guide does not prescribe DMW's storage authority or prove a capsule format sufficient.\n\n**Report attribution:** Supplement S-05, related to the distinction in SC-26. This source was added for SDK comparison, rather than presented as an original report citation. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "The guide distinguishes application-owned history, SDK session persistence, provider-managed response chaining and serialized interrupted-run state. It advises keeping the chosen continuation mode consistent. An interrupted run with pending approvals is not a completed answer. This supplies a useful vocabulary for DMW: a native session transcript, a provider continuation ID and a suspended workflow are different forms of state. The guide does not prescribe DMW's storage authority or prove a capsule format sufficient.",
+    "claims_markdown": "**Report attribution:** Supplement S-05, related to the distinction in SC-26. This source was added for SDK comparison, rather than presented as an original report citation. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-26 | Canonical thread state, native sessions and prompt caches have distinct semantics; session reuse alone does not ensure a hit. | LIT-120, 127, 135–137 | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

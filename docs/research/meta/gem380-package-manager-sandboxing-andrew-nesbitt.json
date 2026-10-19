@@ -1,0 +1,83 @@
+{
+  "key": "gem380-package-manager-sandboxing-andrew-nesbitt",
+  "area": "agents",
+  "title": "Package Manager Sandboxing - Andrew Nesbitt",
+  "source_type": "document",
+  "authors": [
+    "Andrew Nesbitt"
+  ],
+  "venue": "Andrew Nesbitt, 24 September 2026",
+  "year": 2026,
+  "version_date": "2026-09-24",
+  "lit_ids": [
+    "LIT-380"
+  ],
+  "source_urls": [
+    "https://nesbitt.io/2026/09/24/package-manager-sandboxing.html"
+  ],
+  "verified_urls": [
+    "https://nesbitt.io/2026/09/24/package-manager-sandboxing.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://nesbitt.io/2026/09/24/package-manager-sandboxing.html",
+  "schema_version": 1,
+  "fullcitation": "Andrew Nesbitt. *Package Manager Sandboxing - Andrew Nesbitt*. Andrew Nesbitt, 24 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://nesbitt.io/2026/09/24/package-manager-sandboxing.html>. Citation **1**.",
+  "summary": "A maintainer survey separates code gating, confinement and declarative replacement. It links real package-manager changes and security incidents. The report combines different campaigns and adds DMW guarantees that this survey does not test.",
+  "claims": "**Citation:** Andrew Nesbitt. *Package Manager Sandboxing - Andrew Nesbitt*. Andrew Nesbitt, 24 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://nesbitt.io/2026/09/24/package-manager-sandboxing.html>. Citation **1**.\n\nA maintainer survey separates code gating, confinement and declarative replacement. It links real package-manager changes and security incidents. The report combines different campaigns and adds DMW guarantees that this survey does not test.\n\n**Report attribution:** Introduction; sections 2 and 4: approval fatigue, nx, Shai-Hulud, Homebrew fetch/install and IPC escapes. **Evidence read:** Article sections Agents and Primitives; primary follow-ups LIT-438–LIT-443.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Article sections Agents and Primitives; primary follow-ups LIT-438–LIT-443.",
+  "evidence_scope": "Article sections Agents and Primitives; primary follow-ups LIT-438–LIT-443.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-380",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Andrew Nesbitt. *Package Manager Sandboxing - Andrew Nesbitt*. Andrew Nesbitt, 24 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://nesbitt.io/2026/09/24/package-manager-sandboxing.html>. Citation **1**.",
+      "summary": "A maintainer survey separates code gating, confinement and declarative replacement. It links real package-manager changes and security incidents. The report combines different campaigns and adds DMW guarantees that this survey does not test.",
+      "evidence_scope": "Article sections Agents and Primitives; primary follow-ups LIT-438–LIT-443.",
+      "source_urls": [
+        "https://nesbitt.io/2026/09/24/package-manager-sandboxing.html"
+      ],
+      "verified_urls": [
+        "https://nesbitt.io/2026/09/24/package-manager-sandboxing.html"
+      ],
+      "source_entry_markdown": "#### LIT-380 — Package Manager Sandboxing - Andrew Nesbitt\n\n**Citation:** Andrew Nesbitt. *Package Manager Sandboxing - Andrew Nesbitt*. Andrew Nesbitt, 24 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://nesbitt.io/2026/09/24/package-manager-sandboxing.html>. Citation **1**.\n\nA maintainer survey separates code gating, confinement and declarative replacement. It links real package-manager changes and security incidents. The report combines different campaigns and adds DMW guarantees that this survey does not test.\n\n**Report attribution:** Introduction; sections 2 and 4: approval fatigue, nx, Shai-Hulud, Homebrew fetch/install and IPC escapes. **Evidence read:** Article sections Agents and Primitives; primary follow-ups LIT-438–LIT-443.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 1,
+          "markdown": "| 1 | <https://nesbitt.io/2026/09/24/package-manager-sandboxing.html> | LIT-380; primary LIT-440 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://nesbitt.io/2026/09/24/package-manager-sandboxing.html"
+          ],
+          "lit_ids": [
+            "LIT-380",
+            "LIT-440"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-380 — Package Manager Sandboxing - Andrew Nesbitt\n\n**Citation:** Andrew Nesbitt. *Package Manager Sandboxing - Andrew Nesbitt*. Andrew Nesbitt, 24 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://nesbitt.io/2026/09/24/package-manager-sandboxing.html>. Citation **1**.\n\nA maintainer survey separates code gating, confinement and declarative replacement. It links real package-manager changes and security incidents. The report combines different campaigns and adds DMW guarantees that this survey does not test.\n\n**Report attribution:** Introduction; sections 2 and 4: approval fatigue, nx, Shai-Hulud, Homebrew fetch/install and IPC escapes. **Evidence read:** Article sections Agents and Primitives; primary follow-ups LIT-438–LIT-443.",
+    "summary_markdown": "A maintainer survey separates code gating, confinement and declarative replacement. It links real package-manager changes and security incidents. The report combines different campaigns and adds DMW guarantees that this survey does not test.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

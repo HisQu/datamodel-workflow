@@ -1,0 +1,91 @@
+{
+  "key": "gem496-environment-variables-holmesgpt-documentation",
+  "area": "providers",
+  "title": "Environment Variables - HolmesGPT Documentation",
+  "source_type": "document",
+  "authors": [
+    "HolmesGPT contributors / Robusta"
+  ],
+  "venue": "holmesgpt.dev",
+  "lit_ids": [
+    "LIT-496"
+  ],
+  "source_urls": [
+    "https://holmesgpt.dev/0.40.0/reference/environment-variables/"
+  ],
+  "verified_urls": [
+    "https://holmesgpt.dev/0.40.0/reference/environment-variables/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://holmesgpt.dev/0.40.0/reference/environment-variables/",
+  "schema_version": 1,
+  "fullcitation": "HolmesGPT contributors / Robusta. *Environment Variables - HolmesGPT Documentation*. Publisher/platform: holmesgpt.dev. HolmesGPT documentation path 0.40.0; undated living page. Retrieved/checked 2026-10-19. Citation IDs: 21.",
+  "summary": "The page documents its empty-parameter workaround and regional LiteLLM mirrors. It says mirrors cache a last-known-good copy on upstream failure. This verifies the maintainer's documented behavior. It does not establish universal Gemini rejection across versions, and no mirror outage or regional failover was tested.",
+  "claims": "| GEM-CL-CAP-11 | Empty parameter objects must always be removed for every Gemini model and route. | partly | LIT-496, LIT-544. HolmesGPT documents that workaround. Universal current rejection was not established; normalize only against a tested versioned contract. |\n| GEM-CL-CAP-44 | Robusta documents regional cached map mirrors with last-known-good fallback. | yes | LIT-496. Documentation read; US endpoint fetched successfully. Regional outage/failover behavior was not independently exercised. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "TOOL_SCHEMA_NO_PARAM_OBJECT_IF_NO_PARAMS and model-cost-map mirror sections. Primary resolution: LIT-544.",
+  "evidence_scope": "TOOL_SCHEMA_NO_PARAM_OBJECT_IF_NO_PARAMS and model-cost-map mirror sections. Primary resolution: LIT-544.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-496",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "HolmesGPT contributors / Robusta. *Environment Variables - HolmesGPT Documentation*. Publisher/platform: holmesgpt.dev. HolmesGPT documentation path 0.40.0; undated living page. Retrieved/checked 2026-10-19. Citation IDs: 21.",
+      "summary": "The page documents its empty-parameter workaround and regional LiteLLM mirrors. It says mirrors cache a last-known-good copy on upstream failure. This verifies the maintainer's documented behavior. It does not establish universal Gemini rejection across versions, and no mirror outage or regional failover was tested.",
+      "evidence_scope": "TOOL_SCHEMA_NO_PARAM_OBJECT_IF_NO_PARAMS and model-cost-map mirror sections. Primary resolution: LIT-544.",
+      "source_urls": [
+        "https://holmesgpt.dev/0.40.0/reference/environment-variables/"
+      ],
+      "verified_urls": [
+        "https://holmesgpt.dev/0.40.0/reference/environment-variables/"
+      ],
+      "source_entry_markdown": "### LIT-496 — Environment Variables - HolmesGPT Documentation\n\n**Citation:** HolmesGPT contributors / Robusta. *Environment Variables - HolmesGPT Documentation*. Publisher/platform: holmesgpt.dev. HolmesGPT documentation path 0.40.0; undated living page. Retrieved/checked 2026-10-19. Citation IDs: 21.\n\n**Identity: verified. Working URL(s):** [21](https://holmesgpt.dev/0.40.0/reference/environment-variables/).\n\n**Summary:** The page documents its empty-parameter workaround and regional LiteLLM mirrors. It says mirrors cache a last-known-good copy on upstream failure. This verifies the maintainer's documented behavior. It does not establish universal Gemini rejection across versions, and no mirror outage or regional failover was tested.\n\n**Attributed claims:** GEM-CL-CAP-11, GEM-CL-CAP-44. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** TOOL_SCHEMA_NO_PARAM_OBJECT_IF_NO_PARAMS and model-cost-map mirror sections. Primary resolution: LIT-544.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-11",
+          "markdown": "| GEM-CL-CAP-11 | Empty parameter objects must always be removed for every Gemini model and route. | partly | LIT-496, LIT-544. HolmesGPT documents that workaround. Universal current rejection was not established; normalize only against a tested versioned contract. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-44",
+          "markdown": "| GEM-CL-CAP-44 | Robusta documents regional cached map mirrors with last-known-good fallback. | yes | LIT-496. Documentation read; US endpoint fetched successfully. Regional outage/failover behavior was not independently exercised. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 21,
+          "markdown": "| 21 | <https://holmesgpt.dev/0.40.0/reference/environment-variables/> | LIT-496; [primary evidence](https://ai.google.dev/gemini-api/docs/function-calling) LIT-544 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://holmesgpt.dev/0.40.0/reference/environment-variables/"
+          ],
+          "lit_ids": [
+            "LIT-496",
+            "LIT-544"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-496 — Environment Variables - HolmesGPT Documentation\n\n**Citation:** HolmesGPT contributors / Robusta. *Environment Variables - HolmesGPT Documentation*. Publisher/platform: holmesgpt.dev. HolmesGPT documentation path 0.40.0; undated living page. Retrieved/checked 2026-10-19. Citation IDs: 21.\n\n**Identity: verified. Working URL(s):** [21](https://holmesgpt.dev/0.40.0/reference/environment-variables/).\n\n**Summary:** The page documents its empty-parameter workaround and regional LiteLLM mirrors. It says mirrors cache a last-known-good copy on upstream failure. This verifies the maintainer's documented behavior. It does not establish universal Gemini rejection across versions, and no mirror outage or regional failover was tested.\n\n**Attributed claims:** GEM-CL-CAP-11, GEM-CL-CAP-44. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** TOOL_SCHEMA_NO_PARAM_OBJECT_IF_NO_PARAMS and model-cost-map mirror sections. Primary resolution: LIT-544.",
+    "summary_markdown": "The page documents its empty-parameter workaround and regional LiteLLM mirrors. It says mirrors cache a last-known-good copy on upstream failure. This verifies the maintainer's documented behavior. It does not establish universal Gemini rejection across versions, and no mirror outage or regional failover was tested.",
+    "claims_markdown": "| GEM-CL-CAP-11 | Empty parameter objects must always be removed for every Gemini model and route. | partly | LIT-496, LIT-544. HolmesGPT documents that workaround. Universal current rejection was not established; normalize only against a tested versioned contract. |\n| GEM-CL-CAP-44 | Robusta documents regional cached map mirrors with last-known-good fallback. | yes | LIT-496. Documentation read; US endpoint fetched successfully. Regional outage/failover behavior was not independently exercised. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

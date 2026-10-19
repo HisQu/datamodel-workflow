@@ -1,0 +1,81 @@
+{
+  "key": "gem416-codex-cli-on-windows-2026-native-vs-wsl2-install-guide-ofox-ai",
+  "area": "security",
+  "title": "Codex CLI on Windows 2026: Native vs WSL2 Install Guide - Ofox AI",
+  "source_type": "document",
+  "authors": [
+    "Ofox.ai"
+  ],
+  "venue": "Ofox AI, 17 May 2026",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-416"
+  ],
+  "source_urls": [
+    "https://ofox.ai/blog/codex-windows-wsl-installation/"
+  ],
+  "verified_urls": [
+    "https://ofox.ai/blog/codex-windows-wsl-installation/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://ofox.ai/blog/codex-windows-wsl-installation/",
+  "schema_version": 1,
+  "fullcitation": "Ofox.ai. *Codex CLI on Windows 2026: Native vs WSL2 Install Guide - Ofox AI*. Ofox AI, 17 May 2026; updated 9 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://ofox.ai/blog/codex-windows-wsl-installation/>. Citation **40**.",
+  "summary": "The install guide compares native Windows and WSL. Its introduction calls the native sandbox AppContainer while a later table describes ACLs and sandbox users. This internal inconsistency makes it unsuitable for deciding the Windows architecture.",
+  "claims": "**Citation:** Ofox.ai. *Codex CLI on Windows 2026: Native vs WSL2 Install Guide - Ofox AI*. Ofox AI, 17 May 2026; updated 9 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://ofox.ai/blog/codex-windows-wsl-installation/>. Citation **40**.\n\nThe install guide compares native Windows and WSL. Its introduction calls the native sandbox AppContainer while a later table describes ACLs and sandbox users. This internal inconsistency makes it unsuitable for deciding the Windows architecture.\n\n**Report attribution:** Section 2: WSL setup, unelevated limits and required elevation. **Evidence read:** Introduction and sandbox comparison; OpenAI’s original engineering post takes precedence.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Introduction and sandbox comparison; OpenAI’s original engineering post takes precedence.",
+  "evidence_scope": "Introduction and sandbox comparison; OpenAI’s original engineering post takes precedence.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-416",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Ofox.ai. *Codex CLI on Windows 2026: Native vs WSL2 Install Guide - Ofox AI*. Ofox AI, 17 May 2026; updated 9 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://ofox.ai/blog/codex-windows-wsl-installation/>. Citation **40**.",
+      "summary": "The install guide compares native Windows and WSL. Its introduction calls the native sandbox AppContainer while a later table describes ACLs and sandbox users. This internal inconsistency makes it unsuitable for deciding the Windows architecture.",
+      "evidence_scope": "Introduction and sandbox comparison; OpenAI’s original engineering post takes precedence.",
+      "source_urls": [
+        "https://ofox.ai/blog/codex-windows-wsl-installation/"
+      ],
+      "verified_urls": [
+        "https://ofox.ai/blog/codex-windows-wsl-installation/"
+      ],
+      "source_entry_markdown": "#### LIT-416 — Codex CLI on Windows 2026: Native vs WSL2 Install Guide - Ofox AI\n\n**Citation:** Ofox.ai. *Codex CLI on Windows 2026: Native vs WSL2 Install Guide - Ofox AI*. Ofox AI, 17 May 2026; updated 9 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://ofox.ai/blog/codex-windows-wsl-installation/>. Citation **40**.\n\nThe install guide compares native Windows and WSL. Its introduction calls the native sandbox AppContainer while a later table describes ACLs and sandbox users. This internal inconsistency makes it unsuitable for deciding the Windows architecture.\n\n**Report attribution:** Section 2: WSL setup, unelevated limits and required elevation. **Evidence read:** Introduction and sandbox comparison; OpenAI’s original engineering post takes precedence.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 40,
+          "markdown": "| 40 | <https://ofox.ai/blog/codex-windows-wsl-installation/> | LIT-416; primary LIT-439 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://ofox.ai/blog/codex-windows-wsl-installation/"
+          ],
+          "lit_ids": [
+            "LIT-416",
+            "LIT-439"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-416 — Codex CLI on Windows 2026: Native vs WSL2 Install Guide - Ofox AI\n\n**Citation:** Ofox.ai. *Codex CLI on Windows 2026: Native vs WSL2 Install Guide - Ofox AI*. Ofox AI, 17 May 2026; updated 9 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://ofox.ai/blog/codex-windows-wsl-installation/>. Citation **40**.\n\nThe install guide compares native Windows and WSL. Its introduction calls the native sandbox AppContainer while a later table describes ACLs and sandbox users. This internal inconsistency makes it unsuitable for deciding the Windows architecture.\n\n**Report attribution:** Section 2: WSL setup, unelevated limits and required elevation. **Evidence read:** Introduction and sandbox comparison; OpenAI’s original engineering post takes precedence.",
+    "summary_markdown": "The install guide compares native Windows and WSL. Its introduction calls the native sandbox AppContainer while a later table describes ACLs and sandbox users. This internal inconsistency makes it unsuitable for deciding the Windows architecture.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

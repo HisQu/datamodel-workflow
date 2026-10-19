@@ -1,0 +1,91 @@
+{
+  "key": "gem290-runtime-memory-comparison",
+  "area": "retrieval",
+  "title": "FastEmbed vs Sentence Transformers: Choosing the Best Local Embedding Engine",
+  "source_type": "document",
+  "authors": [
+    "S L Manikanta"
+  ],
+  "venue": "StackMindset, undated article ",
+  "lit_ids": [
+    "LIT-290"
+  ],
+  "source_urls": [
+    "https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/"
+  ],
+  "verified_urls": [
+    "https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/",
+  "schema_version": 1,
+  "fullcitation": "S L Manikanta. *FastEmbed vs Sentence Transformers: Choosing the Best Local Embedding Engine*. StackMindset, undated article retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied article](https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/).",
+  "summary": "Its benchmark explicitly uses BAAI/bge-small-en-v1.5, 5,000 256-token chunks and an eight-core Linux CPU. It reports 1,140 versus 215 MB peak RAM. Gemini applies the ratio to much larger multilingual encoders and total laptop budgets. That extrapolation is unsupported. The article's framework contrast is also incomplete: current Sentence Transformers has ONNX/OpenVINO options (existing LIT-031). No benchmark establishes that replacing the already computed v1 embeddings benefits DMW.",
+  "claims": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-34 | The bge-small-en comparison reports 1140/215 MB, about a 5.3x difference. | yes | LIT-290 makes this narrow model/hardware claim. It was read, not independently reproduced. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Its benchmark explicitly uses BAAI/bge-small-en-v1.5, 5,000 256-token chunks and an eight-core Linux CPU. It reports 1,140 versus 215 MB peak RAM. Gemini applies the ratio to much larger multilingual encoders and total laptop budgets. That extrapolation is unsupported. The article's framework contrast is also incomplete: current Sentence Transformers has ONNX/OpenVINO options (existing LIT-031). No benchmark establishes that replacing the already computed v1 embeddings benefits DMW.",
+  "evidence_scope": "Its benchmark explicitly uses BAAI/bge-small-en-v1.5, 5,000 256-token chunks and an eight-core Linux CPU. It reports 1,140 versus 215 MB peak RAM. Gemini applies the ratio to much larger multilingual encoders and total laptop budgets. That extrapolation is unsupported. The article's framework contrast is also incomplete: current Sentence Transformers has ONNX/OpenVINO options (existing LIT-031). No benchmark establishes that replacing the already computed v1 embeddings benefits DMW.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-290",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "S L Manikanta. *FastEmbed vs Sentence Transformers: Choosing the Best Local Embedding Engine*. StackMindset, undated article retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied article](https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/).",
+      "summary": "Its benchmark explicitly uses BAAI/bge-small-en-v1.5, 5,000 256-token chunks and an eight-core Linux CPU. It reports 1,140 versus 215 MB peak RAM. Gemini applies the ratio to much larger multilingual encoders and total laptop budgets. That extrapolation is unsupported. The article's framework contrast is also incomplete: current Sentence Transformers has ONNX/OpenVINO options (existing LIT-031). No benchmark establishes that replacing the already computed v1 embeddings benefits DMW.",
+      "evidence_scope": "Its benchmark explicitly uses BAAI/bge-small-en-v1.5, 5,000 256-token chunks and an eight-core Linux CPU. It reports 1,140 versus 215 MB peak RAM. Gemini applies the ratio to much larger multilingual encoders and total laptop budgets. That extrapolation is unsupported. The article's framework contrast is also incomplete: current Sentence Transformers has ONNX/OpenVINO options (existing LIT-031). No benchmark establishes that replacing the already computed v1 embeddings benefits DMW.",
+      "source_urls": [
+        "https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/"
+      ],
+      "verified_urls": [
+        "https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/"
+      ],
+      "source_entry_markdown": "### LIT-290 - Runtime memory comparison\n\n**Citation:** S L Manikanta. *FastEmbed vs Sentence Transformers: Choosing the Best Local Embedding Engine*. StackMindset, undated article retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied article](https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/).\n\nIts benchmark explicitly uses BAAI/bge-small-en-v1.5, 5,000 256-token chunks and an eight-core Linux CPU. It reports 1,140 versus 215 MB peak RAM. Gemini applies the ratio to much larger multilingual encoders and total laptop budgets. That extrapolation is unsupported. The article's framework contrast is also incomplete: current Sentence Transformers has ONNX/OpenVINO options (existing LIT-031). No benchmark establishes that replacing the already computed v1 embeddings benefits DMW.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-01",
+          "markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-34",
+          "markdown": "| GEM-CL-VEC-34 | The bge-small-en comparison reports 1140/215 MB, about a 5.3x difference. | yes | LIT-290 makes this narrow model/hardware claim. It was read, not independently reproduced. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 12,
+          "markdown": "| 12 | <https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/> | [LIT-290](https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/); primary [LIT-289](https://github.com/qdrant/fastembed/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/"
+          ],
+          "lit_ids": [
+            "LIT-290",
+            "LIT-289"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-290 - Runtime memory comparison\n\n**Citation:** S L Manikanta. *FastEmbed vs Sentence Transformers: Choosing the Best Local Embedding Engine*. StackMindset, undated article retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working supplied article](https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/).\n\nIts benchmark explicitly uses BAAI/bge-small-en-v1.5, 5,000 256-token chunks and an eight-core Linux CPU. It reports 1,140 versus 215 MB peak RAM. Gemini applies the ratio to much larger multilingual encoders and total laptop budgets. That extrapolation is unsupported. The article's framework contrast is also incomplete: current Sentence Transformers has ONNX/OpenVINO options (existing LIT-031). No benchmark establishes that replacing the already computed v1 embeddings benefits DMW.",
+    "summary_markdown": "Its benchmark explicitly uses BAAI/bge-small-en-v1.5, 5,000 256-token chunks and an eight-core Linux CPU. It reports 1,140 versus 215 MB peak RAM. Gemini applies the ratio to much larger multilingual encoders and total laptop budgets. That extrapolation is unsupported. The article's framework contrast is also incomplete: current Sentence Transformers has ONNX/OpenVINO options (existing LIT-031). No benchmark establishes that replacing the already computed v1 embeddings benefits DMW.",
+    "claims_markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-34 | The bge-small-en comparison reports 1140/215 MB, about a 5.3x difference. | yes | LIT-290 makes this narrow model/hardware claim. It was read, not independently reproduced. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

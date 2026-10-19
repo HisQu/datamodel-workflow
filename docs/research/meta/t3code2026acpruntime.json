@@ -1,0 +1,70 @@
+{
+  "key": "t3code2026acpruntime",
+  "area": "sessions",
+  "title": "T3 Code: ACP client, runtime, Antigravity preference and provider-switching design",
+  "year": 2026,
+  "source_type": "software_source_cluster",
+  "authors": [
+    "T3 Code contributors",
+    "pingdotgg/t3code"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-132"
+  ],
+  "url": "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/packages/effect-acp/src/client.ts",
+  "source_urls": [
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/packages/effect-acp/src/client.ts",
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/orchestration-v2/Adapters/AntigravityAdapterV2.ts",
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/packages/provider-acp/src/server/AcpSessionRuntime.ts",
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/docs/orchestration-v2/provider-switching-and-context.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/packages/effect-acp/src/client.ts",
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/orchestration-v2/Adapters/AntigravityAdapterV2.ts",
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/packages/provider-acp/src/server/AcpSessionRuntime.ts",
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/docs/orchestration-v2/provider-switching-and-context.md"
+  ],
+  "fullcitation": "T3 Code contributors, pingdotgg/t3code. Source cluster at commit `1451e7cb23034d29774338608368a15d8845df36`, 2026-10-19 06:03:58 UTC. **URLs:** [effect-acp client](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/packages/effect-acp/src/client.ts), [Antigravity adapter](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/orchestration-v2/Adapters/AntigravityAdapterV2.ts), [ACP runtime](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/packages/provider-acp/src/server/AcpSessionRuntime.ts), [provider switching design](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/docs/orchestration-v2/provider-switching-and-context.md).",
+  "summary": "The client exposes resume and fork. The Antigravity adapter sets `preferResumeSession: true` with a comment about avoiding tool-history replay. The runtime distinguishes restore methods and capability support. The client also translates load compatibility calls into v2 resume with replay. The switching document recommends reusing a prior provider thread plus a delta, with full-summary fallback for failure or incompatibility. That document is design advice, while the adapter flag is executable source.",
+  "claims": "**Report attribution:** SC-14–SC-16. Avoiding replay means avoiding historical event delivery, not re-executing historical tool calls. No DMW latency result follows from the flag. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Pinned client, adapter, runtime and switching design; code not executed",
+  "evidence_scope": "Pinned client, adapter, runtime and switching design; code not executed; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-132 · T3 Code ACP client, runtime and Antigravity preference",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-132 · T3 Code ACP client, runtime and Antigravity preference\n\n**Citation:** T3 Code contributors, pingdotgg/t3code. Source cluster at commit `1451e7cb23034d29774338608368a15d8845df36`, 2026-10-19 06:03:58 UTC. **URLs:** [effect-acp client](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/packages/effect-acp/src/client.ts), [Antigravity adapter](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/orchestration-v2/Adapters/AntigravityAdapterV2.ts), [ACP runtime](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/packages/provider-acp/src/server/AcpSessionRuntime.ts), [provider switching design](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/docs/orchestration-v2/provider-switching-and-context.md).\n\n**Summary:** The client exposes resume and fork. The Antigravity adapter sets `preferResumeSession: true` with a comment about avoiding tool-history replay. The runtime distinguishes restore methods and capability support. The client also translates load compatibility calls into v2 resume with replay. The switching document recommends reusing a prior provider thread plus a delta, with full-summary fallback for failure or incompatibility. That document is design advice, while the adapter flag is executable source.\n\n**Report attribution:** SC-14–SC-16. Avoiding replay means avoiding historical event delivery, not re-executing historical tool calls. No DMW latency result follows from the flag. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "The client exposes resume and fork. The Antigravity adapter sets `preferResumeSession: true` with a comment about avoiding tool-history replay. The runtime distinguishes restore methods and capability support. The client also translates load compatibility calls into v2 resume with replay. The switching document recommends reusing a prior provider thread plus a delta, with full-summary fallback for failure or incompatibility. That document is design advice, while the adapter flag is executable source.",
+    "claims_markdown": "**Report attribution:** SC-14–SC-16. Avoiding replay means avoiding historical event delivery, not re-executing historical tool calls. No DMW latency result follows from the flag. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-01 | Harness behavior makes a canonical DMW log with disposable native sessions the right architecture. | LIT-125, 127–129, 131–132; architectural inference, consistent with ADR-0007 | partly |",
+      "| SC-14 | T3 effect-acp exposes resume and fork methods. | LIT-132 | yes |",
+      "| SC-15 | T3 Antigravity prefers resume to avoid historical tool-event replay. | LIT-132 | yes |",
+      "| SC-16 | T3 runtime distinguishes a stored native session ID and load/resume operations. | LIT-132 | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "commit 1451e7cb23034d29774338608368a15d8845df36",
+  "version_date": "2026-10-19",
+  "version_date_kind": "upstream commit at 06:03:58 UTC"
+}

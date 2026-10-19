@@ -1,0 +1,74 @@
+{
+  "key": "liu2022examples",
+  "area": "vectors",
+  "title": "What Makes Good In-Context Examples for GPT-3?",
+  "year": 2022,
+  "source_type": "paper",
+  "authors": [
+    "Jiachang Liu",
+    "Dinghan Shen",
+    "Yizhe Zhang",
+    "Bill Dolan",
+    "Lawrence Carin",
+    "Weizhu Chen"
+  ],
+  "venue": "DeeLIO 2022, ACL",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-049"
+  ],
+  "url": "https://aclanthology.org/2022.deelio-1.10/",
+  "oa_url": "https://aclanthology.org/2022.deelio-1.10.pdf",
+  "source_urls": [
+    "https://aclanthology.org/2022.deelio-1.10/",
+    "https://aclanthology.org/2022.deelio-1.10.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2022.deelio-1.10/",
+    "https://aclanthology.org/2022.deelio-1.10.pdf"
+  ],
+  "fullcitation": "Jiachang Liu, Dinghan Shen, Yizhe Zhang, Bill Dolan, Lawrence Carin and Weizhu Chen. “What Makes Good In-Context Examples for GPT-3?” DeeLIO 2022, ACL, pp. 100–114, May 2022. DOI: 10.18653/v1/2022.deelio-1.10. Earlier preprint: arXiv:2101.06804, 2021. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [publisher record](https://aclanthology.org/2022.deelio-1.10/) and [paper](https://aclanthology.org/2022.deelio-1.10.pdf) compare semantically retrieved demonstrations with random examples across several understanding and generation tasks. Retrieval improves the tested GPT-3 results; task-related encoder fine-tuning can help further. The algorithm selects nearest examples before constructing the prompt. Results depend on tasks, encoders and example pools. They do not prove a fixed improvement for modern models extracting historical regests.",
+  "claims": "**C-049 — yes:** The report's attribution that similarity retrieval beat random selection in these experiments is supported. A universal “similarity always beats random” claim would exceed the evidence.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Paper method and reported task comparisons",
+  "evidence_scope": "Paper method and reported task comparisons; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "liu2022examples",
+      "title": "What Makes Good In-Context Examples for GPT-3?",
+      "urls": [
+        "https://aclanthology.org/2022.deelio-1.10/",
+        "https://aclanthology.org/2022.deelio-1.10.pdf"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-049 · Similarity-based in-context example selection",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-049 · Similarity-based in-context example selection\n\n**Citation:** Jiachang Liu, Dinghan Shen, Yizhe Zhang, Bill Dolan, Lawrence Carin and Weizhu Chen. “What Makes Good In-Context Examples for GPT-3?” DeeLIO 2022, ACL, pp. 100–114, May 2022. DOI: 10.18653/v1/2022.deelio-1.10. Earlier preprint: arXiv:2101.06804, 2021. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [publisher record](https://aclanthology.org/2022.deelio-1.10/) and [paper](https://aclanthology.org/2022.deelio-1.10.pdf) compare semantically retrieved demonstrations with random examples across several understanding and generation tasks. Retrieval improves the tested GPT-3 results; task-related encoder fine-tuning can help further. The algorithm selects nearest examples before constructing the prompt. Results depend on tasks, encoders and example pools. They do not prove a fixed improvement for modern models extracting historical regests.\n\n**C-049 — yes:** The report's attribution that similarity retrieval beat random selection in these experiments is supported. A universal “similarity always beats random” claim would exceed the evidence.",
+    "summary_markdown": "The [publisher record](https://aclanthology.org/2022.deelio-1.10/) and [paper](https://aclanthology.org/2022.deelio-1.10.pdf) compare semantically retrieved demonstrations with random examples across several understanding and generation tasks. Retrieval improves the tested GPT-3 results; task-related encoder fine-tuning can help further. The algorithm selects nearest examples before constructing the prompt. Results depend on tasks, encoders and example pools. They do not prove a fixed improvement for modern models extracting historical regests.",
+    "claims_markdown": "**C-049 — yes:** The report's attribution that similarity retrieval beat random selection in these experiments is supported. A universal “similarity always beats random” claim would exceed the evidence.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

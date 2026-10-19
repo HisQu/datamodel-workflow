@@ -1,0 +1,66 @@
+# Historical text normalisation
+
+8 LIT source records; 8 verified identities; 0 unresolved. Source support: 1 partly, 7 yes.
+
+Audit checked **2026-10-19**. Source clusters count once as sources. They are not unique-paper counts. All resolved notes are conservatively skimmed; no complete-paper study is asserted.
+
+[Completed literature audit](../../literature/historical-text-normalisation.md) · [Original supplied report](../../2026-10-20-gpt6-pro/vector-search.md) · [Research index](../../index.md) · [Implications](../../implications-for-dmw.md) · [[00 Index]]
+
+## Report summary and DMW comparison
+
+The report recommends explicit, versioned abbreviation expansion with dictionary rules first, context rules next, and optional LLM resolution of ambiguity. It preserves original text and suggests comparing original and transformed inputs using retrieval, equivalence and extraction metrics. The literature supports that cautious experimental framing. It does not establish an automatic normalisation default or a winning embedding model for RG. Related Latin evaluations exist; their tasks and evidence strength must be stated.
+
+Comparison basis: [Johannes's intent, especially Q-80(a)](../../../sources/johannes-intent-2026-10-20.md), [vector-search V-1/V-3/V-4/V-7/V-8](../../../components/vector-search.md), [processes P-2/P-7/P-13/P-14](../../../components/processes.md), [content D-2/D-6](../../../components/content.md), [threads T-3/T-4](../../../components/threads.md), [connector permissions and keys](../../../components/connector.md), [MCP annotation anchoring](../../../components/mcp-endpoint.md), [capabilities](../../../components/capabilities.md), [ADR-0008](../../../adr/0008-steps-and-workflows-as-pinned-definitions.md), [ADR-0015](../../../adr/0015-tools-run-on-the-hosts-connector.md), [ADR-0016](../../../adr/0016-skills-as-versioned-agent-skills.md), [ADR-0017](../../../adr/0017-capabilities-as-discovered-facts.md), and [ADR-0018](../../../adr/0018-curated-artifacts-and-local-derived-data.md). These are current repository proposals/records, not authorisation to revise the specification.
+
+
+## Sources
+
+- [[bollmann2019normalization|LIT-055 — A Large-Scale Comparison of Historical Text Normalization Systems]] — paper; skimmed; support yes.
+- [[makarov2020contextual|LIT-056 — Semi-supervised Contextual Historical Text Normalization]] — paper; skimmed; support yes.
+- [[atzenhoferbaumgartner2024charters|LIT-057 — Is text normalization relevant for classifying medieval charters?]] — paper; skimmed; support yes.
+- [[tei2026abbreviations|LIT-058 — TEI P5: choice, abbr and expan]] — standard_cluster; skimmed; support yes.
+- [[nguyen2021postocr|LIT-059 — Survey of Post-OCR Processing Approaches]] — paper; skimmed; support yes.
+- [[sigtyp2024historicalevaluation|LIT-160 — Shared Task on Word Embedding Evaluation for Ancient and Historical Languages]] — software_documentation; skimmed; support yes.
+- [[liu2024latinchange|LIT-161 — Comparative Analysis of Static and Contextual Embeddings for Analyzing Semantic Changes in Medieval Latin Charters]] — paper; skimmed; support yes.
+- [[rocek2026intertextuality|LIT-162 — Intertextuality as a Retrieval Task: Benchmarking Text Reuse in Classical and Medieval Latin]] — talk_abstract; skimmed; support partly.
+
+## Report-wide claims and evidence limits
+
+These remain in the completed audit. Source notes retain their own exact summary and bounded claim content. The following audit section preserves the additional claim limits and failed-route evidence:
+
+## Engineering claims, inferences and limits
+
+All claim bundles below were checked on 2026-10-19. The source register supports general methods and cautions. It does not replace a DMW experiment.
+
+| Claim ID | Exact report proposition or bounded claim bundle | Verdict | Evidence and limit |
+|---|---|---|---|
+| C-NORM-01 | Expansion plausibly helps historical Latin/German embeddings, but this exact setting lacks sufficient evidence to assume a benefit. | not verifiable | The report correctly calls its positive mechanism plausible. LIT-055–057 and 160–162 do not measure RG abbreviated/expanded retrieval with the proposed encoders. A DMW benefit remains a prediction. |
+| C-NORM-02 | Dictionary/rules are the best first production stage for common unambiguous abbreviations; dictionary matches can carry confidence 1.0. | partly | Deterministic, versioned rules fit v1 reuse and V-3. Determinism is not correctness. A table entry can be wrong for a source, inflection or context; 1.0 is not an empirically calibrated confidence without validation. |
+| C-NORM-03 | Context rules next and LLM only for remaining ambiguity is the best cost/quality ordering. | not verifiable | LIT-056 motivates context but tests a different method. No cited comparison establishes this pipeline's expansion accuracy, latency or economics on DMW. It is a reasonable staged experiment, not a mandate. |
+| C-NORM-04 | Original readings should remain available beside expanded text and recorded transformations. | yes | LIT-058 supplies editorial precedent. V-3 already requires unchanged corpus text and source maps. This is a supported provenance practice, not proof of a retrieval gain. |
+| C-NORM-05 | Compare original, deterministic-expanded, concatenated original+expanded, and optionally a normalised weighted combination of their vectors. | not verifiable | These are proposed variants. Concatenation changes token length/truncation; averaging vectors assumes a shared compatible space and changes ranking. Double encoding roughly doubles encoding input only under the stated accounting assumptions. |
+| C-NORM-06 | A few thousand stratified gold cases suffice to determine the decisive normalisation/retrieval trade-off. | not verifiable | Useful starting scope, not a statistical guarantee. Sample size depends on ambiguity, rare forms, relevant-pair prevalence and the acceptable error margin. Evaluate unseen sources and avoid near-duplicate leakage. |
+| C-NORM-07 | There is no robust historical-Latin evidence from which a clear current sentence-embedding winner follows. | not verifiable | No reviewed source establishes a winner for this DMW task, but literature absence cannot be proved by these searches. LIT-160–162 show why a general “no historical-Latin benchmarks” statement would be too broad. |
+| C-NORM-08 | Fixed Unicode and line-ending normalisation can be treated as technically harmless source canonicalisation. | partly | Stable canonicalisation is useful for hashes, but code-point lengths and byte sequences can change. The original document version and offset mapping must remain authoritative. Compatibility or linguistic folding must not silently erase historical distinctions. This is an inference from DMW's code-point/source-reference contracts, not a result of the normalisation papers. |
+
+### Could not verify
+
+No named substantive source in the original report's historical-normalisation discussion remains unidentified. Bollmann and Makarov/Clematide are direct author matches. The unnamed medieval-charter classification reference is a strong content match to LIT-057. Opaque original citation markers do not reveal the exact version originally consulted. No source has been shown to be invented.
+
+The LIT-057 publisher DOI and its direct Springer chapter URL failed to open; the author-deposited v2 text was read instead. The LIT-059 publisher DOI also failed; the author-hosted paper worked. One initial TEI choice-page fetch failed; a later exact-page fetch succeeded. LIT-161 has v1 only in the opened record; an attempted v2 HTML URL failed, so no v2 is asserted. The LIT-162 page failed twice in the text-fetch tool, then succeeded via direct public HTTP retrieval; there are no materials on that page with which to reproduce its results.
+
+Exact failed endpoints: `https://doi.org/10.1007/978-3-031-72440-4_12`; `https://link.springer.com/chapter/10.1007/978-3-031-72440-4_12`; `https://doi.org/10.1145/3453476`; `https://arxiv.org/html/2410.09283v2`. Repaired retrievals: `https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-choice.html` and `https://indico.global/event/18380/contributions/160978/`.
+
+Targeted searches included “medieval Latin embeddings retrieval benchmark” and “historical Latin abbreviation sentence embeddings.” They found the primary resources now numbered LIT-160–162, among other leads. They did not yield a directly verified abbreviated-RG benchmark comparing the report's named current encoders. That is a bounded search result, not proof that none exists. No publication metadata was inferred for unopened leads.
+
+Not verified: the proposed expansion dictionary's philological accuracy, a calibrated confidence of 1.0, the relative merits of LLM/context-rule expansion, the original-plus-expanded winner, fusion weights, adequate gold-set size, or any downstream DMW improvement. Report examples of Latin expansions illustrate a mechanism; they are not gold philological annotations. No model prediction was treated as an accepted reading.
+
+## Open questions
+
+Use the unverified claim units above to define any later experiment. No source-level yes verdict proves DMW effectiveness, safety, speed or cost. Decisions remain with Johannes.
+
+## Completed Gemini supplement
+
+[[Gemini Embeddings and vector indexes]] records the later report’s conclusions, corrections, complete citation map and advisory comparisons. [Authoritative source audit](../../literature/gemini/vector-search.md), checked 2026-10-19. Earlier cluster claims above retain their original scope and verdicts.
+
+New audited source aliases: [[gem280-embedded-vector-databases-for-go|LIT-280]], [[gem281-duckdb-practical-guide|LIT-281]], [[gem282-lancedb-rabitq-feature-and-benchmark|LIT-282]], [[gem283-embedded-database-comparison|LIT-283]], [[gem284-sqlite-vec-release-and-roadmap-cluster|LIT-284]], [[gem285-node-sqlite-tutorial|LIT-285]], [[gem286-lancedb-official-operational-documentation-cluster|LIT-286]], [[gem287-local-embedding-comparison|LIT-287]], [[gem288-decoding-bullinger-letters|LIT-288]], [[gem289-fastembed-official-runtime-and-model-cluster|LIT-289]], [[gem290-runtime-memory-comparison|LIT-290]], [[gem291-api-embedding-comparison|LIT-291]], [[gem292-author-profile-cited-for-mmteb|LIT-292]], [[gem293-mmteb-primary-paper|LIT-293]], [[gem294-qdrant-storage-and-binary-sparse-vector-cluster|LIT-294]], [[gem295-rg-extraction-experiment|LIT-295]], [[gem296-placid|LIT-296]], [[gem297-latin-to-german-bullinger-translation|LIT-297]], [[gem298-digital-scholarly-editions-survey|LIT-298]], [[gem299-skill-knn|LIT-299]], [[gem300-coverage-based-example-selection|LIT-300]], [[gem301-selective-annotation-conference-repository-edition|LIT-301]], [[gem302-selective-annotation-preprint-v1|LIT-302]], [[gem303-superlinked-model-selection-guide|LIT-303]], [[gem304-enhg-translation-study|LIT-304]], [[gem305-etp-eval26-dataset|LIT-305]], [[gem306-old-english-character-level-processing|LIT-306]], [[gem307-latin-detection-in-historical-books|LIT-307]], [[gem308-histbert|LIT-308]], [[gem309-histwords|LIT-309]], [[gem310-latin-bert|LIT-310]], [[gem311-intertext-ai|LIT-311]], [[gem312-gretino|LIT-312]], [[gem313-loci-similes-cited-edition|LIT-313]], [[gem314-philberta-sphilberta|LIT-314]], [[gem315-ancient-inscriptions-search|LIT-315]], [[gem316-surrealdb-fastembed-integration|LIT-316]], [[gem317-fastembed-javascript-package|LIT-317]], [[gem318-lancedb-scale-overview|LIT-318]], [[gem319-lance-random-access-benchmark|LIT-319]], [[gem320-unresolved-citation-45|LIT-320]], [[gem321-continue-case-study|LIT-321]], [[gem322-apache-doris-lance-integration-tracker|LIT-322]], [[gem323-nemo-custom-metadata|LIT-323]], [[gem324-qdrant-deployment-guide|LIT-324]], [[gem325-duckdb-vss-announcement|LIT-325]], [[gem326-laptop-duckdb-patterns|LIT-326]], [[gem327-unread-usearch-wiki-page|LIT-327]], [[gem328-usearch-package-and-rust-api|LIT-328]], [[gem329-usearch-metadata-filter-discussion|LIT-329]], [[gem330-sqlite-fts5-fastapi-tutorial|LIT-330]], [[gem331-latin-intertextual-word-embeddings|LIT-331]], [[gem332-multilingual-party-ocr-htr-model|LIT-332]], [[gem333-abbreviation-acquisition|LIT-333]], [[gem334-illod|LIT-334]], [[gem335-xmen|LIT-335]], [[gem336-context-aware-abbreviation-expansion-for-aac|LIT-336]], [[gem337-arabic-ner-benchmark|LIT-337]], [[gem338-epr-preprint-edition|LIT-338]], [[gem339-ideal|LIT-339]], [[gem340-dicl|LIT-340]], [[gem341-in-context-learning-handbook|LIT-341]], [[gem342-nomic-multilingual-moe-model-card|LIT-342]], [[gem343-jina-v3-model-card|LIT-343]], [[gem344-multilingual-e5-base-card|LIT-344]], [[gem230-bge-m3|LIT-345]], [[gem346-qdrant-edge-primary-cluster|LIT-346]], [[gem347-rabitq-original-method-supplemental-resolution|LIT-347]], [[gem348-matryoshka-representation-learning-supplemental-resolution|LIT-348]], [[gem349-historical-normalization-by-pronunciation|LIT-349]], [[gem350-cltk-normalization-api-editions|LIT-350]], [[gem351-cohere-embedding-model-api-evidence|LIT-351]], [[gem352-bullinger-project-landing-page-unresolved-url-access|LIT-352]], [[gem353-hisqu-official-project|LIT-353]], [[gem354-unresolved-visual-placeholder|LIT-354]], [[gem355-faiss-on-disk-inverted-lists|LIT-355]]

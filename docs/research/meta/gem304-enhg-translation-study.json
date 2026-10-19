@@ -1,0 +1,99 @@
+{
+  "key": "gem304-enhg-translation-study",
+  "area": "retrieval",
+  "title": "LLM-based Translation Across 500 Years. The Case for Early New High German",
+  "source_type": "paper",
+  "authors": [
+    "Martin Volk",
+    "Dominic P. Fischer",
+    "Patricia Scheurer",
+    "Raphael Schwitter",
+    "Phillip B. Ströbel"
+  ],
+  "venue": "KONVENS 2024, ACL, pp",
+  "year": 2024,
+  "lit_ids": [
+    "LIT-304"
+  ],
+  "source_urls": [
+    "https://aclanthology.org/2024.konvens-main.37.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2024.konvens-main.37.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://aclanthology.org/2024.konvens-main.37.pdf",
+  "schema_version": 1,
+  "fullcitation": "Martin Volk, Dominic P. Fischer, Patricia Scheurer, Raphael Schwitter and Phillip B. Ströbel. *LLM-based Translation Across 500 Years. The Case for Early New High German*. KONVENS 2024, ACL, pp. 368-375, September 2024. **Identity verified: yes. Support: partly.** [Working paper](https://aclanthology.org/2024.konvens-main.37.pdf).",
+  "summary": "The corpus and translation experiments establish orthographic variation, Latin/ENHG code-switching and benefits of editorial lexical information in the tested prompts. They do not show that Latin-only encoders necessarily fail, that all multilingual embeddings handle historical forms well, or that normalization improves retrieval. The example \"fast yfrig\" is discussed as \"sehr entschieden\"; treating a literal gloss as a general normalization rule loses context. The cited 82.7% historical word-normalization result is checked directly in LIT-349.",
+  "claims": "| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The corpus and translation experiments establish orthographic variation, Latin/ENHG code-switching and benefits of editorial lexical information in the tested prompts. They do not show that Latin-only encoders necessarily fail, that all multilingual embeddings handle historical forms well, or that normalization improves retrieval. The example \"fast yfrig\" is discussed as \"sehr entschieden\"; treating a literal gloss as a general normalization rule loses context. The cited 82.7% historical word-normalization result is checked directly in LIT-349.",
+  "evidence_scope": "The corpus and translation experiments establish orthographic variation, Latin/ENHG code-switching and benefits of editorial lexical information in the tested prompts. They do not show that Latin-only encoders necessarily fail, that all multilingual embeddings handle historical forms well, or that normalization improves retrieval. The example \"fast yfrig\" is discussed as \"sehr entschieden\"; treating a literal gloss as a general normalization rule loses context. The cited 82.7% historical word-normalization result is checked directly in LIT-349.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem304-enhg-translation-study",
+      "title": "LLM-based Translation Across 500 Years. The Case for Early New High German",
+      "urls": [
+        "https://aclanthology.org/2024.konvens-main.37.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-304",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Martin Volk, Dominic P. Fischer, Patricia Scheurer, Raphael Schwitter and Phillip B. Ströbel. *LLM-based Translation Across 500 Years. The Case for Early New High German*. KONVENS 2024, ACL, pp. 368-375, September 2024. **Identity verified: yes. Support: partly.** [Working paper](https://aclanthology.org/2024.konvens-main.37.pdf).",
+      "summary": "The corpus and translation experiments establish orthographic variation, Latin/ENHG code-switching and benefits of editorial lexical information in the tested prompts. They do not show that Latin-only encoders necessarily fail, that all multilingual embeddings handle historical forms well, or that normalization improves retrieval. The example \"fast yfrig\" is discussed as \"sehr entschieden\"; treating a literal gloss as a general normalization rule loses context. The cited 82.7% historical word-normalization result is checked directly in LIT-349.",
+      "evidence_scope": "The corpus and translation experiments establish orthographic variation, Latin/ENHG code-switching and benefits of editorial lexical information in the tested prompts. They do not show that Latin-only encoders necessarily fail, that all multilingual embeddings handle historical forms well, or that normalization improves retrieval. The example \"fast yfrig\" is discussed as \"sehr entschieden\"; treating a literal gloss as a general normalization rule loses context. The cited 82.7% historical word-normalization result is checked directly in LIT-349.",
+      "source_urls": [
+        "https://aclanthology.org/2024.konvens-main.37.pdf"
+      ],
+      "verified_urls": [
+        "https://aclanthology.org/2024.konvens-main.37.pdf"
+      ],
+      "source_entry_markdown": "### LIT-304 - ENHG translation study\n\n**Citation:** Martin Volk, Dominic P. Fischer, Patricia Scheurer, Raphael Schwitter and Phillip B. Ströbel. *LLM-based Translation Across 500 Years. The Case for Early New High German*. KONVENS 2024, ACL, pp. 368-375, September 2024. **Identity verified: yes. Support: partly.** [Working paper](https://aclanthology.org/2024.konvens-main.37.pdf).\n\nThe corpus and translation experiments establish orthographic variation, Latin/ENHG code-switching and benefits of editorial lexical information in the tested prompts. They do not show that Latin-only encoders necessarily fail, that all multilingual embeddings handle historical forms well, or that normalization improves retrieval. The example \"fast yfrig\" is discussed as \"sehr entschieden\"; treating a literal gloss as a general normalization rule loses context. The cited 82.7% historical word-normalization result is checked directly in LIT-349.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-40",
+          "markdown": "| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 26,
+          "markdown": "| 26 | <https://aclanthology.org/2024.konvens-main.37.pdf> | [LIT-304](https://aclanthology.org/2024.konvens-main.37.pdf) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://aclanthology.org/2024.konvens-main.37.pdf"
+          ],
+          "lit_ids": [
+            "LIT-304"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-304 - ENHG translation study\n\n**Citation:** Martin Volk, Dominic P. Fischer, Patricia Scheurer, Raphael Schwitter and Phillip B. Ströbel. *LLM-based Translation Across 500 Years. The Case for Early New High German*. KONVENS 2024, ACL, pp. 368-375, September 2024. **Identity verified: yes. Support: partly.** [Working paper](https://aclanthology.org/2024.konvens-main.37.pdf).\n\nThe corpus and translation experiments establish orthographic variation, Latin/ENHG code-switching and benefits of editorial lexical information in the tested prompts. They do not show that Latin-only encoders necessarily fail, that all multilingual embeddings handle historical forms well, or that normalization improves retrieval. The example \"fast yfrig\" is discussed as \"sehr entschieden\"; treating a literal gloss as a general normalization rule loses context. The cited 82.7% historical word-normalization result is checked directly in LIT-349.",
+    "summary_markdown": "The corpus and translation experiments establish orthographic variation, Latin/ENHG code-switching and benefits of editorial lexical information in the tested prompts. They do not show that Latin-only encoders necessarily fail, that all multilingual embeddings handle historical forms well, or that normalization improves retrieval. The example \"fast yfrig\" is discussed as \"sehr entschieden\"; treating a literal gloss as a general normalization rule loses context. The cited 82.7% historical word-normalization result is checked directly in LIT-349.",
+    "claims_markdown": "| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

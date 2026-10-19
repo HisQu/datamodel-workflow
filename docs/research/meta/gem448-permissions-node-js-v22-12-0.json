@@ -1,0 +1,93 @@
+{
+  "key": "gem448-permissions-node-js-v22-12-0",
+  "area": "agents",
+  "title": "Permissions — Node.js v22.12.0",
+  "source_type": "document",
+  "authors": [
+    "Node.js contributors / OpenJS Foundation"
+  ],
+  "venue": "Node.js frozen release documentation, 2024",
+  "year": 2024,
+  "version": "v22.12.0",
+  "lit_ids": [
+    "LIT-448"
+  ],
+  "source_urls": [
+    "https://nodejs.org/download/release/v22.12.0/docs/api/permissions.html"
+  ],
+  "verified_urls": [
+    "https://nodejs.org/download/release/v22.12.0/docs/api/permissions.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://nodejs.org/download/release/v22.12.0/docs/api/permissions.html",
+  "schema_version": 1,
+  "fullcitation": "Node.js contributors / OpenJS Foundation. *Permissions — Node.js v22.12.0*. Node.js frozen release documentation, 2024; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://nodejs.org/download/release/v22.12.0/docs/api/permissions.html).",
+  "summary": "This exact release places the model behind --experimental-permission and documents --allow-fs-read and --allow-fs-write. It directly corrects the report’s 22.12+ stable-flag shorthand and reversed flag example.",
+  "claims": "- **GEM-CL-SKILL-28 — yes.** *Section 2: Node permissions alone are not a malicious-code boundary.* LIT-074 and the frozen LIT-404/LIT-448 document runtime limitations.\n- **GEM-CL-SKILL-29 — no.** *Section 2: Node --permission is the documented stable flag from v22.12 and --allow-read-fs is valid syntax.* LIT-448 uses --experimental-permission and --allow-fs-read. LIT-401 itself distinguishes 22.12 from later behavior.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Permission Model, stability label and filesystem permissions. Different revision from LIT-074, LIT-085 and LIT-404.",
+  "evidence_scope": "Permission Model, stability label and filesystem permissions. Different revision from LIT-074, LIT-085 and LIT-404.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-448",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Node.js contributors / OpenJS Foundation. *Permissions — Node.js v22.12.0*. Node.js frozen release documentation, 2024; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://nodejs.org/download/release/v22.12.0/docs/api/permissions.html).",
+      "summary": "This exact release places the model behind --experimental-permission and documents --allow-fs-read and --allow-fs-write. It directly corrects the report’s 22.12+ stable-flag shorthand and reversed flag example.",
+      "evidence_scope": "Permission Model, stability label and filesystem permissions. Different revision from LIT-074, LIT-085 and LIT-404.",
+      "source_urls": [
+        "https://nodejs.org/download/release/v22.12.0/docs/api/permissions.html"
+      ],
+      "verified_urls": [
+        "https://nodejs.org/download/release/v22.12.0/docs/api/permissions.html"
+      ],
+      "source_entry_markdown": "#### LIT-448 — Permissions — Node.js v22.12.0\n\n**Citation:** Node.js contributors / OpenJS Foundation. *Permissions — Node.js v22.12.0*. Node.js frozen release documentation, 2024; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://nodejs.org/download/release/v22.12.0/docs/api/permissions.html).\n\nThis exact release places the model behind --experimental-permission and documents --allow-fs-read and --allow-fs-write. It directly corrects the report’s 22.12+ stable-flag shorthand and reversed flag example.\n\n**Report attribution:** Section 2: Node 22.12 behavior and CLI spelling. **Evidence read:** Permission Model, stability label and filesystem permissions. Different revision from LIT-074, LIT-085 and LIT-404.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-28",
+          "markdown": "- **GEM-CL-SKILL-28 — yes.** *Section 2: Node permissions alone are not a malicious-code boundary.* LIT-074 and the frozen LIT-404/LIT-448 document runtime limitations.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-29",
+          "markdown": "- **GEM-CL-SKILL-29 — no.** *Section 2: Node --permission is the documented stable flag from v22.12 and --allow-read-fs is valid syntax.* LIT-448 uses --experimental-permission and --allow-fs-read. LIT-401 itself distinguishes 22.12 from later behavior.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 25,
+          "markdown": "| 25 | <https://www.nodejs-security.com/learn/nodejs-runtime-security/nodejs-permissions-model> | LIT-401; primary LIT-448 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://www.nodejs-security.com/learn/nodejs-runtime-security/nodejs-permissions-model"
+          ],
+          "lit_ids": [
+            "LIT-401",
+            "LIT-448"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-448 — Permissions — Node.js v22.12.0\n\n**Citation:** Node.js contributors / OpenJS Foundation. *Permissions — Node.js v22.12.0*. Node.js frozen release documentation, 2024; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://nodejs.org/download/release/v22.12.0/docs/api/permissions.html).\n\nThis exact release places the model behind --experimental-permission and documents --allow-fs-read and --allow-fs-write. It directly corrects the report’s 22.12+ stable-flag shorthand and reversed flag example.\n\n**Report attribution:** Section 2: Node 22.12 behavior and CLI spelling. **Evidence read:** Permission Model, stability label and filesystem permissions. Different revision from LIT-074, LIT-085 and LIT-404.",
+    "summary_markdown": "This exact release places the model behind --experimental-permission and documents --allow-fs-read and --allow-fs-write. It directly corrects the report’s 22.12+ stable-flag shorthand and reversed flag example.",
+    "claims_markdown": "- **GEM-CL-SKILL-28 — yes.** *Section 2: Node permissions alone are not a malicious-code boundary.* LIT-074 and the frozen LIT-404/LIT-448 document runtime limitations.\n- **GEM-CL-SKILL-29 — no.** *Section 2: Node --permission is the documented stable flag from v22.12 and --allow-read-fs is valid syntax.* LIT-448 uses --experimental-permission and --allow-fs-read. LIT-401 itself distinguishes 22.12 from later behavior.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,61 @@
+{
+  "key": "t3code2026claudefork",
+  "area": "sessions",
+  "title": "ClaudeAdapterV2.test.ts",
+  "year": 2026,
+  "source_type": "software_source",
+  "authors": [
+    "T3 Code contributors",
+    "pingdotgg/t3code"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-133"
+  ],
+  "url": "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts",
+  "source_urls": [
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts"
+  ],
+  "fullcitation": "T3 Code contributors, pingdotgg/t3code. *ClaudeAdapterV2.test.ts*, same commit and date as LIT-132. **URL:** [upstream tests](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts).",
+  "summary": "The file includes a test for forking at an assistant cursor and resuming the child. Other cases check rollback boundaries and ensure a subagent message is not mistaken for the main conversation's resume cursor. One assertion explicitly requires `resumeSessionAt` to be absent when the whole transcript should be resumed. This supports careful native cursor mapping. It does not recover the report's precise earlier test or establish that every desired DMW boundary has a native cursor.",
+  "claims": "**Report attribution:** SC-17, which groups the claim about explicit Claude `resumeSessionAt`/`forkSession` tests. The broader test claim is corroborated; the exact cited snapshot and implied equivalence of boundary semantics remain unproven. **Identity:** verified independently. **Support:** partly. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Pinned fork/rollback regression test cases; tests not executed",
+  "evidence_scope": "Pinned fork/rollback regression test cases; tests not executed; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-133 · T3 Code Claude fork and rollback tests",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-133 · T3 Code Claude fork and rollback tests\n\n**Citation:** T3 Code contributors, pingdotgg/t3code. *ClaudeAdapterV2.test.ts*, same commit and date as LIT-132. **URL:** [upstream tests](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts).\n\n**Summary:** The file includes a test for forking at an assistant cursor and resuming the child. Other cases check rollback boundaries and ensure a subagent message is not mistaken for the main conversation's resume cursor. One assertion explicitly requires `resumeSessionAt` to be absent when the whole transcript should be resumed. This supports careful native cursor mapping. It does not recover the report's precise earlier test or establish that every desired DMW boundary has a native cursor.\n\n**Report attribution:** SC-17, which groups the claim about explicit Claude `resumeSessionAt`/`forkSession` tests. The broader test claim is corroborated; the exact cited snapshot and implied equivalence of boundary semantics remain unproven. **Identity:** verified independently. **Support:** partly. **Checked:** 2026-10-19.",
+    "summary_markdown": "The file includes a test for forking at an assistant cursor and resuming the child. Other cases check rollback boundaries and ensure a subagent message is not mistaken for the main conversation's resume cursor. One assertion explicitly requires `resumeSessionAt` to be absent when the whole transcript should be resumed. This supports careful native cursor mapping. It does not recover the report's precise earlier test or establish that every desired DMW boundary has a native cursor.",
+    "claims_markdown": "**Report attribution:** SC-17, which groups the claim about explicit Claude `resumeSessionAt`/`forkSession` tests. The broader test claim is corroborated; the exact cited snapshot and implied equivalence of boundary semantics remain unproven. **Identity:** verified independently. **Support:** partly. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-17 | T3 Claude tests establish the cited resume-at/fork rollback cases as equivalents of collaborative Thread boundaries. | LIT-133; native tests exist, exact original case and boundary equivalence not established | partly |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "commit 1451e7cb23034d29774338608368a15d8845df36",
+  "version_date": "2026-10-19",
+  "version_date_kind": "same upstream commit as LIT-132"
+}

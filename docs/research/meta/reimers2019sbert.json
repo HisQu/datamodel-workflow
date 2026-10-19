@@ -1,0 +1,70 @@
+{
+  "key": "reimers2019sbert",
+  "area": "vectors",
+  "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
+  "year": 2019,
+  "source_type": "paper",
+  "authors": [
+    "Nils Reimers",
+    "Iryna Gurevych"
+  ],
+  "venue": "EMNLP-IJCNLP 2019, ACL",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-030"
+  ],
+  "url": "https://aclanthology.org/D19-1410/",
+  "oa_url": "https://aclanthology.org/D19-1410.pdf",
+  "source_urls": [
+    "https://aclanthology.org/D19-1410/",
+    "https://aclanthology.org/D19-1410.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/D19-1410/",
+    "https://aclanthology.org/D19-1410.pdf"
+  ],
+  "fullcitation": "Nils Reimers and Iryna Gurevych. “Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks.” EMNLP-IJCNLP 2019, ACL, pp. 3982–3992, November 2019. DOI: 10.18653/v1/D19-1410. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "Sentence-BERT uses siamese and triplet network training to produce sentence representations that can be compared by cosine similarity. The paper evaluates semantic similarity and transfer tasks. It establishes the architectural basis for independently embedding passages and later comparing their vectors. It does not establish quality for RG abbreviations or medieval Latin. The [publisher record](https://aclanthology.org/D19-1410/) and [paper](https://aclanthology.org/D19-1410.pdf) were opened; the abstract and method support this narrower description.",
+  "claims": "**C-030 — yes:** The report's use of Sentence Embeddings for reusable passage vectors has an established methodological basis. Supplemental foundation for the report's named Sentence Transformers flow; not evidence that its proposed model shortlist beats v1.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Abstract and method",
+  "evidence_scope": "Abstract and method; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "reimers2019sbert",
+      "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
+      "urls": [
+        "https://aclanthology.org/D19-1410/",
+        "https://aclanthology.org/D19-1410.pdf"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-030 · Sentence-BERT",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-030 · Sentence-BERT\n\n**Citation:** Nils Reimers and Iryna Gurevych. “Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks.” EMNLP-IJCNLP 2019, ACL, pp. 3982–3992, November 2019. DOI: 10.18653/v1/D19-1410. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** Sentence-BERT uses siamese and triplet network training to produce sentence representations that can be compared by cosine similarity. The paper evaluates semantic similarity and transfer tasks. It establishes the architectural basis for independently embedding passages and later comparing their vectors. It does not establish quality for RG abbreviations or medieval Latin. The [publisher record](https://aclanthology.org/D19-1410/) and [paper](https://aclanthology.org/D19-1410.pdf) were opened; the abstract and method support this narrower description.\n\n**C-030 — yes:** The report's use of Sentence Embeddings for reusable passage vectors has an established methodological basis. Supplemental foundation for the report's named Sentence Transformers flow; not evidence that its proposed model shortlist beats v1.",
+    "summary_markdown": "Sentence-BERT uses siamese and triplet network training to produce sentence representations that can be compared by cosine similarity. The paper evaluates semantic similarity and transfer tasks. It establishes the architectural basis for independently embedding passages and later comparing their vectors. It does not establish quality for RG abbreviations or medieval Latin. The [publisher record](https://aclanthology.org/D19-1410/) and [paper](https://aclanthology.org/D19-1410.pdf) were opened; the abstract and method support this narrower description.",
+    "claims_markdown": "**C-030 — yes:** The report's use of Sentence Embeddings for reusable passage vectors has an established methodological basis. Supplemental foundation for the report's named Sentence Transformers flow; not evidence that its proposed model shortlist beats v1.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

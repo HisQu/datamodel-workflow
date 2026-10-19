@@ -1,0 +1,54 @@
+{
+  "key": "sibndsparqlmcp",
+  "area": "ontology",
+  "title": "SPARQL MCP server",
+  "source_type": "software_documentation",
+  "authors": [
+    "SIB Swiss Institute of Bioinformatics / `sib-swiss` contributors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-007"
+  ],
+  "url": "https://github.com/sib-swiss/sparql-mcp",
+  "source_urls": [
+    "https://github.com/sib-swiss/sparql-mcp"
+  ],
+  "verified_urls": [
+    "https://github.com/sib-swiss/sparql-mcp"
+  ],
+  "fullcitation": "SIB Swiss Institute of Bioinformatics / `sib-swiss` contributors. *SPARQL MCP server*. Official repository; undated living documentation, retrieved 2026-10-19. No release was pinned in the report or verified here. [Repository and README](https://github.com/sib-swiss/sparql-mcp). Identity/URL: verified. Claim-support verdict: **yes**.",
+  "summary": "The README documents resource access, endpoint information and query execution as separate tools. This is implementation evidence that discovery and schema assistance can accompany SPARQL execution. It is not a controlled benchmark of tool granularity, nor evidence of DMW performance or authorization behavior.",
+  "claims": "- CL-ONTO-014 — **yes**: `access_sparql_resources`, `get_resources_info` and `execute_sparql` have the roles described in the report, including examples and class-schema assistance.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-007 — SIB SPARQL MCP implementation",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-007 — SIB SPARQL MCP implementation\n\n**Citation:** SIB Swiss Institute of Bioinformatics / `sib-swiss` contributors. *SPARQL MCP server*. Official repository; undated living documentation, retrieved 2026-10-19. No release was pinned in the report or verified here. [Repository and README](https://github.com/sib-swiss/sparql-mcp). Identity/URL: verified. Claim-support verdict: **yes**.\n\nThe README documents resource access, endpoint information and query execution as separate tools. This is implementation evidence that discovery and schema assistance can accompany SPARQL execution. It is not a controlled benchmark of tool granularity, nor evidence of DMW performance or authorization behavior.\n\n- CL-ONTO-014 — **yes**: `access_sparql_resources`, `get_resources_info` and `execute_sparql` have the roles described in the report, including examples and class-schema assistance.",
+    "summary_markdown": "The README documents resource access, endpoint information and query execution as separate tools. This is implementation evidence that discovery and schema assistance can accompany SPARQL execution. It is not a controlled benchmark of tool granularity, nor evidence of DMW performance or authorization behavior.",
+    "claims_markdown": "- CL-ONTO-014 — **yes**: `access_sparql_resources`, `get_resources_info` and `execute_sparql` have the roles described in the report, including examples and class-schema assistance.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

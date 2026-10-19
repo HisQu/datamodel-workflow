@@ -1,0 +1,83 @@
+{
+  "key": "gem291-api-embedding-comparison",
+  "area": "retrieval",
+  "title": "Embedding Models Compared: OpenAI, Cohere, BGE, E5, and How to Choose (2026)",
+  "source_type": "document",
+  "authors": [
+    "UpSkillZone AI"
+  ],
+  "venue": "Corporate blog, 2026-05-06",
+  "year": 2026,
+  "version_date": "2026-05-06",
+  "lit_ids": [
+    "LIT-291"
+  ],
+  "source_urls": [
+    "https://upskillzone.ai/blog/embedding-models-compared"
+  ],
+  "verified_urls": [
+    "https://upskillzone.ai/blog/embedding-models-compared"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://upskillzone.ai/blog/embedding-models-compared",
+  "schema_version": 1,
+  "fullcitation": "UpSkillZone AI. *Embedding Models Compared: OpenAI, Cohere, BGE, E5, and How to Choose (2026)*. Corporate blog, 2026-05-06; individual author not stated. **Identity verified: yes. Support: partly.** [Working supplied article](https://upskillzone.ai/blog/embedding-models-compared).",
+  "summary": "The comparison gives API rates, dimensionality and broad model preferences. Gemini extends these to historical-language rankings, a universal 2-5% truncation loss and guaranteed cross-lingual behaviour. No matching historical evaluation is supplied. OpenAI defaults/rates have direct primary support under reused LIT-037; Cohere dimensions/output types are checked in LIT-351. A 125-token mean is an accounting assumption. It is not an observed DMW segment distribution or a bill estimate with retries and fresh-model rebuilds included.",
+  "claims": "**Citation:** UpSkillZone AI. *Embedding Models Compared: OpenAI, Cohere, BGE, E5, and How to Choose (2026)*. Corporate blog, 2026-05-06; individual author not stated. **Identity verified: yes. Support: partly.** [Working supplied article](https://upskillzone.ai/blog/embedding-models-compared).\n\nThe comparison gives API rates, dimensionality and broad model preferences. Gemini extends these to historical-language rankings, a universal 2-5% truncation loss and guaranteed cross-lingual behaviour. No matching historical evaluation is supplied. OpenAI defaults/rates have direct primary support under reused LIT-037; Cohere dimensions/output types are checked in LIT-351. A 125-token mean is an accounting assumption. It is not an observed DMW segment distribution or a bill estimate with retries and fresh-model rebuilds included.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The comparison gives API rates, dimensionality and broad model preferences. Gemini extends these to historical-language rankings, a universal 2-5% truncation loss and guaranteed cross-lingual behaviour. No matching historical evaluation is supplied. OpenAI defaults/rates have direct primary support under reused LIT-037; Cohere dimensions/output types are checked in LIT-351. A 125-token mean is an accounting assumption. It is not an observed DMW segment distribution or a bill estimate with retries and fresh-model rebuilds included.",
+  "evidence_scope": "The comparison gives API rates, dimensionality and broad model preferences. Gemini extends these to historical-language rankings, a universal 2-5% truncation loss and guaranteed cross-lingual behaviour. No matching historical evaluation is supplied. OpenAI defaults/rates have direct primary support under reused LIT-037; Cohere dimensions/output types are checked in LIT-351. A 125-token mean is an accounting assumption. It is not an observed DMW segment distribution or a bill estimate with retries and fresh-model rebuilds included.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-291",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "UpSkillZone AI. *Embedding Models Compared: OpenAI, Cohere, BGE, E5, and How to Choose (2026)*. Corporate blog, 2026-05-06; individual author not stated. **Identity verified: yes. Support: partly.** [Working supplied article](https://upskillzone.ai/blog/embedding-models-compared).",
+      "summary": "The comparison gives API rates, dimensionality and broad model preferences. Gemini extends these to historical-language rankings, a universal 2-5% truncation loss and guaranteed cross-lingual behaviour. No matching historical evaluation is supplied. OpenAI defaults/rates have direct primary support under reused LIT-037; Cohere dimensions/output types are checked in LIT-351. A 125-token mean is an accounting assumption. It is not an observed DMW segment distribution or a bill estimate with retries and fresh-model rebuilds included.",
+      "evidence_scope": "The comparison gives API rates, dimensionality and broad model preferences. Gemini extends these to historical-language rankings, a universal 2-5% truncation loss and guaranteed cross-lingual behaviour. No matching historical evaluation is supplied. OpenAI defaults/rates have direct primary support under reused LIT-037; Cohere dimensions/output types are checked in LIT-351. A 125-token mean is an accounting assumption. It is not an observed DMW segment distribution or a bill estimate with retries and fresh-model rebuilds included.",
+      "source_urls": [
+        "https://upskillzone.ai/blog/embedding-models-compared"
+      ],
+      "verified_urls": [
+        "https://upskillzone.ai/blog/embedding-models-compared"
+      ],
+      "source_entry_markdown": "### LIT-291 - API embedding comparison\n\n**Citation:** UpSkillZone AI. *Embedding Models Compared: OpenAI, Cohere, BGE, E5, and How to Choose (2026)*. Corporate blog, 2026-05-06; individual author not stated. **Identity verified: yes. Support: partly.** [Working supplied article](https://upskillzone.ai/blog/embedding-models-compared).\n\nThe comparison gives API rates, dimensionality and broad model preferences. Gemini extends these to historical-language rankings, a universal 2-5% truncation loss and guaranteed cross-lingual behaviour. No matching historical evaluation is supplied. OpenAI defaults/rates have direct primary support under reused LIT-037; Cohere dimensions/output types are checked in LIT-351. A 125-token mean is an accounting assumption. It is not an observed DMW segment distribution or a bill estimate with retries and fresh-model rebuilds included.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 13,
+          "markdown": "| 13 | <https://upskillzone.ai/blog/embedding-models-compared> | [LIT-291](https://upskillzone.ai/blog/embedding-models-compared); primary [LIT-037](https://developers.openai.com/api/docs/models/text-embedding-3-small) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://upskillzone.ai/blog/embedding-models-compared"
+          ],
+          "lit_ids": [
+            "LIT-291",
+            "LIT-037"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-291 - API embedding comparison\n\n**Citation:** UpSkillZone AI. *Embedding Models Compared: OpenAI, Cohere, BGE, E5, and How to Choose (2026)*. Corporate blog, 2026-05-06; individual author not stated. **Identity verified: yes. Support: partly.** [Working supplied article](https://upskillzone.ai/blog/embedding-models-compared).\n\nThe comparison gives API rates, dimensionality and broad model preferences. Gemini extends these to historical-language rankings, a universal 2-5% truncation loss and guaranteed cross-lingual behaviour. No matching historical evaluation is supplied. OpenAI defaults/rates have direct primary support under reused LIT-037; Cohere dimensions/output types are checked in LIT-351. A 125-token mean is an accounting assumption. It is not an observed DMW segment distribution or a bill estimate with retries and fresh-model rebuilds included.",
+    "summary_markdown": "The comparison gives API rates, dimensionality and broad model preferences. Gemini extends these to historical-language rankings, a universal 2-5% truncation loss and guaranteed cross-lingual behaviour. No matching historical evaluation is supplied. OpenAI defaults/rates have direct primary support under reused LIT-037; Cohere dimensions/output types are checked in LIT-351. A 125-token mean is an accounting assumption. It is not an observed DMW segment distribution or a bill estimate with retries and fresh-model rebuilds included.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

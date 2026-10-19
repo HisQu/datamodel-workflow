@@ -1,0 +1,83 @@
+{
+  "key": "gem382-codex-sandbox-7-critical-lessons-for-ai-agent-safety-today",
+  "area": "agents",
+  "title": "Codex Sandbox: 7 Critical Lessons For AI Agent Safety Today",
+  "source_type": "document",
+  "authors": [
+    "Azmat (full name not established)"
+  ],
+  "venue": "BinaryVerse AI, 14 May 2026",
+  "year": 2026,
+  "version_date": "2026-05-14",
+  "lit_ids": [
+    "LIT-382"
+  ],
+  "source_urls": [
+    "https://binaryverseai.com/codex-sandbox-windows-linux-wsl-ai-agent-safety/"
+  ],
+  "verified_urls": [
+    "https://binaryverseai.com/codex-sandbox-windows-linux-wsl-ai-agent-safety/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://binaryverseai.com/codex-sandbox-windows-linux-wsl-ai-agent-safety/",
+  "schema_version": 1,
+  "fullcitation": "Azmat (full name not established). *Codex Sandbox: 7 Critical Lessons For AI Agent Safety Today*. BinaryVerse AI, 14 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://binaryverseai.com/codex-sandbox-windows-linux-wsl-ai-agent-safety/>. Citation **3**.",
+  "summary": "This secondary account describes the transition from an unelevated prototype to dedicated users and firewall controls. Its developer-workload argument is consistent with OpenAI. It does not establish that every Python tool fails in AppContainer.",
+  "claims": "**Citation:** Azmat (full name not established). *Codex Sandbox: 7 Critical Lessons For AI Agent Safety Today*. BinaryVerse AI, 14 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://binaryverseai.com/codex-sandbox-windows-linux-wsl-ai-agent-safety/>. Citation **3**.\n\nThis secondary account describes the transition from an unelevated prototype to dedicated users and firewall controls. Its developer-workload argument is consistent with OpenAI. It does not establish that every Python tool fails in AppContainer.\n\n**Report attribution:** Section 2: SID checks, advisory networking, elevated setup and AppContainer rejection. **Evidence read:** Sections 4–8; independently checked against LIT-439 and LIT-446.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Sections 4–8; independently checked against LIT-439 and LIT-446.",
+  "evidence_scope": "Sections 4–8; independently checked against LIT-439 and LIT-446.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-382",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Azmat (full name not established). *Codex Sandbox: 7 Critical Lessons For AI Agent Safety Today*. BinaryVerse AI, 14 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://binaryverseai.com/codex-sandbox-windows-linux-wsl-ai-agent-safety/>. Citation **3**.",
+      "summary": "This secondary account describes the transition from an unelevated prototype to dedicated users and firewall controls. Its developer-workload argument is consistent with OpenAI. It does not establish that every Python tool fails in AppContainer.",
+      "evidence_scope": "Sections 4–8; independently checked against LIT-439 and LIT-446.",
+      "source_urls": [
+        "https://binaryverseai.com/codex-sandbox-windows-linux-wsl-ai-agent-safety/"
+      ],
+      "verified_urls": [
+        "https://binaryverseai.com/codex-sandbox-windows-linux-wsl-ai-agent-safety/"
+      ],
+      "source_entry_markdown": "#### LIT-382 — Codex Sandbox: 7 Critical Lessons For AI Agent Safety Today\n\n**Citation:** Azmat (full name not established). *Codex Sandbox: 7 Critical Lessons For AI Agent Safety Today*. BinaryVerse AI, 14 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://binaryverseai.com/codex-sandbox-windows-linux-wsl-ai-agent-safety/>. Citation **3**.\n\nThis secondary account describes the transition from an unelevated prototype to dedicated users and firewall controls. Its developer-workload argument is consistent with OpenAI. It does not establish that every Python tool fails in AppContainer.\n\n**Report attribution:** Section 2: SID checks, advisory networking, elevated setup and AppContainer rejection. **Evidence read:** Sections 4–8; independently checked against LIT-439 and LIT-446.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 3,
+          "markdown": "| 3 | <https://binaryverseai.com/codex-sandbox-windows-linux-wsl-ai-agent-safety/> | LIT-382; primary LIT-439 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://binaryverseai.com/codex-sandbox-windows-linux-wsl-ai-agent-safety/"
+          ],
+          "lit_ids": [
+            "LIT-382",
+            "LIT-439"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-382 — Codex Sandbox: 7 Critical Lessons For AI Agent Safety Today\n\n**Citation:** Azmat (full name not established). *Codex Sandbox: 7 Critical Lessons For AI Agent Safety Today*. BinaryVerse AI, 14 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://binaryverseai.com/codex-sandbox-windows-linux-wsl-ai-agent-safety/>. Citation **3**.\n\nThis secondary account describes the transition from an unelevated prototype to dedicated users and firewall controls. Its developer-workload argument is consistent with OpenAI. It does not establish that every Python tool fails in AppContainer.\n\n**Report attribution:** Section 2: SID checks, advisory networking, elevated setup and AppContainer rejection. **Evidence read:** Sections 4–8; independently checked against LIT-439 and LIT-446.",
+    "summary_markdown": "This secondary account describes the transition from an unelevated prototype to dedicated users and firewall controls. Its developer-workload argument is consistent with OpenAI. It does not establish that every Python tool fails in AppContainer.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

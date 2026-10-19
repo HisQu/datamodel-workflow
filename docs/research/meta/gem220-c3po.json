@@ -1,0 +1,103 @@
+{
+  "key": "gem220-c3po",
+  "area": "ontology",
+  "title": "Chemical classification program synthesis using generative artificial intelligence",
+  "source_type": "paper",
+  "authors": [
+    "Christopher J. Mungall",
+    "Adnan Malik",
+    "Daniel R. Korn",
+    "Justin T. Reese",
+    "Noel M. O’Boyle",
+    "Janna Hastings"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2025,
+  "version": "arXiv v2; journal revision distinct",
+  "version_date": "2025-08-24",
+  "lit_ids": [
+    "LIT-220"
+  ],
+  "source_urls": [
+    "https://arxiv.org/pdf/2505.18470"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/pdf/2505.18470"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/pdf/2505.18470",
+  "schema_version": 1,
+  "fullcitation": "Christopher J. Mungall, Adnan Malik, Daniel R. Korn, Justin T. Reese, Noel M. O’Boyle and Janna Hastings. Chemical classification program synthesis using generative artificial intelligence. arXiv:2505.18470, first submitted 2025-05-24, v2 dated 2025-08-24; later Journal of Cheminformatics 17:152, DOI 10.1186/s13321-025-01092-3. Exact journal revision not treated as the preprint.",
+  "summary": "The method iteratively writes and tests chemical classifier programs. The checked preprint sets maximum refinement attempts to four. This supports a bounded feedback-loop example. It is not an OWL annotation success guarantee, and the paper also illustrates runs with other attempt counts.",
+  "claims": "| <a id=\"gem-cl-onto-074\"></a>GEM-CL-ONTO-074 | **partly** | The checked C3PO preprint configures four refinement attempts; other illustrated runs differ. This is a program-synthesis setting, not a universal ontology repair cap. | [LIT-220](https://arxiv.org/pdf/2505.18470) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Supplied PMC route challenged. Original preprint PDF retrieved directly; refinement method read. Author-deposited journal PDF initially opened but later rate-limited.",
+  "evidence_scope": "Supplied PMC route challenged. Original preprint PDF retrieved directly; refinement method read. Author-deposited journal PDF initially opened but later rate-limited.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2505.18470",
+      "title": "Chemical classification program synthesis using generative artificial intelligence",
+      "urls": [
+        "https://arxiv.org/pdf/2505.18470"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-220",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Christopher J. Mungall, Adnan Malik, Daniel R. Korn, Justin T. Reese, Noel M. O’Boyle and Janna Hastings. Chemical classification program synthesis using generative artificial intelligence. arXiv:2505.18470, first submitted 2025-05-24, v2 dated 2025-08-24; later Journal of Cheminformatics 17:152, DOI 10.1186/s13321-025-01092-3. Exact journal revision not treated as the preprint.",
+      "summary": "The method iteratively writes and tests chemical classifier programs. The checked preprint sets maximum refinement attempts to four. This supports a bounded feedback-loop example. It is not an OWL annotation success guarantee, and the paper also illustrates runs with other attempt counts.",
+      "evidence_scope": "Supplied PMC route challenged. Original preprint PDF retrieved directly; refinement method read. Author-deposited journal PDF initially opened but later rate-limited.",
+      "source_urls": [
+        "https://arxiv.org/pdf/2505.18470"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/pdf/2505.18470"
+      ],
+      "source_entry_markdown": "### LIT-220 — C3PO\n\n**Citation:** Christopher J. Mungall, Adnan Malik, Daniel R. Korn, Justin T. Reese, Noel M. O’Boyle and Janna Hastings. Chemical classification program synthesis using generative artificial intelligence. arXiv:2505.18470, first submitted 2025-05-24, v2 dated 2025-08-24; later Journal of Cheminformatics 17:152, DOI 10.1186/s13321-025-01092-3. Exact journal revision not treated as the preprint.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/pdf/2505.18470). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe method iteratively writes and tests chemical classifier programs. The checked preprint sets maximum refinement attempts to four. This supports a bounded feedback-loop example. It is not an OWL annotation success guarantee, and the paper also illustrates runs with other attempt counts.\n\n**Evidence read:** Supplied PMC route challenged. Original preprint PDF retrieved directly; refinement method read. Author-deposited journal PDF initially opened but later rate-limited. **Report claims:** [GEM-CL-ONTO-074](#gem-cl-onto-074).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-074",
+          "markdown": "| <a id=\"gem-cl-onto-074\"></a>GEM-CL-ONTO-074 | **partly** | The checked C3PO preprint configures four refinement attempts; other illustrated runs differ. This is a program-synthesis setting, not a universal ontology repair cap. | [LIT-220](https://arxiv.org/pdf/2505.18470) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 61,
+          "markdown": "| 61 | [supplied](https://pmc.ncbi.nlm.nih.gov/articles/PMC12490122/) | [LIT-220](https://arxiv.org/pdf/2505.18470); supplied item LIT-220 | PMC challenge; original arXiv PDF/method and author-deposited journal PDF resolved. | partly |",
+          "supplied_urls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC12490122/"
+          ],
+          "lit_ids": [
+            "LIT-220"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-220 — C3PO\n\n**Citation:** Christopher J. Mungall, Adnan Malik, Daniel R. Korn, Justin T. Reese, Noel M. O’Boyle and Janna Hastings. Chemical classification program synthesis using generative artificial intelligence. arXiv:2505.18470, first submitted 2025-05-24, v2 dated 2025-08-24; later Journal of Cheminformatics 17:152, DOI 10.1186/s13321-025-01092-3. Exact journal revision not treated as the preprint.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/pdf/2505.18470). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe method iteratively writes and tests chemical classifier programs. The checked preprint sets maximum refinement attempts to four. This supports a bounded feedback-loop example. It is not an OWL annotation success guarantee, and the paper also illustrates runs with other attempt counts.\n\n**Evidence read:** Supplied PMC route challenged. Original preprint PDF retrieved directly; refinement method read. Author-deposited journal PDF initially opened but later rate-limited. **Report claims:** [GEM-CL-ONTO-074](#gem-cl-onto-074).",
+    "summary_markdown": "The method iteratively writes and tests chemical classifier programs. The checked preprint sets maximum refinement attempts to four. This supports a bounded feedback-loop example. It is not an OWL annotation success guarantee, and the paper also illustrates runs with other attempt counts.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-074\"></a>GEM-CL-ONTO-074 | **partly** | The checked C3PO preprint configures four refinement attempts; other illustrated runs differ. This is a program-synthesis setting, not a universal ontology repair cap. | [LIT-220](https://arxiv.org/pdf/2505.18470) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

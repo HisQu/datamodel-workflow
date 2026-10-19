@@ -1,0 +1,67 @@
+{
+  "key": "openai2026codexsource",
+  "area": "sessions",
+  "title": "Codex: slash commands, rollout reconstruction and resume/fork tests",
+  "year": 2026,
+  "source_type": "software_source_cluster",
+  "authors": [
+    "OpenAI",
+    "Codex contributors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-129"
+  ],
+  "url": "https://raw.githubusercontent.com/openai/codex/eb354a928b347856055b29fb55ecd740addf8f77/codex-rs/tui/src/slash_command.rs",
+  "source_urls": [
+    "https://raw.githubusercontent.com/openai/codex/eb354a928b347856055b29fb55ecd740addf8f77/codex-rs/tui/src/slash_command.rs",
+    "https://raw.githubusercontent.com/openai/codex/eb354a928b347856055b29fb55ecd740addf8f77/codex-rs/core/src/session/rollout_reconstruction.rs",
+    "https://raw.githubusercontent.com/openai/codex/eb354a928b347856055b29fb55ecd740addf8f77/codex-rs/core/tests/suite/compact_resume_fork.rs"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/openai/codex/eb354a928b347856055b29fb55ecd740addf8f77/codex-rs/tui/src/slash_command.rs",
+    "https://raw.githubusercontent.com/openai/codex/eb354a928b347856055b29fb55ecd740addf8f77/codex-rs/core/src/session/rollout_reconstruction.rs",
+    "https://raw.githubusercontent.com/openai/codex/eb354a928b347856055b29fb55ecd740addf8f77/codex-rs/core/tests/suite/compact_resume_fork.rs"
+  ],
+  "fullcitation": "OpenAI and Codex contributors. *Codex*, source cluster at commit `eb354a928b347856055b29fb55ecd740addf8f77`, upstream commit time 2026-10-19 10:22:38 UTC. Publisher: official GitHub repository. **URLs:** [slash commands](https://raw.githubusercontent.com/openai/codex/eb354a928b347856055b29fb55ecd740addf8f77/codex-rs/tui/src/slash_command.rs), [rollout reconstruction](https://raw.githubusercontent.com/openai/codex/eb354a928b347856055b29fb55ecd740addf8f77/codex-rs/core/src/session/rollout_reconstruction.rs), [resume/fork tests](https://raw.githubusercontent.com/openai/codex/eb354a928b347856055b29fb55ecd740addf8f77/codex-rs/core/tests/suite/compact_resume_fork.rs).",
+  "summary": "The command descriptions match resume, fork and compact. `RolloutReconstruction` explicitly bundles model history with resume/fork hydration metadata. Tests cover compaction followed by resume and fork, including a second compaction. This verifies implementation mechanisms and intended regression coverage at one public revision. The audit read those tests; it did not execute them or infer correctness for every native session.",
+  "claims": "**Report attribution:** SC-07–SC-08. This independently resolves the substantive slash-command and reconstruction references, without claiming the report's opaque file markers identify this commit. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Pinned slash commands, rollout reconstruction, resume/fork test source; tests not executed",
+  "evidence_scope": "Pinned slash commands, rollout reconstruction, resume/fork test source; tests not executed; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-129 · Codex source and reconstruction tests",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-129 · Codex source and reconstruction tests\n\n**Citation:** OpenAI and Codex contributors. *Codex*, source cluster at commit `eb354a928b347856055b29fb55ecd740addf8f77`, upstream commit time 2026-10-19 10:22:38 UTC. Publisher: official GitHub repository. **URLs:** [slash commands](https://raw.githubusercontent.com/openai/codex/eb354a928b347856055b29fb55ecd740addf8f77/codex-rs/tui/src/slash_command.rs), [rollout reconstruction](https://raw.githubusercontent.com/openai/codex/eb354a928b347856055b29fb55ecd740addf8f77/codex-rs/core/src/session/rollout_reconstruction.rs), [resume/fork tests](https://raw.githubusercontent.com/openai/codex/eb354a928b347856055b29fb55ecd740addf8f77/codex-rs/core/tests/suite/compact_resume_fork.rs).\n\n**Summary:** The command descriptions match resume, fork and compact. `RolloutReconstruction` explicitly bundles model history with resume/fork hydration metadata. Tests cover compaction followed by resume and fork, including a second compaction. This verifies implementation mechanisms and intended regression coverage at one public revision. The audit read those tests; it did not execute them or infer correctness for every native session.\n\n**Report attribution:** SC-07–SC-08. This independently resolves the substantive slash-command and reconstruction references, without claiming the report's opaque file markers identify this commit. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "The command descriptions match resume, fork and compact. `RolloutReconstruction` explicitly bundles model history with resume/fork hydration metadata. Tests cover compaction followed by resume and fork, including a second compaction. This verifies implementation mechanisms and intended regression coverage at one public revision. The audit read those tests; it did not execute them or infer correctness for every native session.",
+    "claims_markdown": "**Report attribution:** SC-07–SC-08. This independently resolves the substantive slash-command and reconstruction references, without claiming the report's opaque file markers identify this commit. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-01 | Harness behavior makes a canonical DMW log with disposable native sessions the right architecture. | LIT-125, 127–129, 131–132; architectural inference, consistent with ADR-0007 | partly |",
+      "| SC-07 | Codex offers saved-chat resume, current-chat fork and context compaction. | LIT-128–129 | yes |",
+      "| SC-08 | Codex reconstructs model history and resume/fork hydration from rollouts. | LIT-129 | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "commit eb354a928b347856055b29fb55ecd740addf8f77",
+  "version_date": "2026-10-19",
+  "version_date_kind": "upstream commit at 10:22:38 UTC"
+}

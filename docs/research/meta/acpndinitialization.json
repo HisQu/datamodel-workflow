@@ -1,0 +1,174 @@
+{
+  "key": "acpndinitialization",
+  "area": "capabilities",
+  "title": "Initialization",
+  "source_type": "standard",
+  "authors": [
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "Agent Client Protocol; exact draft/completed status retained in fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-109"
+  ],
+  "url": "https://agentclientprotocol.com/protocol/v1/initialization",
+  "source_urls": [
+    "https://agentclientprotocol.com/protocol/v1/initialization"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/protocol/v1/initialization"
+  ],
+  "fullcitation": "Agent Client Protocol contributors. *Initialization*. Agent Client Protocol specification, v1 living documentation, retrieved 2026-10-19. No independent publication date established.",
+  "summary": "Initialization advertises agent identity, prompt types and MCP transports, rather than a full base-model catalogue. It supports extension metadata. The specification explicitly defines omitted initialize-request capabilities as unsupported. SSE transport is marked deprecated. These protocol defaults are semantic evidence and must survive normalization; lack of generic model metadata has a different meaning.",
+  "claims": "**C-109, attributed report claims:** The ACP subsection correctly describes image/audio/embedded-context prompts and MCP transport reporting. The opening/schema sections also say an absent field must never mean false. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** The advertised features are supported. The unconditional absence rule conflicts with ACP's explicit unsupported default. Apply “unknown” where the source contract leaves a fact unspecified, not where that contract defines a default.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-109 — ACP initialization and capability defaults",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-109 — ACP initialization and capability defaults\n\n**Citation:** Agent Client Protocol contributors. *Initialization*. Agent Client Protocol specification, v1 living documentation, retrieved 2026-10-19. No independent publication date established.\n\n**Opened URL:** [Initialization, v1](https://agentclientprotocol.com/protocol/v1/initialization).\n\n**Summary:** Initialization advertises agent identity, prompt types and MCP transports, rather than a full base-model catalogue. It supports extension metadata. The specification explicitly defines omitted initialize-request capabilities as unsupported. SSE transport is marked deprecated. These protocol defaults are semantic evidence and must survive normalization; lack of generic model metadata has a different meaning.\n\n**C-109, attributed report claims:** The ACP subsection correctly describes image/audio/embedded-context prompts and MCP transport reporting. The opening/schema sections also say an absent field must never mean false. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** The advertised features are supported. The unconditional absence rule conflicts with ACP's explicit unsupported default. Apply “unknown” where the source contract leaves a fact unspecified, not where that contract defines a default.",
+    "summary_markdown": "Initialization advertises agent identity, prompt types and MCP transports, rather than a full base-model catalogue. It supports extension metadata. The specification explicitly defines omitted initialize-request capabilities as unsupported. SSE transport is marked deprecated. These protocol defaults are semantic evidence and must survive normalization; lack of generic model metadata has a different meaning.",
+    "claims_markdown": "**C-109, attributed report claims:** The ACP subsection correctly describes image/audio/embedded-context prompts and MCP transport reporting. The opening/schema sections also say an absent field must never mean false. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** The advertised features are supported. The unconditional absence rule conflicts with ACP's explicit unsupported default. Apply “unknown” where the source contract leaves a fact unspecified, not where that contract defines a default.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "ACP v1 living specification",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-109",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Agent Client Protocol contributors. *Initialization, ACP v1*. Publisher/platform: agentclientprotocol.com. Undated living v1 specification; reused original source. Retrieved/checked 2026-10-19.",
+      "summary": "The handshake negotiates protocol version, identity, capabilities and authentication. Capability omissions have specified defaults. MCP stdio support is baseline; optional transports must be advertised. This directly limits the report's rule that absence can never be negative evidence.",
+      "evidence_scope": "** Version negotiation, capability defaults and MCP capabilities.",
+      "source_urls": [
+        "https://agentclientprotocol.com/protocol/v1/initialization"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/protocol/v1/initialization"
+      ],
+      "source_entry_markdown": "### LIT-109 — Initialization, ACP v1\n\n**Citation:** Agent Client Protocol contributors. *Initialization, ACP v1*. Publisher/platform: agentclientprotocol.com. Undated living v1 specification; reused original source. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://agentclientprotocol.com/protocol/v1/initialization).\n\n**Summary:** The handshake negotiates protocol version, identity, capabilities and authentication. Capability omissions have specified defaults. MCP stdio support is baseline; optional transports must be advertised. This directly limits the report's rule that absence can never be negative evidence.\n\n**Attributed claims:** GEM-CL-CAP-28, GEM-CL-CAP-30, GEM-CL-CAP-53. **Support: partly. Evidence read:** Version negotiation, capability defaults and MCP capabilities.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-28",
+          "markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-30",
+          "markdown": "| GEM-CL-CAP-30 | ACP baseline MCP stdio differs from optional HTTP/SSE support, and MCP lifecycle is revision-specific. | yes | LIT-109, LIT-120, LIT-550, LIT-111. Baseline/optional transports confirmed. DMW uses MCP 2025-11-25; modern 2026-07-28 uses different discovery. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-53",
+          "markdown": "| GEM-CL-CAP-53 | Absence of evidence can never mean unsupported in a resolver. | no | LIT-109, LIT-516, LIT-096. ACP defines omission defaults; Gemini defines absent topK behavior. Source-specific rules take precedence over a slogan. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-71",
+          "markdown": "| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 4,
+          "markdown": "| 4 | <https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/> | LIT-483; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-120, LIT-547 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/"
+          ],
+          "lit_ids": [
+            "LIT-483",
+            "LIT-109",
+            "LIT-120",
+            "LIT-547"
+          ]
+        },
+        {
+          "citation_id": 36,
+          "markdown": "| 36 | <https://github.com/anthropics/claude-code/issues/6686> | LIT-511; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-516 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://github.com/anthropics/claude-code/issues/6686"
+          ],
+          "lit_ids": [
+            "LIT-511",
+            "LIT-109",
+            "LIT-516"
+          ]
+        },
+        {
+          "citation_id": 43,
+          "markdown": "| 43 | <https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md> | LIT-517; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-522 | HTTP 200; relevant cited text read; primary evidence checked | yes |",
+          "supplied_urls": [
+            "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md"
+          ],
+          "lit_ids": [
+            "LIT-517",
+            "LIT-109",
+            "LIT-522"
+          ]
+        },
+        {
+          "citation_id": 44,
+          "markdown": "| 44 | <https://pkg.go.dev/github.com/saaskit-dev/acp-runtime-go> | LIT-518; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-110 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://pkg.go.dev/github.com/saaskit-dev/acp-runtime-go"
+          ],
+          "lit_ids": [
+            "LIT-518",
+            "LIT-109",
+            "LIT-110"
+          ]
+        },
+        {
+          "citation_id": 46,
+          "markdown": "| 46 | <https://www.calummurray.ca/blog/intro-to-acp> | LIT-520; [primary evidence](https://zed.dev/acp) LIT-480, LIT-109 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.calummurray.ca/blog/intro-to-acp"
+          ],
+          "lit_ids": [
+            "LIT-520",
+            "LIT-480",
+            "LIT-109"
+          ]
+        },
+        {
+          "citation_id": 50,
+          "markdown": "| 50 | <https://agentclientprotocol.com/get-started/introduction> | LIT-524; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-547 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/get-started/introduction"
+          ],
+          "lit_ids": [
+            "LIT-524",
+            "LIT-109",
+            "LIT-547"
+          ]
+        }
+      ]
+    }
+  ]
+}

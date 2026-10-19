@@ -1,0 +1,71 @@
+{
+  "key": "levy2023diverse",
+  "area": "vectors",
+  "title": "Diverse Demonstrations Improve In-context Compositional Generalization",
+  "year": 2023,
+  "source_type": "paper",
+  "authors": [
+    "Itay Levy",
+    "Ben Bogin",
+    "Jonathan Berant"
+  ],
+  "venue": "ACL 2023, Volume 1: Long Papers",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-051"
+  ],
+  "url": "https://aclanthology.org/2023.acl-long.78/",
+  "oa_url": "https://aclanthology.org/2023.acl-long.78.pdf",
+  "source_urls": [
+    "https://aclanthology.org/2023.acl-long.78/",
+    "https://aclanthology.org/2023.acl-long.78.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2023.acl-long.78/",
+    "https://aclanthology.org/2023.acl-long.78.pdf"
+  ],
+  "fullcitation": "Itay Levy, Ben Bogin and Jonathan Berant. “Diverse Demonstrations Improve In-context Compositional Generalization.” ACL 2023, Volume 1: Long Papers, pp. 1401–1422, July 2023. DOI: 10.18653/v1/2023.acl-long.78. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [publisher record](https://aclanthology.org/2023.acl-long.78/) and [paper](https://aclanthology.org/2023.acl-long.78.pdf) study three compositional semantic-parsing datasets. Demonstrations selected to cover output-program structures improve compositional generalisation. This supports testing collective coverage. Structural coverage in semantic parsing is not identical to label coverage in entity extraction, and the paper does not validate the report's exact coverage-plus-MMR algorithm for DMW.",
+  "claims": "**C-051 — yes:** The report's description of the original structural-diversity finding is supported and its transfer caveat is necessary. DMW's expected improvement remains C-VEC-15.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Paper: demonstration structure and three datasets",
+  "evidence_scope": "Paper: demonstration structure and three datasets; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "levy2023diverse",
+      "title": "Diverse Demonstrations Improve In-context Compositional Generalization",
+      "urls": [
+        "https://aclanthology.org/2023.acl-long.78/",
+        "https://aclanthology.org/2023.acl-long.78.pdf"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-051 · Structural diversity in demonstrations",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-051 · Structural diversity in demonstrations\n\n**Citation:** Itay Levy, Ben Bogin and Jonathan Berant. “Diverse Demonstrations Improve In-context Compositional Generalization.” ACL 2023, Volume 1: Long Papers, pp. 1401–1422, July 2023. DOI: 10.18653/v1/2023.acl-long.78. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [publisher record](https://aclanthology.org/2023.acl-long.78/) and [paper](https://aclanthology.org/2023.acl-long.78.pdf) study three compositional semantic-parsing datasets. Demonstrations selected to cover output-program structures improve compositional generalisation. This supports testing collective coverage. Structural coverage in semantic parsing is not identical to label coverage in entity extraction, and the paper does not validate the report's exact coverage-plus-MMR algorithm for DMW.\n\n**C-051 — yes:** The report's description of the original structural-diversity finding is supported and its transfer caveat is necessary. DMW's expected improvement remains C-VEC-15.",
+    "summary_markdown": "The [publisher record](https://aclanthology.org/2023.acl-long.78/) and [paper](https://aclanthology.org/2023.acl-long.78.pdf) study three compositional semantic-parsing datasets. Demonstrations selected to cover output-program structures improve compositional generalisation. This supports testing collective coverage. Structural coverage in semantic parsing is not identical to label coverage in entity extraction, and the paper does not validate the report's exact coverage-plus-MMR algorithm for DMW.",
+    "claims_markdown": "**C-051 — yes:** The report's description of the original structural-diversity finding is supported and its transfer caveat is necessary. DMW's expected improvement remains C-VEC-15.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

@@ -1,0 +1,49 @@
+{
+  "key": "codexndstartupunresolved",
+  "area": "sessions",
+  "title": "Unresolved report-attributed Codex startup-source enumeration",
+  "source_type": "unresolved_source",
+  "authors": [],
+  "venue": "Unresolved source attribution; exact publisher record not established",
+  "date_status": "unknown",
+  "lit_ids": [
+    "LIT-142"
+  ],
+  "source_urls": [],
+  "verified_urls": [],
+  "fullcitation": "Report-attributed OpenAI Codex source, described as one enumeration with `Startup`, `Resume`, `Clear`, `Compact` and `Fork`. Original filename, author list, version and publication date are missing. Publisher is asserted to be the OpenAI Codex repository. **Working exact source URL:** not established. Related verified repository evidence is LIT-129; it is not substituted for this identity.",
+  "summary": "The report gives an opaque file citation and line range, without a recoverable path or revision. The checked current `tui/src/session_start.rs` defines a different `SessionStartAction` with resume/fork variants. The inspected TUI commands verify the user actions, and rollout reconstruction verifies resume/fork hydration. Neither proves the report's exact five-member enumeration. It may refer to another file or older revision. Absence from these checks is not evidence of fabrication.",
+  "claims": "**Report attribution:** SC-06 only. **Identity:** not verified. **Support:** not verifiable. **Checked:** 2026-10-19. See failed paths and invention flags below.",
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "support": "not verifiable",
+  "schema_version": 1,
+  "status": "unread",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Exact original source not located; related current code is insufficient to resolve identity",
+  "evidence_scope": "Exact original source not located; related current code is insufficient to resolve identity; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-142 · Unresolved original Codex startup-source enumeration",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-142 · Unresolved original Codex startup-source enumeration\n\n**Citation:** Report-attributed OpenAI Codex source, described as one enumeration with `Startup`, `Resume`, `Clear`, `Compact` and `Fork`. Original filename, author list, version and publication date are missing. Publisher is asserted to be the OpenAI Codex repository. **Working exact source URL:** not established. Related verified repository evidence is LIT-129; it is not substituted for this identity.\n\n**Summary:** The report gives an opaque file citation and line range, without a recoverable path or revision. The checked current `tui/src/session_start.rs` defines a different `SessionStartAction` with resume/fork variants. The inspected TUI commands verify the user actions, and rollout reconstruction verifies resume/fork hydration. Neither proves the report's exact five-member enumeration. It may refer to another file or older revision. Absence from these checks is not evidence of fabrication.\n\n**Report attribution:** SC-06 only. **Identity:** not verified. **Support:** not verifiable. **Checked:** 2026-10-19. See failed paths and invention flags below.",
+    "summary_markdown": "The report gives an opaque file citation and line range, without a recoverable path or revision. The checked current `tui/src/session_start.rs` defines a different `SessionStartAction` with resume/fork variants. The inspected TUI commands verify the user actions, and rollout reconstruction verifies resume/fork hydration. Neither proves the report's exact five-member enumeration. It may refer to another file or older revision. Absence from these checks is not evidence of fabrication.",
+    "claims_markdown": "**Report attribution:** SC-06 only. **Identity:** not verified. **Support:** not verifiable. **Checked:** 2026-10-19. See failed paths and invention flags below.",
+    "related_report_ledger_rows": [
+      "| SC-06 | Codex has the exact named five-way startup-source enumeration. | LIT-142 | not verifiable |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

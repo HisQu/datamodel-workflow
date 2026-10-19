@@ -1,0 +1,121 @@
+{
+  "key": "jaffer2026costincident",
+  "area": "capabilities",
+  "title": "Incident Report: Invalid model cost map on main",
+  "year": 2026,
+  "source_type": "incident_report",
+  "authors": [
+    "Ishaan Jaffer"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-105"
+  ],
+  "url": "https://docs.litellm.ai/blog/model-cost-map-incident",
+  "source_urls": [
+    "https://docs.litellm.ai/blog/model-cost-map-incident"
+  ],
+  "verified_urls": [
+    "https://docs.litellm.ai/blog/model-cost-map-incident"
+  ],
+  "fullcitation": "Ishaan Jaffer. *Incident Report: Invalid model cost map on main*. LiteLLM Engineering Blog. Published 2026-02-10; incident 2026-01-27; retrieved 2026-10-19.",
+  "summary": "A malformed JSON change caused fallback to a stale bundled map for about twenty minutes. Newer models could lose cost tracking while inference continued. The author reports added validation, fallback warnings, integrity checks and resilience tests. This verifies the incident as a first-party account. It is evidence of pricing-data failure, not a measured incident in DMW's capability matching.",
+  "claims": "**C-105, attributed report claims:** The report describes a January 2026 invalid-map incident, stale fallback, missing newer-model costs, approximate duration and remediation. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** The report's stronger architectural lesson is an inference, not an experimental result.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-105 — LiteLLM cost-map incident",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-105 — LiteLLM cost-map incident\n\n**Citation:** Ishaan Jaffer. *Incident Report: Invalid model cost map on main*. LiteLLM Engineering Blog. Published 2026-02-10; incident 2026-01-27; retrieved 2026-10-19.\n\n**Opened URL:** [Incident report](https://docs.litellm.ai/blog/model-cost-map-incident).\n\n**Summary:** A malformed JSON change caused fallback to a stale bundled map for about twenty minutes. Newer models could lose cost tracking while inference continued. The author reports added validation, fallback warnings, integrity checks and resilience tests. This verifies the incident as a first-party account. It is evidence of pricing-data failure, not a measured incident in DMW's capability matching.\n\n**C-105, attributed report claims:** The report describes a January 2026 invalid-map incident, stale fallback, missing newer-model costs, approximate duration and remediation. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** The report's stronger architectural lesson is an inference, not an experimental result.",
+    "summary_markdown": "A malformed JSON change caused fallback to a stale bundled map for about twenty minutes. Newer models could lose cost tracking while inference continued. The author reports added validation, fallback warnings, integrity checks and resilience tests. This verifies the incident as a first-party account. It is evidence of pricing-data failure, not a measured incident in DMW's capability matching.",
+    "claims_markdown": "**C-105, attributed report claims:** The report describes a January 2026 invalid-map incident, stale fallback, missing newer-model costs, approximate duration and remediation. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** The report's stronger architectural lesson is an inference, not an experimental result.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version_date": "2026-02-10",
+  "version_date_kind": "incident report publication; incident occurred 2026-01-27",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-105",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "Ishaan Jaffer. *Incident Report: Invalid model cost map on main | liteLLM*. Publisher/platform: docs.litellm.ai. LiteLLM Engineering Blog, published 2026-02-10; incident 2026-01-27. Retrieved/checked 2026-10-19. Citation IDs: 58.",
+      "summary": "The incident lasted about twenty minutes. Invalid JSON in commit 562f0a0 caused silent fallback and missing newer-model costs. The author explicitly says model calls and routing were unaffected. This directly rejects the report's global outage framing while supporting validated refresh and visible fallback.",
+      "evidence_scope": "Summary, impact, background, root cause and remediation.",
+      "source_urls": [
+        "https://docs.litellm.ai/blog/model-cost-map-incident"
+      ],
+      "verified_urls": [
+        "https://docs.litellm.ai/blog/model-cost-map-incident"
+      ],
+      "source_entry_markdown": "### LIT-105 — Incident Report: Invalid model cost map on main · liteLLM\n\n**Citation:** Ishaan Jaffer. *Incident Report: Invalid model cost map on main | liteLLM*. Publisher/platform: docs.litellm.ai. LiteLLM Engineering Blog, published 2026-02-10; incident 2026-01-27. Retrieved/checked 2026-10-19. Citation IDs: 58.\n\n**Identity: verified. Working URL(s):** [58](https://docs.litellm.ai/blog/model-cost-map-incident).\n\n**Summary:** The incident lasted about twenty minutes. Invalid JSON in commit 562f0a0 caused silent fallback and missing newer-model costs. The author explicitly says model calls and routing were unaffected. This directly rejects the report's global outage framing while supporting validated refresh and visible fallback.\n\n**Attributed claims:** GEM-CL-CAP-45. **Support: no.** See the ledger for the exact claim and qualification. **Evidence read:** Summary, impact, background, root cause and remediation.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-45",
+          "markdown": "| GEM-CL-CAP-45 | Commit 562f0a0 caused a global inference/routing outage. | no | LIT-105, LIT-529. The first-party incident explicitly says no LLM calls were blocked. Newer-model cost tracking was affected. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 52,
+          "markdown": "| 52 | <https://docs.litellm.ai/docs/proxy/sync_models_github> | LIT-525; [primary evidence](https://raw.githubusercontent.com/BerriAI/litellm/main/litellm/litellm_core_utils/get_model_cost_map.py) LIT-104, LIT-105 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://docs.litellm.ai/docs/proxy/sync_models_github"
+          ],
+          "lit_ids": [
+            "LIT-525",
+            "LIT-104",
+            "LIT-105"
+          ]
+        },
+        {
+          "citation_id": 58,
+          "markdown": "| 58 | <https://docs.litellm.ai/blog/model-cost-map-incident> | LIT-105; [primary/project source](https://docs.litellm.ai/blog/model-cost-map-incident) | HTTP 200; relevant text/schema read | no |",
+          "supplied_urls": [
+            "https://docs.litellm.ai/blog/model-cost-map-incident"
+          ],
+          "lit_ids": [
+            "LIT-105"
+          ]
+        },
+        {
+          "citation_id": 59,
+          "markdown": "| 59 | <https://github.com/BerriAI/litellm/issues/9814> | LIT-529; [primary evidence](https://docs.litellm.ai/blog/model-cost-map-incident) LIT-105 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://github.com/BerriAI/litellm/issues/9814"
+          ],
+          "lit_ids": [
+            "LIT-529",
+            "LIT-105"
+          ]
+        }
+      ]
+    }
+  ]
+}

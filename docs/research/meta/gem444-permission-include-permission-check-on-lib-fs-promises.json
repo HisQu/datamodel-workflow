@@ -1,0 +1,89 @@
+{
+  "key": "gem444-permission-include-permission-check-on-lib-fs-promises",
+  "area": "agents",
+  "title": "permission: include permission check on lib/fs/promises",
+  "source_type": "document",
+  "authors": [
+    "RafaelGSS (upstream author handle); Node.js contributors"
+  ],
+  "venue": "Node.js GitHub commit 3a04e0f, authored 5 January 2026 as linked by the tracker",
+  "year": 2026,
+  "version_date": "2026-01-05",
+  "lit_ids": [
+    "LIT-444"
+  ],
+  "source_urls": [
+    "https://github.com/nodejs/node/commit/3a04e0f"
+  ],
+  "verified_urls": [
+    "https://github.com/nodejs/node/commit/3a04e0f"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/nodejs/node/commit/3a04e0f",
+  "schema_version": 1,
+  "fullcitation": "RafaelGSS (upstream author handle); Node.js contributors. *permission: include permission check on lib/fs/promises*. Node.js GitHub commit 3a04e0f, authored 5 January 2026 as linked by the tracker. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://github.com/nodejs/node/commit/3a04e0f).",
+  "summary": "The upstream change adds permission checks on promise-based filesystem operations and names CVE-2026-21716. It verifies that the historical defect and fix are real. It does not establish which exact deployed versions remain affected.",
+  "claims": "- **GEM-CL-SKILL-30 — yes.** *Section 2: a historical fs/promises permission-check gap existed.* The upstream patch LIT-444 verifies the correction. LIT-402 is a third-party tracker, not the vendor advisory or a current deployment test.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Commit message and diff; no private tracker content opened. A guessed January advisory URL returned 404 and was discarded.",
+  "evidence_scope": "Commit message and diff; no private tracker content opened. A guessed January advisory URL returned 404 and was discarded.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-444",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "RafaelGSS (upstream author handle); Node.js contributors. *permission: include permission check on lib/fs/promises*. Node.js GitHub commit 3a04e0f, authored 5 January 2026 as linked by the tracker. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://github.com/nodejs/node/commit/3a04e0f).",
+      "summary": "The upstream change adds permission checks on promise-based filesystem operations and names CVE-2026-21716. It verifies that the historical defect and fix are real. It does not establish which exact deployed versions remain affected.",
+      "evidence_scope": "Commit message and diff; no private tracker content opened. A guessed January advisory URL returned 404 and was discarded.",
+      "source_urls": [
+        "https://github.com/nodejs/node/commit/3a04e0f"
+      ],
+      "verified_urls": [
+        "https://github.com/nodejs/node/commit/3a04e0f"
+      ],
+      "source_entry_markdown": "#### LIT-444 — permission: include permission check on lib/fs/promises\n\n**Citation:** RafaelGSS (upstream author handle); Node.js contributors. *permission: include permission check on lib/fs/promises*. Node.js GitHub commit 3a04e0f, authored 5 January 2026 as linked by the tracker. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://github.com/nodejs/node/commit/3a04e0f).\n\nThe upstream change adds permission checks on promise-based filesystem operations and names CVE-2026-21716. It verifies that the historical defect and fix are real. It does not establish which exact deployed versions remain affected.\n\n**Report attribution:** Section 2: historical permission bypass. **Evidence read:** Commit message and diff; no private tracker content opened. A guessed January advisory URL returned 404 and was discarded.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-30",
+          "markdown": "- **GEM-CL-SKILL-30 — yes.** *Section 2: a historical fs/promises permission-check gap existed.* The upstream patch LIT-444 verifies the correction. LIT-402 is a third-party tracker, not the vendor advisory or a current deployment test.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 26,
+          "markdown": "| 26 | <https://github.com/spaceraccoon/vulnerability-spoiler-alert/issues/116> | LIT-402; primary LIT-444 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://github.com/spaceraccoon/vulnerability-spoiler-alert/issues/116"
+          ],
+          "lit_ids": [
+            "LIT-402",
+            "LIT-444"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-444 — permission: include permission check on lib/fs/promises\n\n**Citation:** RafaelGSS (upstream author handle); Node.js contributors. *permission: include permission check on lib/fs/promises*. Node.js GitHub commit 3a04e0f, authored 5 January 2026 as linked by the tracker. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://github.com/nodejs/node/commit/3a04e0f).\n\nThe upstream change adds permission checks on promise-based filesystem operations and names CVE-2026-21716. It verifies that the historical defect and fix are real. It does not establish which exact deployed versions remain affected.\n\n**Report attribution:** Section 2: historical permission bypass. **Evidence read:** Commit message and diff; no private tracker content opened. A guessed January advisory URL returned 404 and was discarded.",
+    "summary_markdown": "The upstream change adds permission checks on promise-based filesystem operations and names CVE-2026-21716. It verifies that the historical defect and fix are real. It does not establish which exact deployed versions remain affected.",
+    "claims_markdown": "- **GEM-CL-SKILL-30 — yes.** *Section 2: a historical fs/promises permission-check gap existed.* The upstream patch LIT-444 verifies the correction. LIT-402 is a third-party tracker, not the vendor advisory or a current deployment test.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

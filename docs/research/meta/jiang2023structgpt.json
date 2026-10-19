@@ -1,0 +1,109 @@
+{
+  "key": "jiang2023structgpt",
+  "area": "ontology",
+  "title": "StructGPT: A General Framework for Large Language Model to Reason over Structured Data",
+  "year": 2023,
+  "source_type": "paper",
+  "authors": [
+    "Jinhao Jiang",
+    "Kun Zhou",
+    "Zican Dong",
+    "Keming Ye",
+    "Wayne Xin Zhao",
+    "Ji-Rong Wen"
+  ],
+  "venue": "EMNLP 2023",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-002"
+  ],
+  "url": "https://arxiv.org/abs/2305.09645",
+  "oa_url": "https://arxiv.org/html/2305.09645v2",
+  "source_urls": [
+    "https://arxiv.org/abs/2305.09645",
+    "https://arxiv.org/html/2305.09645v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2305.09645",
+    "https://arxiv.org/html/2305.09645v2"
+  ],
+  "fullcitation": "Jinhao Jiang, Kun Zhou, Zican Dong, Keming Ye, Wayne Xin Zhao and Ji-Rong Wen. *StructGPT: A General Framework for Large Language Model to Reason over Structured Data*. EMNLP 2023; arXiv v2, 2023-10-23, first submitted 2023-05-16. [Identity](https://arxiv.org/abs/2305.09645); [full text](https://arxiv.org/html/2305.09645v2). Identity/URLs: verified. Claim-support verdict: **yes**.",
+  "summary": "StructGPT separates specialized data-reading interfaces from language-model reasoning. Its iterative reading-then-reasoning procedure covers KGs, tables and databases. The KG procedure reads candidate relations before collecting relevant triples. The study supports task-specific interfaces and better selection, but does not establish the exact tool count or API names DMW should use. Relevant evidence: interfaces/method sections and §4.5 error analysis.",
+  "claims": "- CL-ONTO-005 — **yes**: the report attributes improved structured-data reasoning and iterative interfaces to StructGPT.\n- CL-ONTO-006 — **yes**: 74% of the analyzed WebQSP errors are selection errors. This is an error-analysis proportion, not the failure rate of all WebQSP questions or a DMW estimate.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Interfaces and method sections; §4.5 error analysis",
+  "evidence_scope": "Interfaces and method sections; §4.5 error analysis; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "jiang2023structgpt",
+      "title": "StructGPT: A General Framework for Large Language Model to Reason over Structured Data",
+      "urls": [
+        "https://arxiv.org/abs/2305.09645",
+        "https://arxiv.org/html/2305.09645v2"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-002 — StructGPT",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-002 — StructGPT\n\n**Citation:** Jinhao Jiang, Kun Zhou, Zican Dong, Keming Ye, Wayne Xin Zhao and Ji-Rong Wen. *StructGPT: A General Framework for Large Language Model to Reason over Structured Data*. EMNLP 2023; arXiv v2, 2023-10-23, first submitted 2023-05-16. [Identity](https://arxiv.org/abs/2305.09645); [full text](https://arxiv.org/html/2305.09645v2). Identity/URLs: verified. Claim-support verdict: **yes**.\n\nStructGPT separates specialized data-reading interfaces from language-model reasoning. Its iterative reading-then-reasoning procedure covers KGs, tables and databases. The KG procedure reads candidate relations before collecting relevant triples. The study supports task-specific interfaces and better selection, but does not establish the exact tool count or API names DMW should use. Relevant evidence: interfaces/method sections and §4.5 error analysis.\n\n- CL-ONTO-005 — **yes**: the report attributes improved structured-data reasoning and iterative interfaces to StructGPT.\n- CL-ONTO-006 — **yes**: 74% of the analyzed WebQSP errors are selection errors. This is an error-analysis proportion, not the failure rate of all WebQSP questions or a DMW estimate.",
+    "summary_markdown": "StructGPT separates specialized data-reading interfaces from language-model reasoning. Its iterative reading-then-reasoning procedure covers KGs, tables and databases. The KG procedure reads candidate relations before collecting relevant triples. The study supports task-specific interfaces and better selection, but does not establish the exact tool count or API names DMW should use. Relevant evidence: interfaces/method sections and §4.5 error analysis.",
+    "claims_markdown": "- CL-ONTO-005 — **yes**: the report attributes improved structured-data reasoning and iterative interfaces to StructGPT.\n- CL-ONTO-006 — **yes**: 74% of the analyzed WebQSP errors are selection errors. This is an error-analysis proportion, not the failure rate of all WebQSP questions or a DMW estimate.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v2",
+  "version_date": "2023-10-23",
+  "version_date_kind": "preprint revision",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-002",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Reuse LIT-002: Jinhao Jiang, Kun Zhou, Zican Dong, Keming Ye, Wayne Xin Zhao and Ji-Rong Wen. StructGPT: A General Framework for Large Language Model to Reason over Structured Data. EMNLP 2023; arXiv v2, 2023-10-23.",
+      "summary": "StructGPT already uses iterative reading and reasoning through specialized interfaces. It is not simply a static ontology-subgraph preload. Its fixed interaction design is a narrower distinction than the report’s historical dichotomy.",
+      "evidence_scope": "Primary abstract reopened; original audit’s full-text method/results read.",
+      "source_urls": [
+        "https://arxiv.org/abs/2305.09645"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/abs/2305.09645"
+      ],
+      "source_entry_markdown": "### LIT-002 — Reused StructGPT identity\n\n**Citation:** Reuse LIT-002: Jinhao Jiang, Kun Zhou, Zican Dong, Keming Ye, Wayne Xin Zhao and Ji-Rong Wen. StructGPT: A General Framework for Large Language Model to Reason over Structured Data. EMNLP 2023; arXiv v2, 2023-10-23.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/abs/2305.09645). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nStructGPT already uses iterative reading and reasoning through specialized interfaces. It is not simply a static ontology-subgraph preload. Its fixed interaction design is a narrower distinction than the report’s historical dichotomy.\n\n**Evidence read:** Primary abstract reopened; original audit’s full-text method/results read. **Report claims:** [GEM-CL-ONTO-001](#gem-cl-onto-001), [GEM-CL-ONTO-049](#gem-cl-onto-049).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-001",
+          "markdown": "| <a id=\"gem-cl-onto-001\"></a>GEM-CL-ONTO-001 | **not verifiable** | §1’s three-generation, field-wide shift is not established by selected examples. No representative trend study was supplied. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf), [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-002](https://arxiv.org/abs/2305.09645), [LIT-003](https://arxiv.org/abs/2310.01061), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-049",
+          "markdown": "| <a id=\"gem-cl-onto-049\"></a>GEM-CL-ONTO-049 | **no** | Citation 4 is ReKnoS, not StructGPT; citation 38 is Deliberation on Priors, not the original ToG paper. The supplied identities must not be swapped. | [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

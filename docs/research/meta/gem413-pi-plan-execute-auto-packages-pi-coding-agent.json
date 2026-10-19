@@ -1,0 +1,84 @@
+{
+  "key": "gem413-pi-plan-execute-auto-packages-pi-coding-agent",
+  "area": "security",
+  "title": "pi-plan-execute-auto — Packages - Pi coding agent",
+  "source_type": "document",
+  "authors": [
+    "f4te96 / ZyqAlwaysCool"
+  ],
+  "venue": "Pi package catalog, pi-plan-execute-auto v0.2.2, published 16 October 2026",
+  "year": 2026,
+  "version": "v0.2.2",
+  "version_date": "2026-10-16",
+  "lit_ids": [
+    "LIT-413"
+  ],
+  "source_urls": [
+    "https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6"
+  ],
+  "verified_urls": [
+    "https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6",
+  "schema_version": 1,
+  "fullcitation": "f4te96 / ZyqAlwaysCool. *pi-plan-execute-auto — Packages - Pi coding agent*. Pi package catalog, pi-plan-execute-auto v0.2.2, published 16 October 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6>. Citation **37**.",
+  "summary": "The package describes separate execution/review workspaces and trusted OS providers. It fails closed when self-tests fail, while preserving ordinary agent networking. It does not show that every SRT deployment needs its exact binary dependencies.",
+  "claims": "**Citation:** f4te96 / ZyqAlwaysCool. *pi-plan-execute-auto — Packages - Pi coding agent*. Pi package catalog, pi-plan-execute-auto v0.2.2, published 16 October 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6>. Citation **37**.\n\nThe package describes separate execution/review workspaces and trusted OS providers. It fails closed when self-tests fail, while preserving ordinary agent networking. It does not show that every SRT deployment needs its exact binary dependencies.\n\n**Report attribution:** Section 2: Linux/WSL support and bwrap/socat/rg prerequisites. **Evidence read:** Supplied query URL failed in web tool; exact URL direct HTTP 200 recovered package README and version.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Supplied query URL failed in web tool; exact URL direct HTTP 200 recovered package README and version.",
+  "evidence_scope": "Supplied query URL failed in web tool; exact URL direct HTTP 200 recovered package README and version.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-413",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "f4te96 / ZyqAlwaysCool. *pi-plan-execute-auto — Packages - Pi coding agent*. Pi package catalog, pi-plan-execute-auto v0.2.2, published 16 October 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6>. Citation **37**.",
+      "summary": "The package describes separate execution/review workspaces and trusted OS providers. It fails closed when self-tests fail, while preserving ordinary agent networking. It does not show that every SRT deployment needs its exact binary dependencies.",
+      "evidence_scope": "Supplied query URL failed in web tool; exact URL direct HTTP 200 recovered package README and version.",
+      "source_urls": [
+        "https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6"
+      ],
+      "verified_urls": [
+        "https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6"
+      ],
+      "source_entry_markdown": "#### LIT-413 — pi-plan-execute-auto — Packages - Pi coding agent\n\n**Citation:** f4te96 / ZyqAlwaysCool. *pi-plan-execute-auto — Packages - Pi coding agent*. Pi package catalog, pi-plan-execute-auto v0.2.2, published 16 October 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6>. Citation **37**.\n\nThe package describes separate execution/review workspaces and trusted OS providers. It fails closed when self-tests fail, while preserving ordinary agent networking. It does not show that every SRT deployment needs its exact binary dependencies.\n\n**Report attribution:** Section 2: Linux/WSL support and bwrap/socat/rg prerequisites. **Evidence read:** Supplied query URL failed in web tool; exact URL direct HTTP 200 recovered package README and version.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 37,
+          "markdown": "| 37 | <https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6> | LIT-413; primary LIT-078 | Web query failed; exact query URL direct HTTP 200, README read. | **partly** |",
+          "supplied_urls": [
+            "https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6"
+          ],
+          "lit_ids": [
+            "LIT-413",
+            "LIT-078"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-413 — pi-plan-execute-auto — Packages - Pi coding agent\n\n**Citation:** f4te96 / ZyqAlwaysCool. *pi-plan-execute-auto — Packages - Pi coding agent*. Pi package catalog, pi-plan-execute-auto v0.2.2, published 16 October 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6>. Citation **37**.\n\nThe package describes separate execution/review workspaces and trusted OS providers. It fails closed when self-tests fail, while preserving ordinary agent networking. It does not show that every SRT deployment needs its exact binary dependencies.\n\n**Report attribution:** Section 2: Linux/WSL support and bwrap/socat/rg prerequisites. **Evidence read:** Supplied query URL failed in web tool; exact URL direct HTTP 200 recovered package README and version.",
+    "summary_markdown": "The package describes separate execution/review workspaces and trusted OS providers. It fails closed when self-tests fail, while preserving ordinary agent networking. It does not show that every SRT deployment needs its exact binary dependencies.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

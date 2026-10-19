@@ -1,0 +1,92 @@
+{
+  "key": "gem404-permissions-node-js-v21-7-1-documentation",
+  "area": "security",
+  "title": "Permissions | Node.js v21.7.1 Documentation",
+  "source_type": "document",
+  "authors": [
+    "Node.js contributors / OpenJS Foundation"
+  ],
+  "venue": "Node.js v21.7.1 release documentation, 2024",
+  "year": 2024,
+  "version": "v21.7.1",
+  "lit_ids": [
+    "LIT-404"
+  ],
+  "source_urls": [
+    "https://nodejs.org/download/release/v21.7.1/docs/api/permissions.html"
+  ],
+  "verified_urls": [
+    "https://nodejs.org/download/release/v21.7.1/docs/api/permissions.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://nodejs.org/download/release/v21.7.1/docs/api/permissions.html",
+  "schema_version": 1,
+  "fullcitation": "Node.js contributors / OpenJS Foundation. *Permissions | Node.js v21.7.1 Documentation*. Node.js v21.7.1 release documentation, 2024; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://nodejs.org/download/release/v21.7.1/docs/api/permissions.html>. Citation **28**.",
+  "summary": "The frozen documentation describes the experimental permission model and warns that child processes are not constrained by the parent’s runtime permissions. This supports the boundary warning for that release, not a current-version feature inventory.",
+  "claims": "- **GEM-CL-SKILL-28 — yes.** *Section 2: Node permissions alone are not a malicious-code boundary.* LIT-074 and the frozen LIT-404/LIT-448 document runtime limitations.\n- **GEM-CL-SKILL-31 — yes.** *Section 2: allowing native subprocesses does not propagate Node/Deno runtime API restrictions to arbitrary child binaries.* LIT-404 and LIT-071 support the boundary warning; OS isolation is separate.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Permission Model constraints and child-process warnings.",
+  "evidence_scope": "Permission Model constraints and child-process warnings.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-404",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Node.js contributors / OpenJS Foundation. *Permissions | Node.js v21.7.1 Documentation*. Node.js v21.7.1 release documentation, 2024; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://nodejs.org/download/release/v21.7.1/docs/api/permissions.html>. Citation **28**.",
+      "summary": "The frozen documentation describes the experimental permission model and warns that child processes are not constrained by the parent’s runtime permissions. This supports the boundary warning for that release, not a current-version feature inventory.",
+      "evidence_scope": "Permission Model constraints and child-process warnings.",
+      "source_urls": [
+        "https://nodejs.org/download/release/v21.7.1/docs/api/permissions.html"
+      ],
+      "verified_urls": [
+        "https://nodejs.org/download/release/v21.7.1/docs/api/permissions.html"
+      ],
+      "source_entry_markdown": "#### LIT-404 — Permissions | Node.js v21.7.1 Documentation\n\n**Citation:** Node.js contributors / OpenJS Foundation. *Permissions | Node.js v21.7.1 Documentation*. Node.js v21.7.1 release documentation, 2024; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://nodejs.org/download/release/v21.7.1/docs/api/permissions.html>. Citation **28**.\n\nThe frozen documentation describes the experimental permission model and warns that child processes are not constrained by the parent’s runtime permissions. This supports the boundary warning for that release, not a current-version feature inventory.\n\n**Report attribution:** Section 2: native subprocesses leave the Node API-permission boundary. **Evidence read:** Permission Model constraints and child-process warnings.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-28",
+          "markdown": "- **GEM-CL-SKILL-28 — yes.** *Section 2: Node permissions alone are not a malicious-code boundary.* LIT-074 and the frozen LIT-404/LIT-448 document runtime limitations.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-31",
+          "markdown": "- **GEM-CL-SKILL-31 — yes.** *Section 2: allowing native subprocesses does not propagate Node/Deno runtime API restrictions to arbitrary child binaries.* LIT-404 and LIT-071 support the boundary warning; OS isolation is separate.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 28,
+          "markdown": "| 28 | <https://nodejs.org/download/release/v21.7.1/docs/api/permissions.html> | LIT-404; primary LIT-404 | Exact supplied page opened; relevant sections read. | **yes** |",
+          "supplied_urls": [
+            "https://nodejs.org/download/release/v21.7.1/docs/api/permissions.html"
+          ],
+          "lit_ids": [
+            "LIT-404"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-404 — Permissions | Node.js v21.7.1 Documentation\n\n**Citation:** Node.js contributors / OpenJS Foundation. *Permissions | Node.js v21.7.1 Documentation*. Node.js v21.7.1 release documentation, 2024; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://nodejs.org/download/release/v21.7.1/docs/api/permissions.html>. Citation **28**.\n\nThe frozen documentation describes the experimental permission model and warns that child processes are not constrained by the parent’s runtime permissions. This supports the boundary warning for that release, not a current-version feature inventory.\n\n**Report attribution:** Section 2: native subprocesses leave the Node API-permission boundary. **Evidence read:** Permission Model constraints and child-process warnings.",
+    "summary_markdown": "The frozen documentation describes the experimental permission model and warns that child processes are not constrained by the parent’s runtime permissions. This supports the boundary warning for that release, not a current-version feature inventory.",
+    "claims_markdown": "- **GEM-CL-SKILL-28 — yes.** *Section 2: Node permissions alone are not a malicious-code boundary.* LIT-074 and the frozen LIT-404/LIT-448 document runtime limitations.\n- **GEM-CL-SKILL-31 — yes.** *Section 2: allowing native subprocesses does not propagate Node/Deno runtime API restrictions to arbitrary child binaries.* LIT-404 and LIT-071 support the boundary warning; OS isolation is separate.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

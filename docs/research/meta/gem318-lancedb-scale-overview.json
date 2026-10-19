@@ -1,0 +1,83 @@
+{
+  "key": "gem318-lancedb-scale-overview",
+  "area": "retrieval",
+  "title": "The Future of Vector Search: Exploring LanceDB for Billion-Scale Vector Search",
+  "source_type": "document",
+  "authors": [
+    "Amine Kammah"
+  ],
+  "venue": "Medium, 2024-12-13",
+  "year": 2024,
+  "version_date": "2024-12-13",
+  "lit_ids": [
+    "LIT-318"
+  ],
+  "source_urls": [
+    "https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915"
+  ],
+  "verified_urls": [
+    "https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915",
+  "schema_version": 1,
+  "fullcitation": "Amine Kammah. *The Future of Vector Search: Exploring LanceDB for Billion-Scale Vector Search*. Medium, 2024-12-13. **Identity verified: yes through cached article text. Support: partly.** [Supplied article](https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915).",
+  "summary": "The text service exposed the article's HNSW, quantization and partitioned Lance index discussion; direct HTTP returned 403. It describes possible performance trade-offs, not a guarantee that graphs must be eliminated. Gemini cites it for architecture and fixed memory comparisons. Primary current LanceDB features are LIT-041/286; primary FAISS disk support is LIT-355. A 2024 commentary cannot certify a current release's API or DMW's complete one-million-vector resource footprint.",
+  "claims": "**Citation:** Amine Kammah. *The Future of Vector Search: Exploring LanceDB for Billion-Scale Vector Search*. Medium, 2024-12-13. **Identity verified: yes through cached article text. Support: partly.** [Supplied article](https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915).\n\nThe text service exposed the article's HNSW, quantization and partitioned Lance index discussion; direct HTTP returned 403. It describes possible performance trade-offs, not a guarantee that graphs must be eliminated. Gemini cites it for architecture and fixed memory comparisons. Primary current LanceDB features are LIT-041/286; primary FAISS disk support is LIT-355. A 2024 commentary cannot certify a current release's API or DMW's complete one-million-vector resource footprint.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The text service exposed the article's HNSW, quantization and partitioned Lance index discussion; direct HTTP returned 403. It describes possible performance trade-offs, not a guarantee that graphs must be eliminated. Gemini cites it for architecture and fixed memory comparisons. Primary current LanceDB features are LIT-041/286; primary FAISS disk support is LIT-355. A 2024 commentary cannot certify a current release's API or DMW's complete one-million-vector resource footprint.",
+  "evidence_scope": "The text service exposed the article's HNSW, quantization and partitioned Lance index discussion; direct HTTP returned 403. It describes possible performance trade-offs, not a guarantee that graphs must be eliminated. Gemini cites it for architecture and fixed memory comparisons. Primary current LanceDB features are LIT-041/286; primary FAISS disk support is LIT-355. A 2024 commentary cannot certify a current release's API or DMW's complete one-million-vector resource footprint.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-318",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Amine Kammah. *The Future of Vector Search: Exploring LanceDB for Billion-Scale Vector Search*. Medium, 2024-12-13. **Identity verified: yes through cached article text. Support: partly.** [Supplied article](https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915).",
+      "summary": "The text service exposed the article's HNSW, quantization and partitioned Lance index discussion; direct HTTP returned 403. It describes possible performance trade-offs, not a guarantee that graphs must be eliminated. Gemini cites it for architecture and fixed memory comparisons. Primary current LanceDB features are LIT-041/286; primary FAISS disk support is LIT-355. A 2024 commentary cannot certify a current release's API or DMW's complete one-million-vector resource footprint.",
+      "evidence_scope": "The text service exposed the article's HNSW, quantization and partitioned Lance index discussion; direct HTTP returned 403. It describes possible performance trade-offs, not a guarantee that graphs must be eliminated. Gemini cites it for architecture and fixed memory comparisons. Primary current LanceDB features are LIT-041/286; primary FAISS disk support is LIT-355. A 2024 commentary cannot certify a current release's API or DMW's complete one-million-vector resource footprint.",
+      "source_urls": [
+        "https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915"
+      ],
+      "verified_urls": [
+        "https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915"
+      ],
+      "source_entry_markdown": "### LIT-318 - LanceDB scale overview\n\n**Citation:** Amine Kammah. *The Future of Vector Search: Exploring LanceDB for Billion-Scale Vector Search*. Medium, 2024-12-13. **Identity verified: yes through cached article text. Support: partly.** [Supplied article](https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915).\n\nThe text service exposed the article's HNSW, quantization and partitioned Lance index discussion; direct HTTP returned 403. It describes possible performance trade-offs, not a guarantee that graphs must be eliminated. Gemini cites it for architecture and fixed memory comparisons. Primary current LanceDB features are LIT-041/286; primary FAISS disk support is LIT-355. A 2024 commentary cannot certify a current release's API or DMW's complete one-million-vector resource footprint.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 43,
+          "markdown": "| 43 | <https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915> | [LIT-318; primary LIT-041](https://github.com/lancedb/lancedb) | Cached article read; direct HTTP 403. | partly |",
+          "supplied_urls": [
+            "https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915"
+          ],
+          "lit_ids": [
+            "LIT-318",
+            "LIT-041"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-318 - LanceDB scale overview\n\n**Citation:** Amine Kammah. *The Future of Vector Search: Exploring LanceDB for Billion-Scale Vector Search*. Medium, 2024-12-13. **Identity verified: yes through cached article text. Support: partly.** [Supplied article](https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915).\n\nThe text service exposed the article's HNSW, quantization and partitioned Lance index discussion; direct HTTP returned 403. It describes possible performance trade-offs, not a guarantee that graphs must be eliminated. Gemini cites it for architecture and fixed memory comparisons. Primary current LanceDB features are LIT-041/286; primary FAISS disk support is LIT-355. A 2024 commentary cannot certify a current release's API or DMW's complete one-million-vector resource footprint.",
+    "summary_markdown": "The text service exposed the article's HNSW, quantization and partitioned Lance index discussion; direct HTTP returned 403. It describes possible performance trade-offs, not a guarantee that graphs must be eliminated. Gemini cites it for architecture and fixed memory comparisons. Primary current LanceDB features are LIT-041/286; primary FAISS disk support is LIT-355. A 2024 commentary cannot certify a current release's API or DMW's complete one-million-vector resource footprint.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

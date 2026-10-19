@@ -1,0 +1,87 @@
+{
+  "key": "gem408-agent-sandboxes-how-to-create-millions-of-them-mrinal-wadhwa",
+  "area": "security",
+  "title": "Agent Sandboxes, how to create millions of them - Mrinal Wadhwa",
+  "source_type": "document",
+  "authors": [
+    "Mrinal Wadhwa"
+  ],
+  "venue": "mrinal.com, February 2026",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-408"
+  ],
+  "source_urls": [
+    "https://mrinal.com/articles/agent-sandboxes/"
+  ],
+  "verified_urls": [
+    "https://mrinal.com/articles/agent-sandboxes/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://mrinal.com/articles/agent-sandboxes/",
+  "schema_version": 1,
+  "fullcitation": "Mrinal Wadhwa. *Agent Sandboxes, how to create millions of them - Mrinal Wadhwa*. mrinal.com, February 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://mrinal.com/articles/agent-sandboxes/>. Citation **32**.",
+  "summary": "The article explains lightweight agent sandboxes and Landlock code. Its large-scale product narrative is not a benchmark of DMW’s three-platform connector. The report’s exact per-backend and hydration latencies were not found as reproducible measurements.",
+  "claims": "- **GEM-CL-SKILL-35 — not verifiable.** *Sections 2/5/7: all numeric cold/warm timings and startup budgets hold for DMW.* No shared benchmark verifies Node <5 ms; Deno 15–40 ms; Pyodide 1,500–4,000/50 ms; Seatbelt 5–15; bwrap 5–20; Landlock <5; Windows 15–50; containers 500–5,000+; indexing <10, activation <1, hydration 200–800 and warm 5–30 ms; or connector <50 ms. LIT-408 is not this benchmark.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Article body and Landlock sample; search for ms did not locate the report’s timing evidence.",
+  "evidence_scope": "Article body and Landlock sample; search for ms did not locate the report’s timing evidence.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-408",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Mrinal Wadhwa. *Agent Sandboxes, how to create millions of them - Mrinal Wadhwa*. mrinal.com, February 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://mrinal.com/articles/agent-sandboxes/>. Citation **32**.",
+      "summary": "The article explains lightweight agent sandboxes and Landlock code. Its large-scale product narrative is not a benchmark of DMW’s three-platform connector. The report’s exact per-backend and hydration latencies were not found as reproducible measurements.",
+      "evidence_scope": "Article body and Landlock sample; search for ms did not locate the report’s timing evidence.",
+      "source_urls": [
+        "https://mrinal.com/articles/agent-sandboxes/"
+      ],
+      "verified_urls": [
+        "https://mrinal.com/articles/agent-sandboxes/"
+      ],
+      "source_entry_markdown": "#### LIT-408 — Agent Sandboxes, how to create millions of them - Mrinal Wadhwa\n\n**Citation:** Mrinal Wadhwa. *Agent Sandboxes, how to create millions of them - Mrinal Wadhwa*. mrinal.com, February 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://mrinal.com/articles/agent-sandboxes/>. Citation **32**.\n\nThe article explains lightweight agent sandboxes and Landlock code. Its large-scale product narrative is not a benchmark of DMW’s three-platform connector. The report’s exact per-backend and hydration latencies were not found as reproducible measurements.\n\n**Report attribution:** Sections 2, 5 and 7: startup costs, Landlock behavior and sub-30 ms warm starts. **Evidence read:** Article body and Landlock sample; search for ms did not locate the report’s timing evidence.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-35",
+          "markdown": "- **GEM-CL-SKILL-35 — not verifiable.** *Sections 2/5/7: all numeric cold/warm timings and startup budgets hold for DMW.* No shared benchmark verifies Node <5 ms; Deno 15–40 ms; Pyodide 1,500–4,000/50 ms; Seatbelt 5–15; bwrap 5–20; Landlock <5; Windows 15–50; containers 500–5,000+; indexing <10, activation <1, hydration 200–800 and warm 5–30 ms; or connector <50 ms. LIT-408 is not this benchmark.",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 32,
+          "markdown": "| 32 | <https://mrinal.com/articles/agent-sandboxes/> | LIT-408; primary LIT-079 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://mrinal.com/articles/agent-sandboxes/"
+          ],
+          "lit_ids": [
+            "LIT-408",
+            "LIT-079"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-408 — Agent Sandboxes, how to create millions of them - Mrinal Wadhwa\n\n**Citation:** Mrinal Wadhwa. *Agent Sandboxes, how to create millions of them - Mrinal Wadhwa*. mrinal.com, February 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://mrinal.com/articles/agent-sandboxes/>. Citation **32**.\n\nThe article explains lightweight agent sandboxes and Landlock code. Its large-scale product narrative is not a benchmark of DMW’s three-platform connector. The report’s exact per-backend and hydration latencies were not found as reproducible measurements.\n\n**Report attribution:** Sections 2, 5 and 7: startup costs, Landlock behavior and sub-30 ms warm starts. **Evidence read:** Article body and Landlock sample; search for ms did not locate the report’s timing evidence.",
+    "summary_markdown": "The article explains lightweight agent sandboxes and Landlock code. Its large-scale product narrative is not a benchmark of DMW’s three-platform connector. The report’s exact per-backend and hydration latencies were not found as reproducible measurements.",
+    "claims_markdown": "- **GEM-CL-SKILL-35 — not verifiable.** *Sections 2/5/7: all numeric cold/warm timings and startup budgets hold for DMW.* No shared benchmark verifies Node <5 ms; Deno 15–40 ms; Pyodide 1,500–4,000/50 ms; Seatbelt 5–15; bwrap 5–20; Landlock <5; Windows 15–50; containers 500–5,000+; indexing <10, activation <1, hydration 200–800 and warm 5–30 ms; or connector <50 ms. LIT-408 is not this benchmark.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

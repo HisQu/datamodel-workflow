@@ -1,0 +1,51 @@
+# Full corpus validation
+
+[[00 Index]] ? [[Papers by area]] ? [[Corpus schema]] ? [[LIT aliases]] ? [[Primary paper components]]
+
+Validated locally on 2026-10-19 UTC / Europe/Berlin. The 2026-10-20 report labels remain supplied metadata. This integration imported completed audit evidence without source retrieval, primary reading, model experiments or bulk downloads.
+
+## Inventory and identity
+
+- 492 distinct LIT IDs map once each to 488 unique catalog keys, 488 JSON records and 488 source notes. All 492 front-matter aliases resolve. There are ten report notes and six cluster notes, within 510 wiki Markdown files.
+- Original scope remains 135 IDs/records, 134 verified identities, one unresolved identity, 134 skimmed and one unread. Every original catalog entry and existing metadata field matches the saved initial input. Every original source note and cluster retains its complete original text as an unchanged prefix.
+- The five Gemini audits define 357 IDs and 353 new canonical records after four exact page merges. Both aliases and report attributions survive. New IDs are 344 verified and 13 unresolved/provisional; new canonical records are 340 verified and 13 unresolved/provisional. The full canonical inventory is 474 verified and 14 unresolved/provisional.
+- Reading status is 473 skimmed and 15 unread, with zero read/studied. The title-only video is unread. Abstract, registry, metadata-only, cached-text and named full-text-section scopes remain distinct in imported evidence descriptions.
+- There are 98 distinct primary research-paper components: the original 32 plus 66 additional works. Two theses are separately recorded and excluded from that count. The identity check normalizes verified DOI and arXiv base identifiers across old/new records, audits 83 identifier groups and finds no identifier assigned to different component keys. Explicit conference/preprint relationships connect Selective Annotation and learned prompt retrieval. Versioned RIGOR, ToG 2.0 and CompactionRL records stay separate while their scholarly components deduplicate.
+
+## Source and claim provenance
+
+The six original and five Gemini authored audits remain authoritative for their own attributions. Every imported Gemini source entry matches its audit text, including the skills audit's level-four headings and the reused-source table formats. Each original source's later report attribution is appended separately; its original support, citation, summary, claims, date and reading scope are unchanged. Curated audit evidence remains separate from enrichment.
+
+All 346 raw numbered Gemini citation IDs match the unchanged captured citation maps and retained audit rows. Every row has source-key/LIT traceability in metadata and a report note. The separate raw share inventories contain 1,908 URLs; UI, favicon, discovery and visualization resources are not promoted into primary citations. Unknown_url and visual placeholders remain explicit unresolved records.
+
+The ten report notes preserve all 457 Gemini independent claim rows exactly, including their verdicts, numerical qualifications and internal anchors. Original audits retain 241 independent claim units. Source-bundle, citation-row, claim-unit and recommendation denominators are distinct in the wiki index. Defining new aliases have 60 yes / 256 partly / 19 no / 22 not verifiable. New canonical first-attribution support is 59 / 253 / 19 / 22; all canonical meta.support fields are 163 / 282 / 20 / 23. LIT-606 has a yes session attribution, while the same page as canonical LIT-524 retains its first capability attribution of partly. Removing four duplicate aliases therefore removes one yes and three partly bundles. Separate report attributions remain unchanged. No inaccessible source was labelled fabricated solely because access failed.
+
+## Structured data and links
+
+The complete TOML and every JSON record parse. Keys, LIT aliases, array/Boolean fields, ISO source dates, required note sections, citation/summary/claim fields and single metadata-header pairs pass validation. All new claim strings use real newline separators. The catalog is compact: 306,274 bytes, without full citations, summaries or audit bodies.
+
+Every meaningful wiki link and local Markdown file/anchor resolves, including links in copied ledgers and generated metadata-header JSON. TOML table notation and illustrative key notation inside code are not wiki links. Copied citation tables have five columns; copied claim tables have four, matching their source audits. No UTF-8 replacement character was introduced into the audited sources or imported metadata.
+
+## Header compatibility and preservation
+
+The existing notes tool ran twice against a complete copy under ignored corpus scratch. First pass: zero new notes, 135 original headers refreshed and 353 new headers unchanged. Second pass: zero new notes, zero refreshed headers and all 488 unchanged. Each source note's authored prefix, body, front matter and status remained exact; repeated generation is idempotent. The live original headers were preserved.
+
+SHA-256 comparisons confirm all 28 input audit/report/tool files in the saved protection set are unchanged. No original report, Gemini captured body, audit, retrieval/note tool, shared paper, code, specification, root research index, implications file or unrelated t3code reuse note was edited by this integration. No branch, worktree, staging operation or commit was created.
+
+## Cleanup
+
+No container, image, dataset download or reusable cache was created. The disposable ignored integration scripts, snapshots and header-test copy are removed after final checks. Final check and cleanup totals are recorded below.
+
+Final validation: **zero errors**; **488 keys**, **492 aliases**, **98 paper components**, **346 numbered citation IDs**, **6129 meaningful wiki links** and **2588 local Markdown link/anchor occurrences** in this check. All 488 scratch header refreshes preserve authored content and status. Independent QA also confirmed the catalog/alias totals and local links.
+
+Removed the disposable ignored integration workspace: **12,175,208 bytes across 1008 files** (logical file sizes; filesystem allocation was not measured). No cache needed for planned reuse was removed.
+
+## URL metadata correction: LIT-284 and LIT-595
+
+Validated locally on 2026-10-19 UTC / Europe/Berlin against the unchanged completed audits, without fresh retrieval or downloads. LIT-284 now records its launch article as canonical `url` and all four explicitly opened article, issue, release and HN URLs as `verified_urls`. LIT-595 now records its canonical video `url` with `url_verification_scope`: HTTP 200, matching title and site shell only; no transcript, demonstration or video content was accessible or watched. Its `verified_urls` remains empty, status remains `unread` and support remains `not verifiable`. Both records have explicit URL-check/access scopes. The schema now distinguishes a canonical working locator from verified body/evidence URLs.
+
+All 474 verified identities have canonical locators and recorded access limits. For 473, the canonical URL is in `verified_urls`; LIT-595 is the sole explicit title/shell-only exception. URL metadata does not establish full-content reading or claim support. The two note URL sets are unchanged; URL syntax and audit provenance pass, and local Markdown/wiki targets and anchors resolve. Neither URL reachability nor source content was checked anew.
+
+TOML and all JSON records parse: 488 unique keys, 492 unique aliases, 474 verified and 14 unresolved identities, 98 paper components and two theses. Support remains 163 yes / 282 partly / 20 no / 23 not verifiable; reading status remains 473 skimmed / 15 unread. The 698 claim units and all 346 numbered Gemini citations remain preserved in the unchanged inputs and attributions. The compact catalog is now 307,242 bytes.
+
+Only the two records' `url`, `verified_urls` and `url_verification_scope` metadata, their compact catalog fields and their generated headers changed, plus the relevant schema sentences and this addendum. The two authored note bodies/front matter and all other existing metadata fields, source-entry snapshots, full citations, summaries, claims, report attributions and read scopes are unchanged. Comparisons also confirm 988 protected metadata/note/audit/tool files and all unrelated TOML entries are byte-exact. The two headers match the existing renderer and are idempotent. No PDF, fulltext, scratch file, container, branch, worktree, staging operation or commit was created; no cleanup space was reclaimed.

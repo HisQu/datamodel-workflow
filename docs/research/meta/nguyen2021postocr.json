@@ -1,0 +1,66 @@
+{
+  "key": "nguyen2021postocr",
+  "area": "historical-text",
+  "title": "Survey of Post-OCR Processing Approaches",
+  "year": 2021,
+  "source_type": "paper",
+  "authors": [
+    "Thi Tuyet Hai Nguyen",
+    "Adam Jatowt",
+    "Mickael Coustaty",
+    "Antoine Doucet"
+  ],
+  "venue": "ACM Computing Surveys 54(6), Article 124",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-059"
+  ],
+  "url": "https://adammo12.github.io/adamjatowt/cs21.pdf",
+  "oa_url": "https://adammo12.github.io/adamjatowt/cs21.pdf",
+  "source_urls": [
+    "https://adammo12.github.io/adamjatowt/cs21.pdf"
+  ],
+  "verified_urls": [
+    "https://adammo12.github.io/adamjatowt/cs21.pdf"
+  ],
+  "fullcitation": "Thi Tuyet Hai Nguyen, Adam Jatowt, Mickael Coustaty and Antoine Doucet. “Survey of Post-OCR Processing Approaches.” ACM Computing Surveys 54(6), Article 124, 37 pages, July 2021. DOI: 10.1145/3453476. Author spelling follows the opened paper. **Identity/URL:** verified through the author-hosted full paper. **Checked:** 2026-10-19.",
+  "summary": "The [author-hosted paper](https://adammo12.github.io/adamjatowt/cs21.pdf) reviews post-OCR correction and its effects on retrieval and NLP. It discusses correction approaches, resources, character/word error rates and downstream evaluation. Historical OCR can be difficult because of print quality, layout and fonts. These are recognition errors, which differ from legitimate historical orthography and deliberate abbreviations. The survey's cited numerical effects belong to their individual experiments; this audit does not transfer them as DMW forecasts. The publisher DOI failed in this tool, while the full primary paper was accessible.",
+  "claims": "**C-059 — yes:** The report's general advice to measure preprocessing effects downstream has additional support in post-OCR research. OCR evidence is added context; the original report supplies no named OCR study or DMW OCR benchmark.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-3",
+    "D-2",
+    "D-6"
+  ],
+  "read": "Author-hosted survey: approaches, resources and evaluation",
+  "evidence_scope": "Author-hosted survey: approaches, resources and evaluation; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "nguyen2021postocr",
+      "title": "Survey of Post-OCR Processing Approaches",
+      "urls": [
+        "https://adammo12.github.io/adamjatowt/cs21.pdf"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/historical-text-normalisation.md",
+    "literature_heading": "### LIT-059 · Post-OCR processing survey",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-059 · Post-OCR processing survey\n\n**Citation:** Thi Tuyet Hai Nguyen, Adam Jatowt, Mickael Coustaty and Antoine Doucet. “Survey of Post-OCR Processing Approaches.” ACM Computing Surveys 54(6), Article 124, 37 pages, July 2021. DOI: 10.1145/3453476. Author spelling follows the opened paper. **Identity/URL:** verified through the author-hosted full paper. **Checked:** 2026-10-19.\n\n**Summary:** The [author-hosted paper](https://adammo12.github.io/adamjatowt/cs21.pdf) reviews post-OCR correction and its effects on retrieval and NLP. It discusses correction approaches, resources, character/word error rates and downstream evaluation. Historical OCR can be difficult because of print quality, layout and fonts. These are recognition errors, which differ from legitimate historical orthography and deliberate abbreviations. The survey's cited numerical effects belong to their individual experiments; this audit does not transfer them as DMW forecasts. The publisher DOI failed in this tool, while the full primary paper was accessible.\n\n**C-059 — yes:** The report's general advice to measure preprocessing effects downstream has additional support in post-OCR research. OCR evidence is added context; the original report supplies no named OCR study or DMW OCR benchmark.",
+    "summary_markdown": "The [author-hosted paper](https://adammo12.github.io/adamjatowt/cs21.pdf) reviews post-OCR correction and its effects on retrieval and NLP. It discusses correction approaches, resources, character/word error rates and downstream evaluation. Historical OCR can be difficult because of print quality, layout and fonts. These are recognition errors, which differ from legitimate historical orthography and deliberate abbreviations. The survey's cited numerical effects belong to their individual experiments; this audit does not transfer them as DMW forecasts. The publisher DOI failed in this tool, while the full primary paper was accessible.",
+    "claims_markdown": "**C-059 — yes:** The report's general advice to measure preprocessing effects downstream has additional support in post-OCR research. OCR evidence is added context; the original report supplies no named OCR study or DMW OCR benchmark.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

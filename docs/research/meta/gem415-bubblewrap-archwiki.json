@@ -1,0 +1,80 @@
+{
+  "key": "gem415-bubblewrap-archwiki",
+  "area": "security",
+  "title": "Bubblewrap - ArchWiki",
+  "source_type": "document",
+  "authors": [
+    "ArchWiki contributors"
+  ],
+  "venue": "ArchWiki, undated living page",
+  "lit_ids": [
+    "LIT-415"
+  ],
+  "source_urls": [
+    "https://wiki.archlinux.org/title/Bubblewrap"
+  ],
+  "verified_urls": [
+    "https://wiki.archlinux.org/title/Bubblewrap"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://wiki.archlinux.org/title/Bubblewrap",
+  "schema_version": 1,
+  "fullcitation": "ArchWiki contributors. *Bubblewrap - ArchWiki*. ArchWiki, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://wiki.archlinux.org/title/Bubblewrap>. Citation **39**.",
+  "summary": "The wiki describes namespaces and seccomp and warns that bubblewrap is a building block rather than a complete safe policy. Kernel/user-namespace prerequisites matter. Exact release history was checked upstream, because this is community documentation.",
+  "claims": "**Citation:** ArchWiki contributors. *Bubblewrap - ArchWiki*. ArchWiki, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://wiki.archlinux.org/title/Bubblewrap>. Citation **39**.\n\nThe wiki describes namespaces and seccomp and warns that bubblewrap is a building block rather than a complete safe policy. Kernel/user-namespace prerequisites matter. Exact release history was checked upstream, because this is community documentation.\n\n**Report attribution:** Section 2: namespace capabilities, hardening and setuid removal. **Evidence read:** Web tool returned an anti-bot page; direct public HTTP 200 recovered the article. Primary README and release are LIT-078/LIT-449.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Web tool returned an anti-bot page; direct public HTTP 200 recovered the article. Primary README and release are LIT-078/LIT-449.",
+  "evidence_scope": "Web tool returned an anti-bot page; direct public HTTP 200 recovered the article. Primary README and release are LIT-078/LIT-449.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-415",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "ArchWiki contributors. *Bubblewrap - ArchWiki*. ArchWiki, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://wiki.archlinux.org/title/Bubblewrap>. Citation **39**.",
+      "summary": "The wiki describes namespaces and seccomp and warns that bubblewrap is a building block rather than a complete safe policy. Kernel/user-namespace prerequisites matter. Exact release history was checked upstream, because this is community documentation.",
+      "evidence_scope": "Web tool returned an anti-bot page; direct public HTTP 200 recovered the article. Primary README and release are LIT-078/LIT-449.",
+      "source_urls": [
+        "https://wiki.archlinux.org/title/Bubblewrap"
+      ],
+      "verified_urls": [
+        "https://wiki.archlinux.org/title/Bubblewrap"
+      ],
+      "source_entry_markdown": "#### LIT-415 — Bubblewrap - ArchWiki\n\n**Citation:** ArchWiki contributors. *Bubblewrap - ArchWiki*. ArchWiki, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://wiki.archlinux.org/title/Bubblewrap>. Citation **39**.\n\nThe wiki describes namespaces and seccomp and warns that bubblewrap is a building block rather than a complete safe policy. Kernel/user-namespace prerequisites matter. Exact release history was checked upstream, because this is community documentation.\n\n**Report attribution:** Section 2: namespace capabilities, hardening and setuid removal. **Evidence read:** Web tool returned an anti-bot page; direct public HTTP 200 recovered the article. Primary README and release are LIT-078/LIT-449.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 39,
+          "markdown": "| 39 | <https://wiki.archlinux.org/title/Bubblewrap> | LIT-415; primary LIT-078 | Web anti-bot; direct HTTP 200, article read. | **partly** |",
+          "supplied_urls": [
+            "https://wiki.archlinux.org/title/Bubblewrap"
+          ],
+          "lit_ids": [
+            "LIT-415",
+            "LIT-078"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-415 — Bubblewrap - ArchWiki\n\n**Citation:** ArchWiki contributors. *Bubblewrap - ArchWiki*. ArchWiki, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://wiki.archlinux.org/title/Bubblewrap>. Citation **39**.\n\nThe wiki describes namespaces and seccomp and warns that bubblewrap is a building block rather than a complete safe policy. Kernel/user-namespace prerequisites matter. Exact release history was checked upstream, because this is community documentation.\n\n**Report attribution:** Section 2: namespace capabilities, hardening and setuid removal. **Evidence read:** Web tool returned an anti-bot page; direct public HTTP 200 recovered the article. Primary README and release are LIT-078/LIT-449.",
+    "summary_markdown": "The wiki describes namespaces and seccomp and warns that bubblewrap is a building block rather than a complete safe policy. Kernel/user-namespace prerequisites matter. Exact release history was checked upstream, because this is community documentation.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

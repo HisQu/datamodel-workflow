@@ -1,0 +1,74 @@
+{
+  "key": "gem248-opencheir-ecosystem-reference",
+  "area": "ontology",
+  "title": "ECOSYSTEM.md, Companion servers: OpenCheir",
+  "source_type": "document",
+  "authors": [
+    "Fabio Rovai / Open Ontologies contributors"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-248"
+  ],
+  "source_urls": [
+    "https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md"
+  ],
+  "verified_urls": [
+    "https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md",
+  "schema_version": 1,
+  "fullcitation": "Fabio Rovai / Open Ontologies contributors. ECOSYSTEM.md, Companion servers: OpenCheir. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "The official ecosystem lists OpenCheir for workflow governance and automatic verdict logging. This is a documented integration claim. Independent deployment, performance and DMW suitability were not tested.",
+  "claims": "| <a id=\"gem-cl-onto-080\"></a>GEM-CL-ONTO-080 | **partly** | LangSmith and an OpenCheir ecosystem integration are real. The Cambridge paper does not establish the report’s specific telemetry mechanism or token targets. | [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-247](https://www.langchain.com/langsmith/observability), [LIT-248](https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Companion-server table and lineage webhook contract; companion link was requested but yielded no separate result.",
+  "evidence_scope": "Companion-server table and lineage webhook contract; companion link was requested but yielded no separate result.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-248",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Fabio Rovai / Open Ontologies contributors. ECOSYSTEM.md, Companion servers: OpenCheir. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "The official ecosystem lists OpenCheir for workflow governance and automatic verdict logging. This is a documented integration claim. Independent deployment, performance and DMW suitability were not tested.",
+      "evidence_scope": "Companion-server table and lineage webhook contract; companion link was requested but yielded no separate result.",
+      "source_urls": [
+        "https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md"
+      ],
+      "verified_urls": [
+        "https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md"
+      ],
+      "source_entry_markdown": "### LIT-248 — OpenCheir ecosystem reference\n\n**Citation:** Fabio Rovai / Open Ontologies contributors. ECOSYSTEM.md, Companion servers: OpenCheir. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe official ecosystem lists OpenCheir for workflow governance and automatic verdict logging. This is a documented integration claim. Independent deployment, performance and DMW suitability were not tested.\n\n**Evidence read:** Companion-server table and lineage webhook contract; companion link was requested but yielded no separate result. **Report claims:** [GEM-CL-ONTO-080](#gem-cl-onto-080).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-080",
+          "markdown": "| <a id=\"gem-cl-onto-080\"></a>GEM-CL-ONTO-080 | **partly** | LangSmith and an OpenCheir ecosystem integration are real. The Cambridge paper does not establish the report’s specific telemetry mechanism or token targets. | [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-247](https://www.langchain.com/langsmith/observability), [LIT-248](https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-248 — OpenCheir ecosystem reference\n\n**Citation:** Fabio Rovai / Open Ontologies contributors. ECOSYSTEM.md, Companion servers: OpenCheir. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe official ecosystem lists OpenCheir for workflow governance and automatic verdict logging. This is a documented integration claim. Independent deployment, performance and DMW suitability were not tested.\n\n**Evidence read:** Companion-server table and lineage webhook contract; companion link was requested but yielded no separate result. **Report claims:** [GEM-CL-ONTO-080](#gem-cl-onto-080).",
+    "summary_markdown": "The official ecosystem lists OpenCheir for workflow governance and automatic verdict logging. This is a documented integration claim. Independent deployment, performance and DMW suitability were not tested.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-080\"></a>GEM-CL-ONTO-080 | **partly** | LangSmith and an OpenCheir ecosystem integration are real. The Cambridge paper does not establish the report’s specific telemetry mechanism or token targets. | [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-247](https://www.langchain.com/langsmith/observability), [LIT-248](https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

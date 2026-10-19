@@ -1,0 +1,66 @@
+{
+  "key": "bollmann2019normalization",
+  "area": "historical-text",
+  "title": "A Large-Scale Comparison of Historical Text Normalization Systems",
+  "year": 2019,
+  "source_type": "paper",
+  "authors": [
+    "Marcel Bollmann"
+  ],
+  "venue": "NAACL-HLT 2019, ACL",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-055"
+  ],
+  "url": "https://aclanthology.org/N19-1389/",
+  "oa_url": "https://aclanthology.org/N19-1389.pdf",
+  "source_urls": [
+    "https://aclanthology.org/N19-1389/",
+    "https://aclanthology.org/N19-1389.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/N19-1389/",
+    "https://aclanthology.org/N19-1389.pdf"
+  ],
+  "fullcitation": "Marcel Bollmann. “A Large-Scale Comparison of Historical Text Normalization Systems.” NAACL-HLT 2019, Volume 1: Long and Short Papers, ACL, pp. 3885–3898, June 2019. DOI: 10.18653/v1/N19-1389. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [publisher record](https://aclanthology.org/N19-1389/) and [full paper](https://aclanthology.org/N19-1389.pdf) compare rule-based, distance-based, statistical translation and neural approaches, including effects of training-data size and evaluation method. Table 1 covers English, German, Hungarian, Icelandic, Spanish, Portuguese, Slovene and Swedish. Latin is absent. The study cautions against simple universal rankings drawn across different datasets. Its task is mapping historical word forms to normalised forms, not comparing sentence encoders on abbreviated Latin passages. This distinction limits transfer to DMW retrieval.",
+  "claims": "**C-055 — yes:** The report's claims that the study compares methods across eight languages and that normalisation has no simple universal winner are supported. It does not demonstrate that DMW's expansion stage improves retrieval, or that dictionary-first is always the most accurate method.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-3",
+    "D-2",
+    "D-6"
+  ],
+  "read": "Paper comparison, Table 1 and evaluation discussion",
+  "evidence_scope": "Paper comparison, Table 1 and evaluation discussion; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "bollmann2019normalization",
+      "title": "A Large-Scale Comparison of Historical Text Normalization Systems",
+      "urls": [
+        "https://aclanthology.org/N19-1389/",
+        "https://aclanthology.org/N19-1389.pdf"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/historical-text-normalisation.md",
+    "literature_heading": "### LIT-055 · Large-scale historical normalisation comparison",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-055 · Large-scale historical normalisation comparison\n\n**Citation:** Marcel Bollmann. “A Large-Scale Comparison of Historical Text Normalization Systems.” NAACL-HLT 2019, Volume 1: Long and Short Papers, ACL, pp. 3885–3898, June 2019. DOI: 10.18653/v1/N19-1389. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [publisher record](https://aclanthology.org/N19-1389/) and [full paper](https://aclanthology.org/N19-1389.pdf) compare rule-based, distance-based, statistical translation and neural approaches, including effects of training-data size and evaluation method. Table 1 covers English, German, Hungarian, Icelandic, Spanish, Portuguese, Slovene and Swedish. Latin is absent. The study cautions against simple universal rankings drawn across different datasets. Its task is mapping historical word forms to normalised forms, not comparing sentence encoders on abbreviated Latin passages. This distinction limits transfer to DMW retrieval.\n\n**C-055 — yes:** The report's claims that the study compares methods across eight languages and that normalisation has no simple universal winner are supported. It does not demonstrate that DMW's expansion stage improves retrieval, or that dictionary-first is always the most accurate method.",
+    "summary_markdown": "The [publisher record](https://aclanthology.org/N19-1389/) and [full paper](https://aclanthology.org/N19-1389.pdf) compare rule-based, distance-based, statistical translation and neural approaches, including effects of training-data size and evaluation method. Table 1 covers English, German, Hungarian, Icelandic, Spanish, Portuguese, Slovene and Swedish. Latin is absent. The study cautions against simple universal rankings drawn across different datasets. Its task is mapping historical word forms to normalised forms, not comparing sentence encoders on abbreviated Latin passages. This distinction limits transfer to DMW retrieval.",
+    "claims_markdown": "**C-055 — yes:** The report's claims that the study compares methods across eight languages and that normalisation has no simple universal winner are supported. It does not demonstrate that DMW's expansion stage improves retrieval, or that dictionary-first is always the most accurate method.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

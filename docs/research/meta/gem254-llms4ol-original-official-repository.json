@@ -1,0 +1,74 @@
+{
+  "key": "gem254-llms4ol-original-official-repository",
+  "area": "ontology",
+  "title": "LLMs4OL: Large Language Models for Ontology Learning",
+  "source_type": "document",
+  "authors": [
+    "Hamed Babaei Giglou, Jennifer D’Souza and Sören Auer / LLMs4OL contributors"
+  ],
+  "venue": "Official repository documenting the ISWC 2023 work",
+  "lit_ids": [
+    "LIT-254"
+  ],
+  "source_urls": [
+    "https://github.com/HamedBabaei/LLMs4OL"
+  ],
+  "verified_urls": [
+    "https://github.com/HamedBabaei/LLMs4OL"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/HamedBabaei/LLMs4OL",
+  "schema_version": 1,
+  "fullcitation": "Hamed Babaei Giglou, Jennifer D’Souza and Sören Auer / LLMs4OL contributors. LLMs4OL: Large Language Models for Ontology Learning. Official repository documenting the ISWC 2023 work; undated living README retrieved 2026-10-19, no commit pinned.",
+  "summary": "The repository documents the LLMs4OL programme and ontology-learning tasks. It is a related source to the 2025 challenge overview, not an identical publication. It supports the reality of the named project; current DMW evaluation targets do not follow from it.",
+  "claims": "| <a id=\"gem-cl-onto-077\"></a>GEM-CL-ONTO-077 | **yes** | LLMs4OL 2025 evaluates distinct learning subtasks including typing, taxonomy and non-taxonomic relations. | [LIT-224](https://d-nb.info/1382528000/34) |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Exact direct body link opened; README’s task/method and publication references.",
+  "evidence_scope": "Exact direct body link opened; README’s task/method and publication references.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-254",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Hamed Babaei Giglou, Jennifer D’Souza and Sören Auer / LLMs4OL contributors. LLMs4OL: Large Language Models for Ontology Learning. Official repository documenting the ISWC 2023 work; undated living README retrieved 2026-10-19, no commit pinned.",
+      "summary": "The repository documents the LLMs4OL programme and ontology-learning tasks. It is a related source to the 2025 challenge overview, not an identical publication. It supports the reality of the named project; current DMW evaluation targets do not follow from it.",
+      "evidence_scope": "Exact direct body link opened; README’s task/method and publication references.",
+      "source_urls": [
+        "https://github.com/HamedBabaei/LLMs4OL"
+      ],
+      "verified_urls": [
+        "https://github.com/HamedBabaei/LLMs4OL"
+      ],
+      "source_entry_markdown": "### LIT-254 — LLMs4OL original official repository\n\n**Citation:** Hamed Babaei Giglou, Jennifer D’Souza and Sören Auer / LLMs4OL contributors. LLMs4OL: Large Language Models for Ontology Learning. Official repository documenting the ISWC 2023 work; undated living README retrieved 2026-10-19, no commit pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/HamedBabaei/LLMs4OL). **Checked:** 2026-10-19. **Claim-bundle support:** **yes**.\n\nThe repository documents the LLMs4OL programme and ontology-learning tasks. It is a related source to the 2025 challenge overview, not an identical publication. It supports the reality of the named project; current DMW evaluation targets do not follow from it.\n\n**Evidence read:** Exact direct body link opened; README’s task/method and publication references. **Report claims:** [GEM-CL-ONTO-077](#gem-cl-onto-077).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-077",
+          "markdown": "| <a id=\"gem-cl-onto-077\"></a>GEM-CL-ONTO-077 | **yes** | LLMs4OL 2025 evaluates distinct learning subtasks including typing, taxonomy and non-taxonomic relations. | [LIT-224](https://d-nb.info/1382528000/34) |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-254 — LLMs4OL original official repository\n\n**Citation:** Hamed Babaei Giglou, Jennifer D’Souza and Sören Auer / LLMs4OL contributors. LLMs4OL: Large Language Models for Ontology Learning. Official repository documenting the ISWC 2023 work; undated living README retrieved 2026-10-19, no commit pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/HamedBabaei/LLMs4OL). **Checked:** 2026-10-19. **Claim-bundle support:** **yes**.\n\nThe repository documents the LLMs4OL programme and ontology-learning tasks. It is a related source to the 2025 challenge overview, not an identical publication. It supports the reality of the named project; current DMW evaluation targets do not follow from it.\n\n**Evidence read:** Exact direct body link opened; README’s task/method and publication references. **Report claims:** [GEM-CL-ONTO-077](#gem-cl-onto-077).",
+    "summary_markdown": "The repository documents the LLMs4OL programme and ontology-learning tasks. It is a related source to the 2025 challenge overview, not an identical publication. It supports the reality of the named project; current DMW evaluation targets do not follow from it.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-077\"></a>GEM-CL-ONTO-077 | **yes** | LLMs4OL 2025 evaluates distinct learning subtasks including typing, taxonomy and non-taxonomic relations. | [LIT-224](https://d-nb.info/1382528000/34) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

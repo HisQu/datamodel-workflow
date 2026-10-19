@@ -1,0 +1,92 @@
+{
+  "key": "gem541-model-deprecations",
+  "area": "providers",
+  "title": "Model deprecations",
+  "source_type": "document",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "platform.claude.com",
+  "lit_ids": [
+    "LIT-541"
+  ],
+  "source_urls": [
+    "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+  ],
+  "verified_urls": [
+    "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+  "schema_version": 1,
+  "fullcitation": "Anthropic. *Model deprecations*. Publisher/platform: platform.claude.com. Undated living Claude Platform documentation; dated retirement history. Retrieved/checked 2026-10-19.",
+  "summary": "The page verifies the Haiku 3, Sonnet 4 and Opus 4 retirement dates and the minimum sixty-day notice for publicly released models. Partner-operated platforms can have different schedules. It distinguishes lifecycle state from scheduling. These are current documented histories; model IDs must not become DMW constants.",
+  "claims": "| GEM-CL-CAP-08 | Haiku 3 retired 2026-04-20; Sonnet 4 and Opus 4 retired 2026-06-15; retirement is operationally important. | yes | LIT-094, LIT-541. Current primary history confirms dates. June is past, not upcoming. Default listings omit retired records; scheduled dates can change. |\n| GEM-CL-CAP-09 | All Claude 4+ models universally prohibit temperature with top_p. | no | LIT-485, LIT-541, LIT-542. Primary docs describe generation- and thinking-specific rules; the report generalizes a subset into a family-wide rule. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "** Overview, Notifications, Model status, retirement history and parameter deprecations.",
+  "evidence_scope": "** Overview, Notifications, Model status, retirement history and parameter deprecations.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-541",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Anthropic. *Model deprecations*. Publisher/platform: platform.claude.com. Undated living Claude Platform documentation; dated retirement history. Retrieved/checked 2026-10-19.",
+      "summary": "The page verifies the Haiku 3, Sonnet 4 and Opus 4 retirement dates and the minimum sixty-day notice for publicly released models. Partner-operated platforms can have different schedules. It distinguishes lifecycle state from scheduling. These are current documented histories; model IDs must not become DMW constants.",
+      "evidence_scope": "** Overview, Notifications, Model status, retirement history and parameter deprecations.",
+      "source_urls": [
+        "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+      ],
+      "verified_urls": [
+        "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+      ],
+      "source_entry_markdown": "### LIT-541 — Model deprecations\n\n**Citation:** Anthropic. *Model deprecations*. Publisher/platform: platform.claude.com. Undated living Claude Platform documentation; dated retirement history. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://platform.claude.com/docs/en/about-claude/model-deprecations).\n\n**Summary:** The page verifies the Haiku 3, Sonnet 4 and Opus 4 retirement dates and the minimum sixty-day notice for publicly released models. Partner-operated platforms can have different schedules. It distinguishes lifecycle state from scheduling. These are current documented histories; model IDs must not become DMW constants.\n\n**Attributed claims:** GEM-CL-CAP-08, GEM-CL-CAP-09. **Support: partly. Evidence read:** Overview, Notifications, Model status, retirement history and parameter deprecations.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-08",
+          "markdown": "| GEM-CL-CAP-08 | Haiku 3 retired 2026-04-20; Sonnet 4 and Opus 4 retired 2026-06-15; retirement is operationally important. | yes | LIT-094, LIT-541. Current primary history confirms dates. June is past, not upcoming. Default listings omit retired records; scheduled dates can change. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-09",
+          "markdown": "| GEM-CL-CAP-09 | All Claude 4+ models universally prohibit temperature with top_p. | no | LIT-485, LIT-541, LIT-542. Primary docs describe generation- and thinking-specific rules; the report generalizes a subset into a family-wide rule. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 7,
+          "markdown": "| 7 | <https://dev.to/flarecanary/claude-3-haiku-20240307-just-started-returning-errors-heres-what-happened-57he> | LIT-485; [primary evidence](https://platform.claude.com/docs/en/about-claude/model-deprecations) LIT-541, LIT-542 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://dev.to/flarecanary/claude-3-haiku-20240307-just-started-returning-errors-heres-what-happened-57he"
+          ],
+          "lit_ids": [
+            "LIT-485",
+            "LIT-541",
+            "LIT-542"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-541 — Model deprecations\n\n**Citation:** Anthropic. *Model deprecations*. Publisher/platform: platform.claude.com. Undated living Claude Platform documentation; dated retirement history. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://platform.claude.com/docs/en/about-claude/model-deprecations).\n\n**Summary:** The page verifies the Haiku 3, Sonnet 4 and Opus 4 retirement dates and the minimum sixty-day notice for publicly released models. Partner-operated platforms can have different schedules. It distinguishes lifecycle state from scheduling. These are current documented histories; model IDs must not become DMW constants.\n\n**Attributed claims:** GEM-CL-CAP-08, GEM-CL-CAP-09. **Support: partly. Evidence read:** Overview, Notifications, Model status, retirement history and parameter deprecations.",
+    "summary_markdown": "The page verifies the Haiku 3, Sonnet 4 and Opus 4 retirement dates and the minimum sixty-day notice for publicly released models. Partner-operated platforms can have different schedules. It distinguishes lifecycle state from scheduling. These are current documented histories; model IDs must not become DMW constants.",
+    "claims_markdown": "| GEM-CL-CAP-08 | Haiku 3 retired 2026-04-20; Sonnet 4 and Opus 4 retired 2026-06-15; retirement is operationally important. | yes | LIT-094, LIT-541. Current primary history confirms dates. June is past, not upcoming. Default listings omit retired records; scheduled dates can change. |\n| GEM-CL-CAP-09 | All Claude 4+ models universally prohibit temperature with top_p. | no | LIT-485, LIT-541, LIT-542. Primary docs describe generation- and thinking-specific rules; the report generalizes a subset into a family-wide rule. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

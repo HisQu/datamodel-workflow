@@ -1,0 +1,92 @@
+{
+  "key": "gem535-migrate-to-openrouter-in-one-prompt",
+  "area": "providers",
+  "title": "Migrate to OpenRouter in One Prompt",
+  "source_type": "document",
+  "authors": [
+    "OpenRouter"
+  ],
+  "venue": "openrouter.ai",
+  "lit_ids": [
+    "LIT-535"
+  ],
+  "source_urls": [
+    "https://openrouter.ai/docs/cookbook/get-started/migrate-to-openrouter"
+  ],
+  "verified_urls": [
+    "https://openrouter.ai/docs/cookbook/get-started/migrate-to-openrouter"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://openrouter.ai/docs/cookbook/get-started/migrate-to-openrouter",
+  "schema_version": 1,
+  "fullcitation": "OpenRouter. *Migrate to OpenRouter in One Prompt*. Publisher/platform: openrouter.ai. Undated living Migrate to OpenRouter cookbook. Retrieved/checked 2026-10-19. Citation IDs: 65.",
+  "summary": "This is a migration prompt and guide, not a canonical model identity specification. It stresses preserving operations and deciding separately about agent SDK changes. It does not authorize inferring capability equivalence across unrelated providers or stripping ID suffixes.",
+  "claims": "| GEM-CL-CAP-51 | Broker context/parameter metadata is generally a union or lowest-common denominator transferable to direct/local routes. | no | LIT-107, LIT-108, LIT-535. Primary schema names top-provider fields; strict parameter routing is optional. No generic transfer rule follows. |\n| GEM-CL-CAP-56 | Stripping vendor prefixes, date suffixes and quantization tags safely resolves canonical model identity. | no | LIT-101, LIT-489, LIT-487. Primary evidence supplies explicit relationships or exact keys, not this lossy heuristic. Deployment/model revisions must remain distinct. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Goal, outcome and migration contract. Primary resolution: LIT-101, LIT-108.",
+  "evidence_scope": "Goal, outcome and migration contract. Primary resolution: LIT-101, LIT-108.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-535",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "OpenRouter. *Migrate to OpenRouter in One Prompt*. Publisher/platform: openrouter.ai. Undated living Migrate to OpenRouter cookbook. Retrieved/checked 2026-10-19. Citation IDs: 65.",
+      "summary": "This is a migration prompt and guide, not a canonical model identity specification. It stresses preserving operations and deciding separately about agent SDK changes. It does not authorize inferring capability equivalence across unrelated providers or stripping ID suffixes.",
+      "evidence_scope": "Goal, outcome and migration contract. Primary resolution: LIT-101, LIT-108.",
+      "source_urls": [
+        "https://openrouter.ai/docs/cookbook/get-started/migrate-to-openrouter"
+      ],
+      "verified_urls": [
+        "https://openrouter.ai/docs/cookbook/get-started/migrate-to-openrouter"
+      ],
+      "source_entry_markdown": "### LIT-535 — Migrate to OpenRouter in One Prompt\n\n**Citation:** OpenRouter. *Migrate to OpenRouter in One Prompt*. Publisher/platform: openrouter.ai. Undated living Migrate to OpenRouter cookbook. Retrieved/checked 2026-10-19. Citation IDs: 65.\n\n**Identity: verified. Working URL(s):** [65](https://openrouter.ai/docs/cookbook/get-started/migrate-to-openrouter).\n\n**Summary:** This is a migration prompt and guide, not a canonical model identity specification. It stresses preserving operations and deciding separately about agent SDK changes. It does not authorize inferring capability equivalence across unrelated providers or stripping ID suffixes.\n\n**Attributed claims:** GEM-CL-CAP-51, GEM-CL-CAP-56. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Goal, outcome and migration contract. Primary resolution: LIT-101, LIT-108.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-51",
+          "markdown": "| GEM-CL-CAP-51 | Broker context/parameter metadata is generally a union or lowest-common denominator transferable to direct/local routes. | no | LIT-107, LIT-108, LIT-535. Primary schema names top-provider fields; strict parameter routing is optional. No generic transfer rule follows. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-56",
+          "markdown": "| GEM-CL-CAP-56 | Stripping vendor prefixes, date suffixes and quantization tags safely resolves canonical model identity. | no | LIT-101, LIT-489, LIT-487. Primary evidence supplies explicit relationships or exact keys, not this lossy heuristic. Deployment/model revisions must remain distinct. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 65,
+          "markdown": "| 65 | <https://openrouter.ai/docs/cookbook/get-started/migrate-to-openrouter> | LIT-535; [primary evidence](https://github.com/anomalyco/models.dev) LIT-101, LIT-108 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://openrouter.ai/docs/cookbook/get-started/migrate-to-openrouter"
+          ],
+          "lit_ids": [
+            "LIT-535",
+            "LIT-101",
+            "LIT-108"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-535 — Migrate to OpenRouter in One Prompt\n\n**Citation:** OpenRouter. *Migrate to OpenRouter in One Prompt*. Publisher/platform: openrouter.ai. Undated living Migrate to OpenRouter cookbook. Retrieved/checked 2026-10-19. Citation IDs: 65.\n\n**Identity: verified. Working URL(s):** [65](https://openrouter.ai/docs/cookbook/get-started/migrate-to-openrouter).\n\n**Summary:** This is a migration prompt and guide, not a canonical model identity specification. It stresses preserving operations and deciding separately about agent SDK changes. It does not authorize inferring capability equivalence across unrelated providers or stripping ID suffixes.\n\n**Attributed claims:** GEM-CL-CAP-51, GEM-CL-CAP-56. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Goal, outcome and migration contract. Primary resolution: LIT-101, LIT-108.",
+    "summary_markdown": "This is a migration prompt and guide, not a canonical model identity specification. It stresses preserving operations and deciding separately about agent SDK changes. It does not authorize inferring capability equivalence across unrelated providers or stripping ID suffixes.",
+    "claims_markdown": "| GEM-CL-CAP-51 | Broker context/parameter metadata is generally a union or lowest-common denominator transferable to direct/local routes. | no | LIT-107, LIT-108, LIT-535. Primary schema names top-provider fields; strict parameter routing is optional. No generic transfer rule follows. |\n| GEM-CL-CAP-56 | Stripping vendor prefixes, date suffixes and quantization tags safely resolves canonical model identity. | no | LIT-101, LIT-489, LIT-487. Primary evidence supplies explicit relationships or exact keys, not this lossy heuristic. Deployment/model revisions must remain distinct. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

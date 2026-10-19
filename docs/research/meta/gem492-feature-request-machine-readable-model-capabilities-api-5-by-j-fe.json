@@ -1,0 +1,89 @@
+{
+  "key": "gem492-feature-request-machine-readable-model-capabilities-api-5-by-j-fe",
+  "area": "providers",
+  "title": "Feature Request: Machine-Readable Model Capabilities API - #5 by _j - Feedback - OpenAI Developer Community",
+  "source_type": "document",
+  "authors": [
+    "_j, public author handle"
+  ],
+  "venue": "community.openai.com",
+  "year": 2026,
+  "version_date": "2026-09-16",
+  "lit_ids": [
+    "LIT-492"
+  ],
+  "source_urls": [
+    "https://community.openai.com/t/feature-request-machine-readable-model-capabilities-api/1398256/5"
+  ],
+  "verified_urls": [
+    "https://community.openai.com/t/feature-request-machine-readable-model-capabilities-api/1398256/5"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://community.openai.com/t/feature-request-machine-readable-model-capabilities-api/1398256/5",
+  "schema_version": 1,
+  "fullcitation": "_j, public author handle. *Feature Request: Machine-Readable Model Capabilities API - #5 by _j - Feedback - OpenAI Developer Community*. Publisher/platform: community.openai.com. OpenAI Developer Community, post 5, 2026-09-16. Retrieved/checked 2026-10-19. Citation IDs: 17.",
+  "summary": "The post claims an undocumented dashboard models endpoint and provides a viewer. The post itself was read. No authenticated call was made. This verifies that the claim was published, not the endpoint's public contract, schema stability, authorization or continued suitability for DMW.",
+  "claims": "| GEM-CL-CAP-06 | An undocumented dashboard models endpoint is a usable discovery alternative. | not verifiable | LIT-492. The community post exists; no authenticated call or official stable contract was established. |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Exact post 5 and example code. Primary resolution: LIT-090.",
+  "evidence_scope": "Exact post 5 and example code. Primary resolution: LIT-090.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-492",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "not verifiable",
+      "fullcitation": "_j, public author handle. *Feature Request: Machine-Readable Model Capabilities API - #5 by _j - Feedback - OpenAI Developer Community*. Publisher/platform: community.openai.com. OpenAI Developer Community, post 5, 2026-09-16. Retrieved/checked 2026-10-19. Citation IDs: 17.",
+      "summary": "The post claims an undocumented dashboard models endpoint and provides a viewer. The post itself was read. No authenticated call was made. This verifies that the claim was published, not the endpoint's public contract, schema stability, authorization or continued suitability for DMW.",
+      "evidence_scope": "Exact post 5 and example code. Primary resolution: LIT-090.",
+      "source_urls": [
+        "https://community.openai.com/t/feature-request-machine-readable-model-capabilities-api/1398256/5"
+      ],
+      "verified_urls": [
+        "https://community.openai.com/t/feature-request-machine-readable-model-capabilities-api/1398256/5"
+      ],
+      "source_entry_markdown": "### LIT-492 — Feature Request: Machine-Readable Model Capabilities API - #5 by _j - Feedback - OpenAI Developer Community\n\n**Citation:** _j, public author handle. *Feature Request: Machine-Readable Model Capabilities API - #5 by _j - Feedback - OpenAI Developer Community*. Publisher/platform: community.openai.com. OpenAI Developer Community, post 5, 2026-09-16. Retrieved/checked 2026-10-19. Citation IDs: 17.\n\n**Identity: verified. Working URL(s):** [17](https://community.openai.com/t/feature-request-machine-readable-model-capabilities-api/1398256/5).\n\n**Summary:** The post claims an undocumented dashboard models endpoint and provides a viewer. The post itself was read. No authenticated call was made. This verifies that the claim was published, not the endpoint's public contract, schema stability, authorization or continued suitability for DMW.\n\n**Attributed claims:** GEM-CL-CAP-06. **Support: not verifiable.** See the ledger for the exact claim and qualification. **Evidence read:** Exact post 5 and example code. Primary resolution: LIT-090.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-06",
+          "markdown": "| GEM-CL-CAP-06 | An undocumented dashboard models endpoint is a usable discovery alternative. | not verifiable | LIT-492. The community post exists; no authenticated call or official stable contract was established. |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 17,
+          "markdown": "| 17 | <https://community.openai.com/t/feature-request-machine-readable-model-capabilities-api/1398256/5> | LIT-492; [primary evidence](https://developers.openai.com/api/reference/resources/models/methods/list) LIT-090 | HTTP 200; relevant cited text read; primary evidence checked | not verifiable |",
+          "supplied_urls": [
+            "https://community.openai.com/t/feature-request-machine-readable-model-capabilities-api/1398256/5"
+          ],
+          "lit_ids": [
+            "LIT-492",
+            "LIT-090"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-492 — Feature Request: Machine-Readable Model Capabilities API - #5 by _j - Feedback - OpenAI Developer Community\n\n**Citation:** _j, public author handle. *Feature Request: Machine-Readable Model Capabilities API - #5 by _j - Feedback - OpenAI Developer Community*. Publisher/platform: community.openai.com. OpenAI Developer Community, post 5, 2026-09-16. Retrieved/checked 2026-10-19. Citation IDs: 17.\n\n**Identity: verified. Working URL(s):** [17](https://community.openai.com/t/feature-request-machine-readable-model-capabilities-api/1398256/5).\n\n**Summary:** The post claims an undocumented dashboard models endpoint and provides a viewer. The post itself was read. No authenticated call was made. This verifies that the claim was published, not the endpoint's public contract, schema stability, authorization or continued suitability for DMW.\n\n**Attributed claims:** GEM-CL-CAP-06. **Support: not verifiable.** See the ledger for the exact claim and qualification. **Evidence read:** Exact post 5 and example code. Primary resolution: LIT-090.",
+    "summary_markdown": "The post claims an undocumented dashboard models endpoint and provides a viewer. The post itself was read. No authenticated call was made. This verifies that the claim was published, not the endpoint's public contract, schema stability, authorization or continued suitability for DMW.",
+    "claims_markdown": "| GEM-CL-CAP-06 | An undocumented dashboard models endpoint is a usable discovery alternative. | not verifiable | LIT-492. The community post exists; no authenticated call or official stable contract was established. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

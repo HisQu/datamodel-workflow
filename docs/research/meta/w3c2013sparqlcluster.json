@@ -1,0 +1,69 @@
+{
+  "key": "w3c2013sparqlcluster",
+  "area": "ontology",
+  "title": "SPARQL 1.1 Query Language / SPARQL 1.2 Query Language",
+  "year": 2013,
+  "source_type": "standard_cluster",
+  "authors": [
+    "Steve Harris",
+    "Andy Seaborne",
+    "Eric Prud'hommeaux"
+  ],
+  "venue": "W3C; exact Recommendation/Note/draft status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-017"
+  ],
+  "url": "https://www.w3.org/TR/sparql11-query/",
+  "source_urls": [
+    "https://www.w3.org/TR/sparql11-query/",
+    "https://www.w3.org/TR/sparql12-query/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/sparql11-query/",
+    "https://www.w3.org/TR/sparql12-query/"
+  ],
+  "fullcitation": "Steve Harris and Andy Seaborne, editors; Eric Prud'hommeaux, previous editor. *SPARQL 1.1 Query Language*. W3C Recommendation, 2013-03-21. [Official text](https://www.w3.org/TR/sparql11-query/). Current-development comparison: Olaf Hartig, Andy Seaborne, Ruben Taelman, Gregory Williams and Thomas Pellissier Tanon, editors. *SPARQL 1.2 Query Language*. W3C Working Draft, 2026-10-11. [Draft](https://www.w3.org/TR/sparql12-query/). Identity/URLs: verified. Claim-support verdict: **yes**.",
+  "summary": "SPARQL defines querying RDF through graph patterns and result forms such as SELECT and ASK. It can implement bounded ontology reads. A syntactically valid query does not ensure the intended entity, relation or completeness of evidence. LIMIT restricts returned solutions; it alone does not guarantee bounded query execution work. The opened 1.2 text remains a draft and identifies 1.1 as the latest Recommendation.",
+  "claims": "- CL-ONTO-027 — **yes**: SPARQL can serve as an internal query mechanism while the LLM uses narrower tools. Nothing in its standard requires exposing arbitrary queries to annotation agents.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Query language and result forms; 1.2 draft status",
+  "evidence_scope": "Query language and result forms; 1.2 draft status; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-017 — SPARQL source cluster",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-017 — SPARQL source cluster\n\n**Citation:** Steve Harris and Andy Seaborne, editors; Eric Prud'hommeaux, previous editor. *SPARQL 1.1 Query Language*. W3C Recommendation, 2013-03-21. [Official text](https://www.w3.org/TR/sparql11-query/). Current-development comparison: Olaf Hartig, Andy Seaborne, Ruben Taelman, Gregory Williams and Thomas Pellissier Tanon, editors. *SPARQL 1.2 Query Language*. W3C Working Draft, 2026-10-11. [Draft](https://www.w3.org/TR/sparql12-query/). Identity/URLs: verified. Claim-support verdict: **yes**.\n\nSPARQL defines querying RDF through graph patterns and result forms such as SELECT and ASK. It can implement bounded ontology reads. A syntactically valid query does not ensure the intended entity, relation or completeness of evidence. LIMIT restricts returned solutions; it alone does not guarantee bounded query execution work. The opened 1.2 text remains a draft and identifies 1.1 as the latest Recommendation.\n\n- CL-ONTO-027 — **yes**: SPARQL can serve as an internal query mechanism while the LLM uses narrower tools. Nothing in its standard requires exposing arbitrary queries to annotation agents.",
+    "summary_markdown": "SPARQL defines querying RDF through graph patterns and result forms such as SELECT and ASK. It can implement bounded ontology reads. A syntactically valid query does not ensure the intended entity, relation or completeness of evidence. LIMIT restricts returned solutions; it alone does not guarantee bounded query execution work. The opened 1.2 text remains a draft and identifies 1.1 as the latest Recommendation.",
+    "claims_markdown": "- CL-ONTO-027 — **yes**: SPARQL can serve as an internal query mechanism while the LLM uses narrower tools. Nothing in its standard requires exposing arbitrary queries to annotation agents.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "source_versions": [
+    {
+      "version": "SPARQL 1.1 Recommendation",
+      "date": "2013-03-21"
+    },
+    {
+      "version": "SPARQL 1.2 Working Draft",
+      "date": "2026-10-11"
+    }
+  ]
+}

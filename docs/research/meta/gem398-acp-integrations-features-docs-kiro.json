@@ -1,0 +1,80 @@
+{
+  "key": "gem398-acp-integrations-features-docs-kiro",
+  "area": "agents",
+  "title": "ACP integrations - Features - Docs - Kiro",
+  "source_type": "document",
+  "authors": [
+    "Amazon Web Services / Kiro"
+  ],
+  "venue": "Kiro documentation, undated living page",
+  "lit_ids": [
+    "LIT-398"
+  ],
+  "source_urls": [
+    "https://kiro.dev/docs/acp/"
+  ],
+  "verified_urls": [
+    "https://kiro.dev/docs/acp/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://kiro.dev/docs/acp/",
+  "schema_version": 1,
+  "fullcitation": "Amazon Web Services / Kiro. *ACP integrations - Features - Docs - Kiro*. Kiro documentation, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://kiro.dev/docs/acp/>. Citation **22**.",
+  "summary": "Kiro documents its ACP integration and supported client-facing behavior. It can corroborate an implementation’s use of callbacks and permissions. It cannot establish universal confinement or preservation rules for every ACP host.",
+  "claims": "**Citation:** Amazon Web Services / Kiro. *ACP integrations - Features - Docs - Kiro*. Kiro documentation, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://kiro.dev/docs/acp/>. Citation **22**.\n\nKiro documents its ACP integration and supported client-facing behavior. It can corroborate an implementation’s use of callbacks and permissions. It cannot establish universal confinement or preservation rules for every ACP host.\n\n**Report attribution:** Section 1: callback policy and metadata extensions. **Evidence read:** Exact web page opened; direct HTML extraction was empty. Only rendered documentation evidence is used, with official ACP normative text taking precedence.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Exact web page opened; direct HTML extraction was empty. Only rendered documentation evidence is used, with official ACP normative text taking precedence.",
+  "evidence_scope": "Exact web page opened; direct HTML extraction was empty. Only rendered documentation evidence is used, with official ACP normative text taking precedence.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-398",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Amazon Web Services / Kiro. *ACP integrations - Features - Docs - Kiro*. Kiro documentation, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://kiro.dev/docs/acp/>. Citation **22**.",
+      "summary": "Kiro documents its ACP integration and supported client-facing behavior. It can corroborate an implementation’s use of callbacks and permissions. It cannot establish universal confinement or preservation rules for every ACP host.",
+      "evidence_scope": "Exact web page opened; direct HTML extraction was empty. Only rendered documentation evidence is used, with official ACP normative text taking precedence.",
+      "source_urls": [
+        "https://kiro.dev/docs/acp/"
+      ],
+      "verified_urls": [
+        "https://kiro.dev/docs/acp/"
+      ],
+      "source_entry_markdown": "#### LIT-398 — ACP integrations - Features - Docs - Kiro\n\n**Citation:** Amazon Web Services / Kiro. *ACP integrations - Features - Docs - Kiro*. Kiro documentation, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://kiro.dev/docs/acp/>. Citation **22**.\n\nKiro documents its ACP integration and supported client-facing behavior. It can corroborate an implementation’s use of callbacks and permissions. It cannot establish universal confinement or preservation rules for every ACP host.\n\n**Report attribution:** Section 1: callback policy and metadata extensions. **Evidence read:** Exact web page opened; direct HTML extraction was empty. Only rendered documentation evidence is used, with official ACP normative text taking precedence.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 22,
+          "markdown": "| 22 | <https://kiro.dev/docs/acp/> | LIT-398; primary LIT-397 | Web rendering read; direct HTML had no extractable body. | **partly** |",
+          "supplied_urls": [
+            "https://kiro.dev/docs/acp/"
+          ],
+          "lit_ids": [
+            "LIT-398",
+            "LIT-397"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-398 — ACP integrations - Features - Docs - Kiro\n\n**Citation:** Amazon Web Services / Kiro. *ACP integrations - Features - Docs - Kiro*. Kiro documentation, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://kiro.dev/docs/acp/>. Citation **22**.\n\nKiro documents its ACP integration and supported client-facing behavior. It can corroborate an implementation’s use of callbacks and permissions. It cannot establish universal confinement or preservation rules for every ACP host.\n\n**Report attribution:** Section 1: callback policy and metadata extensions. **Evidence read:** Exact web page opened; direct HTML extraction was empty. Only rendered documentation evidence is used, with official ACP normative text taking precedence.",
+    "summary_markdown": "Kiro documents its ACP integration and supported client-facing behavior. It can corroborate an implementation’s use of callbacks and permissions. It cannot establish universal confinement or preservation rules for every ACP host.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

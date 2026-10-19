@@ -1,0 +1,88 @@
+{
+  "key": "gem506-api-usage-documentation-for-hpc",
+  "area": "providers",
+  "title": "API Usage :: Documentation for HPC",
+  "source_type": "document",
+  "authors": [
+    "GWDG"
+  ],
+  "venue": "docs.hpc.gwdg.de",
+  "year": 2026,
+  "version_date": "2026-10-15",
+  "lit_ids": [
+    "LIT-506"
+  ],
+  "source_urls": [
+    "https://docs.hpc.gwdg.de/services/ai-services/arcana/api-usage/index.html"
+  ],
+  "verified_urls": [
+    "https://docs.hpc.gwdg.de/services/ai-services/arcana/api-usage/index.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://docs.hpc.gwdg.de/services/ai-services/arcana/api-usage/index.html",
+  "schema_version": 1,
+  "fullcitation": "GWDG. *API Usage :: Documentation for HPC*. Publisher/platform: docs.hpc.gwdg.de. Arcana API Usage; page modification metadata 2026-10-15; beta service. Retrieved/checked 2026-10-19. Citation IDs: 31.",
+  "summary": "The documentation gives the Arcana management API prefix and links its OpenAPI route. It distinguishes API-key-compatible paths from web interface paths. This supports the report's separate RAG endpoint claim. No account, Arcana, personal content or authenticated route was inspected.",
+  "claims": "| GEM-CL-CAP-27 | Arcana has a separate documented management API and OpenAPI URL. | yes | LIT-506. Prefix and route verified from public documentation; no personal Arcana inspected. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Base Route, minimal example and Full List of Routes.",
+  "evidence_scope": "Base Route, minimal example and Full List of Routes.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-506",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "GWDG. *API Usage :: Documentation for HPC*. Publisher/platform: docs.hpc.gwdg.de. Arcana API Usage; page modification metadata 2026-10-15; beta service. Retrieved/checked 2026-10-19. Citation IDs: 31.",
+      "summary": "The documentation gives the Arcana management API prefix and links its OpenAPI route. It distinguishes API-key-compatible paths from web interface paths. This supports the report's separate RAG endpoint claim. No account, Arcana, personal content or authenticated route was inspected.",
+      "evidence_scope": "Base Route, minimal example and Full List of Routes.",
+      "source_urls": [
+        "https://docs.hpc.gwdg.de/services/ai-services/arcana/api-usage/index.html"
+      ],
+      "verified_urls": [
+        "https://docs.hpc.gwdg.de/services/ai-services/arcana/api-usage/index.html"
+      ],
+      "source_entry_markdown": "### LIT-506 — API Usage :: Documentation for HPC\n\n**Citation:** GWDG. *API Usage :: Documentation for HPC*. Publisher/platform: docs.hpc.gwdg.de. Arcana API Usage; page modification metadata 2026-10-15; beta service. Retrieved/checked 2026-10-19. Citation IDs: 31.\n\n**Identity: verified. Working URL(s):** [31](https://docs.hpc.gwdg.de/services/ai-services/arcana/api-usage/index.html).\n\n**Summary:** The documentation gives the Arcana management API prefix and links its OpenAPI route. It distinguishes API-key-compatible paths from web interface paths. This supports the report's separate RAG endpoint claim. No account, Arcana, personal content or authenticated route was inspected.\n\n**Attributed claims:** GEM-CL-CAP-27. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Base Route, minimal example and Full List of Routes.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-27",
+          "markdown": "| GEM-CL-CAP-27 | Arcana has a separate documented management API and OpenAPI URL. | yes | LIT-506. Prefix and route verified from public documentation; no personal Arcana inspected. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 31,
+          "markdown": "| 31 | <https://docs.hpc.gwdg.de/services/ai-services/arcana/api-usage/index.html> | LIT-506; [primary/project source](https://docs.hpc.gwdg.de/services/ai-services/arcana/api-usage/index.html) | HTTP 200; relevant text/schema read | yes |",
+          "supplied_urls": [
+            "https://docs.hpc.gwdg.de/services/ai-services/arcana/api-usage/index.html"
+          ],
+          "lit_ids": [
+            "LIT-506"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-506 — API Usage :: Documentation for HPC\n\n**Citation:** GWDG. *API Usage :: Documentation for HPC*. Publisher/platform: docs.hpc.gwdg.de. Arcana API Usage; page modification metadata 2026-10-15; beta service. Retrieved/checked 2026-10-19. Citation IDs: 31.\n\n**Identity: verified. Working URL(s):** [31](https://docs.hpc.gwdg.de/services/ai-services/arcana/api-usage/index.html).\n\n**Summary:** The documentation gives the Arcana management API prefix and links its OpenAPI route. It distinguishes API-key-compatible paths from web interface paths. This supports the report's separate RAG endpoint claim. No account, Arcana, personal content or authenticated route was inspected.\n\n**Attributed claims:** GEM-CL-CAP-27. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Base Route, minimal example and Full List of Routes.",
+    "summary_markdown": "The documentation gives the Arcana management API prefix and links its OpenAPI route. It distinguishes API-key-compatible paths from web interface paths. This supports the report's separate RAG endpoint claim. No account, Arcana, personal content or authenticated route was inspected.",
+    "claims_markdown": "| GEM-CL-CAP-27 | Arcana has a separate documented management API and OpenAPI URL. | yes | LIT-506. Prefix and route verified from public documentation; no personal Arcana inspected. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

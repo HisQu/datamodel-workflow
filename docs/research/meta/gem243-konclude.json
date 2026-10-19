@@ -1,0 +1,74 @@
+{
+  "key": "gem243-konclude",
+  "area": "ontology",
+  "title": "Konclude: parallel tableau-based OWL 2 DL reasoner",
+  "source_type": "document",
+  "authors": [
+    "Konclude contributors"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-243"
+  ],
+  "source_urls": [
+    "https://github.com/konclude/Konclude"
+  ],
+  "verified_urls": [
+    "https://github.com/konclude/Konclude"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/konclude/Konclude",
+  "schema_version": 1,
+  "fullcitation": "Konclude contributors. Konclude: parallel tableau-based OWL 2 DL reasoner. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "The project verifies that a native DL reasoner exists. Browser integration is a separate implementation in LIT-196. A timeout from any backend must be recorded as incomplete execution, not a semantic inconsistency finding.",
+  "claims": "| <a id=\"gem-cl-onto-053\"></a>GEM-CL-ONTO-053 | **no** | Ontosphere’s benchmark treating a timeout as inconsistency detection cannot justify a deterministic semantic verdict. Timeout is incomplete evidence. | [LIT-196](https://github.com/ThHanke/ontosphere), [LIT-243](https://github.com/konclude/Konclude) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Official README; konclude.com failed in the web tool.",
+  "evidence_scope": "Official README; konclude.com failed in the web tool.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-243",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Konclude contributors. Konclude: parallel tableau-based OWL 2 DL reasoner. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "The project verifies that a native DL reasoner exists. Browser integration is a separate implementation in LIT-196. A timeout from any backend must be recorded as incomplete execution, not a semantic inconsistency finding.",
+      "evidence_scope": "Official README; konclude.com failed in the web tool.",
+      "source_urls": [
+        "https://github.com/konclude/Konclude"
+      ],
+      "verified_urls": [
+        "https://github.com/konclude/Konclude"
+      ],
+      "source_entry_markdown": "### LIT-243 — Konclude\n\n**Citation:** Konclude contributors. Konclude: parallel tableau-based OWL 2 DL reasoner. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/konclude/Konclude). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe project verifies that a native DL reasoner exists. Browser integration is a separate implementation in LIT-196. A timeout from any backend must be recorded as incomplete execution, not a semantic inconsistency finding.\n\n**Evidence read:** Official README; konclude.com failed in the web tool. **Report claims:** [GEM-CL-ONTO-053](#gem-cl-onto-053).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-053",
+          "markdown": "| <a id=\"gem-cl-onto-053\"></a>GEM-CL-ONTO-053 | **no** | Ontosphere’s benchmark treating a timeout as inconsistency detection cannot justify a deterministic semantic verdict. Timeout is incomplete evidence. | [LIT-196](https://github.com/ThHanke/ontosphere), [LIT-243](https://github.com/konclude/Konclude) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-243 — Konclude\n\n**Citation:** Konclude contributors. Konclude: parallel tableau-based OWL 2 DL reasoner. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/konclude/Konclude). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe project verifies that a native DL reasoner exists. Browser integration is a separate implementation in LIT-196. A timeout from any backend must be recorded as incomplete execution, not a semantic inconsistency finding.\n\n**Evidence read:** Official README; konclude.com failed in the web tool. **Report claims:** [GEM-CL-ONTO-053](#gem-cl-onto-053).",
+    "summary_markdown": "The project verifies that a native DL reasoner exists. Browser integration is a separate implementation in LIT-196. A timeout from any backend must be recorded as incomplete execution, not a semantic inconsistency finding.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-053\"></a>GEM-CL-ONTO-053 | **no** | Ontosphere’s benchmark treating a timeout as inconsistency detection cannot justify a deterministic semantic verdict. Timeout is incomplete evidence. | [LIT-196](https://github.com/ThHanke/ontosphere), [LIT-243](https://github.com/konclude/Konclude) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

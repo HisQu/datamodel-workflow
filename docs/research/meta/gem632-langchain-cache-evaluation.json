@@ -1,0 +1,77 @@
+{
+  "key": "gem632-langchain-cache-evaluation",
+  "area": "runtime",
+  "title": "Prompt Caching with Deep Agents",
+  "source_type": "document",
+  "authors": [
+    "Alex Olsen"
+  ],
+  "venue": "LangChain blog, 2026-06-26.",
+  "year": 2026,
+  "version_date": "2026-06-26",
+  "lit_ids": [
+    "LIT-632"
+  ],
+  "source_urls": [
+    "https://www.langchain.com/blog/deep-agents-prompt-caching"
+  ],
+  "verified_urls": [
+    "https://www.langchain.com/blog/deep-agents-prompt-caching"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.langchain.com/blog/deep-agents-prompt-caching",
+  "schema_version": 1,
+  "fullcitation": "Alex Olsen. Prompt Caching with Deep Agents. LangChain blog, 2026-06-26.",
+  "summary": "The harness authors report 49–80% token-cost reductions on their evaluation suite. They describe per-trajectory measurement. This is primary evidence for that evaluated harness, not for Gemini's proposed four-tier DMW pipeline.",
+  "claims": "| GEM-CL-SESSION-36 | $0.825/$0.220/$1.019 timestamp numbers are October agent benchmark measurements. | LIT-585 labels a worked 10-turn example. Arithmetic and principle are plausible; benchmark characterization is false. LIT-632 is a separate real evaluation. | partly |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Real savings and measurement method; June feature table kept historical.",
+  "evidence_scope": "Real savings and measurement method; June feature table kept historical.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-632",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Alex Olsen. Prompt Caching with Deep Agents. LangChain blog, 2026-06-26.",
+      "summary": "The harness authors report 49–80% token-cost reductions on their evaluation suite. They describe per-trajectory measurement. This is primary evidence for that evaluated harness, not for Gemini's proposed four-tier DMW pipeline.",
+      "evidence_scope": "Real savings and measurement method; June feature table kept historical.",
+      "source_urls": [
+        "https://www.langchain.com/blog/deep-agents-prompt-caching"
+      ],
+      "verified_urls": [
+        "https://www.langchain.com/blog/deep-agents-prompt-caching"
+      ],
+      "source_entry_markdown": "### LIT-632 · LangChain cache evaluation\n\n**Full citation:** Alex Olsen. Prompt Caching with Deep Agents. LangChain blog, 2026-06-26.\n\n**URLs:** [source](https://www.langchain.com/blog/deep-agents-prompt-caching) **Citation IDs:** supplementary primary check / named method.\n\nThe harness authors report 49–80% token-cost reductions on their evaluation suite. They describe per-trajectory measurement. This is primary evidence for that evaluated harness, not for Gemini's proposed four-tier DMW pipeline.\n\n**Attributed report claims:** 36: supporting context for cache savings. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Real savings and measurement method; June feature table kept historical.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-36",
+          "markdown": "| GEM-CL-SESSION-36 | $0.825/$0.220/$1.019 timestamp numbers are October agent benchmark measurements. | LIT-585 labels a worked 10-turn example. Arithmetic and principle are plausible; benchmark characterization is false. LIT-632 is a separate real evaluation. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-632 · LangChain cache evaluation\n\n**Full citation:** Alex Olsen. Prompt Caching with Deep Agents. LangChain blog, 2026-06-26.\n\n**URLs:** [source](https://www.langchain.com/blog/deep-agents-prompt-caching) **Citation IDs:** supplementary primary check / named method.\n\nThe harness authors report 49–80% token-cost reductions on their evaluation suite. They describe per-trajectory measurement. This is primary evidence for that evaluated harness, not for Gemini's proposed four-tier DMW pipeline.\n\n**Attributed report claims:** 36: supporting context for cache savings. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Real savings and measurement method; June feature table kept historical.",
+    "summary_markdown": "The harness authors report 49–80% token-cost reductions on their evaluation suite. They describe per-trajectory measurement. This is primary evidence for that evaluated harness, not for Gemini's proposed four-tier DMW pipeline.",
+    "claims_markdown": "| GEM-CL-SESSION-36 | $0.825/$0.220/$1.019 timestamp numbers are October agent benchmark measurements. | LIT-585 labels a worked 10-turn example. Arithmetic and principle are plausible; benchmark characterization is false. LIT-632 is a separate real evaluation. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

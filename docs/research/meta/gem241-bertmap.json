@@ -1,0 +1,87 @@
+{
+  "key": "gem241-bertmap",
+  "area": "ontology",
+  "title": "BERTMap: A BERT-Based Ontology Alignment System",
+  "source_type": "paper",
+  "authors": [
+    "Yuan He",
+    "Jiaoyan Chen",
+    "Denvar Antonyrajah",
+    "Ian Horrocks"
+  ],
+  "venue": "AAAI 2022",
+  "year": 2022,
+  "lit_ids": [
+    "LIT-241"
+  ],
+  "source_urls": [
+    "https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf"
+  ],
+  "verified_urls": [
+    "https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf",
+  "schema_version": 1,
+  "fullcitation": "Yuan He, Jiaoyan Chen, Denvar Antonyrajah and Ian Horrocks. BERTMap: A BERT-Based Ontology Alignment System. AAAI 2022, pp. 5684–5691; DOI 10.1609/aaai.v36i5.20510.",
+  "summary": "BERTMap tunes a classifier on ontology text, retrieves candidates and extends/repairs mappings. The original evaluation is biomedical, not the report’s cited Conference comparison. The stated 0.71 Conference figure remains a derivative attribution to Rovai.",
+  "claims": "| <a id=\"gem-cl-onto-089\"></a>GEM-CL-ONTO-089 | **partly** | BERTMap uses tuned text representations; LogMap is lexical/logic-based. The quoted Conference scores are derivative comparisons in Rovai, not independently checked benchmark results. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-240](https://ernestojimenezruiz.github.io/publications/), [LIT-241](https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Publisher PDF, abstract, mapping prediction and experiments.",
+  "evidence_scope": "Publisher PDF, abstract, mapping prediction and experiments.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem241-bertmap",
+      "title": "BERTMap: A BERT-Based Ontology Alignment System",
+      "urls": [
+        "https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-241",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Yuan He, Jiaoyan Chen, Denvar Antonyrajah and Ian Horrocks. BERTMap: A BERT-Based Ontology Alignment System. AAAI 2022, pp. 5684–5691; DOI 10.1609/aaai.v36i5.20510.",
+      "summary": "BERTMap tunes a classifier on ontology text, retrieves candidates and extends/repairs mappings. The original evaluation is biomedical, not the report’s cited Conference comparison. The stated 0.71 Conference figure remains a derivative attribution to Rovai.",
+      "evidence_scope": "Publisher PDF, abstract, mapping prediction and experiments.",
+      "source_urls": [
+        "https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf"
+      ],
+      "verified_urls": [
+        "https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf"
+      ],
+      "source_entry_markdown": "### LIT-241 — BERTMap\n\n**Citation:** Yuan He, Jiaoyan Chen, Denvar Antonyrajah and Ian Horrocks. BERTMap: A BERT-Based Ontology Alignment System. AAAI 2022, pp. 5684–5691; DOI 10.1609/aaai.v36i5.20510.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nBERTMap tunes a classifier on ontology text, retrieves candidates and extends/repairs mappings. The original evaluation is biomedical, not the report’s cited Conference comparison. The stated 0.71 Conference figure remains a derivative attribution to Rovai.\n\n**Evidence read:** Publisher PDF, abstract, mapping prediction and experiments. **Report claims:** [GEM-CL-ONTO-089](#gem-cl-onto-089).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-089",
+          "markdown": "| <a id=\"gem-cl-onto-089\"></a>GEM-CL-ONTO-089 | **partly** | BERTMap uses tuned text representations; LogMap is lexical/logic-based. The quoted Conference scores are derivative comparisons in Rovai, not independently checked benchmark results. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-240](https://ernestojimenezruiz.github.io/publications/), [LIT-241](https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-241 — BERTMap\n\n**Citation:** Yuan He, Jiaoyan Chen, Denvar Antonyrajah and Ian Horrocks. BERTMap: A BERT-Based Ontology Alignment System. AAAI 2022, pp. 5684–5691; DOI 10.1609/aaai.v36i5.20510.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nBERTMap tunes a classifier on ontology text, retrieves candidates and extends/repairs mappings. The original evaluation is biomedical, not the report’s cited Conference comparison. The stated 0.71 Conference figure remains a derivative attribution to Rovai.\n\n**Evidence read:** Publisher PDF, abstract, mapping prediction and experiments. **Report claims:** [GEM-CL-ONTO-089](#gem-cl-onto-089).",
+    "summary_markdown": "BERTMap tunes a classifier on ontology text, retrieves candidates and extends/repairs mappings. The original evaluation is biomedical, not the report’s cited Conference comparison. The stated 0.71 Conference figure remains a derivative attribution to Rovai.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-089\"></a>GEM-CL-ONTO-089 | **partly** | BERTMap uses tuned text representations; LogMap is lexical/logic-based. The quoted Conference scores are derivative comparisons in Rovai, not independently checked benchmark results. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-240](https://ernestojimenezruiz.github.io/publications/), [LIT-241](https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

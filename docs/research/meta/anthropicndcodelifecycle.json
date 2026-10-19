@@ -1,0 +1,121 @@
+{
+  "key": "anthropicndcodelifecycle",
+  "area": "sessions",
+  "title": "How Claude Code works",
+  "source_type": "documentation",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-125"
+  ],
+  "url": "https://code.claude.com/docs/en/how-claude-code-works",
+  "source_urls": [
+    "https://code.claude.com/docs/en/how-claude-code-works"
+  ],
+  "verified_urls": [
+    "https://code.claude.com/docs/en/how-claude-code-works"
+  ],
+  "fullcitation": "Anthropic. *How Claude Code works*. Claude Code documentation, undated living document, retrieved 2026-10-19. **URL:** [official guide](https://code.claude.com/docs/en/how-claude-code-works).",
+  "summary": "Continue and resume append under the original session ID. Forking copies conversation history to a new ID. Automatic context management clears older tool outputs before summarizing. The guide warns that detailed early instructions can be lost and recommends persistent rules in `CLAUDE.md`. Focused `/compact` instructions can influence retention. MCP tool definitions are deferred by default. The same guide explains that changing workspace files does not automatically change the conversation's historical account.",
+  "claims": "**Report attribution:** SC-02–SC-04 and SC-38. These support replaceable session state and caution about summary loss. They do not establish lossless reconstruction or DMW performance. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-125 · Claude Code lifecycle and context management",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-125 · Claude Code lifecycle and context management\n\n**Citation:** Anthropic. *How Claude Code works*. Claude Code documentation, undated living document, retrieved 2026-10-19. **URL:** [official guide](https://code.claude.com/docs/en/how-claude-code-works).\n\n**Summary:** Continue and resume append under the original session ID. Forking copies conversation history to a new ID. Automatic context management clears older tool outputs before summarizing. The guide warns that detailed early instructions can be lost and recommends persistent rules in `CLAUDE.md`. Focused `/compact` instructions can influence retention. MCP tool definitions are deferred by default. The same guide explains that changing workspace files does not automatically change the conversation's historical account.\n\n**Report attribution:** SC-02–SC-04 and SC-38. These support replaceable session state and caution about summary loss. They do not establish lossless reconstruction or DMW performance. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "Continue and resume append under the original session ID. Forking copies conversation history to a new ID. Automatic context management clears older tool outputs before summarizing. The guide warns that detailed early instructions can be lost and recommends persistent rules in `CLAUDE.md`. Focused `/compact` instructions can influence retention. MCP tool definitions are deferred by default. The same guide explains that changing workspace files does not automatically change the conversation's historical account.",
+    "claims_markdown": "**Report attribution:** SC-02–SC-04 and SC-38. These support replaceable session state and caution about summary loss. They do not establish lossless reconstruction or DMW performance. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-01 | Harness behavior makes a canonical DMW log with disposable native sessions the right architecture. | LIT-125, 127–129, 131–132; architectural inference, consistent with ADR-0007 | partly |",
+      "| SC-02 | Claude continue/resume retains the ID; fork creates a new history copy. | LIT-125, 127 | yes |",
+      "| SC-03 | Claude clears old tool output, then summarizes; early details can be lost; persistent rules and compact focus help. | LIT-125 | yes |",
+      "| SC-04 | Claude MCP tool definitions are deferred and loaded as needed. | LIT-125 | yes |",
+      "| SC-38 | A natural-language compaction summary can lose details and should not be treated as exact history. | LIT-125; no universal losslessness guarantee in LIT-124/136 | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-125",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "[Claude Code lifecycle](https://code.claude.com/docs/en/how-claude-code-works)",
+      "summary": "The official guide supports local resume/fork and clearing before summarization. It does not establish a fixed universal 95–97% auto-compaction threshold.",
+      "evidence_scope": "Sessions and automatic context management.",
+      "source_urls": [
+        "https://code.claude.com/docs/en/how-claude-code-works"
+      ],
+      "verified_urls": [
+        "https://code.claude.com/docs/en/how-claude-code-works"
+      ],
+      "source_entry_markdown": "| [LIT-125](../agent-sessions-caching-and-compaction.md) | [Claude Code lifecycle](https://code.claude.com/docs/en/how-claude-code-works) | The official guide supports local resume/fork and clearing before summarization. It does not establish a fixed universal 95–97% auto-compaction threshold. | GEM-CL-SESSION-17–18, 49 | Sessions and automatic context management. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-17",
+          "markdown": "| GEM-CL-SESSION-17 | Claude has project/worktree-local transcripts, resume/rewind, 100 checkpoint snapshots and roughly 30-day retention. | LIT-125/596/597; checkpointed files follow session editing coverage, not simply Git tracked files. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-18",
+          "markdown": "| GEM-CL-SESSION-18 | Claude auto-compacts at a documented fixed 95–97% window threshold. | LIT-125 lacks that universal numeric contract; secondary LIT-586 cannot establish it for current installations. | not verifiable |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-SESSION-49",
+          "markdown": "| GEM-CL-SESSION-49 | Compaction loses four particular classes of state and causes repeated failed work. | LIT-584 is an anecdote; LIT-125 supports possible detail loss, not deterministic occurrence or that taxonomy's completeness. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 6,
+          "markdown": "| 6 | [supplied 6](https://dev.to/gonewx/day-3-with-claude-code-how-i-stopped-losing-my-work-to-compaction-real-workflow-51gp) | LIT-584 anecdote; LIT-125 official limitations | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://dev.to/gonewx/day-3-with-claude-code-how-i-stopped-losing-my-work-to-compaction-real-workflow-51gp"
+          ],
+          "lit_ids": [
+            "LIT-584",
+            "LIT-125"
+          ]
+        },
+        {
+          "citation_id": 19,
+          "markdown": "| 19 | [supplied 19](https://code.claude.com/docs/en/how-claude-code-works) | LIT-125 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://code.claude.com/docs/en/how-claude-code-works"
+          ],
+          "lit_ids": [
+            "LIT-125"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "key": "microsoftndvscodeskills",
+  "area": "skills-tools",
+  "title": "Use Agent Skills in VS Code",
+  "source_type": "documentation",
+  "authors": [
+    "Microsoft"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-064"
+  ],
+  "url": "https://code.visualstudio.com/docs/agent-customization/agent-skills",
+  "source_urls": [
+    "https://code.visualstudio.com/docs/agent-customization/agent-skills"
+  ],
+  "verified_urls": [
+    "https://code.visualstudio.com/docs/agent-customization/agent-skills"
+  ],
+  "fullcitation": "Microsoft. *Use Agent Skills in VS Code*. Visual Studio Code documentation, undated living documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "VS Code supports repository skills in `.github/skills/`, `.claude/skills/` and `.agents/skills/`. It describes progressive loading and distinguishes discovery from guaranteed invocation. This supports a portable renderer with configured client locations. It does not justify assuming that every Copilot product, version or session loads identical folders. [VS Code Agent Skills](https://code.visualstudio.com/docs/agent-customization/agent-skills)",
+  "claims": "- **C-SKILL-010 — yes:** The report's `.github/skills` and `.claude/skills` compatibility claims are supported. The current documentation also lists `.agents/skills`.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-064 · VS Code / Copilot compatibility",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-064 · VS Code / Copilot compatibility\n\n**Citation:** Microsoft. *Use Agent Skills in VS Code*. Visual Studio Code documentation, undated living documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [VS Code Agent Skills](https://code.visualstudio.com/docs/agent-customization/agent-skills). The older `/docs/copilot/customization/agent-skills` URL redirects here.\n\n**Summary:** VS Code supports repository skills in `.github/skills/`, `.claude/skills/` and `.agents/skills/`. It describes progressive loading and distinguishes discovery from guaranteed invocation. This supports a portable renderer with configured client locations. It does not justify assuming that every Copilot product, version or session loads identical folders. [VS Code Agent Skills](https://code.visualstudio.com/docs/agent-customization/agent-skills)\n\n- **C-SKILL-010 — yes:** The report's `.github/skills` and `.claude/skills` compatibility claims are supported. The current documentation also lists `.agents/skills`.",
+    "summary_markdown": "VS Code supports repository skills in `.github/skills/`, `.claude/skills/` and `.agents/skills/`. It describes progressive loading and distinguishes discovery from guaranteed invocation. This supports a portable renderer with configured client locations. It does not justify assuming that every Copilot product, version or session loads identical folders. [VS Code Agent Skills](https://code.visualstudio.com/docs/agent-customization/agent-skills)",
+    "claims_markdown": "- **C-SKILL-010 — yes:** The report's `.github/skills` and `.claude/skills` compatibility claims are supported. The current documentation also lists `.agents/skills`.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-064",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Microsoft. Use Agent Skills in VS Code. Living docs, retrieved 2026-10-19. [Source](https://code.visualstudio.com/docs/agent-customization/agent-skills)",
+      "summary": "Supported project locations; discovery is not guaranteed invocation.",
+      "evidence_scope": "Supported project locations; discovery is not guaranteed invocation.",
+      "source_urls": [
+        "https://code.visualstudio.com/docs/agent-customization/agent-skills"
+      ],
+      "verified_urls": [
+        "https://code.visualstudio.com/docs/agent-customization/agent-skills"
+      ],
+      "source_entry_markdown": "| LIT-064 | Microsoft. Use Agent Skills in VS Code. Living docs, retrieved 2026-10-19. [Source](https://code.visualstudio.com/docs/agent-customization/agent-skills) | Supported project locations; discovery is not guaranteed invocation. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-11",
+          "markdown": "- **GEM-CL-SKILL-11 — yes.** *Section 1: current Claude, Codex and VS Code skill locations and symlink discovery.* LIT-061, LIT-063 and LIT-064 support the stated current paths. Claude plugin symlinks have separate behavior.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

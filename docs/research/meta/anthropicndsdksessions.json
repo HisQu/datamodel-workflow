@@ -1,0 +1,58 @@
+{
+  "key": "anthropicndsdksessions",
+  "area": "sessions",
+  "title": "Work with sessions",
+  "source_type": "documentation",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-127"
+  ],
+  "url": "https://code.claude.com/docs/en/agent-sdk/sessions",
+  "source_urls": [
+    "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "verified_urls": [
+    "https://code.claude.com/docs/en/agent-sdk/sessions"
+  ],
+  "fullcitation": "Anthropic. *Work with sessions*. Claude Agent SDK documentation, undated living document, retrieved 2026-10-19. **URL:** [sessions guide](https://code.claude.com/docs/en/agent-sdk/sessions) (opened through the older platform URL, which redirects here).",
+  "summary": "SDK transcripts persist conversation history on disk by default. Continue selects the most recent session in a directory; explicit resume selects an ID. Fork copies history without changing the original. Sessions preserve conversation, not filesystem state. Across hosts, the guide offers transcript transfer or reconstructing application state in a fresh prompt, describing the latter as often more robust. These are harness facilities, not a cross-provider export format.",
+  "claims": "**Report attribution:** Supplement S-03 and bounded corroboration for SC-02/SC-26. For DMW, an explicit app-to-native ID mapping is safer than choosing whichever directory session is most recent. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-127 · Claude Agent SDK sessions, supplementary detail",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-127 · Claude Agent SDK sessions, supplementary detail\n\n**Citation:** Anthropic. *Work with sessions*. Claude Agent SDK documentation, undated living document, retrieved 2026-10-19. **URL:** [sessions guide](https://code.claude.com/docs/en/agent-sdk/sessions) (opened through the older platform URL, which redirects here).\n\n**Summary:** SDK transcripts persist conversation history on disk by default. Continue selects the most recent session in a directory; explicit resume selects an ID. Fork copies history without changing the original. Sessions preserve conversation, not filesystem state. Across hosts, the guide offers transcript transfer or reconstructing application state in a fresh prompt, describing the latter as often more robust. These are harness facilities, not a cross-provider export format.\n\n**Report attribution:** Supplement S-03 and bounded corroboration for SC-02/SC-26. For DMW, an explicit app-to-native ID mapping is safer than choosing whichever directory session is most recent. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "SDK transcripts persist conversation history on disk by default. Continue selects the most recent session in a directory; explicit resume selects an ID. Fork copies history without changing the original. Sessions preserve conversation, not filesystem state. Across hosts, the guide offers transcript transfer or reconstructing application state in a fresh prompt, describing the latter as often more robust. These are harness facilities, not a cross-provider export format.",
+    "claims_markdown": "**Report attribution:** Supplement S-03 and bounded corroboration for SC-02/SC-26. For DMW, an explicit app-to-native ID mapping is safer than choosing whichever directory session is most recent. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-01 | Harness behavior makes a canonical DMW log with disposable native sessions the right architecture. | LIT-125, 127–129, 131–132; architectural inference, consistent with ADR-0007 | partly |",
+      "| SC-02 | Claude continue/resume retains the ID; fork creates a new history copy. | LIT-125, 127 | yes |",
+      "| SC-26 | Canonical thread state, native sessions and prompt caches have distinct semantics; session reuse alone does not ensure a hit. | LIT-120, 127, 135–137 | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

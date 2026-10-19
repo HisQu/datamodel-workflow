@@ -1,0 +1,79 @@
+{
+  "key": "gem504-setting-up-aichat-with-academic-cloud-gwdg-supplied-title-only",
+  "area": "providers",
+  "title": "Setting up AiChat with Academic Cloud (GWDG)",
+  "source_type": "document",
+  "authors": [],
+  "venue": "title from the supplied citation map, not independently verified",
+  "lit_ids": [
+    "LIT-504"
+  ],
+  "source_urls": [
+    "https://forum.dokuwiki.org/d/25728-setting-up-aichat-with-academic-cloud-gwdg"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "fullcitation": "Unresolved; author not established. *Setting up AiChat with Academic Cloud (GWDG)*, title from the supplied citation map, not independently verified. Publisher/platform: forum.dokuwiki.org. Unresolved forum post; no publication date verified. Retrieved/checked 2026-10-19. Citation IDs: 29.",
+  "summary": "The supplied forum URL returned HTTP 402 and a Bot Check page through direct retrieval. Web retrieval also returned 402. The substantive post was not read. Its title is retained from the supplied map only. GWDG's own documentation independently confirms the service integration; that does not verify this post.",
+  "claims": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "unread",
+  "read": "No substantive evidence accessible. Primary resolution: LIT-100.",
+  "evidence_scope": "No substantive evidence accessible. Primary resolution: LIT-100.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-504",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": false,
+      "support": "not verifiable",
+      "fullcitation": "Unresolved; author not established. *Setting up AiChat with Academic Cloud (GWDG)*, title from the supplied citation map, not independently verified. Publisher/platform: forum.dokuwiki.org. Unresolved forum post; no publication date verified. Retrieved/checked 2026-10-19. Citation IDs: 29.",
+      "summary": "The supplied forum URL returned HTTP 402 and a Bot Check page through direct retrieval. Web retrieval also returned 402. The substantive post was not read. Its title is retained from the supplied map only. GWDG's own documentation independently confirms the service integration; that does not verify this post.",
+      "evidence_scope": "No substantive evidence accessible. Primary resolution: LIT-100.",
+      "source_urls": [
+        "https://forum.dokuwiki.org/d/25728-setting-up-aichat-with-academic-cloud-gwdg"
+      ],
+      "verified_urls": [],
+      "source_entry_markdown": "### LIT-504 — Setting up AiChat with Academic Cloud (GWDG), supplied title only\n\n**Citation:** Unresolved; author not established. *Setting up AiChat with Academic Cloud (GWDG)*, title from the supplied citation map, not independently verified. Publisher/platform: forum.dokuwiki.org. Unresolved forum post; no publication date verified. Retrieved/checked 2026-10-19. Citation IDs: 29.\n\n**Identity: unresolved. Working substantive URL: none verified. Attempted URL:** [29](https://forum.dokuwiki.org/d/25728-setting-up-aichat-with-academic-cloud-gwdg).\n\n**Summary:** The supplied forum URL returned HTTP 402 and a Bot Check page through direct retrieval. Web retrieval also returned 402. The substantive post was not read. Its title is retained from the supplied map only. GWDG's own documentation independently confirms the service integration; that does not verify this post.\n\n**Attributed claims:** GEM-CL-CAP-22. **Support: not verifiable.** See the ledger for the exact claim and qualification. **Evidence read:** No substantive evidence accessible. Primary resolution: LIT-100.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-22",
+          "markdown": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 29,
+          "markdown": "| 29 | <https://forum.dokuwiki.org/d/25728-setting-up-aichat-with-academic-cloud-gwdg> | LIT-504; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100 | HTTP 402; Bot Check only; body unread | not verifiable |",
+          "supplied_urls": [
+            "https://forum.dokuwiki.org/d/25728-setting-up-aichat-with-academic-cloud-gwdg"
+          ],
+          "lit_ids": [
+            "LIT-504",
+            "LIT-100"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-504 — Setting up AiChat with Academic Cloud (GWDG), supplied title only\n\n**Citation:** Unresolved; author not established. *Setting up AiChat with Academic Cloud (GWDG)*, title from the supplied citation map, not independently verified. Publisher/platform: forum.dokuwiki.org. Unresolved forum post; no publication date verified. Retrieved/checked 2026-10-19. Citation IDs: 29.\n\n**Identity: unresolved. Working substantive URL: none verified. Attempted URL:** [29](https://forum.dokuwiki.org/d/25728-setting-up-aichat-with-academic-cloud-gwdg).\n\n**Summary:** The supplied forum URL returned HTTP 402 and a Bot Check page through direct retrieval. Web retrieval also returned 402. The substantive post was not read. Its title is retained from the supplied map only. GWDG's own documentation independently confirms the service integration; that does not verify this post.\n\n**Attributed claims:** GEM-CL-CAP-22. **Support: not verifiable.** See the ledger for the exact claim and qualification. **Evidence read:** No substantive evidence accessible. Primary resolution: LIT-100.",
+    "summary_markdown": "The supplied forum URL returned HTTP 402 and a Bot Check page through direct retrieval. Web retrieval also returned 402. The substantive post was not read. Its title is retained from the supplied map only. GWDG's own documentation independently confirms the service integration; that does not verify this post.",
+    "claims_markdown": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "unresolved"
+}

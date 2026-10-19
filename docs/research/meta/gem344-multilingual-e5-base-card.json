@@ -1,0 +1,84 @@
+{
+  "key": "gem344-multilingual-e5-base-card",
+  "area": "retrieval",
+  "title": "multilingual-e5-base",
+  "source_type": "document",
+  "authors": [
+    "intfloat/Microsoft Research; Liang Wang, Nan Yang, Xiaolong Huang, Linjun Yang, Rangan Majumder and Furu Wei, named technical-report authors"
+  ],
+  "venue": "Official living model card, undated, ",
+  "lit_ids": [
+    "LIT-344"
+  ],
+  "source_urls": [
+    "https://huggingface.co/intfloat/multilingual-e5-base/raw/main/README.md"
+  ],
+  "verified_urls": [
+    "https://huggingface.co/intfloat/multilingual-e5-base/raw/main/README.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://huggingface.co/intfloat/multilingual-e5-base/raw/main/README.md",
+  "schema_version": 1,
+  "fullcitation": "intfloat/Microsoft Research; Liang Wang, Nan Yang, Xiaolong Huang, Linjun Yang, Rangan Majumder and Furu Wei, named technical-report authors. *multilingual-e5-base*. Official living model card, undated, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working raw card](https://huggingface.co/intfloat/multilingual-e5-base/raw/main/README.md).",
+  "summary": "The usage/training sections support 768-dimensional output, query/passage prefixes, normalization, 512-token example truncation and multilingual contrastive training. They warn of weaker low-resource language performance. The document establishes this model's identity, not FastEmbed registration, a 280-chunks/s benchmark or proven ENHG quality. It is a separate model card from the small/report cluster already recorded as LIT-038; E5-large-instruct results must not be copied into its record.",
+  "claims": "| GEM-CL-VEC-28 | The report's encoder dimensions, model names and licences can be treated as a fixed application table. | partly | Several cards support dimensions/licences, but exact IDs and versions matter. Nomic's ID includes -moe and Jina v3 has a non-commercial licence (LIT-342-345). |\n| GEM-CL-VEC-29 | Multilingual E5 asymmetric retrieval requires its documented query/passage prefixes. | yes | LIT-344 usage says to prefix inputs, including non-English. This rule is encoder-specific. |\n| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The usage/training sections support 768-dimensional output, query/passage prefixes, normalization, 512-token example truncation and multilingual contrastive training. They warn of weaker low-resource language performance. The document establishes this model's identity, not FastEmbed registration, a 280-chunks/s benchmark or proven ENHG quality. It is a separate model card from the small/report cluster already recorded as LIT-038; E5-large-instruct results must not be copied into its record.",
+  "evidence_scope": "The usage/training sections support 768-dimensional output, query/passage prefixes, normalization, 512-token example truncation and multilingual contrastive training. They warn of weaker low-resource language performance. The document establishes this model's identity, not FastEmbed registration, a 280-chunks/s benchmark or proven ENHG quality. It is a separate model card from the small/report cluster already recorded as LIT-038; E5-large-instruct results must not be copied into its record.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-344",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "intfloat/Microsoft Research; Liang Wang, Nan Yang, Xiaolong Huang, Linjun Yang, Rangan Majumder and Furu Wei, named technical-report authors. *multilingual-e5-base*. Official living model card, undated, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working raw card](https://huggingface.co/intfloat/multilingual-e5-base/raw/main/README.md).",
+      "summary": "The usage/training sections support 768-dimensional output, query/passage prefixes, normalization, 512-token example truncation and multilingual contrastive training. They warn of weaker low-resource language performance. The document establishes this model's identity, not FastEmbed registration, a 280-chunks/s benchmark or proven ENHG quality. It is a separate model card from the small/report cluster already recorded as LIT-038; E5-large-instruct results must not be copied into its record.",
+      "evidence_scope": "The usage/training sections support 768-dimensional output, query/passage prefixes, normalization, 512-token example truncation and multilingual contrastive training. They warn of weaker low-resource language performance. The document establishes this model's identity, not FastEmbed registration, a 280-chunks/s benchmark or proven ENHG quality. It is a separate model card from the small/report cluster already recorded as LIT-038; E5-large-instruct results must not be copied into its record.",
+      "source_urls": [
+        "https://huggingface.co/intfloat/multilingual-e5-base/raw/main/README.md"
+      ],
+      "verified_urls": [
+        "https://huggingface.co/intfloat/multilingual-e5-base/raw/main/README.md"
+      ],
+      "source_entry_markdown": "### LIT-344 - Multilingual E5-base card\n\n**Citation:** intfloat/Microsoft Research; Liang Wang, Nan Yang, Xiaolong Huang, Linjun Yang, Rangan Majumder and Furu Wei, named technical-report authors. *multilingual-e5-base*. Official living model card, undated, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working raw card](https://huggingface.co/intfloat/multilingual-e5-base/raw/main/README.md).\n\nThe usage/training sections support 768-dimensional output, query/passage prefixes, normalization, 512-token example truncation and multilingual contrastive training. They warn of weaker low-resource language performance. The document establishes this model's identity, not FastEmbed registration, a 280-chunks/s benchmark or proven ENHG quality. It is a separate model card from the small/report cluster already recorded as LIT-038; E5-large-instruct results must not be copied into its record.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-28",
+          "markdown": "| GEM-CL-VEC-28 | The report's encoder dimensions, model names and licences can be treated as a fixed application table. | partly | Several cards support dimensions/licences, but exact IDs and versions matter. Nomic's ID includes -moe and Jina v3 has a non-commercial licence (LIT-342-345). |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-VEC-29",
+          "markdown": "| GEM-CL-VEC-29 | Multilingual E5 asymmetric retrieval requires its documented query/passage prefixes. | yes | LIT-344 usage says to prefix inputs, including non-English. This rule is encoder-specific. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-VEC-40",
+          "markdown": "| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-344 - Multilingual E5-base card\n\n**Citation:** intfloat/Microsoft Research; Liang Wang, Nan Yang, Xiaolong Huang, Linjun Yang, Rangan Majumder and Furu Wei, named technical-report authors. *multilingual-e5-base*. Official living model card, undated, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working raw card](https://huggingface.co/intfloat/multilingual-e5-base/raw/main/README.md).\n\nThe usage/training sections support 768-dimensional output, query/passage prefixes, normalization, 512-token example truncation and multilingual contrastive training. They warn of weaker low-resource language performance. The document establishes this model's identity, not FastEmbed registration, a 280-chunks/s benchmark or proven ENHG quality. It is a separate model card from the small/report cluster already recorded as LIT-038; E5-large-instruct results must not be copied into its record.",
+    "summary_markdown": "The usage/training sections support 768-dimensional output, query/passage prefixes, normalization, 512-token example truncation and multilingual contrastive training. They warn of weaker low-resource language performance. The document establishes this model's identity, not FastEmbed registration, a 280-chunks/s benchmark or proven ENHG quality. It is a separate model card from the small/report cluster already recorded as LIT-038; E5-large-instruct results must not be copied into its record.",
+    "claims_markdown": "| GEM-CL-VEC-28 | The report's encoder dimensions, model names and licences can be treated as a fixed application table. | partly | Several cards support dimensions/licences, but exact IDs and versions matter. Nomic's ID includes -moe and Jina v3 has a non-commercial licence (LIT-342-345). |\n| GEM-CL-VEC-29 | Multilingual E5 asymmetric retrieval requires its documented query/passage prefixes. | yes | LIT-344 usage says to prefix inputs, including non-English. This rule is encoder-specific. |\n| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

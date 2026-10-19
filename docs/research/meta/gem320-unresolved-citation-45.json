@@ -1,0 +1,72 @@
+{
+  "key": "gem320-unresolved-citation-45",
+  "area": "retrieval",
+  "title": "Unresolved citation 45: unknown_url",
+  "source_type": "unresolved",
+  "authors": [],
+  "venue": "None supplied",
+  "lit_ids": [
+    "LIT-320"
+  ],
+  "source_urls": [],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "fullcitation": "None supplied. Title, authors, publisher, year and version absent. Supplied value: `unknown_url`. **Identity verified: no. Working URL: none. Support: not verifiable.**",
+  "summary": "There is no URL or identifiable source to open. Gemini attaches this citation to vector-size calculations, text payload estimates, total disk budgets and precision claims. Straight byte arithmetic can be recomputed independently. That does not resolve the citation or validate overhead/RSS/quality claims. This is missing provenance, not evidence that a publication was invented. It remains numbered so the incomplete reference cannot disappear from totals.",
+  "claims": "| GEM-CL-VEC-95 | Citation 45 independently supports all section-7 resource/quality claims. | not verifiable | LIT-320 has no identifiable source or URL. Recomputed payload arithmetic cannot restore missing experimental evidence. |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "unread",
+  "read": "There is no URL or identifiable source to open. Gemini attaches this citation to vector-size calculations, text payload estimates, total disk budgets and precision claims. Straight byte arithmetic can be recomputed independently. That does not resolve the citation or validate overhead/RSS/quality claims. This is missing provenance, not evidence that a publication was invented. It remains numbered so the incomplete reference cannot disappear from totals.",
+  "evidence_scope": "There is no URL or identifiable source to open. Gemini attaches this citation to vector-size calculations, text payload estimates, total disk budgets and precision claims. Straight byte arithmetic can be recomputed independently. That does not resolve the citation or validate overhead/RSS/quality claims. This is missing provenance, not evidence that a publication was invented. It remains numbered so the incomplete reference cannot disappear from totals.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-320",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": false,
+      "support": "not verifiable",
+      "fullcitation": "None supplied. Title, authors, publisher, year and version absent. Supplied value: `unknown_url`. **Identity verified: no. Working URL: none. Support: not verifiable.**",
+      "summary": "There is no URL or identifiable source to open. Gemini attaches this citation to vector-size calculations, text payload estimates, total disk budgets and precision claims. Straight byte arithmetic can be recomputed independently. That does not resolve the citation or validate overhead/RSS/quality claims. This is missing provenance, not evidence that a publication was invented. It remains numbered so the incomplete reference cannot disappear from totals.",
+      "evidence_scope": "There is no URL or identifiable source to open. Gemini attaches this citation to vector-size calculations, text payload estimates, total disk budgets and precision claims. Straight byte arithmetic can be recomputed independently. That does not resolve the citation or validate overhead/RSS/quality claims. This is missing provenance, not evidence that a publication was invented. It remains numbered so the incomplete reference cannot disappear from totals.",
+      "source_urls": [],
+      "verified_urls": [],
+      "source_entry_markdown": "### LIT-320 - Unresolved citation 45\n\n**Citation:** None supplied. Title, authors, publisher, year and version absent. Supplied value: `unknown_url`. **Identity verified: no. Working URL: none. Support: not verifiable.**\n\nThere is no URL or identifiable source to open. Gemini attaches this citation to vector-size calculations, text payload estimates, total disk budgets and precision claims. Straight byte arithmetic can be recomputed independently. That does not resolve the citation or validate overhead/RSS/quality claims. This is missing provenance, not evidence that a publication was invented. It remains numbered so the incomplete reference cannot disappear from totals.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-95",
+          "markdown": "| GEM-CL-VEC-95 | Citation 45 independently supports all section-7 resource/quality claims. | not verifiable | LIT-320 has no identifiable source or URL. Recomputed payload arithmetic cannot restore missing experimental evidence. |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 45,
+          "markdown": "| 45 | `unknown_url` | LIT-320 | Literal unknown_url; no URL to open. | not verifiable |",
+          "supplied_urls": [],
+          "lit_ids": [
+            "LIT-320"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-320 - Unresolved citation 45\n\n**Citation:** None supplied. Title, authors, publisher, year and version absent. Supplied value: `unknown_url`. **Identity verified: no. Working URL: none. Support: not verifiable.**\n\nThere is no URL or identifiable source to open. Gemini attaches this citation to vector-size calculations, text payload estimates, total disk budgets and precision claims. Straight byte arithmetic can be recomputed independently. That does not resolve the citation or validate overhead/RSS/quality claims. This is missing provenance, not evidence that a publication was invented. It remains numbered so the incomplete reference cannot disappear from totals.",
+    "summary_markdown": "There is no URL or identifiable source to open. Gemini attaches this citation to vector-size calculations, text payload estimates, total disk budgets and precision claims. Straight byte arithmetic can be recomputed independently. That does not resolve the citation or validate overhead/RSS/quality claims. This is missing provenance, not evidence that a publication was invented. It remains numbered so the incomplete reference cannot disappear from totals.",
+    "claims_markdown": "| GEM-CL-VEC-95 | Citation 45 independently supports all section-7 resource/quality claims. | not verifiable | LIT-320 has no identifiable source or URL. Recomputed payload arithmetic cannot restore missing experimental evidence. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "no_url_no_identity"
+}

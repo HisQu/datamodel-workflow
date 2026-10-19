@@ -1,0 +1,91 @@
+{
+  "key": "gem425-importlib-code-execution-in-build-deck-py-content-extra-py-loadin",
+  "area": "security",
+  "title": "importlib code execution in build_deck.py content-extra.py loading",
+  "source_type": "document",
+  "authors": [
+    "Bill Berry (@WilliamBerryiii) and Microsoft hve-core contributors"
+  ],
+  "venue": "GitHub issue #1017, 13 March 2026",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-425"
+  ],
+  "source_urls": [
+    "https://github.com/microsoft/hve-core/issues/1017"
+  ],
+  "verified_urls": [
+    "https://github.com/microsoft/hve-core/issues/1017"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/microsoft/hve-core/issues/1017",
+  "schema_version": 1,
+  "fullcitation": "Bill Berry (@WilliamBerryiii) and Microsoft hve-core contributors. *importlib code execution in build_deck.py content-extra.py loading*. GitHub issue #1017, 13 March 2026; closed 15 March 2026 through #1027. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/microsoft/hve-core/issues/1017>. Citation **49**.",
+  "summary": "The issue describes an AST allowlist and restricted builtins for PowerPoint content-extra scripts, including a trusted opt-out. This is a concrete narrow validator pattern. It does not establish a general Python security sandbox or no-network guarantee.",
+  "claims": "- **GEM-CL-SKILL-68 — yes.** *Section 4: ast.parse/ast.walk can inspect imports and calls without executing the submitted body.* LIT-437 supplies the API; LIT-425 supplies a concrete narrow validation pattern. Parser CPU/stack/memory must also be bounded.\n- **GEM-CL-SKILL-69 — no.** *Sections 4/7: AST bans eliminate command injection and prevent malicious or defective code entering the catalog.* LIT-436 calls them defense in depth; LIT-425 is a PowerPoint allowlist, not a general Python proof. Approved libraries and indirect behavior remain in the trust boundary.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Issue acceptance criteria, implementation details and test coverage. No tests or code executed.",
+  "evidence_scope": "Issue acceptance criteria, implementation details and test coverage. No tests or code executed.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-425",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Bill Berry (@WilliamBerryiii) and Microsoft hve-core contributors. *importlib code execution in build_deck.py content-extra.py loading*. GitHub issue #1017, 13 March 2026; closed 15 March 2026 through #1027. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/microsoft/hve-core/issues/1017>. Citation **49**.",
+      "summary": "The issue describes an AST allowlist and restricted builtins for PowerPoint content-extra scripts, including a trusted opt-out. This is a concrete narrow validator pattern. It does not establish a general Python security sandbox or no-network guarantee.",
+      "evidence_scope": "Issue acceptance criteria, implementation details and test coverage. No tests or code executed.",
+      "source_urls": [
+        "https://github.com/microsoft/hve-core/issues/1017"
+      ],
+      "verified_urls": [
+        "https://github.com/microsoft/hve-core/issues/1017"
+      ],
+      "source_entry_markdown": "#### LIT-425 — importlib code execution in build_deck.py content-extra.py loading\n\n**Citation:** Bill Berry (@WilliamBerryiii) and Microsoft hve-core contributors. *importlib code execution in build_deck.py content-extra.py loading*. GitHub issue #1017, 13 March 2026; closed 15 March 2026 through #1027. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/microsoft/hve-core/issues/1017>. Citation **49**.\n\nThe issue describes an AST allowlist and restricted builtins for PowerPoint content-extra scripts, including a trusted opt-out. This is a concrete narrow validator pattern. It does not establish a general Python security sandbox or no-network guarantee.\n\n**Report attribution:** Section 4 and final synthesis: blocked imports, builtins, reflection and production gate. **Evidence read:** Issue acceptance criteria, implementation details and test coverage. No tests or code executed.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-68",
+          "markdown": "- **GEM-CL-SKILL-68 — yes.** *Section 4: ast.parse/ast.walk can inspect imports and calls without executing the submitted body.* LIT-437 supplies the API; LIT-425 supplies a concrete narrow validation pattern. Parser CPU/stack/memory must also be bounded.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-69",
+          "markdown": "- **GEM-CL-SKILL-69 — no.** *Sections 4/7: AST bans eliminate command injection and prevent malicious or defective code entering the catalog.* LIT-436 calls them defense in depth; LIT-425 is a PowerPoint allowlist, not a general Python proof. Approved libraries and indirect behavior remain in the trust boundary.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 49,
+          "markdown": "| 49 | <https://github.com/microsoft/hve-core/issues/1017> | LIT-425; primary LIT-425 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://github.com/microsoft/hve-core/issues/1017"
+          ],
+          "lit_ids": [
+            "LIT-425"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-425 — importlib code execution in build_deck.py content-extra.py loading\n\n**Citation:** Bill Berry (@WilliamBerryiii) and Microsoft hve-core contributors. *importlib code execution in build_deck.py content-extra.py loading*. GitHub issue #1017, 13 March 2026; closed 15 March 2026 through #1027. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/microsoft/hve-core/issues/1017>. Citation **49**.\n\nThe issue describes an AST allowlist and restricted builtins for PowerPoint content-extra scripts, including a trusted opt-out. This is a concrete narrow validator pattern. It does not establish a general Python security sandbox or no-network guarantee.\n\n**Report attribution:** Section 4 and final synthesis: blocked imports, builtins, reflection and production gate. **Evidence read:** Issue acceptance criteria, implementation details and test coverage. No tests or code executed.",
+    "summary_markdown": "The issue describes an AST allowlist and restricted builtins for PowerPoint content-extra scripts, including a trusted opt-out. This is a concrete narrow validator pattern. It does not establish a general Python security sandbox or no-network guarantee.",
+    "claims_markdown": "- **GEM-CL-SKILL-68 — yes.** *Section 4: ast.parse/ast.walk can inspect imports and calls without executing the submitted body.* LIT-437 supplies the API; LIT-425 supplies a concrete narrow validation pattern. Parser CPU/stack/memory must also be bounded.\n- **GEM-CL-SKILL-69 — no.** *Sections 4/7: AST bans eliminate command injection and prevent malicious or defective code entering the catalog.* LIT-436 calls them defense in depth; LIT-425 is a PowerPoint allowlist, not a general Python proof. Approved libraries and indirect behavior remain in the trust boundary.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

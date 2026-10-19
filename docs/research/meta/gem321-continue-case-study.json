@@ -1,0 +1,88 @@
+{
+  "key": "gem321-continue-case-study",
+  "area": "retrieval",
+  "title": "The Future of AI-Native Development is Local: Inside Continue's LanceDB-Powered Evolution",
+  "source_type": "document",
+  "authors": [
+    "Ty Dunn"
+  ],
+  "venue": "LanceDB case study, 2025-04-16",
+  "year": 2025,
+  "version_date": "2025-04-16",
+  "lit_ids": [
+    "LIT-321"
+  ],
+  "source_urls": [
+    "https://www.lancedb.com/blog/ai-native-development-local-continue-lancedb"
+  ],
+  "verified_urls": [
+    "https://www.lancedb.com/blog/ai-native-development-local-continue-lancedb"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.lancedb.com/blog/ai-native-development-local-continue-lancedb",
+  "schema_version": 1,
+  "fullcitation": "Ty Dunn. *The Future of AI-Native Development is Local: Inside Continue's LanceDB-Powered Evolution*. LanceDB case study, 2025-04-16. **Identity verified: yes. Support: partly.** [Working primary account](https://www.lancedb.com/blog/ai-native-development-local-continue-lancedb).",
+  "summary": "The architecture and impact sections describe a local TypeScript integration and vendor-reported sub-10ms queries over 1M+ code vectors. They give no 180-350 MB RSS measurements, exact historical scope mix, MMR timings or reproducible DMW experiment. Gemini attributes those stronger budgets to the case study. Its local-storage example is relevant; its promotional performance claims should remain attributed and bounded to that implementation.",
+  "claims": "| GEM-CL-VEC-10 | DMW query RAM stays below 350 MB and builds finish in 3.5-21 seconds. | not verifiable | No cited primary measurement includes DMW data, metadata, Python objects, filtered queries, model or concurrent users (LIT-282/319/321). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The architecture and impact sections describe a local TypeScript integration and vendor-reported sub-10ms queries over 1M+ code vectors. They give no 180-350 MB RSS measurements, exact historical scope mix, MMR timings or reproducible DMW experiment. Gemini attributes those stronger budgets to the case study. Its local-storage example is relevant; its promotional performance claims should remain attributed and bounded to that implementation.",
+  "evidence_scope": "The architecture and impact sections describe a local TypeScript integration and vendor-reported sub-10ms queries over 1M+ code vectors. They give no 180-350 MB RSS measurements, exact historical scope mix, MMR timings or reproducible DMW experiment. Gemini attributes those stronger budgets to the case study. Its local-storage example is relevant; its promotional performance claims should remain attributed and bounded to that implementation.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-321",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Ty Dunn. *The Future of AI-Native Development is Local: Inside Continue's LanceDB-Powered Evolution*. LanceDB case study, 2025-04-16. **Identity verified: yes. Support: partly.** [Working primary account](https://www.lancedb.com/blog/ai-native-development-local-continue-lancedb).",
+      "summary": "The architecture and impact sections describe a local TypeScript integration and vendor-reported sub-10ms queries over 1M+ code vectors. They give no 180-350 MB RSS measurements, exact historical scope mix, MMR timings or reproducible DMW experiment. Gemini attributes those stronger budgets to the case study. Its local-storage example is relevant; its promotional performance claims should remain attributed and bounded to that implementation.",
+      "evidence_scope": "The architecture and impact sections describe a local TypeScript integration and vendor-reported sub-10ms queries over 1M+ code vectors. They give no 180-350 MB RSS measurements, exact historical scope mix, MMR timings or reproducible DMW experiment. Gemini attributes those stronger budgets to the case study. Its local-storage example is relevant; its promotional performance claims should remain attributed and bounded to that implementation.",
+      "source_urls": [
+        "https://www.lancedb.com/blog/ai-native-development-local-continue-lancedb"
+      ],
+      "verified_urls": [
+        "https://www.lancedb.com/blog/ai-native-development-local-continue-lancedb"
+      ],
+      "source_entry_markdown": "### LIT-321 - Continue case study\n\n**Citation:** Ty Dunn. *The Future of AI-Native Development is Local: Inside Continue's LanceDB-Powered Evolution*. LanceDB case study, 2025-04-16. **Identity verified: yes. Support: partly.** [Working primary account](https://www.lancedb.com/blog/ai-native-development-local-continue-lancedb).\n\nThe architecture and impact sections describe a local TypeScript integration and vendor-reported sub-10ms queries over 1M+ code vectors. They give no 180-350 MB RSS measurements, exact historical scope mix, MMR timings or reproducible DMW experiment. Gemini attributes those stronger budgets to the case study. Its local-storage example is relevant; its promotional performance claims should remain attributed and bounded to that implementation.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-10",
+          "markdown": "| GEM-CL-VEC-10 | DMW query RAM stays below 350 MB and builds finish in 3.5-21 seconds. | not verifiable | No cited primary measurement includes DMW data, metadata, Python objects, filtered queries, model or concurrent users (LIT-282/319/321). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 46,
+          "markdown": "| 46 | <https://www.lancedb.com/blog/ai-native-development-local-continue-lancedb> | [LIT-321](https://www.lancedb.com/blog/ai-native-development-local-continue-lancedb) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://www.lancedb.com/blog/ai-native-development-local-continue-lancedb"
+          ],
+          "lit_ids": [
+            "LIT-321"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-321 - Continue case study\n\n**Citation:** Ty Dunn. *The Future of AI-Native Development is Local: Inside Continue's LanceDB-Powered Evolution*. LanceDB case study, 2025-04-16. **Identity verified: yes. Support: partly.** [Working primary account](https://www.lancedb.com/blog/ai-native-development-local-continue-lancedb).\n\nThe architecture and impact sections describe a local TypeScript integration and vendor-reported sub-10ms queries over 1M+ code vectors. They give no 180-350 MB RSS measurements, exact historical scope mix, MMR timings or reproducible DMW experiment. Gemini attributes those stronger budgets to the case study. Its local-storage example is relevant; its promotional performance claims should remain attributed and bounded to that implementation.",
+    "summary_markdown": "The architecture and impact sections describe a local TypeScript integration and vendor-reported sub-10ms queries over 1M+ code vectors. They give no 180-350 MB RSS measurements, exact historical scope mix, MMR timings or reproducible DMW experiment. Gemini attributes those stronger budgets to the case study. Its local-storage example is relevant; its promotional performance claims should remain attributed and bounded to that implementation.",
+    "claims_markdown": "| GEM-CL-VEC-10 | DMW query RAM stays below 350 MB and builds finish in 3.5-21 seconds. | not verifiable | No cited primary measurement includes DMW data, metadata, Python objects, filtered queries, model or concurrent users (LIT-282/319/321). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

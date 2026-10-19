@@ -1,0 +1,107 @@
+{
+  "key": "gem296-placid",
+  "area": "retrieval",
+  "title": "PLACID: Privacy-preserving Large language models for Acronym Clinical Inference and Disambiguation",
+  "source_type": "paper",
+  "authors": [
+    "Manjushree B. Aithal",
+    "Alexander Kotz",
+    "Suraju A Sadeeq",
+    "James Mitchell",
+    "as named in the full text"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2026,
+  "version": "arXiv v2",
+  "version_date": "2026-10-13",
+  "lit_ids": [
+    "LIT-296"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2603.23678v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2603.23678v2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2603.23678v2",
+  "schema_version": 1,
+  "fullcitation": "Manjushree B. Aithal, Alexander Kotz, Suraju A Sadeeq and James Mitchell, as named in the full text. *PLACID: Privacy-preserving Large language models for Acronym Clinical Inference and Disambiguation*. arXiv:2603.23678v2, 2026-10-13; v1 2026-03-24; under-review preprint. **Identity verified: yes. Support: partly.** [Working v2 full text](https://arxiv.org/html/2603.23678v2).",
+  "summary": "The arXiv author field is malformed and omits Sadeeq while treating degrees as author tokens; the full-text byline is used. Table 2 supports the quoted single-pass general-domain model scores. The broader study concerns clinical acronyms and a specialized cascade. Gemini calls these March results while citing October v2, then transfers the ranking to Latin/ENHG and recommends confidence thresholds. No historical calibration or universal model-avoidance rule follows. Self-reported confidence is not measured correctness.",
+  "claims": "| GEM-CL-VEC-52 | PLACID Table 2 has Gemma2:2b 0.811 detection and 0.729 ROUGE-L on raw general-domain inputs. | yes | LIT-296 supports the table values. The cited version is October v2, not simply the March original. |\n| GEM-CL-VEC-99 | An SLM self-confidence threshold is already calibrated for historical abbreviation safety. | not verifiable | LIT-296 discusses confidence signals in another domain; no historical reliability curve, threshold or held-out calibration is supplied. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The arXiv author field is malformed and omits Sadeeq while treating degrees as author tokens; the full-text byline is used. Table 2 supports the quoted single-pass general-domain model scores. The broader study concerns clinical acronyms and a specialized cascade. Gemini calls these March results while citing October v2, then transfers the ranking to Latin/ENHG and recommends confidence thresholds. No historical calibration or universal model-avoidance rule follows. Self-reported confidence is not measured correctness.",
+  "evidence_scope": "The arXiv author field is malformed and omits Sadeeq while treating degrees as author tokens; the full-text byline is used. Table 2 supports the quoted single-pass general-domain model scores. The broader study concerns clinical acronyms and a specialized cascade. Gemini calls these March results while citing October v2, then transfers the ranking to Latin/ENHG and recommends confidence thresholds. No historical calibration or universal model-avoidance rule follows. Self-reported confidence is not measured correctness.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2603.23678",
+      "title": "PLACID: Privacy-preserving Large language models for Acronym Clinical Inference and Disambiguation",
+      "urls": [
+        "https://arxiv.org/html/2603.23678v2"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-296",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Manjushree B. Aithal, Alexander Kotz, Suraju A Sadeeq and James Mitchell, as named in the full text. *PLACID: Privacy-preserving Large language models for Acronym Clinical Inference and Disambiguation*. arXiv:2603.23678v2, 2026-10-13; v1 2026-03-24; under-review preprint. **Identity verified: yes. Support: partly.** [Working v2 full text](https://arxiv.org/html/2603.23678v2).",
+      "summary": "The arXiv author field is malformed and omits Sadeeq while treating degrees as author tokens; the full-text byline is used. Table 2 supports the quoted single-pass general-domain model scores. The broader study concerns clinical acronyms and a specialized cascade. Gemini calls these March results while citing October v2, then transfers the ranking to Latin/ENHG and recommends confidence thresholds. No historical calibration or universal model-avoidance rule follows. Self-reported confidence is not measured correctness.",
+      "evidence_scope": "The arXiv author field is malformed and omits Sadeeq while treating degrees as author tokens; the full-text byline is used. Table 2 supports the quoted single-pass general-domain model scores. The broader study concerns clinical acronyms and a specialized cascade. Gemini calls these March results while citing October v2, then transfers the ranking to Latin/ENHG and recommends confidence thresholds. No historical calibration or universal model-avoidance rule follows. Self-reported confidence is not measured correctness.",
+      "source_urls": [
+        "https://arxiv.org/html/2603.23678v2"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2603.23678v2"
+      ],
+      "source_entry_markdown": "### LIT-296 - PLACID\n\n**Citation:** Manjushree B. Aithal, Alexander Kotz, Suraju A Sadeeq and James Mitchell, as named in the full text. *PLACID: Privacy-preserving Large language models for Acronym Clinical Inference and Disambiguation*. arXiv:2603.23678v2, 2026-10-13; v1 2026-03-24; under-review preprint. **Identity verified: yes. Support: partly.** [Working v2 full text](https://arxiv.org/html/2603.23678v2).\n\nThe arXiv author field is malformed and omits Sadeeq while treating degrees as author tokens; the full-text byline is used. Table 2 supports the quoted single-pass general-domain model scores. The broader study concerns clinical acronyms and a specialized cascade. Gemini calls these March results while citing October v2, then transfers the ranking to Latin/ENHG and recommends confidence thresholds. No historical calibration or universal model-avoidance rule follows. Self-reported confidence is not measured correctness.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-52",
+          "markdown": "| GEM-CL-VEC-52 | PLACID Table 2 has Gemma2:2b 0.811 detection and 0.729 ROUGE-L on raw general-domain inputs. | yes | LIT-296 supports the table values. The cited version is October v2, not simply the March original. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-VEC-99",
+          "markdown": "| GEM-CL-VEC-99 | An SLM self-confidence threshold is already calibrated for historical abbreviation safety. | not verifiable | LIT-296 discusses confidence signals in another domain; no historical reliability curve, threshold or held-out calibration is supplied. |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 19,
+          "markdown": "| 19 | <https://arxiv.org/html/2603.23678v2> | [LIT-296](https://arxiv.org/html/2603.23678v2) | v2 full text read; dated 2026-10-13. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2603.23678v2"
+          ],
+          "lit_ids": [
+            "LIT-296"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-296 - PLACID\n\n**Citation:** Manjushree B. Aithal, Alexander Kotz, Suraju A Sadeeq and James Mitchell, as named in the full text. *PLACID: Privacy-preserving Large language models for Acronym Clinical Inference and Disambiguation*. arXiv:2603.23678v2, 2026-10-13; v1 2026-03-24; under-review preprint. **Identity verified: yes. Support: partly.** [Working v2 full text](https://arxiv.org/html/2603.23678v2).\n\nThe arXiv author field is malformed and omits Sadeeq while treating degrees as author tokens; the full-text byline is used. Table 2 supports the quoted single-pass general-domain model scores. The broader study concerns clinical acronyms and a specialized cascade. Gemini calls these March results while citing October v2, then transfers the ranking to Latin/ENHG and recommends confidence thresholds. No historical calibration or universal model-avoidance rule follows. Self-reported confidence is not measured correctness.",
+    "summary_markdown": "The arXiv author field is malformed and omits Sadeeq while treating degrees as author tokens; the full-text byline is used. Table 2 supports the quoted single-pass general-domain model scores. The broader study concerns clinical acronyms and a specialized cascade. Gemini calls these March results while citing October v2, then transfers the ranking to Latin/ENHG and recommends confidence thresholds. No historical calibration or universal model-avoidance rule follows. Self-reported confidence is not measured correctness.",
+    "claims_markdown": "| GEM-CL-VEC-52 | PLACID Table 2 has Gemma2:2b 0.811 detection and 0.729 ROUGE-L on raw general-domain inputs. | yes | LIT-296 supports the table values. The cited version is October v2, not simply the March original. |\n| GEM-CL-VEC-99 | An SLM self-confidence threshold is already calibrated for historical abbreviation safety. | not verifiable | LIT-296 discusses confidence signals in another domain; no historical reliability curve, threshold or held-out calibration is supplied. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

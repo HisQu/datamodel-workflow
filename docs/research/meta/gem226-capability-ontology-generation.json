@@ -1,0 +1,98 @@
+{
+  "key": "gem226-capability-ontology-generation",
+  "area": "ontology",
+  "title": "On the Use of Large Language Models to Generate Capability Ontologies",
+  "source_type": "paper",
+  "authors": [
+    "Luis Miguel Vieira da Silva",
+    "Aljosha Köcher",
+    "Felix Gehlhoff",
+    "Alexander Fay"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2024,
+  "lit_ids": [
+    "LIT-226"
+  ],
+  "source_urls": [
+    "https://arxiv.org/pdf/2404.17524"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/pdf/2404.17524"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/pdf/2404.17524",
+  "schema_version": 1,
+  "fullcitation": "Luis Miguel Vieira da Silva, Aljosha Köcher, Felix Gehlhoff and Alexander Fay. On the Use of Large Language Models to Generate Capability Ontologies. arXiv:2404.17524, 2024; opened PDF, exact revision and later venue not verified.",
+  "summary": "The study evaluates generated capability ontologies with syntax, reasoning and shapes. This supports independent formal checks. Its domain and near-error-free examples do not establish a zero hallucinated-IRI rate for DMW.",
+  "claims": "| <a id=\"gem-cl-onto-079\"></a>GEM-CL-ONTO-079 | **no** | SHACL/OWL checks alone do not guarantee zero unknown IRIs. Intended vocabulary membership and shape-target coverage need explicit checks; fresh individual IRIs must remain possible. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-226](https://arxiv.org/pdf/2404.17524), [LIT-238](https://github.com/RDFLib/pySHACL), [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Abstract, RDF/OWL/SHACL checking methodology and error evaluation.",
+  "evidence_scope": "Abstract, RDF/OWL/SHACL checking methodology and error evaluation.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2404.17524",
+      "title": "On the Use of Large Language Models to Generate Capability Ontologies",
+      "urls": [
+        "https://arxiv.org/pdf/2404.17524"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-226",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Luis Miguel Vieira da Silva, Aljosha Köcher, Felix Gehlhoff and Alexander Fay. On the Use of Large Language Models to Generate Capability Ontologies. arXiv:2404.17524, 2024; opened PDF, exact revision and later venue not verified.",
+      "summary": "The study evaluates generated capability ontologies with syntax, reasoning and shapes. This supports independent formal checks. Its domain and near-error-free examples do not establish a zero hallucinated-IRI rate for DMW.",
+      "evidence_scope": "Abstract, RDF/OWL/SHACL checking methodology and error evaluation.",
+      "source_urls": [
+        "https://arxiv.org/pdf/2404.17524"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/pdf/2404.17524"
+      ],
+      "source_entry_markdown": "### LIT-226 — Capability-ontology generation\n\n**Citation:** Luis Miguel Vieira da Silva, Aljosha Köcher, Felix Gehlhoff and Alexander Fay. On the Use of Large Language Models to Generate Capability Ontologies. arXiv:2404.17524, 2024; opened PDF, exact revision and later venue not verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/pdf/2404.17524). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe study evaluates generated capability ontologies with syntax, reasoning and shapes. This supports independent formal checks. Its domain and near-error-free examples do not establish a zero hallucinated-IRI rate for DMW.\n\n**Evidence read:** Abstract, RDF/OWL/SHACL checking methodology and error evaluation. **Report claims:** [GEM-CL-ONTO-079](#gem-cl-onto-079).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-079",
+          "markdown": "| <a id=\"gem-cl-onto-079\"></a>GEM-CL-ONTO-079 | **no** | SHACL/OWL checks alone do not guarantee zero unknown IRIs. Intended vocabulary membership and shape-target coverage need explicit checks; fresh individual IRIs must remain possible. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-226](https://arxiv.org/pdf/2404.17524), [LIT-238](https://github.com/RDFLib/pySHACL), [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 69,
+          "markdown": "| 69 | [supplied](https://arxiv.org/pdf/2404.17524) | [LIT-226](https://arxiv.org/pdf/2404.17524) | Original PDF read; check methodology. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/pdf/2404.17524"
+          ],
+          "lit_ids": [
+            "LIT-226"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-226 — Capability-ontology generation\n\n**Citation:** Luis Miguel Vieira da Silva, Aljosha Köcher, Felix Gehlhoff and Alexander Fay. On the Use of Large Language Models to Generate Capability Ontologies. arXiv:2404.17524, 2024; opened PDF, exact revision and later venue not verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/pdf/2404.17524). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe study evaluates generated capability ontologies with syntax, reasoning and shapes. This supports independent formal checks. Its domain and near-error-free examples do not establish a zero hallucinated-IRI rate for DMW.\n\n**Evidence read:** Abstract, RDF/OWL/SHACL checking methodology and error evaluation. **Report claims:** [GEM-CL-ONTO-079](#gem-cl-onto-079).",
+    "summary_markdown": "The study evaluates generated capability ontologies with syntax, reasoning and shapes. This supports independent formal checks. Its domain and near-error-free examples do not establish a zero hallucinated-IRI rate for DMW.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-079\"></a>GEM-CL-ONTO-079 | **no** | SHACL/OWL checks alone do not guarantee zero unknown IRIs. Intended vocabulary membership and shape-target coverage need explicit checks; fresh individual IRIs must remain possible. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-226](https://arxiv.org/pdf/2404.17524), [LIT-238](https://github.com/RDFLib/pySHACL), [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

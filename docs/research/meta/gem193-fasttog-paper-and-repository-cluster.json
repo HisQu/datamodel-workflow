@@ -1,0 +1,140 @@
+{
+  "key": "gem193-fasttog-paper-and-repository-cluster",
+  "area": "ontology",
+  "title": "Fast Think-on-Graph: Wider, Deeper and Faster Reasoning of Large Language Model on Knowledge Graph",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "Xujian Liang",
+    "Zhaoquan Gu"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2025,
+  "version": "arXiv v1",
+  "version_date": "2025-01-24",
+  "lit_ids": [
+    "LIT-193"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2501.14300v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2501.14300v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2501.14300v1",
+  "schema_version": 1,
+  "fullcitation": "Xujian Liang and Zhaoquan Gu. Fast Think-on-Graph: Wider, Deeper and Faster Reasoning of Large Language Model on Knowledge Graph. arXiv:2501.14300v1, 2025-01-24. Official linked code, retrieved 2026-10-19; old dosonleung URL redirects to sherlockl01/FastToG.",
+  "summary": "FastToG performs local community search with coarse and language-model pruning. It reports better efficiency in KGQA. Its CWQ table gives 45.0 versus 42.9 for the small-model configuration; the prose’s 4.4% statement is not that CWQ difference. A community-to-text component also uses a trained T5 model.",
+  "claims": "| <a id=\"gem-cl-onto-030\"></a>GEM-CL-ONTO-030 | **no** | FastToG’s small-model CWQ table is 45.0 versus 42.9, a 2.1-point gap. Its prose’s 4.4% must not be relabeled a CWQ result. | [LIT-193](https://arxiv.org/html/2501.14300v1) |\n| <a id=\"gem-cl-onto-032\"></a>GEM-CL-ONTO-032 | **yes** | FastToG uses coarse/fine pruning and temperatures 0.4/0.1 for pruning/reasoning. These are experiment settings, not DMW defaults. | [LIT-193](https://arxiv.org/html/2501.14300v1) |\n| <a id=\"gem-cl-onto-100\"></a>GEM-CL-ONTO-100 | **not verifiable** | At most 3.5 calls/4,000 tokens per document and 60–80% savings against GraphRAG were not tested on a shared DMW baseline. | [LIT-193](https://arxiv.org/html/2501.14300v1), [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Method, temperature settings and accuracy Tables 1–2; abstract and repository opened.",
+  "evidence_scope": "Method, temperature settings and accuracy Tables 1–2; abstract and repository opened.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2501.14300",
+      "title": "Fast Think-on-Graph: Wider, Deeper and Faster Reasoning of Large Language Model on Knowledge Graph",
+      "urls": [
+        "https://arxiv.org/html/2501.14300v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-193",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Xujian Liang and Zhaoquan Gu. Fast Think-on-Graph: Wider, Deeper and Faster Reasoning of Large Language Model on Knowledge Graph. arXiv:2501.14300v1, 2025-01-24. Official linked code, retrieved 2026-10-19; old dosonleung URL redirects to sherlockl01/FastToG.",
+      "summary": "FastToG performs local community search with coarse and language-model pruning. It reports better efficiency in KGQA. Its CWQ table gives 45.0 versus 42.9 for the small-model configuration; the prose’s 4.4% statement is not that CWQ difference. A community-to-text component also uses a trained T5 model.",
+      "evidence_scope": "Method, temperature settings and accuracy Tables 1–2; abstract and repository opened.",
+      "source_urls": [
+        "https://arxiv.org/html/2501.14300v1"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2501.14300v1"
+      ],
+      "source_entry_markdown": "### LIT-193 — FastToG paper and repository cluster\n\n**Citation:** Xujian Liang and Zhaoquan Gu. Fast Think-on-Graph: Wider, Deeper and Faster Reasoning of Large Language Model on Knowledge Graph. arXiv:2501.14300v1, 2025-01-24. Official linked code, retrieved 2026-10-19; old dosonleung URL redirects to sherlockl01/FastToG.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2501.14300v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nFastToG performs local community search with coarse and language-model pruning. It reports better efficiency in KGQA. Its CWQ table gives 45.0 versus 42.9 for the small-model configuration; the prose’s 4.4% statement is not that CWQ difference. A community-to-text component also uses a trained T5 model.\n\n**Evidence read:** Method, temperature settings and accuracy Tables 1–2; abstract and repository opened. **Report claims:** [GEM-CL-ONTO-030](#gem-cl-onto-030), [GEM-CL-ONTO-032](#gem-cl-onto-032).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-030",
+          "markdown": "| <a id=\"gem-cl-onto-030\"></a>GEM-CL-ONTO-030 | **no** | FastToG’s small-model CWQ table is 45.0 versus 42.9, a 2.1-point gap. Its prose’s 4.4% must not be relabeled a CWQ result. | [LIT-193](https://arxiv.org/html/2501.14300v1) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-032",
+          "markdown": "| <a id=\"gem-cl-onto-032\"></a>GEM-CL-ONTO-032 | **yes** | FastToG uses coarse/fine pruning and temperatures 0.4/0.1 for pruning/reasoning. These are experiment settings, not DMW defaults. | [LIT-193](https://arxiv.org/html/2501.14300v1) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-100",
+          "markdown": "| <a id=\"gem-cl-onto-100\"></a>GEM-CL-ONTO-100 | **not verifiable** | At most 3.5 calls/4,000 tokens per document and 60–80% savings against GraphRAG were not tested on a shared DMW baseline. | [LIT-193](https://arxiv.org/html/2501.14300v1), [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 28,
+          "markdown": "| 28 | [supplied](https://arxiv.org/html/2501.14300v1) | [LIT-193](https://arxiv.org/html/2501.14300v1) | Exact v1 method and tables read. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2501.14300v1"
+          ],
+          "lit_ids": [
+            "LIT-193"
+          ]
+        },
+        {
+          "citation_id": 30,
+          "markdown": "| 30 | [supplied](https://github.com/dosonleung/FastToG) | [LIT-193](https://arxiv.org/html/2501.14300v1) | Redirect to sherlockl01/FastToG; official README read. | partly |",
+          "supplied_urls": [
+            "https://github.com/dosonleung/FastToG"
+          ],
+          "lit_ids": [
+            "LIT-193"
+          ]
+        },
+        {
+          "citation_id": 31,
+          "markdown": "| 31 | [supplied](https://arxiv.org/abs/2501.14300) | [LIT-193](https://arxiv.org/html/2501.14300v1) | Primary abstract read; LIT-193 paper. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/abs/2501.14300"
+          ],
+          "lit_ids": [
+            "LIT-193"
+          ]
+        },
+        {
+          "citation_id": 39,
+          "markdown": "| 39 | [supplied](https://www.alphaxiv.org/@zhaoquan-gu) | [LIT-193](https://arxiv.org/html/2501.14300v1); supplied item LIT-200 | Public scholarly listing read; no experiment evidence. | not verifiable |",
+          "supplied_urls": [
+            "https://www.alphaxiv.org/@zhaoquan-gu"
+          ],
+          "lit_ids": [
+            "LIT-193",
+            "LIT-200"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-193 — FastToG paper and repository cluster\n\n**Citation:** Xujian Liang and Zhaoquan Gu. Fast Think-on-Graph: Wider, Deeper and Faster Reasoning of Large Language Model on Knowledge Graph. arXiv:2501.14300v1, 2025-01-24. Official linked code, retrieved 2026-10-19; old dosonleung URL redirects to sherlockl01/FastToG.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2501.14300v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nFastToG performs local community search with coarse and language-model pruning. It reports better efficiency in KGQA. Its CWQ table gives 45.0 versus 42.9 for the small-model configuration; the prose’s 4.4% statement is not that CWQ difference. A community-to-text component also uses a trained T5 model.\n\n**Evidence read:** Method, temperature settings and accuracy Tables 1–2; abstract and repository opened. **Report claims:** [GEM-CL-ONTO-030](#gem-cl-onto-030), [GEM-CL-ONTO-032](#gem-cl-onto-032).",
+    "summary_markdown": "FastToG performs local community search with coarse and language-model pruning. It reports better efficiency in KGQA. Its CWQ table gives 45.0 versus 42.9 for the small-model configuration; the prose’s 4.4% statement is not that CWQ difference. A community-to-text component also uses a trained T5 model.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-030\"></a>GEM-CL-ONTO-030 | **no** | FastToG’s small-model CWQ table is 45.0 versus 42.9, a 2.1-point gap. Its prose’s 4.4% must not be relabeled a CWQ result. | [LIT-193](https://arxiv.org/html/2501.14300v1) |\n| <a id=\"gem-cl-onto-032\"></a>GEM-CL-ONTO-032 | **yes** | FastToG uses coarse/fine pruning and temperatures 0.4/0.1 for pruning/reasoning. These are experiment settings, not DMW defaults. | [LIT-193](https://arxiv.org/html/2501.14300v1) |\n| <a id=\"gem-cl-onto-100\"></a>GEM-CL-ONTO-100 | **not verifiable** | At most 3.5 calls/4,000 tokens per document and 60–80% savings against GraphRAG were not tested on a shared DMW baseline. | [LIT-193](https://arxiv.org/html/2501.14300v1), [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

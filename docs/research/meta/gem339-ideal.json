@@ -1,0 +1,104 @@
+{
+  "key": "gem339-ideal",
+  "area": "retrieval",
+  "title": "IDEAL: Influence-Driven Selective Annotations Empower In-Context Learners in Large Language Models",
+  "source_type": "paper",
+  "authors": [
+    "Shaokun Zhang",
+    "Xiaobo Xia",
+    "Zhaoqing Wang",
+    "Ling-Hao Chen",
+    "Jiale Liu",
+    "Qingyun Wu",
+    "Tongliang Liu"
+  ],
+  "venue": "ICLR 2024",
+  "year": 2025,
+  "version": "arXiv v3",
+  "version_date": "2025-07-13",
+  "lit_ids": [
+    "LIT-339"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2310.10873v3"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2310.10873v3"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2310.10873v3",
+  "schema_version": 1,
+  "fullcitation": "Shaokun Zhang, Xiaobo Xia, Zhaoqing Wang, Ling-Hao Chen, Jiale Liu, Qingyun Wu and Tongliang Liu. *IDEAL: Influence-Driven Selective Annotations Empower In-Context Learners in Large Language Models*. arXiv:2310.10873v3, **2025-07-13**; accepted ICLR 2024 per record. **Identity verified: yes. Support: partly.** [Working cited full text](https://arxiv.org/html/2310.10873v3).",
+  "summary": "The method selects annotation subsets using graph diffusion and a greedy influence objective. It supports considering annotation cost and pool utility. It is a different objective from vote-k and runtime MMR. Gemini combines these methods into a universal three-part prescription without a corresponding combined experiment. Neither the 2023 identifier nor the 2024 venue should be substituted for the actual cited v3 date.",
+  "claims": "| GEM-CL-VEC-64 | EPR and IDEAL demonstrate task-aware prompt/annotation selection methods. | yes | LIT-050/338/339 support their bounded methods. They do not establish one universal determinant of accuracy. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The method selects annotation subsets using graph diffusion and a greedy influence objective. It supports considering annotation cost and pool utility. It is a different objective from vote-k and runtime MMR. Gemini combines these methods into a universal three-part prescription without a corresponding combined experiment. Neither the 2023 identifier nor the 2024 venue should be substituted for the actual cited v3 date.",
+  "evidence_scope": "The method selects annotation subsets using graph diffusion and a greedy influence objective. It supports considering annotation cost and pool utility. It is a different objective from vote-k and runtime MMR. Gemini combines these methods into a universal three-part prescription without a corresponding combined experiment. Neither the 2023 identifier nor the 2024 venue should be substituted for the actual cited v3 date.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2310.10873",
+      "title": "IDEAL: Influence-Driven Selective Annotations Empower In-Context Learners in Large Language Models",
+      "urls": [
+        "https://arxiv.org/html/2310.10873v3"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-339",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Shaokun Zhang, Xiaobo Xia, Zhaoqing Wang, Ling-Hao Chen, Jiale Liu, Qingyun Wu and Tongliang Liu. *IDEAL: Influence-Driven Selective Annotations Empower In-Context Learners in Large Language Models*. arXiv:2310.10873v3, **2025-07-13**; accepted ICLR 2024 per record. **Identity verified: yes. Support: partly.** [Working cited full text](https://arxiv.org/html/2310.10873v3).",
+      "summary": "The method selects annotation subsets using graph diffusion and a greedy influence objective. It supports considering annotation cost and pool utility. It is a different objective from vote-k and runtime MMR. Gemini combines these methods into a universal three-part prescription without a corresponding combined experiment. Neither the 2023 identifier nor the 2024 venue should be substituted for the actual cited v3 date.",
+      "evidence_scope": "The method selects annotation subsets using graph diffusion and a greedy influence objective. It supports considering annotation cost and pool utility. It is a different objective from vote-k and runtime MMR. Gemini combines these methods into a universal three-part prescription without a corresponding combined experiment. Neither the 2023 identifier nor the 2024 venue should be substituted for the actual cited v3 date.",
+      "source_urls": [
+        "https://arxiv.org/html/2310.10873v3"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2310.10873v3"
+      ],
+      "source_entry_markdown": "### LIT-339 - IDEAL\n\n**Citation:** Shaokun Zhang, Xiaobo Xia, Zhaoqing Wang, Ling-Hao Chen, Jiale Liu, Qingyun Wu and Tongliang Liu. *IDEAL: Influence-Driven Selective Annotations Empower In-Context Learners in Large Language Models*. arXiv:2310.10873v3, **2025-07-13**; accepted ICLR 2024 per record. **Identity verified: yes. Support: partly.** [Working cited full text](https://arxiv.org/html/2310.10873v3).\n\nThe method selects annotation subsets using graph diffusion and a greedy influence objective. It supports considering annotation cost and pool utility. It is a different objective from vote-k and runtime MMR. Gemini combines these methods into a universal three-part prescription without a corresponding combined experiment. Neither the 2023 identifier nor the 2024 venue should be substituted for the actual cited v3 date.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-64",
+          "markdown": "| GEM-CL-VEC-64 | EPR and IDEAL demonstrate task-aware prompt/annotation selection methods. | yes | LIT-050/338/339 support their bounded methods. They do not establish one universal determinant of accuracy. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 74,
+          "markdown": "| 74 | <https://arxiv.org/html/2310.10873v3> | [LIT-339](https://arxiv.org/html/2310.10873v3) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2310.10873v3"
+          ],
+          "lit_ids": [
+            "LIT-339"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-339 - IDEAL\n\n**Citation:** Shaokun Zhang, Xiaobo Xia, Zhaoqing Wang, Ling-Hao Chen, Jiale Liu, Qingyun Wu and Tongliang Liu. *IDEAL: Influence-Driven Selective Annotations Empower In-Context Learners in Large Language Models*. arXiv:2310.10873v3, **2025-07-13**; accepted ICLR 2024 per record. **Identity verified: yes. Support: partly.** [Working cited full text](https://arxiv.org/html/2310.10873v3).\n\nThe method selects annotation subsets using graph diffusion and a greedy influence objective. It supports considering annotation cost and pool utility. It is a different objective from vote-k and runtime MMR. Gemini combines these methods into a universal three-part prescription without a corresponding combined experiment. Neither the 2023 identifier nor the 2024 venue should be substituted for the actual cited v3 date.",
+    "summary_markdown": "The method selects annotation subsets using graph diffusion and a greedy influence objective. It supports considering annotation cost and pool utility. It is a different objective from vote-k and runtime MMR. Gemini combines these methods into a universal three-part prescription without a corresponding combined experiment. Neither the 2023 identifier nor the 2024 venue should be substituted for the actual cited v3 date.",
+    "claims_markdown": "| GEM-CL-VEC-64 | EPR and IDEAL demonstrate task-aware prompt/annotation selection methods. | yes | LIT-050/338/339 support their bounded methods. They do not establish one universal determinant of accuracy. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

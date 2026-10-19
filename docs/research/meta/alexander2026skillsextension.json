@@ -1,0 +1,98 @@
+{
+  "key": "alexander2026skillsextension",
+  "area": "skills-tools",
+  "title": "SEP-2640: Skills Extension / Skills",
+  "year": 2026,
+  "source_type": "standard_cluster",
+  "authors": [
+    "Peter Alexander",
+    "Ola Hungerford",
+    "Sambhav Kothari",
+    "Aditya Kumar"
+  ],
+  "venue": "Model Context Protocol; exact revision retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-087"
+  ],
+  "url": "https://modelcontextprotocol.io/seps/2640-skills-extension",
+  "source_urls": [
+    "https://modelcontextprotocol.io/seps/2640-skills-extension",
+    "https://modelcontextprotocol.io/extensions/skills/overview",
+    "https://github.com/modelcontextprotocol/ext-skills",
+    "https://modelcontextprotocol.io/community/working-groups/skills-over-mcp"
+  ],
+  "verified_urls": [
+    "https://modelcontextprotocol.io/seps/2640-skills-extension",
+    "https://modelcontextprotocol.io/extensions/skills/overview",
+    "https://github.com/modelcontextprotocol/ext-skills",
+    "https://modelcontextprotocol.io/community/working-groups/skills-over-mcp"
+  ],
+  "fullcitation": "Peter Alexander, Ola Hungerford, Sambhav Kothari and Aditya Kumar, on behalf of the Skills Over MCP Working Group. *SEP-2640: Skills Extension*, created **23 April 2026**, Final; official charter records final merge **13 September 2026**. Cluster includes *Skills* extension overview and official `ext-skills` repository. Model Context Protocol, 2026; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19. Supplemental source.**",
+  "summary": "The official optional extension uses skills discovery and Resources-based file reading, with origin identity, file manifests, digest checks and approval rules. Its current overview warns that SDK and host support is still being implemented. This is directly relevant to DMW's proposed skill reads, but optional extension existence is not universal host support. [Overview](https://modelcontextprotocol.io/extensions/skills/overview), [Charter](https://modelcontextprotocol.io/community/working-groups/skills-over-mcp)",
+  "claims": "- **C-SKILL-047 — yes:** Supplemental check: an official extension now exists. DMW's custom `list_skills` / `read_skill` tools are not automatically that extension's `skills/list` / `skills/get` methods.\n- **C-SKILL-048 — yes:** Supplemental check: the extension distinguishes content integrity from trust and binds persisted approval to the complete file manifest. Its cached files must preserve MCP origin and stay outside native filesystem-skill discovery paths.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-087 · Official Skills-over-MCP extension",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-087 · Official Skills-over-MCP extension\n\n**Citation:** Peter Alexander, Ola Hungerford, Sambhav Kothari and Aditya Kumar, on behalf of the Skills Over MCP Working Group. *SEP-2640: Skills Extension*, created **23 April 2026**, Final; official charter records final merge **13 September 2026**. Cluster includes *Skills* extension overview and official `ext-skills` repository. Model Context Protocol, 2026; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19. Supplemental source.**\n\n**Opened evidence:** [Final SEP](https://modelcontextprotocol.io/seps/2640-skills-extension); [Current overview](https://modelcontextprotocol.io/extensions/skills/overview); [Repository](https://github.com/modelcontextprotocol/ext-skills); [Charter](https://modelcontextprotocol.io/community/working-groups/skills-over-mcp).\n\n**Summary:** The official optional extension uses skills discovery and Resources-based file reading, with origin identity, file manifests, digest checks and approval rules. Its current overview warns that SDK and host support is still being implemented. This is directly relevant to DMW's proposed skill reads, but optional extension existence is not universal host support. [Overview](https://modelcontextprotocol.io/extensions/skills/overview), [Charter](https://modelcontextprotocol.io/community/working-groups/skills-over-mcp)\n\n- **C-SKILL-047 — yes:** Supplemental check: an official extension now exists. DMW's custom `list_skills` / `read_skill` tools are not automatically that extension's `skills/list` / `skills/get` methods.\n- **C-SKILL-048 — yes:** Supplemental check: the extension distinguishes content integrity from trust and binds persisted approval to the complete file manifest. Its cached files must preserve MCP origin and stay outside native filesystem-skill discovery paths.",
+    "summary_markdown": "The official optional extension uses skills discovery and Resources-based file reading, with origin identity, file manifests, digest checks and approval rules. Its current overview warns that SDK and host support is still being implemented. This is directly relevant to DMW's proposed skill reads, but optional extension existence is not universal host support. [Overview](https://modelcontextprotocol.io/extensions/skills/overview), [Charter](https://modelcontextprotocol.io/community/working-groups/skills-over-mcp)",
+    "claims_markdown": "- **C-SKILL-047 — yes:** Supplemental check: an official extension now exists. DMW's custom `list_skills` / `read_skill` tools are not automatically that extension's `skills/list` / `skills/get` methods.\n- **C-SKILL-048 — yes:** Supplemental check: the extension distinguishes content integrity from trust and binds persisted approval to the complete file manifest. Its cached files must preserve MCP origin and stay outside native filesystem-skill discovery paths.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "SEP-2640, Final",
+  "version_date": "2026-04-23",
+  "version_date_kind": "SEP creation; final merge recorded separately",
+  "source_versions": [
+    {
+      "kind": "SEP final merge",
+      "date": "2026-09-13"
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-087",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "MCP Skills extension maintainers. Skills. Living extension overview, retrieved 2026-10-19. [Source](https://modelcontextprotocol.io/extensions/skills/overview)",
+      "summary": "MCP-origin content must remain outside filesystem-skill discovery; digest consistency is not trust.",
+      "evidence_scope": "MCP-origin content must remain outside filesystem-skill discovery; digest consistency is not trust.",
+      "source_urls": [
+        "https://modelcontextprotocol.io/extensions/skills/overview"
+      ],
+      "verified_urls": [
+        "https://modelcontextprotocol.io/extensions/skills/overview"
+      ],
+      "source_entry_markdown": "| LIT-087 | MCP Skills extension maintainers. Skills. Living extension overview, retrieved 2026-10-19. [Source](https://modelcontextprotocol.io/extensions/skills/overview) | MCP-origin content must remain outside filesystem-skill discovery; digest consistency is not trust. | yes |",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ]
+}

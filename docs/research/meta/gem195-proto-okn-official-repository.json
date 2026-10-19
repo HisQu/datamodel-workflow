@@ -1,0 +1,91 @@
+{
+  "key": "gem195-proto-okn-official-repository",
+  "area": "ontology",
+  "title": "MCP Server Proto-OKN",
+  "source_type": "document",
+  "authors": [
+    "P. W. Rose, B. M. Good, C. A. Nelson, A. M. Saravia-Butler, Y. Shi, A. I. Su and S. E. Baranzini, as the project’s citation spells them"
+  ],
+  "venue": "Software citation year 2025",
+  "year": 2025,
+  "lit_ids": [
+    "LIT-195"
+  ],
+  "source_urls": [
+    "https://github.com/sbl-sdsc/mcp-proto-okn"
+  ],
+  "verified_urls": [
+    "https://github.com/sbl-sdsc/mcp-proto-okn"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/sbl-sdsc/mcp-proto-okn",
+  "schema_version": 1,
+  "fullcitation": "P. W. Rose, B. M. Good, C. A. Nelson, A. M. Saravia-Butler, Y. Shi, A. I. Su and S. E. Baranzini, as the project’s citation spells them. MCP Server Proto-OKN. Software citation year 2025; undated living README retrieved 2026-10-19, no release pinned.",
+  "summary": "The README presents a successful example where one URI expands to 1,592 descendants and matches 284 subtypes. Separately it warns that broad expansion can take minutes and can be disabled. It does not say that this exact example exhausted context or failed. The project calls the service beta.",
+  "claims": "| <a id=\"gem-cl-onto-034\"></a>GEM-CL-ONTO-034 | **yes** | Proto-OKN documents 1,592 descendants and 284 matched subtypes in its example. | [LIT-195](https://github.com/sbl-sdsc/mcp-proto-okn) |\n| <a id=\"gem-cl-onto-035\"></a>GEM-CL-ONTO-035 | **no** | That example is presented as successful. The README separately warns broad expansion can be slow; it does not document context exhaustion for this example. | [LIT-195](https://github.com/sbl-sdsc/mcp-proto-okn) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Ontology-driven expansion, troubleshooting and software citation sections.",
+  "evidence_scope": "Ontology-driven expansion, troubleshooting and software citation sections.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-195",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "P. W. Rose, B. M. Good, C. A. Nelson, A. M. Saravia-Butler, Y. Shi, A. I. Su and S. E. Baranzini, as the project’s citation spells them. MCP Server Proto-OKN. Software citation year 2025; undated living README retrieved 2026-10-19, no release pinned.",
+      "summary": "The README presents a successful example where one URI expands to 1,592 descendants and matches 284 subtypes. Separately it warns that broad expansion can take minutes and can be disabled. It does not say that this exact example exhausted context or failed. The project calls the service beta.",
+      "evidence_scope": "Ontology-driven expansion, troubleshooting and software citation sections.",
+      "source_urls": [
+        "https://github.com/sbl-sdsc/mcp-proto-okn"
+      ],
+      "verified_urls": [
+        "https://github.com/sbl-sdsc/mcp-proto-okn"
+      ],
+      "source_entry_markdown": "### LIT-195 — Proto-OKN official repository\n\n**Citation:** P. W. Rose, B. M. Good, C. A. Nelson, A. M. Saravia-Butler, Y. Shi, A. I. Su and S. E. Baranzini, as the project’s citation spells them. MCP Server Proto-OKN. Software citation year 2025; undated living README retrieved 2026-10-19, no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/sbl-sdsc/mcp-proto-okn). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe README presents a successful example where one URI expands to 1,592 descendants and matches 284 subtypes. Separately it warns that broad expansion can take minutes and can be disabled. It does not say that this exact example exhausted context or failed. The project calls the service beta.\n\n**Evidence read:** Ontology-driven expansion, troubleshooting and software citation sections. **Report claims:** [GEM-CL-ONTO-034](#gem-cl-onto-034), [GEM-CL-ONTO-035](#gem-cl-onto-035).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-034",
+          "markdown": "| <a id=\"gem-cl-onto-034\"></a>GEM-CL-ONTO-034 | **yes** | Proto-OKN documents 1,592 descendants and 284 matched subtypes in its example. | [LIT-195](https://github.com/sbl-sdsc/mcp-proto-okn) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-035",
+          "markdown": "| <a id=\"gem-cl-onto-035\"></a>GEM-CL-ONTO-035 | **no** | That example is presented as successful. The README separately warns broad expansion can be slow; it does not document context exhaustion for this example. | [LIT-195](https://github.com/sbl-sdsc/mcp-proto-okn) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 33,
+          "markdown": "| 33 | [supplied](https://github.com/sbl-sdsc/mcp-proto-okn) | [LIT-195](https://github.com/sbl-sdsc/mcp-proto-okn) | Official README expansion/troubleshooting sections read. | partly |",
+          "supplied_urls": [
+            "https://github.com/sbl-sdsc/mcp-proto-okn"
+          ],
+          "lit_ids": [
+            "LIT-195"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-195 — Proto-OKN official repository\n\n**Citation:** P. W. Rose, B. M. Good, C. A. Nelson, A. M. Saravia-Butler, Y. Shi, A. I. Su and S. E. Baranzini, as the project’s citation spells them. MCP Server Proto-OKN. Software citation year 2025; undated living README retrieved 2026-10-19, no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/sbl-sdsc/mcp-proto-okn). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe README presents a successful example where one URI expands to 1,592 descendants and matches 284 subtypes. Separately it warns that broad expansion can take minutes and can be disabled. It does not say that this exact example exhausted context or failed. The project calls the service beta.\n\n**Evidence read:** Ontology-driven expansion, troubleshooting and software citation sections. **Report claims:** [GEM-CL-ONTO-034](#gem-cl-onto-034), [GEM-CL-ONTO-035](#gem-cl-onto-035).",
+    "summary_markdown": "The README presents a successful example where one URI expands to 1,592 descendants and matches 284 subtypes. Separately it warns that broad expansion can take minutes and can be disabled. It does not say that this exact example exhausted context or failed. The project calls the service beta.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-034\"></a>GEM-CL-ONTO-034 | **yes** | Proto-OKN documents 1,592 descendants and 284 matched subtypes in its example. | [LIT-195](https://github.com/sbl-sdsc/mcp-proto-okn) |\n| <a id=\"gem-cl-onto-035\"></a>GEM-CL-ONTO-035 | **no** | That example is presented as successful. The README separately warns broad expansion can be slow; it does not document context exhaustion for this example. | [LIT-195](https://github.com/sbl-sdsc/mcp-proto-okn) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

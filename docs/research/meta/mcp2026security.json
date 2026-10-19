@@ -1,0 +1,64 @@
+{
+  "key": "mcp2026security",
+  "area": "skills-tools",
+  "title": "Overview / Transports: Overview / Security Best Practices",
+  "year": 2026,
+  "source_type": "standard_cluster",
+  "authors": [
+    "Model Context Protocol maintainers"
+  ],
+  "venue": "Model Context Protocol; exact revision retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-067"
+  ],
+  "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic",
+  "source_urls": [
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports",
+    "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices"
+  ],
+  "verified_urls": [
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports",
+    "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices"
+  ],
+  "fullcitation": "Model Context Protocol maintainers. *Overview* (base protocol), *Transports: Overview* and *Security Best Practices*. MCP revision 2026-07-28 and its security tutorial, 2026; retrieved 2026-10-19. **Identity verified: yes. Support verdict: partly. Checked: 2026-10-19.**",
+  "summary": "The protocol distinguishes transport framing from authorization and execution. Its schema rules prohibit automatic network dereferencing of `$ref` by default and advise validation budgets. Security guidance addresses token audience, confused-deputy risks, redirects and DNS rebinding. These support broker validation but do not prove that keeping credentials outside a tool prevents unauthorized requests or data disclosure through the broker. [Base protocol](https://modelcontextprotocol.io/specification/2026-07-28/basic), [Security guidance](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)",
+  "claims": "- **C-SKILL-016 — yes:** The report's redirect revalidation and separate credentials are consistent with official security guidance. The same destination policy should cover resolved addresses, not just host strings.\n- **C-SKILL-017 — partly:** The assertion that a prompt-injected tool remains confined to its declared broker operation requires a correctly enforced operation, input, destination, data and budget policy. Protocol compliance alone does not establish it.\n- **C-SKILL-018 — yes:** Supplemental check: unresolved external schema references must not silently become permissive validation; remote `$ref` fetching is disabled by default.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-067 · MCP transport, authorization and schema security cluster",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-067 · MCP transport, authorization and schema security cluster\n\n**Citation:** Model Context Protocol maintainers. *Overview* (base protocol), *Transports: Overview* and *Security Best Practices*. MCP revision 2026-07-28 and its security tutorial, 2026; retrieved 2026-10-19. **Identity verified: yes. Support verdict: partly. Checked: 2026-10-19.**\n\n**Opened evidence:** [Base protocol](https://modelcontextprotocol.io/specification/2026-07-28/basic); [Transports](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports); [Security Best Practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices).\n\n**Summary:** The protocol distinguishes transport framing from authorization and execution. Its schema rules prohibit automatic network dereferencing of `$ref` by default and advise validation budgets. Security guidance addresses token audience, confused-deputy risks, redirects and DNS rebinding. These support broker validation but do not prove that keeping credentials outside a tool prevents unauthorized requests or data disclosure through the broker. [Base protocol](https://modelcontextprotocol.io/specification/2026-07-28/basic), [Security guidance](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)\n\n- **C-SKILL-016 — yes:** The report's redirect revalidation and separate credentials are consistent with official security guidance. The same destination policy should cover resolved addresses, not just host strings.\n- **C-SKILL-017 — partly:** The assertion that a prompt-injected tool remains confined to its declared broker operation requires a correctly enforced operation, input, destination, data and budget policy. Protocol compliance alone does not establish it.\n- **C-SKILL-018 — yes:** Supplemental check: unresolved external schema references must not silently become permissive validation; remote `$ref` fetching is disabled by default.",
+    "summary_markdown": "The protocol distinguishes transport framing from authorization and execution. Its schema rules prohibit automatic network dereferencing of `$ref` by default and advise validation budgets. Security guidance addresses token audience, confused-deputy risks, redirects and DNS rebinding. These support broker validation but do not prove that keeping credentials outside a tool prevents unauthorized requests or data disclosure through the broker. [Base protocol](https://modelcontextprotocol.io/specification/2026-07-28/basic), [Security guidance](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)",
+    "claims_markdown": "- **C-SKILL-016 — yes:** The report's redirect revalidation and separate credentials are consistent with official security guidance. The same destination policy should cover resolved addresses, not just host strings.\n- **C-SKILL-017 — partly:** The assertion that a prompt-injected tool remains confined to its declared broker operation requires a correctly enforced operation, input, destination, data and budget policy. Protocol compliance alone does not establish it.\n- **C-SKILL-018 — yes:** Supplemental check: unresolved external schema references must not silently become permissive validation; remote `$ref` fetching is disabled by default.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "MCP 2026-07-28",
+  "version_date": "2026-07-28",
+  "version_date_kind": "protocol revision label"
+}

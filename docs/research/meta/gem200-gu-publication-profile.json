@@ -1,0 +1,86 @@
+{
+  "key": "gem200-gu-publication-profile",
+  "area": "ontology",
+  "title": "Zhaoquan Gu",
+  "source_type": "document",
+  "authors": [
+    "alphaXiv"
+  ],
+  "venue": "Undated public scholarly listing, ",
+  "lit_ids": [
+    "LIT-200"
+  ],
+  "source_urls": [
+    "https://www.alphaxiv.org/@zhaoquan-gu"
+  ],
+  "verified_urls": [
+    "https://www.alphaxiv.org/@zhaoquan-gu"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.alphaxiv.org/@zhaoquan-gu",
+  "schema_version": 1,
+  "fullcitation": "alphaXiv. Zhaoquan Gu. Undated public scholarly listing, retrieved 2026-10-19; no document revision.",
+  "summary": "A publication profile can identify FastToG’s author and link papers. It is not experimental evidence that edge traversal has a particular latency or that DMW needs community pruning.",
+  "claims": "| <a id=\"gem-cl-onto-032\"></a>GEM-CL-ONTO-032 | **yes** | FastToG uses coarse/fine pruning and temperatures 0.4/0.1 for pruning/reasoning. These are experiment settings, not DMW defaults. | [LIT-193](https://arxiv.org/html/2501.14300v1) |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Public publication listing, not private account material.",
+  "evidence_scope": "Public publication listing, not private account material.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-200",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "not verifiable",
+      "fullcitation": "alphaXiv. Zhaoquan Gu. Undated public scholarly listing, retrieved 2026-10-19; no document revision.",
+      "summary": "A publication profile can identify FastToG’s author and link papers. It is not experimental evidence that edge traversal has a particular latency or that DMW needs community pruning.",
+      "evidence_scope": "Public publication listing, not private account material.",
+      "source_urls": [
+        "https://www.alphaxiv.org/@zhaoquan-gu"
+      ],
+      "verified_urls": [
+        "https://www.alphaxiv.org/@zhaoquan-gu"
+      ],
+      "source_entry_markdown": "### LIT-200 — Gu publication profile\n\n**Citation:** alphaXiv. Zhaoquan Gu. Undated public scholarly listing, retrieved 2026-10-19; no document revision.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.alphaxiv.org/@zhaoquan-gu). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nA publication profile can identify FastToG’s author and link papers. It is not experimental evidence that edge traversal has a particular latency or that DMW needs community pruning.\n\n**Evidence read:** Public publication listing, not private account material. **Report claims:** [GEM-CL-ONTO-032](#gem-cl-onto-032).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-032",
+          "markdown": "| <a id=\"gem-cl-onto-032\"></a>GEM-CL-ONTO-032 | **yes** | FastToG uses coarse/fine pruning and temperatures 0.4/0.1 for pruning/reasoning. These are experiment settings, not DMW defaults. | [LIT-193](https://arxiv.org/html/2501.14300v1) |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 39,
+          "markdown": "| 39 | [supplied](https://www.alphaxiv.org/@zhaoquan-gu) | [LIT-193](https://arxiv.org/html/2501.14300v1); supplied item LIT-200 | Public scholarly listing read; no experiment evidence. | not verifiable |",
+          "supplied_urls": [
+            "https://www.alphaxiv.org/@zhaoquan-gu"
+          ],
+          "lit_ids": [
+            "LIT-193",
+            "LIT-200"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-200 — Gu publication profile\n\n**Citation:** alphaXiv. Zhaoquan Gu. Undated public scholarly listing, retrieved 2026-10-19; no document revision.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.alphaxiv.org/@zhaoquan-gu). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nA publication profile can identify FastToG’s author and link papers. It is not experimental evidence that edge traversal has a particular latency or that DMW needs community pruning.\n\n**Evidence read:** Public publication listing, not private account material. **Report claims:** [GEM-CL-ONTO-032](#gem-cl-onto-032).",
+    "summary_markdown": "A publication profile can identify FastToG’s author and link papers. It is not experimental evidence that edge traversal has a particular latency or that DMW needs community pruning.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-032\"></a>GEM-CL-ONTO-032 | **yes** | FastToG uses coarse/fine pruning and temperatures 0.4/0.1 for pruning/reasoning. These are experiment settings, not DMW defaults. | [LIT-193](https://arxiv.org/html/2501.14300v1) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

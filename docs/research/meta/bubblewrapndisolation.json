@@ -1,0 +1,146 @@
+{
+  "key": "bubblewrapndisolation",
+  "area": "skills-tools",
+  "title": "Bubblewrap",
+  "source_type": "software_documentation",
+  "authors": [
+    "bubblewrap contributors, containers project"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-078"
+  ],
+  "url": "https://github.com/containers/bubblewrap",
+  "source_urls": [
+    "https://github.com/containers/bubblewrap"
+  ],
+  "verified_urls": [
+    "https://github.com/containers/bubblewrap"
+  ],
+  "fullcitation": "bubblewrap contributors, containers project. *Bubblewrap*, README. Official GitHub repository, moving `main`, undated living source; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "bubblewrap constructs a mount namespace and can add user, PID, IPC, network and UTS namespaces and supplied seccomp filters. Its authors explicitly leave policy to the caller. They warn that mounted sockets, such as D-Bus, can expose host operations. Current documentation says its former setuid fallback was removed. This supports Linux-specific layered isolation, not a ready-made safe policy. [bubblewrap README](https://github.com/containers/bubblewrap)",
+  "claims": "- **C-SKILL-035 — yes:** The report's namespace features, argument-dependent security and D-Bus warning are supported.\n- **C-SKILL-036 — yes:** Functional unprivileged user namespaces are a deployment prerequisite for the current mechanism. DMW must detect actual availability rather than infer it from the OS name.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-078 · bubblewrap",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-078 · bubblewrap\n\n**Citation:** bubblewrap contributors, containers project. *Bubblewrap*, README. Official GitHub repository, moving `main`, undated living source; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [Official bubblewrap repository](https://github.com/containers/bubblewrap).\n\n**Summary:** bubblewrap constructs a mount namespace and can add user, PID, IPC, network and UTS namespaces and supplied seccomp filters. Its authors explicitly leave policy to the caller. They warn that mounted sockets, such as D-Bus, can expose host operations. Current documentation says its former setuid fallback was removed. This supports Linux-specific layered isolation, not a ready-made safe policy. [bubblewrap README](https://github.com/containers/bubblewrap)\n\n- **C-SKILL-035 — yes:** The report's namespace features, argument-dependent security and D-Bus warning are supported.\n- **C-SKILL-036 — yes:** Functional unprivileged user namespaces are a deployment prerequisite for the current mechanism. DMW must detect actual availability rather than infer it from the OS name.",
+    "summary_markdown": "bubblewrap constructs a mount namespace and can add user, PID, IPC, network and UTS namespaces and supplied seccomp filters. Its authors explicitly leave policy to the caller. They warn that mounted sockets, such as D-Bus, can expose host operations. Current documentation says its former setuid fallback was removed. This supports Linux-specific layered isolation, not a ready-made safe policy. [bubblewrap README](https://github.com/containers/bubblewrap)",
+    "claims_markdown": "- **C-SKILL-035 — yes:** The report's namespace features, argument-dependent security and D-Bus warning are supported.\n- **C-SKILL-036 — yes:** Functional unprivileged user namespaces are a deployment prerequisite for the current mechanism. DMW must detect actual availability rather than infer it from the OS name.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-078",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "bubblewrap contributors. Bubblewrap README. Moving main, retrieved 2026-10-19. [Source](https://github.com/containers/bubblewrap)",
+      "summary": "Namespaces, caller policy and mounted IPC hazards; release 0.12 is separately LIT-449.",
+      "evidence_scope": "Namespaces, caller policy and mounted IPC hazards; release 0.12 is separately LIT-449.",
+      "source_urls": [
+        "https://github.com/containers/bubblewrap"
+      ],
+      "verified_urls": [
+        "https://github.com/containers/bubblewrap"
+      ],
+      "source_entry_markdown": "| LIT-078 | bubblewrap contributors. Bubblewrap README. Moving main, retrieved 2026-10-19. [Source](https://github.com/containers/bubblewrap) | Namespaces, caller policy and mounted IPC hazards; release 0.12 is separately LIT-449. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-36",
+          "markdown": "- **GEM-CL-SKILL-36 — yes.** *Section 2: bubblewrap supplies namespaces, bind mounts and caller-selected seccomp, without a daemon.* LIT-078/LIT-428 document these building blocks and warn that the caller defines the policy.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-40",
+          "markdown": "- **GEM-CL-SKILL-40 — partly.** *Section 2: bubblewrap requires bwrap, socat and ripgrep.* Those are SRT Linux integration dependencies (LIT-389), not intrinsic dependencies of every bubblewrap use (LIT-078).",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 36,
+          "markdown": "| 36 | <https://medium.com/@Koukyosyumei/how-claude-code-and-codex-sandbox-untrusted-code-ba39b493046a> | LIT-412; primary LIT-078 | Web article read; direct HTTP 403. | **partly** |",
+          "supplied_urls": [
+            "https://medium.com/@Koukyosyumei/how-claude-code-and-codex-sandbox-untrusted-code-ba39b493046a"
+          ],
+          "lit_ids": [
+            "LIT-412",
+            "LIT-078"
+          ]
+        },
+        {
+          "citation_id": 37,
+          "markdown": "| 37 | <https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6> | LIT-413; primary LIT-078 | Web query failed; exact query URL direct HTTP 200, README read. | **partly** |",
+          "supplied_urls": [
+            "https://pi.dev/packages/pi-plan-execute-auto?name=sub+agents&page=6"
+          ],
+          "lit_ids": [
+            "LIT-413",
+            "LIT-078"
+          ]
+        },
+        {
+          "citation_id": 38,
+          "markdown": "| 38 | <https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/> | LIT-414; primary LIT-078 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/"
+          ],
+          "lit_ids": [
+            "LIT-414",
+            "LIT-078"
+          ]
+        },
+        {
+          "citation_id": 39,
+          "markdown": "| 39 | <https://wiki.archlinux.org/title/Bubblewrap> | LIT-415; primary LIT-078 | Web anti-bot; direct HTTP 200, article read. | **partly** |",
+          "supplied_urls": [
+            "https://wiki.archlinux.org/title/Bubblewrap"
+          ],
+          "lit_ids": [
+            "LIT-415",
+            "LIT-078"
+          ]
+        },
+        {
+          "citation_id": 52,
+          "markdown": "| 52 | <https://linuxcommandlibrary.com/man/bwrap> | LIT-428; primary LIT-078 | Exact supplied page opened; relevant sections read. | **yes** |",
+          "supplied_urls": [
+            "https://linuxcommandlibrary.com/man/bwrap"
+          ],
+          "lit_ids": [
+            "LIT-428",
+            "LIT-078"
+          ]
+        }
+      ]
+    }
+  ]
+}

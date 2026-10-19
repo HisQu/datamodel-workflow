@@ -1,0 +1,84 @@
+{
+  "key": "gem343-jina-v3-model-card",
+  "area": "retrieval",
+  "title": "jinaai/jina-embeddings-v3",
+  "source_type": "document",
+  "authors": [
+    "Jina AI contributors"
+  ],
+  "venue": "Official undated living model card, ",
+  "lit_ids": [
+    "LIT-343"
+  ],
+  "source_urls": [
+    "https://huggingface.co/jinaai/jina-embeddings-v3/raw/main/README.md"
+  ],
+  "verified_urls": [
+    "https://huggingface.co/jinaai/jina-embeddings-v3/raw/main/README.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://huggingface.co/jinaai/jina-embeddings-v3/raw/main/README.md",
+  "schema_version": 1,
+  "fullcitation": "Jina AI contributors. *jinaai/jina-embeddings-v3*. Official undated living model card, retrieved 2026-10-19; no model commit pinned. **Identity verified: yes. Support: partly.** [Working raw card](https://huggingface.co/jinaai/jina-embeddings-v3/raw/main/README.md); normal model-page retrieval failed.",
+  "summary": "The intended-use and warning sections document task-specific LoRA adapters, 32-1024 Matryoshka dimensions, non-commercial CC-BY-NC-4.0 and a truncation/normalization bug fixed in later code. These are concrete reasons to fingerprint task and code revision. They do not establish Latin/ENHG superiority or universal quality preservation when reducing dimensions. Gemini's model option is real; its generic E5-style prefix routine is not a portable substitute for Jina's declared task handling.",
+  "claims": "| GEM-CL-VEC-28 | The report's encoder dimensions, model names and licences can be treated as a fixed application table. | partly | Several cards support dimensions/licences, but exact IDs and versions matter. Nomic's ID includes -moe and Jina v3 has a non-commercial licence (LIT-342-345). |\n| GEM-CL-VEC-39 | Matryoshka truncation universally loses only 2-5% quality or no ranking quality. | no | LIT-348/343/037 support trained dimensionality reduction, not a task-independent loss bound. Re-normalization/revision can matter. |\n| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The intended-use and warning sections document task-specific LoRA adapters, 32-1024 Matryoshka dimensions, non-commercial CC-BY-NC-4.0 and a truncation/normalization bug fixed in later code. These are concrete reasons to fingerprint task and code revision. They do not establish Latin/ENHG superiority or universal quality preservation when reducing dimensions. Gemini's model option is real; its generic E5-style prefix routine is not a portable substitute for Jina's declared task handling.",
+  "evidence_scope": "The intended-use and warning sections document task-specific LoRA adapters, 32-1024 Matryoshka dimensions, non-commercial CC-BY-NC-4.0 and a truncation/normalization bug fixed in later code. These are concrete reasons to fingerprint task and code revision. They do not establish Latin/ENHG superiority or universal quality preservation when reducing dimensions. Gemini's model option is real; its generic E5-style prefix routine is not a portable substitute for Jina's declared task handling.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-343",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Jina AI contributors. *jinaai/jina-embeddings-v3*. Official undated living model card, retrieved 2026-10-19; no model commit pinned. **Identity verified: yes. Support: partly.** [Working raw card](https://huggingface.co/jinaai/jina-embeddings-v3/raw/main/README.md); normal model-page retrieval failed.",
+      "summary": "The intended-use and warning sections document task-specific LoRA adapters, 32-1024 Matryoshka dimensions, non-commercial CC-BY-NC-4.0 and a truncation/normalization bug fixed in later code. These are concrete reasons to fingerprint task and code revision. They do not establish Latin/ENHG superiority or universal quality preservation when reducing dimensions. Gemini's model option is real; its generic E5-style prefix routine is not a portable substitute for Jina's declared task handling.",
+      "evidence_scope": "The intended-use and warning sections document task-specific LoRA adapters, 32-1024 Matryoshka dimensions, non-commercial CC-BY-NC-4.0 and a truncation/normalization bug fixed in later code. These are concrete reasons to fingerprint task and code revision. They do not establish Latin/ENHG superiority or universal quality preservation when reducing dimensions. Gemini's model option is real; its generic E5-style prefix routine is not a portable substitute for Jina's declared task handling.",
+      "source_urls": [
+        "https://huggingface.co/jinaai/jina-embeddings-v3/raw/main/README.md"
+      ],
+      "verified_urls": [
+        "https://huggingface.co/jinaai/jina-embeddings-v3/raw/main/README.md"
+      ],
+      "source_entry_markdown": "### LIT-343 - Jina v3 model card\n\n**Citation:** Jina AI contributors. *jinaai/jina-embeddings-v3*. Official undated living model card, retrieved 2026-10-19; no model commit pinned. **Identity verified: yes. Support: partly.** [Working raw card](https://huggingface.co/jinaai/jina-embeddings-v3/raw/main/README.md); normal model-page retrieval failed.\n\nThe intended-use and warning sections document task-specific LoRA adapters, 32-1024 Matryoshka dimensions, non-commercial CC-BY-NC-4.0 and a truncation/normalization bug fixed in later code. These are concrete reasons to fingerprint task and code revision. They do not establish Latin/ENHG superiority or universal quality preservation when reducing dimensions. Gemini's model option is real; its generic E5-style prefix routine is not a portable substitute for Jina's declared task handling.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-28",
+          "markdown": "| GEM-CL-VEC-28 | The report's encoder dimensions, model names and licences can be treated as a fixed application table. | partly | Several cards support dimensions/licences, but exact IDs and versions matter. Nomic's ID includes -moe and Jina v3 has a non-commercial licence (LIT-342-345). |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-VEC-39",
+          "markdown": "| GEM-CL-VEC-39 | Matryoshka truncation universally loses only 2-5% quality or no ranking quality. | no | LIT-348/343/037 support trained dimensionality reduction, not a task-independent loss bound. Re-normalization/revision can matter. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-VEC-40",
+          "markdown": "| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-343 - Jina v3 model card\n\n**Citation:** Jina AI contributors. *jinaai/jina-embeddings-v3*. Official undated living model card, retrieved 2026-10-19; no model commit pinned. **Identity verified: yes. Support: partly.** [Working raw card](https://huggingface.co/jinaai/jina-embeddings-v3/raw/main/README.md); normal model-page retrieval failed.\n\nThe intended-use and warning sections document task-specific LoRA adapters, 32-1024 Matryoshka dimensions, non-commercial CC-BY-NC-4.0 and a truncation/normalization bug fixed in later code. These are concrete reasons to fingerprint task and code revision. They do not establish Latin/ENHG superiority or universal quality preservation when reducing dimensions. Gemini's model option is real; its generic E5-style prefix routine is not a portable substitute for Jina's declared task handling.",
+    "summary_markdown": "The intended-use and warning sections document task-specific LoRA adapters, 32-1024 Matryoshka dimensions, non-commercial CC-BY-NC-4.0 and a truncation/normalization bug fixed in later code. These are concrete reasons to fingerprint task and code revision. They do not establish Latin/ENHG superiority or universal quality preservation when reducing dimensions. Gemini's model option is real; its generic E5-style prefix routine is not a portable substitute for Jina's declared task handling.",
+    "claims_markdown": "| GEM-CL-VEC-28 | The report's encoder dimensions, model names and licences can be treated as a fixed application table. | partly | Several cards support dimensions/licences, but exact IDs and versions matter. Nomic's ID includes -moe and Jina v3 has a non-commercial licence (LIT-342-345). |\n| GEM-CL-VEC-39 | Matryoshka truncation universally loses only 2-5% quality or no ranking quality. | no | LIT-348/343/037 support trained dimensionality reduction, not a task-independent loss bound. Re-normalization/revision can matter. |\n| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

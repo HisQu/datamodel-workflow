@@ -1,0 +1,90 @@
+{
+  "key": "gem500-ollama-models-api-discover-amazon-bedrock-models-via-the-ollama-i",
+  "area": "providers",
+  "title": "Ollama Models API - Discover Amazon Bedrock Models via the Ollama Interface - stdapi.ai",
+  "source_type": "document",
+  "authors": [
+    "JGoutin-dev, public maintainer handle; stdapi.ai contributors"
+  ],
+  "venue": "stdapi.ai",
+  "lit_ids": [
+    "LIT-500"
+  ],
+  "source_urls": [
+    "https://stdapi.ai/api_ollama_models/"
+  ],
+  "verified_urls": [
+    "https://stdapi.ai/api_ollama_models/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://stdapi.ai/api_ollama_models/",
+  "schema_version": 1,
+  "fullcitation": "JGoutin-dev, public maintainer handle; stdapi.ai contributors. *Ollama Models API - Discover Amazon Bedrock Models via the Ollama Interface - stdapi.ai*. Publisher/platform: stdapi.ai. Undated living documentation. Retrieved/checked 2026-10-19. Citation IDs: 25.",
+  "summary": "This Bedrock-backed compatibility service documents a configurable /ollama prefix and always-empty model_info. Its tags list is dialect-filtered, not every backend model. It demonstrates why an Ollama-compatible name alone cannot establish local files, capacity or complete inventory semantics.",
+  "claims": "| GEM-CL-CAP-16 | An Ollama-compatible proxy can return empty model_info. | yes | LIT-500. The Bedrock-backed proxy explicitly documents always-empty metadata and dialect-filtered inventory. |\n| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Differences, base route, tags/show and limits sections.",
+  "evidence_scope": "Differences, base route, tags/show and limits sections.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-500",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "JGoutin-dev, public maintainer handle; stdapi.ai contributors. *Ollama Models API - Discover Amazon Bedrock Models via the Ollama Interface - stdapi.ai*. Publisher/platform: stdapi.ai. Undated living documentation. Retrieved/checked 2026-10-19. Citation IDs: 25.",
+      "summary": "This Bedrock-backed compatibility service documents a configurable /ollama prefix and always-empty model_info. Its tags list is dialect-filtered, not every backend model. It demonstrates why an Ollama-compatible name alone cannot establish local files, capacity or complete inventory semantics.",
+      "evidence_scope": "Differences, base route, tags/show and limits sections.",
+      "source_urls": [
+        "https://stdapi.ai/api_ollama_models/"
+      ],
+      "verified_urls": [
+        "https://stdapi.ai/api_ollama_models/"
+      ],
+      "source_entry_markdown": "### LIT-500 — Ollama Models API - Discover Amazon Bedrock Models via the Ollama Interface - stdapi.ai\n\n**Citation:** JGoutin-dev, public maintainer handle; stdapi.ai contributors. *Ollama Models API - Discover Amazon Bedrock Models via the Ollama Interface - stdapi.ai*. Publisher/platform: stdapi.ai. Undated living documentation. Retrieved/checked 2026-10-19. Citation IDs: 25.\n\n**Identity: verified. Working URL(s):** [25](https://stdapi.ai/api_ollama_models/).\n\n**Summary:** This Bedrock-backed compatibility service documents a configurable /ollama prefix and always-empty model_info. Its tags list is dialect-filtered, not every backend model. It demonstrates why an Ollama-compatible name alone cannot establish local files, capacity or complete inventory semantics.\n\n**Attributed claims:** GEM-CL-CAP-16, GEM-CL-CAP-22. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Differences, base route, tags/show and limits sections.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-16",
+          "markdown": "| GEM-CL-CAP-16 | An Ollama-compatible proxy can return empty model_info. | yes | LIT-500. The Bedrock-backed proxy explicitly documents always-empty metadata and dialect-filtered inventory. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-22",
+          "markdown": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 25,
+          "markdown": "| 25 | <https://stdapi.ai/api_ollama_models/> | LIT-500; [primary/project source](https://stdapi.ai/api_ollama_models/) | HTTP 200; relevant text/schema read | yes |",
+          "supplied_urls": [
+            "https://stdapi.ai/api_ollama_models/"
+          ],
+          "lit_ids": [
+            "LIT-500"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-500 — Ollama Models API - Discover Amazon Bedrock Models via the Ollama Interface - stdapi.ai\n\n**Citation:** JGoutin-dev, public maintainer handle; stdapi.ai contributors. *Ollama Models API - Discover Amazon Bedrock Models via the Ollama Interface - stdapi.ai*. Publisher/platform: stdapi.ai. Undated living documentation. Retrieved/checked 2026-10-19. Citation IDs: 25.\n\n**Identity: verified. Working URL(s):** [25](https://stdapi.ai/api_ollama_models/).\n\n**Summary:** This Bedrock-backed compatibility service documents a configurable /ollama prefix and always-empty model_info. Its tags list is dialect-filtered, not every backend model. It demonstrates why an Ollama-compatible name alone cannot establish local files, capacity or complete inventory semantics.\n\n**Attributed claims:** GEM-CL-CAP-16, GEM-CL-CAP-22. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Differences, base route, tags/show and limits sections.",
+    "summary_markdown": "This Bedrock-backed compatibility service documents a configurable /ollama prefix and always-empty model_info. Its tags list is dialect-filtered, not every backend model. It demonstrates why an Ollama-compatible name alone cannot establish local files, capacity or complete inventory semantics.",
+    "claims_markdown": "| GEM-CL-CAP-16 | An Ollama-compatible proxy can return empty model_info. | yes | LIT-500. The Bedrock-backed proxy explicitly documents always-empty metadata and dialect-filtered inventory. |\n| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

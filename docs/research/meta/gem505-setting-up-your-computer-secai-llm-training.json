@@ -1,0 +1,86 @@
+{
+  "key": "gem505-setting-up-your-computer-secai-llm-training",
+  "area": "providers",
+  "title": "Setting up your computer — SECAI LLM Training",
+  "source_type": "document",
+  "authors": [
+    "ScaDS.AI / SECAI training contributors"
+  ],
+  "venue": "scads.github.io",
+  "lit_ids": [
+    "LIT-505"
+  ],
+  "source_urls": [
+    "https://scads.github.io/secai_llm_training/00_setup/readme.html"
+  ],
+  "verified_urls": [
+    "https://scads.github.io/secai_llm_training/00_setup/readme.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://scads.github.io/secai_llm_training/00_setup/readme.html",
+  "schema_version": 1,
+  "fullcitation": "ScaDS.AI / SECAI training contributors. *Setting up your computer — SECAI LLM Training*. Publisher/platform: scads.github.io. Undated living training documentation; says notebooks tested with Ollama 0.5.7. Retrieved/checked 2026-10-19. Citation IDs: 30.",
+  "summary": "The setup guide names ScaDS.AI, KISSKI and Blablador keys. It says some notebooks work with the latter services. This establishes an academic teaching context and available alternatives. The setup page alone does not establish a common rich models schema or identical protocol behavior.",
+  "claims": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "API keys and local Ollama setup. Primary resolution: LIT-100.",
+  "evidence_scope": "API keys and local Ollama setup. Primary resolution: LIT-100.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-505",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "ScaDS.AI / SECAI training contributors. *Setting up your computer — SECAI LLM Training*. Publisher/platform: scads.github.io. Undated living training documentation; says notebooks tested with Ollama 0.5.7. Retrieved/checked 2026-10-19. Citation IDs: 30.",
+      "summary": "The setup guide names ScaDS.AI, KISSKI and Blablador keys. It says some notebooks work with the latter services. This establishes an academic teaching context and available alternatives. The setup page alone does not establish a common rich models schema or identical protocol behavior.",
+      "evidence_scope": "API keys and local Ollama setup. Primary resolution: LIT-100.",
+      "source_urls": [
+        "https://scads.github.io/secai_llm_training/00_setup/readme.html"
+      ],
+      "verified_urls": [
+        "https://scads.github.io/secai_llm_training/00_setup/readme.html"
+      ],
+      "source_entry_markdown": "### LIT-505 — Setting up your computer — SECAI LLM Training\n\n**Citation:** ScaDS.AI / SECAI training contributors. *Setting up your computer — SECAI LLM Training*. Publisher/platform: scads.github.io. Undated living training documentation; says notebooks tested with Ollama 0.5.7. Retrieved/checked 2026-10-19. Citation IDs: 30.\n\n**Identity: verified. Working URL(s):** [30](https://scads.github.io/secai_llm_training/00_setup/readme.html).\n\n**Summary:** The setup guide names ScaDS.AI, KISSKI and Blablador keys. It says some notebooks work with the latter services. This establishes an academic teaching context and available alternatives. The setup page alone does not establish a common rich models schema or identical protocol behavior.\n\n**Attributed claims:** GEM-CL-CAP-22. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** API keys and local Ollama setup. Primary resolution: LIT-100.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-22",
+          "markdown": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 30,
+          "markdown": "| 30 | <https://scads.github.io/secai_llm_training/00_setup/readme.html> | LIT-505; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://scads.github.io/secai_llm_training/00_setup/readme.html"
+          ],
+          "lit_ids": [
+            "LIT-505",
+            "LIT-100"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-505 — Setting up your computer — SECAI LLM Training\n\n**Citation:** ScaDS.AI / SECAI training contributors. *Setting up your computer — SECAI LLM Training*. Publisher/platform: scads.github.io. Undated living training documentation; says notebooks tested with Ollama 0.5.7. Retrieved/checked 2026-10-19. Citation IDs: 30.\n\n**Identity: verified. Working URL(s):** [30](https://scads.github.io/secai_llm_training/00_setup/readme.html).\n\n**Summary:** The setup guide names ScaDS.AI, KISSKI and Blablador keys. It says some notebooks work with the latter services. This establishes an academic teaching context and available alternatives. The setup page alone does not establish a common rich models schema or identical protocol behavior.\n\n**Attributed claims:** GEM-CL-CAP-22. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** API keys and local Ollama setup. Primary resolution: LIT-100.",
+    "summary_markdown": "The setup guide names ScaDS.AI, KISSKI and Blablador keys. It says some notebooks work with the latter services. This establishes an academic teaching context and available alternatives. The setup page alone does not establish a common rich models schema or identical protocol behavior.",
+    "claims_markdown": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

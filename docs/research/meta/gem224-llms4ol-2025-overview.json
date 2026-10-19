@@ -1,0 +1,110 @@
+{
+  "key": "gem224-llms4ol-2025-overview",
+  "area": "ontology",
+  "title": "LLMs4OL 2025 Overview: The 2nd Large Language Models for Ontology Learning Challenge",
+  "source_type": "paper",
+  "authors": [
+    "Hamed Babaei Giglou",
+    "Jennifer D’Souza",
+    "Nandana Mihindukulasooriya",
+    "Sören Auer"
+  ],
+  "venue": "ISWC 2025",
+  "year": 2025,
+  "version_date": "2025-10-01",
+  "lit_ids": [
+    "LIT-224"
+  ],
+  "source_urls": [
+    "https://d-nb.info/1382528000/34"
+  ],
+  "verified_urls": [
+    "https://d-nb.info/1382528000/34"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://d-nb.info/1382528000/34",
+  "schema_version": 1,
+  "fullcitation": "Hamed Babaei Giglou, Jennifer D’Souza, Nandana Mihindukulasooriya and Sören Auer. LLMs4OL 2025 Overview: The 2nd Large Language Models for Ontology Learning Challenge. Open Conference Proceedings 6, DOI 10.52825/ocp.v6i.2913, published 2025-10-01; ISWC 2025 challenge.",
+  "summary": "The overview covers Text2Onto, term typing, taxonomy and non-taxonomic relations. Hybrid and tuned methods perform strongly in some tasks. It supports evaluating task dimensions separately, not a universal 0.70 DMW axiom target or one winning retrieval strategy.",
+  "claims": "| <a id=\"gem-cl-onto-077\"></a>GEM-CL-ONTO-077 | **yes** | LLMs4OL 2025 evaluates distinct learning subtasks including typing, taxonomy and non-taxonomic relations. | [LIT-224](https://d-nb.info/1382528000/34) |\n| <a id=\"gem-cl-onto-098\"></a>GEM-CL-ONTO-098 | **partly** | The proposed precision/recall-gap/utilization formulas are usable definitions. They need zero-denominator rules, task-specific IRI roles and alternative valid gold annotations; negative-grounding accuracy is not precision. | [LIT-223](https://github.com/bio-ontology-research-group/aberowl2), [LIT-224](https://d-nb.info/1382528000/34) |\n| <a id=\"gem-cl-onto-099\"></a>GEM-CL-ONTO-099 | **not verifiable** | Targets P≥0.92/0.96, MTR≤0.10, abstention≥0.85, F1≥0.70, CQ≥90%, LER≥0.40 and 100% after four repairs are unvalidated DMW goals. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2), [LIT-224](https://d-nb.info/1382528000/34) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Full overview PDF, task definitions/results. The body’s separate LLMs4OL repository link is LIT-254, not silently identified with this overview.",
+  "evidence_scope": "Full overview PDF, task definitions/results. The body’s separate LLMs4OL repository link is LIT-254, not silently identified with this overview.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem224-llms4ol-2025-overview",
+      "title": "LLMs4OL 2025 Overview: The 2nd Large Language Models for Ontology Learning Challenge",
+      "urls": [
+        "https://d-nb.info/1382528000/34"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-224",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Hamed Babaei Giglou, Jennifer D’Souza, Nandana Mihindukulasooriya and Sören Auer. LLMs4OL 2025 Overview: The 2nd Large Language Models for Ontology Learning Challenge. Open Conference Proceedings 6, DOI 10.52825/ocp.v6i.2913, published 2025-10-01; ISWC 2025 challenge.",
+      "summary": "The overview covers Text2Onto, term typing, taxonomy and non-taxonomic relations. Hybrid and tuned methods perform strongly in some tasks. It supports evaluating task dimensions separately, not a universal 0.70 DMW axiom target or one winning retrieval strategy.",
+      "evidence_scope": "Full overview PDF, task definitions/results. The body’s separate LLMs4OL repository link is LIT-254, not silently identified with this overview.",
+      "source_urls": [
+        "https://d-nb.info/1382528000/34"
+      ],
+      "verified_urls": [
+        "https://d-nb.info/1382528000/34"
+      ],
+      "source_entry_markdown": "### LIT-224 — LLMs4OL 2025 overview\n\n**Citation:** Hamed Babaei Giglou, Jennifer D’Souza, Nandana Mihindukulasooriya and Sören Auer. LLMs4OL 2025 Overview: The 2nd Large Language Models for Ontology Learning Challenge. Open Conference Proceedings 6, DOI 10.52825/ocp.v6i.2913, published 2025-10-01; ISWC 2025 challenge.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://d-nb.info/1382528000/34). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe overview covers Text2Onto, term typing, taxonomy and non-taxonomic relations. Hybrid and tuned methods perform strongly in some tasks. It supports evaluating task dimensions separately, not a universal 0.70 DMW axiom target or one winning retrieval strategy.\n\n**Evidence read:** Full overview PDF, task definitions/results. The body’s separate LLMs4OL repository link is LIT-254, not silently identified with this overview. **Report claims:** [GEM-CL-ONTO-077](#gem-cl-onto-077).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-077",
+          "markdown": "| <a id=\"gem-cl-onto-077\"></a>GEM-CL-ONTO-077 | **yes** | LLMs4OL 2025 evaluates distinct learning subtasks including typing, taxonomy and non-taxonomic relations. | [LIT-224](https://d-nb.info/1382528000/34) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-098",
+          "markdown": "| <a id=\"gem-cl-onto-098\"></a>GEM-CL-ONTO-098 | **partly** | The proposed precision/recall-gap/utilization formulas are usable definitions. They need zero-denominator rules, task-specific IRI roles and alternative valid gold annotations; negative-grounding accuracy is not precision. | [LIT-223](https://github.com/bio-ontology-research-group/aberowl2), [LIT-224](https://d-nb.info/1382528000/34) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-099",
+          "markdown": "| <a id=\"gem-cl-onto-099\"></a>GEM-CL-ONTO-099 | **not verifiable** | Targets P≥0.92/0.96, MTR≤0.10, abstention≥0.85, F1≥0.70, CQ≥90%, LER≥0.40 and 100% after four repairs are unvalidated DMW goals. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2), [LIT-224](https://d-nb.info/1382528000/34) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 67,
+          "markdown": "| 67 | [supplied](https://d-nb.info/1382528000/34) | [LIT-224](https://d-nb.info/1382528000/34) | Overview PDF read; task definitions/results. | partly |",
+          "supplied_urls": [
+            "https://d-nb.info/1382528000/34"
+          ],
+          "lit_ids": [
+            "LIT-224"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-224 — LLMs4OL 2025 overview\n\n**Citation:** Hamed Babaei Giglou, Jennifer D’Souza, Nandana Mihindukulasooriya and Sören Auer. LLMs4OL 2025 Overview: The 2nd Large Language Models for Ontology Learning Challenge. Open Conference Proceedings 6, DOI 10.52825/ocp.v6i.2913, published 2025-10-01; ISWC 2025 challenge.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://d-nb.info/1382528000/34). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe overview covers Text2Onto, term typing, taxonomy and non-taxonomic relations. Hybrid and tuned methods perform strongly in some tasks. It supports evaluating task dimensions separately, not a universal 0.70 DMW axiom target or one winning retrieval strategy.\n\n**Evidence read:** Full overview PDF, task definitions/results. The body’s separate LLMs4OL repository link is LIT-254, not silently identified with this overview. **Report claims:** [GEM-CL-ONTO-077](#gem-cl-onto-077).",
+    "summary_markdown": "The overview covers Text2Onto, term typing, taxonomy and non-taxonomic relations. Hybrid and tuned methods perform strongly in some tasks. It supports evaluating task dimensions separately, not a universal 0.70 DMW axiom target or one winning retrieval strategy.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-077\"></a>GEM-CL-ONTO-077 | **yes** | LLMs4OL 2025 evaluates distinct learning subtasks including typing, taxonomy and non-taxonomic relations. | [LIT-224](https://d-nb.info/1382528000/34) |\n| <a id=\"gem-cl-onto-098\"></a>GEM-CL-ONTO-098 | **partly** | The proposed precision/recall-gap/utilization formulas are usable definitions. They need zero-denominator rules, task-specific IRI roles and alternative valid gold annotations; negative-grounding accuracy is not precision. | [LIT-223](https://github.com/bio-ontology-research-group/aberowl2), [LIT-224](https://d-nb.info/1382528000/34) |\n| <a id=\"gem-cl-onto-099\"></a>GEM-CL-ONTO-099 | **not verifiable** | Targets P≥0.92/0.96, MTR≤0.10, abstention≥0.85, F1≥0.70, CQ≥90%, LER≥0.40 and 100% after four repairs are unvalidated DMW goals. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2), [LIT-224](https://d-nb.info/1382528000/34) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

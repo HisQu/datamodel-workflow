@@ -1,0 +1,110 @@
+{
+  "key": "gem217-active-learning-of-el-terminologies",
+  "area": "ontology",
+  "title": "Actively Learning EL Terminologies from Large Language Models",
+  "source_type": "paper",
+  "authors": [
+    "Matteo Magnini",
+    "Riccardo Squarcialupi",
+    "Martin T. Sterri",
+    "Ana Ozaki"
+  ],
+  "venue": "ECAI 2025",
+  "year": 2025,
+  "version_date": "2026-08-25",
+  "lit_ids": [
+    "LIT-217"
+  ],
+  "source_urls": [
+    "https://journals.sagepub.com/doi/10.3233/FAIA251009"
+  ],
+  "verified_urls": [
+    "https://journals.sagepub.com/doi/10.3233/FAIA251009"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://journals.sagepub.com/doi/10.3233/FAIA251009",
+  "schema_version": 1,
+  "fullcitation": "Matteo Magnini, Riccardo Squarcialupi, Martin T. Sterri and Ana Ozaki. Actively Learning EL Terminologies from Large Language Models. ECAI 2025, pp. 1792–1799, Frontiers in Artificial Intelligence and Applications; DOI 10.3233/FAIA251009. Institutional record says 2025; current SAGE page says first online 2026-08-25.",
+  "summary": "The study observes affirmation on long queries and inconsistent repeated answers. It simplifies/splits eligible queries, applies logical closure and caches the first answer. Caching fixes repeated-answer stability; it does not turn a wrong first answer into truth. The publication-date discrepancy is retained.",
+  "claims": "| <a id=\"gem-cl-onto-065\"></a>GEM-CL-ONTO-065 | **partly** | The 2024 active-learning abstract tests incorrect/inconsistent answers. The detailed long-query/caching account belongs to the later EL-terminology study. | [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf), [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |\n| <a id=\"gem-cl-onto-071\"></a>GEM-CL-ONTO-071 | **partly** | The later EL study reports long-query affirmation and repeated-answer variation. First-answer caching stabilizes repetition, not truth or logical completeness. | [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |\n| <a id=\"gem-cl-onto-096\"></a>GEM-CL-ONTO-096 | **not verifiable** | Two empty searches and t−2 oscillation are proposed heuristics. No cited study calibrates those rules for DMW. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Original supplied institutional PDF initially opened, later 403. Institutional identity page and publisher full-text §§2–4 read.",
+  "evidence_scope": "Original supplied institutional PDF initially opened, later 403. Institutional identity page and publisher full-text §§2–4 read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem217-active-learning-of-el-terminologies",
+      "title": "Actively Learning EL Terminologies from Large Language Models",
+      "urls": [
+        "https://journals.sagepub.com/doi/10.3233/FAIA251009"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-217",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Matteo Magnini, Riccardo Squarcialupi, Martin T. Sterri and Ana Ozaki. Actively Learning EL Terminologies from Large Language Models. ECAI 2025, pp. 1792–1799, Frontiers in Artificial Intelligence and Applications; DOI 10.3233/FAIA251009. Institutional record says 2025; current SAGE page says first online 2026-08-25.",
+      "summary": "The study observes affirmation on long queries and inconsistent repeated answers. It simplifies/splits eligible queries, applies logical closure and caches the first answer. Caching fixes repeated-answer stability; it does not turn a wrong first answer into truth. The publication-date discrepancy is retained.",
+      "evidence_scope": "Original supplied institutional PDF initially opened, later 403. Institutional identity page and publisher full-text §§2–4 read.",
+      "source_urls": [
+        "https://journals.sagepub.com/doi/10.3233/FAIA251009"
+      ],
+      "verified_urls": [
+        "https://journals.sagepub.com/doi/10.3233/FAIA251009"
+      ],
+      "source_entry_markdown": "### LIT-217 — Active learning of EL terminologies\n\n**Citation:** Matteo Magnini, Riccardo Squarcialupi, Martin T. Sterri and Ana Ozaki. Actively Learning EL Terminologies from Large Language Models. ECAI 2025, pp. 1792–1799, Frontiers in Artificial Intelligence and Applications; DOI 10.3233/FAIA251009. Institutional record says 2025; current SAGE page says first online 2026-08-25.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://journals.sagepub.com/doi/10.3233/FAIA251009). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe study observes affirmation on long queries and inconsistent repeated answers. It simplifies/splits eligible queries, applies logical closure and caches the first answer. Caching fixes repeated-answer stability; it does not turn a wrong first answer into truth. The publication-date discrepancy is retained.\n\n**Evidence read:** Original supplied institutional PDF initially opened, later 403. Institutional identity page and publisher full-text §§2–4 read. **Report claims:** [GEM-CL-ONTO-071](#gem-cl-onto-071).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-065",
+          "markdown": "| <a id=\"gem-cl-onto-065\"></a>GEM-CL-ONTO-065 | **partly** | The 2024 active-learning abstract tests incorrect/inconsistent answers. The detailed long-query/caching account belongs to the later EL-terminology study. | [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf), [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-071",
+          "markdown": "| <a id=\"gem-cl-onto-071\"></a>GEM-CL-ONTO-071 | **partly** | The later EL study reports long-query affirmation and repeated-answer variation. First-answer caching stabilizes repetition, not truth or logical completeness. | [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-096",
+          "markdown": "| <a id=\"gem-cl-onto-096\"></a>GEM-CL-ONTO-096 | **not verifiable** | Two empty searches and t−2 oscillation are proposed heuristics. No cited study calibrates those rules for DMW. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 57,
+          "markdown": "| 57 | [supplied](https://cris.unibo.it/bitstream/11585/1031712/1/2025-actively-learning-el-terminologies-from-llms.pdf) | [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) | Initial web PDF open succeeded; later 403. Publisher full text and institutional metadata read. | partly |",
+          "supplied_urls": [
+            "https://cris.unibo.it/bitstream/11585/1031712/1/2025-actively-learning-el-terminologies-from-llms.pdf"
+          ],
+          "lit_ids": [
+            "LIT-217"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-217 — Active learning of EL terminologies\n\n**Citation:** Matteo Magnini, Riccardo Squarcialupi, Martin T. Sterri and Ana Ozaki. Actively Learning EL Terminologies from Large Language Models. ECAI 2025, pp. 1792–1799, Frontiers in Artificial Intelligence and Applications; DOI 10.3233/FAIA251009. Institutional record says 2025; current SAGE page says first online 2026-08-25.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://journals.sagepub.com/doi/10.3233/FAIA251009). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe study observes affirmation on long queries and inconsistent repeated answers. It simplifies/splits eligible queries, applies logical closure and caches the first answer. Caching fixes repeated-answer stability; it does not turn a wrong first answer into truth. The publication-date discrepancy is retained.\n\n**Evidence read:** Original supplied institutional PDF initially opened, later 403. Institutional identity page and publisher full-text §§2–4 read. **Report claims:** [GEM-CL-ONTO-071](#gem-cl-onto-071).",
+    "summary_markdown": "The study observes affirmation on long queries and inconsistent repeated answers. It simplifies/splits eligible queries, applies logical closure and caches the first answer. Caching fixes repeated-answer stability; it does not turn a wrong first answer into truth. The publication-date discrepancy is retained.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-065\"></a>GEM-CL-ONTO-065 | **partly** | The 2024 active-learning abstract tests incorrect/inconsistent answers. The detailed long-query/caching account belongs to the later EL-terminology study. | [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf), [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |\n| <a id=\"gem-cl-onto-071\"></a>GEM-CL-ONTO-071 | **partly** | The later EL study reports long-query affirmation and repeated-answer variation. First-answer caching stabilizes repetition, not truth or logical completeness. | [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |\n| <a id=\"gem-cl-onto-096\"></a>GEM-CL-ONTO-096 | **not verifiable** | Two empty searches and t−2 oscillation are proposed heuristics. No cited study calibrates those rules for DMW. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

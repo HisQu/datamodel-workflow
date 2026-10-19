@@ -1,0 +1,96 @@
+{
+  "key": "gem640-original-observation-masking-and-summarization-cost-study",
+  "area": "runtime",
+  "title": "The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management",
+  "source_type": "paper",
+  "authors": [
+    "Tobias Lindenbauer",
+    "Igor Slinko",
+    "Ludwig Felder",
+    "Egor Bogomolov",
+    "Yaroslav Zharov"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2025,
+  "version": "arXiv v3",
+  "version_date": "2025-10-27",
+  "lit_ids": [
+    "LIT-640"
+  ],
+  "source_urls": [
+    "https://arxiv.org/abs/2508.21433",
+    "https://arxiv.org/html/2508.21433v3"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2508.21433",
+    "https://arxiv.org/html/2508.21433v3"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/abs/2508.21433",
+  "schema_version": 1,
+  "fullcitation": "Tobias Lindenbauer, Igor Slinko, Ludwig Felder, Egor Bogomolov and Yaroslav Zharov. The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management. arXiv:2508.21433v3, revised 2025-10-27; first submitted 2025-08-29. Version identifies itself as the DL4C 2025 workshop camera-ready paper. No separate proceedings record verified.",
+  "summary": "The study compares masking and summaries in software agents. Summary generation reaches 7.2% of instance cost in one configuration. Its findings are workload-bound and do not establish DMW overhead ceilings. Its hybrid also passes unmasked context to the summarizer, unlike the report's universal pre-clearing prescription.",
+  "claims": "| GEM-CL-SESSION-87 | Summary API calls exceeded 7% of instance cost when left unconstrained. | LIT-640 Table 2 reaches 7.2% in one tested configuration; the added causal claim about missing constraints and a general ceiling is not established. | partly |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "exact v3 §§3–5, Table 2 and §6 limitations. This independently resolves the statistic; it does not prove that every link in the secondary article originally intended this revision.",
+  "evidence_scope": "exact v3 §§3–5, Table 2 and §6 limitations. This independently resolves the statistic; it does not prove that every link in the secondary article originally intended this revision.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2508.21433",
+      "title": "The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management",
+      "urls": [
+        "https://arxiv.org/abs/2508.21433",
+        "https://arxiv.org/html/2508.21433v3"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-640",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Tobias Lindenbauer, Igor Slinko, Ludwig Felder, Egor Bogomolov and Yaroslav Zharov. The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management. arXiv:2508.21433v3, revised 2025-10-27; first submitted 2025-08-29. Version identifies itself as the DL4C 2025 workshop camera-ready paper. No separate proceedings record verified.",
+      "summary": "The study compares masking and summaries in software agents. Summary generation reaches 7.2% of instance cost in one configuration. Its findings are workload-bound and do not establish DMW overhead ceilings. Its hybrid also passes unmasked context to the summarizer, unlike the report's universal pre-clearing prescription.",
+      "evidence_scope": "exact v3 §§3–5, Table 2 and §6 limitations. This independently resolves the statistic; it does not prove that every link in the secondary article originally intended this revision.",
+      "source_urls": [
+        "https://arxiv.org/abs/2508.21433",
+        "https://arxiv.org/html/2508.21433v3"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/abs/2508.21433",
+        "https://arxiv.org/html/2508.21433v3"
+      ],
+      "source_entry_markdown": "### LIT-640 · Original observation-masking and summarization-cost study\n\n**Full citation:** Tobias Lindenbauer, Igor Slinko, Ludwig Felder, Egor Bogomolov and Yaroslav Zharov. The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management. arXiv:2508.21433v3, revised 2025-10-27; first submitted 2025-08-29. Version identifies itself as the DL4C 2025 workshop camera-ready paper. No separate proceedings record verified.\n\n**Verified working URLs:** [record](https://arxiv.org/abs/2508.21433), [exact full HTML](https://arxiv.org/html/2508.21433v3). **Citation IDs:** supplementary original evidence for the report's claim via LIT-583/586, not a new supplied citation ID.\n\nThe study compares masking and summaries in software agents. Summary generation reaches 7.2% of instance cost in one configuration. Its findings are workload-bound and do not establish DMW overhead ceilings. Its hybrid also passes unmasked context to the summarizer, unlike the report's universal pre-clearing prescription.\n\n**Attributed report claim:** GEM-CL-SESSION-87, summary-call overhead exceeding 7%. **Identity:** verified. **Support:** yes for that bounded statistic. **Checked:** 2026-10-19. **Evidence read:** exact v3 §§3–5, Table 2 and §6 limitations. This independently resolves the statistic; it does not prove that every link in the secondary article originally intended this revision.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-87",
+          "markdown": "| GEM-CL-SESSION-87 | Summary API calls exceeded 7% of instance cost when left unconstrained. | LIT-640 Table 2 reaches 7.2% in one tested configuration; the added causal claim about missing constraints and a general ceiling is not established. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-640 · Original observation-masking and summarization-cost study\n\n**Full citation:** Tobias Lindenbauer, Igor Slinko, Ludwig Felder, Egor Bogomolov and Yaroslav Zharov. The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management. arXiv:2508.21433v3, revised 2025-10-27; first submitted 2025-08-29. Version identifies itself as the DL4C 2025 workshop camera-ready paper. No separate proceedings record verified.\n\n**Verified working URLs:** [record](https://arxiv.org/abs/2508.21433), [exact full HTML](https://arxiv.org/html/2508.21433v3). **Citation IDs:** supplementary original evidence for the report's claim via LIT-583/586, not a new supplied citation ID.\n\nThe study compares masking and summaries in software agents. Summary generation reaches 7.2% of instance cost in one configuration. Its findings are workload-bound and do not establish DMW overhead ceilings. Its hybrid also passes unmasked context to the summarizer, unlike the report's universal pre-clearing prescription.\n\n**Attributed report claim:** GEM-CL-SESSION-87, summary-call overhead exceeding 7%. **Identity:** verified. **Support:** yes for that bounded statistic. **Checked:** 2026-10-19. **Evidence read:** exact v3 §§3–5, Table 2 and §6 limitations. This independently resolves the statistic; it does not prove that every link in the secondary article originally intended this revision.",
+    "summary_markdown": "The study compares masking and summaries in software agents. Summary generation reaches 7.2% of instance cost in one configuration. Its findings are workload-bound and do not establish DMW overhead ceilings. Its hybrid also passes unmasked context to the summarizer, unlike the report's universal pre-clearing prescription.",
+    "claims_markdown": "| GEM-CL-SESSION-87 | Summary API calls exceeded 7% of instance cost when left unconstrained. | LIT-640 Table 2 reaches 7.2% in one tested configuration; the added causal claim about missing constraints and a general ceiling is not established. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

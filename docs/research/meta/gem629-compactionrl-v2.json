@@ -1,0 +1,107 @@
+{
+  "key": "gem629-compactionrl-v2",
+  "area": "runtime",
+  "title": "CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents",
+  "source_type": "paper",
+  "authors": [
+    "Yujiang Li",
+    "Zhenyu Hou",
+    "Yi Jing",
+    "Jie Tang",
+    "Yuxiao Dong"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2026,
+  "version": "arXiv v2",
+  "version_date": "2026-10-01",
+  "lit_ids": [
+    "LIT-629"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2607.05378v2",
+    "https://arxiv.org/abs/2607.05378v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2607.05378v2",
+    "https://arxiv.org/abs/2607.05378v2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2607.05378v2",
+  "schema_version": 1,
+  "fullcitation": "Yujiang Li, Zhenyu Hou, Yi Jing, Jie Tang, Yuxiao Dong. CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents. arXiv:2607.05378v2, revised 2026-10-01; first submitted 2026-07-06. Preprint.",
+  "summary": "Version 2 revises GLM-4.5-Air to 66.4% with a 6.6-point gain. GLM-4.7-Flash remains 56.0% on SWE-bench Verified. The paper studies training with compacted rollouts and preserves a short recent tail.",
+  "claims": "| GEM-CL-SESSION-45 | The linked CompactionRL v2 reports Air 66.8%/+7.0 and Flash 56.0%/+5.5. | LIT-627/628 support v1; LIT-629 v2 Air is 66.4%/+6.6. Flash SWE result matches both. Training gains do not transfer automatically. | partly |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Exact v2 abstract, §3 reconstruction and results; metadata confirms revision date.",
+  "evidence_scope": "Exact v2 abstract, §3 reconstruction and results; metadata confirms revision date.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2607.05378",
+      "title": "CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents",
+      "urls": [
+        "https://arxiv.org/html/2607.05378v2",
+        "https://arxiv.org/abs/2607.05378v2"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-629",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Yujiang Li, Zhenyu Hou, Yi Jing, Jie Tang, Yuxiao Dong. CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents. arXiv:2607.05378v2, revised 2026-10-01; first submitted 2026-07-06. Preprint.",
+      "summary": "Version 2 revises GLM-4.5-Air to 66.4% with a 6.6-point gain. GLM-4.7-Flash remains 56.0% on SWE-bench Verified. The paper studies training with compacted rollouts and preserves a short recent tail.",
+      "evidence_scope": "Exact v2 abstract, §3 reconstruction and results; metadata confirms revision date.",
+      "source_urls": [
+        "https://arxiv.org/html/2607.05378v2",
+        "https://arxiv.org/abs/2607.05378v2"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2607.05378v2",
+        "https://arxiv.org/abs/2607.05378v2"
+      ],
+      "source_entry_markdown": "### LIT-629 · CompactionRL, v2\n\n**Full citation:** Yujiang Li, Zhenyu Hou, Yi Jing, Jie Tang, Yuxiao Dong. CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents. arXiv:2607.05378v2, revised 2026-10-01; first submitted 2026-07-06. Preprint.\n\n**URLs:** [source](https://arxiv.org/html/2607.05378v2); [additional evidence 1](https://arxiv.org/abs/2607.05378v2) **Citation IDs:** 67.\n\nVersion 2 revises GLM-4.5-Air to 66.4% with a 6.6-point gain. GLM-4.7-Flash remains 56.0% on SWE-bench Verified. The paper studies training with compacted rollouts and preserves a short recent tail.\n\n**Attributed report claims:** 44–45: report cites v2 but repeats v1 Air numbers. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Exact v2 abstract, §3 reconstruction and results; metadata confirms revision date.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-45",
+          "markdown": "| GEM-CL-SESSION-45 | The linked CompactionRL v2 reports Air 66.8%/+7.0 and Flash 56.0%/+5.5. | LIT-627/628 support v1; LIT-629 v2 Air is 66.4%/+6.6. Flash SWE result matches both. Training gains do not transfer automatically. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 67,
+          "markdown": "| 67 | [supplied 67](https://arxiv.org/html/2607.05378v2) | LIT-629 v2; v1 figures differ | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2607.05378v2"
+          ],
+          "lit_ids": [
+            "LIT-629"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-629 · CompactionRL, v2\n\n**Full citation:** Yujiang Li, Zhenyu Hou, Yi Jing, Jie Tang, Yuxiao Dong. CompactionRL: Reinforcement Learning with Context Compaction for Long-Horizon Agents. arXiv:2607.05378v2, revised 2026-10-01; first submitted 2026-07-06. Preprint.\n\n**URLs:** [source](https://arxiv.org/html/2607.05378v2); [additional evidence 1](https://arxiv.org/abs/2607.05378v2) **Citation IDs:** 67.\n\nVersion 2 revises GLM-4.5-Air to 66.4% with a 6.6-point gain. GLM-4.7-Flash remains 56.0% on SWE-bench Verified. The paper studies training with compacted rollouts and preserves a short recent tail.\n\n**Attributed report claims:** 44–45: report cites v2 but repeats v1 Air numbers. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Exact v2 abstract, §3 reconstruction and results; metadata confirms revision date.",
+    "summary_markdown": "Version 2 revises GLM-4.5-Air to 66.4% with a 6.6-point gain. GLM-4.7-Flash remains 56.0% on SWE-bench Verified. The paper studies training with compacted rollouts and preserves a short recent tail.",
+    "claims_markdown": "| GEM-CL-SESSION-45 | The linked CompactionRL v2 reports Air 66.8%/+7.0 and Flash 56.0%/+5.5. | LIT-627/628 support v1; LIT-629 v2 Air is 66.4%/+6.6. Flash SWE result matches both. Training gains do not transfer automatically. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

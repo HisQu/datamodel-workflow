@@ -1,0 +1,92 @@
+{
+  "key": "gem484-raycast-store-models-dev",
+  "area": "providers",
+  "title": "Raycast Store: Models.dev",
+  "source_type": "document",
+  "authors": [
+    "Carles Andrés"
+  ],
+  "venue": "www.raycast.com",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-484"
+  ],
+  "source_urls": [
+    "https://www.raycast.com/carlesandres/models-dev"
+  ],
+  "verified_urls": [
+    "https://www.raycast.com/carlesandres/models-dev"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.raycast.com/carlesandres/models-dev",
+  "schema_version": 1,
+  "fullcitation": "Carles Andrés. *Raycast Store: Models.dev*. Publisher/platform: www.raycast.com. Raycast Store; initial release 2026-02-05; listed updates 2026-07-07. Retrieved/checked 2026-10-19. Citation IDs: 5.",
+  "summary": "The extension documents a bundled snapshot, official client refresh and cached model browsing. Its version history reports memory-related fixes. This is a real example of snapshot and refresh use. It does not show that every workflow engine must ship a model table or that offline inference remains available.",
+  "claims": "| GEM-CL-CAP-39 | Models.dev separates canonical facts from provider overrides and provides api.json, models.json and catalog.json. | yes | LIT-101. README and live payloads verify endpoints and explicit base_model/canonical_model_id links. |\n| GEM-CL-CAP-55 | Bundled snapshots plus asynchronous refresh guarantee uninterrupted air-gapped operation. | partly | LIT-484, LIT-498, LIT-525, LIT-104. They can avoid network-dependent metadata startup. They cannot guarantee hosted inference, fresh access or model availability. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Data Source and version history. Primary resolution: LIT-101.",
+  "evidence_scope": "Data Source and version history. Primary resolution: LIT-101.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-484",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Carles Andrés. *Raycast Store: Models.dev*. Publisher/platform: www.raycast.com. Raycast Store; initial release 2026-02-05; listed updates 2026-07-07. Retrieved/checked 2026-10-19. Citation IDs: 5.",
+      "summary": "The extension documents a bundled snapshot, official client refresh and cached model browsing. Its version history reports memory-related fixes. This is a real example of snapshot and refresh use. It does not show that every workflow engine must ship a model table or that offline inference remains available.",
+      "evidence_scope": "Data Source and version history. Primary resolution: LIT-101.",
+      "source_urls": [
+        "https://www.raycast.com/carlesandres/models-dev"
+      ],
+      "verified_urls": [
+        "https://www.raycast.com/carlesandres/models-dev"
+      ],
+      "source_entry_markdown": "### LIT-484 — Raycast Store: Models.dev\n\n**Citation:** Carles Andrés. *Raycast Store: Models.dev*. Publisher/platform: www.raycast.com. Raycast Store; initial release 2026-02-05; listed updates 2026-07-07. Retrieved/checked 2026-10-19. Citation IDs: 5.\n\n**Identity: verified. Working URL(s):** [5](https://www.raycast.com/carlesandres/models-dev).\n\n**Summary:** The extension documents a bundled snapshot, official client refresh and cached model browsing. Its version history reports memory-related fixes. This is a real example of snapshot and refresh use. It does not show that every workflow engine must ship a model table or that offline inference remains available.\n\n**Attributed claims:** GEM-CL-CAP-39, GEM-CL-CAP-55. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Data Source and version history. Primary resolution: LIT-101.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-39",
+          "markdown": "| GEM-CL-CAP-39 | Models.dev separates canonical facts from provider overrides and provides api.json, models.json and catalog.json. | yes | LIT-101. README and live payloads verify endpoints and explicit base_model/canonical_model_id links. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-55",
+          "markdown": "| GEM-CL-CAP-55 | Bundled snapshots plus asynchronous refresh guarantee uninterrupted air-gapped operation. | partly | LIT-484, LIT-498, LIT-525, LIT-104. They can avoid network-dependent metadata startup. They cannot guarantee hosted inference, fresh access or model availability. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 5,
+          "markdown": "| 5 | <https://www.raycast.com/carlesandres/models-dev> | LIT-484; [primary evidence](https://github.com/anomalyco/models.dev) LIT-101 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.raycast.com/carlesandres/models-dev"
+          ],
+          "lit_ids": [
+            "LIT-484",
+            "LIT-101"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-484 — Raycast Store: Models.dev\n\n**Citation:** Carles Andrés. *Raycast Store: Models.dev*. Publisher/platform: www.raycast.com. Raycast Store; initial release 2026-02-05; listed updates 2026-07-07. Retrieved/checked 2026-10-19. Citation IDs: 5.\n\n**Identity: verified. Working URL(s):** [5](https://www.raycast.com/carlesandres/models-dev).\n\n**Summary:** The extension documents a bundled snapshot, official client refresh and cached model browsing. Its version history reports memory-related fixes. This is a real example of snapshot and refresh use. It does not show that every workflow engine must ship a model table or that offline inference remains available.\n\n**Attributed claims:** GEM-CL-CAP-39, GEM-CL-CAP-55. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Data Source and version history. Primary resolution: LIT-101.",
+    "summary_markdown": "The extension documents a bundled snapshot, official client refresh and cached model browsing. Its version history reports memory-related fixes. This is a real example of snapshot and refresh use. It does not show that every workflow engine must ship a model table or that offline inference remains available.",
+    "claims_markdown": "| GEM-CL-CAP-39 | Models.dev separates canonical facts from provider overrides and provides api.json, models.json and catalog.json. | yes | LIT-101. README and live payloads verify endpoints and explicit base_model/canonical_model_id links. |\n| GEM-CL-CAP-55 | Bundled snapshots plus asynchronous refresh guarantee uninterrupted air-gapped operation. | partly | LIT-484, LIT-498, LIT-525, LIT-104. They can avoid network-dependent metadata startup. They cannot guarantee hosted inference, fresh access or model availability. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

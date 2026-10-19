@@ -1,0 +1,95 @@
+{
+  "key": "gem499-how-to-use-ollama-apis-like-generate-chat-and-more-with-examples",
+  "area": "providers",
+  "title": "How to use Ollama APIs like generate, chat and more [with examples]",
+  "source_type": "document",
+  "authors": [
+    "Geshan Manandhar"
+  ],
+  "venue": "geshan.com.np",
+  "year": 2025,
+  "version_date": "2025-02-09",
+  "lit_ids": [
+    "LIT-499"
+  ],
+  "source_urls": [
+    "https://geshan.com.np/blog/2025/02/ollama-api/"
+  ],
+  "verified_urls": [
+    "https://geshan.com.np/blog/2025/02/ollama-api/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://geshan.com.np/blog/2025/02/ollama-api/",
+  "schema_version": 1,
+  "fullcitation": "Geshan Manandhar. *How to use Ollama APIs like generate, chat and more [with examples]*. Publisher/platform: geshan.com.np. Published 2025-02-09, from the page time elements. Retrieved/checked 2026-10-19. Citation IDs: 24.",
+  "summary": "The tutorial demonstrates local generate, chat, tags and show requests. It is a useful introductory example. It does not verify cloud inventory equivalence, current thinking-control variants, or a production capability-resolution policy.",
+  "claims": "| GEM-CL-CAP-12 | Ollama cloud /v1/models and local /api/tags share the full file-metadata response listed in the report. | no | LIT-497, LIT-498. The report conflates OpenAI-compatible inventory with native local tags metadata. |\n| GEM-CL-CAP-13 | Ollama show exposes capabilities, thinking controls, model_info, parameters and template origin. | yes | LIT-098. Current show contract confirms these fields; individual presence and meaning still matter. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Ollama API endpoint examples. Primary resolution: LIT-098, LIT-497.",
+  "evidence_scope": "Ollama API endpoint examples. Primary resolution: LIT-098, LIT-497.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-499",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Geshan Manandhar. *How to use Ollama APIs like generate, chat and more [with examples]*. Publisher/platform: geshan.com.np. Published 2025-02-09, from the page time elements. Retrieved/checked 2026-10-19. Citation IDs: 24.",
+      "summary": "The tutorial demonstrates local generate, chat, tags and show requests. It is a useful introductory example. It does not verify cloud inventory equivalence, current thinking-control variants, or a production capability-resolution policy.",
+      "evidence_scope": "Ollama API endpoint examples. Primary resolution: LIT-098, LIT-497.",
+      "source_urls": [
+        "https://geshan.com.np/blog/2025/02/ollama-api/"
+      ],
+      "verified_urls": [
+        "https://geshan.com.np/blog/2025/02/ollama-api/"
+      ],
+      "source_entry_markdown": "### LIT-499 — How to use Ollama APIs like generate, chat and more [with examples]\n\n**Citation:** Geshan Manandhar. *How to use Ollama APIs like generate, chat and more [with examples]*. Publisher/platform: geshan.com.np. Published 2025-02-09, from the page time elements. Retrieved/checked 2026-10-19. Citation IDs: 24.\n\n**Identity: verified. Working URL(s):** [24](https://geshan.com.np/blog/2025/02/ollama-api/).\n\n**Summary:** The tutorial demonstrates local generate, chat, tags and show requests. It is a useful introductory example. It does not verify cloud inventory equivalence, current thinking-control variants, or a production capability-resolution policy.\n\n**Attributed claims:** GEM-CL-CAP-12, GEM-CL-CAP-13. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Ollama API endpoint examples. Primary resolution: LIT-098, LIT-497.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-12",
+          "markdown": "| GEM-CL-CAP-12 | Ollama cloud /v1/models and local /api/tags share the full file-metadata response listed in the report. | no | LIT-497, LIT-498. The report conflates OpenAI-compatible inventory with native local tags metadata. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-13",
+          "markdown": "| GEM-CL-CAP-13 | Ollama show exposes capabilities, thinking controls, model_info, parameters and template origin. | yes | LIT-098. Current show contract confirms these fields; individual presence and meaning still matter. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 24,
+          "markdown": "| 24 | <https://geshan.com.np/blog/2025/02/ollama-api/> | LIT-499; [primary evidence](https://docs.ollama.com/api-reference/show-model-details) LIT-098, LIT-497 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://geshan.com.np/blog/2025/02/ollama-api/"
+          ],
+          "lit_ids": [
+            "LIT-499",
+            "LIT-098",
+            "LIT-497"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-499 — How to use Ollama APIs like generate, chat and more [with examples]\n\n**Citation:** Geshan Manandhar. *How to use Ollama APIs like generate, chat and more [with examples]*. Publisher/platform: geshan.com.np. Published 2025-02-09, from the page time elements. Retrieved/checked 2026-10-19. Citation IDs: 24.\n\n**Identity: verified. Working URL(s):** [24](https://geshan.com.np/blog/2025/02/ollama-api/).\n\n**Summary:** The tutorial demonstrates local generate, chat, tags and show requests. It is a useful introductory example. It does not verify cloud inventory equivalence, current thinking-control variants, or a production capability-resolution policy.\n\n**Attributed claims:** GEM-CL-CAP-12, GEM-CL-CAP-13. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Ollama API endpoint examples. Primary resolution: LIT-098, LIT-497.",
+    "summary_markdown": "The tutorial demonstrates local generate, chat, tags and show requests. It is a useful introductory example. It does not verify cloud inventory equivalence, current thinking-control variants, or a production capability-resolution policy.",
+    "claims_markdown": "| GEM-CL-CAP-12 | Ollama cloud /v1/models and local /api/tags share the full file-metadata response listed in the report. | no | LIT-497, LIT-498. The report conflates OpenAI-compatible inventory with native local tags metadata. |\n| GEM-CL-CAP-13 | Ollama show exposes capabilities, thinking controls, model_info, parameters and template origin. | yes | LIT-098. Current show contract confirms these fields; individual presence and meaning still matter. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

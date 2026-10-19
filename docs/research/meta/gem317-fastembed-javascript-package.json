@@ -1,0 +1,89 @@
+{
+  "key": "gem317-fastembed-javascript-package",
+  "area": "retrieval",
+  "title": "fastembed",
+  "source_type": "document",
+  "authors": [
+    "Anush008 and qdrant-labs contributors"
+  ],
+  "venue": "Node.js implementation of FastEmbed",
+  "lit_ids": [
+    "LIT-317"
+  ],
+  "source_urls": [
+    "https://github.com/qdrant-labs/fastembed-js",
+    "https://registry.npmjs.org/fastembed/latest"
+  ],
+  "verified_urls": [
+    "https://github.com/qdrant-labs/fastembed-js",
+    "https://registry.npmjs.org/fastembed/latest"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/qdrant-labs/fastembed-js",
+  "schema_version": 1,
+  "fullcitation": "Anush008 and qdrant-labs contributors. *fastembed*, Node.js implementation of FastEmbed; npm package version 3.0.0 in registry metadata, retrieved 2026-10-19. Repository documentation is undated living text. **Identity verified: yes. Support: partly.** [Working repository](https://github.com/qdrant-labs/fastembed-js), [registry metadata](https://registry.npmjs.org/fastembed/latest).",
+  "summary": "The supplied npm page failed. Its registry record resolves the actual project, MIT licence and package identity. The repository examples show Node embedding use. A JavaScript example does not establish every Python model's role-prefix handling or guarantee numerical equivalence to existing Sentence Transformers vectors. Gemini's broad prefix attribution should be replaced by the specific encoder card. No DMW integration or installation was attempted.",
+  "claims": "| GEM-CL-VEC-30 | All named E5-small/base/large and Nomic-v2 models are out-of-box Python FastEmbed options. | not verifiable | The opened Python table/source verifies large and other listed models, not the whole shortlist. Rust/JS examples do not prove Python registration; no installed-version check was performed (LIT-289/316/317). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The supplied npm page failed. Its registry record resolves the actual project, MIT licence and package identity. The repository examples show Node embedding use. A JavaScript example does not establish every Python model's role-prefix handling or guarantee numerical equivalence to existing Sentence Transformers vectors. Gemini's broad prefix attribution should be replaced by the specific encoder card. No DMW integration or installation was attempted.",
+  "evidence_scope": "The supplied npm page failed. Its registry record resolves the actual project, MIT licence and package identity. The repository examples show Node embedding use. A JavaScript example does not establish every Python model's role-prefix handling or guarantee numerical equivalence to existing Sentence Transformers vectors. Gemini's broad prefix attribution should be replaced by the specific encoder card. No DMW integration or installation was attempted.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-317",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Anush008 and qdrant-labs contributors. *fastembed*, Node.js implementation of FastEmbed; npm package version 3.0.0 in registry metadata, retrieved 2026-10-19. Repository documentation is undated living text. **Identity verified: yes. Support: partly.** [Working repository](https://github.com/qdrant-labs/fastembed-js), [registry metadata](https://registry.npmjs.org/fastembed/latest).",
+      "summary": "The supplied npm page failed. Its registry record resolves the actual project, MIT licence and package identity. The repository examples show Node embedding use. A JavaScript example does not establish every Python model's role-prefix handling or guarantee numerical equivalence to existing Sentence Transformers vectors. Gemini's broad prefix attribution should be replaced by the specific encoder card. No DMW integration or installation was attempted.",
+      "evidence_scope": "The supplied npm page failed. Its registry record resolves the actual project, MIT licence and package identity. The repository examples show Node embedding use. A JavaScript example does not establish every Python model's role-prefix handling or guarantee numerical equivalence to existing Sentence Transformers vectors. Gemini's broad prefix attribution should be replaced by the specific encoder card. No DMW integration or installation was attempted.",
+      "source_urls": [
+        "https://github.com/qdrant-labs/fastembed-js",
+        "https://registry.npmjs.org/fastembed/latest"
+      ],
+      "verified_urls": [
+        "https://github.com/qdrant-labs/fastembed-js",
+        "https://registry.npmjs.org/fastembed/latest"
+      ],
+      "source_entry_markdown": "### LIT-317 - FastEmbed JavaScript package\n\n**Citation:** Anush008 and qdrant-labs contributors. *fastembed*, Node.js implementation of FastEmbed; npm package version 3.0.0 in registry metadata, retrieved 2026-10-19. Repository documentation is undated living text. **Identity verified: yes. Support: partly.** [Working repository](https://github.com/qdrant-labs/fastembed-js), [registry metadata](https://registry.npmjs.org/fastembed/latest).\n\nThe supplied npm page failed. Its registry record resolves the actual project, MIT licence and package identity. The repository examples show Node embedding use. A JavaScript example does not establish every Python model's role-prefix handling or guarantee numerical equivalence to existing Sentence Transformers vectors. Gemini's broad prefix attribution should be replaced by the specific encoder card. No DMW integration or installation was attempted.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-30",
+          "markdown": "| GEM-CL-VEC-30 | All named E5-small/base/large and Nomic-v2 models are out-of-box Python FastEmbed options. | not verifiable | The opened Python table/source verifies large and other listed models, not the whole shortlist. Rust/JS examples do not prove Python registration; no installed-version check was performed (LIT-289/316/317). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 42,
+          "markdown": "| 42 | <https://www.npmjs.com/package/fastembed> | [LIT-317](https://github.com/qdrant-labs/fastembed-js) | npm failed; registry metadata and official JS repository read. | partly |",
+          "supplied_urls": [
+            "https://www.npmjs.com/package/fastembed"
+          ],
+          "lit_ids": [
+            "LIT-317"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-317 - FastEmbed JavaScript package\n\n**Citation:** Anush008 and qdrant-labs contributors. *fastembed*, Node.js implementation of FastEmbed; npm package version 3.0.0 in registry metadata, retrieved 2026-10-19. Repository documentation is undated living text. **Identity verified: yes. Support: partly.** [Working repository](https://github.com/qdrant-labs/fastembed-js), [registry metadata](https://registry.npmjs.org/fastembed/latest).\n\nThe supplied npm page failed. Its registry record resolves the actual project, MIT licence and package identity. The repository examples show Node embedding use. A JavaScript example does not establish every Python model's role-prefix handling or guarantee numerical equivalence to existing Sentence Transformers vectors. Gemini's broad prefix attribution should be replaced by the specific encoder card. No DMW integration or installation was attempted.",
+    "summary_markdown": "The supplied npm page failed. Its registry record resolves the actual project, MIT licence and package identity. The repository examples show Node embedding use. A JavaScript example does not establish every Python model's role-prefix handling or guarantee numerical equivalence to existing Sentence Transformers vectors. Gemini's broad prefix attribution should be replaced by the specific encoder card. No DMW integration or installation was attempted.",
+    "claims_markdown": "| GEM-CL-VEC-30 | All named E5-small/base/large and Nomic-v2 models are out-of-box Python FastEmbed options. | not verifiable | The opened Python table/source verifies large and other listed models, not the whole shortlist. Rust/JS examples do not prove Python registration; no installed-version check was performed (LIT-289/316/317). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

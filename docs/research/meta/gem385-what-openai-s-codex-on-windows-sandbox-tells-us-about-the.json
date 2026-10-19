@@ -1,0 +1,81 @@
+{
+  "key": "gem385-what-openai-s-codex-on-windows-sandbox-tells-us-about-the",
+  "area": "agents",
+  "title": "What OpenAI's Codex-on-Windows Sandbox Tells Us About the",
+  "source_type": "document",
+  "authors": [],
+  "venue": "Personal publication, 26 May 2026",
+  "year": 2026,
+  "version_date": "2026-05-26",
+  "lit_ids": [
+    "LIT-385"
+  ],
+  "source_urls": [
+    "http://www.luaxe.dev/blog/2026-05-26-what-openai-s-codex-on-windows-sandbox-tells-us-about-the-state-of-process-isola/"
+  ],
+  "verified_urls": [
+    "http://www.luaxe.dev/blog/2026-05-26-what-openai-s-codex-on-windows-sandbox-tells-us-about-the-state-of-process-isola/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "http://www.luaxe.dev/blog/2026-05-26-what-openai-s-codex-on-windows-sandbox-tells-us-about-the-state-of-process-isola/",
+  "schema_version": 1,
+  "fullcitation": "Author not established; luaxe.dev. *What OpenAI's Codex-on-Windows Sandbox Tells Us About the*. Personal publication, 26 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <http://www.luaxe.dev/blog/2026-05-26-what-openai-s-codex-on-windows-sandbox-tells-us-about-the-state-of-process-isola/>. Citation **6**.",
+  "summary": "This commentary describes the mismatch between open-ended developer tooling and existing Windows isolation options. It explains combining restricted tokens, jobs and network controls. It does not prove a universal impossibility of unprivileged Windows network confinement.",
+  "claims": "**Citation:** Author not established; luaxe.dev. *What OpenAI's Codex-on-Windows Sandbox Tells Us About the*. Personal publication, 26 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <http://www.luaxe.dev/blog/2026-05-26-what-openai-s-codex-on-windows-sandbox-tells-us-about-the-state-of-process-isola/>. Citation **6**.\n\nThis commentary describes the mismatch between open-ended developer tooling and existing Windows isolation options. It explains combining restricted tokens, jobs and network controls. It does not prove a universal impossibility of unprivileged Windows network confinement.\n\n**Report attribution:** Section 2: Windows helper, jobs, private desktop and native compatibility. **Evidence read:** HTTP citation failed in web tool; direct HTTP 200 recovered article. Primary controls checked in LIT-439, LIT-446 and LIT-081.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "HTTP citation failed in web tool; direct HTTP 200 recovered article. Primary controls checked in LIT-439, LIT-446 and LIT-081.",
+  "evidence_scope": "HTTP citation failed in web tool; direct HTTP 200 recovered article. Primary controls checked in LIT-439, LIT-446 and LIT-081.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-385",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Author not established; luaxe.dev. *What OpenAI's Codex-on-Windows Sandbox Tells Us About the*. Personal publication, 26 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <http://www.luaxe.dev/blog/2026-05-26-what-openai-s-codex-on-windows-sandbox-tells-us-about-the-state-of-process-isola/>. Citation **6**.",
+      "summary": "This commentary describes the mismatch between open-ended developer tooling and existing Windows isolation options. It explains combining restricted tokens, jobs and network controls. It does not prove a universal impossibility of unprivileged Windows network confinement.",
+      "evidence_scope": "HTTP citation failed in web tool; direct HTTP 200 recovered article. Primary controls checked in LIT-439, LIT-446 and LIT-081.",
+      "source_urls": [
+        "http://www.luaxe.dev/blog/2026-05-26-what-openai-s-codex-on-windows-sandbox-tells-us-about-the-state-of-process-isola/"
+      ],
+      "verified_urls": [
+        "http://www.luaxe.dev/blog/2026-05-26-what-openai-s-codex-on-windows-sandbox-tells-us-about-the-state-of-process-isola/"
+      ],
+      "source_entry_markdown": "#### LIT-385 — What OpenAI's Codex-on-Windows Sandbox Tells Us About the\n\n**Citation:** Author not established; luaxe.dev. *What OpenAI's Codex-on-Windows Sandbox Tells Us About the*. Personal publication, 26 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <http://www.luaxe.dev/blog/2026-05-26-what-openai-s-codex-on-windows-sandbox-tells-us-about-the-state-of-process-isola/>. Citation **6**.\n\nThis commentary describes the mismatch between open-ended developer tooling and existing Windows isolation options. It explains combining restricted tokens, jobs and network controls. It does not prove a universal impossibility of unprivileged Windows network confinement.\n\n**Report attribution:** Section 2: Windows helper, jobs, private desktop and native compatibility. **Evidence read:** HTTP citation failed in web tool; direct HTTP 200 recovered article. Primary controls checked in LIT-439, LIT-446 and LIT-081.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 6,
+          "markdown": "| 6 | <http://www.luaxe.dev/blog/2026-05-26-what-openai-s-codex-on-windows-sandbox-tells-us-about-the-state-of-process-isola/> | LIT-385; primary LIT-439 | Web error; direct HTTP 200, article read. | **partly** |",
+          "supplied_urls": [
+            "http://www.luaxe.dev/blog/2026-05-26-what-openai-s-codex-on-windows-sandbox-tells-us-about-the-state-of-process-isola/"
+          ],
+          "lit_ids": [
+            "LIT-385",
+            "LIT-439"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-385 — What OpenAI's Codex-on-Windows Sandbox Tells Us About the\n\n**Citation:** Author not established; luaxe.dev. *What OpenAI's Codex-on-Windows Sandbox Tells Us About the*. Personal publication, 26 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <http://www.luaxe.dev/blog/2026-05-26-what-openai-s-codex-on-windows-sandbox-tells-us-about-the-state-of-process-isola/>. Citation **6**.\n\nThis commentary describes the mismatch between open-ended developer tooling and existing Windows isolation options. It explains combining restricted tokens, jobs and network controls. It does not prove a universal impossibility of unprivileged Windows network confinement.\n\n**Report attribution:** Section 2: Windows helper, jobs, private desktop and native compatibility. **Evidence read:** HTTP citation failed in web tool; direct HTTP 200 recovered article. Primary controls checked in LIT-439, LIT-446 and LIT-081.",
+    "summary_markdown": "This commentary describes the mismatch between open-ended developer tooling and existing Windows isolation options. It explains combining restricted tokens, jobs and network controls. It does not prove a universal impossibility of unprivileged Windows network confinement.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

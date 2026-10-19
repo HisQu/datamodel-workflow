@@ -1,0 +1,86 @@
+{
+  "key": "gem431-pep-723-inline-script-metadata-python-enhancement-proposals",
+  "area": "agents",
+  "title": "PEP 723 — Inline script metadata - Python Enhancement Proposals",
+  "source_type": "document",
+  "authors": [
+    "Ofek Lev; sponsor Adam Turner; delegate Brett Cannon"
+  ],
+  "venue": "Python Enhancement Proposals, PEP 723",
+  "year": 2023,
+  "lit_ids": [
+    "LIT-431"
+  ],
+  "source_urls": [
+    "https://peps.python.org/pep-0723/"
+  ],
+  "verified_urls": [
+    "https://peps.python.org/pep-0723/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://peps.python.org/pep-0723/",
+  "schema_version": 1,
+  "fullcitation": "Ofek Lev; sponsor Adam Turner; delegate Brett Cannon. *PEP 723 — Inline script metadata - Python Enhancement Proposals*. Python Enhancement Proposals, PEP 723; created 4 August 2023; accepted 8 January 2024; Final. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://peps.python.org/pep-0723/>. Citation **55**.",
+  "summary": "PEP 723 defines inline script metadata and tool configuration for single-file Python scripts. The document now points to the PyPA specification as canonical. It does not standardize uv’s lock format, sandboxing or a first-line-only rule.",
+  "claims": "- **GEM-CL-SKILL-60 — yes.** *Section 3: PEP 723 is Final and supports inline script dependencies and requires-python.* LIT-431/LIT-434 confirm the format. A minor version range does not pin interpreter bytes.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "PEP header, specification, reference implementation and security implications.",
+  "evidence_scope": "PEP header, specification, reference implementation and security implications.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-431",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Ofek Lev; sponsor Adam Turner; delegate Brett Cannon. *PEP 723 — Inline script metadata - Python Enhancement Proposals*. Python Enhancement Proposals, PEP 723; created 4 August 2023; accepted 8 January 2024; Final. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://peps.python.org/pep-0723/>. Citation **55**.",
+      "summary": "PEP 723 defines inline script metadata and tool configuration for single-file Python scripts. The document now points to the PyPA specification as canonical. It does not standardize uv’s lock format, sandboxing or a first-line-only rule.",
+      "evidence_scope": "PEP header, specification, reference implementation and security implications.",
+      "source_urls": [
+        "https://peps.python.org/pep-0723/"
+      ],
+      "verified_urls": [
+        "https://peps.python.org/pep-0723/"
+      ],
+      "source_entry_markdown": "#### LIT-431 — PEP 723 — Inline script metadata - Python Enhancement Proposals\n\n**Citation:** Ofek Lev; sponsor Adam Turner; delegate Brett Cannon. *PEP 723 — Inline script metadata - Python Enhancement Proposals*. Python Enhancement Proposals, PEP 723; created 4 August 2023; accepted 8 January 2024; Final. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://peps.python.org/pep-0723/>. Citation **55**.\n\nPEP 723 defines inline script metadata and tool configuration for single-file Python scripts. The document now points to the PyPA specification as canonical. It does not standardize uv’s lock format, sandboxing or a first-line-only rule.\n\n**Report attribution:** Sections 3–4: Final PEP 723 and inline dependency/runtime metadata. **Evidence read:** PEP header, specification, reference implementation and security implications.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-60",
+          "markdown": "- **GEM-CL-SKILL-60 — yes.** *Section 3: PEP 723 is Final and supports inline script dependencies and requires-python.* LIT-431/LIT-434 confirm the format. A minor version range does not pin interpreter bytes.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 55,
+          "markdown": "| 55 | <https://peps.python.org/pep-0723/> | LIT-431; primary LIT-431 | Exact supplied page opened; relevant sections read. | **yes** |",
+          "supplied_urls": [
+            "https://peps.python.org/pep-0723/"
+          ],
+          "lit_ids": [
+            "LIT-431"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-431 — PEP 723 — Inline script metadata - Python Enhancement Proposals\n\n**Citation:** Ofek Lev; sponsor Adam Turner; delegate Brett Cannon. *PEP 723 — Inline script metadata - Python Enhancement Proposals*. Python Enhancement Proposals, PEP 723; created 4 August 2023; accepted 8 January 2024; Final. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://peps.python.org/pep-0723/>. Citation **55**.\n\nPEP 723 defines inline script metadata and tool configuration for single-file Python scripts. The document now points to the PyPA specification as canonical. It does not standardize uv’s lock format, sandboxing or a first-line-only rule.\n\n**Report attribution:** Sections 3–4: Final PEP 723 and inline dependency/runtime metadata. **Evidence read:** PEP header, specification, reference implementation and security implications.",
+    "summary_markdown": "PEP 723 defines inline script metadata and tool configuration for single-file Python scripts. The document now points to the PyPA specification as canonical. It does not standardize uv’s lock format, sandboxing or a first-line-only rule.",
+    "claims_markdown": "- **GEM-CL-SKILL-60 — yes.** *Section 3: PEP 723 is Final and supports inline script dependencies and requires-python.* LIT-431/LIT-434 confirm the format. A minor version range does not pin interpreter bytes.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

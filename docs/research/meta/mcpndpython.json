@@ -1,0 +1,61 @@
+{
+  "key": "mcpndpython",
+  "area": "skills-tools",
+  "title": "MCP Python SDK / Protocol versions",
+  "source_type": "software_documentation_cluster",
+  "authors": [
+    "Model Context Protocol Python SDK contributors"
+  ],
+  "venue": "Model Context Protocol; exact revision retained in fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-070"
+  ],
+  "url": "https://github.com/modelcontextprotocol/python-sdk",
+  "source_urls": [
+    "https://github.com/modelcontextprotocol/python-sdk",
+    "https://py.sdk.modelcontextprotocol.io/",
+    "https://py.sdk.modelcontextprotocol.io/protocol-versions/"
+  ],
+  "verified_urls": [
+    "https://github.com/modelcontextprotocol/python-sdk",
+    "https://py.sdk.modelcontextprotocol.io/",
+    "https://py.sdk.modelcontextprotocol.io/protocol-versions/"
+  ],
+  "fullcitation": "Model Context Protocol Python SDK contributors. *MCP Python SDK* and *Protocol versions*. Official repository and documentation, **v2 stable line**, undated living documentation retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19. Supplemental source.**",
+  "summary": "The documentation identifies v2 as stable, with Python 3.11+ requirements. Its client can probe modern `server/discover` and fall back to the legacy initialize handshake. Explicit legacy and modern modes differ. A pinned modern mode does not itself discover server identity. These are useful interoperability test paths, not evidence that DMW must replace its hand-written endpoint. [SDK](https://py.sdk.modelcontextprotocol.io/), [Protocol modes](https://py.sdk.modelcontextprotocol.io/protocol-versions/)",
+  "claims": "- **C-SKILL-021 — yes:** Supplemental check: the official Python SDK distinguishes modern MCP 2026-07-28 from handshake-era 2025-11-25 behavior. Exact SDK patch compatibility with DMW remains untested.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-070 · Official MCP Python SDK",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-070 · Official MCP Python SDK\n\n**Citation:** Model Context Protocol Python SDK contributors. *MCP Python SDK* and *Protocol versions*. Official repository and documentation, **v2 stable line**, undated living documentation retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19. Supplemental source.**\n\n**Opened evidence:** [Repository](https://github.com/modelcontextprotocol/python-sdk); [SDK documentation](https://py.sdk.modelcontextprotocol.io/); [Protocol modes](https://py.sdk.modelcontextprotocol.io/protocol-versions/).\n\n**Summary:** The documentation identifies v2 as stable, with Python 3.11+ requirements. Its client can probe modern `server/discover` and fall back to the legacy initialize handshake. Explicit legacy and modern modes differ. A pinned modern mode does not itself discover server identity. These are useful interoperability test paths, not evidence that DMW must replace its hand-written endpoint. [SDK](https://py.sdk.modelcontextprotocol.io/), [Protocol modes](https://py.sdk.modelcontextprotocol.io/protocol-versions/)\n\n- **C-SKILL-021 — yes:** Supplemental check: the official Python SDK distinguishes modern MCP 2026-07-28 from handshake-era 2025-11-25 behavior. Exact SDK patch compatibility with DMW remains untested.",
+    "summary_markdown": "The documentation identifies v2 as stable, with Python 3.11+ requirements. Its client can probe modern `server/discover` and fall back to the legacy initialize handshake. Explicit legacy and modern modes differ. A pinned modern mode does not itself discover server identity. These are useful interoperability test paths, not evidence that DMW must replace its hand-written endpoint. [SDK](https://py.sdk.modelcontextprotocol.io/), [Protocol modes](https://py.sdk.modelcontextprotocol.io/protocol-versions/)",
+    "claims_markdown": "- **C-SKILL-021 — yes:** Supplemental check: the official Python SDK distinguishes modern MCP 2026-07-28 from handshake-era 2025-11-25 behavior. Exact SDK patch compatibility with DMW remains untested.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "v2 stable line"
+}

@@ -1,0 +1,96 @@
+{
+  "key": "gem313-loci-similes-cited-edition",
+  "area": "evaluation",
+  "title": "Loci Similes: A Benchmark for Extracting Intertextualities in Latin Literature",
+  "source_type": "paper",
+  "authors": [
+    "Julian Schelb",
+    "Michael Wittweiler",
+    "Marie Revellio",
+    "Barbara Feichtinger",
+    "Andreas Spitz"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2026,
+  "version": "arXiv v1",
+  "version_date": "2026-01-12",
+  "lit_ids": [
+    "LIT-313"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2601.07533v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2601.07533v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2601.07533v1",
+  "schema_version": 1,
+  "fullcitation": "Julian Schelb, Michael Wittweiler, Marie Revellio, Barbara Feichtinger and Andreas Spitz. *Loci Similes: A Benchmark for Extracting Intertextualities in Latin Literature*. arXiv:2601.07533v1, 2026-01-12. **Identity verified: yes. Support: partly.** [Working cited v1 text](https://arxiv.org/html/2601.07533v1).",
+  "summary": "The dataset and retrieval/reranking sections distinguish true intertextuality from topical similarity. In the cited version, fine-tuned E5-large retrieves about 61% of links at Recall@10. This supports testing a two-stage system and avoiding semantic-equivalence shortcuts. It does not establish native untrained historical transfer, E5's exact universal prefix pair, or top-50 sufficiency. The paper uses \"Query:\"/\"Candidate:\" in its trained setup. Later v2/v3 exist; their results are not silently assigned to this version.",
+  "claims": "**Citation:** Julian Schelb, Michael Wittweiler, Marie Revellio, Barbara Feichtinger and Andreas Spitz. *Loci Similes: A Benchmark for Extracting Intertextualities in Latin Literature*. arXiv:2601.07533v1, 2026-01-12. **Identity verified: yes. Support: partly.** [Working cited v1 text](https://arxiv.org/html/2601.07533v1).\n\nThe dataset and retrieval/reranking sections distinguish true intertextuality from topical similarity. In the cited version, fine-tuned E5-large retrieves about 61% of links at Recall@10. This supports testing a two-stage system and avoiding semantic-equivalence shortcuts. It does not establish native untrained historical transfer, E5's exact universal prefix pair, or top-50 sufficiency. The paper uses \"Query:\"/\"Candidate:\" in its trained setup. Later v2/v3 exist; their results are not silently assigned to this version.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The dataset and retrieval/reranking sections distinguish true intertextuality from topical similarity. In the cited version, fine-tuned E5-large retrieves about 61% of links at Recall@10. This supports testing a two-stage system and avoiding semantic-equivalence shortcuts. It does not establish native untrained historical transfer, E5's exact universal prefix pair, or top-50 sufficiency. The paper uses \"Query:\"/\"Candidate:\" in its trained setup. Later v2/v3 exist; their results are not silently assigned to this version.",
+  "evidence_scope": "The dataset and retrieval/reranking sections distinguish true intertextuality from topical similarity. In the cited version, fine-tuned E5-large retrieves about 61% of links at Recall@10. This supports testing a two-stage system and avoiding semantic-equivalence shortcuts. It does not establish native untrained historical transfer, E5's exact universal prefix pair, or top-50 sufficiency. The paper uses \"Query:\"/\"Candidate:\" in its trained setup. Later v2/v3 exist; their results are not silently assigned to this version.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2601.07533",
+      "title": "Loci Similes: A Benchmark for Extracting Intertextualities in Latin Literature",
+      "urls": [
+        "https://arxiv.org/html/2601.07533v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-313",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Julian Schelb, Michael Wittweiler, Marie Revellio, Barbara Feichtinger and Andreas Spitz. *Loci Similes: A Benchmark for Extracting Intertextualities in Latin Literature*. arXiv:2601.07533v1, 2026-01-12. **Identity verified: yes. Support: partly.** [Working cited v1 text](https://arxiv.org/html/2601.07533v1).",
+      "summary": "The dataset and retrieval/reranking sections distinguish true intertextuality from topical similarity. In the cited version, fine-tuned E5-large retrieves about 61% of links at Recall@10. This supports testing a two-stage system and avoiding semantic-equivalence shortcuts. It does not establish native untrained historical transfer, E5's exact universal prefix pair, or top-50 sufficiency. The paper uses \"Query:\"/\"Candidate:\" in its trained setup. Later v2/v3 exist; their results are not silently assigned to this version.",
+      "evidence_scope": "The dataset and retrieval/reranking sections distinguish true intertextuality from topical similarity. In the cited version, fine-tuned E5-large retrieves about 61% of links at Recall@10. This supports testing a two-stage system and avoiding semantic-equivalence shortcuts. It does not establish native untrained historical transfer, E5's exact universal prefix pair, or top-50 sufficiency. The paper uses \"Query:\"/\"Candidate:\" in its trained setup. Later v2/v3 exist; their results are not silently assigned to this version.",
+      "source_urls": [
+        "https://arxiv.org/html/2601.07533v1"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2601.07533v1"
+      ],
+      "source_entry_markdown": "### LIT-313 - Loci Similes, cited edition\n\n**Citation:** Julian Schelb, Michael Wittweiler, Marie Revellio, Barbara Feichtinger and Andreas Spitz. *Loci Similes: A Benchmark for Extracting Intertextualities in Latin Literature*. arXiv:2601.07533v1, 2026-01-12. **Identity verified: yes. Support: partly.** [Working cited v1 text](https://arxiv.org/html/2601.07533v1).\n\nThe dataset and retrieval/reranking sections distinguish true intertextuality from topical similarity. In the cited version, fine-tuned E5-large retrieves about 61% of links at Recall@10. This supports testing a two-stage system and avoiding semantic-equivalence shortcuts. It does not establish native untrained historical transfer, E5's exact universal prefix pair, or top-50 sufficiency. The paper uses \"Query:\"/\"Candidate:\" in its trained setup. Later v2/v3 exist; their results are not silently assigned to this version.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 36,
+          "markdown": "| 36 | <https://arxiv.org/html/2601.07533v1> | [LIT-313](https://arxiv.org/html/2601.07533v1) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2601.07533v1"
+          ],
+          "lit_ids": [
+            "LIT-313"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-313 - Loci Similes, cited edition\n\n**Citation:** Julian Schelb, Michael Wittweiler, Marie Revellio, Barbara Feichtinger and Andreas Spitz. *Loci Similes: A Benchmark for Extracting Intertextualities in Latin Literature*. arXiv:2601.07533v1, 2026-01-12. **Identity verified: yes. Support: partly.** [Working cited v1 text](https://arxiv.org/html/2601.07533v1).\n\nThe dataset and retrieval/reranking sections distinguish true intertextuality from topical similarity. In the cited version, fine-tuned E5-large retrieves about 61% of links at Recall@10. This supports testing a two-stage system and avoiding semantic-equivalence shortcuts. It does not establish native untrained historical transfer, E5's exact universal prefix pair, or top-50 sufficiency. The paper uses \"Query:\"/\"Candidate:\" in its trained setup. Later v2/v3 exist; their results are not silently assigned to this version.",
+    "summary_markdown": "The dataset and retrieval/reranking sections distinguish true intertextuality from topical similarity. In the cited version, fine-tuned E5-large retrieves about 61% of links at Recall@10. This supports testing a two-stage system and avoiding semantic-equivalence shortcuts. It does not establish native untrained historical transfer, E5's exact universal prefix pair, or top-50 sufficiency. The paper uses \"Query:\"/\"Candidate:\" in its trained setup. Later v2/v3 exist; their results are not silently assigned to this version.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

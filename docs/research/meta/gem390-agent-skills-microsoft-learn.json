@@ -1,0 +1,90 @@
+{
+  "key": "gem390-agent-skills-microsoft-learn",
+  "area": "agents",
+  "title": "Agent Skills | Microsoft Learn",
+  "source_type": "document",
+  "authors": [
+    "Microsoft; contributor metadata handle SergeyMenshykh"
+  ],
+  "venue": "Microsoft Learn, undated living documentation",
+  "lit_ids": [
+    "LIT-390"
+  ],
+  "source_urls": [
+    "https://learn.microsoft.com/en-us/agent-framework/agents/skills"
+  ],
+  "verified_urls": [
+    "https://learn.microsoft.com/en-us/agent-framework/agents/skills"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://learn.microsoft.com/en-us/agent-framework/agents/skills",
+  "schema_version": 1,
+  "fullcitation": "Microsoft; contributor metadata handle SergeyMenshykh. *Agent Skills | Microsoft Learn*. Microsoft Learn, undated living documentation; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://learn.microsoft.com/en-us/agent-framework/agents/skills>. Citation **13**.",
+  "summary": "The page documents progressive skill loading for .NET, Python and Go. Default resource/script filters and two-level search are configurable. It explicitly warns that demonstration script runners need production sandboxing, validation and resource limits.",
+  "claims": "- **GEM-CL-SKILL-15 — yes.** *Section 1: Microsoft skill providers have configurable search depth and resource/script filters, including a default depth of two.* LIT-390 confirms .NET/Python defaults and the Go provider. The report’s extension list omits supported .yml/.csx details.\n- **GEM-CL-SKILL-16 — no.** *Sections 1/4: skills-ref validates the claimed third-person description rule, and the report mandates two-level nesting for universal default interoperability.* LIT-060 recommends shallow reference chains and validates frontmatter, not third-person grammar. LIT-390 documents configurable depth. A stricter nesting rule is report advice, not a universal format requirement.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "File-based skills, default filters, Go provider and runner warning. Search depth is not a universal format restriction.",
+  "evidence_scope": "File-based skills, default filters, Go provider and runner warning. Search depth is not a universal format restriction.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-390",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Microsoft; contributor metadata handle SergeyMenshykh. *Agent Skills | Microsoft Learn*. Microsoft Learn, undated living documentation; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://learn.microsoft.com/en-us/agent-framework/agents/skills>. Citation **13**.",
+      "summary": "The page documents progressive skill loading for .NET, Python and Go. Default resource/script filters and two-level search are configurable. It explicitly warns that demonstration script runners need production sandboxing, validation and resource limits.",
+      "evidence_scope": "File-based skills, default filters, Go provider and runner warning. Search depth is not a universal format restriction.",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/agent-framework/agents/skills"
+      ],
+      "verified_urls": [
+        "https://learn.microsoft.com/en-us/agent-framework/agents/skills"
+      ],
+      "source_entry_markdown": "#### LIT-390 — Agent Skills | Microsoft Learn\n\n**Citation:** Microsoft; contributor metadata handle SergeyMenshykh. *Agent Skills | Microsoft Learn*. Microsoft Learn, undated living documentation; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://learn.microsoft.com/en-us/agent-framework/agents/skills>. Citation **13**.\n\nThe page documents progressive skill loading for .NET, Python and Go. Default resource/script filters and two-level search are configurable. It explicitly warns that demonstration script runners need production sandboxing, validation and resource limits.\n\n**Report attribution:** Section 1: AgentSkillsProvider, SearchDepth=2 and extensions; sections 4–6: validator and universal nesting rules. **Evidence read:** File-based skills, default filters, Go provider and runner warning. Search depth is not a universal format restriction.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-15",
+          "markdown": "- **GEM-CL-SKILL-15 — yes.** *Section 1: Microsoft skill providers have configurable search depth and resource/script filters, including a default depth of two.* LIT-390 confirms .NET/Python defaults and the Go provider. The report’s extension list omits supported .yml/.csx details.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-16",
+          "markdown": "- **GEM-CL-SKILL-16 — no.** *Sections 1/4: skills-ref validates the claimed third-person description rule, and the report mandates two-level nesting for universal default interoperability.* LIT-060 recommends shallow reference chains and validates frontmatter, not third-person grammar. LIT-390 documents configurable depth. A stricter nesting rule is report advice, not a universal format requirement.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 13,
+          "markdown": "| 13 | <https://learn.microsoft.com/en-us/agent-framework/agents/skills> | LIT-390; primary LIT-390 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://learn.microsoft.com/en-us/agent-framework/agents/skills"
+          ],
+          "lit_ids": [
+            "LIT-390"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-390 — Agent Skills | Microsoft Learn\n\n**Citation:** Microsoft; contributor metadata handle SergeyMenshykh. *Agent Skills | Microsoft Learn*. Microsoft Learn, undated living documentation; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://learn.microsoft.com/en-us/agent-framework/agents/skills>. Citation **13**.\n\nThe page documents progressive skill loading for .NET, Python and Go. Default resource/script filters and two-level search are configurable. It explicitly warns that demonstration script runners need production sandboxing, validation and resource limits.\n\n**Report attribution:** Section 1: AgentSkillsProvider, SearchDepth=2 and extensions; sections 4–6: validator and universal nesting rules. **Evidence read:** File-based skills, default filters, Go provider and runner warning. Search depth is not a universal format restriction.",
+    "summary_markdown": "The page documents progressive skill loading for .NET, Python and Go. Default resource/script filters and two-level search are configurable. It explicitly warns that demonstration script runners need production sandboxing, validation and resource limits.",
+    "claims_markdown": "- **GEM-CL-SKILL-15 — yes.** *Section 1: Microsoft skill providers have configurable search depth and resource/script filters, including a default depth of two.* LIT-390 confirms .NET/Python defaults and the Go provider. The report’s extension list omits supported .yml/.csx details.\n- **GEM-CL-SKILL-16 — no.** *Sections 1/4: skills-ref validates the claimed third-person description rule, and the report mandates two-level nesting for universal default interoperability.* LIT-060 recommends shallow reference chains and validates frontmatter, not third-person grammar. LIT-390 documents configurable depth. A stricter nesting rule is report advice, not a universal format requirement.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

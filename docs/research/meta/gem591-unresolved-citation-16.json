@@ -1,0 +1,92 @@
+{
+  "key": "gem591-unresolved-citation-16",
+  "area": "runtime",
+  "title": "Unresolved citation 16: unknown_url",
+  "source_type": "unresolved",
+  "authors": [],
+  "venue": "Report citation 16: title None",
+  "lit_ids": [
+    "LIT-591"
+  ],
+  "source_urls": [],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "fullcitation": "Report citation 16: title None; URL unknown_url. Author, publisher, year, version and date absent.",
+  "summary": "No source can be identified from this placeholder. The report repeatedly uses it for its architecture, thresholds and simulation. These remain report-authored proposals and calculations.",
+  "claims": "| GEM-CL-SESSION-37 | The four-tier layout with three-to-five-turn boundaries is an optimal portable topology. | LIT-591 supplies no source; no comparative DMW evaluation. Provider-native order and cache-boundary limits still apply. | not verifiable |\n| GEM-CL-SESSION-54 | The four-stage milestone + pinned state + CAS masking + four-turn tail reconstructs complete portable state. | LIT-591 unresolved; this is the report's new design, not an established reconstruction theorem. | not verifiable |\n| GEM-CL-SESSION-59 | K=4, 250-token clearing, five-turn shifts, ten-turn milestones, 30K tier cap, 75%/50% compaction are validated defaults. | LIT-591 unresolved; none of these combined DMW defaults was benchmarked. | not verifiable |\n| GEM-CL-SESSION-68 | $5/$2.50, 8,192/32,768 output tokens and Medium reasoning are production defaults established by cited sources. | Report proposal. LIT-591 has no evidence; config controls and valid values vary by route. | not verifiable |\n| GEM-CL-SESSION-74 | Naive summarization costs $0.98 with the supplied five-turn schedule. | Summary sizes, call usage and cache transitions missing; LIT-591 unresolved. | not verifiable |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "unread",
+  "read": "No URL exists to open; searched report context and exact numeric claims.",
+  "evidence_scope": "No URL exists to open; searched report context and exact numeric claims.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-591",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": false,
+      "support": "not verifiable",
+      "fullcitation": "Report citation 16: title None; URL unknown_url. Author, publisher, year, version and date absent.",
+      "summary": "No source can be identified from this placeholder. The report repeatedly uses it for its architecture, thresholds and simulation. These remain report-authored proposals and calculations.",
+      "evidence_scope": "No URL exists to open; searched report context and exact numeric claims.",
+      "source_urls": [],
+      "verified_urls": [],
+      "source_entry_markdown": "### LIT-591 · Unresolved citation 16\n\n**Full citation:** Report citation 16: title None; URL unknown_url. Author, publisher, year, version and date absent.\n\n**URLs:** No verified working URL; supplied value is `unknown_url`. **Citation IDs:** 16.\n\nNo source can be identified from this placeholder. The report repeatedly uses it for its architecture, thresholds and simulation. These remain report-authored proposals and calculations.\n\n**Attributed report claims:** 54–60, 68–78: pinned blocks, CAS, milestones, defaults and simulation provenance. **Identity:** not verified. **Support:** not verifiable. **Checked:** 2026-10-19. **Evidence read / access:** No URL exists to open; searched report context and exact numeric claims.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-37",
+          "markdown": "| GEM-CL-SESSION-37 | The four-tier layout with three-to-five-turn boundaries is an optimal portable topology. | LIT-591 supplies no source; no comparative DMW evaluation. Provider-native order and cache-boundary limits still apply. | not verifiable |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-SESSION-54",
+          "markdown": "| GEM-CL-SESSION-54 | The four-stage milestone + pinned state + CAS masking + four-turn tail reconstructs complete portable state. | LIT-591 unresolved; this is the report's new design, not an established reconstruction theorem. | not verifiable |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-SESSION-59",
+          "markdown": "| GEM-CL-SESSION-59 | K=4, 250-token clearing, five-turn shifts, ten-turn milestones, 30K tier cap, 75%/50% compaction are validated defaults. | LIT-591 unresolved; none of these combined DMW defaults was benchmarked. | not verifiable |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-SESSION-68",
+          "markdown": "| GEM-CL-SESSION-68 | $5/$2.50, 8,192/32,768 output tokens and Medium reasoning are production defaults established by cited sources. | Report proposal. LIT-591 has no evidence; config controls and valid values vary by route. | not verifiable |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-SESSION-74",
+          "markdown": "| GEM-CL-SESSION-74 | Naive summarization costs $0.98 with the supplied five-turn schedule. | Summary sizes, call usage and cache transitions missing; LIT-591 unresolved. | not verifiable |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 16,
+          "markdown": "| 16 | `unknown_url` | LIT-591 | No URL: placeholder | not verifiable |",
+          "supplied_urls": [],
+          "lit_ids": [
+            "LIT-591"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-591 · Unresolved citation 16\n\n**Full citation:** Report citation 16: title None; URL unknown_url. Author, publisher, year, version and date absent.\n\n**URLs:** No verified working URL; supplied value is `unknown_url`. **Citation IDs:** 16.\n\nNo source can be identified from this placeholder. The report repeatedly uses it for its architecture, thresholds and simulation. These remain report-authored proposals and calculations.\n\n**Attributed report claims:** 54–60, 68–78: pinned blocks, CAS, milestones, defaults and simulation provenance. **Identity:** not verified. **Support:** not verifiable. **Checked:** 2026-10-19. **Evidence read / access:** No URL exists to open; searched report context and exact numeric claims.",
+    "summary_markdown": "No source can be identified from this placeholder. The report repeatedly uses it for its architecture, thresholds and simulation. These remain report-authored proposals and calculations.",
+    "claims_markdown": "| GEM-CL-SESSION-37 | The four-tier layout with three-to-five-turn boundaries is an optimal portable topology. | LIT-591 supplies no source; no comparative DMW evaluation. Provider-native order and cache-boundary limits still apply. | not verifiable |\n| GEM-CL-SESSION-54 | The four-stage milestone + pinned state + CAS masking + four-turn tail reconstructs complete portable state. | LIT-591 unresolved; this is the report's new design, not an established reconstruction theorem. | not verifiable |\n| GEM-CL-SESSION-59 | K=4, 250-token clearing, five-turn shifts, ten-turn milestones, 30K tier cap, 75%/50% compaction are validated defaults. | LIT-591 unresolved; none of these combined DMW defaults was benchmarked. | not verifiable |\n| GEM-CL-SESSION-68 | $5/$2.50, 8,192/32,768 output tokens and Medium reasoning are production defaults established by cited sources. | Report proposal. LIT-591 has no evidence; config controls and valid values vary by route. | not verifiable |\n| GEM-CL-SESSION-74 | Naive summarization costs $0.98 with the supplied five-turn schedule. | Summary sizes, call usage and cache transitions missing; LIT-591 unresolved. | not verifiable |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "no_url_no_identity"
+}

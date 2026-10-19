@@ -1,0 +1,90 @@
+{
+  "key": "gem204-rareba-sparql-mcp",
+  "area": "ontology",
+  "title": "sparql-mcp",
+  "source_type": "document",
+  "authors": [
+    "rareba and contributors"
+  ],
+  "venue": "Undated living README, ",
+  "lit_ids": [
+    "LIT-204"
+  ],
+  "source_urls": [
+    "https://github.com/rareba/sparql-mcp"
+  ],
+  "verified_urls": [
+    "https://github.com/rareba/sparql-mcp"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/rareba/sparql-mcp",
+  "schema_version": 1,
+  "fullcitation": "rareba and contributors. sparql-mcp. Undated living README, retrieved 2026-10-19; personal author name and release not verified.",
+  "summary": "The current project includes class/predicate discovery, named graphs, instance samples and LINDAS-specific helpers, alongside read-only queries. Describing it as only an unguided SPARQL primitive is inaccurate for the page checked.",
+  "claims": "| <a id=\"gem-cl-onto-050\"></a>GEM-CL-ONTO-050 | **no** | The Mondial result is 0/5 correct answers with 5/5 syntactically valid queries, not zero execution success, and it predates the cited MCP wrappers. | [LIT-202](https://arxiv.org/pdf/2307.06917), [LIT-203](https://github.com/ekzhu/mcp-server-sparql), [LIT-204](https://github.com/rareba/sparql-mcp) |\n| <a id=\"gem-cl-onto-056\"></a>GEM-CL-ONTO-056 | **no** | Current rareba/sparql-mcp includes introspection and specialized helpers. It is not solely unguided raw SPARQL. | [LIT-204](https://github.com/rareba/sparql-mcp) |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Feature list and tool/introspection documentation.",
+  "evidence_scope": "Feature list and tool/introspection documentation.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-204",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "rareba and contributors. sparql-mcp. Undated living README, retrieved 2026-10-19; personal author name and release not verified.",
+      "summary": "The current project includes class/predicate discovery, named graphs, instance samples and LINDAS-specific helpers, alongside read-only queries. Describing it as only an unguided SPARQL primitive is inaccurate for the page checked.",
+      "evidence_scope": "Feature list and tool/introspection documentation.",
+      "source_urls": [
+        "https://github.com/rareba/sparql-mcp"
+      ],
+      "verified_urls": [
+        "https://github.com/rareba/sparql-mcp"
+      ],
+      "source_entry_markdown": "### LIT-204 — rareba SPARQL MCP\n\n**Citation:** rareba and contributors. sparql-mcp. Undated living README, retrieved 2026-10-19; personal author name and release not verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/rareba/sparql-mcp). **Checked:** 2026-10-19. **Claim-bundle support:** **no**.\n\nThe current project includes class/predicate discovery, named graphs, instance samples and LINDAS-specific helpers, alongside read-only queries. Describing it as only an unguided SPARQL primitive is inaccurate for the page checked.\n\n**Evidence read:** Feature list and tool/introspection documentation. **Report claims:** [GEM-CL-ONTO-056](#gem-cl-onto-056).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-050",
+          "markdown": "| <a id=\"gem-cl-onto-050\"></a>GEM-CL-ONTO-050 | **no** | The Mondial result is 0/5 correct answers with 5/5 syntactically valid queries, not zero execution success, and it predates the cited MCP wrappers. | [LIT-202](https://arxiv.org/pdf/2307.06917), [LIT-203](https://github.com/ekzhu/mcp-server-sparql), [LIT-204](https://github.com/rareba/sparql-mcp) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-056",
+          "markdown": "| <a id=\"gem-cl-onto-056\"></a>GEM-CL-ONTO-056 | **no** | Current rareba/sparql-mcp includes introspection and specialized helpers. It is not solely unguided raw SPARQL. | [LIT-204](https://github.com/rareba/sparql-mcp) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 44,
+          "markdown": "| 44 | [supplied](https://github.com/rareba/sparql-mcp) | [LIT-204](https://github.com/rareba/sparql-mcp) | Official README read; includes introspection, contrary to report. | no |",
+          "supplied_urls": [
+            "https://github.com/rareba/sparql-mcp"
+          ],
+          "lit_ids": [
+            "LIT-204"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-204 — rareba SPARQL MCP\n\n**Citation:** rareba and contributors. sparql-mcp. Undated living README, retrieved 2026-10-19; personal author name and release not verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/rareba/sparql-mcp). **Checked:** 2026-10-19. **Claim-bundle support:** **no**.\n\nThe current project includes class/predicate discovery, named graphs, instance samples and LINDAS-specific helpers, alongside read-only queries. Describing it as only an unguided SPARQL primitive is inaccurate for the page checked.\n\n**Evidence read:** Feature list and tool/introspection documentation. **Report claims:** [GEM-CL-ONTO-056](#gem-cl-onto-056).",
+    "summary_markdown": "The current project includes class/predicate discovery, named graphs, instance samples and LINDAS-specific helpers, alongside read-only queries. Describing it as only an unguided SPARQL primitive is inaccurate for the page checked.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-050\"></a>GEM-CL-ONTO-050 | **no** | The Mondial result is 0/5 correct answers with 5/5 syntactically valid queries, not zero execution success, and it predates the cited MCP wrappers. | [LIT-202](https://arxiv.org/pdf/2307.06917), [LIT-203](https://github.com/ekzhu/mcp-server-sparql), [LIT-204](https://github.com/rareba/sparql-mcp) |\n| <a id=\"gem-cl-onto-056\"></a>GEM-CL-ONTO-056 | **no** | Current rareba/sparql-mcp includes introspection and specialized helpers. It is not solely unguided raw SPARQL. | [LIT-204](https://github.com/rareba/sparql-mcp) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

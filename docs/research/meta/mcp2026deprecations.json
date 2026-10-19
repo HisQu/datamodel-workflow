@@ -1,0 +1,59 @@
+{
+  "key": "mcp2026deprecations",
+  "area": "capabilities",
+  "title": "Key Changes",
+  "year": 2026,
+  "source_type": "standard",
+  "authors": [
+    "Model Context Protocol contributors"
+  ],
+  "venue": "Model Context Protocol; exact revision retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-112"
+  ],
+  "url": "https://modelcontextprotocol.io/specification/2026-07-28/changelog",
+  "source_urls": [
+    "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+  ],
+  "verified_urls": [
+    "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+  ],
+  "fullcitation": "Model Context Protocol contributors. *Key Changes*. Model Context Protocol specification, revision 2026-07-28, retrieved 2026-10-19.",
+  "summary": "This revision deprecates Roots, Sampling and Logging and recommends direct LLM-provider integration instead of Sampling. It states that deprecated features remain functional during their deprecation window. It also documents the changed discovery lifecycle. Deprecation is not immediate removal, and it does not turn MCP into a provider model registry.",
+  "claims": "**C-112, attributed report claims:** The MCP subsection says the July 2026 revision deprecated those three features and recommends provider APIs for sampling use cases. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** DMW already excludes sampling from its MVP endpoint; the report does not establish a reason to change its pinned protocol.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-112 — MCP deprecations",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-112 — MCP deprecations\n\n**Citation:** Model Context Protocol contributors. *Key Changes*. Model Context Protocol specification, revision 2026-07-28, retrieved 2026-10-19.\n\n**Opened URL:** [Key changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog).\n\n**Summary:** This revision deprecates Roots, Sampling and Logging and recommends direct LLM-provider integration instead of Sampling. It states that deprecated features remain functional during their deprecation window. It also documents the changed discovery lifecycle. Deprecation is not immediate removal, and it does not turn MCP into a provider model registry.\n\n**C-112, attributed report claims:** The MCP subsection says the July 2026 revision deprecated those three features and recommends provider APIs for sampling use cases. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** DMW already excludes sampling from its MVP endpoint; the report does not establish a reason to change its pinned protocol.",
+    "summary_markdown": "This revision deprecates Roots, Sampling and Logging and recommends direct LLM-provider integration instead of Sampling. It states that deprecated features remain functional during their deprecation window. It also documents the changed discovery lifecycle. Deprecation is not immediate removal, and it does not turn MCP into a provider model registry.",
+    "claims_markdown": "**C-112, attributed report claims:** The MCP subsection says the July 2026 revision deprecated those three features and recommends provider APIs for sampling use cases. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** DMW already excludes sampling from its MVP endpoint; the report does not establish a reason to change its pinned protocol.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "MCP 2026-07-28",
+  "version_date": "2026-07-28",
+  "version_date_kind": "protocol revision label"
+}

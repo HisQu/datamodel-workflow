@@ -1,0 +1,154 @@
+{
+  "key": "openaindpromptcache",
+  "area": "sessions",
+  "title": "Prompt caching / API deployment checklist",
+  "source_type": "documentation_cluster",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-135"
+  ],
+  "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
+  "source_urls": [
+    "https://developers.openai.com/api/docs/guides/prompt-caching",
+    "https://developers.openai.com/api/docs/guides/deployment-checklist"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/api/docs/guides/prompt-caching",
+    "https://developers.openai.com/api/docs/guides/deployment-checklist"
+  ],
+  "fullcitation": "OpenAI. *Prompt caching* and *API deployment checklist*. Official API documentation cluster, undated living documents, retrieved 2026-10-19. **URLs:** [cache guide](https://developers.openai.com/api/docs/guides/prompt-caching), [deployment checklist](https://developers.openai.com/api/docs/guides/deployment-checklist).",
+  "summary": "The cache guide documents exact prefix matching, machine-local availability, GPT-5.6-and-later explicit breakpoints, a default minimum 30-minute lifetime, prewarming, and separate cached/read and write usage. Earlier families have different retention settings. It recommends stable tools with request-level call restrictions. The deployment checklist separately advises stable content first, appended history, unchanged tool schemas, and model-specific cache controls. A session ID alone establishes neither cache identity nor a cache hit. These controls are API- and model-dependent.",
+  "claims": "**Report attribution:** SC-27 and SC-31–SC-33. Prefix changes can reduce reuse; they do not prove every compaction increases total cost. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-135 · OpenAI prompt caching and deployment guidance",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-135 · OpenAI prompt caching and deployment guidance\n\n**Citation:** OpenAI. *Prompt caching* and *API deployment checklist*. Official API documentation cluster, undated living documents, retrieved 2026-10-19. **URLs:** [cache guide](https://developers.openai.com/api/docs/guides/prompt-caching), [deployment checklist](https://developers.openai.com/api/docs/guides/deployment-checklist).\n\n**Summary:** The cache guide documents exact prefix matching, machine-local availability, GPT-5.6-and-later explicit breakpoints, a default minimum 30-minute lifetime, prewarming, and separate cached/read and write usage. Earlier families have different retention settings. It recommends stable tools with request-level call restrictions. The deployment checklist separately advises stable content first, appended history, unchanged tool schemas, and model-specific cache controls. A session ID alone establishes neither cache identity nor a cache hit. These controls are API- and model-dependent.\n\n**Report attribution:** SC-27 and SC-31–SC-33. Prefix changes can reduce reuse; they do not prove every compaction increases total cost. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "The cache guide documents exact prefix matching, machine-local availability, GPT-5.6-and-later explicit breakpoints, a default minimum 30-minute lifetime, prewarming, and separate cached/read and write usage. Earlier families have different retention settings. It recommends stable tools with request-level call restrictions. The deployment checklist separately advises stable content first, appended history, unchanged tool schemas, and model-specific cache controls. A session ID alone establishes neither cache identity nor a cache hit. These controls are API- and model-dependent.",
+    "claims_markdown": "**Report attribution:** SC-27 and SC-31–SC-33. Prefix changes can reduce reuse; they do not prove every compaction increases total cost. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-26 | Canonical thread state, native sessions and prompt caches have distinct semantics; session reuse alone does not ensure a hit. | LIT-120, 127, 135–137 | yes |",
+      "| SC-27 | Shared stable content should precede volatile content for reusable prefixes. | LIT-134–135, 138 | yes |",
+      "| SC-31 | OpenAI GPT-5.6+ documents implicit/explicit boundaries and at least 30-minute reuse eligibility; older models differ. | LIT-135 | yes |",
+      "| SC-32 | OpenAI cache reuse is machine-local and depends on matching rendered context/settings. | LIT-135 | yes |",
+      "| SC-33 | OpenAI documents stable tools with call restrictions, prewarming and cached/write token reporting. | LIT-135 | yes |",
+      "| SC-47 | Deliberate compaction epochs are cheaper than repeatedly rewriting summaries. | LIT-135 supports prefix stability; net cost also depends on reduced input and write charges | partly |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-135",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "[OpenAI prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching)",
+      "summary": "Current GPT-5.6+ cache features are documented. Prewarm uses prompt_cache_options.prewarm, not max_tokens: 0. Model-dependent older pricing and route availability remain material.",
+      "evidence_scope": "Current/earlier model table, writes/reads, lifetime, routing, prewarm and usage.",
+      "source_urls": [
+        "https://developers.openai.com/api/docs/guides/prompt-caching"
+      ],
+      "verified_urls": [
+        "https://developers.openai.com/api/docs/guides/prompt-caching"
+      ],
+      "source_entry_markdown": "| [LIT-135](../agent-sessions-caching-and-compaction.md) | [OpenAI prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching) | Current GPT-5.6+ cache features are documented. Prewarm uses prompt_cache_options.prewarm, not max_tokens: 0. Model-dependent older pricing and route availability remain material. | GEM-CL-SESSION-19, 25–27, 63, 81–82, 87 | Current/earlier model table, writes/reads, lifetime, routing, prewarm and usage. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-19",
+          "markdown": "| GEM-CL-SESSION-19 | KV prefix caching reduces repeated prefill and cached input cost; any arbitrary changed byte always destroys all cache reuse. | LIT-134/135/138 and 615 support the mechanism, but earlier reusable boundaries, provider rendering and request settings qualify the byte-level absolute. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-25",
+          "markdown": "| GEM-CL-SESSION-25 | OpenAI GPT-5.6+ has implicit/explicit boundaries, 1,024 visible-token minimum, 1.25x writes and at least 30-minute eligible retention. | LIT-135; retention is not indefinite durability or a guarantee of a hit on every request. | yes |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SESSION-27",
+          "markdown": "| GEM-CL-SESSION-27 | All pre-GPT-5.6 models have a flat 50% cached discount and one universal 1,024–2,048 minimum. | LIT-135/635 show model/settings-dependent minimums and varying older tariffs; LIT-621 is overbroad. | no |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-SESSION-58",
+          "markdown": "| GEM-CL-SESSION-58 | Append a new version/diff instead of rewriting old history to retain eligible stable prefixes. | LIT-134/135 support stable-prefix reuse. Correct authority and current version must remain explicit; net benefit is workload-dependent. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-62",
+          "markdown": "| GEM-CL-SESSION-62 | Normalize uncached input by subtracting cache reads/writes from every provider's input_tokens. | LIT-134 uses disjoint input/read/write counters; OpenAI LIT-135 input totals include cached/write components. One formula can undercount or go negative. | no |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-SESSION-81",
+          "markdown": "| GEM-CL-SESSION-81 | Both Anthropic and OpenAI prewarm through max_tokens: 0. | LIT-134 supports that Anthropic syntax; LIT-135 uses prompt_cache_options.prewarm. They are not interchangeable. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-83",
+          "markdown": "| GEM-CL-SESSION-83 | Native head forks necessarily reuse 100% of the parent's provider cache. | Exact scope, routing, compatible settings, boundaries and cache availability are still required (LIT-134/135/139). A native session fork is not a cache-hit guarantee. | no |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 13,
+          "markdown": "| 13 | [supplied 13](https://developers.openai.com/api/docs/guides/prompt-caching) | LIT-135 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://developers.openai.com/api/docs/guides/prompt-caching"
+          ],
+          "lit_ids": [
+            "LIT-135"
+          ]
+        },
+        {
+          "citation_id": 56,
+          "markdown": "| 56 | [supplied 56](https://packet.ai/blog/prompt-caching-cost-savings) | LIT-135/635 | Opened; relevant body read | no |",
+          "supplied_urls": [
+            "https://packet.ai/blog/prompt-caching-cost-savings"
+          ],
+          "lit_ids": [
+            "LIT-135"
+          ]
+        },
+        {
+          "citation_id": 69,
+          "markdown": "| 69 | [supplied 69](https://medium.com/@michael.hannecke/prompt-caching-explained-what-it-is-what-it-isnt-and-when-to-use-it-9f5c6fce7bdb) | LIT-630; bounded mechanism LIT-135 | Web body read; direct HTTP 403 | yes |",
+          "supplied_urls": [
+            "https://medium.com/@michael.hannecke/prompt-caching-explained-what-it-is-what-it-isnt-and-when-to-use-it-9f5c6fce7bdb"
+          ],
+          "lit_ids": [
+            "LIT-630",
+            "LIT-135"
+          ]
+        }
+      ]
+    }
+  ]
+}

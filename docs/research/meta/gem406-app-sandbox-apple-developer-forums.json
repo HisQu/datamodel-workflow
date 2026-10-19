@@ -1,0 +1,86 @@
+{
+  "key": "gem406-app-sandbox-apple-developer-forums",
+  "area": "security",
+  "title": "App Sandbox | Apple Developer Forums",
+  "source_type": "document",
+  "authors": [
+    "Apple Developer Forums participants"
+  ],
+  "venue": "Apple forum tag index, undated living index",
+  "lit_ids": [
+    "LIT-406"
+  ],
+  "source_urls": [
+    "https://developer.apple.com/forums/tags/app-sandbox"
+  ],
+  "verified_urls": [
+    "https://developer.apple.com/forums/tags/app-sandbox"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://developer.apple.com/forums/tags/app-sandbox",
+  "schema_version": 1,
+  "fullcitation": "Apple Developer Forums participants. *App Sandbox | Apple Developer Forums*. Apple forum tag index, undated living index; retrieved 2026-10-19. **Identity: verified. Source support: no. Checked: 2026-10-19.** Working evidence URL: <https://developer.apple.com/forums/tags/app-sandbox>. Citation **30**.",
+  "summary": "The supplied URL is a changing index of App Sandbox discussions. It is not the specific Apple statement about sandbox-exec deprecation and does not establish a macOS 27 beta availability guarantee. The identifiable Apple staff statement is separately reused as LIT-086.",
+  "claims": "- **GEM-CL-SKILL-45 — not verifiable.** *Section 2: sandbox-exec is guaranteed present and functional on macOS 26 and all macOS 27 betas.* No Apple compatibility promise or target-machine test was found. The tag index LIT-406 does not establish this; current Homebrew support is only corroborating project evidence.",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Tag index opened; primary staff thread LIT-086 independently opened.",
+  "evidence_scope": "Tag index opened; primary staff thread LIT-086 independently opened.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-406",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "Apple Developer Forums participants. *App Sandbox | Apple Developer Forums*. Apple forum tag index, undated living index; retrieved 2026-10-19. **Identity: verified. Source support: no. Checked: 2026-10-19.** Working evidence URL: <https://developer.apple.com/forums/tags/app-sandbox>. Citation **30**.",
+      "summary": "The supplied URL is a changing index of App Sandbox discussions. It is not the specific Apple statement about sandbox-exec deprecation and does not establish a macOS 27 beta availability guarantee. The identifiable Apple staff statement is separately reused as LIT-086.",
+      "evidence_scope": "Tag index opened; primary staff thread LIT-086 independently opened.",
+      "source_urls": [
+        "https://developer.apple.com/forums/tags/app-sandbox"
+      ],
+      "verified_urls": [
+        "https://developer.apple.com/forums/tags/app-sandbox"
+      ],
+      "source_entry_markdown": "#### LIT-406 — App Sandbox | Apple Developer Forums\n\n**Citation:** Apple Developer Forums participants. *App Sandbox | Apple Developer Forums*. Apple forum tag index, undated living index; retrieved 2026-10-19. **Identity: verified. Source support: no. Checked: 2026-10-19.** Working evidence URL: <https://developer.apple.com/forums/tags/app-sandbox>. Citation **30**.\n\nThe supplied URL is a changing index of App Sandbox discussions. It is not the specific Apple statement about sandbox-exec deprecation and does not establish a macOS 27 beta availability guarantee. The identifiable Apple staff statement is separately reused as LIT-086.\n\n**Report attribution:** Section 2: deprecation, API replacement and OS availability. **Evidence read:** Tag index opened; primary staff thread LIT-086 independently opened.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-45",
+          "markdown": "- **GEM-CL-SKILL-45 — not verifiable.** *Section 2: sandbox-exec is guaranteed present and functional on macOS 26 and all macOS 27 betas.* No Apple compatibility promise or target-machine test was found. The tag index LIT-406 does not establish this; current Homebrew support is only corroborating project evidence.",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 30,
+          "markdown": "| 30 | <https://developer.apple.com/forums/tags/app-sandbox> | LIT-406; primary LIT-086 | Exact supplied page opened; relevant sections read. | **no** |",
+          "supplied_urls": [
+            "https://developer.apple.com/forums/tags/app-sandbox"
+          ],
+          "lit_ids": [
+            "LIT-406",
+            "LIT-086"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-406 — App Sandbox | Apple Developer Forums\n\n**Citation:** Apple Developer Forums participants. *App Sandbox | Apple Developer Forums*. Apple forum tag index, undated living index; retrieved 2026-10-19. **Identity: verified. Source support: no. Checked: 2026-10-19.** Working evidence URL: <https://developer.apple.com/forums/tags/app-sandbox>. Citation **30**.\n\nThe supplied URL is a changing index of App Sandbox discussions. It is not the specific Apple statement about sandbox-exec deprecation and does not establish a macOS 27 beta availability guarantee. The identifiable Apple staff statement is separately reused as LIT-086.\n\n**Report attribution:** Section 2: deprecation, API replacement and OS availability. **Evidence read:** Tag index opened; primary staff thread LIT-086 independently opened.",
+    "summary_markdown": "The supplied URL is a changing index of App Sandbox discussions. It is not the specific Apple statement about sandbox-exec deprecation and does not establish a macOS 27 beta availability guarantee. The identifiable Apple staff statement is separately reused as LIT-086.",
+    "claims_markdown": "- **GEM-CL-SKILL-45 — not verifiable.** *Section 2: sandbox-exec is guaranteed present and functional on macOS 26 and all macOS 27 betas.* No Apple compatibility promise or target-machine test was found. The tag index LIT-406 does not establish this; current Homebrew support is only corroborating project evidence.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

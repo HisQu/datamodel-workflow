@@ -1,0 +1,94 @@
+{
+  "key": "rundgren2020jcs",
+  "area": "capabilities",
+  "title": "JSON Canonicalization Scheme (JCS)",
+  "year": 2020,
+  "source_type": "standard",
+  "authors": [
+    "Anders Rundgren",
+    "Bret Jordan",
+    "Samuel Erdtman"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-113"
+  ],
+  "url": "https://www.rfc-editor.org/rfc/rfc8785",
+  "source_urls": [
+    "https://www.rfc-editor.org/rfc/rfc8785",
+    "https://www.rfc-editor.org/rfc/rfc8785.txt"
+  ],
+  "verified_urls": [
+    "https://www.rfc-editor.org/rfc/rfc8785",
+    "https://www.rfc-editor.org/rfc/rfc8785.txt"
+  ],
+  "fullcitation": "Anders Rundgren; Bret Jordan; Samuel Erdtman. *JSON Canonicalization Scheme (JCS)*. RFC Editor, RFC 8785, Independent Submission, Informational, June 2020. DOI: `10.17487/RFC8785`. Retrieved 2026-10-19. This is not an Internet Standards Track specification.",
+  "summary": "JCS defines deterministic serialization for repeatable hashing, including constraints on JSON values, numbers and property ordering. It is useful evidence for specifying what “canonical JSON” means. It does not define capability snapshots, their lifecycle or two separate DMW digests. Equal hashes of resolved metadata also cannot guarantee equal provider behavior in a future run.",
+  "claims": "**C-113, attributed report claims:** “Reproduzierbare Resolution” proposes a semantic fingerprint and a separate evidence snapshot ID, both using canonical JSON and hashes. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** Canonicalization supports deterministic bytes; the exact two-hash architecture is an untested proposal. If adopted, use a structured versioned envelope rather than ambiguous string concatenation.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-113 — Reproducible JSON hashing, supplementary evidence",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-113 — Reproducible JSON hashing, supplementary evidence\n\n**Citation:** Anders Rundgren; Bret Jordan; Samuel Erdtman. *JSON Canonicalization Scheme (JCS)*. RFC Editor, RFC 8785, Independent Submission, Informational, June 2020. DOI: `10.17487/RFC8785`. Retrieved 2026-10-19. This is not an Internet Standards Track specification.\n\n**Opened URLs:** [RFC record and full document](https://www.rfc-editor.org/rfc/rfc8785); [Plain-text RFC](https://www.rfc-editor.org/rfc/rfc8785.txt).\n\n**Summary:** JCS defines deterministic serialization for repeatable hashing, including constraints on JSON values, numbers and property ordering. It is useful evidence for specifying what “canonical JSON” means. It does not define capability snapshots, their lifecycle or two separate DMW digests. Equal hashes of resolved metadata also cannot guarantee equal provider behavior in a future run.\n\n**C-113, attributed report claims:** “Reproduzierbare Resolution” proposes a semantic fingerprint and a separate evidence snapshot ID, both using canonical JSON and hashes. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** Canonicalization supports deterministic bytes; the exact two-hash architecture is an untested proposal. If adopted, use a structured versioned envelope rather than ambiguous string concatenation.",
+    "summary_markdown": "JCS defines deterministic serialization for repeatable hashing, including constraints on JSON values, numbers and property ordering. It is useful evidence for specifying what “canonical JSON” means. It does not define capability snapshots, their lifecycle or two separate DMW digests. Equal hashes of resolved metadata also cannot guarantee equal provider behavior in a future run.",
+    "claims_markdown": "**C-113, attributed report claims:** “Reproduzierbare Resolution” proposes a semantic fingerprint and a separate evidence snapshot ID, both using canonical JSON and hashes. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** Canonicalization supports deterministic bytes; the exact two-hash architecture is an untested proposal. If adopted, use a structured versioned envelope rather than ambiguous string concatenation.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-113",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Anders Rundgren; Bret Jordan; Samuel Erdtman. *JSON Canonicalization Scheme (JCS)*. Publisher/platform: www.rfc-editor.org. RFC Editor, RFC 8785, June 2020; Informational, Independent Submission. DOI 10.17487/RFC8785. Retrieved/checked 2026-10-19.",
+      "summary": "JCS specifies deterministic serialization with numeric, string and property-order rules. It supports stable hashing of a specified payload. It does not define the report's manifest envelope, exclusion of its own hash, timestamp treatment or causal attribution from manifest differences. Canonical recorded evidence cannot guarantee repeated remote behavior.",
+      "evidence_scope": "** Abstract, status and canonicalization rules.",
+      "source_urls": [
+        "https://www.rfc-editor.org/rfc/rfc8785"
+      ],
+      "verified_urls": [
+        "https://www.rfc-editor.org/rfc/rfc8785"
+      ],
+      "source_entry_markdown": "### LIT-113 — JSON Canonicalization Scheme (JCS)\n\n**Citation:** Anders Rundgren; Bret Jordan; Samuel Erdtman. *JSON Canonicalization Scheme (JCS)*. Publisher/platform: www.rfc-editor.org. RFC Editor, RFC 8785, June 2020; Informational, Independent Submission. DOI 10.17487/RFC8785. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://www.rfc-editor.org/rfc/rfc8785).\n\n**Summary:** JCS specifies deterministic serialization with numeric, string and property-order rules. It supports stable hashing of a specified payload. It does not define the report's manifest envelope, exclusion of its own hash, timestamp treatment or causal attribution from manifest differences. Canonical recorded evidence cannot guarantee repeated remote behavior.\n\n**Attributed claims:** GEM-CL-CAP-62, GEM-CL-CAP-63. **Support: partly. Evidence read:** Abstract, status and canonicalization rules.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-62",
+          "markdown": "| GEM-CL-CAP-62 | RFC 8785 plus SHA-256 defines the proposed deduplicated manifest. | partly | LIT-113, LIT-068. Canonicalization is real. Exclusion of manifest_hash, timestamp handling, semantic identity and storage envelope remain unspecified. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-63",
+          "markdown": "| GEM-CL-CAP-63 | Manifest differences immediately identify the exact cause of changed scientific output. | no | LIT-113, LIT-536. They reveal recorded input differences, not causal attribution or all opaque provider changes. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

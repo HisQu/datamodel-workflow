@@ -1,0 +1,79 @@
+{
+  "key": "gem234-onnx-runtime-quantization",
+  "area": "retrieval",
+  "title": "Quantize ONNX Models",
+  "source_type": "document",
+  "authors": [
+    "Microsoft and ONNX Runtime contributors"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-234"
+  ],
+  "source_urls": [
+    "https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html"
+  ],
+  "verified_urls": [
+    "https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html",
+  "schema_version": 1,
+  "fullcitation": "Microsoft and ONNX Runtime contributors. Quantize ONNX Models. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "The official guide documents quantization and explicitly warns that accuracy and speed depend on model and hardware. Quantization can be slower on some devices. It supports an optimization experiment, not the report’s fixed latency or seamless replacement of v1 embeddings.",
+  "claims": "| <a id=\"gem-cl-onto-086\"></a>GEM-CL-ONTO-086 | **not verifiable** | Sub-8-ms quantized query embeddings on a standard CPU have no reproducible hardware/model/tokenizer/thread benchmark in the cited evidence. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |\n| <a id=\"gem-cl-onto-101\"></a>GEM-CL-ONTO-101 | **no** | The report’s phase-two server ONNX replacement conflicts with supplied local-first and v1 sentence-transformers-first intent. This is a design comparison, not a literature performance finding. | [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Quantization, accuracy debugging, CPU formats and performance FAQ.",
+  "evidence_scope": "Quantization, accuracy debugging, CPU formats and performance FAQ.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-234",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Microsoft and ONNX Runtime contributors. Quantize ONNX Models. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "The official guide documents quantization and explicitly warns that accuracy and speed depend on model and hardware. Quantization can be slower on some devices. It supports an optimization experiment, not the report’s fixed latency or seamless replacement of v1 embeddings.",
+      "evidence_scope": "Quantization, accuracy debugging, CPU formats and performance FAQ.",
+      "source_urls": [
+        "https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html"
+      ],
+      "verified_urls": [
+        "https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html"
+      ],
+      "source_entry_markdown": "### LIT-234 — ONNX Runtime quantization\n\n**Citation:** Microsoft and ONNX Runtime contributors. Quantize ONNX Models. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe official guide documents quantization and explicitly warns that accuracy and speed depend on model and hardware. Quantization can be slower on some devices. It supports an optimization experiment, not the report’s fixed latency or seamless replacement of v1 embeddings.\n\n**Evidence read:** Quantization, accuracy debugging, CPU formats and performance FAQ. **Report claims:** [GEM-CL-ONTO-086](#gem-cl-onto-086).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-086",
+          "markdown": "| <a id=\"gem-cl-onto-086\"></a>GEM-CL-ONTO-086 | **not verifiable** | Sub-8-ms quantized query embeddings on a standard CPU have no reproducible hardware/model/tokenizer/thread benchmark in the cited evidence. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-101",
+          "markdown": "| <a id=\"gem-cl-onto-101\"></a>GEM-CL-ONTO-101 | **no** | The report’s phase-two server ONNX replacement conflicts with supplied local-first and v1 sentence-transformers-first intent. This is a design comparison, not a literature performance finding. | [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-234 — ONNX Runtime quantization\n\n**Citation:** Microsoft and ONNX Runtime contributors. Quantize ONNX Models. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe official guide documents quantization and explicitly warns that accuracy and speed depend on model and hardware. Quantization can be slower on some devices. It supports an optimization experiment, not the report’s fixed latency or seamless replacement of v1 embeddings.\n\n**Evidence read:** Quantization, accuracy debugging, CPU formats and performance FAQ. **Report claims:** [GEM-CL-ONTO-086](#gem-cl-onto-086).",
+    "summary_markdown": "The official guide documents quantization and explicitly warns that accuracy and speed depend on model and hardware. Quantization can be slower on some devices. It supports an optimization experiment, not the report’s fixed latency or seamless replacement of v1 embeddings.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-086\"></a>GEM-CL-ONTO-086 | **not verifiable** | Sub-8-ms quantized query embeddings on a standard CPU have no reproducible hardware/model/tokenizer/thread benchmark in the cited evidence. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |\n| <a id=\"gem-cl-onto-101\"></a>GEM-CL-ONTO-101 | **no** | The report’s phase-two server ONNX replacement conflicts with supplied local-first and v1 sentence-transformers-first intent. This is a design comparison, not a literature performance finding. | [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

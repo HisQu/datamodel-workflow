@@ -1,0 +1,105 @@
+{
+  "key": "gem299-skill-knn",
+  "area": "retrieval",
+  "title": "Skill-Based Few-Shot Selection for In-Context Learning",
+  "source_type": "paper",
+  "authors": [
+    "Shengnan An",
+    "Bo Zhou",
+    "Zeqi Lin",
+    "Qiang Fu",
+    "Bei Chen",
+    "Nanning Zheng",
+    "Weizhu Chen",
+    "Jian-Guang Lou"
+  ],
+  "venue": "EMNLP 2023",
+  "year": 2023,
+  "version": "arXiv v2",
+  "version_date": "2023-10-10",
+  "lit_ids": [
+    "LIT-299"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2305.14210v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2305.14210v2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2305.14210v2",
+  "schema_version": 1,
+  "fullcitation": "Shengnan An, Bo Zhou, Zeqi Lin, Qiang Fu, Bei Chen, Nanning Zheng, Weizhu Chen and Jian-Guang Lou. *Skill-Based Few-Shot Selection for In-Context Learning*. arXiv:2305.14210v2, 2023-10-10; EMNLP 2023 main conference per primary record. **Identity verified: yes. Support: no for Gemini's author/method attribution.** [Working full text](https://arxiv.org/html/2305.14210v2).",
+  "summary": "The method creates skill descriptions with prompting, then retrieves neighbours in their embedding space. Experiments cover semantic parsing. Gemini calls it \"Ye et al., 2022\" and uses it as the source of MMR. Both attributions are wrong. It is relevant evidence that raw-text similarity can miss task utility, but is not the proposed coverage-bonus selector or a historical-extraction result. The actual MMR source is reused LIT-052.",
+  "claims": "| GEM-CL-VEC-60 | Skill-Based Few-Shot Selection is Ye et al. 2022 and introduces MMR. | no | LIT-299 is An and coauthors, 2023, and proposes Skill-KNN. Carbonell/Goldstein introduced MMR, LIT-052. |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The method creates skill descriptions with prompting, then retrieves neighbours in their embedding space. Experiments cover semantic parsing. Gemini calls it \"Ye et al., 2022\" and uses it as the source of MMR. Both attributions are wrong. It is relevant evidence that raw-text similarity can miss task utility, but is not the proposed coverage-bonus selector or a historical-extraction result. The actual MMR source is reused LIT-052.",
+  "evidence_scope": "The method creates skill descriptions with prompting, then retrieves neighbours in their embedding space. Experiments cover semantic parsing. Gemini calls it \"Ye et al., 2022\" and uses it as the source of MMR. Both attributions are wrong. It is relevant evidence that raw-text similarity can miss task utility, but is not the proposed coverage-bonus selector or a historical-extraction result. The actual MMR source is reused LIT-052.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2305.14210",
+      "title": "Skill-Based Few-Shot Selection for In-Context Learning",
+      "urls": [
+        "https://arxiv.org/html/2305.14210v2"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-299",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "Shengnan An, Bo Zhou, Zeqi Lin, Qiang Fu, Bei Chen, Nanning Zheng, Weizhu Chen and Jian-Guang Lou. *Skill-Based Few-Shot Selection for In-Context Learning*. arXiv:2305.14210v2, 2023-10-10; EMNLP 2023 main conference per primary record. **Identity verified: yes. Support: no for Gemini's author/method attribution.** [Working full text](https://arxiv.org/html/2305.14210v2).",
+      "summary": "The method creates skill descriptions with prompting, then retrieves neighbours in their embedding space. Experiments cover semantic parsing. Gemini calls it \"Ye et al., 2022\" and uses it as the source of MMR. Both attributions are wrong. It is relevant evidence that raw-text similarity can miss task utility, but is not the proposed coverage-bonus selector or a historical-extraction result. The actual MMR source is reused LIT-052.",
+      "evidence_scope": "The method creates skill descriptions with prompting, then retrieves neighbours in their embedding space. Experiments cover semantic parsing. Gemini calls it \"Ye et al., 2022\" and uses it as the source of MMR. Both attributions are wrong. It is relevant evidence that raw-text similarity can miss task utility, but is not the proposed coverage-bonus selector or a historical-extraction result. The actual MMR source is reused LIT-052.",
+      "source_urls": [
+        "https://arxiv.org/html/2305.14210v2"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2305.14210v2"
+      ],
+      "source_entry_markdown": "### LIT-299 - Skill-KNN\n\n**Citation:** Shengnan An, Bo Zhou, Zeqi Lin, Qiang Fu, Bei Chen, Nanning Zheng, Weizhu Chen and Jian-Guang Lou. *Skill-Based Few-Shot Selection for In-Context Learning*. arXiv:2305.14210v2, 2023-10-10; EMNLP 2023 main conference per primary record. **Identity verified: yes. Support: no for Gemini's author/method attribution.** [Working full text](https://arxiv.org/html/2305.14210v2).\n\nThe method creates skill descriptions with prompting, then retrieves neighbours in their embedding space. Experiments cover semantic parsing. Gemini calls it \"Ye et al., 2022\" and uses it as the source of MMR. Both attributions are wrong. It is relevant evidence that raw-text similarity can miss task utility, but is not the proposed coverage-bonus selector or a historical-extraction result. The actual MMR source is reused LIT-052.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-60",
+          "markdown": "| GEM-CL-VEC-60 | Skill-Based Few-Shot Selection is Ye et al. 2022 and introduces MMR. | no | LIT-299 is An and coauthors, 2023, and proposes Skill-KNN. Carbonell/Goldstein introduced MMR, LIT-052. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 22,
+          "markdown": "| 22 | <https://arxiv.org/html/2305.14210v2> | [LIT-299](https://arxiv.org/html/2305.14210v2) | Opened; relevant article, README or reference sections read. | no |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2305.14210v2"
+          ],
+          "lit_ids": [
+            "LIT-299"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-299 - Skill-KNN\n\n**Citation:** Shengnan An, Bo Zhou, Zeqi Lin, Qiang Fu, Bei Chen, Nanning Zheng, Weizhu Chen and Jian-Guang Lou. *Skill-Based Few-Shot Selection for In-Context Learning*. arXiv:2305.14210v2, 2023-10-10; EMNLP 2023 main conference per primary record. **Identity verified: yes. Support: no for Gemini's author/method attribution.** [Working full text](https://arxiv.org/html/2305.14210v2).\n\nThe method creates skill descriptions with prompting, then retrieves neighbours in their embedding space. Experiments cover semantic parsing. Gemini calls it \"Ye et al., 2022\" and uses it as the source of MMR. Both attributions are wrong. It is relevant evidence that raw-text similarity can miss task utility, but is not the proposed coverage-bonus selector or a historical-extraction result. The actual MMR source is reused LIT-052.",
+    "summary_markdown": "The method creates skill descriptions with prompting, then retrieves neighbours in their embedding space. Experiments cover semantic parsing. Gemini calls it \"Ye et al., 2022\" and uses it as the source of MMR. Both attributions are wrong. It is relevant evidence that raw-text similarity can miss task utility, but is not the proposed coverage-bonus selector or a historical-extraction result. The actual MMR source is reused LIT-052.",
+    "claims_markdown": "| GEM-CL-VEC-60 | Skill-Based Few-Shot Selection is Ye et al. 2022 and introduces MMR. | no | LIT-299 is An and coauthors, 2023, and proposes Skill-KNN. Carbonell/Goldstein introduced MMR, LIT-052. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

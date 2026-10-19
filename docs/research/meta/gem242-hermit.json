@@ -1,0 +1,79 @@
+{
+  "key": "gem242-hermit",
+  "area": "ontology",
+  "title": "HermiT Reasoner",
+  "source_type": "document",
+  "authors": [
+    "HermiT maintainers, University of Oxford"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-242"
+  ],
+  "source_urls": [
+    "https://www.cs.ox.ac.uk/isg/tools/HermiT/"
+  ],
+  "verified_urls": [
+    "https://www.cs.ox.ac.uk/isg/tools/HermiT/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.cs.ox.ac.uk/isg/tools/HermiT/",
+  "schema_version": 1,
+  "fullcitation": "HermiT maintainers, University of Oxford. HermiT Reasoner. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "HermiT is a DL reasoner. It supports the need to name actual reasoning semantics. It does not make the OWL-RL timing comparison in LIT-182 an equal-work speed comparison or supply a DMW pass-rate guarantee.",
+  "claims": "| <a id=\"gem-cl-onto-004\"></a>GEM-CL-ONTO-004 | **partly** | The 7.5–1,633× timing ratios are printed. They compare different inference profiles and outputs, so are not equivalent-work DL speedups. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/) |\n| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Official description of OWL 2 DL reasoning.",
+  "evidence_scope": "Official description of OWL 2 DL reasoning.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-242",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "HermiT maintainers, University of Oxford. HermiT Reasoner. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "HermiT is a DL reasoner. It supports the need to name actual reasoning semantics. It does not make the OWL-RL timing comparison in LIT-182 an equal-work speed comparison or supply a DMW pass-rate guarantee.",
+      "evidence_scope": "Official description of OWL 2 DL reasoning.",
+      "source_urls": [
+        "https://www.cs.ox.ac.uk/isg/tools/HermiT/"
+      ],
+      "verified_urls": [
+        "https://www.cs.ox.ac.uk/isg/tools/HermiT/"
+      ],
+      "source_entry_markdown": "### LIT-242 — HermiT\n\n**Citation:** HermiT maintainers, University of Oxford. HermiT Reasoner. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.cs.ox.ac.uk/isg/tools/HermiT/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nHermiT is a DL reasoner. It supports the need to name actual reasoning semantics. It does not make the OWL-RL timing comparison in LIT-182 an equal-work speed comparison or supply a DMW pass-rate guarantee.\n\n**Evidence read:** Official description of OWL 2 DL reasoning. **Report claims:** [GEM-CL-ONTO-004](#gem-cl-onto-004), [GEM-CL-ONTO-052](#gem-cl-onto-052).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-004",
+          "markdown": "| <a id=\"gem-cl-onto-004\"></a>GEM-CL-ONTO-004 | **partly** | The 7.5–1,633× timing ratios are printed. They compare different inference profiles and outputs, so are not equivalent-work DL speedups. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-052",
+          "markdown": "| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-242 — HermiT\n\n**Citation:** HermiT maintainers, University of Oxford. HermiT Reasoner. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.cs.ox.ac.uk/isg/tools/HermiT/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nHermiT is a DL reasoner. It supports the need to name actual reasoning semantics. It does not make the OWL-RL timing comparison in LIT-182 an equal-work speed comparison or supply a DMW pass-rate guarantee.\n\n**Evidence read:** Official description of OWL 2 DL reasoning. **Report claims:** [GEM-CL-ONTO-004](#gem-cl-onto-004), [GEM-CL-ONTO-052](#gem-cl-onto-052).",
+    "summary_markdown": "HermiT is a DL reasoner. It supports the need to name actual reasoning semantics. It does not make the OWL-RL timing comparison in LIT-182 an equal-work speed comparison or supply a DMW pass-rate guarantee.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-004\"></a>GEM-CL-ONTO-004 | **partly** | The 7.5–1,633× timing ratios are printed. They compare different inference profiles and outputs, so are not equivalent-work DL speedups. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/) |\n| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,131 @@
+{
+  "key": "w3c2017shaclcluster",
+  "area": "ontology",
+  "title": "Shapes Constraint Language (SHACL) / SHACL 1.2 Core",
+  "year": 2017,
+  "source_type": "standard_cluster",
+  "authors": [
+    "Holger Knublauch",
+    "Dimitris Kontokostas"
+  ],
+  "venue": "W3C; exact Recommendation/Note/draft status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-016"
+  ],
+  "url": "https://www.w3.org/TR/shacl/",
+  "source_urls": [
+    "https://www.w3.org/TR/shacl/",
+    "https://www.w3.org/TR/2017/REC-shacl-20170720/",
+    "https://www.w3.org/TR/shacl12-core/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/shacl/",
+    "https://www.w3.org/TR/2017/REC-shacl-20170720/",
+    "https://www.w3.org/TR/shacl12-core/"
+  ],
+  "fullcitation": "Holger Knublauch and Dimitris Kontokostas, editors. *Shapes Constraint Language (SHACL)*. W3C Recommendation, 2017-07-20. [Official text](https://www.w3.org/TR/shacl/); [dated version](https://www.w3.org/TR/2017/REC-shacl-20170720/). Current-development comparison: Holger Knublauch, Thomas Bergwinkl, Yousouf Taghzouti and Jesse Wright, editors, *SHACL 1.2 Core*, W3C Working Draft, 2026-10-14. [Draft](https://www.w3.org/TR/shacl12-core/). Identity/URLs: verified. Claim-support verdict: **partly**.",
+  "summary": "SHACL validates a data graph against a shapes graph and returns a validation report. Targets select focus nodes. Constraints then test those nodes and their values. OWL consistency and SHACL conformance are different questions. The opened SHACL 1.2 document is a draft and names the 2017 text as the latest Recommendation. Relevant evidence: SHACL §§2.1.3, 3 and constraint components.",
+  "claims": "- CL-ONTO-025 — **yes**: the report correctly recommends separate SHACL conformance and OWL consistency checks.\n- CL-ONTO-026 — **no**: its natural-language-card discussion treats a SHACL target as a validation condition. A target alone does not demand a property, reject a value or establish a violation. Constraints do that after target selection.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "SHACL §§2.1.3, 3 and constraint components; SHACL 1.2 draft status",
+  "evidence_scope": "SHACL §§2.1.3, 3 and constraint components; SHACL 1.2 draft status; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-016 — SHACL source cluster",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-016 — SHACL source cluster\n\n**Citation:** Holger Knublauch and Dimitris Kontokostas, editors. *Shapes Constraint Language (SHACL)*. W3C Recommendation, 2017-07-20. [Official text](https://www.w3.org/TR/shacl/); [dated version](https://www.w3.org/TR/2017/REC-shacl-20170720/). Current-development comparison: Holger Knublauch, Thomas Bergwinkl, Yousouf Taghzouti and Jesse Wright, editors, *SHACL 1.2 Core*, W3C Working Draft, 2026-10-14. [Draft](https://www.w3.org/TR/shacl12-core/). Identity/URLs: verified. Claim-support verdict: **partly**.\n\nSHACL validates a data graph against a shapes graph and returns a validation report. Targets select focus nodes. Constraints then test those nodes and their values. OWL consistency and SHACL conformance are different questions. The opened SHACL 1.2 document is a draft and names the 2017 text as the latest Recommendation. Relevant evidence: SHACL §§2.1.3, 3 and constraint components.\n\n- CL-ONTO-025 — **yes**: the report correctly recommends separate SHACL conformance and OWL consistency checks.\n- CL-ONTO-026 — **no**: its natural-language-card discussion treats a SHACL target as a validation condition. A target alone does not demand a property, reject a value or establish a violation. Constraints do that after target selection.",
+    "summary_markdown": "SHACL validates a data graph against a shapes graph and returns a validation report. Targets select focus nodes. Constraints then test those nodes and their values. OWL consistency and SHACL conformance are different questions. The opened SHACL 1.2 document is a draft and names the 2017 text as the latest Recommendation. Relevant evidence: SHACL §§2.1.3, 3 and constraint components.",
+    "claims_markdown": "- CL-ONTO-025 — **yes**: the report correctly recommends separate SHACL conformance and OWL consistency checks.\n- CL-ONTO-026 — **no**: its natural-language-card discussion treats a SHACL target as a validation condition. A target alone does not demand a property, reject a value or establish a violation. Constraints do that after target selection.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "source_versions": [
+    {
+      "version": "SHACL Recommendation",
+      "date": "2017-07-20"
+    },
+    {
+      "version": "SHACL 1.2 Core Working Draft",
+      "date": "2026-10-14"
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-016",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Reuse LIT-016: Holger Knublauch and Dimitris Kontokostas, editors. Shapes Constraint Language (SHACL). W3C Recommendation, 2017-07-20. Original audit also records SHACL 1.2 Core draft, 2026-10-14.",
+      "summary": "Conformance concerns the selected focus nodes and constraints. Empty targets can pass without checking the intended annotations. SHACL conformance is neither vocabulary completeness nor OWL consistency. Extra identifier and target-coverage checks need explicit contracts.",
+      "evidence_scope": "2017 normative target, class, count and validation-report definitions reopened. Draft status comes from existing audit, not a new implementation assertion.",
+      "source_urls": [
+        "https://www.w3.org/TR/shacl/"
+      ],
+      "verified_urls": [
+        "https://www.w3.org/TR/shacl/"
+      ],
+      "source_entry_markdown": "### LIT-016 — Reused SHACL normative cluster\n\n**Citation:** Reuse LIT-016: Holger Knublauch and Dimitris Kontokostas, editors. Shapes Constraint Language (SHACL). W3C Recommendation, 2017-07-20. Original audit also records SHACL 1.2 Core draft, 2026-10-14.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.w3.org/TR/shacl/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nConformance concerns the selected focus nodes and constraints. Empty targets can pass without checking the intended annotations. SHACL conformance is neither vocabulary completeness nor OWL consistency. Extra identifier and target-coverage checks need explicit contracts.\n\n**Evidence read:** 2017 normative target, class, count and validation-report definitions reopened. Draft status comes from existing audit, not a new implementation assertion. **Report claims:** [GEM-CL-ONTO-024](#gem-cl-onto-024), [GEM-CL-ONTO-025](#gem-cl-onto-025), [GEM-CL-ONTO-026](#gem-cl-onto-026), [GEM-CL-ONTO-082](#gem-cl-onto-082).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-024",
+          "markdown": "| <a id=\"gem-cl-onto-024\"></a>GEM-CL-ONTO-024 | **yes** | OWL inference and SHACL validation are different checks. Concrete candidate graphs need data, shapes, targets and inference configuration. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-189](https://www.knowledgegraphnavigator.com/languages/shacl/), [LIT-238](https://github.com/RDFLib/pySHACL) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-025",
+          "markdown": "| <a id=\"gem-cl-onto-025\"></a>GEM-CL-ONTO-025 | **no** | Domain/range and inherited property relevance are not closed lists of permitted predicates. A domain/range mismatch need not be an OWL inconsistency. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-026",
+          "markdown": "| <a id=\"gem-cl-onto-026\"></a>GEM-CL-ONTO-026 | **no** | No explicit disjointness proof does not entail compatibility. A Boolean-only tool result loses unknown, unsupported, timeout and not-run states. | [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-079",
+          "markdown": "| <a id=\"gem-cl-onto-079\"></a>GEM-CL-ONTO-079 | **no** | SHACL/OWL checks alone do not guarantee zero unknown IRIs. Intended vocabulary membership and shape-target coverage need explicit checks; fresh individual IRIs must remain possible. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-226](https://arxiv.org/pdf/2404.17524), [LIT-238](https://github.com/RDFLib/pySHACL), [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-082",
+          "markdown": "| <a id=\"gem-cl-onto-082\"></a>GEM-CL-ONTO-082 | **yes** | The readable Connected Data post explicitly says raw-file and tool extraction reach parity, conflicting with the preprint advantage. Neither result was independently reproduced. | [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 14,
+          "markdown": "| 14 | [supplied](https://www.knowledgegraphnavigator.com/languages/shacl/) | [LIT-016](https://www.w3.org/TR/shacl/); supplied item LIT-189 | Secondary guide read; normative SHACL checked separately. | partly |",
+          "supplied_urls": [
+            "https://www.knowledgegraphnavigator.com/languages/shacl/"
+          ],
+          "lit_ids": [
+            "LIT-016",
+            "LIT-189"
+          ]
+        }
+      ]
+    }
+  ]
+}

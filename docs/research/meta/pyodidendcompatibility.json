@@ -1,0 +1,92 @@
+{
+  "key": "pyodidendcompatibility",
+  "area": "skills-tools",
+  "title": "Pyodide Python compatibility",
+  "source_type": "documentation",
+  "authors": [
+    "Pyodide contributors",
+    "Mozilla"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-077"
+  ],
+  "url": "https://pyodide.org/en/stable/usage/wasm-constraints.html",
+  "source_urls": [
+    "https://pyodide.org/en/stable/usage/wasm-constraints.html"
+  ],
+  "verified_urls": [
+    "https://pyodide.org/en/stable/usage/wasm-constraints.html"
+  ],
+  "fullcitation": "Pyodide contributors and Mozilla. *Pyodide Python compatibility*. Official Pyodide documentation, **version 314.0.7** shown by the stable page at retrieval; retrieved 2026-10-19. **Identity verified: yes. Support verdict: partly. Checked: 2026-10-19.**",
+  "summary": "The compatibility page lists missing or nonfunctional OS-related modules, limited SSL, and untested synchronous HTTP behavior under Node. It confirms that Pyodide is not a drop-in desktop CPython replacement. A compatibility list does not prove that the JavaScript host exposes no sensitive functions. Wasm memory isolation and host authority are separate questions. [Pyodide compatibility](https://pyodide.org/en/stable/usage/wasm-constraints.html)",
+  "claims": "- **C-SKILL-033 — yes:** The report's multiprocessing, threading, ordinary sockets and SSL limitations match the opened page, including removed modules such as `fcntl`, `resource`, `venv`, `msvcrt` and `winreg`.\n- **C-SKILL-034 — partly:** Its high-isolation rating supports only the qualified Wasm mechanism claim. Complete DMW isolation depends on the embedding host and imported JavaScript capabilities, which were not tested.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-077 · Pyodide compatibility and host authority",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-077 · Pyodide compatibility and host authority\n\n**Citation:** Pyodide contributors and Mozilla. *Pyodide Python compatibility*. Official Pyodide documentation, **version 314.0.7** shown by the stable page at retrieval; retrieved 2026-10-19. **Identity verified: yes. Support verdict: partly. Checked: 2026-10-19.**\n\n**Opened evidence:** [Python compatibility](https://pyodide.org/en/stable/usage/wasm-constraints.html).\n\n**Summary:** The compatibility page lists missing or nonfunctional OS-related modules, limited SSL, and untested synchronous HTTP behavior under Node. It confirms that Pyodide is not a drop-in desktop CPython replacement. A compatibility list does not prove that the JavaScript host exposes no sensitive functions. Wasm memory isolation and host authority are separate questions. [Pyodide compatibility](https://pyodide.org/en/stable/usage/wasm-constraints.html)\n\n- **C-SKILL-033 — yes:** The report's multiprocessing, threading, ordinary sockets and SSL limitations match the opened page, including removed modules such as `fcntl`, `resource`, `venv`, `msvcrt` and `winreg`.\n- **C-SKILL-034 — partly:** Its high-isolation rating supports only the qualified Wasm mechanism claim. Complete DMW isolation depends on the embedding host and imported JavaScript capabilities, which were not tested.",
+    "summary_markdown": "The compatibility page lists missing or nonfunctional OS-related modules, limited SSL, and untested synchronous HTTP behavior under Node. It confirms that Pyodide is not a drop-in desktop CPython replacement. A compatibility list does not prove that the JavaScript host exposes no sensitive functions. Wasm memory isolation and host authority are separate questions. [Pyodide compatibility](https://pyodide.org/en/stable/usage/wasm-constraints.html)",
+    "claims_markdown": "- **C-SKILL-033 — yes:** The report's multiprocessing, threading, ordinary sockets and SSL limitations match the opened page, including removed modules such as `fcntl`, `resource`, `venv`, `msvcrt` and `winreg`.\n- **C-SKILL-034 — partly:** Its high-isolation rating supports only the qualified Wasm mechanism claim. Complete DMW isolation depends on the embedding host and imported JavaScript capabilities, which were not tested.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "Pyodide 314.0.7",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-077",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Pyodide contributors. Pyodide Python compatibility. Stable page showed 314.0.7, retrieved 2026-10-19. [Source](https://pyodide.org/en/stable/usage/wasm-constraints.html)",
+      "summary": "Missing/nonfunctional OS modules and Node-specific limits; host authority remains separate.",
+      "evidence_scope": "Missing/nonfunctional OS modules and Node-specific limits; host authority remains separate.",
+      "source_urls": [
+        "https://pyodide.org/en/stable/usage/wasm-constraints.html"
+      ],
+      "verified_urls": [
+        "https://pyodide.org/en/stable/usage/wasm-constraints.html"
+      ],
+      "source_entry_markdown": "| LIT-077 | Pyodide contributors. Pyodide Python compatibility. Stable page showed 314.0.7, retrieved 2026-10-19. [Source](https://pyodide.org/en/stable/usage/wasm-constraints.html) | Missing/nonfunctional OS modules and Node-specific limits; host authority remains separate. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-33",
+          "markdown": "- **GEM-CL-SKILL-33 — no.** *Section 2: Pyodide/WASI runs identically via V8 or Wasmtime and is the only 100% uniform zero-admin sandbox.* Pyodide’s Emscripten environment is not interchangeable with WASI. Host imports and bridges matter; LIT-075–LIT-077 do not establish exclusivity or 100% assurance.",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-SKILL-34",
+          "markdown": "- **GEM-CL-SKILL-34 — yes.** *Section 2: arbitrary native wheels, subprocess/multiprocessing and ordinary sockets limit Pyodide compatibility.* LIT-077 explicitly documents important gaps. It also describes Node-specific HTTP limitations.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "key": "gem301-selective-annotation-conference-repository-edition",
+  "area": "retrieval",
+  "title": "Selective Annotation Makes Language Models Better Few-Shot Learners",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "Hongjin Su",
+    "Jungo Kasai",
+    "Chen Henry Wu",
+    "Weijia Shi",
+    "Tianlu Wang",
+    "Jiayi Xin",
+    "Rui Zhang",
+    "Mari Ostendorf",
+    "Luke Zettlemoyer",
+    "Noah A. Smith",
+    "Tao Yu"
+  ],
+  "venue": "ICLR 2023",
+  "year": 2023,
+  "lit_ids": [
+    "LIT-301"
+  ],
+  "source_urls": [
+    "https://github.com/xlang-ai/icl-selective-annotation",
+    "https://openreview.net/pdf?id=qY1hlv7gwg"
+  ],
+  "verified_urls": [
+    "https://github.com/xlang-ai/icl-selective-annotation"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/xlang-ai/icl-selective-annotation",
+  "schema_version": 1,
+  "fullcitation": "Hongjin Su, Jungo Kasai, Chen Henry Wu, Weijia Shi, Tianlu Wang, Jiayi Xin, Rui Zhang, Mari Ostendorf, Luke Zettlemoyer, Noah A. Smith and Tao Yu. *Selective Annotation Makes Language Models Better Few-Shot Learners*. ICLR 2023, OpenReview; official code repository. **Identity verified: yes through repository. Support: partly; supplied PDF inaccessible.** [Repository](https://github.com/xlang-ai/icl-selective-annotation).",
+  "summary": "The supplied [OpenReview PDF](https://openreview.net/pdf?id=qY1hlv7gwg) and forum returned a verification challenge. The official repository identifies the conference paper and vote-k implementation. Its conference PDF was not read. Gemini's reported 12.9%/11.4% relative gains can independently be checked in the separate 2022 preprint, LIT-302. They concern selecting an annotation pool, not the proposed combined runtime MMR pipeline or DMW. The repository redirect preserves the source identity.",
+  "claims": "| GEM-CL-VEC-59 | Those vote-k gains measure the proposed vote-k plus coverage-MMR historical pipeline. | no | The measured method and datasets differ. No combined DMW experiment exists (LIT-301/302/340). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The supplied [OpenReview PDF](https://openreview.net/pdf?id=qY1hlv7gwg) and forum returned a verification challenge. The official repository identifies the conference paper and vote-k implementation. Its conference PDF was not read. Gemini's reported 12.9%/11.4% relative gains can independently be checked in the separate 2022 preprint, LIT-302. They concern selecting an annotation pool, not the proposed combined runtime MMR pipeline or DMW. The repository redirect preserves the source identity.",
+  "evidence_scope": "The supplied [OpenReview PDF](https://openreview.net/pdf?id=qY1hlv7gwg) and forum returned a verification challenge. The official repository identifies the conference paper and vote-k implementation. Its conference PDF was not read. Gemini's reported 12.9%/11.4% relative gains can independently be checked in the separate 2022 preprint, LIT-302. They concern selecting an annotation pool, not the proposed combined runtime MMR pipeline or DMW. The repository redirect preserves the source identity.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2209.01975",
+      "title": "Selective Annotation Makes Language Models Better Few-Shot Learners",
+      "urls": [
+        "https://github.com/xlang-ai/icl-selective-annotation"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only.",
+      "identifiers": {
+        "arxiv": "2209.01975",
+        "relation_evidence": "LIT-301 explicitly points to LIT-302 as its separate preprint; exact title and authors agree."
+      }
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-301",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Hongjin Su, Jungo Kasai, Chen Henry Wu, Weijia Shi, Tianlu Wang, Jiayi Xin, Rui Zhang, Mari Ostendorf, Luke Zettlemoyer, Noah A. Smith and Tao Yu. *Selective Annotation Makes Language Models Better Few-Shot Learners*. ICLR 2023, OpenReview; official code repository. **Identity verified: yes through repository. Support: partly; supplied PDF inaccessible.** [Repository](https://github.com/xlang-ai/icl-selective-annotation).",
+      "summary": "The supplied [OpenReview PDF](https://openreview.net/pdf?id=qY1hlv7gwg) and forum returned a verification challenge. The official repository identifies the conference paper and vote-k implementation. Its conference PDF was not read. Gemini's reported 12.9%/11.4% relative gains can independently be checked in the separate 2022 preprint, LIT-302. They concern selecting an annotation pool, not the proposed combined runtime MMR pipeline or DMW. The repository redirect preserves the source identity.",
+      "evidence_scope": "The supplied [OpenReview PDF](https://openreview.net/pdf?id=qY1hlv7gwg) and forum returned a verification challenge. The official repository identifies the conference paper and vote-k implementation. Its conference PDF was not read. Gemini's reported 12.9%/11.4% relative gains can independently be checked in the separate 2022 preprint, LIT-302. They concern selecting an annotation pool, not the proposed combined runtime MMR pipeline or DMW. The repository redirect preserves the source identity.",
+      "source_urls": [
+        "https://github.com/xlang-ai/icl-selective-annotation",
+        "https://openreview.net/pdf?id=qY1hlv7gwg"
+      ],
+      "verified_urls": [
+        "https://github.com/xlang-ai/icl-selective-annotation"
+      ],
+      "source_entry_markdown": "### LIT-301 - Selective annotation, conference/repository edition\n\n**Citation:** Hongjin Su, Jungo Kasai, Chen Henry Wu, Weijia Shi, Tianlu Wang, Jiayi Xin, Rui Zhang, Mari Ostendorf, Luke Zettlemoyer, Noah A. Smith and Tao Yu. *Selective Annotation Makes Language Models Better Few-Shot Learners*. ICLR 2023, OpenReview; official code repository. **Identity verified: yes through repository. Support: partly; supplied PDF inaccessible.** [Repository](https://github.com/xlang-ai/icl-selective-annotation).\n\nThe supplied [OpenReview PDF](https://openreview.net/pdf?id=qY1hlv7gwg) and forum returned a verification challenge. The official repository identifies the conference paper and vote-k implementation. Its conference PDF was not read. Gemini's reported 12.9%/11.4% relative gains can independently be checked in the separate 2022 preprint, LIT-302. They concern selecting an annotation pool, not the proposed combined runtime MMR pipeline or DMW. The repository redirect preserves the source identity.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-59",
+          "markdown": "| GEM-CL-VEC-59 | Those vote-k gains measure the proposed vote-k plus coverage-MMR historical pipeline. | no | The measured method and datasets differ. No combined DMW experiment exists (LIT-301/302/340). |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 24,
+          "markdown": "| 24 | <https://openreview.net/pdf?id=qY1hlv7gwg> | [LIT-301](https://openreview.net/pdf?id=qY1hlv7gwg) | Browser challenge; ICLR PDF not read; preprint/repository checked separately. | not verifiable |",
+          "supplied_urls": [
+            "https://openreview.net/pdf?id=qY1hlv7gwg"
+          ],
+          "lit_ids": [
+            "LIT-301"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-301 - Selective annotation, conference/repository edition\n\n**Citation:** Hongjin Su, Jungo Kasai, Chen Henry Wu, Weijia Shi, Tianlu Wang, Jiayi Xin, Rui Zhang, Mari Ostendorf, Luke Zettlemoyer, Noah A. Smith and Tao Yu. *Selective Annotation Makes Language Models Better Few-Shot Learners*. ICLR 2023, OpenReview; official code repository. **Identity verified: yes through repository. Support: partly; supplied PDF inaccessible.** [Repository](https://github.com/xlang-ai/icl-selective-annotation).\n\nThe supplied [OpenReview PDF](https://openreview.net/pdf?id=qY1hlv7gwg) and forum returned a verification challenge. The official repository identifies the conference paper and vote-k implementation. Its conference PDF was not read. Gemini's reported 12.9%/11.4% relative gains can independently be checked in the separate 2022 preprint, LIT-302. They concern selecting an annotation pool, not the proposed combined runtime MMR pipeline or DMW. The repository redirect preserves the source identity.",
+    "summary_markdown": "The supplied [OpenReview PDF](https://openreview.net/pdf?id=qY1hlv7gwg) and forum returned a verification challenge. The official repository identifies the conference paper and vote-k implementation. Its conference PDF was not read. Gemini's reported 12.9%/11.4% relative gains can independently be checked in the separate 2022 preprint, LIT-302. They concern selecting an annotation pool, not the proposed combined runtime MMR pipeline or DMW. The repository redirect preserves the source identity.",
+    "claims_markdown": "| GEM-CL-VEC-59 | Those vote-k gains measure the proposed vote-k plus coverage-MMR historical pipeline. | no | The measured method and datasets differ. No combined DMW experiment exists (LIT-301/302/340). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

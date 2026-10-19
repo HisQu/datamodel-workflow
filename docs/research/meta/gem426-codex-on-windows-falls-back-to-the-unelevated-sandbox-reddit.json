@@ -1,0 +1,91 @@
+{
+  "key": "gem426-codex-on-windows-falls-back-to-the-unelevated-sandbox-reddit",
+  "area": "security",
+  "title": "Codex on Windows falls back to the unelevated sandbox - Reddit",
+  "source_type": "document",
+  "authors": [
+    "Reddit r/OpenAI participants; author handle not established"
+  ],
+  "venue": "Reddit thread 1v3t8cj, undated in evidence read",
+  "lit_ids": [
+    "LIT-426"
+  ],
+  "source_urls": [
+    "https://www.reddit.com/r/OpenAI/comments/1v3t8cj/codex_on_windows_falls_back_to_the_unelevated/"
+  ],
+  "verified_urls": [
+    "https://www.reddit.com/r/OpenAI/comments/1v3t8cj/codex_on_windows_falls_back_to_the_unelevated/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.reddit.com/r/OpenAI/comments/1v3t8cj/codex_on_windows_falls_back_to_the_unelevated/",
+  "schema_version": 1,
+  "fullcitation": "Reddit r/OpenAI participants; author handle not established. *Codex on Windows falls back to the unelevated sandbox - Reddit*. Reddit thread 1v3t8cj, undated in evidence read; retrieved 2026-10-19. **Identity: verified. Source support: no. Checked: 2026-10-19.** Working evidence URL: <https://www.reddit.com/r/OpenAI/comments/1v3t8cj/codex_on_windows_falls_back_to_the_unelevated/>. Citation **50**.",
+  "summary": "The thread reports unelevated fallback, EPERM and child-process problems. Searches of the opened text found neither NTFS nor exFAT. It does not substantiate the report’s blanket non-NTFS and network-drive statement.",
+  "claims": "- **GEM-CL-SKILL-52 — yes.** *Section 2: FAT32/exFAT lack the local ACL mechanism required by this DACL design.* Microsoft’s Security table LIT-447 supports this limited claim. The cited Reddit attribution LIT-426 does not.\n- **GEM-CL-SKILL-53 — no.** *Section 2: every non-NTFS or network drive cannot enforce split writable roots.* LIT-447 covers four local filesystems, not every network share or filesystem. LIT-426 supplies no such universal evidence.",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Web thread opened; direct HTTP returned a thin Reddit shell. Filesystem feature support was checked separately in LIT-447.",
+  "evidence_scope": "Web thread opened; direct HTTP returned a thin Reddit shell. Filesystem feature support was checked separately in LIT-447.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-426",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "Reddit r/OpenAI participants; author handle not established. *Codex on Windows falls back to the unelevated sandbox - Reddit*. Reddit thread 1v3t8cj, undated in evidence read; retrieved 2026-10-19. **Identity: verified. Source support: no. Checked: 2026-10-19.** Working evidence URL: <https://www.reddit.com/r/OpenAI/comments/1v3t8cj/codex_on_windows_falls_back_to_the_unelevated/>. Citation **50**.",
+      "summary": "The thread reports unelevated fallback, EPERM and child-process problems. Searches of the opened text found neither NTFS nor exFAT. It does not substantiate the report’s blanket non-NTFS and network-drive statement.",
+      "evidence_scope": "Web thread opened; direct HTTP returned a thin Reddit shell. Filesystem feature support was checked separately in LIT-447.",
+      "source_urls": [
+        "https://www.reddit.com/r/OpenAI/comments/1v3t8cj/codex_on_windows_falls_back_to_the_unelevated/"
+      ],
+      "verified_urls": [
+        "https://www.reddit.com/r/OpenAI/comments/1v3t8cj/codex_on_windows_falls_back_to_the_unelevated/"
+      ],
+      "source_entry_markdown": "#### LIT-426 — Codex on Windows falls back to the unelevated sandbox - Reddit\n\n**Citation:** Reddit r/OpenAI participants; author handle not established. *Codex on Windows falls back to the unelevated sandbox - Reddit*. Reddit thread 1v3t8cj, undated in evidence read; retrieved 2026-10-19. **Identity: verified. Source support: no. Checked: 2026-10-19.** Working evidence URL: <https://www.reddit.com/r/OpenAI/comments/1v3t8cj/codex_on_windows_falls_back_to_the_unelevated/>. Citation **50**.\n\nThe thread reports unelevated fallback, EPERM and child-process problems. Searches of the opened text found neither NTFS nor exFAT. It does not substantiate the report’s blanket non-NTFS and network-drive statement.\n\n**Report attribution:** Section 2: split writable roots fail on FAT32/exFAT or network drives. **Evidence read:** Web thread opened; direct HTTP returned a thin Reddit shell. Filesystem feature support was checked separately in LIT-447.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-52",
+          "markdown": "- **GEM-CL-SKILL-52 — yes.** *Section 2: FAT32/exFAT lack the local ACL mechanism required by this DACL design.* Microsoft’s Security table LIT-447 supports this limited claim. The cited Reddit attribution LIT-426 does not.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-53",
+          "markdown": "- **GEM-CL-SKILL-53 — no.** *Section 2: every non-NTFS or network drive cannot enforce split writable roots.* LIT-447 covers four local filesystems, not every network share or filesystem. LIT-426 supplies no such universal evidence.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 50,
+          "markdown": "| 50 | <https://www.reddit.com/r/OpenAI/comments/1v3t8cj/codex_on_windows_falls_back_to_the_unelevated/> | LIT-426; primary LIT-447 | Web thread read; direct HTML was a thin shell. | **no** |",
+          "supplied_urls": [
+            "https://www.reddit.com/r/OpenAI/comments/1v3t8cj/codex_on_windows_falls_back_to_the_unelevated/"
+          ],
+          "lit_ids": [
+            "LIT-426",
+            "LIT-447"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-426 — Codex on Windows falls back to the unelevated sandbox - Reddit\n\n**Citation:** Reddit r/OpenAI participants; author handle not established. *Codex on Windows falls back to the unelevated sandbox - Reddit*. Reddit thread 1v3t8cj, undated in evidence read; retrieved 2026-10-19. **Identity: verified. Source support: no. Checked: 2026-10-19.** Working evidence URL: <https://www.reddit.com/r/OpenAI/comments/1v3t8cj/codex_on_windows_falls_back_to_the_unelevated/>. Citation **50**.\n\nThe thread reports unelevated fallback, EPERM and child-process problems. Searches of the opened text found neither NTFS nor exFAT. It does not substantiate the report’s blanket non-NTFS and network-drive statement.\n\n**Report attribution:** Section 2: split writable roots fail on FAT32/exFAT or network drives. **Evidence read:** Web thread opened; direct HTTP returned a thin Reddit shell. Filesystem feature support was checked separately in LIT-447.",
+    "summary_markdown": "The thread reports unelevated fallback, EPERM and child-process problems. Searches of the opened text found neither NTFS nor exFAT. It does not substantiate the report’s blanket non-NTFS and network-drive statement.",
+    "claims_markdown": "- **GEM-CL-SKILL-52 — yes.** *Section 2: FAT32/exFAT lack the local ACL mechanism required by this DACL design.* Microsoft’s Security table LIT-447 supports this limited claim. The cited Reddit attribution LIT-426 does not.\n- **GEM-CL-SKILL-53 — no.** *Section 2: every non-NTFS or network drive cannot enforce split writable roots.* LIT-447 covers four local filesystems, not every network share or filesystem. LIT-426 supplies no such universal evidence.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

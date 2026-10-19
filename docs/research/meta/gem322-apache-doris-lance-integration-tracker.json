@@ -1,0 +1,80 @@
+{
+  "key": "gem322-apache-doris-lance-integration-tracker",
+  "area": "retrieval",
+  "title": "[Tracking] Lance feature matrix for Doris 4.2",
+  "source_type": "document",
+  "authors": [
+    "`Gabriel39` and Apache Doris contributors; full personal name not established"
+  ],
+  "venue": "issue #66340",
+  "lit_ids": [
+    "LIT-322"
+  ],
+  "source_urls": [
+    "https://github.com/apache/doris/issues/66340"
+  ],
+  "verified_urls": [
+    "https://github.com/apache/doris/issues/66340"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/apache/doris/issues/66340",
+  "schema_version": 1,
+  "fullcitation": "`Gabriel39` and Apache Doris contributors; full personal name not established. *[Tracking] Lance feature matrix for Doris 4.2*, issue #66340. GitHub, undated living issue retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working issue](https://github.com/apache/doris/issues/66340).",
+  "summary": "The checklist covers Lance integration, vector algorithms and compatible predicate pushdown. It explicitly distinguishes implementation delivery from published-release availability. Gemini cites it as if it established LanceDB's native filtering behaviour. Doris integration is a different API and release surface. Primary LanceDB filtering documentation, LIT-286/041, is the appropriate feature evidence. This tracker does not prove full-k guarantees, fixed query time or B-tree acceleration of arbitrary hierarchy predicates.",
+  "claims": "**Citation:** `Gabriel39` and Apache Doris contributors; full personal name not established. *[Tracking] Lance feature matrix for Doris 4.2*, issue #66340. GitHub, undated living issue retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working issue](https://github.com/apache/doris/issues/66340).\n\nThe checklist covers Lance integration, vector algorithms and compatible predicate pushdown. It explicitly distinguishes implementation delivery from published-release availability. Gemini cites it as if it established LanceDB's native filtering behaviour. Doris integration is a different API and release surface. Primary LanceDB filtering documentation, LIT-286/041, is the appropriate feature evidence. This tracker does not prove full-k guarantees, fixed query time or B-tree acceleration of arbitrary hierarchy predicates.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The checklist covers Lance integration, vector algorithms and compatible predicate pushdown. It explicitly distinguishes implementation delivery from published-release availability. Gemini cites it as if it established LanceDB's native filtering behaviour. Doris integration is a different API and release surface. Primary LanceDB filtering documentation, LIT-286/041, is the appropriate feature evidence. This tracker does not prove full-k guarantees, fixed query time or B-tree acceleration of arbitrary hierarchy predicates.",
+  "evidence_scope": "The checklist covers Lance integration, vector algorithms and compatible predicate pushdown. It explicitly distinguishes implementation delivery from published-release availability. Gemini cites it as if it established LanceDB's native filtering behaviour. Doris integration is a different API and release surface. Primary LanceDB filtering documentation, LIT-286/041, is the appropriate feature evidence. This tracker does not prove full-k guarantees, fixed query time or B-tree acceleration of arbitrary hierarchy predicates.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-322",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "`Gabriel39` and Apache Doris contributors; full personal name not established. *[Tracking] Lance feature matrix for Doris 4.2*, issue #66340. GitHub, undated living issue retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working issue](https://github.com/apache/doris/issues/66340).",
+      "summary": "The checklist covers Lance integration, vector algorithms and compatible predicate pushdown. It explicitly distinguishes implementation delivery from published-release availability. Gemini cites it as if it established LanceDB's native filtering behaviour. Doris integration is a different API and release surface. Primary LanceDB filtering documentation, LIT-286/041, is the appropriate feature evidence. This tracker does not prove full-k guarantees, fixed query time or B-tree acceleration of arbitrary hierarchy predicates.",
+      "evidence_scope": "The checklist covers Lance integration, vector algorithms and compatible predicate pushdown. It explicitly distinguishes implementation delivery from published-release availability. Gemini cites it as if it established LanceDB's native filtering behaviour. Doris integration is a different API and release surface. Primary LanceDB filtering documentation, LIT-286/041, is the appropriate feature evidence. This tracker does not prove full-k guarantees, fixed query time or B-tree acceleration of arbitrary hierarchy predicates.",
+      "source_urls": [
+        "https://github.com/apache/doris/issues/66340"
+      ],
+      "verified_urls": [
+        "https://github.com/apache/doris/issues/66340"
+      ],
+      "source_entry_markdown": "### LIT-322 - Apache Doris Lance integration tracker\n\n**Citation:** `Gabriel39` and Apache Doris contributors; full personal name not established. *[Tracking] Lance feature matrix for Doris 4.2*, issue #66340. GitHub, undated living issue retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working issue](https://github.com/apache/doris/issues/66340).\n\nThe checklist covers Lance integration, vector algorithms and compatible predicate pushdown. It explicitly distinguishes implementation delivery from published-release availability. Gemini cites it as if it established LanceDB's native filtering behaviour. Doris integration is a different API and release surface. Primary LanceDB filtering documentation, LIT-286/041, is the appropriate feature evidence. This tracker does not prove full-k guarantees, fixed query time or B-tree acceleration of arbitrary hierarchy predicates.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 47,
+          "markdown": "| 47 | <https://github.com/apache/doris/issues/66340> | [LIT-322](https://github.com/apache/doris/issues/66340); primary [LIT-286](https://docs.lancedb.com/performance) | Tracking issue read; implementation is not release availability. | partly |",
+          "supplied_urls": [
+            "https://github.com/apache/doris/issues/66340"
+          ],
+          "lit_ids": [
+            "LIT-322",
+            "LIT-286"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-322 - Apache Doris Lance integration tracker\n\n**Citation:** `Gabriel39` and Apache Doris contributors; full personal name not established. *[Tracking] Lance feature matrix for Doris 4.2*, issue #66340. GitHub, undated living issue retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working issue](https://github.com/apache/doris/issues/66340).\n\nThe checklist covers Lance integration, vector algorithms and compatible predicate pushdown. It explicitly distinguishes implementation delivery from published-release availability. Gemini cites it as if it established LanceDB's native filtering behaviour. Doris integration is a different API and release surface. Primary LanceDB filtering documentation, LIT-286/041, is the appropriate feature evidence. This tracker does not prove full-k guarantees, fixed query time or B-tree acceleration of arbitrary hierarchy predicates.",
+    "summary_markdown": "The checklist covers Lance integration, vector algorithms and compatible predicate pushdown. It explicitly distinguishes implementation delivery from published-release availability. Gemini cites it as if it established LanceDB's native filtering behaviour. Doris integration is a different API and release surface. Primary LanceDB filtering documentation, LIT-286/041, is the appropriate feature evidence. This tracker does not prove full-k guarantees, fixed query time or B-tree acceleration of arbitrary hierarchy predicates.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

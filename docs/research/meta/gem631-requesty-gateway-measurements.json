@@ -1,0 +1,77 @@
+{
+  "key": "gem631-requesty-gateway-measurements",
+  "area": "runtime",
+  "title": "Prompt-cache hit rate per provider, April 2026",
+  "source_type": "document",
+  "authors": [
+    "Requesty"
+  ],
+  "venue": "Requesty Data, updated 2026-05-09.",
+  "year": 2026,
+  "version_date": "2026-05-09",
+  "lit_ids": [
+    "LIT-631"
+  ],
+  "source_urls": [
+    "https://www.requesty.ai/data/cache-hit-rate-by-provider-april-2026"
+  ],
+  "verified_urls": [
+    "https://www.requesty.ai/data/cache-hit-rate-by-provider-april-2026"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.requesty.ai/data/cache-hit-rate-by-provider-april-2026",
+  "schema_version": 1,
+  "fullcitation": "Requesty. Prompt-cache hit rate per provider, April 2026. Requesty Data, updated 2026-05-09.",
+  "summary": "This primary gateway dataset reports token-weighted route aggregates. Its table gives 77.50% and 23.50%, while prose rounds inconsistently. It suggests configuration differences, not an experiment proving direct routing causes the gap.",
+  "claims": "| GEM-CL-SESSION-35 | Requesty's 77% versus 24% proves direct Anthropic routing is over three times as cache-efficient. | LIT-631 table is 77.50%/23.50%, with inconsistent rounding in prose. It is observational gateway traffic, not controlled causal evidence. | partly |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Data table, metric denominator and caveats.",
+  "evidence_scope": "Data table, metric denominator and caveats.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-631",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Requesty. Prompt-cache hit rate per provider, April 2026. Requesty Data, updated 2026-05-09.",
+      "summary": "This primary gateway dataset reports token-weighted route aggregates. Its table gives 77.50% and 23.50%, while prose rounds inconsistently. It suggests configuration differences, not an experiment proving direct routing causes the gap.",
+      "evidence_scope": "Data table, metric denominator and caveats.",
+      "source_urls": [
+        "https://www.requesty.ai/data/cache-hit-rate-by-provider-april-2026"
+      ],
+      "verified_urls": [
+        "https://www.requesty.ai/data/cache-hit-rate-by-provider-april-2026"
+      ],
+      "source_entry_markdown": "### LIT-631 · Requesty gateway measurements\n\n**Full citation:** Requesty. Prompt-cache hit rate per provider, April 2026. Requesty Data, updated 2026-05-09.\n\n**URLs:** [source](https://www.requesty.ai/data/cache-hit-rate-by-provider-april-2026) **Citation IDs:** supplementary primary check / named method.\n\nThis primary gateway dataset reports token-weighted route aggregates. Its table gives 77.50% and 23.50%, while prose rounds inconsistently. It suggests configuration differences, not an experiment proving direct routing causes the gap.\n\n**Attributed report claims:** 35: quoted 77%/24% rates and causal routing conclusion. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Data table, metric denominator and caveats.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-35",
+          "markdown": "| GEM-CL-SESSION-35 | Requesty's 77% versus 24% proves direct Anthropic routing is over three times as cache-efficient. | LIT-631 table is 77.50%/23.50%, with inconsistent rounding in prose. It is observational gateway traffic, not controlled causal evidence. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-631 · Requesty gateway measurements\n\n**Full citation:** Requesty. Prompt-cache hit rate per provider, April 2026. Requesty Data, updated 2026-05-09.\n\n**URLs:** [source](https://www.requesty.ai/data/cache-hit-rate-by-provider-april-2026) **Citation IDs:** supplementary primary check / named method.\n\nThis primary gateway dataset reports token-weighted route aggregates. Its table gives 77.50% and 23.50%, while prose rounds inconsistently. It suggests configuration differences, not an experiment proving direct routing causes the gap.\n\n**Attributed report claims:** 35: quoted 77%/24% rates and causal routing conclusion. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Data table, metric denominator and caveats.",
+    "summary_markdown": "This primary gateway dataset reports token-weighted route aggregates. Its table gives 77.50% and 23.50%, while prose rounds inconsistently. It suggests configuration differences, not an experiment proving direct routing causes the gap.",
+    "claims_markdown": "| GEM-CL-SESSION-35 | Requesty's 77% versus 24% proves direct Anthropic routing is over three times as cache-efficient. | LIT-631 table is 77.50%/23.50%, with inconsistent rounding in prose. It is observational gateway traffic, not controlled causal evidence. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

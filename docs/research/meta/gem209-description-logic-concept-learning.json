@@ -1,0 +1,123 @@
+{
+  "key": "gem209-description-logic-concept-learning",
+  "area": "ontology",
+  "title": "Description Logic Concept Learning using Large Language Models",
+  "source_type": "paper",
+  "authors": [
+    "Adrita Barua",
+    "Pascal Hitzler"
+  ],
+  "venue": "NeSy 2025",
+  "year": 2025,
+  "version_date": "2025-09-08",
+  "lit_ids": [
+    "LIT-209"
+  ],
+  "source_urls": [
+    "https://proceedings.mlr.press/v284/barua25a.html"
+  ],
+  "verified_urls": [
+    "https://proceedings.mlr.press/v284/barua25a.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://proceedings.mlr.press/v284/barua25a.html",
+  "schema_version": 1,
+  "fullcitation": "Adrita Barua and Pascal Hitzler. Description Logic Concept Learning using Large Language Models. NeSy 2025, Proceedings of Machine Learning Research 284, pp. 160–178, 2025-09-08–10. Publisher page and official PDF; OpenReview forum is an alternate manifestation.",
+  "summary": "The study generates Manchester class expressions from examples/background and checks them with Pellet. Its loop permits up to three iterations. Reported high accuracy on three ontologies does not make all generated TBox deltas correct. The relation-name condition changes task information as well as formatting.",
+  "claims": "| <a id=\"gem-cl-onto-060\"></a>GEM-CL-ONTO-060 | **partly** | Manchester is used in real studies and has an official grammar. Claims of highest LLM readability/comprehension lack an equivalent-information format benchmark; DL-ReasonSuite full text was blocked. | [LIT-015](https://www.w3.org/TR/owl2-manchester-syntax/), [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-207](https://api.crossref.org/works/10.3390/app16041821), [LIT-208](https://keet.wordpress.com/page/2/), [LIT-209](https://proceedings.mlr.press/v284/barua25a.html), [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf) |\n| <a id=\"gem-cl-onto-063\"></a>GEM-CL-ONTO-063 | **partly** | Barua reports near-perfect o3-mini accuracy in a reasoner-checked concept-learning setup. This is not universal 100% logical validity of DMW annotations. | [LIT-209](https://proceedings.mlr.press/v284/barua25a.html) |\n| <a id=\"gem-cl-onto-064\"></a>GEM-CL-ONTO-064 | **yes** | The checked Barua method permits up to three iterations before marking an expression invalid. | [LIT-209](https://proceedings.mlr.press/v284/barua25a.html) |\n| <a id=\"gem-cl-onto-094\"></a>GEM-CL-ONTO-094 | **not verifiable** | Annotation 6+3 calls, proposal 10+4 calls, 2,500/6,000 context tokens and 600-token response caps are untested workflow settings. | [LIT-190](https://arxiv.org/html/2407.11417v2), [LIT-209](https://proceedings.mlr.press/v284/barua25a.html) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Publisher metadata; exact raw GitHub PDF retrieved and parsed in memory after web tool rejected octet-stream. Method, feedback loop and result tables read.",
+  "evidence_scope": "Publisher metadata; exact raw GitHub PDF retrieved and parsed in memory after web tool rejected octet-stream. Method, feedback loop and result tables read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem209-description-logic-concept-learning",
+      "title": "Description Logic Concept Learning using Large Language Models",
+      "urls": [
+        "https://proceedings.mlr.press/v284/barua25a.html"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-209",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Adrita Barua and Pascal Hitzler. Description Logic Concept Learning using Large Language Models. NeSy 2025, Proceedings of Machine Learning Research 284, pp. 160–178, 2025-09-08–10. Publisher page and official PDF; OpenReview forum is an alternate manifestation.",
+      "summary": "The study generates Manchester class expressions from examples/background and checks them with Pellet. Its loop permits up to three iterations. Reported high accuracy on three ontologies does not make all generated TBox deltas correct. The relation-name condition changes task information as well as formatting.",
+      "evidence_scope": "Publisher metadata; exact raw GitHub PDF retrieved and parsed in memory after web tool rejected octet-stream. Method, feedback loop and result tables read.",
+      "source_urls": [
+        "https://proceedings.mlr.press/v284/barua25a.html"
+      ],
+      "verified_urls": [
+        "https://proceedings.mlr.press/v284/barua25a.html"
+      ],
+      "source_entry_markdown": "### LIT-209 — Description Logic concept learning\n\n**Citation:** Adrita Barua and Pascal Hitzler. Description Logic Concept Learning using Large Language Models. NeSy 2025, Proceedings of Machine Learning Research 284, pp. 160–178, 2025-09-08–10. Publisher page and official PDF; OpenReview forum is an alternate manifestation.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://proceedings.mlr.press/v284/barua25a.html). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe study generates Manchester class expressions from examples/background and checks them with Pellet. Its loop permits up to three iterations. Reported high accuracy on three ontologies does not make all generated TBox deltas correct. The relation-name condition changes task information as well as formatting.\n\n**Evidence read:** Publisher metadata; exact raw GitHub PDF retrieved and parsed in memory after web tool rejected octet-stream. Method, feedback loop and result tables read. **Report claims:** [GEM-CL-ONTO-063](#gem-cl-onto-063), [GEM-CL-ONTO-064](#gem-cl-onto-064).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-060",
+          "markdown": "| <a id=\"gem-cl-onto-060\"></a>GEM-CL-ONTO-060 | **partly** | Manchester is used in real studies and has an official grammar. Claims of highest LLM readability/comprehension lack an equivalent-information format benchmark; DL-ReasonSuite full text was blocked. | [LIT-015](https://www.w3.org/TR/owl2-manchester-syntax/), [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-207](https://api.crossref.org/works/10.3390/app16041821), [LIT-208](https://keet.wordpress.com/page/2/), [LIT-209](https://proceedings.mlr.press/v284/barua25a.html), [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-063",
+          "markdown": "| <a id=\"gem-cl-onto-063\"></a>GEM-CL-ONTO-063 | **partly** | Barua reports near-perfect o3-mini accuracy in a reasoner-checked concept-learning setup. This is not universal 100% logical validity of DMW annotations. | [LIT-209](https://proceedings.mlr.press/v284/barua25a.html) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-064",
+          "markdown": "| <a id=\"gem-cl-onto-064\"></a>GEM-CL-ONTO-064 | **yes** | The checked Barua method permits up to three iterations before marking an expression invalid. | [LIT-209](https://proceedings.mlr.press/v284/barua25a.html) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-094",
+          "markdown": "| <a id=\"gem-cl-onto-094\"></a>GEM-CL-ONTO-094 | **not verifiable** | Annotation 6+3 calls, proposal 10+4 calls, 2,500/6,000 context tokens and 600-token response caps are untested workflow settings. | [LIT-190](https://arxiv.org/html/2407.11417v2), [LIT-209](https://proceedings.mlr.press/v284/barua25a.html) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 49,
+          "markdown": "| 49 | [supplied](https://raw.githubusercontent.com/mlresearch/v284/main/assets/barua25a/barua25a.pdf) | [LIT-209](https://proceedings.mlr.press/v284/barua25a.html) | Web parser rejected octet-stream; exact PDF retrieved/parsed in memory. | partly |",
+          "supplied_urls": [
+            "https://raw.githubusercontent.com/mlresearch/v284/main/assets/barua25a/barua25a.pdf"
+          ],
+          "lit_ids": [
+            "LIT-209"
+          ]
+        },
+        {
+          "citation_id": 59,
+          "markdown": "| 59 | [supplied](https://openreview.net/forum?id=ebVC7S5VMF) | [LIT-209](https://proceedings.mlr.press/v284/barua25a.html); supplied item LIT-209 | Forum challenged; publisher record and exact official PDF resolve same paper. | partly |",
+          "supplied_urls": [
+            "https://openreview.net/forum?id=ebVC7S5VMF"
+          ],
+          "lit_ids": [
+            "LIT-209"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-209 — Description Logic concept learning\n\n**Citation:** Adrita Barua and Pascal Hitzler. Description Logic Concept Learning using Large Language Models. NeSy 2025, Proceedings of Machine Learning Research 284, pp. 160–178, 2025-09-08–10. Publisher page and official PDF; OpenReview forum is an alternate manifestation.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://proceedings.mlr.press/v284/barua25a.html). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe study generates Manchester class expressions from examples/background and checks them with Pellet. Its loop permits up to three iterations. Reported high accuracy on three ontologies does not make all generated TBox deltas correct. The relation-name condition changes task information as well as formatting.\n\n**Evidence read:** Publisher metadata; exact raw GitHub PDF retrieved and parsed in memory after web tool rejected octet-stream. Method, feedback loop and result tables read. **Report claims:** [GEM-CL-ONTO-063](#gem-cl-onto-063), [GEM-CL-ONTO-064](#gem-cl-onto-064).",
+    "summary_markdown": "The study generates Manchester class expressions from examples/background and checks them with Pellet. Its loop permits up to three iterations. Reported high accuracy on three ontologies does not make all generated TBox deltas correct. The relation-name condition changes task information as well as formatting.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-060\"></a>GEM-CL-ONTO-060 | **partly** | Manchester is used in real studies and has an official grammar. Claims of highest LLM readability/comprehension lack an equivalent-information format benchmark; DL-ReasonSuite full text was blocked. | [LIT-015](https://www.w3.org/TR/owl2-manchester-syntax/), [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-207](https://api.crossref.org/works/10.3390/app16041821), [LIT-208](https://keet.wordpress.com/page/2/), [LIT-209](https://proceedings.mlr.press/v284/barua25a.html), [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf) |\n| <a id=\"gem-cl-onto-063\"></a>GEM-CL-ONTO-063 | **partly** | Barua reports near-perfect o3-mini accuracy in a reasoner-checked concept-learning setup. This is not universal 100% logical validity of DMW annotations. | [LIT-209](https://proceedings.mlr.press/v284/barua25a.html) |\n| <a id=\"gem-cl-onto-064\"></a>GEM-CL-ONTO-064 | **yes** | The checked Barua method permits up to three iterations before marking an expression invalid. | [LIT-209](https://proceedings.mlr.press/v284/barua25a.html) |\n| <a id=\"gem-cl-onto-094\"></a>GEM-CL-ONTO-094 | **not verifiable** | Annotation 6+3 calls, proposal 10+4 calls, 2,500/6,000 context tokens and 600-token response caps are untested workflow settings. | [LIT-190](https://arxiv.org/html/2407.11417v2), [LIT-209](https://proceedings.mlr.press/v284/barua25a.html) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

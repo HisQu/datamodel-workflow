@@ -1,0 +1,67 @@
+{
+  "key": "makarov2020contextual",
+  "area": "historical-text",
+  "title": "Semi-supervised Contextual Historical Text Normalization",
+  "year": 2020,
+  "source_type": "paper",
+  "authors": [
+    "Peter Makarov",
+    "Simon Clematide"
+  ],
+  "venue": "ACL 2020",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-056"
+  ],
+  "url": "https://aclanthology.org/2020.acl-main.650/",
+  "oa_url": "https://aclanthology.org/2020.acl-main.650.pdf",
+  "source_urls": [
+    "https://aclanthology.org/2020.acl-main.650/",
+    "https://aclanthology.org/2020.acl-main.650.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2020.acl-main.650/",
+    "https://aclanthology.org/2020.acl-main.650.pdf"
+  ],
+  "fullcitation": "Peter Makarov and Simon Clematide. “Semi-supervised Contextual Historical Text Normalization.” Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics, ACL, pp. 7284–7295, July 2020. DOI: 10.18653/v1/2020.acl-main.650. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [publisher record](https://aclanthology.org/2020.acl-main.650/) and [full paper](https://aclanthology.org/2020.acl-main.650.pdf) describe a generative normalisation model using a target-side language model for context and unlabeled historical text. Section 5 evaluates eight historical datasets. The paper addresses the limits of word-isolated, fully supervised normalisation and can reduce manual normalisation requirements at comparable accuracy. It is evidence for considering contextual ambiguity. It is not a validation of LLM expansion, a confidence score for Latin abbreviations, or a historical sentence-retrieval benchmark. “Recent” in the report should be replaced with the actual 2020 date.",
+  "claims": "**C-056 — yes:** The report correctly attributes context sensitivity and limitations of word-isolated normalisation to this work. Its suggested deterministic-rules-then-LLM production pipeline is an inference, not the method evaluated here.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-3",
+    "D-2",
+    "D-6"
+  ],
+  "read": "Paper method and §5 evaluation",
+  "evidence_scope": "Paper method and §5 evaluation; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "makarov2020contextual",
+      "title": "Semi-supervised Contextual Historical Text Normalization",
+      "urls": [
+        "https://aclanthology.org/2020.acl-main.650/",
+        "https://aclanthology.org/2020.acl-main.650.pdf"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/historical-text-normalisation.md",
+    "literature_heading": "### LIT-056 · Contextual historical normalisation",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-056 · Contextual historical normalisation\n\n**Citation:** Peter Makarov and Simon Clematide. “Semi-supervised Contextual Historical Text Normalization.” Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics, ACL, pp. 7284–7295, July 2020. DOI: 10.18653/v1/2020.acl-main.650. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [publisher record](https://aclanthology.org/2020.acl-main.650/) and [full paper](https://aclanthology.org/2020.acl-main.650.pdf) describe a generative normalisation model using a target-side language model for context and unlabeled historical text. Section 5 evaluates eight historical datasets. The paper addresses the limits of word-isolated, fully supervised normalisation and can reduce manual normalisation requirements at comparable accuracy. It is evidence for considering contextual ambiguity. It is not a validation of LLM expansion, a confidence score for Latin abbreviations, or a historical sentence-retrieval benchmark. “Recent” in the report should be replaced with the actual 2020 date.\n\n**C-056 — yes:** The report correctly attributes context sensitivity and limitations of word-isolated normalisation to this work. Its suggested deterministic-rules-then-LLM production pipeline is an inference, not the method evaluated here.",
+    "summary_markdown": "The [publisher record](https://aclanthology.org/2020.acl-main.650/) and [full paper](https://aclanthology.org/2020.acl-main.650.pdf) describe a generative normalisation model using a target-side language model for context and unlabeled historical text. Section 5 evaluates eight historical datasets. The paper addresses the limits of word-isolated, fully supervised normalisation and can reduce manual normalisation requirements at comparable accuracy. It is evidence for considering contextual ambiguity. It is not a validation of LLM expansion, a confidence score for Latin abbreviations, or a historical sentence-retrieval benchmark. “Recent” in the report should be replaced with the actual 2020 date.",
+    "claims_markdown": "**C-056 — yes:** The report correctly attributes context sensitivity and limitations of word-isolated normalisation to this work. Its suggested deterministic-rules-then-LLM production pipeline is an inference, not the method evaluated here.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

@@ -1,0 +1,92 @@
+{
+  "key": "gem315-ancient-inscriptions-search",
+  "area": "retrieval",
+  "title": "Semantic Search for Ancient Inscriptions",
+  "source_type": "paper",
+  "authors": [
+    "Micah Tongen",
+    "Sara Sprenkle",
+    "Rebecca Benefiel",
+    "Trevor Stalnaker"
+  ],
+  "venue": "Anthology of Computers and the Humanities, volume 1, 2025",
+  "year": 2025,
+  "lit_ids": [
+    "LIT-315"
+  ],
+  "source_urls": [
+    "https://www.twstalnaker.com/resources/chr25.pdf"
+  ],
+  "verified_urls": [
+    "https://www.twstalnaker.com/resources/chr25.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.twstalnaker.com/resources/chr25.pdf",
+  "schema_version": 1,
+  "fullcitation": "Micah Tongen, Sara Sprenkle, Rebecca Benefiel and Trevor Stalnaker. *Semantic Search for Ancient Inscriptions*. Anthology of Computers and the Humanities, volume 1, 2025; author-hosted conference paper, exact publication day not established. **Identity verified: yes. Support: partly.** [Working paper](https://www.twstalnaker.com/resources/chr25.pdf).",
+  "summary": "Section 3 describes paraphrase-multilingual-mpnet-base-v2, ChromaDB, keyword matching and reranking for Greek/Latin graffiti. The discussion calls the results preliminary. Gemini's encoder-use example is real, but \"robust alignment\" is stronger than an independently replicated multilingual retrieval finding. The source supplies another historical evaluation lead, not a modern-German/RG benchmark or a reason to use the same threshold in DMW.",
+  "claims": "**Citation:** Micah Tongen, Sara Sprenkle, Rebecca Benefiel and Trevor Stalnaker. *Semantic Search for Ancient Inscriptions*. Anthology of Computers and the Humanities, volume 1, 2025; author-hosted conference paper, exact publication day not established. **Identity verified: yes. Support: partly.** [Working paper](https://www.twstalnaker.com/resources/chr25.pdf).\n\nSection 3 describes paraphrase-multilingual-mpnet-base-v2, ChromaDB, keyword matching and reranking for Greek/Latin graffiti. The discussion calls the results preliminary. Gemini's encoder-use example is real, but \"robust alignment\" is stronger than an independently replicated multilingual retrieval finding. The source supplies another historical evaluation lead, not a modern-German/RG benchmark or a reason to use the same threshold in DMW.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Section 3 describes paraphrase-multilingual-mpnet-base-v2, ChromaDB, keyword matching and reranking for Greek/Latin graffiti. The discussion calls the results preliminary. Gemini's encoder-use example is real, but \"robust alignment\" is stronger than an independently replicated multilingual retrieval finding. The source supplies another historical evaluation lead, not a modern-German/RG benchmark or a reason to use the same threshold in DMW.",
+  "evidence_scope": "Section 3 describes paraphrase-multilingual-mpnet-base-v2, ChromaDB, keyword matching and reranking for Greek/Latin graffiti. The discussion calls the results preliminary. Gemini's encoder-use example is real, but \"robust alignment\" is stronger than an independently replicated multilingual retrieval finding. The source supplies another historical evaluation lead, not a modern-German/RG benchmark or a reason to use the same threshold in DMW.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem315-ancient-inscriptions-search",
+      "title": "Semantic Search for Ancient Inscriptions",
+      "urls": [
+        "https://www.twstalnaker.com/resources/chr25.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-315",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Micah Tongen, Sara Sprenkle, Rebecca Benefiel and Trevor Stalnaker. *Semantic Search for Ancient Inscriptions*. Anthology of Computers and the Humanities, volume 1, 2025; author-hosted conference paper, exact publication day not established. **Identity verified: yes. Support: partly.** [Working paper](https://www.twstalnaker.com/resources/chr25.pdf).",
+      "summary": "Section 3 describes paraphrase-multilingual-mpnet-base-v2, ChromaDB, keyword matching and reranking for Greek/Latin graffiti. The discussion calls the results preliminary. Gemini's encoder-use example is real, but \"robust alignment\" is stronger than an independently replicated multilingual retrieval finding. The source supplies another historical evaluation lead, not a modern-German/RG benchmark or a reason to use the same threshold in DMW.",
+      "evidence_scope": "Section 3 describes paraphrase-multilingual-mpnet-base-v2, ChromaDB, keyword matching and reranking for Greek/Latin graffiti. The discussion calls the results preliminary. Gemini's encoder-use example is real, but \"robust alignment\" is stronger than an independently replicated multilingual retrieval finding. The source supplies another historical evaluation lead, not a modern-German/RG benchmark or a reason to use the same threshold in DMW.",
+      "source_urls": [
+        "https://www.twstalnaker.com/resources/chr25.pdf"
+      ],
+      "verified_urls": [
+        "https://www.twstalnaker.com/resources/chr25.pdf"
+      ],
+      "source_entry_markdown": "### LIT-315 - Ancient inscriptions search\n\n**Citation:** Micah Tongen, Sara Sprenkle, Rebecca Benefiel and Trevor Stalnaker. *Semantic Search for Ancient Inscriptions*. Anthology of Computers and the Humanities, volume 1, 2025; author-hosted conference paper, exact publication day not established. **Identity verified: yes. Support: partly.** [Working paper](https://www.twstalnaker.com/resources/chr25.pdf).\n\nSection 3 describes paraphrase-multilingual-mpnet-base-v2, ChromaDB, keyword matching and reranking for Greek/Latin graffiti. The discussion calls the results preliminary. Gemini's encoder-use example is real, but \"robust alignment\" is stronger than an independently replicated multilingual retrieval finding. The source supplies another historical evaluation lead, not a modern-German/RG benchmark or a reason to use the same threshold in DMW.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 38,
+          "markdown": "| 38 | <https://www.twstalnaker.com/resources/chr25.pdf> | [LIT-315](https://www.twstalnaker.com/resources/chr25.pdf) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://www.twstalnaker.com/resources/chr25.pdf"
+          ],
+          "lit_ids": [
+            "LIT-315"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-315 - Ancient inscriptions search\n\n**Citation:** Micah Tongen, Sara Sprenkle, Rebecca Benefiel and Trevor Stalnaker. *Semantic Search for Ancient Inscriptions*. Anthology of Computers and the Humanities, volume 1, 2025; author-hosted conference paper, exact publication day not established. **Identity verified: yes. Support: partly.** [Working paper](https://www.twstalnaker.com/resources/chr25.pdf).\n\nSection 3 describes paraphrase-multilingual-mpnet-base-v2, ChromaDB, keyword matching and reranking for Greek/Latin graffiti. The discussion calls the results preliminary. Gemini's encoder-use example is real, but \"robust alignment\" is stronger than an independently replicated multilingual retrieval finding. The source supplies another historical evaluation lead, not a modern-German/RG benchmark or a reason to use the same threshold in DMW.",
+    "summary_markdown": "Section 3 describes paraphrase-multilingual-mpnet-base-v2, ChromaDB, keyword matching and reranking for Greek/Latin graffiti. The discussion calls the results preliminary. Gemini's encoder-use example is real, but \"robust alignment\" is stronger than an independently replicated multilingual retrieval finding. The source supplies another historical evaluation lead, not a modern-German/RG benchmark or a reason to use the same threshold in DMW.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

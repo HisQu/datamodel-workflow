@@ -1,0 +1,100 @@
+{
+  "key": "gem219-policykg",
+  "area": "ontology",
+  "title": "PolicyKG: An Agentic LLM Pipeline for Translating Institutional Policies into SHACL Knowledge Graphs",
+  "source_type": "paper",
+  "authors": [
+    "Ponkrit Kaewsawee",
+    "Chaklam Silpasuwanchai",
+    "Chutiporn Anutariya"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2026,
+  "version": "arXiv v1",
+  "version_date": "2026-08-10",
+  "lit_ids": [
+    "LIT-219"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2608.09028v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2608.09028v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2608.09028v1",
+  "schema_version": 1,
+  "fullcitation": "Ponkrit Kaewsawee, Chaklam Silpasuwanchai and Chutiporn Anutariya. PolicyKG: An Agentic LLM Pipeline for Translating Institutional Policies into SHACL Knowledge Graphs. arXiv:2608.09028v1, 2026-08-10; preprint.",
+  "summary": "A deontic intermediate representation and vocabulary registry guide policy-to-SHACL translation. Deterministic translation guarantees structural correctness only for the FOL-mediated subset. Overall syntax validity is 90.5%; semantic correctness is evaluated separately. The small comparison does not certify a significant accuracy advantage over top-k RAG.",
+  "claims": "| <a id=\"gem-cl-onto-073\"></a>GEM-CL-ONTO-073 | **no** | PolicyKG’s deterministic subset is 351/351 structurally correct, but full-corpus syntax is 401/443 (90.5%). ‘Eliminates syntactic errors entirely’ overgeneralizes. | [LIT-219](https://arxiv.org/html/2608.09028v1) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "§§4 and 6.3–6.6; cited alphaXiv summary opened separately.",
+  "evidence_scope": "§§4 and 6.3–6.6; cited alphaXiv summary opened separately.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2608.09028",
+      "title": "PolicyKG: An Agentic LLM Pipeline for Translating Institutional Policies into SHACL Knowledge Graphs",
+      "urls": [
+        "https://arxiv.org/html/2608.09028v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-219",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Ponkrit Kaewsawee, Chaklam Silpasuwanchai and Chutiporn Anutariya. PolicyKG: An Agentic LLM Pipeline for Translating Institutional Policies into SHACL Knowledge Graphs. arXiv:2608.09028v1, 2026-08-10; preprint.",
+      "summary": "A deontic intermediate representation and vocabulary registry guide policy-to-SHACL translation. Deterministic translation guarantees structural correctness only for the FOL-mediated subset. Overall syntax validity is 90.5%; semantic correctness is evaluated separately. The small comparison does not certify a significant accuracy advantage over top-k RAG.",
+      "evidence_scope": "§§4 and 6.3–6.6; cited alphaXiv summary opened separately.",
+      "source_urls": [
+        "https://arxiv.org/html/2608.09028v1"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2608.09028v1"
+      ],
+      "source_entry_markdown": "### LIT-219 — PolicyKG\n\n**Citation:** Ponkrit Kaewsawee, Chaklam Silpasuwanchai and Chutiporn Anutariya. PolicyKG: An Agentic LLM Pipeline for Translating Institutional Policies into SHACL Knowledge Graphs. arXiv:2608.09028v1, 2026-08-10; preprint.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2608.09028v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nA deontic intermediate representation and vocabulary registry guide policy-to-SHACL translation. Deterministic translation guarantees structural correctness only for the FOL-mediated subset. Overall syntax validity is 90.5%; semantic correctness is evaluated separately. The small comparison does not certify a significant accuracy advantage over top-k RAG.\n\n**Evidence read:** §§4 and 6.3–6.6; cited alphaXiv summary opened separately. **Report claims:** [GEM-CL-ONTO-073](#gem-cl-onto-073).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-073",
+          "markdown": "| <a id=\"gem-cl-onto-073\"></a>GEM-CL-ONTO-073 | **no** | PolicyKG’s deterministic subset is 351/351 structurally correct, but full-corpus syntax is 401/443 (90.5%). ‘Eliminates syntactic errors entirely’ overgeneralizes. | [LIT-219](https://arxiv.org/html/2608.09028v1) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 60,
+          "markdown": "| 60 | [supplied](https://www.alphaxiv.org/abs/2608.09028) | [LIT-219](https://arxiv.org/html/2608.09028v1); supplied item LIT-219 | alphaXiv summary read; original arXiv v1 read independently. | partly |",
+          "supplied_urls": [
+            "https://www.alphaxiv.org/abs/2608.09028"
+          ],
+          "lit_ids": [
+            "LIT-219"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-219 — PolicyKG\n\n**Citation:** Ponkrit Kaewsawee, Chaklam Silpasuwanchai and Chutiporn Anutariya. PolicyKG: An Agentic LLM Pipeline for Translating Institutional Policies into SHACL Knowledge Graphs. arXiv:2608.09028v1, 2026-08-10; preprint.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2608.09028v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nA deontic intermediate representation and vocabulary registry guide policy-to-SHACL translation. Deterministic translation guarantees structural correctness only for the FOL-mediated subset. Overall syntax validity is 90.5%; semantic correctness is evaluated separately. The small comparison does not certify a significant accuracy advantage over top-k RAG.\n\n**Evidence read:** §§4 and 6.3–6.6; cited alphaXiv summary opened separately. **Report claims:** [GEM-CL-ONTO-073](#gem-cl-onto-073).",
+    "summary_markdown": "A deontic intermediate representation and vocabulary registry guide policy-to-SHACL translation. Deterministic translation guarantees structural correctness only for the FOL-mediated subset. Overall syntax validity is 90.5%; semantic correctness is evaluated separately. The small comparison does not certify a significant accuracy advantage over top-k RAG.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-073\"></a>GEM-CL-ONTO-073 | **no** | PolicyKG’s deterministic subset is 351/351 structurally correct, but full-corpus syntax is 401/443 (90.5%). ‘Eliminates syntactic errors entirely’ overgeneralizes. | [LIT-219](https://arxiv.org/html/2608.09028v1) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

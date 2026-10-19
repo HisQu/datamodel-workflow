@@ -1,0 +1,98 @@
+{
+  "key": "gem307-latin-detection-in-historical-books",
+  "area": "retrieval",
+  "title": "Detecting Latin in Historical Books with Large Language Models: A Multimodal Benchmark",
+  "source_type": "paper",
+  "authors": [
+    "Yu Wu",
+    "Ke Shu",
+    "Jonas Fischer",
+    "Lidia Pivovarova",
+    "David Rosson",
+    "Eetu Mäkelä",
+    "Mikko Tolonen"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2025,
+  "version": "arXiv v2",
+  "version_date": "2025-10-28",
+  "lit_ids": [
+    "LIT-307"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2510.19585v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2510.19585v2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2510.19585v2",
+  "schema_version": 1,
+  "fullcitation": "Yu Wu, Ke Shu, Jonas Fischer, Lidia Pivovarova, David Rosson, Eetu Mäkelä and Mikko Tolonen. *Detecting Latin in Historical Books with Large Language Models: A Multimodal Benchmark*. arXiv:2510.19585v2, 2025-10-28; v1 2025-10-22. **Identity verified: yes. Support: partly.** [Working cited v2 text](https://arxiv.org/html/2510.19585v2).",
+  "summary": "The introduction and benchmark study Latin-fragment identification in mixed-language, noisy page images, with 724 annotated pages. This supports the existence of mixed historical documents and task-specific recognition challenges. It is not a Latin/ENHG embedding evaluation. The latest abstract record is v3, but Gemini cites v2; conclusions here use that cited edition. Detection of a language is not semantic comprehension or aligned sentence retrieval.",
+  "claims": "**Citation:** Yu Wu, Ke Shu, Jonas Fischer, Lidia Pivovarova, David Rosson, Eetu Mäkelä and Mikko Tolonen. *Detecting Latin in Historical Books with Large Language Models: A Multimodal Benchmark*. arXiv:2510.19585v2, 2025-10-28; v1 2025-10-22. **Identity verified: yes. Support: partly.** [Working cited v2 text](https://arxiv.org/html/2510.19585v2).\n\nThe introduction and benchmark study Latin-fragment identification in mixed-language, noisy page images, with 724 annotated pages. This supports the existence of mixed historical documents and task-specific recognition challenges. It is not a Latin/ENHG embedding evaluation. The latest abstract record is v3, but Gemini cites v2; conclusions here use that cited edition. Detection of a language is not semantic comprehension or aligned sentence retrieval.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The introduction and benchmark study Latin-fragment identification in mixed-language, noisy page images, with 724 annotated pages. This supports the existence of mixed historical documents and task-specific recognition challenges. It is not a Latin/ENHG embedding evaluation. The latest abstract record is v3, but Gemini cites v2; conclusions here use that cited edition. Detection of a language is not semantic comprehension or aligned sentence retrieval.",
+  "evidence_scope": "The introduction and benchmark study Latin-fragment identification in mixed-language, noisy page images, with 724 annotated pages. This supports the existence of mixed historical documents and task-specific recognition challenges. It is not a Latin/ENHG embedding evaluation. The latest abstract record is v3, but Gemini cites v2; conclusions here use that cited edition. Detection of a language is not semantic comprehension or aligned sentence retrieval.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2510.19585",
+      "title": "Detecting Latin in Historical Books with Large Language Models: A Multimodal Benchmark",
+      "urls": [
+        "https://arxiv.org/html/2510.19585v2"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-307",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Yu Wu, Ke Shu, Jonas Fischer, Lidia Pivovarova, David Rosson, Eetu Mäkelä and Mikko Tolonen. *Detecting Latin in Historical Books with Large Language Models: A Multimodal Benchmark*. arXiv:2510.19585v2, 2025-10-28; v1 2025-10-22. **Identity verified: yes. Support: partly.** [Working cited v2 text](https://arxiv.org/html/2510.19585v2).",
+      "summary": "The introduction and benchmark study Latin-fragment identification in mixed-language, noisy page images, with 724 annotated pages. This supports the existence of mixed historical documents and task-specific recognition challenges. It is not a Latin/ENHG embedding evaluation. The latest abstract record is v3, but Gemini cites v2; conclusions here use that cited edition. Detection of a language is not semantic comprehension or aligned sentence retrieval.",
+      "evidence_scope": "The introduction and benchmark study Latin-fragment identification in mixed-language, noisy page images, with 724 annotated pages. This supports the existence of mixed historical documents and task-specific recognition challenges. It is not a Latin/ENHG embedding evaluation. The latest abstract record is v3, but Gemini cites v2; conclusions here use that cited edition. Detection of a language is not semantic comprehension or aligned sentence retrieval.",
+      "source_urls": [
+        "https://arxiv.org/html/2510.19585v2"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2510.19585v2"
+      ],
+      "source_entry_markdown": "### LIT-307 - Latin detection in historical books\n\n**Citation:** Yu Wu, Ke Shu, Jonas Fischer, Lidia Pivovarova, David Rosson, Eetu Mäkelä and Mikko Tolonen. *Detecting Latin in Historical Books with Large Language Models: A Multimodal Benchmark*. arXiv:2510.19585v2, 2025-10-28; v1 2025-10-22. **Identity verified: yes. Support: partly.** [Working cited v2 text](https://arxiv.org/html/2510.19585v2).\n\nThe introduction and benchmark study Latin-fragment identification in mixed-language, noisy page images, with 724 annotated pages. This supports the existence of mixed historical documents and task-specific recognition challenges. It is not a Latin/ENHG embedding evaluation. The latest abstract record is v3, but Gemini cites v2; conclusions here use that cited edition. Detection of a language is not semantic comprehension or aligned sentence retrieval.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 29,
+          "markdown": "| 29 | <https://arxiv.org/html/2510.19585v2> | [LIT-307](https://arxiv.org/html/2510.19585v2) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2510.19585v2"
+          ],
+          "lit_ids": [
+            "LIT-307"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-307 - Latin detection in historical books\n\n**Citation:** Yu Wu, Ke Shu, Jonas Fischer, Lidia Pivovarova, David Rosson, Eetu Mäkelä and Mikko Tolonen. *Detecting Latin in Historical Books with Large Language Models: A Multimodal Benchmark*. arXiv:2510.19585v2, 2025-10-28; v1 2025-10-22. **Identity verified: yes. Support: partly.** [Working cited v2 text](https://arxiv.org/html/2510.19585v2).\n\nThe introduction and benchmark study Latin-fragment identification in mixed-language, noisy page images, with 724 annotated pages. This supports the existence of mixed historical documents and task-specific recognition challenges. It is not a Latin/ENHG embedding evaluation. The latest abstract record is v3, but Gemini cites v2; conclusions here use that cited edition. Detection of a language is not semantic comprehension or aligned sentence retrieval.",
+    "summary_markdown": "The introduction and benchmark study Latin-fragment identification in mixed-language, noisy page images, with 724 annotated pages. This supports the existence of mixed historical documents and task-specific recognition challenges. It is not a Latin/ENHG embedding evaluation. The latest abstract record is v3, but Gemini cites v2; conclusions here use that cited edition. Detection of a language is not semantic comprehension or aligned sentence retrieval.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

@@ -1,0 +1,79 @@
+{
+  "key": "linuxndseccomp",
+  "area": "skills-tools",
+  "title": "Seccomp BPF (SECure COMPuting with filters)",
+  "source_type": "documentation",
+  "authors": [
+    "Linux kernel contributors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-088"
+  ],
+  "url": "https://docs.kernel.org/userspace-api/seccomp_filter.html",
+  "source_urls": [
+    "https://docs.kernel.org/userspace-api/seccomp_filter.html"
+  ],
+  "verified_urls": [
+    "https://docs.kernel.org/userspace-api/seccomp_filter.html"
+  ],
+  "fullcitation": "Linux kernel contributors. *Seccomp BPF (SECure COMPuting with filters)*. Linux kernel userspace API documentation, undated living documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "Seccomp filters constrain syscalls and reduce exposed kernel surface. The kernel documentation explicitly says syscall filtering alone is not a sandbox. A filter needs architecture-aware rules and works alongside other access controls. This supplies primary evidence for the report's Linux layer and prevents treating a syscall allowlist as a complete file or information-flow policy. [Seccomp documentation](https://docs.kernel.org/userspace-api/seccomp_filter.html)",
+  "claims": "- **C-SKILL-049 — yes:** Seccomp is an available complementary Linux mechanism. The report's complete Linux policy still needs implementation and negative tests.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-088 · Linux seccomp",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-088 · Linux seccomp\n\n**Citation:** Linux kernel contributors. *Seccomp BPF (SECure COMPuting with filters)*. Linux kernel userspace API documentation, undated living documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [Seccomp BPF](https://docs.kernel.org/userspace-api/seccomp_filter.html).\n\n**Summary:** Seccomp filters constrain syscalls and reduce exposed kernel surface. The kernel documentation explicitly says syscall filtering alone is not a sandbox. A filter needs architecture-aware rules and works alongside other access controls. This supplies primary evidence for the report's Linux layer and prevents treating a syscall allowlist as a complete file or information-flow policy. [Seccomp documentation](https://docs.kernel.org/userspace-api/seccomp_filter.html)\n\n- **C-SKILL-049 — yes:** Seccomp is an available complementary Linux mechanism. The report's complete Linux policy still needs implementation and negative tests.",
+    "summary_markdown": "Seccomp filters constrain syscalls and reduce exposed kernel surface. The kernel documentation explicitly says syscall filtering alone is not a sandbox. A filter needs architecture-aware rules and works alongside other access controls. This supplies primary evidence for the report's Linux layer and prevents treating a syscall allowlist as a complete file or information-flow policy. [Seccomp documentation](https://docs.kernel.org/userspace-api/seccomp_filter.html)",
+    "claims_markdown": "- **C-SKILL-049 — yes:** Seccomp is an available complementary Linux mechanism. The report's complete Linux policy still needs implementation and negative tests.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-088",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Linux kernel contributors. Seccomp BPF. Living docs, retrieved 2026-10-19. [Source](https://docs.kernel.org/userspace-api/seccomp_filter.html)",
+      "summary": "The kernel explicitly states that syscall filtering alone is not a sandbox.",
+      "evidence_scope": "The kernel explicitly states that syscall filtering alone is not a sandbox.",
+      "source_urls": [
+        "https://docs.kernel.org/userspace-api/seccomp_filter.html"
+      ],
+      "verified_urls": [
+        "https://docs.kernel.org/userspace-api/seccomp_filter.html"
+      ],
+      "source_entry_markdown": "| LIT-088 | Linux kernel contributors. Seccomp BPF. Living docs, retrieved 2026-10-19. [Source](https://docs.kernel.org/userspace-api/seccomp_filter.html) | The kernel explicitly states that syscall filtering alone is not a sandbox. | yes |",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ]
+}

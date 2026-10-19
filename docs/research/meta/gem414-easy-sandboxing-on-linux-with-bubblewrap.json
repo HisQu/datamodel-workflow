@@ -1,0 +1,83 @@
+{
+  "key": "gem414-easy-sandboxing-on-linux-with-bubblewrap",
+  "area": "security",
+  "title": "Easy Sandboxing on Linux with Bubblewrap",
+  "source_type": "document",
+  "authors": [
+    "Ivan Molodetskikh"
+  ],
+  "venue": "Personal publication, 9 August 2026",
+  "year": 2026,
+  "version_date": "2026-08-09",
+  "lit_ids": [
+    "LIT-414"
+  ],
+  "source_urls": [
+    "https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/"
+  ],
+  "verified_urls": [
+    "https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/",
+  "schema_version": 1,
+  "fullcitation": "Ivan Molodetskikh. *Easy Sandboxing on Linux with Bubblewrap*. Personal publication, 9 August 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/>. Citation **38**.",
+  "summary": "This original tutorial builds a configurable bubblewrap wrapper using host binds and overlays. Its sample defaults retain the environment and configurable networking. It demonstrates primitives, not the report’s stronger empty-environment/offline defaults.",
+  "claims": "**Citation:** Ivan Molodetskikh. *Easy Sandboxing on Linux with Bubblewrap*. Personal publication, 9 August 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/>. Citation **38**.\n\nThis original tutorial builds a configurable bubblewrap wrapper using host binds and overlays. Its sample defaults retain the environment and configurable networking. It demonstrates primitives, not the report’s stronger empty-environment/offline defaults.\n\n**Report attribution:** Section 2: unprivileged bwrap command, native interpreter binds and environment. **Evidence read:** Article and sample wrapper; environment warning and bind/overlay sections.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Article and sample wrapper; environment warning and bind/overlay sections.",
+  "evidence_scope": "Article and sample wrapper; environment warning and bind/overlay sections.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-414",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Ivan Molodetskikh. *Easy Sandboxing on Linux with Bubblewrap*. Personal publication, 9 August 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/>. Citation **38**.",
+      "summary": "This original tutorial builds a configurable bubblewrap wrapper using host binds and overlays. Its sample defaults retain the environment and configurable networking. It demonstrates primitives, not the report’s stronger empty-environment/offline defaults.",
+      "evidence_scope": "Article and sample wrapper; environment warning and bind/overlay sections.",
+      "source_urls": [
+        "https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/"
+      ],
+      "verified_urls": [
+        "https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/"
+      ],
+      "source_entry_markdown": "#### LIT-414 — Easy Sandboxing on Linux with Bubblewrap\n\n**Citation:** Ivan Molodetskikh. *Easy Sandboxing on Linux with Bubblewrap*. Personal publication, 9 August 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/>. Citation **38**.\n\nThis original tutorial builds a configurable bubblewrap wrapper using host binds and overlays. Its sample defaults retain the environment and configurable networking. It demonstrates primitives, not the report’s stronger empty-environment/offline defaults.\n\n**Report attribution:** Section 2: unprivileged bwrap command, native interpreter binds and environment. **Evidence read:** Article and sample wrapper; environment warning and bind/overlay sections.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 38,
+          "markdown": "| 38 | <https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/> | LIT-414; primary LIT-078 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/"
+          ],
+          "lit_ids": [
+            "LIT-414",
+            "LIT-078"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-414 — Easy Sandboxing on Linux with Bubblewrap\n\n**Citation:** Ivan Molodetskikh. *Easy Sandboxing on Linux with Bubblewrap*. Personal publication, 9 August 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://bxt.rs/blog/easy-sandboxing-on-linux-with-bubblewrap/>. Citation **38**.\n\nThis original tutorial builds a configurable bubblewrap wrapper using host binds and overlays. Its sample defaults retain the environment and configurable networking. It demonstrates primitives, not the report’s stronger empty-environment/offline defaults.\n\n**Report attribution:** Section 2: unprivileged bwrap command, native interpreter binds and environment. **Evidence read:** Article and sample wrapper; environment warning and bind/overlay sections.",
+    "summary_markdown": "This original tutorial builds a configurable bubblewrap wrapper using host binds and overlays. Its sample defaults retain the environment and configurable networking. It demonstrates primitives, not the report’s stronger empty-environment/offline defaults.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

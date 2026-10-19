@@ -1,0 +1,87 @@
+{
+  "key": "gem519-docs-prompt-turn-page-lists-5-sessionupdate-variants-schema-v1-de",
+  "area": "providers",
+  "title": "Docs: prompt-turn page lists 5 SessionUpdate variants, schema v1 defines 11 · Issue #1694 · agentclientprotocol/agent-client-protocol · GitHub",
+  "source_type": "document",
+  "authors": [
+    "azuriru3, public issue author; benbrandt and ACP contributors"
+  ],
+  "venue": "github.com",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-519"
+  ],
+  "source_urls": [
+    "https://github.com/agentclientprotocol/agent-client-protocol/issues/1694"
+  ],
+  "verified_urls": [
+    "https://github.com/agentclientprotocol/agent-client-protocol/issues/1694"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/agentclientprotocol/agent-client-protocol/issues/1694",
+  "schema_version": 1,
+  "fullcitation": "azuriru3, public issue author; benbrandt and ACP contributors. *Docs: prompt-turn page lists 5 SessionUpdate variants, schema v1 defines 11 · Issue #1694 · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. ACP issue 1694, opened 2026-07-16; closed completed 2026-09-23. Retrieved/checked 2026-10-19. Citation IDs: 45.",
+  "summary": "The issue documents prose that listed only five updates while the schema then defined eleven. A maintainer closed it after documentation work. The current schema has further updates. This supports schema-based compatibility checks, not freezing the report's list or preserving a historical documentation defect as current.",
+  "claims": "| GEM-CL-CAP-33 | The report's update list is complete/current and suffices for a client. | partly | LIT-516, LIT-519, LIT-512. Core variants are real. The historical five-versus-eleven issue was fixed; current schema includes further variants. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Issue body, schema list and closure comment. Primary resolution: LIT-516.",
+  "evidence_scope": "Issue body, schema list and closure comment. Primary resolution: LIT-516.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-519",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "azuriru3, public issue author; benbrandt and ACP contributors. *Docs: prompt-turn page lists 5 SessionUpdate variants, schema v1 defines 11 · Issue #1694 · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. ACP issue 1694, opened 2026-07-16; closed completed 2026-09-23. Retrieved/checked 2026-10-19. Citation IDs: 45.",
+      "summary": "The issue documents prose that listed only five updates while the schema then defined eleven. A maintainer closed it after documentation work. The current schema has further updates. This supports schema-based compatibility checks, not freezing the report's list or preserving a historical documentation defect as current.",
+      "evidence_scope": "Issue body, schema list and closure comment. Primary resolution: LIT-516.",
+      "source_urls": [
+        "https://github.com/agentclientprotocol/agent-client-protocol/issues/1694"
+      ],
+      "verified_urls": [
+        "https://github.com/agentclientprotocol/agent-client-protocol/issues/1694"
+      ],
+      "source_entry_markdown": "### LIT-519 — Docs: prompt-turn page lists 5 SessionUpdate variants, schema v1 defines 11 · Issue #1694 · agentclientprotocol/agent-client-protocol · GitHub\n\n**Citation:** azuriru3, public issue author; benbrandt and ACP contributors. *Docs: prompt-turn page lists 5 SessionUpdate variants, schema v1 defines 11 · Issue #1694 · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. ACP issue 1694, opened 2026-07-16; closed completed 2026-09-23. Retrieved/checked 2026-10-19. Citation IDs: 45.\n\n**Identity: verified. Working URL(s):** [45](https://github.com/agentclientprotocol/agent-client-protocol/issues/1694).\n\n**Summary:** The issue documents prose that listed only five updates while the schema then defined eleven. A maintainer closed it after documentation work. The current schema has further updates. This supports schema-based compatibility checks, not freezing the report's list or preserving a historical documentation defect as current.\n\n**Attributed claims:** GEM-CL-CAP-33. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Issue body, schema list and closure comment. Primary resolution: LIT-516.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-33",
+          "markdown": "| GEM-CL-CAP-33 | The report's update list is complete/current and suffices for a client. | partly | LIT-516, LIT-519, LIT-512. Core variants are real. The historical five-versus-eleven issue was fixed; current schema includes further variants. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 45,
+          "markdown": "| 45 | <https://github.com/agentclientprotocol/agent-client-protocol/issues/1694> | LIT-519; [primary evidence](https://github.com/agentclientprotocol/agent-client-protocol) LIT-516 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://github.com/agentclientprotocol/agent-client-protocol/issues/1694"
+          ],
+          "lit_ids": [
+            "LIT-519",
+            "LIT-516"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-519 — Docs: prompt-turn page lists 5 SessionUpdate variants, schema v1 defines 11 · Issue #1694 · agentclientprotocol/agent-client-protocol · GitHub\n\n**Citation:** azuriru3, public issue author; benbrandt and ACP contributors. *Docs: prompt-turn page lists 5 SessionUpdate variants, schema v1 defines 11 · Issue #1694 · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. ACP issue 1694, opened 2026-07-16; closed completed 2026-09-23. Retrieved/checked 2026-10-19. Citation IDs: 45.\n\n**Identity: verified. Working URL(s):** [45](https://github.com/agentclientprotocol/agent-client-protocol/issues/1694).\n\n**Summary:** The issue documents prose that listed only five updates while the schema then defined eleven. A maintainer closed it after documentation work. The current schema has further updates. This supports schema-based compatibility checks, not freezing the report's list or preserving a historical documentation defect as current.\n\n**Attributed claims:** GEM-CL-CAP-33. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Issue body, schema list and closure comment. Primary resolution: LIT-516.",
+    "summary_markdown": "The issue documents prose that listed only five updates while the schema then defined eleven. A maintainer closed it after documentation work. The current schema has further updates. This supports schema-based compatibility checks, not freezing the report's list or preserving a historical documentation defect as current.",
+    "claims_markdown": "| GEM-CL-CAP-33 | The report's update list is complete/current and suffices for a client. | partly | LIT-516, LIT-519, LIT-512. Core variants are real. The historical five-versus-eleven issue was fixed; current schema includes further variants. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

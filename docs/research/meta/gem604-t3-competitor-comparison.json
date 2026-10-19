@@ -1,0 +1,77 @@
+{
+  "key": "gem604-t3-competitor-comparison",
+  "area": "runtime",
+  "title": "T3 Code vs CodeAgentSwarm: An Honest Comparison (2026)",
+  "source_type": "document",
+  "authors": [
+    "CodeAgentSwarm"
+  ],
+  "venue": "Vendor guide, updated 2026-10-05",
+  "year": 2026,
+  "version_date": "2026-10-05",
+  "lit_ids": [
+    "LIT-604"
+  ],
+  "source_urls": [
+    "https://www.codeagentswarm.com/en/guides/t3-code-vs-codeagentswarm"
+  ],
+  "verified_urls": [
+    "https://www.codeagentswarm.com/en/guides/t3-code-vs-codeagentswarm"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.codeagentswarm.com/en/guides/t3-code-vs-codeagentswarm",
+  "schema_version": 1,
+  "fullcitation": "CodeAgentSwarm. T3 Code vs CodeAgentSwarm: An Honest Comparison (2026). Vendor guide, updated 2026-10-05; T3 product facts checked by author mainly 2026-08-25.",
+  "summary": "The competitor identifies T3 as an open control plane with worktrees and bring-your-own subscriptions. It discloses its commercial interest and older checks. Its worktree row cannot establish OS isolation.",
+  "claims": "| GEM-CL-SESSION-11 | A separate session directory or Git worktree makes each T3 agent sandboxed. | LIT-593/604 establish organizational separation, not security isolation; LIT-595 video content unavailable. | no |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Disclosure, dated comparison table and isolation row; official repository used for technical conclusions.",
+  "evidence_scope": "Disclosure, dated comparison table and isolation row; official repository used for technical conclusions.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-604",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "CodeAgentSwarm. T3 Code vs CodeAgentSwarm: An Honest Comparison (2026). Vendor guide, updated 2026-10-05; T3 product facts checked by author mainly 2026-08-25.",
+      "summary": "The competitor identifies T3 as an open control plane with worktrees and bring-your-own subscriptions. It discloses its commercial interest and older checks. Its worktree row cannot establish OS isolation.",
+      "evidence_scope": "Disclosure, dated comparison table and isolation row; official repository used for technical conclusions.",
+      "source_urls": [
+        "https://www.codeagentswarm.com/en/guides/t3-code-vs-codeagentswarm"
+      ],
+      "verified_urls": [
+        "https://www.codeagentswarm.com/en/guides/t3-code-vs-codeagentswarm"
+      ],
+      "source_entry_markdown": "### LIT-604 · T3 competitor comparison\n\n**Full citation:** CodeAgentSwarm. T3 Code vs CodeAgentSwarm: An Honest Comparison (2026). Vendor guide, updated 2026-10-05; T3 product facts checked by author mainly 2026-08-25.\n\n**URLs:** [source](https://www.codeagentswarm.com/en/guides/t3-code-vs-codeagentswarm) **Citation IDs:** 32.\n\nThe competitor identifies T3 as an open control plane with worktrees and bring-your-own subscriptions. It discloses its commercial interest and older checks. Its worktree row cannot establish OS isolation.\n\n**Attributed report claims:** 09, 11: control-plane precedent and worktree attribution. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Disclosure, dated comparison table and isolation row; official repository used for technical conclusions.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-11",
+          "markdown": "| GEM-CL-SESSION-11 | A separate session directory or Git worktree makes each T3 agent sandboxed. | LIT-593/604 establish organizational separation, not security isolation; LIT-595 video content unavailable. | no |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-604 · T3 competitor comparison\n\n**Full citation:** CodeAgentSwarm. T3 Code vs CodeAgentSwarm: An Honest Comparison (2026). Vendor guide, updated 2026-10-05; T3 product facts checked by author mainly 2026-08-25.\n\n**URLs:** [source](https://www.codeagentswarm.com/en/guides/t3-code-vs-codeagentswarm) **Citation IDs:** 32.\n\nThe competitor identifies T3 as an open control plane with worktrees and bring-your-own subscriptions. It discloses its commercial interest and older checks. Its worktree row cannot establish OS isolation.\n\n**Attributed report claims:** 09, 11: control-plane precedent and worktree attribution. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Disclosure, dated comparison table and isolation row; official repository used for technical conclusions.",
+    "summary_markdown": "The competitor identifies T3 as an open control plane with worktrees and bring-your-own subscriptions. It discloses its commercial interest and older checks. Its worktree row cannot establish OS isolation.",
+    "claims_markdown": "| GEM-CL-SESSION-11 | A separate session directory or Git worktree makes each T3 agent sandboxed. | LIT-593/604 establish organizational separation, not security isolation; LIT-595 video content unavailable. | no |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

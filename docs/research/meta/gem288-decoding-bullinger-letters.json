@@ -1,0 +1,112 @@
+{
+  "key": "gem288-decoding-bullinger-letters",
+  "area": "retrieval",
+  "title": "Decoding 16th-Century Letters: From Topic Models to GPT-Based Keyword Mapping",
+  "source_type": "paper",
+  "authors": [
+    "Phillip Benjamin Ströbel",
+    "Stefan Aderhold",
+    "Ramona Roller"
+  ],
+  "venue": "KONVENS 2024, ACL, pp",
+  "year": 2024,
+  "lit_ids": [
+    "LIT-288"
+  ],
+  "source_urls": [
+    "https://aclanthology.org/2024.konvens-main.23/",
+    "https://aclanthology.org/2024.konvens-main.23.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2024.konvens-main.23/",
+    "https://aclanthology.org/2024.konvens-main.23.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://aclanthology.org/2024.konvens-main.23/",
+  "schema_version": 1,
+  "fullcitation": "Phillip Benjamin Ströbel, Stefan Aderhold and Ramona Roller. *Decoding 16th-Century Letters: From Topic Models to GPT-Based Keyword Mapping*. KONVENS 2024, ACL, pp. 209-221, September 2024. **Identity verified: yes. Support: partly.** [Working publisher record](https://aclanthology.org/2024.konvens-main.23/) and [paper](https://aclanthology.org/2024.konvens-main.23.pdf).",
+  "summary": "The supplied Utrecht download failed with a proxy error. The exact-titled publisher paper was read instead. Section 4.1 uses multilingual-e5-large for BERTopic and explains the Latin/German rationale. That establishes historical-corpus use, not a controlled Latin/ENHG passage-retrieval validation. Gemini transfers that use to E5-base, Nomic and a general strongest-model claim. Neither family substitution nor quality ranking follows from this experiment. No identity claim is made about the unread Utrecht file's exact bytes.",
+  "claims": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |\n| GEM-CL-VEC-41 | Bullinger researchers used multilingual-e5-large for their mixed historical corpus. | yes | LIT-288 Section 4.1 uses it for topic modelling. That task boundary must remain in the claim. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The supplied Utrecht download failed with a proxy error. The exact-titled publisher paper was read instead. Section 4.1 uses multilingual-e5-large for BERTopic and explains the Latin/German rationale. That establishes historical-corpus use, not a controlled Latin/ENHG passage-retrieval validation. Gemini transfers that use to E5-base, Nomic and a general strongest-model claim. Neither family substitution nor quality ranking follows from this experiment. No identity claim is made about the unread Utrecht file's exact bytes.",
+  "evidence_scope": "The supplied Utrecht download failed with a proxy error. The exact-titled publisher paper was read instead. Section 4.1 uses multilingual-e5-large for BERTopic and explains the Latin/German rationale. That establishes historical-corpus use, not a controlled Latin/ENHG passage-retrieval validation. Gemini transfers that use to E5-base, Nomic and a general strongest-model claim. Neither family substitution nor quality ranking follows from this experiment. No identity claim is made about the unread Utrecht file's exact bytes.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem288-decoding-bullinger-letters",
+      "title": "Decoding 16th-Century Letters: From Topic Models to GPT-Based Keyword Mapping",
+      "urls": [
+        "https://aclanthology.org/2024.konvens-main.23/",
+        "https://aclanthology.org/2024.konvens-main.23.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-288",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Phillip Benjamin Ströbel, Stefan Aderhold and Ramona Roller. *Decoding 16th-Century Letters: From Topic Models to GPT-Based Keyword Mapping*. KONVENS 2024, ACL, pp. 209-221, September 2024. **Identity verified: yes. Support: partly.** [Working publisher record](https://aclanthology.org/2024.konvens-main.23/) and [paper](https://aclanthology.org/2024.konvens-main.23.pdf).",
+      "summary": "The supplied Utrecht download failed with a proxy error. The exact-titled publisher paper was read instead. Section 4.1 uses multilingual-e5-large for BERTopic and explains the Latin/German rationale. That establishes historical-corpus use, not a controlled Latin/ENHG passage-retrieval validation. Gemini transfers that use to E5-base, Nomic and a general strongest-model claim. Neither family substitution nor quality ranking follows from this experiment. No identity claim is made about the unread Utrecht file's exact bytes.",
+      "evidence_scope": "The supplied Utrecht download failed with a proxy error. The exact-titled publisher paper was read instead. Section 4.1 uses multilingual-e5-large for BERTopic and explains the Latin/German rationale. That establishes historical-corpus use, not a controlled Latin/ENHG passage-retrieval validation. Gemini transfers that use to E5-base, Nomic and a general strongest-model claim. Neither family substitution nor quality ranking follows from this experiment. No identity claim is made about the unread Utrecht file's exact bytes.",
+      "source_urls": [
+        "https://aclanthology.org/2024.konvens-main.23/",
+        "https://aclanthology.org/2024.konvens-main.23.pdf"
+      ],
+      "verified_urls": [
+        "https://aclanthology.org/2024.konvens-main.23/",
+        "https://aclanthology.org/2024.konvens-main.23.pdf"
+      ],
+      "source_entry_markdown": "### LIT-288 - Decoding Bullinger letters\n\n**Citation:** Phillip Benjamin Ströbel, Stefan Aderhold and Ramona Roller. *Decoding 16th-Century Letters: From Topic Models to GPT-Based Keyword Mapping*. KONVENS 2024, ACL, pp. 209-221, September 2024. **Identity verified: yes. Support: partly.** [Working publisher record](https://aclanthology.org/2024.konvens-main.23/) and [paper](https://aclanthology.org/2024.konvens-main.23.pdf).\n\nThe supplied Utrecht download failed with a proxy error. The exact-titled publisher paper was read instead. Section 4.1 uses multilingual-e5-large for BERTopic and explains the Latin/German rationale. That establishes historical-corpus use, not a controlled Latin/ENHG passage-retrieval validation. Gemini transfers that use to E5-base, Nomic and a general strongest-model claim. Neither family substitution nor quality ranking follows from this experiment. No identity claim is made about the unread Utrecht file's exact bytes.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-01",
+          "markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-40",
+          "markdown": "| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-41",
+          "markdown": "| GEM-CL-VEC-41 | Bullinger researchers used multilingual-e5-large for their mixed historical corpus. | yes | LIT-288 Section 4.1 uses it for topic modelling. That task boundary must remain in the claim. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 10,
+          "markdown": "| 10 | <https://dspace.library.uu.nl/bitstreams/d4cde9c7-38b2-4798-ba09-ef52e1629990/download> | [LIT-288](https://aclanthology.org/2024.konvens-main.23/) | Fetch failed; original paper repaired at ACL. | partly |",
+          "supplied_urls": [
+            "https://dspace.library.uu.nl/bitstreams/d4cde9c7-38b2-4798-ba09-ef52e1629990/download"
+          ],
+          "lit_ids": [
+            "LIT-288"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-288 - Decoding Bullinger letters\n\n**Citation:** Phillip Benjamin Ströbel, Stefan Aderhold and Ramona Roller. *Decoding 16th-Century Letters: From Topic Models to GPT-Based Keyword Mapping*. KONVENS 2024, ACL, pp. 209-221, September 2024. **Identity verified: yes. Support: partly.** [Working publisher record](https://aclanthology.org/2024.konvens-main.23/) and [paper](https://aclanthology.org/2024.konvens-main.23.pdf).\n\nThe supplied Utrecht download failed with a proxy error. The exact-titled publisher paper was read instead. Section 4.1 uses multilingual-e5-large for BERTopic and explains the Latin/German rationale. That establishes historical-corpus use, not a controlled Latin/ENHG passage-retrieval validation. Gemini transfers that use to E5-base, Nomic and a general strongest-model claim. Neither family substitution nor quality ranking follows from this experiment. No identity claim is made about the unread Utrecht file's exact bytes.",
+    "summary_markdown": "The supplied Utrecht download failed with a proxy error. The exact-titled publisher paper was read instead. Section 4.1 uses multilingual-e5-large for BERTopic and explains the Latin/German rationale. That establishes historical-corpus use, not a controlled Latin/ENHG passage-retrieval validation. Gemini transfers that use to E5-base, Nomic and a general strongest-model claim. Neither family substitution nor quality ranking follows from this experiment. No identity claim is made about the unread Utrecht file's exact bytes.",
+    "claims_markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |\n| GEM-CL-VEC-41 | Bullinger researchers used multilingual-e5-large for their mixed historical corpus. | yes | LIT-288 Section 4.1 uses it for topic modelling. That task boundary must remain in the claim. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

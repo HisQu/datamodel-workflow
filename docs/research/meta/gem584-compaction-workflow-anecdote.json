@@ -1,0 +1,88 @@
+{
+  "key": "gem584-compaction-workflow-anecdote",
+  "area": "runtime",
+  "title": "Day 3 with Claude Code: How I Stopped Losing My Work to Compaction (Real Workflow)",
+  "source_type": "document",
+  "authors": [
+    "gonewx (handle; full name not established)"
+  ],
+  "venue": "DEV Community",
+  "version_date": "2026-10-18",
+  "lit_ids": [
+    "LIT-584"
+  ],
+  "source_urls": [
+    "https://dev.to/gonewx/day-3-with-claude-code-how-i-stopped-losing-my-work-to-compaction-real-workflow-51gp"
+  ],
+  "verified_urls": [
+    "https://dev.to/gonewx/day-3-with-claude-code-how-i-stopped-losing-my-work-to-compaction-real-workflow-51gp"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://dev.to/gonewx/day-3-with-claude-code-how-i-stopped-losing-my-work-to-compaction-real-workflow-51gp",
+  "schema_version": 1,
+  "fullcitation": "gonewx (handle; full name not established). Day 3 with Claude Code: How I Stopped Losing My Work to Compaction (Real Workflow). DEV Community. Page metadata last updated 2026-10-18; original publication date not established.",
+  "summary": "The author describes losing decisions, conventions, unfinished work and file relationships. Written state and focused compact prompts are suggested safeguards. This is an experience report, without a controlled failure-frequency study.",
+  "claims": "| GEM-CL-SESSION-49 | Compaction loses four particular classes of state and causes repeated failed work. | LIT-584 is an anecdote; LIT-125 supports possible detail loss, not deterministic occurrence or that taxonomy's completeness. | partly |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "What Compaction Actually Destroys; workflow and preservation advice.",
+  "evidence_scope": "What Compaction Actually Destroys; workflow and preservation advice.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-584",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "gonewx (handle; full name not established). Day 3 with Claude Code: How I Stopped Losing My Work to Compaction (Real Workflow). DEV Community. Page metadata last updated 2026-10-18; original publication date not established.",
+      "summary": "The author describes losing decisions, conventions, unfinished work and file relationships. Written state and focused compact prompts are suggested safeguards. This is an experience report, without a controlled failure-frequency study.",
+      "evidence_scope": "What Compaction Actually Destroys; workflow and preservation advice.",
+      "source_urls": [
+        "https://dev.to/gonewx/day-3-with-claude-code-how-i-stopped-losing-my-work-to-compaction-real-workflow-51gp"
+      ],
+      "verified_urls": [
+        "https://dev.to/gonewx/day-3-with-claude-code-how-i-stopped-losing-my-work-to-compaction-real-workflow-51gp"
+      ],
+      "source_entry_markdown": "### LIT-584 · Compaction workflow anecdote\n\n**Full citation:** gonewx (handle; full name not established). Day 3 with Claude Code: How I Stopped Losing My Work to Compaction (Real Workflow). DEV Community. Page metadata last updated 2026-10-18; original publication date not established.\n\n**URLs:** [source](https://dev.to/gonewx/day-3-with-claude-code-how-i-stopped-losing-my-work-to-compaction-real-workflow-51gp) **Citation IDs:** 6.\n\nThe author describes losing decisions, conventions, unfinished work and file relationships. Written state and focused compact prompts are suggested safeguards. This is an experience report, without a controlled failure-frequency study.\n\n**Attributed report claims:** 49, 54–55: retention categories and deterministic verification extrapolation. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** What Compaction Actually Destroys; workflow and preservation advice.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-49",
+          "markdown": "| GEM-CL-SESSION-49 | Compaction loses four particular classes of state and causes repeated failed work. | LIT-584 is an anecdote; LIT-125 supports possible detail loss, not deterministic occurrence or that taxonomy's completeness. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 6,
+          "markdown": "| 6 | [supplied 6](https://dev.to/gonewx/day-3-with-claude-code-how-i-stopped-losing-my-work-to-compaction-real-workflow-51gp) | LIT-584 anecdote; LIT-125 official limitations | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://dev.to/gonewx/day-3-with-claude-code-how-i-stopped-losing-my-work-to-compaction-real-workflow-51gp"
+          ],
+          "lit_ids": [
+            "LIT-584",
+            "LIT-125"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-584 · Compaction workflow anecdote\n\n**Full citation:** gonewx (handle; full name not established). Day 3 with Claude Code: How I Stopped Losing My Work to Compaction (Real Workflow). DEV Community. Page metadata last updated 2026-10-18; original publication date not established.\n\n**URLs:** [source](https://dev.to/gonewx/day-3-with-claude-code-how-i-stopped-losing-my-work-to-compaction-real-workflow-51gp) **Citation IDs:** 6.\n\nThe author describes losing decisions, conventions, unfinished work and file relationships. Written state and focused compact prompts are suggested safeguards. This is an experience report, without a controlled failure-frequency study.\n\n**Attributed report claims:** 49, 54–55: retention categories and deterministic verification extrapolation. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** What Compaction Actually Destroys; workflow and preservation advice.",
+    "summary_markdown": "The author describes losing decisions, conventions, unfinished work and file relationships. Written state and focused compact prompts are suggested safeguards. This is an experience report, without a controlled failure-frequency study.",
+    "claims_markdown": "| GEM-CL-SESSION-49 | Compaction loses four particular classes of state and causes repeated failed work. | LIT-584 is an anecdote; LIT-125 supports possible detail loss, not deterministic occurrence or that taxonomy's completeness. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

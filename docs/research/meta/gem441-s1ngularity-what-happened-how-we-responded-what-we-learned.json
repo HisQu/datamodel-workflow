@@ -1,0 +1,74 @@
+{
+  "key": "gem441-s1ngularity-what-happened-how-we-responded-what-we-learned",
+  "area": "agents",
+  "title": "S1ngularity — What Happened, How We Responded, What We Learned",
+  "source_type": "document",
+  "authors": [
+    "Nx team; individual byline not established in evidence"
+  ],
+  "venue": "Nx Blog, 2025 incident postmortem",
+  "lit_ids": [
+    "LIT-441"
+  ],
+  "source_urls": [
+    "https://nx.dev/blog/s1ngularity-postmortem"
+  ],
+  "verified_urls": [
+    "https://nx.dev/blog/s1ngularity-postmortem"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://nx.dev/blog/s1ngularity-postmortem",
+  "schema_version": 1,
+  "fullcitation": "Nx team; individual byline not established in evidence. *S1ngularity — What Happened, How We Responded, What We Learned*. Nx Blog, 2025 incident postmortem; exact publication date not independently captured. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://nx.dev/blog/s1ngularity-postmortem).",
+  "summary": "The project postmortem describes the August 2025 package compromise and credential-harvesting payload involving local assistant CLIs. It supplies incident evidence for dependency execution risk. It does not quantify the risk of a DMW installation.",
+  "claims": "- **GEM-CL-SKILL-03 — yes.** *Introduction: the August 2025 nx payload used local assistant tools for credential harvesting.* The original project postmortem LIT-441 supports the incident description.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Postmortem attack and payload account; original project publication opened.",
+  "evidence_scope": "Postmortem attack and payload account; original project publication opened.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-441",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Nx team; individual byline not established in evidence. *S1ngularity — What Happened, How We Responded, What We Learned*. Nx Blog, 2025 incident postmortem; exact publication date not independently captured. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://nx.dev/blog/s1ngularity-postmortem).",
+      "summary": "The project postmortem describes the August 2025 package compromise and credential-harvesting payload involving local assistant CLIs. It supplies incident evidence for dependency execution risk. It does not quantify the risk of a DMW installation.",
+      "evidence_scope": "Postmortem attack and payload account; original project publication opened.",
+      "source_urls": [
+        "https://nx.dev/blog/s1ngularity-postmortem"
+      ],
+      "verified_urls": [
+        "https://nx.dev/blog/s1ngularity-postmortem"
+      ],
+      "source_entry_markdown": "#### LIT-441 — S1ngularity — What Happened, How We Responded, What We Learned\n\n**Citation:** Nx team; individual byline not established in evidence. *S1ngularity — What Happened, How We Responded, What We Learned*. Nx Blog, 2025 incident postmortem; exact publication date not independently captured. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://nx.dev/blog/s1ngularity-postmortem).\n\nThe project postmortem describes the August 2025 package compromise and credential-harvesting payload involving local assistant CLIs. It supplies incident evidence for dependency execution risk. It does not quantify the risk of a DMW installation.\n\n**Report attribution:** Introduction: August 2025 nx compromise. **Evidence read:** Postmortem attack and payload account; original project publication opened.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-03",
+          "markdown": "- **GEM-CL-SKILL-03 — yes.** *Introduction: the August 2025 nx payload used local assistant tools for credential harvesting.* The original project postmortem LIT-441 supports the incident description.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-441 — S1ngularity — What Happened, How We Responded, What We Learned\n\n**Citation:** Nx team; individual byline not established in evidence. *S1ngularity — What Happened, How We Responded, What We Learned*. Nx Blog, 2025 incident postmortem; exact publication date not independently captured. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://nx.dev/blog/s1ngularity-postmortem).\n\nThe project postmortem describes the August 2025 package compromise and credential-harvesting payload involving local assistant CLIs. It supplies incident evidence for dependency execution risk. It does not quantify the risk of a DMW installation.\n\n**Report attribution:** Introduction: August 2025 nx compromise. **Evidence read:** Postmortem attack and payload account; original project publication opened.",
+    "summary_markdown": "The project postmortem describes the August 2025 package compromise and credential-harvesting payload involving local assistant CLIs. It supplies incident evidence for dependency execution risk. It does not quantify the risk of a DMW installation.",
+    "claims_markdown": "- **GEM-CL-SKILL-03 — yes.** *Introduction: the August 2025 nx payload used local assistant tools for credential harvesting.* The original project postmortem LIT-441 supports the incident description.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

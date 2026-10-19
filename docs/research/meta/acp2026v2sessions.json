@@ -1,0 +1,109 @@
+{
+  "key": "acp2026v2sessions",
+  "area": "sessions",
+  "title": "v2 Session Resume Replay / v2 Required Session Methods",
+  "year": 2026,
+  "source_type": "standard_draft_cluster",
+  "authors": [
+    "@benbrandt",
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "Agent Client Protocol; exact draft/completed status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-123"
+  ],
+  "url": "https://agentclientprotocol.com/rfds/v2/session-resume-replay",
+  "source_urls": [
+    "https://agentclientprotocol.com/rfds/v2/session-resume-replay",
+    "https://agentclientprotocol.com/rfds/v2/required-session-methods"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/rfds/v2/session-resume-replay",
+    "https://agentclientprotocol.com/rfds/v2/required-session-methods"
+  ],
+  "fullcitation": "@benbrandt; Agent Client Protocol contributors. *v2 Session Resume Replay* and *v2 Required Session Methods*. ACP v2 RFDs, listed under **Active**, rather than Completed; replay revision 2026-10-13. **URLs:** [resume replay](https://agentclientprotocol.com/rfds/v2/session-resume-replay), [required methods](https://agentclientprotocol.com/rfds/v2/required-session-methods).",
+  "summary": "These v2 proposals merge load into resume. Omitting `replayFrom`, or setting it to null, means no replay. `{type: \"start\"}` requests retained history. Unsupported cursors must fail rather than silently resume differently. The proposed v2 session capability implies a baseline lifecycle instead of separate v1 markers. This is useful migration evidence, but its Active status must remain visible. A v1 client must not assume v2's surface.",
+  "claims": "**Report attribution:** Supplement S-01. The report gives the v1 distinction without this newer version boundary. It does not explicitly claim v2 semantics. **Identity:** verified. **Support:** yes for this bounded update. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-123 · ACP v2 session proposals, supplementary",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-123 · ACP v2 session proposals, supplementary\n\n**Citation:** @benbrandt; Agent Client Protocol contributors. *v2 Session Resume Replay* and *v2 Required Session Methods*. ACP v2 RFDs, listed under **Active**, rather than Completed; replay revision 2026-10-13. **URLs:** [resume replay](https://agentclientprotocol.com/rfds/v2/session-resume-replay), [required methods](https://agentclientprotocol.com/rfds/v2/required-session-methods).\n\n**Summary:** These v2 proposals merge load into resume. Omitting `replayFrom`, or setting it to null, means no replay. `{type: \"start\"}` requests retained history. Unsupported cursors must fail rather than silently resume differently. The proposed v2 session capability implies a baseline lifecycle instead of separate v1 markers. This is useful migration evidence, but its Active status must remain visible. A v1 client must not assume v2's surface.\n\n**Report attribution:** Supplement S-01. The report gives the v1 distinction without this newer version boundary. It does not explicitly claim v2 semantics. **Identity:** verified. **Support:** yes for this bounded update. **Checked:** 2026-10-19.",
+    "summary_markdown": "These v2 proposals merge load into resume. Omitting `replayFrom`, or setting it to null, means no replay. `{type: \"start\"}` requests retained history. Unsupported cursors must fail rather than silently resume differently. The proposed v2 session capability implies a baseline lifecycle instead of separate v1 markers. This is useful migration evidence, but its Active status must remain visible. A v1 client must not assume v2's surface.",
+    "claims_markdown": "**Report attribution:** Supplement S-01. The report gives the v1 distinction without this newer version boundary. It does not explicitly claim v2 semantics. **Identity:** verified. **Support:** yes for this bounded update. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "source_versions": [
+    {
+      "title": "v2 Session Resume Replay",
+      "status": "Active proposal",
+      "date": "2026-10-13"
+    },
+    {
+      "title": "v2 Required Session Methods",
+      "status": "Active proposal"
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-123",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "[ACP v2 session proposal](https://agentclientprotocol.com/rfds/v2/required-session-methods)",
+      "summary": "The required lifecycle applies to agents advertising the proposed v2 session capability. It is draft v2 behavior, not unconditional stable-v1 baseline support.",
+      "evidence_scope": "Elevator pitch, capability condition and replay/load transition.",
+      "source_urls": [
+        "https://agentclientprotocol.com/rfds/v2/required-session-methods"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/rfds/v2/required-session-methods"
+      ],
+      "source_entry_markdown": "| [LIT-123](../agent-sessions-caching-and-compaction.md) | [ACP v2 session proposal](https://agentclientprotocol.com/rfds/v2/required-session-methods) | The required lifecycle applies to agents advertising the proposed v2 session capability. It is draft v2 behavior, not unconditional stable-v1 baseline support. | GEM-CL-SESSION-03, 06–07 | Elevator pitch, capability condition and replay/load transition. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-03",
+          "markdown": "| GEM-CL-SESSION-03 | load returns null; context compactions use a generic context/compaction update; v2 session lifecycle is an unconditional current baseline. | LIT-120 setup returns an object; LIT-123 is conditional draft v2. Earlier audit LIT-124 defines compaction_update/chunks, not a generic context event. | no |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 39,
+          "markdown": "| 39 | [supplied 39](https://agentclientprotocol.com/rfds/v2/required-session-methods) | LIT-123 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/rfds/v2/required-session-methods"
+          ],
+          "lit_ids": [
+            "LIT-123"
+          ]
+        }
+      ]
+    }
+  ]
+}

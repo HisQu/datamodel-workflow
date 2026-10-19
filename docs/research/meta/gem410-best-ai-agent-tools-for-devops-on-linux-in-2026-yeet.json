@@ -1,0 +1,83 @@
+{
+  "key": "gem410-best-ai-agent-tools-for-devops-on-linux-in-2026-yeet",
+  "area": "security",
+  "title": "Best AI Agent Tools for DevOps on Linux in 2026 - yeet",
+  "source_type": "document",
+  "authors": [
+    "Necco Ceresani"
+  ],
+  "venue": "yeet, 17 September 2026",
+  "year": 2026,
+  "version_date": "2026-09-17",
+  "lit_ids": [
+    "LIT-410"
+  ],
+  "source_urls": [
+    "https://yeet.cx/topical-takes/best-ai-agent-tools-devops"
+  ],
+  "verified_urls": [
+    "https://yeet.cx/topical-takes/best-ai-agent-tools-devops"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://yeet.cx/topical-takes/best-ai-agent-tools-devops",
+  "schema_version": 1,
+  "fullcitation": "Necco Ceresani. *Best AI Agent Tools for DevOps on Linux in 2026 - yeet*. yeet, 17 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://yeet.cx/topical-takes/best-ai-agent-tools-devops>. Citation **34**.",
+  "summary": "This vendor comparison separates enforcement and observability tools. It helps identify Landlock and bubblewrap options. It is not the canonical kernel specification; the report’s assertion that Landlock has no native audit records is outdated against the opened current kernel documentation.",
+  "claims": "**Citation:** Necco Ceresani. *Best AI Agent Tools for DevOps on Linux in 2026 - yeet*. yeet, 17 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://yeet.cx/topical-takes/best-ai-agent-tools-devops>. Citation **34**.\n\nThis vendor comparison separates enforcement and observability tools. It helps identify Landlock and bubblewrap options. It is not the canonical kernel specification; the report’s assertion that Landlock has no native audit records is outdated against the opened current kernel documentation.\n\n**Report attribution:** Section 2: Landlock/bubblewrap deployment, fallback, no audit log and runtime rankings. **Evidence read:** Comparison and platform-requirement sections; LIT-079 and LIT-449 provide primary checks.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Comparison and platform-requirement sections; LIT-079 and LIT-449 provide primary checks.",
+  "evidence_scope": "Comparison and platform-requirement sections; LIT-079 and LIT-449 provide primary checks.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-410",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Necco Ceresani. *Best AI Agent Tools for DevOps on Linux in 2026 - yeet*. yeet, 17 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://yeet.cx/topical-takes/best-ai-agent-tools-devops>. Citation **34**.",
+      "summary": "This vendor comparison separates enforcement and observability tools. It helps identify Landlock and bubblewrap options. It is not the canonical kernel specification; the report’s assertion that Landlock has no native audit records is outdated against the opened current kernel documentation.",
+      "evidence_scope": "Comparison and platform-requirement sections; LIT-079 and LIT-449 provide primary checks.",
+      "source_urls": [
+        "https://yeet.cx/topical-takes/best-ai-agent-tools-devops"
+      ],
+      "verified_urls": [
+        "https://yeet.cx/topical-takes/best-ai-agent-tools-devops"
+      ],
+      "source_entry_markdown": "#### LIT-410 — Best AI Agent Tools for DevOps on Linux in 2026 - yeet\n\n**Citation:** Necco Ceresani. *Best AI Agent Tools for DevOps on Linux in 2026 - yeet*. yeet, 17 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://yeet.cx/topical-takes/best-ai-agent-tools-devops>. Citation **34**.\n\nThis vendor comparison separates enforcement and observability tools. It helps identify Landlock and bubblewrap options. It is not the canonical kernel specification; the report’s assertion that Landlock has no native audit records is outdated against the opened current kernel documentation.\n\n**Report attribution:** Section 2: Landlock/bubblewrap deployment, fallback, no audit log and runtime rankings. **Evidence read:** Comparison and platform-requirement sections; LIT-079 and LIT-449 provide primary checks.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 34,
+          "markdown": "| 34 | <https://yeet.cx/topical-takes/best-ai-agent-tools-devops> | LIT-410; primary LIT-079 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://yeet.cx/topical-takes/best-ai-agent-tools-devops"
+          ],
+          "lit_ids": [
+            "LIT-410",
+            "LIT-079"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-410 — Best AI Agent Tools for DevOps on Linux in 2026 - yeet\n\n**Citation:** Necco Ceresani. *Best AI Agent Tools for DevOps on Linux in 2026 - yeet*. yeet, 17 September 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://yeet.cx/topical-takes/best-ai-agent-tools-devops>. Citation **34**.\n\nThis vendor comparison separates enforcement and observability tools. It helps identify Landlock and bubblewrap options. It is not the canonical kernel specification; the report’s assertion that Landlock has no native audit records is outdated against the opened current kernel documentation.\n\n**Report attribution:** Section 2: Landlock/bubblewrap deployment, fallback, no audit log and runtime rankings. **Evidence read:** Comparison and platform-requirement sections; LIT-079 and LIT-449 provide primary checks.",
+    "summary_markdown": "This vendor comparison separates enforcement and observability tools. It helps identify Landlock and bubblewrap options. It is not the canonical kernel specification; the report’s assertion that Landlock has no native audit records is outdated against the opened current kernel documentation.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

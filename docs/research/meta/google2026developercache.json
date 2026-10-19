@@ -1,0 +1,109 @@
+{
+  "key": "google2026developercache",
+  "area": "sessions",
+  "title": "Context caching",
+  "year": 2026,
+  "source_type": "documentation",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-138"
+  ],
+  "url": "https://ai.google.dev/gemini-api/docs/caching",
+  "source_urls": [
+    "https://ai.google.dev/gemini-api/docs/caching"
+  ],
+  "verified_urls": [
+    "https://ai.google.dev/gemini-api/docs/caching"
+  ],
+  "fullcitation": "Google. *Context caching*. Google AI for Developers, page updated 2026-10-13 UTC. **URL:** [Gemini API guide](https://ai.google.dev/gemini-api/docs/caching).",
+  "summary": "Implicit caching is enabled by default on Gemini 2.5 and newer models and works in stateful and stateless modes. The page recommends large shared prefixes and nearby requests. It documents `usage.total_cached_tokens` for the current SDK surface and a model-specific minimum table: 2,048 for the listed 2.5 models and 4,096 for the listed newer models. It promises no specific implicit TTL here. The Interactions API and Gemini 4 Argon onward do not support explicit cache objects; supported older models use generateContent for that facility.",
+  "claims": "**Report attribution:** SC-34. Its field name is correct for the documented current SDK, not a universal Gemini raw-response field. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-138 · Gemini Developer API caching",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-138 · Gemini Developer API caching\n\n**Citation:** Google. *Context caching*. Google AI for Developers, page updated 2026-10-13 UTC. **URL:** [Gemini API guide](https://ai.google.dev/gemini-api/docs/caching).\n\n**Summary:** Implicit caching is enabled by default on Gemini 2.5 and newer models and works in stateful and stateless modes. The page recommends large shared prefixes and nearby requests. It documents `usage.total_cached_tokens` for the current SDK surface and a model-specific minimum table: 2,048 for the listed 2.5 models and 4,096 for the listed newer models. It promises no specific implicit TTL here. The Interactions API and Gemini 4 Argon onward do not support explicit cache objects; supported older models use generateContent for that facility.\n\n**Report attribution:** SC-34. Its field name is correct for the documented current SDK, not a universal Gemini raw-response field. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "Implicit caching is enabled by default on Gemini 2.5 and newer models and works in stateful and stateless modes. The page recommends large shared prefixes and nearby requests. It documents `usage.total_cached_tokens` for the current SDK surface and a model-specific minimum table: 2,048 for the listed 2.5 models and 4,096 for the listed newer models. It promises no specific implicit TTL here. The Interactions API and Gemini 4 Argon onward do not support explicit cache objects; supported older models use generateContent for that facility.",
+    "claims_markdown": "**Report attribution:** SC-34. Its field name is correct for the documented current SDK, not a universal Gemini raw-response field. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-34 | Gemini Developer API documents implicit caching from 2.5, current minimum table and `usage.total_cached_tokens`, but no implicit TTL guarantee. | LIT-138; current SDK/API scope matters | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version_date": "2026-10-13",
+  "version_date_kind": "documentation update",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-138",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "[Gemini Developer API caching](https://ai.google.dev/gemini-api/docs/caching)",
+      "summary": "The guide supports default implicit caching, model-specific minima and the current Interactions usage field. Explicit objects are excluded from Interactions and Argon onward.",
+      "evidence_scope": "Implicit minimum table and explicit-cache API exclusion; page updated 2026-10-13.",
+      "source_urls": [
+        "https://ai.google.dev/gemini-api/docs/caching"
+      ],
+      "verified_urls": [
+        "https://ai.google.dev/gemini-api/docs/caching"
+      ],
+      "source_entry_markdown": "| [LIT-138](../agent-sessions-caching-and-compaction.md) | [Gemini Developer API caching](https://ai.google.dev/gemini-api/docs/caching) | The guide supports default implicit caching, model-specific minima and the current Interactions usage field. Explicit objects are excluded from Interactions and Argon onward. | GEM-CL-SESSION-28–29, 62 | Implicit minimum table and explicit-cache API exclusion; page updated 2026-10-13. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-19",
+          "markdown": "| GEM-CL-SESSION-19 | KV prefix caching reduces repeated prefill and cached input cost; any arbitrary changed byte always destroys all cache reuse. | LIT-134/135/138 and 615 support the mechanism, but earlier reusable boundaries, provider rendering and request settings qualify the byte-level absolute. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-28",
+          "markdown": "| GEM-CL-SESSION-28 | Gemini implicit caching is default, has current model-specific minima, and Cloud durable entries last at most 24 hours. | LIT-138/139 support this. Report's blanket 6,144 for Argon/3.x hides exceptions and an Argon-guide discrepancy (LIT-622). | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-29",
+          "markdown": "| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 50,
+          "markdown": "| 50 | [supplied 50](https://ai.google.dev/gemini-api/docs/caching) | LIT-138 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://ai.google.dev/gemini-api/docs/caching"
+          ],
+          "lit_ids": [
+            "LIT-138"
+          ]
+        }
+      ]
+    }
+  ]
+}

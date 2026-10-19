@@ -1,0 +1,86 @@
+{
+  "key": "gem281-duckdb-practical-guide",
+  "area": "retrieval",
+  "title": "Vector Similarity Search with DuckDB: A Practical Guide to the VSS Extension",
+  "source_type": "document",
+  "authors": [
+    "Muhammad Ikhwan Fathulloh"
+  ],
+  "venue": "DEV Community, displayed August 15",
+  "lit_ids": [
+    "LIT-281"
+  ],
+  "source_urls": [
+    "https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c"
+  ],
+  "verified_urls": [
+    "https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c",
+  "schema_version": 1,
+  "fullcitation": "Muhammad Ikhwan Fathulloh. *Vector Similarity Search with DuckDB: A Practical Guide to the VSS Extension*. DEV Community, displayed August 15; year not independently fixed by the rendered date. **Identity verified: yes. Support: partly.** [Working article](https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c).",
+  "summary": "The setup and limitations sections explain HNSW, RAM residency, experimental persistence, lazy deletes and brute-force utility macros. These largely match the primary DuckDB documentation, LIT-044. Gemini additionally turns them into fixed 4.2-6 GB and 60-150-second budgets. The tutorial does not benchmark DMW or prove those values. A warning about a selected index implementation is not a ban on every embedded SQL/vector configuration.",
+  "claims": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The setup and limitations sections explain HNSW, RAM residency, experimental persistence, lazy deletes and brute-force utility macros. These largely match the primary DuckDB documentation, LIT-044. Gemini additionally turns them into fixed 4.2-6 GB and 60-150-second budgets. The tutorial does not benchmark DMW or prove those values. A warning about a selected index implementation is not a ban on every embedded SQL/vector configuration.",
+  "evidence_scope": "The setup and limitations sections explain HNSW, RAM residency, experimental persistence, lazy deletes and brute-force utility macros. These largely match the primary DuckDB documentation, LIT-044. Gemini additionally turns them into fixed 4.2-6 GB and 60-150-second budgets. The tutorial does not benchmark DMW or prove those values. A warning about a selected index implementation is not a ban on every embedded SQL/vector configuration.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-281",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Muhammad Ikhwan Fathulloh. *Vector Similarity Search with DuckDB: A Practical Guide to the VSS Extension*. DEV Community, displayed August 15; year not independently fixed by the rendered date. **Identity verified: yes. Support: partly.** [Working article](https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c).",
+      "summary": "The setup and limitations sections explain HNSW, RAM residency, experimental persistence, lazy deletes and brute-force utility macros. These largely match the primary DuckDB documentation, LIT-044. Gemini additionally turns them into fixed 4.2-6 GB and 60-150-second budgets. The tutorial does not benchmark DMW or prove those values. A warning about a selected index implementation is not a ban on every embedded SQL/vector configuration.",
+      "evidence_scope": "The setup and limitations sections explain HNSW, RAM residency, experimental persistence, lazy deletes and brute-force utility macros. These largely match the primary DuckDB documentation, LIT-044. Gemini additionally turns them into fixed 4.2-6 GB and 60-150-second budgets. The tutorial does not benchmark DMW or prove those values. A warning about a selected index implementation is not a ban on every embedded SQL/vector configuration.",
+      "source_urls": [
+        "https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c"
+      ],
+      "verified_urls": [
+        "https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c"
+      ],
+      "source_entry_markdown": "### LIT-281 - DuckDB practical guide\n\n**Citation:** Muhammad Ikhwan Fathulloh. *Vector Similarity Search with DuckDB: A Practical Guide to the VSS Extension*. DEV Community, displayed August 15; year not independently fixed by the rendered date. **Identity verified: yes. Support: partly.** [Working article](https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c).\n\nThe setup and limitations sections explain HNSW, RAM residency, experimental persistence, lazy deletes and brute-force utility macros. These largely match the primary DuckDB documentation, LIT-044. Gemini additionally turns them into fixed 4.2-6 GB and 60-150-second budgets. The tutorial does not benchmark DMW or prove those values. A warning about a selected index implementation is not a ban on every embedded SQL/vector configuration.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-01",
+          "markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 2,
+          "markdown": "| 2 | <https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c> | [LIT-281](https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c); primary [LIT-044](https://duckdb.org/docs/current/core_extensions/vss) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c"
+          ],
+          "lit_ids": [
+            "LIT-281",
+            "LIT-044"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-281 - DuckDB practical guide\n\n**Citation:** Muhammad Ikhwan Fathulloh. *Vector Similarity Search with DuckDB: A Practical Guide to the VSS Extension*. DEV Community, displayed August 15; year not independently fixed by the rendered date. **Identity verified: yes. Support: partly.** [Working article](https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c).\n\nThe setup and limitations sections explain HNSW, RAM residency, experimental persistence, lazy deletes and brute-force utility macros. These largely match the primary DuckDB documentation, LIT-044. Gemini additionally turns them into fixed 4.2-6 GB and 60-150-second budgets. The tutorial does not benchmark DMW or prove those values. A warning about a selected index implementation is not a ban on every embedded SQL/vector configuration.",
+    "summary_markdown": "The setup and limitations sections explain HNSW, RAM residency, experimental persistence, lazy deletes and brute-force utility macros. These largely match the primary DuckDB documentation, LIT-044. Gemini additionally turns them into fixed 4.2-6 GB and 60-150-second budgets. The tutorial does not benchmark DMW or prove those values. A warning about a selected index implementation is not a ban on every embedded SQL/vector configuration.",
+    "claims_markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

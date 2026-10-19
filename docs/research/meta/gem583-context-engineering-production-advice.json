@@ -1,0 +1,103 @@
+{
+  "key": "gem583-context-engineering-production-advice",
+  "area": "runtime",
+  "title": "Context Engineering: Memory, Compaction, and Tool Clearing for Production Agents",
+  "source_type": "document",
+  "authors": [
+    "Tian Pan"
+  ],
+  "venue": "Personal technical blog, URL dated 2026-02-26",
+  "year": 2026,
+  "version_date": "2026-02-26",
+  "lit_ids": [
+    "LIT-583"
+  ],
+  "source_urls": [
+    "https://tianpan.co/blog/2026/02/26/context-engineering-memory-compaction-tool-clearing"
+  ],
+  "verified_urls": [
+    "https://tianpan.co/blog/2026/02/26/context-engineering-memory-compaction-tool-clearing"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://tianpan.co/blog/2026/02/26/context-engineering-memory-compaction-tool-clearing",
+  "schema_version": 1,
+  "fullcitation": "Tian Pan. Context Engineering: Memory, Compaction, and Tool Clearing for Production Agents. Personal technical blog, URL dated 2026-02-26; retrieved 2026-10-19.",
+  "summary": "The article distinguishes lossy summaries, mechanical clearing and external memory. Its large compression example is explicitly a summary. Its window percentages and budget allocations are practical suggestions with limited empirical provenance.",
+  "claims": "| GEM-CL-SESSION-46 | 100:1 input/output, quadratic replay growth and 96% file output routinely characterize long-running agents. | LIT-582/583 give secondary examples. O(N²) is conditional on repeated linearly growing context; no universal workload distribution verified. | partly |\n| GEM-CL-SESSION-47 | Mechanical TRC shrinks 335,279 tokens to about 2,800 (120:1) with the cited evidence. | LIT-583 calls that example lossy summarization. The report changes its mechanism. | no |\n| GEM-CL-SESSION-48 | Context rot begins at 70% of a universal 128K effective window, so summaries at 95% are impaired. | LIT-583/586 are advice, not a cross-model measured boundary or DMW result. | not verifiable |\n| GEM-CL-SESSION-71 | Automatically spawning at 10K raw tokens with a <=2K return is an optimal production isolation threshold. | LIT-583 supplies an illustrative pattern, not validated trigger/quality/cost defaults. | not verifiable |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Compaction; Tool-Result Clearing; Practical Configuration; Measurement sections.",
+  "evidence_scope": "Compaction; Tool-Result Clearing; Practical Configuration; Measurement sections.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-583",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Tian Pan. Context Engineering: Memory, Compaction, and Tool Clearing for Production Agents. Personal technical blog, URL dated 2026-02-26; retrieved 2026-10-19.",
+      "summary": "The article distinguishes lossy summaries, mechanical clearing and external memory. Its large compression example is explicitly a summary. Its window percentages and budget allocations are practical suggestions with limited empirical provenance.",
+      "evidence_scope": "Compaction; Tool-Result Clearing; Practical Configuration; Measurement sections.",
+      "source_urls": [
+        "https://tianpan.co/blog/2026/02/26/context-engineering-memory-compaction-tool-clearing"
+      ],
+      "verified_urls": [
+        "https://tianpan.co/blog/2026/02/26/context-engineering-memory-compaction-tool-clearing"
+      ],
+      "source_entry_markdown": "### LIT-583 · Context-engineering production advice\n\n**Full citation:** Tian Pan. Context Engineering: Memory, Compaction, and Tool Clearing for Production Agents. Personal technical blog, URL dated 2026-02-26; retrieved 2026-10-19.\n\n**URLs:** [source](https://tianpan.co/blog/2026/02/26/context-engineering-memory-compaction-tool-clearing) **Citation IDs:** 5.\n\nThe article distinguishes lossy summaries, mechanical clearing and external memory. Its large compression example is explicitly a summary. Its window percentages and budget allocations are practical suggestions with limited empirical provenance.\n\n**Attributed report claims:** 46–48, 59–60, 68–71: 100:1, 96%, 120:1, pre-rot thresholds, allocations and subagent sizes. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Compaction; Tool-Result Clearing; Practical Configuration; Measurement sections.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-46",
+          "markdown": "| GEM-CL-SESSION-46 | 100:1 input/output, quadratic replay growth and 96% file output routinely characterize long-running agents. | LIT-582/583 give secondary examples. O(N²) is conditional on repeated linearly growing context; no universal workload distribution verified. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-47",
+          "markdown": "| GEM-CL-SESSION-47 | Mechanical TRC shrinks 335,279 tokens to about 2,800 (120:1) with the cited evidence. | LIT-583 calls that example lossy summarization. The report changes its mechanism. | no |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-SESSION-48",
+          "markdown": "| GEM-CL-SESSION-48 | Context rot begins at 70% of a universal 128K effective window, so summaries at 95% are impaired. | LIT-583/586 are advice, not a cross-model measured boundary or DMW result. | not verifiable |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-SESSION-71",
+          "markdown": "| GEM-CL-SESSION-71 | Automatically spawning at 10K raw tokens with a <=2K return is an optimal production isolation threshold. | LIT-583 supplies an illustrative pattern, not validated trigger/quality/cost defaults. | not verifiable |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 5,
+          "markdown": "| 5 | [supplied 5](https://tianpan.co/blog/2026/02/26/context-engineering-memory-compaction-tool-clearing) | Original trajectory not traced; LIT-583 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://tianpan.co/blog/2026/02/26/context-engineering-memory-compaction-tool-clearing"
+          ],
+          "lit_ids": [
+            "LIT-583"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-583 · Context-engineering production advice\n\n**Full citation:** Tian Pan. Context Engineering: Memory, Compaction, and Tool Clearing for Production Agents. Personal technical blog, URL dated 2026-02-26; retrieved 2026-10-19.\n\n**URLs:** [source](https://tianpan.co/blog/2026/02/26/context-engineering-memory-compaction-tool-clearing) **Citation IDs:** 5.\n\nThe article distinguishes lossy summaries, mechanical clearing and external memory. Its large compression example is explicitly a summary. Its window percentages and budget allocations are practical suggestions with limited empirical provenance.\n\n**Attributed report claims:** 46–48, 59–60, 68–71: 100:1, 96%, 120:1, pre-rot thresholds, allocations and subagent sizes. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Compaction; Tool-Result Clearing; Practical Configuration; Measurement sections.",
+    "summary_markdown": "The article distinguishes lossy summaries, mechanical clearing and external memory. Its large compression example is explicitly a summary. Its window percentages and budget allocations are practical suggestions with limited empirical provenance.",
+    "claims_markdown": "| GEM-CL-SESSION-46 | 100:1 input/output, quadratic replay growth and 96% file output routinely characterize long-running agents. | LIT-582/583 give secondary examples. O(N²) is conditional on repeated linearly growing context; no universal workload distribution verified. | partly |\n| GEM-CL-SESSION-47 | Mechanical TRC shrinks 335,279 tokens to about 2,800 (120:1) with the cited evidence. | LIT-583 calls that example lossy summarization. The report changes its mechanism. | no |\n| GEM-CL-SESSION-48 | Context rot begins at 70% of a universal 128K effective window, so summaries at 95% are impaired. | LIT-583/586 are advice, not a cross-model measured boundary or DMW result. | not verifiable |\n| GEM-CL-SESSION-71 | Automatically spawning at 10K raw tokens with a <=2K return is an optimal production isolation threshold. | LIT-583 supplies an illustrative pattern, not validated trigger/quality/cost defaults. | not verifiable |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

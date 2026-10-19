@@ -1,0 +1,94 @@
+{
+  "key": "gem615-minio-prompt-cache-explanation",
+  "area": "runtime",
+  "title": "Prompt Caching: Stop Paying GPUs to Read the Same Prompt Twice",
+  "source_type": "document",
+  "authors": [
+    "Dileeshvar Radhakrishnan"
+  ],
+  "venue": "MinIO blog, 2026-08-27",
+  "year": 2026,
+  "version_date": "2026-08-27",
+  "lit_ids": [
+    "LIT-615"
+  ],
+  "source_urls": [
+    "https://www.min.io/blog/prompt-caching-stop-paying-gpus-to-read-the-same-prompt-twice"
+  ],
+  "verified_urls": [
+    "https://www.min.io/blog/prompt-caching-stop-paying-gpus-to-read-the-same-prompt-twice"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.min.io/blog/prompt-caching-stop-paying-gpus-to-read-the-same-prompt-twice",
+  "schema_version": 1,
+  "fullcitation": "Dileeshvar Radhakrishnan. Prompt Caching: Stop Paying GPUs to Read the Same Prompt Twice. MinIO blog, 2026-08-27. Page title also says Prompt Caching, Explained: KV Cache Reuse at Fleet Scale.",
+  "summary": "The article explains prefill, KV reuse and fleet-level cache infrastructure. Reduced repeated prefill can improve TTFT. It gives no guarantee that a DMW cold handoff completes prefill in less than one second.",
+  "claims": "| GEM-CL-SESSION-64 | Request-start→first-chunk directly measures prefill savings; first-chunk→stop is decode time. | Wall time includes network, queueing, harness/tool and reasoning delays; chunk type matters. LIT-615/630 explain TTFT, not this causal decomposition. | partly |\n| GEM-CL-SESSION-78 | The DMW hybrid guarantees sub-second TTFT and matches/exceeds full-context quality. | LIT-581 tests a different harness/model; LIT-615 is explanatory. No DMW or commercial-provider benchmark supports this forecast. | not verifiable |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Prefill, TTFT and distributed cache explanation.",
+  "evidence_scope": "Prefill, TTFT and distributed cache explanation.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-615",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Dileeshvar Radhakrishnan. Prompt Caching: Stop Paying GPUs to Read the Same Prompt Twice. MinIO blog, 2026-08-27. Page title also says Prompt Caching, Explained: KV Cache Reuse at Fleet Scale.",
+      "summary": "The article explains prefill, KV reuse and fleet-level cache infrastructure. Reduced repeated prefill can improve TTFT. It gives no guarantee that a DMW cold handoff completes prefill in less than one second.",
+      "evidence_scope": "Prefill, TTFT and distributed cache explanation.",
+      "source_urls": [
+        "https://www.min.io/blog/prompt-caching-stop-paying-gpus-to-read-the-same-prompt-twice"
+      ],
+      "verified_urls": [
+        "https://www.min.io/blog/prompt-caching-stop-paying-gpus-to-read-the-same-prompt-twice"
+      ],
+      "source_entry_markdown": "### LIT-615 · MinIO prompt-cache explanation\n\n**Full citation:** Dileeshvar Radhakrishnan. Prompt Caching: Stop Paying GPUs to Read the Same Prompt Twice. MinIO blog, 2026-08-27. Page title also says Prompt Caching, Explained: KV Cache Reuse at Fleet Scale.\n\n**URLs:** [source](https://www.min.io/blog/prompt-caching-stop-paying-gpus-to-read-the-same-prompt-twice) **Citation IDs:** 49.\n\nThe article explains prefill, KV reuse and fleet-level cache infrastructure. Reduced repeated prefill can improve TTFT. It gives no guarantee that a DMW cold handoff completes prefill in less than one second.\n\n**Attributed report claims:** 19, 64, 78: KV mechanism and latency inference. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Prefill, TTFT and distributed cache explanation.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-64",
+          "markdown": "| GEM-CL-SESSION-64 | Request-start→first-chunk directly measures prefill savings; first-chunk→stop is decode time. | Wall time includes network, queueing, harness/tool and reasoning delays; chunk type matters. LIT-615/630 explain TTFT, not this causal decomposition. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-78",
+          "markdown": "| GEM-CL-SESSION-78 | The DMW hybrid guarantees sub-second TTFT and matches/exceeds full-context quality. | LIT-581 tests a different harness/model; LIT-615 is explanatory. No DMW or commercial-provider benchmark supports this forecast. | not verifiable |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 49,
+          "markdown": "| 49 | [supplied 49](https://www.min.io/blog/prompt-caching-stop-paying-gpus-to-read-the-same-prompt-twice) | LIT-615 vendor explanation; LIT-134/135 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://www.min.io/blog/prompt-caching-stop-paying-gpus-to-read-the-same-prompt-twice"
+          ],
+          "lit_ids": [
+            "LIT-615",
+            "LIT-134"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-615 · MinIO prompt-cache explanation\n\n**Full citation:** Dileeshvar Radhakrishnan. Prompt Caching: Stop Paying GPUs to Read the Same Prompt Twice. MinIO blog, 2026-08-27. Page title also says Prompt Caching, Explained: KV Cache Reuse at Fleet Scale.\n\n**URLs:** [source](https://www.min.io/blog/prompt-caching-stop-paying-gpus-to-read-the-same-prompt-twice) **Citation IDs:** 49.\n\nThe article explains prefill, KV reuse and fleet-level cache infrastructure. Reduced repeated prefill can improve TTFT. It gives no guarantee that a DMW cold handoff completes prefill in less than one second.\n\n**Attributed report claims:** 19, 64, 78: KV mechanism and latency inference. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Prefill, TTFT and distributed cache explanation.",
+    "summary_markdown": "The article explains prefill, KV reuse and fleet-level cache infrastructure. Reduced repeated prefill can improve TTFT. It gives no guarantee that a DMW cold handoff completes prefill in less than one second.",
+    "claims_markdown": "| GEM-CL-SESSION-64 | Request-start→first-chunk directly measures prefill savings; first-chunk→stop is decode time. | Wall time includes network, queueing, harness/tool and reasoning delays; chunk type matters. LIT-615/630 explain TTFT, not this causal decomposition. | partly |\n| GEM-CL-SESSION-78 | The DMW hybrid guarantees sub-second TTFT and matches/exceeds full-context quality. | LIT-581 tests a different harness/model; LIT-615 is explanatory. No DMW or commercial-provider benchmark supports this forecast. | not verifiable |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

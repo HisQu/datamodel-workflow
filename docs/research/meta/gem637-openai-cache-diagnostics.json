@@ -1,0 +1,74 @@
+{
+  "key": "gem637-openai-cache-diagnostics",
+  "area": "runtime",
+  "title": "Prompt cache diagnostics",
+  "source_type": "document",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official API documentation",
+  "lit_ids": [
+    "LIT-637"
+  ],
+  "source_urls": [
+    "https://developers.openai.com/api/docs/guides/prompt-caching/diagnostics"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/api/docs/guides/prompt-caching/diagnostics"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://developers.openai.com/api/docs/guides/prompt-caching/diagnostics",
+  "schema_version": 1,
+  "fullcitation": "OpenAI. Prompt cache diagnostics. Official API documentation. Undated living guide; retrieved 2026-10-19.",
+  "summary": "The guide documents Responses API diagnostics for supported GPT-5.6+ models, using a comparison response ID. Usage measures actual reuse. It is not a portable ACP or Chat Completions field on every route.",
+  "claims": "| GEM-CL-SESSION-63 | Named diagnostics exist and identify every miss from TTL, routing or tool changes on all routes. | LIT-636/637 verify opt-in, API/model-scoped comparison; absent/pending results and non-divergence misses remain unknown. | partly |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "How it works; comparison_response_id example and result.",
+  "evidence_scope": "How it works; comparison_response_id example and result.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-637",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "OpenAI. Prompt cache diagnostics. Official API documentation. Undated living guide; retrieved 2026-10-19.",
+      "summary": "The guide documents Responses API diagnostics for supported GPT-5.6+ models, using a comparison response ID. Usage measures actual reuse. It is not a portable ACP or Chat Completions field on every route.",
+      "evidence_scope": "How it works; comparison_response_id example and result.",
+      "source_urls": [
+        "https://developers.openai.com/api/docs/guides/prompt-caching/diagnostics"
+      ],
+      "verified_urls": [
+        "https://developers.openai.com/api/docs/guides/prompt-caching/diagnostics"
+      ],
+      "source_entry_markdown": "### LIT-637 · OpenAI cache diagnostics\n\n**Full citation:** OpenAI. Prompt cache diagnostics. Official API documentation. Undated living guide; retrieved 2026-10-19.\n\n**URLs:** [source](https://developers.openai.com/api/docs/guides/prompt-caching/diagnostics) **Citation IDs:** supplementary primary check / named method.\n\nThe guide documents Responses API diagnostics for supported GPT-5.6+ models, using a comparison response ID. Usage measures actual reuse. It is not a portable ACP or Chat Completions field on every route.\n\n**Attributed report claims:** 63: diagnostics schema and route limits. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** How it works; comparison_response_id example and result.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-63",
+          "markdown": "| GEM-CL-SESSION-63 | Named diagnostics exist and identify every miss from TTL, routing or tool changes on all routes. | LIT-636/637 verify opt-in, API/model-scoped comparison; absent/pending results and non-divergence misses remain unknown. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-637 · OpenAI cache diagnostics\n\n**Full citation:** OpenAI. Prompt cache diagnostics. Official API documentation. Undated living guide; retrieved 2026-10-19.\n\n**URLs:** [source](https://developers.openai.com/api/docs/guides/prompt-caching/diagnostics) **Citation IDs:** supplementary primary check / named method.\n\nThe guide documents Responses API diagnostics for supported GPT-5.6+ models, using a comparison response ID. Usage measures actual reuse. It is not a portable ACP or Chat Completions field on every route.\n\n**Attributed report claims:** 63: diagnostics schema and route limits. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** How it works; comparison_response_id example and result.",
+    "summary_markdown": "The guide documents Responses API diagnostics for supported GPT-5.6+ models, using a comparison response ID. Usage measures actual reuse. It is not a portable ACP or Chat Completions field on every route.",
+    "claims_markdown": "| GEM-CL-SESSION-63 | Named diagnostics exist and identify every miss from TTL, routing or tool changes on all routes. | LIT-636/637 verify opt-in, API/model-scoped comparison; absent/pending results and non-divergence misses remain unknown. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

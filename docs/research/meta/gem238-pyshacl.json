@@ -1,0 +1,79 @@
+{
+  "key": "gem238-pyshacl",
+  "area": "ontology",
+  "title": "pySHACL: A Python validator for SHACL",
+  "source_type": "document",
+  "authors": [
+    "RDFLib/pySHACL contributors"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-238"
+  ],
+  "source_urls": [
+    "https://github.com/RDFLib/pySHACL"
+  ],
+  "verified_urls": [
+    "https://github.com/RDFLib/pySHACL"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/RDFLib/pySHACL",
+  "schema_version": 1,
+  "fullcitation": "RDFLib/pySHACL contributors. pySHACL: A Python validator for SHACL. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "The project validates RDF against shapes and exposes configurable inference. This supports using a real validator for candidate graphs. Availability does not imply all nodes were targeted or that a conforming graph uses only canonical identifiers.",
+  "claims": "| <a id=\"gem-cl-onto-024\"></a>GEM-CL-ONTO-024 | **yes** | OWL inference and SHACL validation are different checks. Concrete candidate graphs need data, shapes, targets and inference configuration. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-189](https://www.knowledgegraphnavigator.com/languages/shacl/), [LIT-238](https://github.com/RDFLib/pySHACL) |\n| <a id=\"gem-cl-onto-079\"></a>GEM-CL-ONTO-079 | **no** | SHACL/OWL checks alone do not guarantee zero unknown IRIs. Intended vocabulary membership and shape-target coverage need explicit checks; fresh individual IRIs must remain possible. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-226](https://arxiv.org/pdf/2404.17524), [LIT-238](https://github.com/RDFLib/pySHACL), [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Official README’s data/shapes inputs, validation and inference options.",
+  "evidence_scope": "Official README’s data/shapes inputs, validation and inference options.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-238",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "RDFLib/pySHACL contributors. pySHACL: A Python validator for SHACL. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "The project validates RDF against shapes and exposes configurable inference. This supports using a real validator for candidate graphs. Availability does not imply all nodes were targeted or that a conforming graph uses only canonical identifiers.",
+      "evidence_scope": "Official README’s data/shapes inputs, validation and inference options.",
+      "source_urls": [
+        "https://github.com/RDFLib/pySHACL"
+      ],
+      "verified_urls": [
+        "https://github.com/RDFLib/pySHACL"
+      ],
+      "source_entry_markdown": "### LIT-238 — pySHACL\n\n**Citation:** RDFLib/pySHACL contributors. pySHACL: A Python validator for SHACL. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/RDFLib/pySHACL). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe project validates RDF against shapes and exposes configurable inference. This supports using a real validator for candidate graphs. Availability does not imply all nodes were targeted or that a conforming graph uses only canonical identifiers.\n\n**Evidence read:** Official README’s data/shapes inputs, validation and inference options. **Report claims:** [GEM-CL-ONTO-024](#gem-cl-onto-024), [GEM-CL-ONTO-079](#gem-cl-onto-079).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-024",
+          "markdown": "| <a id=\"gem-cl-onto-024\"></a>GEM-CL-ONTO-024 | **yes** | OWL inference and SHACL validation are different checks. Concrete candidate graphs need data, shapes, targets and inference configuration. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-189](https://www.knowledgegraphnavigator.com/languages/shacl/), [LIT-238](https://github.com/RDFLib/pySHACL) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-079",
+          "markdown": "| <a id=\"gem-cl-onto-079\"></a>GEM-CL-ONTO-079 | **no** | SHACL/OWL checks alone do not guarantee zero unknown IRIs. Intended vocabulary membership and shape-target coverage need explicit checks; fresh individual IRIs must remain possible. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-226](https://arxiv.org/pdf/2404.17524), [LIT-238](https://github.com/RDFLib/pySHACL), [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-238 — pySHACL\n\n**Citation:** RDFLib/pySHACL contributors. pySHACL: A Python validator for SHACL. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/RDFLib/pySHACL). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe project validates RDF against shapes and exposes configurable inference. This supports using a real validator for candidate graphs. Availability does not imply all nodes were targeted or that a conforming graph uses only canonical identifiers.\n\n**Evidence read:** Official README’s data/shapes inputs, validation and inference options. **Report claims:** [GEM-CL-ONTO-024](#gem-cl-onto-024), [GEM-CL-ONTO-079](#gem-cl-onto-079).",
+    "summary_markdown": "The project validates RDF against shapes and exposes configurable inference. This supports using a real validator for candidate graphs. Availability does not imply all nodes were targeted or that a conforming graph uses only canonical identifiers.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-024\"></a>GEM-CL-ONTO-024 | **yes** | OWL inference and SHACL validation are different checks. Concrete candidate graphs need data, shapes, targets and inference configuration. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-189](https://www.knowledgegraphnavigator.com/languages/shacl/), [LIT-238](https://github.com/RDFLib/pySHACL) |\n| <a id=\"gem-cl-onto-079\"></a>GEM-CL-ONTO-079 | **no** | SHACL/OWL checks alone do not guarantee zero unknown IRIs. Intended vocabulary membership and shape-target coverage need explicit checks; fresh individual IRIs must remain possible. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-226](https://arxiv.org/pdf/2404.17524), [LIT-238](https://github.com/RDFLib/pySHACL), [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

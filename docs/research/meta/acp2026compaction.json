@@ -1,0 +1,99 @@
+{
+  "key": "acp2026compaction",
+  "area": "sessions",
+  "title": "Session Compaction",
+  "year": 2026,
+  "source_type": "standard",
+  "authors": [
+    "@benbrandt",
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "Agent Client Protocol; exact draft/completed status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-124"
+  ],
+  "url": "https://agentclientprotocol.com/rfds/session-compaction",
+  "source_urls": [
+    "https://agentclientprotocol.com/rfds/session-compaction"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/rfds/session-compaction"
+  ],
+  "fullcitation": "@benbrandt; Agent Client Protocol contributors. *Session Compaction*. ACP RFD, **Completed** when checked; stabilization preparation dated 2026-10-06, metadata clarification 2026-10-13. **URL:** [compaction RFD](https://agentclientprotocol.com/rfds/session-compaction).",
+  "summary": "The completed document defines ID-addressed `compaction_update` and `compaction_summary_chunk` events. A client can correlate progress and an optional displayable summary. In v1, the client advertises `clientCapabilities.session.compaction`; v2 needs no added capability. Summary patches can replace or clear prior content. The summary is explicitly not the agent's complete replacement history. It can omit role-bearing items, hidden instructions or encrypted state. A lifecycle event and `usage_update` report different facts.",
+  "claims": "**Report attribution:** Supplement S-02. The report discusses provider hooks and a DMW capsule but omits this common lifecycle signal. It is not evidence that ACP can export a portable complete context. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-124 · ACP compaction lifecycle, supplementary",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-124 · ACP compaction lifecycle, supplementary\n\n**Citation:** @benbrandt; Agent Client Protocol contributors. *Session Compaction*. ACP RFD, **Completed** when checked; stabilization preparation dated 2026-10-06, metadata clarification 2026-10-13. **URL:** [compaction RFD](https://agentclientprotocol.com/rfds/session-compaction).\n\n**Summary:** The completed document defines ID-addressed `compaction_update` and `compaction_summary_chunk` events. A client can correlate progress and an optional displayable summary. In v1, the client advertises `clientCapabilities.session.compaction`; v2 needs no added capability. Summary patches can replace or clear prior content. The summary is explicitly not the agent's complete replacement history. It can omit role-bearing items, hidden instructions or encrypted state. A lifecycle event and `usage_update` report different facts.\n\n**Report attribution:** Supplement S-02. The report discusses provider hooks and a DMW capsule but omits this common lifecycle signal. It is not evidence that ACP can export a portable complete context. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "The completed document defines ID-addressed `compaction_update` and `compaction_summary_chunk` events. A client can correlate progress and an optional displayable summary. In v1, the client advertises `clientCapabilities.session.compaction`; v2 needs no added capability. Summary patches can replace or clear prior content. The summary is explicitly not the agent's complete replacement history. It can omit role-bearing items, hidden instructions or encrypted state. A lifecycle event and `usage_update` report different facts.",
+    "claims_markdown": "**Report attribution:** Supplement S-02. The report discusses provider hooks and a DMW capsule but omits this common lifecycle signal. It is not evidence that ACP can export a portable complete context. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-38 | A natural-language compaction summary can lose details and should not be treated as exact history. | LIT-125; no universal losslessness guarantee in LIT-124/136 | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "ACP compaction RFD, Completed",
+  "source_versions": [
+    {
+      "kind": "stabilization preparation",
+      "date": "2026-10-06"
+    },
+    {
+      "kind": "metadata clarification",
+      "date": "2026-10-13"
+    }
+  ],
+  "version_note": "preparation and metadata clarification dates recorded separately",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-124",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "ACP contributors; @benbrandt. Session Compaction. Completed RFD, retrieved 2026-10-19. [Source](https://agentclientprotocol.com/rfds/session-compaction)",
+      "summary": "Capability-gated compaction events; a display summary is not complete portable agent state.",
+      "evidence_scope": "Capability-gated compaction events; a display summary is not complete portable agent state.",
+      "source_urls": [
+        "https://agentclientprotocol.com/rfds/session-compaction"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/rfds/session-compaction"
+      ],
+      "source_entry_markdown": "| LIT-124 | ACP contributors; @benbrandt. Session Compaction. Completed RFD, retrieved 2026-10-19. [Source](https://agentclientprotocol.com/rfds/session-compaction) | Capability-gated compaction events; a display summary is not complete portable agent state. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-25",
+          "markdown": "- **GEM-CL-SKILL-25 — partly.** *Section 1: sending Resource content avoids disk reads and all agents stream thoughts/plans/compaction notices.* Embedded content is capability-dependent. Compaction requires a client capability (LIT-124/LIT-397); optional event support and fewer disk reads are not universal guarantees.",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

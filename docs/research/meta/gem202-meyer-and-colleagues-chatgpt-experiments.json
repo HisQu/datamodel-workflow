@@ -1,0 +1,131 @@
+{
+  "key": "gem202-meyer-and-colleagues-chatgpt-experiments",
+  "area": "ontology",
+  "title": "LLM-assisted Knowledge Graph Engineering: Experiments with ChatGPT",
+  "source_type": "paper",
+  "authors": [
+    "Lars-Peter Meyer",
+    "Claus Stadler",
+    "Johannes Frey",
+    "Norman Radtke",
+    "Kurt Junghanns",
+    "Roy Meissner",
+    "Gordian Dziwis",
+    "Kirill Bulert",
+    "Michael Martin"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2023,
+  "version": "arXiv v1",
+  "version_date": "2023-07-13",
+  "lit_ids": [
+    "LIT-202"
+  ],
+  "source_urls": [
+    "https://arxiv.org/pdf/2307.06917"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/pdf/2307.06917"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/pdf/2307.06917",
+  "schema_version": 1,
+  "fullcitation": "Lars-Peter Meyer, Claus Stadler, Johannes Frey, Norman Radtke, Kurt Junghanns, Roy Meissner, Gordian Dziwis, Kirill Bulert and Michael Martin. LLM-assisted Knowledge Graph Engineering: Experiments with ChatGPT. arXiv:2307.06917v1, 2023-07-13; ESWC 2023 Satellite Events version also represented by the cited ResearchGate page.",
+  "summary": "Mondial serialization counts match the report. Five queries per tested model were syntactically valid but none produced the correct result. This is not zero execution success, not a 2026 MCP-wrapper evaluation, and not a universal format ranking. JSON-LD namespace drift is observed; its pretraining explanation is an interpretation.",
+  "claims": "| <a id=\"gem-cl-onto-050\"></a>GEM-CL-ONTO-050 | **no** | The Mondial result is 0/5 correct answers with 5/5 syntactically valid queries, not zero execution success, and it predates the cited MCP wrappers. | [LIT-202](https://arxiv.org/pdf/2307.06917), [LIT-203](https://github.com/ekzhu/mcp-server-sparql), [LIT-204](https://github.com/rareba/sparql-mcp) |\n| <a id=\"gem-cl-onto-051\"></a>GEM-CL-ONTO-051 | **yes** | The Mondial table gives Turtle 5,339; Functional 9,696; Manchester 11,336; RDF/XML 17,179; JSON-LD 47,229 tokens. | [LIT-202](https://arxiv.org/pdf/2307.06917) |\n| <a id=\"gem-cl-onto-054\"></a>GEM-CL-ONTO-054 | **partly** | Meyer documents JSON-LD/schema namespace drift. The report’s causal claim about dominant web pretraining is not an experimentally isolated explanation. | [LIT-202](https://arxiv.org/pdf/2307.06917) |\n| <a id=\"gem-cl-onto-055\"></a>GEM-CL-ONTO-055 | **partly** | Turtle is smallest among the listed Mondial serializations. That does not make JSON-LD destructive or Turtle universally most reliable for all models/tasks. | [LIT-202](https://arxiv.org/pdf/2307.06917) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "PDF §§4.2–4.3, Tables 2–3; abstract and cited ResearchGate route opened.",
+  "evidence_scope": "PDF §§4.2–4.3, Tables 2–3; abstract and cited ResearchGate route opened.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2307.06917",
+      "title": "LLM-assisted Knowledge Graph Engineering: Experiments with ChatGPT",
+      "urls": [
+        "https://arxiv.org/pdf/2307.06917"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-202",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Lars-Peter Meyer, Claus Stadler, Johannes Frey, Norman Radtke, Kurt Junghanns, Roy Meissner, Gordian Dziwis, Kirill Bulert and Michael Martin. LLM-assisted Knowledge Graph Engineering: Experiments with ChatGPT. arXiv:2307.06917v1, 2023-07-13; ESWC 2023 Satellite Events version also represented by the cited ResearchGate page.",
+      "summary": "Mondial serialization counts match the report. Five queries per tested model were syntactically valid but none produced the correct result. This is not zero execution success, not a 2026 MCP-wrapper evaluation, and not a universal format ranking. JSON-LD namespace drift is observed; its pretraining explanation is an interpretation.",
+      "evidence_scope": "PDF §§4.2–4.3, Tables 2–3; abstract and cited ResearchGate route opened.",
+      "source_urls": [
+        "https://arxiv.org/pdf/2307.06917"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/pdf/2307.06917"
+      ],
+      "source_entry_markdown": "### LIT-202 — Meyer and colleagues’ ChatGPT experiments\n\n**Citation:** Lars-Peter Meyer, Claus Stadler, Johannes Frey, Norman Radtke, Kurt Junghanns, Roy Meissner, Gordian Dziwis, Kirill Bulert and Michael Martin. LLM-assisted Knowledge Graph Engineering: Experiments with ChatGPT. arXiv:2307.06917v1, 2023-07-13; ESWC 2023 Satellite Events version also represented by the cited ResearchGate page.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/pdf/2307.06917). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nMondial serialization counts match the report. Five queries per tested model were syntactically valid but none produced the correct result. This is not zero execution success, not a 2026 MCP-wrapper evaluation, and not a universal format ranking. JSON-LD namespace drift is observed; its pretraining explanation is an interpretation.\n\n**Evidence read:** PDF §§4.2–4.3, Tables 2–3; abstract and cited ResearchGate route opened. **Report claims:** [GEM-CL-ONTO-050](#gem-cl-onto-050), [GEM-CL-ONTO-051](#gem-cl-onto-051), [GEM-CL-ONTO-054](#gem-cl-onto-054), [GEM-CL-ONTO-055](#gem-cl-onto-055).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-050",
+          "markdown": "| <a id=\"gem-cl-onto-050\"></a>GEM-CL-ONTO-050 | **no** | The Mondial result is 0/5 correct answers with 5/5 syntactically valid queries, not zero execution success, and it predates the cited MCP wrappers. | [LIT-202](https://arxiv.org/pdf/2307.06917), [LIT-203](https://github.com/ekzhu/mcp-server-sparql), [LIT-204](https://github.com/rareba/sparql-mcp) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-051",
+          "markdown": "| <a id=\"gem-cl-onto-051\"></a>GEM-CL-ONTO-051 | **yes** | The Mondial table gives Turtle 5,339; Functional 9,696; Manchester 11,336; RDF/XML 17,179; JSON-LD 47,229 tokens. | [LIT-202](https://arxiv.org/pdf/2307.06917) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-054",
+          "markdown": "| <a id=\"gem-cl-onto-054\"></a>GEM-CL-ONTO-054 | **partly** | Meyer documents JSON-LD/schema namespace drift. The report’s causal claim about dominant web pretraining is not an experimentally isolated explanation. | [LIT-202](https://arxiv.org/pdf/2307.06917) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-055",
+          "markdown": "| <a id=\"gem-cl-onto-055\"></a>GEM-CL-ONTO-055 | **partly** | Turtle is smallest among the listed Mondial serializations. That does not make JSON-LD destructive or Turtle universally most reliable for all models/tasks. | [LIT-202](https://arxiv.org/pdf/2307.06917) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 41,
+          "markdown": "| 41 | [supplied](https://arxiv.org/pdf/2307.06917) | [LIT-202](https://arxiv.org/pdf/2307.06917) | Original PDF read, Mondial Tables 2–3. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/pdf/2307.06917"
+          ],
+          "lit_ids": [
+            "LIT-202"
+          ]
+        },
+        {
+          "citation_id": 42,
+          "markdown": "| 42 | [supplied](https://www.researchgate.net/publication/379840548_LLM-assisted_Knowledge_Graph_Engineering_Experiments_with_ChatGPT) | [LIT-202](https://arxiv.org/pdf/2307.06917); supplied item LIT-202 | Web tool exposed author-upload text; direct 403. Original at citation 41 read. | partly |",
+          "supplied_urls": [
+            "https://www.researchgate.net/publication/379840548_LLM-assisted_Knowledge_Graph_Engineering_Experiments_with_ChatGPT"
+          ],
+          "lit_ids": [
+            "LIT-202"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-202 — Meyer and colleagues’ ChatGPT experiments\n\n**Citation:** Lars-Peter Meyer, Claus Stadler, Johannes Frey, Norman Radtke, Kurt Junghanns, Roy Meissner, Gordian Dziwis, Kirill Bulert and Michael Martin. LLM-assisted Knowledge Graph Engineering: Experiments with ChatGPT. arXiv:2307.06917v1, 2023-07-13; ESWC 2023 Satellite Events version also represented by the cited ResearchGate page.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/pdf/2307.06917). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nMondial serialization counts match the report. Five queries per tested model were syntactically valid but none produced the correct result. This is not zero execution success, not a 2026 MCP-wrapper evaluation, and not a universal format ranking. JSON-LD namespace drift is observed; its pretraining explanation is an interpretation.\n\n**Evidence read:** PDF §§4.2–4.3, Tables 2–3; abstract and cited ResearchGate route opened. **Report claims:** [GEM-CL-ONTO-050](#gem-cl-onto-050), [GEM-CL-ONTO-051](#gem-cl-onto-051), [GEM-CL-ONTO-054](#gem-cl-onto-054), [GEM-CL-ONTO-055](#gem-cl-onto-055).",
+    "summary_markdown": "Mondial serialization counts match the report. Five queries per tested model were syntactically valid but none produced the correct result. This is not zero execution success, not a 2026 MCP-wrapper evaluation, and not a universal format ranking. JSON-LD namespace drift is observed; its pretraining explanation is an interpretation.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-050\"></a>GEM-CL-ONTO-050 | **no** | The Mondial result is 0/5 correct answers with 5/5 syntactically valid queries, not zero execution success, and it predates the cited MCP wrappers. | [LIT-202](https://arxiv.org/pdf/2307.06917), [LIT-203](https://github.com/ekzhu/mcp-server-sparql), [LIT-204](https://github.com/rareba/sparql-mcp) |\n| <a id=\"gem-cl-onto-051\"></a>GEM-CL-ONTO-051 | **yes** | The Mondial table gives Turtle 5,339; Functional 9,696; Manchester 11,336; RDF/XML 17,179; JSON-LD 47,229 tokens. | [LIT-202](https://arxiv.org/pdf/2307.06917) |\n| <a id=\"gem-cl-onto-054\"></a>GEM-CL-ONTO-054 | **partly** | Meyer documents JSON-LD/schema namespace drift. The report’s causal claim about dominant web pretraining is not an experimentally isolated explanation. | [LIT-202](https://arxiv.org/pdf/2307.06917) |\n| <a id=\"gem-cl-onto-055\"></a>GEM-CL-ONTO-055 | **partly** | Turtle is smallest among the listed Mondial serializations. That does not make JSON-LD destructive or Turtle universally most reliable for all models/tasks. | [LIT-202](https://arxiv.org/pdf/2307.06917) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

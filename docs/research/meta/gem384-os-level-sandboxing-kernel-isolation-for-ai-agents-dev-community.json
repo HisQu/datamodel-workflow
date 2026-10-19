@@ -1,0 +1,89 @@
+{
+  "key": "gem384-os-level-sandboxing-kernel-isolation-for-ai-agents-dev-community",
+  "area": "agents",
+  "title": "OS-Level Sandboxing: Kernel Isolation for AI Agents - DEV Community",
+  "source_type": "document",
+  "authors": [
+    "Ugo Enyioha"
+  ],
+  "venue": "DEV Community, 10 March 2026",
+  "year": 2026,
+  "version_date": "2026-03-10",
+  "lit_ids": [
+    "LIT-384"
+  ],
+  "source_urls": [
+    "https://dev.to/uenyioha/os-level-sandboxing-kernel-isolation-for-ai-agents-3fdg"
+  ],
+  "verified_urls": [
+    "https://dev.to/uenyioha/os-level-sandboxing-kernel-isolation-for-ai-agents-3fdg"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://dev.to/uenyioha/os-level-sandboxing-kernel-isolation-for-ai-agents-3fdg",
+  "schema_version": 1,
+  "fullcitation": "Ugo Enyioha. *OS-Level Sandboxing: Kernel Isolation for AI Agents - DEV Community*. DEV Community, 10 March 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://dev.to/uenyioha/os-level-sandboxing-kernel-isolation-for-ai-agents-3fdg>. Citation **5**.",
+  "summary": "The author proposes layered containment and a restrictiveness merge for an OpenCode-related design. The example ranks backends numerically and uses a maximum, with Boolean conjunction for networking. It is not a proved cross-platform capability lattice or a DMW implementation.",
+  "claims": "- **GEM-CL-SKILL-80 — partly.** *Section 4: a restrictiveness lattice can enforce a non-weakenable operator floor.* Policy intersection and minimum limits are sound proposed rules. LIT-384’s numeric backend ranking is not a proof of a meet operation across incomparable OS controls; required features and rejection semantics must be defined.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Architecture and Restrictiveness Lattice sections; author/date recovered from the public DEV article API. No formal proof or DMW benchmark.",
+  "evidence_scope": "Architecture and Restrictiveness Lattice sections; author/date recovered from the public DEV article API. No formal proof or DMW benchmark.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-384",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Ugo Enyioha. *OS-Level Sandboxing: Kernel Isolation for AI Agents - DEV Community*. DEV Community, 10 March 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://dev.to/uenyioha/os-level-sandboxing-kernel-isolation-for-ai-agents-3fdg>. Citation **5**.",
+      "summary": "The author proposes layered containment and a restrictiveness merge for an OpenCode-related design. The example ranks backends numerically and uses a maximum, with Boolean conjunction for networking. It is not a proved cross-platform capability lattice or a DMW implementation.",
+      "evidence_scope": "Architecture and Restrictiveness Lattice sections; author/date recovered from the public DEV article API. No formal proof or DMW benchmark.",
+      "source_urls": [
+        "https://dev.to/uenyioha/os-level-sandboxing-kernel-isolation-for-ai-agents-3fdg"
+      ],
+      "verified_urls": [
+        "https://dev.to/uenyioha/os-level-sandboxing-kernel-isolation-for-ai-agents-3fdg"
+      ],
+      "source_entry_markdown": "#### LIT-384 — OS-Level Sandboxing: Kernel Isolation for AI Agents - DEV Community\n\n**Citation:** Ugo Enyioha. *OS-Level Sandboxing: Kernel Isolation for AI Agents - DEV Community*. DEV Community, 10 March 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://dev.to/uenyioha/os-level-sandboxing-kernel-isolation-for-ai-agents-3fdg>. Citation **5**.\n\nThe author proposes layered containment and a restrictiveness merge for an OpenCode-related design. The example ranks backends numerically and uses a maximum, with Boolean conjunction for networking. It is not a proved cross-platform capability lattice or a DMW implementation.\n\n**Report attribution:** Sections 2, 4 and 7: kernel confinement, lattice, WASM and approval ledger. **Evidence read:** Architecture and Restrictiveness Lattice sections; author/date recovered from the public DEV article API. No formal proof or DMW benchmark.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-80",
+          "markdown": "- **GEM-CL-SKILL-80 — partly.** *Section 4: a restrictiveness lattice can enforce a non-weakenable operator floor.* Policy intersection and minimum limits are sound proposed rules. LIT-384’s numeric backend ranking is not a proof of a meet operation across incomparable OS controls; required features and rejection semantics must be defined.",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 5,
+          "markdown": "| 5 | <https://dev.to/uenyioha/os-level-sandboxing-kernel-isolation-for-ai-agents-3fdg> | LIT-384; primary LIT-079 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://dev.to/uenyioha/os-level-sandboxing-kernel-isolation-for-ai-agents-3fdg"
+          ],
+          "lit_ids": [
+            "LIT-384",
+            "LIT-079"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-384 — OS-Level Sandboxing: Kernel Isolation for AI Agents - DEV Community\n\n**Citation:** Ugo Enyioha. *OS-Level Sandboxing: Kernel Isolation for AI Agents - DEV Community*. DEV Community, 10 March 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://dev.to/uenyioha/os-level-sandboxing-kernel-isolation-for-ai-agents-3fdg>. Citation **5**.\n\nThe author proposes layered containment and a restrictiveness merge for an OpenCode-related design. The example ranks backends numerically and uses a maximum, with Boolean conjunction for networking. It is not a proved cross-platform capability lattice or a DMW implementation.\n\n**Report attribution:** Sections 2, 4 and 7: kernel confinement, lattice, WASM and approval ledger. **Evidence read:** Architecture and Restrictiveness Lattice sections; author/date recovered from the public DEV article API. No formal proof or DMW benchmark.",
+    "summary_markdown": "The author proposes layered containment and a restrictiveness merge for an OpenCode-related design. The example ranks backends numerically and uses a maximum, with Boolean conjunction for networking. It is not a proved cross-platform capability lattice or a DMW implementation.",
+    "claims_markdown": "- **GEM-CL-SKILL-80 — partly.** *Section 4: a restrictiveness lattice can enforce a non-weakenable operator floor.* Policy intersection and minimum limits are sound proposed rules. LIT-384’s numeric backend ranking is not a proof of a meet operation across incomparable OS controls; required features and rejection semantics must be defined.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

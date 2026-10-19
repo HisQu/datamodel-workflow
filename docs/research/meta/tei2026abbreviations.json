@@ -1,0 +1,62 @@
+{
+  "key": "tei2026abbreviations",
+  "area": "historical-text",
+  "title": "TEI P5: choice, abbr and expan",
+  "year": 2026,
+  "source_type": "standard_cluster",
+  "authors": [
+    "TEI Consortium"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-058"
+  ],
+  "url": "https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-choice.html",
+  "oa_url": "https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-choice.html",
+  "source_urls": [
+    "https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-choice.html",
+    "https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-abbr.html",
+    "https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-expan.html"
+  ],
+  "verified_urls": [
+    "https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-choice.html",
+    "https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-abbr.html",
+    "https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-expan.html"
+  ],
+  "fullcitation": "TEI Consortium. “choice,” “abbr” and “expan,” Guidelines for Electronic Text Encoding and Interchange, TEI P5 **4.12.0**, updated **2026-07-28**, revision **113e933e2**. Official specification pages. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [choice](https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-choice.html), [abbr](https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-abbr.html) and [expan](https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-expan.html) pages provide explicit representations of abbreviated and expanded readings. The expan examples include Latin and letters supplied within an expansion. The guidance requires documenting silent expansion as an editorial practice. This is relevant precedent for preserving alternative readings and recording editorial interventions. It is not a requirement to adopt TEI as DMW's internal data format and supplies no retrieval-performance measurement.",
+  "claims": "**C-058 — yes:** The report's original-plus-expanded, provenance-preserving proposal agrees with established editorial encoding practice. This is supplemental context, not an identifiable citation in the original report.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "V-3",
+    "D-2",
+    "D-6"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/historical-text-normalisation.md",
+    "literature_heading": "### LIT-058 · TEI abbreviation and editorial-choice encoding cluster",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-058 · TEI abbreviation and editorial-choice encoding cluster\n\n**Citation:** TEI Consortium. “choice,” “abbr” and “expan,” Guidelines for Electronic Text Encoding and Interchange, TEI P5 **4.12.0**, updated **2026-07-28**, revision **113e933e2**. Official specification pages. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [choice](https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-choice.html), [abbr](https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-abbr.html) and [expan](https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-expan.html) pages provide explicit representations of abbreviated and expanded readings. The expan examples include Latin and letters supplied within an expansion. The guidance requires documenting silent expansion as an editorial practice. This is relevant precedent for preserving alternative readings and recording editorial interventions. It is not a requirement to adopt TEI as DMW's internal data format and supplies no retrieval-performance measurement.\n\n**C-058 — yes:** The report's original-plus-expanded, provenance-preserving proposal agrees with established editorial encoding practice. This is supplemental context, not an identifiable citation in the original report.",
+    "summary_markdown": "The [choice](https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-choice.html), [abbr](https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-abbr.html) and [expan](https://tei-c.org/release/doc/tei-p5-doc/en/html/ref-expan.html) pages provide explicit representations of abbreviated and expanded readings. The expan examples include Latin and letters supplied within an expansion. The guidance requires documenting silent expansion as an editorial practice. This is relevant precedent for preserving alternative readings and recording editorial interventions. It is not a requirement to adopt TEI as DMW's internal data format and supplies no retrieval-performance measurement.",
+    "claims_markdown": "**C-058 — yes:** The report's original-plus-expanded, provenance-preserving proposal agrees with established editorial encoding practice. This is supplemental context, not an identifiable citation in the original report.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "TEI P5 4.12.0, revision 113e933e2",
+  "version_date": "2026-07-28",
+  "version_date_kind": "specification update"
+}

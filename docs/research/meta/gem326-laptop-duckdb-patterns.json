@@ -1,0 +1,83 @@
+{
+  "key": "gem326-laptop-duckdb-patterns",
+  "area": "retrieval",
+  "title": "7 DuckDB + HNSW Setups for Laptop Vector Search",
+  "source_type": "document",
+  "authors": [
+    "Duckweave; full author identity not supplied"
+  ],
+  "venue": "Medium, 2025-12-25",
+  "year": 2025,
+  "version_date": "2025-12-25",
+  "lit_ids": [
+    "LIT-326"
+  ],
+  "source_urls": [
+    "https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41"
+  ],
+  "verified_urls": [
+    "https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41",
+  "schema_version": 1,
+  "fullcitation": "Duckweave; full author identity not supplied. *7 DuckDB + HNSW Setups for Laptop Vector Search*. Medium, 2025-12-25. **Identity verified: yes through cached text. Support: partly.** [Supplied article](https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41).",
+  "summary": "The cached article's native-VSS section describes memory residency and production caveats. Direct HTTP returned 403. The narrow warning agrees with primary DuckDB documentation, LIT-044. Gemini's stronger one-million-vector numerical budgets do not follow. The article describes multiple integration patterns, rather than proving that one topology always wins. Its SQL examples should not be accepted as current indexed plans without examining the actual engine version and query plan.",
+  "claims": "**Citation:** Duckweave; full author identity not supplied. *7 DuckDB + HNSW Setups for Laptop Vector Search*. Medium, 2025-12-25. **Identity verified: yes through cached text. Support: partly.** [Supplied article](https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41).\n\nThe cached article's native-VSS section describes memory residency and production caveats. Direct HTTP returned 403. The narrow warning agrees with primary DuckDB documentation, LIT-044. Gemini's stronger one-million-vector numerical budgets do not follow. The article describes multiple integration patterns, rather than proving that one topology always wins. Its SQL examples should not be accepted as current indexed plans without examining the actual engine version and query plan.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The cached article's native-VSS section describes memory residency and production caveats. Direct HTTP returned 403. The narrow warning agrees with primary DuckDB documentation, LIT-044. Gemini's stronger one-million-vector numerical budgets do not follow. The article describes multiple integration patterns, rather than proving that one topology always wins. Its SQL examples should not be accepted as current indexed plans without examining the actual engine version and query plan.",
+  "evidence_scope": "The cached article's native-VSS section describes memory residency and production caveats. Direct HTTP returned 403. The narrow warning agrees with primary DuckDB documentation, LIT-044. Gemini's stronger one-million-vector numerical budgets do not follow. The article describes multiple integration patterns, rather than proving that one topology always wins. Its SQL examples should not be accepted as current indexed plans without examining the actual engine version and query plan.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-326",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Duckweave; full author identity not supplied. *7 DuckDB + HNSW Setups for Laptop Vector Search*. Medium, 2025-12-25. **Identity verified: yes through cached text. Support: partly.** [Supplied article](https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41).",
+      "summary": "The cached article's native-VSS section describes memory residency and production caveats. Direct HTTP returned 403. The narrow warning agrees with primary DuckDB documentation, LIT-044. Gemini's stronger one-million-vector numerical budgets do not follow. The article describes multiple integration patterns, rather than proving that one topology always wins. Its SQL examples should not be accepted as current indexed plans without examining the actual engine version and query plan.",
+      "evidence_scope": "The cached article's native-VSS section describes memory residency and production caveats. Direct HTTP returned 403. The narrow warning agrees with primary DuckDB documentation, LIT-044. Gemini's stronger one-million-vector numerical budgets do not follow. The article describes multiple integration patterns, rather than proving that one topology always wins. Its SQL examples should not be accepted as current indexed plans without examining the actual engine version and query plan.",
+      "source_urls": [
+        "https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41"
+      ],
+      "verified_urls": [
+        "https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41"
+      ],
+      "source_entry_markdown": "### LIT-326 - Laptop DuckDB patterns\n\n**Citation:** Duckweave; full author identity not supplied. *7 DuckDB + HNSW Setups for Laptop Vector Search*. Medium, 2025-12-25. **Identity verified: yes through cached text. Support: partly.** [Supplied article](https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41).\n\nThe cached article's native-VSS section describes memory residency and production caveats. Direct HTTP returned 403. The narrow warning agrees with primary DuckDB documentation, LIT-044. Gemini's stronger one-million-vector numerical budgets do not follow. The article describes multiple integration patterns, rather than proving that one topology always wins. Its SQL examples should not be accepted as current indexed plans without examining the actual engine version and query plan.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 56,
+          "markdown": "| 56 | <https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41> | [LIT-326; primary LIT-044](https://duckdb.org/docs/current/core_extensions/vss) | Cached article read; direct HTTP 403. | partly |",
+          "supplied_urls": [
+            "https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41"
+          ],
+          "lit_ids": [
+            "LIT-326",
+            "LIT-044"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-326 - Laptop DuckDB patterns\n\n**Citation:** Duckweave; full author identity not supplied. *7 DuckDB + HNSW Setups for Laptop Vector Search*. Medium, 2025-12-25. **Identity verified: yes through cached text. Support: partly.** [Supplied article](https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41).\n\nThe cached article's native-VSS section describes memory residency and production caveats. Direct HTTP returned 403. The narrow warning agrees with primary DuckDB documentation, LIT-044. Gemini's stronger one-million-vector numerical budgets do not follow. The article describes multiple integration patterns, rather than proving that one topology always wins. Its SQL examples should not be accepted as current indexed plans without examining the actual engine version and query plan.",
+    "summary_markdown": "The cached article's native-VSS section describes memory residency and production caveats. Direct HTTP returned 403. The narrow warning agrees with primary DuckDB documentation, LIT-044. Gemini's stronger one-million-vector numerical budgets do not follow. The article describes multiple integration patterns, rather than proving that one topology always wins. Its SQL examples should not be accepted as current indexed plans without examining the actual engine version and query plan.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

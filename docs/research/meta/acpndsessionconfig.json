@@ -1,0 +1,141 @@
+{
+  "key": "acpndsessionconfig",
+  "area": "capabilities",
+  "title": "Session Config Options",
+  "source_type": "standard",
+  "authors": [
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "Agent Client Protocol; exact draft/completed status retained in fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-110"
+  ],
+  "url": "https://agentclientprotocol.com/protocol/v1/session-config-options",
+  "source_urls": [
+    "https://agentclientprotocol.com/protocol/v1/session-config-options"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/protocol/v1/session-config-options"
+  ],
+  "fullcitation": "Agent Client Protocol contributors. *Session Config Options*. Agent Client Protocol specification, v1 living documentation, retrieved 2026-10-19. No independent publication date established.",
+  "summary": "Configuration options expose values, current selections and optional semantic categories such as `model`, `model_config` and `thought_level`. Categories are UX metadata; clients must handle unknown or missing categories and must not require categories for correctness. This can expose model choices or controls from a real session. It is not a universal certificate of the selected model's limits or reasoning implementation.",
+  "claims": "**C-110, attributed report claims:** The ACP and reasoning sections say these categories enable dynamic model and thought-level discovery, while not proving underlying model capacity. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** This is supported when the agent supplies the metadata. Treating category presence as a mandatory correctness contract would exceed the specification. No agent session was opened to obtain it.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-110 — ACP session configuration",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-110 — ACP session configuration\n\n**Citation:** Agent Client Protocol contributors. *Session Config Options*. Agent Client Protocol specification, v1 living documentation, retrieved 2026-10-19. No independent publication date established.\n\n**Opened URL:** [Session config options, v1](https://agentclientprotocol.com/protocol/v1/session-config-options).\n\n**Summary:** Configuration options expose values, current selections and optional semantic categories such as `model`, `model_config` and `thought_level`. Categories are UX metadata; clients must handle unknown or missing categories and must not require categories for correctness. This can expose model choices or controls from a real session. It is not a universal certificate of the selected model's limits or reasoning implementation.\n\n**C-110, attributed report claims:** The ACP and reasoning sections say these categories enable dynamic model and thought-level discovery, while not proving underlying model capacity. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** This is supported when the agent supplies the metadata. Treating category presence as a mandatory correctness contract would exceed the specification. No agent session was opened to obtain it.",
+    "summary_markdown": "Configuration options expose values, current selections and optional semantic categories such as `model`, `model_config` and `thought_level`. Categories are UX metadata; clients must handle unknown or missing categories and must not require categories for correctness. This can expose model choices or controls from a real session. It is not a universal certificate of the selected model's limits or reasoning implementation.",
+    "claims_markdown": "**C-110, attributed report claims:** The ACP and reasoning sections say these categories enable dynamic model and thought-level discovery, while not proving underlying model capacity. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** This is supported when the agent supplies the metadata. Treating category presence as a mandatory correctness contract would exceed the specification. No agent session was opened to obtain it.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "ACP v1 living specification",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-110",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Agent Client Protocol contributors. *Session Config Options, ACP v1*. Publisher/platform: agentclientprotocol.com. Undated living v1 specification; reused original source. Retrieved/checked 2026-10-19.",
+      "summary": "Session options can expose model, mode and thought-level choices. Categories are UX metadata and must not be required for correctness. Controls are returned by session setup and changed through a config operation; they are not arbitrary fields passed inside session/new.",
+      "evidence_scope": "** Initial state, categories and configuration setting.",
+      "source_urls": [
+        "https://agentclientprotocol.com/protocol/v1/session-config-options"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/protocol/v1/session-config-options"
+      ],
+      "source_entry_markdown": "### LIT-110 — Session Config Options, ACP v1\n\n**Citation:** Agent Client Protocol contributors. *Session Config Options, ACP v1*. Publisher/platform: agentclientprotocol.com. Undated living v1 specification; reused original source. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://agentclientprotocol.com/protocol/v1/session-config-options).\n\n**Summary:** Session options can expose model, mode and thought-level choices. Categories are UX metadata and must not be required for correctness. Controls are returned by session setup and changed through a config operation; they are not arbitrary fields passed inside session/new.\n\n**Attributed claims:** GEM-CL-CAP-32. **Support: partly. Evidence read:** Initial state, categories and configuration setting.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-32",
+          "markdown": "| GEM-CL-CAP-32 | ACP categories and session setup provide a universal model/effort control contract. | partly | LIT-110, LIT-514, LIT-518. Options are agent-provided, categories are optional UX metadata, and launch-time controls can differ. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 44,
+          "markdown": "| 44 | <https://pkg.go.dev/github.com/saaskit-dev/acp-runtime-go> | LIT-518; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-110 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://pkg.go.dev/github.com/saaskit-dev/acp-runtime-go"
+          ],
+          "lit_ids": [
+            "LIT-518",
+            "LIT-109",
+            "LIT-110"
+          ]
+        }
+      ]
+    },
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-110",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "[ACP session configuration](https://agentclientprotocol.com/protocol/v1/session-config-options)",
+      "summary": "Config options expose agent-defined settings. They do not standardize a writable ThreadBudgetPolicy or guarantee a thinking/output control.",
+      "evidence_scope": "Initial configOptions, setter response and relationship to modes.",
+      "source_urls": [
+        "https://agentclientprotocol.com/protocol/v1/session-config-options"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/protocol/v1/session-config-options"
+      ],
+      "source_entry_markdown": "| [LIT-110](../provider-capability-apis-and-registries.md) | [ACP session configuration](https://agentclientprotocol.com/protocol/v1/session-config-options) | Config options expose agent-defined settings. They do not standardize a writable ThreadBudgetPolicy or guarantee a thinking/output control. | GEM-CL-SESSION-05, 67–69 | Initial configOptions, setter response and relationship to modes. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-05",
+          "markdown": "| GEM-CL-SESSION-05 | set_config_option is preferred over set_mode and exposes available model/mode/effort settings. | LIT-110/611; only agent-advertised options are available. | yes |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SESSION-67",
+          "markdown": "| GEM-CL-SESSION-67 | A standardized ThreadBudgetPolicy synchronizes via ACP config and update. | LIT-110 offers only advertised agent options; no such standardized budget record or arbitrary-setting channel was found. | no |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 44,
+          "markdown": "| 44 | [supplied 44](https://agentclientprotocol.com/protocol/v1/session-config-options) | LIT-110 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/protocol/v1/session-config-options"
+          ],
+          "lit_ids": [
+            "LIT-110"
+          ]
+        }
+      ]
+    }
+  ]
+}

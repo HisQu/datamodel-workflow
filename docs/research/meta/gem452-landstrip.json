@@ -1,0 +1,80 @@
+{
+  "key": "gem452-landstrip",
+  "area": "agents",
+  "title": "landstrip",
+  "source_type": "document",
+  "authors": [
+    "Landstrip contributors; issue author @jarkkojs"
+  ],
+  "venue": "GitHub, undated moving main",
+  "lit_ids": [
+    "LIT-452"
+  ],
+  "source_urls": [
+    "https://github.com/landstrip/landstrip"
+  ],
+  "verified_urls": [
+    "https://github.com/landstrip/landstrip"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/landstrip/landstrip",
+  "schema_version": 1,
+  "fullcitation": "Landstrip contributors; issue author @jarkkojs. *landstrip*. GitHub, undated moving main; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://github.com/landstrip/landstrip).",
+  "summary": "The current project documents Landlock on Linux, Seatbelt on macOS and AppContainer or restricted users on Windows. Packaging is now @landstrip/landstrip-api. Native code is LGPL-3.0-or-later; API/extensions use Apache-2.0. This differs from treating the old package and one backend stack as universal.",
+  "claims": "**Citation:** Landstrip contributors; issue author @jarkkojs. *landstrip*. GitHub, undated moving main; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://github.com/landstrip/landstrip).\n\nThe current project documents Landlock on Linux, Seatbelt on macOS and AppContainer or restricted users on Windows. Packaging is now @landstrip/landstrip-api. Native code is LGPL-3.0-or-later; API/extensions use Apache-2.0. This differs from treating the old package and one backend stack as universal.\n\n**Report attribution:** Sections 2 and 7: inline jarkkojs/landstrip URL, drop-in engine and Windows choices. **Evidence read:** Old URL redirects here; README quick start, platform note and licenses. Distinct current-source record from issue #291.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Old URL redirects here; README quick start, platform note and licenses. Distinct current-source record from issue #291.",
+  "evidence_scope": "Old URL redirects here; README quick start, platform note and licenses. Distinct current-source record from issue #291.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-452",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Landstrip contributors; issue author @jarkkojs. *landstrip*. GitHub, undated moving main; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://github.com/landstrip/landstrip).",
+      "summary": "The current project documents Landlock on Linux, Seatbelt on macOS and AppContainer or restricted users on Windows. Packaging is now @landstrip/landstrip-api. Native code is LGPL-3.0-or-later; API/extensions use Apache-2.0. This differs from treating the old package and one backend stack as universal.",
+      "evidence_scope": "Old URL redirects here; README quick start, platform note and licenses. Distinct current-source record from issue #291.",
+      "source_urls": [
+        "https://github.com/landstrip/landstrip"
+      ],
+      "verified_urls": [
+        "https://github.com/landstrip/landstrip"
+      ],
+      "source_entry_markdown": "#### LIT-452 — landstrip\n\n**Citation:** Landstrip contributors; issue author @jarkkojs. *landstrip*. GitHub, undated moving main; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://github.com/landstrip/landstrip).\n\nThe current project documents Landlock on Linux, Seatbelt on macOS and AppContainer or restricted users on Windows. Packaging is now @landstrip/landstrip-api. Native code is LGPL-3.0-or-later; API/extensions use Apache-2.0. This differs from treating the old package and one backend stack as universal.\n\n**Report attribution:** Sections 2 and 7: inline jarkkojs/landstrip URL, drop-in engine and Windows choices. **Evidence read:** Old URL redirects here; README quick start, platform note and licenses. Distinct current-source record from issue #291.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 43,
+          "markdown": "| 43 | <https://github.com/anthropics/sandbox-runtime/issues/291> | LIT-419; primary LIT-452 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://github.com/anthropics/sandbox-runtime/issues/291"
+          ],
+          "lit_ids": [
+            "LIT-419",
+            "LIT-452"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-452 — landstrip\n\n**Citation:** Landstrip contributors; issue author @jarkkojs. *landstrip*. GitHub, undated moving main; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://github.com/landstrip/landstrip).\n\nThe current project documents Landlock on Linux, Seatbelt on macOS and AppContainer or restricted users on Windows. Packaging is now @landstrip/landstrip-api. Native code is LGPL-3.0-or-later; API/extensions use Apache-2.0. This differs from treating the old package and one backend stack as universal.\n\n**Report attribution:** Sections 2 and 7: inline jarkkojs/landstrip URL, drop-in engine and Windows choices. **Evidence read:** Old URL redirects here; README quick start, platform note and licenses. Distinct current-source record from issue #291.",
+    "summary_markdown": "The current project documents Landlock on Linux, Seatbelt on macOS and AppContainer or restricted users on Windows. Packaging is now @landstrip/landstrip-api. Native code is LGPL-3.0-or-later; API/extensions use Apache-2.0. This differs from treating the old package and one backend stack as universal.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

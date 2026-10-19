@@ -1,0 +1,63 @@
+{
+  "key": "w3c2014turtle",
+  "area": "ontology",
+  "title": "RDF 1.1 Turtle: Terse RDF Triple Language",
+  "year": 2014,
+  "source_type": "standard",
+  "authors": [
+    "David Beckett",
+    "Tim Berners-Lee",
+    "Eric Prud'hommeaux",
+    "Gavin Carothers"
+  ],
+  "venue": "W3C; exact Recommendation/Note/draft status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-014"
+  ],
+  "url": "https://www.w3.org/TR/turtle/",
+  "source_urls": [
+    "https://www.w3.org/TR/turtle/",
+    "https://www.w3.org/TR/2014/REC-turtle-20140225/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/turtle/",
+    "https://www.w3.org/TR/2014/REC-turtle-20140225/"
+  ],
+  "fullcitation": "David Beckett, Tim Berners-Lee, Eric Prud'hommeaux and Gavin Carothers, authors; Eric Prud'hommeaux and Gavin Carothers, editors. *RDF 1.1 Turtle: Terse RDF Triple Language*. W3C Recommendation, 2014-02-25. [Official text](https://www.w3.org/TR/turtle/); [dated version](https://www.w3.org/TR/2014/REC-turtle-20140225/). Identity/URLs: verified. Claim-support verdict: **yes**.",
+  "summary": "Turtle is a compact textual RDF graph syntax. It preserves triples, IRIs, literals, blank nodes and lists when parsed correctly. It is appropriate for exact RDF exchange and auditing. Its standard does not prescribe a model-facing format or compare token counts. The report's choice to request Turtle only when needed is a design preference, compatible with retaining it as DMW's canonical stored representation.",
+  "claims": "- CL-ONTO-023 — **yes**: the report's description of Turtle as a compact serialization capable of expressing a complete RDF graph matches the specification.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Turtle syntax specification",
+  "evidence_scope": "Turtle syntax specification; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-014 — RDF Turtle",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-014 — RDF Turtle\n\n**Citation:** David Beckett, Tim Berners-Lee, Eric Prud'hommeaux and Gavin Carothers, authors; Eric Prud'hommeaux and Gavin Carothers, editors. *RDF 1.1 Turtle: Terse RDF Triple Language*. W3C Recommendation, 2014-02-25. [Official text](https://www.w3.org/TR/turtle/); [dated version](https://www.w3.org/TR/2014/REC-turtle-20140225/). Identity/URLs: verified. Claim-support verdict: **yes**.\n\nTurtle is a compact textual RDF graph syntax. It preserves triples, IRIs, literals, blank nodes and lists when parsed correctly. It is appropriate for exact RDF exchange and auditing. Its standard does not prescribe a model-facing format or compare token counts. The report's choice to request Turtle only when needed is a design preference, compatible with retaining it as DMW's canonical stored representation.\n\n- CL-ONTO-023 — **yes**: the report's description of Turtle as a compact serialization capable of expressing a complete RDF graph matches the specification.",
+    "summary_markdown": "Turtle is a compact textual RDF graph syntax. It preserves triples, IRIs, literals, blank nodes and lists when parsed correctly. It is appropriate for exact RDF exchange and auditing. Its standard does not prescribe a model-facing format or compare token counts. The report's choice to request Turtle only when needed is a design preference, compatible with retaining it as DMW's canonical stored representation.",
+    "claims_markdown": "- CL-ONTO-023 — **yes**: the report's description of Turtle as a compact serialization capable of expressing a complete RDF graph matches the specification.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "RDF 1.1 Turtle",
+  "version_date": "2014-02-25",
+  "version_date_kind": "W3C Recommendation publication"
+}

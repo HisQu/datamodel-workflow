@@ -1,0 +1,91 @@
+{
+  "key": "gem250-connected-data-promotion",
+  "area": "ontology",
+  "title": "Open Ontologies promotional post 1575455027960192",
+  "source_type": "document",
+  "authors": [
+    "Connected Data, attributed in its text to Fabio Rovai"
+  ],
+  "venue": "Facebook, undated living post ",
+  "lit_ids": [
+    "LIT-250"
+  ],
+  "source_urls": [
+    "https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/"
+  ],
+  "verified_urls": [
+    "https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/",
+  "schema_version": 1,
+  "fullcitation": "Connected Data, attributed in its text to Fabio Rovai. Open Ontologies promotional post 1575455027960192. Facebook, undated living post retrieved 2026-10-19; exact publication day not verified.",
+  "summary": "The post promotes a vocabulary gate and says tool extraction and raw-file reading reach parity. This conflicts with the preprint’s reported advantage. It is a later promotion, not a replacement controlled experiment. It also correctly raises the possibility of empty-target SHACL passes, which requires a separate coverage check.",
+  "claims": "| <a id=\"gem-cl-onto-079\"></a>GEM-CL-ONTO-079 | **no** | SHACL/OWL checks alone do not guarantee zero unknown IRIs. Intended vocabulary membership and shape-target coverage need explicit checks; fresh individual IRIs must remain possible. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-226](https://arxiv.org/pdf/2404.17524), [LIT-238](https://github.com/RDFLib/pySHACL), [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |\n| <a id=\"gem-cl-onto-082\"></a>GEM-CL-ONTO-082 | **yes** | The readable Connected Data post explicitly says raw-file and tool extraction reach parity, conflicting with the preprint advantage. Neither result was independently reproduced. | [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Web tool failed; direct public HTTP retrieval returned readable post text, including the parity statement.",
+  "evidence_scope": "Web tool failed; direct public HTTP retrieval returned readable post text, including the parity statement.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-250",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Connected Data, attributed in its text to Fabio Rovai. Open Ontologies promotional post 1575455027960192. Facebook, undated living post retrieved 2026-10-19; exact publication day not verified.",
+      "summary": "The post promotes a vocabulary gate and says tool extraction and raw-file reading reach parity. This conflicts with the preprint’s reported advantage. It is a later promotion, not a replacement controlled experiment. It also correctly raises the possibility of empty-target SHACL passes, which requires a separate coverage check.",
+      "evidence_scope": "Web tool failed; direct public HTTP retrieval returned readable post text, including the parity statement.",
+      "source_urls": [
+        "https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/"
+      ],
+      "verified_urls": [
+        "https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/"
+      ],
+      "source_entry_markdown": "### LIT-250 — Connected Data promotion\n\n**Citation:** Connected Data, attributed in its text to Fabio Rovai. Open Ontologies promotional post 1575455027960192. Facebook, undated living post retrieved 2026-10-19; exact publication day not verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe post promotes a vocabulary gate and says tool extraction and raw-file reading reach parity. This conflicts with the preprint’s reported advantage. It is a later promotion, not a replacement controlled experiment. It also correctly raises the possibility of empty-target SHACL passes, which requires a separate coverage check.\n\n**Evidence read:** Web tool failed; direct public HTTP retrieval returned readable post text, including the parity statement. **Report claims:** [GEM-CL-ONTO-082](#gem-cl-onto-082).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-079",
+          "markdown": "| <a id=\"gem-cl-onto-079\"></a>GEM-CL-ONTO-079 | **no** | SHACL/OWL checks alone do not guarantee zero unknown IRIs. Intended vocabulary membership and shape-target coverage need explicit checks; fresh individual IRIs must remain possible. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-226](https://arxiv.org/pdf/2404.17524), [LIT-238](https://github.com/RDFLib/pySHACL), [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-082",
+          "markdown": "| <a id=\"gem-cl-onto-082\"></a>GEM-CL-ONTO-082 | **yes** | The readable Connected Data post explicitly says raw-file and tool extraction reach parity, conflicting with the preprint advantage. Neither result was independently reproduced. | [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 65,
+          "markdown": "| 65 | [supplied](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) | [LIT-228](https://github.com/fabio-rovai/open-ontologies); supplied item LIT-250 | Web error; direct public retrieval returned post text, including parity claim. | partly |",
+          "supplied_urls": [
+            "https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/"
+          ],
+          "lit_ids": [
+            "LIT-228",
+            "LIT-250"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-250 — Connected Data promotion\n\n**Citation:** Connected Data, attributed in its text to Fabio Rovai. Open Ontologies promotional post 1575455027960192. Facebook, undated living post retrieved 2026-10-19; exact publication day not verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe post promotes a vocabulary gate and says tool extraction and raw-file reading reach parity. This conflicts with the preprint’s reported advantage. It is a later promotion, not a replacement controlled experiment. It also correctly raises the possibility of empty-target SHACL passes, which requires a separate coverage check.\n\n**Evidence read:** Web tool failed; direct public HTTP retrieval returned readable post text, including the parity statement. **Report claims:** [GEM-CL-ONTO-082](#gem-cl-onto-082).",
+    "summary_markdown": "The post promotes a vocabulary gate and says tool extraction and raw-file reading reach parity. This conflicts with the preprint’s reported advantage. It is a later promotion, not a replacement controlled experiment. It also correctly raises the possibility of empty-target SHACL passes, which requires a separate coverage check.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-079\"></a>GEM-CL-ONTO-079 | **no** | SHACL/OWL checks alone do not guarantee zero unknown IRIs. Intended vocabulary membership and shape-target coverage need explicit checks; fresh individual IRIs must remain possible. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-226](https://arxiv.org/pdf/2404.17524), [LIT-238](https://github.com/RDFLib/pySHACL), [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |\n| <a id=\"gem-cl-onto-082\"></a>GEM-CL-ONTO-082 | **yes** | The readable Connected Data post explicitly says raw-file and tool extraction reach parity, conflicting with the preprint advantage. Neither result was independently reproduced. | [LIT-250](https://www.facebook.com/connecteddata/posts/open-ontologiesplan-a-change-to-a-production-ontology-see-every-consequence-befo/1575455027960192/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

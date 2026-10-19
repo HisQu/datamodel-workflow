@@ -1,0 +1,90 @@
+{
+  "key": "gem495-issue-auto-fetch-models-fails-for-anthropic-connection-due-to-non",
+  "area": "providers",
+  "title": "issue: Auto-fetch models fails for Anthropic connection due to non-standard API response · Issue #18929 · open-webui/open-webui · GitHub",
+  "source_type": "document",
+  "authors": [
+    "esauvisky, public issue author; Open WebUI contributors"
+  ],
+  "venue": "github.com",
+  "year": 2025,
+  "version": "v0.6.34",
+  "version_date": "2025-11-04",
+  "lit_ids": [
+    "LIT-495"
+  ],
+  "source_urls": [
+    "https://github.com/open-webui/open-webui/issues/18929"
+  ],
+  "verified_urls": [
+    "https://github.com/open-webui/open-webui/issues/18929"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/open-webui/open-webui/issues/18929",
+  "schema_version": 1,
+  "fullcitation": "esauvisky, public issue author; Open WebUI contributors. *issue: Auto-fetch models fails for Anthropic connection due to non-standard API response · Issue #18929 · open-webui/open-webui · GitHub*. Publisher/platform: github.com. Open WebUI issue 18929, opened 2025-11-04; v0.6.34; closed as not planned. Retrieved/checked 2026-10-19. Citation IDs: 20.",
+  "summary": "The reporter describes Anthropic model auto-fetch failure in one Open WebUI setup. Anthropic's type field differs from OpenAI's object field. The issue supports testing response shapes. It does not prove all rigid parsers fail for that reason, or that native Anthropic model discovery is broken.",
+  "claims": "| GEM-CL-CAP-07 | Anthropic ModelInfo supplies limits, line, capability and lifecycle structures exactly as summarized. | partly | LIT-094, LIT-495. Fields exist, but parent capabilities and limits can be null; some substructures have more than one supported flag. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Environment, reproduction and actual/expected results. Primary resolution: LIT-094.",
+  "evidence_scope": "Environment, reproduction and actual/expected results. Primary resolution: LIT-094.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-495",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "esauvisky, public issue author; Open WebUI contributors. *issue: Auto-fetch models fails for Anthropic connection due to non-standard API response · Issue #18929 · open-webui/open-webui · GitHub*. Publisher/platform: github.com. Open WebUI issue 18929, opened 2025-11-04; v0.6.34; closed as not planned. Retrieved/checked 2026-10-19. Citation IDs: 20.",
+      "summary": "The reporter describes Anthropic model auto-fetch failure in one Open WebUI setup. Anthropic's type field differs from OpenAI's object field. The issue supports testing response shapes. It does not prove all rigid parsers fail for that reason, or that native Anthropic model discovery is broken.",
+      "evidence_scope": "Environment, reproduction and actual/expected results. Primary resolution: LIT-094.",
+      "source_urls": [
+        "https://github.com/open-webui/open-webui/issues/18929"
+      ],
+      "verified_urls": [
+        "https://github.com/open-webui/open-webui/issues/18929"
+      ],
+      "source_entry_markdown": "### LIT-495 — issue: Auto-fetch models fails for Anthropic connection due to non-standard API response · Issue #18929 · open-webui/open-webui · GitHub\n\n**Citation:** esauvisky, public issue author; Open WebUI contributors. *issue: Auto-fetch models fails for Anthropic connection due to non-standard API response · Issue #18929 · open-webui/open-webui · GitHub*. Publisher/platform: github.com. Open WebUI issue 18929, opened 2025-11-04; v0.6.34; closed as not planned. Retrieved/checked 2026-10-19. Citation IDs: 20.\n\n**Identity: verified. Working URL(s):** [20](https://github.com/open-webui/open-webui/issues/18929).\n\n**Summary:** The reporter describes Anthropic model auto-fetch failure in one Open WebUI setup. Anthropic's type field differs from OpenAI's object field. The issue supports testing response shapes. It does not prove all rigid parsers fail for that reason, or that native Anthropic model discovery is broken.\n\n**Attributed claims:** GEM-CL-CAP-07. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Environment, reproduction and actual/expected results. Primary resolution: LIT-094.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-07",
+          "markdown": "| GEM-CL-CAP-07 | Anthropic ModelInfo supplies limits, line, capability and lifecycle structures exactly as summarized. | partly | LIT-094, LIT-495. Fields exist, but parent capabilities and limits can be null; some substructures have more than one supported flag. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 20,
+          "markdown": "| 20 | <https://github.com/open-webui/open-webui/issues/18929> | LIT-495; [primary evidence](https://platform.claude.com/docs/en/api/models/list) LIT-094 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://github.com/open-webui/open-webui/issues/18929"
+          ],
+          "lit_ids": [
+            "LIT-495",
+            "LIT-094"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-495 — issue: Auto-fetch models fails for Anthropic connection due to non-standard API response · Issue #18929 · open-webui/open-webui · GitHub\n\n**Citation:** esauvisky, public issue author; Open WebUI contributors. *issue: Auto-fetch models fails for Anthropic connection due to non-standard API response · Issue #18929 · open-webui/open-webui · GitHub*. Publisher/platform: github.com. Open WebUI issue 18929, opened 2025-11-04; v0.6.34; closed as not planned. Retrieved/checked 2026-10-19. Citation IDs: 20.\n\n**Identity: verified. Working URL(s):** [20](https://github.com/open-webui/open-webui/issues/18929).\n\n**Summary:** The reporter describes Anthropic model auto-fetch failure in one Open WebUI setup. Anthropic's type field differs from OpenAI's object field. The issue supports testing response shapes. It does not prove all rigid parsers fail for that reason, or that native Anthropic model discovery is broken.\n\n**Attributed claims:** GEM-CL-CAP-07. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Environment, reproduction and actual/expected results. Primary resolution: LIT-094.",
+    "summary_markdown": "The reporter describes Anthropic model auto-fetch failure in one Open WebUI setup. Anthropic's type field differs from OpenAI's object field. The issue supports testing response shapes. It does not prove all rigid parsers fail for that reason, or that native Anthropic model discovery is broken.",
+    "claims_markdown": "| GEM-CL-CAP-07 | Anthropic ModelInfo supplies limits, line, capability and lifecycle structures exactly as summarized. | partly | LIT-094, LIT-495. Fields exist, but parent capabilities and limits can be null; some substructures have more than one supported flag. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

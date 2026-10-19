@@ -1,0 +1,102 @@
+{
+  "key": "gem214-ontoextend",
+  "area": "ontology",
+  "title": "OntoExtend: A Framework for Requirement-driven and Scalable Ontology Extension with LLMs",
+  "source_type": "paper",
+  "authors": [
+    "Anna Sofia Lippolis",
+    "Mohammad Javad Saeedizade",
+    "Stefan Schmid",
+    "Simon Blattner",
+    "Robin Keskisärkkä",
+    "Aldo Gangemi",
+    "Eva Blomqvist",
+    "Andrea Giovanni Nuzzolese"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-214"
+  ],
+  "source_urls": [
+    "https://arxiv.org/pdf/2607.17963"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/pdf/2607.17963"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/pdf/2607.17963",
+  "schema_version": 1,
+  "fullcitation": "Anna Sofia Lippolis, Mohammad Javad Saeedizade, Stefan Schmid, Simon Blattner, Robin Keskisärkkä, Aldo Gangemi, Eva Blomqvist and Andrea Giovanni Nuzzolese. OntoExtend: A Framework for Requirement-driven and Scalable Ontology Extension with LLMs. arXiv:2607.17963, 2026; opened PDF displays April and July 2026 headers, exact revision not pinned.",
+  "summary": "The framework retrieves ontology elements and gives the model Turtle snippets. Its default top-k is 20. It validates candidate fragments and reports minor-to-moderate human revisions. This supports scoped proposal drafting, not the report’s fixed k=3, universal format ranking or autonomous adoption.",
+  "claims": "| <a id=\"gem-cl-onto-069\"></a>GEM-CL-ONTO-069 | **yes** | OntoExtend supplies retrieved Turtle snippets and validates candidate fragments; the paper calls for human revision before integration. | [LIT-214](https://arxiv.org/pdf/2607.17963) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "PDF abstract, ontology-element retrieval, validation and human evaluation.",
+  "evidence_scope": "PDF abstract, ontology-element retrieval, validation and human evaluation.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2607.17963",
+      "title": "OntoExtend: A Framework for Requirement-driven and Scalable Ontology Extension with LLMs",
+      "urls": [
+        "https://arxiv.org/pdf/2607.17963"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-214",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Anna Sofia Lippolis, Mohammad Javad Saeedizade, Stefan Schmid, Simon Blattner, Robin Keskisärkkä, Aldo Gangemi, Eva Blomqvist and Andrea Giovanni Nuzzolese. OntoExtend: A Framework for Requirement-driven and Scalable Ontology Extension with LLMs. arXiv:2607.17963, 2026; opened PDF displays April and July 2026 headers, exact revision not pinned.",
+      "summary": "The framework retrieves ontology elements and gives the model Turtle snippets. Its default top-k is 20. It validates candidate fragments and reports minor-to-moderate human revisions. This supports scoped proposal drafting, not the report’s fixed k=3, universal format ranking or autonomous adoption.",
+      "evidence_scope": "PDF abstract, ontology-element retrieval, validation and human evaluation.",
+      "source_urls": [
+        "https://arxiv.org/pdf/2607.17963"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/pdf/2607.17963"
+      ],
+      "source_entry_markdown": "### LIT-214 — OntoExtend\n\n**Citation:** Anna Sofia Lippolis, Mohammad Javad Saeedizade, Stefan Schmid, Simon Blattner, Robin Keskisärkkä, Aldo Gangemi, Eva Blomqvist and Andrea Giovanni Nuzzolese. OntoExtend: A Framework for Requirement-driven and Scalable Ontology Extension with LLMs. arXiv:2607.17963, 2026; opened PDF displays April and July 2026 headers, exact revision not pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/pdf/2607.17963). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe framework retrieves ontology elements and gives the model Turtle snippets. Its default top-k is 20. It validates candidate fragments and reports minor-to-moderate human revisions. This supports scoped proposal drafting, not the report’s fixed k=3, universal format ranking or autonomous adoption.\n\n**Evidence read:** PDF abstract, ontology-element retrieval, validation and human evaluation. **Report claims:** [GEM-CL-ONTO-069](#gem-cl-onto-069).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-069",
+          "markdown": "| <a id=\"gem-cl-onto-069\"></a>GEM-CL-ONTO-069 | **yes** | OntoExtend supplies retrieved Turtle snippets and validates candidate fragments; the paper calls for human revision before integration. | [LIT-214](https://arxiv.org/pdf/2607.17963) |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 54,
+          "markdown": "| 54 | [supplied](https://arxiv.org/pdf/2607.17963) | [LIT-214](https://arxiv.org/pdf/2607.17963) | Original PDF read; ontology retrieval and human review. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/pdf/2607.17963"
+          ],
+          "lit_ids": [
+            "LIT-214"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-214 — OntoExtend\n\n**Citation:** Anna Sofia Lippolis, Mohammad Javad Saeedizade, Stefan Schmid, Simon Blattner, Robin Keskisärkkä, Aldo Gangemi, Eva Blomqvist and Andrea Giovanni Nuzzolese. OntoExtend: A Framework for Requirement-driven and Scalable Ontology Extension with LLMs. arXiv:2607.17963, 2026; opened PDF displays April and July 2026 headers, exact revision not pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/pdf/2607.17963). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe framework retrieves ontology elements and gives the model Turtle snippets. Its default top-k is 20. It validates candidate fragments and reports minor-to-moderate human revisions. This supports scoped proposal drafting, not the report’s fixed k=3, universal format ranking or autonomous adoption.\n\n**Evidence read:** PDF abstract, ontology-element retrieval, validation and human evaluation. **Report claims:** [GEM-CL-ONTO-069](#gem-cl-onto-069).",
+    "summary_markdown": "The framework retrieves ontology elements and gives the model Turtle snippets. Its default top-k is 20. It validates candidate fragments and reports minor-to-moderate human revisions. This supports scoped proposal drafting, not the report’s fixed k=3, universal format ranking or autonomous adoption.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-069\"></a>GEM-CL-ONTO-069 | **yes** | OntoExtend supplies retrieved Turtle snippets and validates candidate fragments; the paper calls for human revision before integration. | [LIT-214](https://arxiv.org/pdf/2607.17963) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

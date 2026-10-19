@@ -1,0 +1,97 @@
+{
+  "key": "gem491-openai-language-models-spice-ai-cloud-docs-spice-ai",
+  "area": "providers",
+  "title": "OpenAI Language Models - Spice.ai Cloud Docs | Spice AI",
+  "source_type": "document",
+  "authors": [
+    "Spice AI"
+  ],
+  "venue": "spice.ai",
+  "lit_ids": [
+    "LIT-491"
+  ],
+  "source_urls": [
+    "https://spice.ai/docs/building-blocks/model-providers/openai"
+  ],
+  "verified_urls": [
+    "https://spice.ai/docs/building-blocks/model-providers/openai"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://spice.ai/docs/building-blocks/model-providers/openai",
+  "schema_version": 1,
+  "fullcitation": "Spice AI. *OpenAI Language Models - Spice.ai Cloud Docs | Spice AI*. Publisher/platform: spice.ai. Undated living integration documentation. Retrieved/checked 2026-10-19. Citation IDs: 16.",
+  "summary": "Spice documents its own configuration prefix, model aliases and switch for Responses tools. It demonstrates integration choices and reasoning configuration. Its openai_reasoning_effort setting is an application parameter. It is not the same as the native wire shape on every OpenAI endpoint.",
+  "claims": "| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |\n| GEM-CL-CAP-05 | Responses supports built-in tools that cannot be inferred from models.list. | partly | LIT-491, LIT-493, LIT-551. Confirmed for the documented built-in suite. The report's unrestricted uniqueness phrasing is broader than the inspected evidence. |\n| GEM-CL-CAP-66 | OpenAI Responses and Chat Completions both accept native reasoning_effort and response_format identically. | no | LIT-092, LIT-551, LIT-491, LIT-537. Responses uses reasoning.effort and text.format. Allowed levels and compatible tools vary by model/operation. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "from, params and Responses configuration. Primary resolution: LIT-092, LIT-493.",
+  "evidence_scope": "from, params and Responses configuration. Primary resolution: LIT-092, LIT-493.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-491",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Spice AI. *OpenAI Language Models - Spice.ai Cloud Docs | Spice AI*. Publisher/platform: spice.ai. Undated living integration documentation. Retrieved/checked 2026-10-19. Citation IDs: 16.",
+      "summary": "Spice documents its own configuration prefix, model aliases and switch for Responses tools. It demonstrates integration choices and reasoning configuration. Its openai_reasoning_effort setting is an application parameter. It is not the same as the native wire shape on every OpenAI endpoint.",
+      "evidence_scope": "from, params and Responses configuration. Primary resolution: LIT-092, LIT-493.",
+      "source_urls": [
+        "https://spice.ai/docs/building-blocks/model-providers/openai"
+      ],
+      "verified_urls": [
+        "https://spice.ai/docs/building-blocks/model-providers/openai"
+      ],
+      "source_entry_markdown": "### LIT-491 — OpenAI Language Models - Spice.ai Cloud Docs · Spice AI\n\n**Citation:** Spice AI. *OpenAI Language Models - Spice.ai Cloud Docs | Spice AI*. Publisher/platform: spice.ai. Undated living integration documentation. Retrieved/checked 2026-10-19. Citation IDs: 16.\n\n**Identity: verified. Working URL(s):** [16](https://spice.ai/docs/building-blocks/model-providers/openai).\n\n**Summary:** Spice documents its own configuration prefix, model aliases and switch for Responses tools. It demonstrates integration choices and reasoning configuration. Its openai_reasoning_effort setting is an application parameter. It is not the same as the native wire shape on every OpenAI endpoint.\n\n**Attributed claims:** GEM-CL-CAP-04, GEM-CL-CAP-05, GEM-CL-CAP-66. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** from, params and Responses configuration. Primary resolution: LIT-092, LIT-493.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-04",
+          "markdown": "| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-05",
+          "markdown": "| GEM-CL-CAP-05 | Responses supports built-in tools that cannot be inferred from models.list. | partly | LIT-491, LIT-493, LIT-551. Confirmed for the documented built-in suite. The report's unrestricted uniqueness phrasing is broader than the inspected evidence. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-66",
+          "markdown": "| GEM-CL-CAP-66 | OpenAI Responses and Chat Completions both accept native reasoning_effort and response_format identically. | no | LIT-092, LIT-551, LIT-491, LIT-537. Responses uses reasoning.effort and text.format. Allowed levels and compatible tools vary by model/operation. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 16,
+          "markdown": "| 16 | <https://spice.ai/docs/building-blocks/model-providers/openai> | LIT-491; [primary evidence](https://developers.openai.com/api/docs/guides/reasoning) LIT-092, LIT-493 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://spice.ai/docs/building-blocks/model-providers/openai"
+          ],
+          "lit_ids": [
+            "LIT-491",
+            "LIT-092",
+            "LIT-493"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-491 — OpenAI Language Models - Spice.ai Cloud Docs · Spice AI\n\n**Citation:** Spice AI. *OpenAI Language Models - Spice.ai Cloud Docs | Spice AI*. Publisher/platform: spice.ai. Undated living integration documentation. Retrieved/checked 2026-10-19. Citation IDs: 16.\n\n**Identity: verified. Working URL(s):** [16](https://spice.ai/docs/building-blocks/model-providers/openai).\n\n**Summary:** Spice documents its own configuration prefix, model aliases and switch for Responses tools. It demonstrates integration choices and reasoning configuration. Its openai_reasoning_effort setting is an application parameter. It is not the same as the native wire shape on every OpenAI endpoint.\n\n**Attributed claims:** GEM-CL-CAP-04, GEM-CL-CAP-05, GEM-CL-CAP-66. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** from, params and Responses configuration. Primary resolution: LIT-092, LIT-493.",
+    "summary_markdown": "Spice documents its own configuration prefix, model aliases and switch for Responses tools. It demonstrates integration choices and reasoning configuration. Its openai_reasoning_effort setting is an application parameter. It is not the same as the native wire shape on every OpenAI endpoint.",
+    "claims_markdown": "| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |\n| GEM-CL-CAP-05 | Responses supports built-in tools that cannot be inferred from models.list. | partly | LIT-491, LIT-493, LIT-551. Confirmed for the documented built-in suite. The report's unrestricted uniqueness phrasing is broader than the inspected evidence. |\n| GEM-CL-CAP-66 | OpenAI Responses and Chat Completions both accept native reasoning_effort and response_format identically. | no | LIT-092, LIT-551, LIT-491, LIT-537. Responses uses reasoning.effort and text.format. Allowed levels and compatible tools vary by model/operation. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

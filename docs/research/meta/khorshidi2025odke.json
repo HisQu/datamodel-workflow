@@ -1,0 +1,81 @@
+{
+  "key": "khorshidi2025odke",
+  "area": "ontology",
+  "title": "ODKE+: Ontology-Guided Open-Domain Knowledge Extraction with LLMs",
+  "year": 2025,
+  "source_type": "paper",
+  "authors": [
+    "Samira Khorshidi",
+    "Azadeh Nikfarjam",
+    "Suprita Shankar",
+    "Yisi Sang",
+    "Yash Govind",
+    "Hyun Jang",
+    "Ali Kasgari",
+    "Alexis McClimans",
+    "Mohamed Soliman",
+    "Vishnu Konda",
+    "Ahmed Fakhry",
+    "Xiaoguang Qi"
+  ],
+  "venue": "arXiv preprint",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-009"
+  ],
+  "url": "https://arxiv.org/abs/2509.04696",
+  "oa_url": "https://arxiv.org/html/2509.04696v1",
+  "source_urls": [
+    "https://arxiv.org/abs/2509.04696",
+    "https://arxiv.org/html/2509.04696v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2509.04696",
+    "https://arxiv.org/html/2509.04696v1"
+  ],
+  "fullcitation": "Samira Khorshidi, Azadeh Nikfarjam, Suprita Shankar, Yisi Sang, Yash Govind, Hyun Jang, Ali Kasgari, Alexis McClimans, Mohamed Soliman, Vishnu Konda, Ahmed Fakhry and Xiaoguang Qi. *ODKE+: Ontology-Guided Open-Domain Knowledge Extraction with LLMs*. arXiv:2509.04696, v1 dated 2025-09-04. No later venue verified. [Identity](https://arxiv.org/abs/2509.04696); [full text](https://arxiv.org/html/2509.04696v1). Identity/URLs: verified. Claim-support verdict: **partly**.",
+  "summary": "ODKE+ generates entity-type-specific ontology snippets and combines extraction with grounding, corroboration and ranking. The paper reports deployment over more than nine million Wikipedia pages and 19 million high-confidence facts at 98.8% precision. These are system-level reported results. They do not isolate the causal effect of snippets or establish precision on historical Latin/German documents. Relevant evidence: abstract and deployment evaluation.",
+  "claims": "- CL-ONTO-016 — **yes**: the report accurately reproduces the dynamic-snippet method and the stated scale and precision.\n- CL-ONTO-017 — **partly**: these results motivate selective schema context, but do not prove snippets outperform full-schema prompts in DMW. Grounding and post-processing also contribute.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Abstract; deployment evaluation",
+  "evidence_scope": "Abstract; deployment evaluation; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "khorshidi2025odke",
+      "title": "ODKE+: Ontology-Guided Open-Domain Knowledge Extraction with LLMs",
+      "urls": [
+        "https://arxiv.org/abs/2509.04696",
+        "https://arxiv.org/html/2509.04696v1"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-009 — ODKE+",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-009 — ODKE+\n\n**Citation:** Samira Khorshidi, Azadeh Nikfarjam, Suprita Shankar, Yisi Sang, Yash Govind, Hyun Jang, Ali Kasgari, Alexis McClimans, Mohamed Soliman, Vishnu Konda, Ahmed Fakhry and Xiaoguang Qi. *ODKE+: Ontology-Guided Open-Domain Knowledge Extraction with LLMs*. arXiv:2509.04696, v1 dated 2025-09-04. No later venue verified. [Identity](https://arxiv.org/abs/2509.04696); [full text](https://arxiv.org/html/2509.04696v1). Identity/URLs: verified. Claim-support verdict: **partly**.\n\nODKE+ generates entity-type-specific ontology snippets and combines extraction with grounding, corroboration and ranking. The paper reports deployment over more than nine million Wikipedia pages and 19 million high-confidence facts at 98.8% precision. These are system-level reported results. They do not isolate the causal effect of snippets or establish precision on historical Latin/German documents. Relevant evidence: abstract and deployment evaluation.\n\n- CL-ONTO-016 — **yes**: the report accurately reproduces the dynamic-snippet method and the stated scale and precision.\n- CL-ONTO-017 — **partly**: these results motivate selective schema context, but do not prove snippets outperform full-schema prompts in DMW. Grounding and post-processing also contribute.",
+    "summary_markdown": "ODKE+ generates entity-type-specific ontology snippets and combines extraction with grounding, corroboration and ranking. The paper reports deployment over more than nine million Wikipedia pages and 19 million high-confidence facts at 98.8% precision. These are system-level reported results. They do not isolate the causal effect of snippets or establish precision on historical Latin/German documents. Relevant evidence: abstract and deployment evaluation.",
+    "claims_markdown": "- CL-ONTO-016 — **yes**: the report accurately reproduces the dynamic-snippet method and the stated scale and precision.\n- CL-ONTO-017 — **partly**: these results motivate selective schema context, but do not prove snippets outperform full-schema prompts in DMW. Grounding and post-processing also contribute.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v1",
+  "version_date": "2025-09-04",
+  "version_date_kind": "preprint revision"
+}

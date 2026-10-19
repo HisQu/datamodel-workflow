@@ -1,0 +1,143 @@
+{
+  "key": "duckdbndvss",
+  "area": "vectors",
+  "title": "Vector Similarity Search Extension",
+  "source_type": "software_documentation_cluster",
+  "authors": [
+    "DuckDB contributors",
+    "DuckDB Foundation"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-044"
+  ],
+  "url": "https://duckdb.org/docs/current/core_extensions/vss",
+  "source_urls": [
+    "https://duckdb.org/docs/current/core_extensions/vss",
+    "https://github.com/duckdb/duckdb"
+  ],
+  "verified_urls": [
+    "https://duckdb.org/docs/current/core_extensions/vss",
+    "https://github.com/duckdb/duckdb"
+  ],
+  "fullcitation": "DuckDB contributors and DuckDB Foundation. “Vector Similarity Search Extension”; DuckDB repository. Official living documentation and source, undated, retrieved 2026-10-19. **Identity/URL:** verified after following the official redirect. **Checked:** 2026-10-19.",
+  "summary": "The [current VSS documentation](https://duckdb.org/docs/current/core_extensions/vss) warns that HNSW persistence is experimental because WAL recovery is incomplete. It states that the index is not buffer managed, must fit in RAM, and is outside memory_limit. It documents float32 vectors, full-index serialisation at checkpoints, live inserts/updates/deletes and re-compaction. Index-option sections explain construction/search trade-offs. The [DuckDB repository](https://github.com/duckdb/duckdb) uses MIT. The older separate hnsw_indexes URLs failed; the consolidated current page contains the relevant evidence.",
+  "claims": "**C-044 — yes:** The report's specific RAM, persistence, datatype, checkpoint and mutation caveats are supported on the check date. Rejecting it for DMW is advice, not a generally proved prohibition.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-044 · DuckDB VSS documentation and repository cluster",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-044 · DuckDB VSS documentation and repository cluster\n\n**Citation:** DuckDB contributors and DuckDB Foundation. “Vector Similarity Search Extension”; DuckDB repository. Official living documentation and source, undated, retrieved 2026-10-19. **Identity/URL:** verified after following the official redirect. **Checked:** 2026-10-19.\n\n**Summary:** The [current VSS documentation](https://duckdb.org/docs/current/core_extensions/vss) warns that HNSW persistence is experimental because WAL recovery is incomplete. It states that the index is not buffer managed, must fit in RAM, and is outside memory_limit. It documents float32 vectors, full-index serialisation at checkpoints, live inserts/updates/deletes and re-compaction. Index-option sections explain construction/search trade-offs. The [DuckDB repository](https://github.com/duckdb/duckdb) uses MIT. The older separate hnsw_indexes URLs failed; the consolidated current page contains the relevant evidence.\n\n**C-044 — yes:** The report's specific RAM, persistence, datatype, checkpoint and mutation caveats are supported on the check date. Rejecting it for DMW is advice, not a generally proved prohibition.",
+    "summary_markdown": "The [current VSS documentation](https://duckdb.org/docs/current/core_extensions/vss) warns that HNSW persistence is experimental because WAL recovery is incomplete. It states that the index is not buffer managed, must fit in RAM, and is outside memory_limit. It documents float32 vectors, full-index serialisation at checkpoints, live inserts/updates/deletes and re-compaction. Index-option sections explain construction/search trade-offs. The [DuckDB repository](https://github.com/duckdb/duckdb) uses MIT. The older separate hnsw_indexes URLs failed; the consolidated current page contains the relevant evidence.",
+    "claims_markdown": "**C-044 — yes:** The report's specific RAM, persistence, datatype, checkpoint and mutation caveats are supported on the check date. Rejecting it for DMW is advice, not a generally proved prohibition.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-044",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "LIT-044, DuckDB contributors, [current VSS](https://duckdb.org/docs/current/core_extensions/vss), [extension repository](https://github.com/duckdb/duckdb-vss)",
+      "summary": "Limitations and persistence sections support RAM/WAL warnings; static prefilters exist, but search stays approximate.",
+      "evidence_scope": "Limitations and persistence sections support RAM/WAL warnings; static prefilters exist, but search stays approximate.",
+      "source_urls": [
+        "https://duckdb.org/docs/current/core_extensions/vss",
+        "https://github.com/duckdb/duckdb-vss"
+      ],
+      "verified_urls": [
+        "https://duckdb.org/docs/current/core_extensions/vss",
+        "https://github.com/duckdb/duckdb-vss"
+      ],
+      "source_entry_markdown": "| LIT-044, DuckDB contributors, [current VSS](https://duckdb.org/docs/current/core_extensions/vss), [extension repository](https://github.com/duckdb/duckdb-vss) | Limitations and persistence sections support RAM/WAL warnings; static prefilters exist, but search stays approximate. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-02",
+          "markdown": "| GEM-CL-VEC-02 | All one-million-vector HNSW configurations inevitably OOM small laptops. | not verifiable | Raw float32 storage is large; connectivity, precision, available RAM and paging differ. Inevitability is not measured (LIT-042/043/044/328). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-22",
+          "markdown": "| GEM-CL-VEC-22 | DuckDB VSS RAM is outside memory_limit and persistence has WAL caveats. | yes | LIT-044 current limitations/persistence sections say so. The warning is specific to this extension/index implementation. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-VEC-23",
+          "markdown": "| GEM-CL-VEC-23 | DuckDB supports pushed static prefilters and lazy deletion with compaction. | yes | LIT-044 repository documents transaction-visible filter bitmaps, approximate recall and hnsw_compact_index. Some predicates fall back. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 2,
+          "markdown": "| 2 | <https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c> | [LIT-281](https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c); primary [LIT-044](https://duckdb.org/docs/current/core_extensions/vss) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://dev.to/muhammadikhwanfathulloh/vector-similarity-search-with-duckdb-a-practical-guide-to-the-vss-extension-p5c"
+          ],
+          "lit_ids": [
+            "LIT-281",
+            "LIT-044"
+          ]
+        },
+        {
+          "citation_id": 54,
+          "markdown": "| 54 | <https://github.com/duckdb/duckdb-vss> | [LIT-044](https://github.com/duckdb/duckdb-vss) | Opened; relevant article, README or reference sections read. | yes |",
+          "supplied_urls": [
+            "https://github.com/duckdb/duckdb-vss"
+          ],
+          "lit_ids": [
+            "LIT-044"
+          ]
+        },
+        {
+          "citation_id": 55,
+          "markdown": "| 55 | <https://duckdb.org/docs/current/core_extensions/vss> | [LIT-044](https://duckdb.org/docs/current/core_extensions/vss) | Opened; relevant article, README or reference sections read. | yes |",
+          "supplied_urls": [
+            "https://duckdb.org/docs/current/core_extensions/vss"
+          ],
+          "lit_ids": [
+            "LIT-044"
+          ]
+        },
+        {
+          "citation_id": 56,
+          "markdown": "| 56 | <https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41> | [LIT-326; primary LIT-044](https://duckdb.org/docs/current/core_extensions/vss) | Cached article read; direct HTTP 403. | partly |",
+          "supplied_urls": [
+            "https://medium.com/@duckweave/7-duckdb-hnsw-setups-for-laptop-vector-search-c0dfa7cd7c41"
+          ],
+          "lit_ids": [
+            "LIT-326",
+            "LIT-044"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "key": "gem450-agent-safehouse",
+  "area": "agents",
+  "title": "Agent Safehouse",
+  "source_type": "document",
+  "authors": [
+    "Agent Safehouse / eugene1g maintainers"
+  ],
+  "venue": "Official project site, undated living page",
+  "lit_ids": [
+    "LIT-450"
+  ],
+  "source_urls": [
+    "https://agent-safehouse.dev/"
+  ],
+  "verified_urls": [
+    "https://agent-safehouse.dev/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://agent-safehouse.dev/",
+  "schema_version": 1,
+  "fullcitation": "Agent Safehouse / eugene1g maintainers. *Agent Safehouse*. Official project site, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://agent-safehouse.dev/).",
+  "summary": "The product page documents a macOS wrapper and configurable directory permissions. It identifies the likely product in the inaccessible HN citation. Its zero-risk wording is marketing, not independent proof. It supplies no Apple long-term support promise.",
+  "claims": "**Citation:** Agent Safehouse / eugene1g maintainers. *Agent Safehouse*. Official project site, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://agent-safehouse.dev/).\n\nThe product page documents a macOS wrapper and configurable directory permissions. It identifies the likely product in the inaccessible HN citation. Its zero-risk wording is marketing, not independent proof. It supplies no Apple long-term support promise.\n\n**Report attribution:** Section 2: likely subject of unavailable cite 47. **Evidence read:** Product description, access model and setup. Not treated as recovery of HN thread 47301085.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Product description, access model and setup. Not treated as recovery of HN thread 47301085.",
+  "evidence_scope": "Product description, access model and setup. Not treated as recovery of HN thread 47301085.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-450",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Agent Safehouse / eugene1g maintainers. *Agent Safehouse*. Official project site, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://agent-safehouse.dev/).",
+      "summary": "The product page documents a macOS wrapper and configurable directory permissions. It identifies the likely product in the inaccessible HN citation. Its zero-risk wording is marketing, not independent proof. It supplies no Apple long-term support promise.",
+      "evidence_scope": "Product description, access model and setup. Not treated as recovery of HN thread 47301085.",
+      "source_urls": [
+        "https://agent-safehouse.dev/"
+      ],
+      "verified_urls": [
+        "https://agent-safehouse.dev/"
+      ],
+      "source_entry_markdown": "#### LIT-450 — Agent Safehouse\n\n**Citation:** Agent Safehouse / eugene1g maintainers. *Agent Safehouse*. Official project site, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://agent-safehouse.dev/).\n\nThe product page documents a macOS wrapper and configurable directory permissions. It identifies the likely product in the inaccessible HN citation. Its zero-risk wording is marketing, not independent proof. It supplies no Apple long-term support promise.\n\n**Report attribution:** Section 2: likely subject of unavailable cite 47. **Evidence read:** Product description, access model and setup. Not treated as recovery of HN thread 47301085.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 47,
+          "markdown": "| 47 | <https://hn.nuxt.dev/item/47301085> | LIT-423; primary LIT-450 | Web and direct HTTP timeout; thread not read. | **not verifiable** |",
+          "supplied_urls": [
+            "https://hn.nuxt.dev/item/47301085"
+          ],
+          "lit_ids": [
+            "LIT-423",
+            "LIT-450"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-450 — Agent Safehouse\n\n**Citation:** Agent Safehouse / eugene1g maintainers. *Agent Safehouse*. Official project site, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://agent-safehouse.dev/).\n\nThe product page documents a macOS wrapper and configurable directory permissions. It identifies the likely product in the inaccessible HN citation. Its zero-risk wording is marketing, not independent proof. It supplies no Apple long-term support promise.\n\n**Report attribution:** Section 2: likely subject of unavailable cite 47. **Evidence read:** Product description, access model and setup. Not treated as recovery of HN thread 47301085.",
+    "summary_markdown": "The product page documents a macOS wrapper and configurable directory permissions. It identifies the likely product in the inaccessible HN citation. Its zero-risk wording is marketing, not independent proof. It supplies no Apple long-term support promise.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

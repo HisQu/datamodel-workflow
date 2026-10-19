@@ -1,0 +1,90 @@
+{
+  "key": "gem422-apple-sandbox-guide-v1-0-reverse-engineering",
+  "area": "security",
+  "title": "Apple Sandbox Guide v1.0 - Reverse Engineering",
+  "source_type": "document",
+  "authors": [
+    "fG! (@osxreverser); full name not established from the document"
+  ],
+  "venue": "reverse.put.as, Apple’s Sandbox Guide v1.0, 13 September 2011",
+  "year": 2011,
+  "version": "v1.0",
+  "version_date": "2011-09-13",
+  "lit_ids": [
+    "LIT-422"
+  ],
+  "source_urls": [
+    "https://reverse.put.as/wp-content/uploads/2011/09/Apple-Sandbox-Guide-v1.0.pdf"
+  ],
+  "verified_urls": [
+    "https://reverse.put.as/wp-content/uploads/2011/09/Apple-Sandbox-Guide-v1.0.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://reverse.put.as/wp-content/uploads/2011/09/Apple-Sandbox-Guide-v1.0.pdf",
+  "schema_version": 1,
+  "fullcitation": "fG! (@osxreverser); full name not established from the document. *Apple Sandbox Guide v1.0 - Reverse Engineering*. reverse.put.as, Apple’s Sandbox Guide v1.0, 13 September 2011. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://reverse.put.as/wp-content/uploads/2011/09/Apple-Sandbox-Guide-v1.0.pdf>. Citation **46**.",
+  "summary": "This independent reverse-engineering guide covers Snow Leopard 10.6.8 operations and profiles. It explicitly says the mechanism is private and subject to change. It is not an Apple-authored specification and cannot verify 2026 OS support.",
+  "claims": "- **GEM-CL-SKILL-44 — yes.** *Section 2: generated Seatbelt profiles can restrict file, process, IPC and network operations with inherited policy.* LIT-389/LIT-405/LIT-422 support the implementation mechanism. The latter is private reverse engineering, not Apple documentation.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "48-page PDF opened; title/intro, implementation and custom-profile sections read. No downloaded file saved.",
+  "evidence_scope": "48-page PDF opened; title/intro, implementation and custom-profile sections read. No downloaded file saved.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-422",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "fG! (@osxreverser); full name not established from the document. *Apple Sandbox Guide v1.0 - Reverse Engineering*. reverse.put.as, Apple’s Sandbox Guide v1.0, 13 September 2011. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://reverse.put.as/wp-content/uploads/2011/09/Apple-Sandbox-Guide-v1.0.pdf>. Citation **46**.",
+      "summary": "This independent reverse-engineering guide covers Snow Leopard 10.6.8 operations and profiles. It explicitly says the mechanism is private and subject to change. It is not an Apple-authored specification and cannot verify 2026 OS support.",
+      "evidence_scope": "48-page PDF opened; title/intro, implementation and custom-profile sections read. No downloaded file saved.",
+      "source_urls": [
+        "https://reverse.put.as/wp-content/uploads/2011/09/Apple-Sandbox-Guide-v1.0.pdf"
+      ],
+      "verified_urls": [
+        "https://reverse.put.as/wp-content/uploads/2011/09/Apple-Sandbox-Guide-v1.0.pdf"
+      ],
+      "source_entry_markdown": "#### LIT-422 — Apple Sandbox Guide v1.0 - Reverse Engineering\n\n**Citation:** fG! (@osxreverser); full name not established from the document. *Apple Sandbox Guide v1.0 - Reverse Engineering*. reverse.put.as, Apple’s Sandbox Guide v1.0, 13 September 2011. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://reverse.put.as/wp-content/uploads/2011/09/Apple-Sandbox-Guide-v1.0.pdf>. Citation **46**.\n\nThis independent reverse-engineering guide covers Snow Leopard 10.6.8 operations and profiles. It explicitly says the mechanism is private and subject to change. It is not an Apple-authored specification and cannot verify 2026 OS support.\n\n**Report attribution:** Section 2 and example profiles: sandbox-exec, Scheme syntax, operations and filters. **Evidence read:** 48-page PDF opened; title/intro, implementation and custom-profile sections read. No downloaded file saved.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-44",
+          "markdown": "- **GEM-CL-SKILL-44 — yes.** *Section 2: generated Seatbelt profiles can restrict file, process, IPC and network operations with inherited policy.* LIT-389/LIT-405/LIT-422 support the implementation mechanism. The latter is private reverse engineering, not Apple documentation.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 46,
+          "markdown": "| 46 | <https://reverse.put.as/wp-content/uploads/2011/09/Apple-Sandbox-Guide-v1.0.pdf> | LIT-422; primary LIT-389 | PDF title/intro/profile sections read. | **partly** |",
+          "supplied_urls": [
+            "https://reverse.put.as/wp-content/uploads/2011/09/Apple-Sandbox-Guide-v1.0.pdf"
+          ],
+          "lit_ids": [
+            "LIT-422",
+            "LIT-389"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-422 — Apple Sandbox Guide v1.0 - Reverse Engineering\n\n**Citation:** fG! (@osxreverser); full name not established from the document. *Apple Sandbox Guide v1.0 - Reverse Engineering*. reverse.put.as, Apple’s Sandbox Guide v1.0, 13 September 2011. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://reverse.put.as/wp-content/uploads/2011/09/Apple-Sandbox-Guide-v1.0.pdf>. Citation **46**.\n\nThis independent reverse-engineering guide covers Snow Leopard 10.6.8 operations and profiles. It explicitly says the mechanism is private and subject to change. It is not an Apple-authored specification and cannot verify 2026 OS support.\n\n**Report attribution:** Section 2 and example profiles: sandbox-exec, Scheme syntax, operations and filters. **Evidence read:** 48-page PDF opened; title/intro, implementation and custom-profile sections read. No downloaded file saved.",
+    "summary_markdown": "This independent reverse-engineering guide covers Snow Leopard 10.6.8 operations and profiles. It explicitly says the mechanism is private and subject to change. It is not an Apple-authored specification and cannot verify 2026 OS support.",
+    "claims_markdown": "- **GEM-CL-SKILL-44 — yes.** *Section 2: generated Seatbelt profiles can restrict file, process, IPC and network operations with inherited policy.* LIT-389/LIT-405/LIT-422 support the implementation mechanism. The latter is private reverse engineering, not Apple documentation.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

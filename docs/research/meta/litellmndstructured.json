@@ -1,0 +1,55 @@
+{
+  "key": "litellmndstructured",
+  "area": "capabilities",
+  "title": "Structured Outputs (JSON Mode)",
+  "source_type": "documentation",
+  "authors": [
+    "LiteLLM contributors / Berri AI"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-106"
+  ],
+  "url": "https://docs.litellm.ai/docs/completion/json_mode",
+  "source_urls": [
+    "https://docs.litellm.ai/docs/completion/json_mode"
+  ],
+  "verified_urls": [
+    "https://docs.litellm.ai/docs/completion/json_mode"
+  ],
+  "fullcitation": "LiteLLM contributors / Berri AI. *Structured Outputs (JSON Mode)*. LiteLLM documentation. Undated living documentation, retrieved 2026-10-19.",
+  "summary": "The documentation distinguishes models accepting native JSON Schema from optional client-side validation through `enable_json_schema_validation`. Validation can detect a failure after generation; it does not turn the model into a constrained decoder. This is a direct basis for retaining the mechanism instead of collapsing every schema feature into one flag.",
+  "claims": "**C-106, attributed report claims:** The structured-output and probe subsections say native schema support and post-generation validation are different, and one conforming response cannot prove a generation guarantee. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** The latter conclusion is a logical inference from those mechanisms.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-106 — LiteLLM native schema support versus validation",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-106 — LiteLLM native schema support versus validation\n\n**Citation:** LiteLLM contributors / Berri AI. *Structured Outputs (JSON Mode)*. LiteLLM documentation. Undated living documentation, retrieved 2026-10-19.\n\n**Opened URL:** [Structured outputs](https://docs.litellm.ai/docs/completion/json_mode).\n\n**Summary:** The documentation distinguishes models accepting native JSON Schema from optional client-side validation through `enable_json_schema_validation`. Validation can detect a failure after generation; it does not turn the model into a constrained decoder. This is a direct basis for retaining the mechanism instead of collapsing every schema feature into one flag.\n\n**C-106, attributed report claims:** The structured-output and probe subsections say native schema support and post-generation validation are different, and one conforming response cannot prove a generation guarantee. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** The latter conclusion is a logical inference from those mechanisms.",
+    "summary_markdown": "The documentation distinguishes models accepting native JSON Schema from optional client-side validation through `enable_json_schema_validation`. Validation can detect a failure after generation; it does not turn the model into a constrained decoder. This is a direct basis for retaining the mechanism instead of collapsing every schema feature into one flag.",
+    "claims_markdown": "**C-106, attributed report claims:** The structured-output and probe subsections say native schema support and post-generation validation are different, and one conforming response cannot prove a generation guarantee. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** The latter conclusion is a logical inference from those mechanisms.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

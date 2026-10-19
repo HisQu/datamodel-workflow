@@ -1,0 +1,57 @@
+{
+  "key": "openaindmodelcatalogue",
+  "area": "capabilities",
+  "title": "Models / GPT-6.1 Sol Model",
+  "source_type": "documentation_cluster",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-091"
+  ],
+  "url": "https://developers.openai.com/api/docs/models",
+  "source_urls": [
+    "https://developers.openai.com/api/docs/models",
+    "https://developers.openai.com/api/docs/models/gpt-6.1-sol"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/api/docs/models",
+    "https://developers.openai.com/api/docs/models/gpt-6.1-sol"
+  ],
+  "fullcitation": "OpenAI. *Models*; *GPT-6.1 Sol Model*. OpenAI API documentation. Undated living documentation, retrieved 2026-10-19. No versioned catalogue release established.",
+  "summary": "A separate model page publishes context and output limits, pricing, modalities, endpoints and feature information. This establishes that model metadata exists outside the inventory API. It does not establish a stable machine-readable catalogue API. Numerical example values were read to verify the page structure; they should not become shipped DMW model constants.",
+  "claims": "**C-091, attributed report claims:** The opening comparison and OpenAI subsection say that the separate catalogue contains limits, features and pricing missing from `/models`. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** No particular model is recommended here.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-091 — OpenAI model catalogue",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-091 — OpenAI model catalogue\n\n**Citation:** OpenAI. *Models*; *GPT-6.1 Sol Model*. OpenAI API documentation. Undated living documentation, retrieved 2026-10-19. No versioned catalogue release established.\n\n**Opened URLs:** [Model catalogue](https://developers.openai.com/api/docs/models); [Model detail page](https://developers.openai.com/api/docs/models/gpt-6.1-sol).\n\n**Summary:** A separate model page publishes context and output limits, pricing, modalities, endpoints and feature information. This establishes that model metadata exists outside the inventory API. It does not establish a stable machine-readable catalogue API. Numerical example values were read to verify the page structure; they should not become shipped DMW model constants.\n\n**C-091, attributed report claims:** The opening comparison and OpenAI subsection say that the separate catalogue contains limits, features and pricing missing from `/models`. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** No particular model is recommended here.",
+    "summary_markdown": "A separate model page publishes context and output limits, pricing, modalities, endpoints and feature information. This establishes that model metadata exists outside the inventory API. It does not establish a stable machine-readable catalogue API. Numerical example values were read to verify the page structure; they should not become shipped DMW model constants.",
+    "claims_markdown": "**C-091, attributed report claims:** The opening comparison and OpenAI subsection say that the separate catalogue contains limits, features and pricing missing from `/models`. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** No particular model is recommended here.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

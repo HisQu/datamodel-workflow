@@ -1,0 +1,106 @@
+{
+  "key": "lancedbndpython",
+  "area": "vectors",
+  "title": "LanceDB / Python",
+  "source_type": "software_documentation_cluster",
+  "authors": [
+    "LanceDB contributors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-041"
+  ],
+  "url": "https://github.com/lancedb/lancedb",
+  "source_urls": [
+    "https://github.com/lancedb/lancedb",
+    "https://lancedb.github.io/lancedb/python/python/"
+  ],
+  "verified_urls": [
+    "https://github.com/lancedb/lancedb",
+    "https://lancedb.github.io/lancedb/python/python/"
+  ],
+  "fullcitation": "LanceDB contributors. “LanceDB”; “Python” SDK reference. Official repository and living documentation, undated, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [repository](https://github.com/lancedb/lancedb) presents an embedded retrieval library under Apache-2.0. The [Python reference](https://lancedb.github.io/lancedb/python/python/) documents vector-index variants, scalar indexes, where(..., prefilter=True), update, delete and maintenance operations. Its scalar-index and query sections distinguish prefiltering from filtering a search result afterwards. These are relevant capabilities for dynamic scopes. They do not establish that all DMW hierarchy operations are cheap or that LanceDB is the best single-store alternative on the target hardware.",
+  "claims": "**C-041 — yes:** The report's API and licence claims are supported. Its relative product ranking is assessed separately in C-VEC-01.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-041 · LanceDB repository and Python API cluster",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-041 · LanceDB repository and Python API cluster\n\n**Citation:** LanceDB contributors. “LanceDB”; “Python” SDK reference. Official repository and living documentation, undated, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [repository](https://github.com/lancedb/lancedb) presents an embedded retrieval library under Apache-2.0. The [Python reference](https://lancedb.github.io/lancedb/python/python/) documents vector-index variants, scalar indexes, where(..., prefilter=True), update, delete and maintenance operations. Its scalar-index and query sections distinguish prefiltering from filtering a search result afterwards. These are relevant capabilities for dynamic scopes. They do not establish that all DMW hierarchy operations are cheap or that LanceDB is the best single-store alternative on the target hardware.\n\n**C-041 — yes:** The report's API and licence claims are supported. Its relative product ranking is assessed separately in C-VEC-01.",
+    "summary_markdown": "The [repository](https://github.com/lancedb/lancedb) presents an embedded retrieval library under Apache-2.0. The [Python reference](https://lancedb.github.io/lancedb/python/python/) documents vector-index variants, scalar indexes, where(..., prefilter=True), update, delete and maintenance operations. Its scalar-index and query sections distinguish prefiltering from filtering a search result afterwards. These are relevant capabilities for dynamic scopes. They do not establish that all DMW hierarchy operations are cheap or that LanceDB is the best single-store alternative on the target hardware.",
+    "claims_markdown": "**C-041 — yes:** The report's API and licence claims are supported. Its relative product ranking is assessed separately in C-VEC-01.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-041",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "LIT-041, LanceDB contributors, [repository](https://github.com/lancedb/lancedb), [Python API](https://lancedb.github.io/lancedb/python/python/)",
+      "summary": "Index literals and query/update/optimize methods read; `IVF_RQ` is the API spelling.",
+      "evidence_scope": "Index literals and query/update/optimize methods read; `IVF_RQ` is the API spelling.",
+      "source_urls": [
+        "https://github.com/lancedb/lancedb",
+        "https://lancedb.github.io/lancedb/python/python/"
+      ],
+      "verified_urls": [
+        "https://github.com/lancedb/lancedb",
+        "https://lancedb.github.io/lancedb/python/python/"
+      ],
+      "source_entry_markdown": "| LIT-041, LanceDB contributors, [repository](https://github.com/lancedb/lancedb), [Python API](https://lancedb.github.io/lancedb/python/python/) | Index literals and query/update/optimize methods read; `IVF_RQ` is the API spelling. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-07",
+          "markdown": "| GEM-CL-VEC-07 | LanceDB is embedded, disk-oriented and Apache-2.0. | yes | Official overview, FAQ, repository and API support this feature bundle (LIT-041/286). |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-VEC-92",
+          "markdown": "| GEM-CL-VEC-92 | IVF_RaBitQ is the verified Python API index_type string. | no | The opened API lists IVF_RQ. The report mixes conceptual names, literals and a code sample using the correct IVF_RQ spelling (LIT-041/286). |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 43,
+          "markdown": "| 43 | <https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915> | [LIT-318; primary LIT-041](https://github.com/lancedb/lancedb) | Cached article read; direct HTTP 403. | partly |",
+          "supplied_urls": [
+            "https://medium.com/@amineka9/the-future-of-vector-search-exploring-lancedb-for-billion-scale-vector-search-0664801bc915"
+          ],
+          "lit_ids": [
+            "LIT-318",
+            "LIT-041"
+          ]
+        }
+      ]
+    }
+  ]
+}

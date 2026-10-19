@@ -1,0 +1,102 @@
+{
+  "key": "gem212-neon-gpt",
+  "area": "ontology",
+  "title": "NeOn-GPT: A Large Language Model-Powered Pipeline for Ontology Learning",
+  "source_type": "paper",
+  "authors": [
+    "Nadeen Fathallah",
+    "Arunav Das",
+    "Stefano De Giorgis",
+    "Andrea Poltronieri",
+    "Peter Haase",
+    "Liubov Kovriguina"
+  ],
+  "venue": "ESWC 2024 Satellite Events, Part I, pp",
+  "year": 2024,
+  "version_date": "2024-08-04",
+  "lit_ids": [
+    "LIT-212"
+  ],
+  "source_urls": [
+    "https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf"
+  ],
+  "verified_urls": [
+    "https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf",
+  "schema_version": 1,
+  "fullcitation": "Nadeen Fathallah, Arunav Das, Stefano De Giorgis, Andrea Poltronieri, Peter Haase and Liubov Kovriguina. NeOn-GPT: A Large Language Model-Powered Pipeline for Ontology Learning. ESWC 2024 Satellite Events, Part I, pp. 36–50, Springer, 2024. Original conference-hosted PDF; ResearchGate author-upload dated 2024-08-04.",
+  "summary": "The pipeline translates domain descriptions into Turtle and uses structured workflow support. Its authors still identify procedural reasoning and domain-expertise limits. Selecting Turtle in one pipeline is not a controlled demonstration that it is the most reliable output syntax across systems.",
+  "claims": "| <a id=\"gem-cl-onto-067\"></a>GEM-CL-ONTO-067 | **partly** | NeOn-GPT emits Turtle and RDFLib can ingest RDF. The cited pipeline does not compare all output formats under controlled conditions. | [LIT-212](https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf), [LIT-246](https://rdflib.readthedocs.io/en/stable/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Original PDF and cited ResearchGate full-text representation, method and wine evaluation.",
+  "evidence_scope": "Original PDF and cited ResearchGate full-text representation, method and wine evaluation.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem212-neon-gpt",
+      "title": "NeOn-GPT: A Large Language Model-Powered Pipeline for Ontology Learning",
+      "urls": [
+        "https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-212",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Nadeen Fathallah, Arunav Das, Stefano De Giorgis, Andrea Poltronieri, Peter Haase and Liubov Kovriguina. NeOn-GPT: A Large Language Model-Powered Pipeline for Ontology Learning. ESWC 2024 Satellite Events, Part I, pp. 36–50, Springer, 2024. Original conference-hosted PDF; ResearchGate author-upload dated 2024-08-04.",
+      "summary": "The pipeline translates domain descriptions into Turtle and uses structured workflow support. Its authors still identify procedural reasoning and domain-expertise limits. Selecting Turtle in one pipeline is not a controlled demonstration that it is the most reliable output syntax across systems.",
+      "evidence_scope": "Original PDF and cited ResearchGate full-text representation, method and wine evaluation.",
+      "source_urls": [
+        "https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf"
+      ],
+      "verified_urls": [
+        "https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf"
+      ],
+      "source_entry_markdown": "### LIT-212 — NeOn-GPT\n\n**Citation:** Nadeen Fathallah, Arunav Das, Stefano De Giorgis, Andrea Poltronieri, Peter Haase and Liubov Kovriguina. NeOn-GPT: A Large Language Model-Powered Pipeline for Ontology Learning. ESWC 2024 Satellite Events, Part I, pp. 36–50, Springer, 2024. Original conference-hosted PDF; ResearchGate author-upload dated 2024-08-04.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe pipeline translates domain descriptions into Turtle and uses structured workflow support. Its authors still identify procedural reasoning and domain-expertise limits. Selecting Turtle in one pipeline is not a controlled demonstration that it is the most reliable output syntax across systems.\n\n**Evidence read:** Original PDF and cited ResearchGate full-text representation, method and wine evaluation. **Report claims:** [GEM-CL-ONTO-067](#gem-cl-onto-067).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-067",
+          "markdown": "| <a id=\"gem-cl-onto-067\"></a>GEM-CL-ONTO-067 | **partly** | NeOn-GPT emits Turtle and RDFLib can ingest RDF. The cited pipeline does not compare all output formats under controlled conditions. | [LIT-212](https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf), [LIT-246](https://rdflib.readthedocs.io/en/stable/) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 52,
+          "markdown": "| 52 | [supplied](https://www.researchgate.net/publication/382866036_NeOn-GPT_A_Large_Language_Model-Powered_Pipeline_for_Ontology_Learning) | [LIT-212](https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf) | Author-upload text read via web tool; original conference PDF also read. | partly |",
+          "supplied_urls": [
+            "https://www.researchgate.net/publication/382866036_NeOn-GPT_A_Large_Language_Model-Powered_Pipeline_for_Ontology_Learning"
+          ],
+          "lit_ids": [
+            "LIT-212"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-212 — NeOn-GPT\n\n**Citation:** Nadeen Fathallah, Arunav Das, Stefano De Giorgis, Andrea Poltronieri, Peter Haase and Liubov Kovriguina. NeOn-GPT: A Large Language Model-Powered Pipeline for Ontology Learning. ESWC 2024 Satellite Events, Part I, pp. 36–50, Springer, 2024. Original conference-hosted PDF; ResearchGate author-upload dated 2024-08-04.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe pipeline translates domain descriptions into Turtle and uses structured workflow support. Its authors still identify procedural reasoning and domain-expertise limits. Selecting Turtle in one pipeline is not a controlled demonstration that it is the most reliable output syntax across systems.\n\n**Evidence read:** Original PDF and cited ResearchGate full-text representation, method and wine evaluation. **Report claims:** [GEM-CL-ONTO-067](#gem-cl-onto-067).",
+    "summary_markdown": "The pipeline translates domain descriptions into Turtle and uses structured workflow support. Its authors still identify procedural reasoning and domain-expertise limits. Selecting Turtle in one pipeline is not a controlled demonstration that it is the most reliable output syntax across systems.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-067\"></a>GEM-CL-ONTO-067 | **partly** | NeOn-GPT emits Turtle and RDFLib can ingest RDF. The cited pipeline does not compare all output formats under controlled conditions. | [LIT-212](https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf), [LIT-246](https://rdflib.readthedocs.io/en/stable/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

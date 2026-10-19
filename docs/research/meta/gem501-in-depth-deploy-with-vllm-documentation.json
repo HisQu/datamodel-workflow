@@ -1,0 +1,92 @@
+{
+  "key": "gem501-in-depth-deploy-with-vllm-documentation",
+  "area": "providers",
+  "title": "In-Depth: Deploy with vLLM - Documentation",
+  "source_type": "document",
+  "authors": [
+    "Verda"
+  ],
+  "venue": "docs.verda.com",
+  "version": "v0.29.0",
+  "lit_ids": [
+    "LIT-501"
+  ],
+  "source_urls": [
+    "https://docs.verda.com/containers/tutorials/deploy-with-vllm-indepth/"
+  ],
+  "verified_urls": [
+    "https://docs.verda.com/containers/tutorials/deploy-with-vllm-indepth/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://docs.verda.com/containers/tutorials/deploy-with-vllm-indepth/",
+  "schema_version": 1,
+  "fullcitation": "Verda. *In-Depth: Deploy with vLLM - Documentation*. Publisher/platform: docs.verda.com. Undated living deployment tutorial; current example names tested vLLM v0.29.0. Retrieved/checked 2026-10-19. Citation IDs: 26.",
+  "summary": "The tutorial shows a particular containerized vLLM deployment and how to verify it. It calls vLLM a leading library, not a measured universal production standard. Its configuration and image selection are deployment evidence, not default settings for every inference host.",
+  "claims": "| GEM-CL-CAP-17 | vLLM /v1/models max_model_len is the authoritative physical GPU KV-cache window. | partly | LIT-486, LIT-502, LIT-539. It is a nullable configured sequence-length field. CPU serving and other constraints refute the exclusive physical-GPU interpretation. |\n| GEM-CL-CAP-18 | MAX_MODEL_LEN, TOOL_CALL_PARSER, REASONING_PARSER and GUIDED_DECODING_BACKEND are universal native vLLM environment flags. | no | LIT-486, LIT-539. These exact environment names belong to Runpod's wrapper. Native CLI/backend contracts differ and evolve. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Deployment, image version and endpoint verification. Primary resolution: LIT-539.",
+  "evidence_scope": "Deployment, image version and endpoint verification. Primary resolution: LIT-539.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-501",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Verda. *In-Depth: Deploy with vLLM - Documentation*. Publisher/platform: docs.verda.com. Undated living deployment tutorial; current example names tested vLLM v0.29.0. Retrieved/checked 2026-10-19. Citation IDs: 26.",
+      "summary": "The tutorial shows a particular containerized vLLM deployment and how to verify it. It calls vLLM a leading library, not a measured universal production standard. Its configuration and image selection are deployment evidence, not default settings for every inference host.",
+      "evidence_scope": "Deployment, image version and endpoint verification. Primary resolution: LIT-539.",
+      "source_urls": [
+        "https://docs.verda.com/containers/tutorials/deploy-with-vllm-indepth/"
+      ],
+      "verified_urls": [
+        "https://docs.verda.com/containers/tutorials/deploy-with-vllm-indepth/"
+      ],
+      "source_entry_markdown": "### LIT-501 — In-Depth: Deploy with vLLM - Documentation\n\n**Citation:** Verda. *In-Depth: Deploy with vLLM - Documentation*. Publisher/platform: docs.verda.com. Undated living deployment tutorial; current example names tested vLLM v0.29.0. Retrieved/checked 2026-10-19. Citation IDs: 26.\n\n**Identity: verified. Working URL(s):** [26](https://docs.verda.com/containers/tutorials/deploy-with-vllm-indepth/).\n\n**Summary:** The tutorial shows a particular containerized vLLM deployment and how to verify it. It calls vLLM a leading library, not a measured universal production standard. Its configuration and image selection are deployment evidence, not default settings for every inference host.\n\n**Attributed claims:** GEM-CL-CAP-17, GEM-CL-CAP-18. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Deployment, image version and endpoint verification. Primary resolution: LIT-539.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-17",
+          "markdown": "| GEM-CL-CAP-17 | vLLM /v1/models max_model_len is the authoritative physical GPU KV-cache window. | partly | LIT-486, LIT-502, LIT-539. It is a nullable configured sequence-length field. CPU serving and other constraints refute the exclusive physical-GPU interpretation. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-18",
+          "markdown": "| GEM-CL-CAP-18 | MAX_MODEL_LEN, TOOL_CALL_PARSER, REASONING_PARSER and GUIDED_DECODING_BACKEND are universal native vLLM environment flags. | no | LIT-486, LIT-539. These exact environment names belong to Runpod's wrapper. Native CLI/backend contracts differ and evolve. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 26,
+          "markdown": "| 26 | <https://docs.verda.com/containers/tutorials/deploy-with-vllm-indepth/> | LIT-501; [primary evidence](https://docs.vllm.ai/en/latest/serving/online_serving/) LIT-539 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://docs.verda.com/containers/tutorials/deploy-with-vllm-indepth/"
+          ],
+          "lit_ids": [
+            "LIT-501",
+            "LIT-539"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-501 — In-Depth: Deploy with vLLM - Documentation\n\n**Citation:** Verda. *In-Depth: Deploy with vLLM - Documentation*. Publisher/platform: docs.verda.com. Undated living deployment tutorial; current example names tested vLLM v0.29.0. Retrieved/checked 2026-10-19. Citation IDs: 26.\n\n**Identity: verified. Working URL(s):** [26](https://docs.verda.com/containers/tutorials/deploy-with-vllm-indepth/).\n\n**Summary:** The tutorial shows a particular containerized vLLM deployment and how to verify it. It calls vLLM a leading library, not a measured universal production standard. Its configuration and image selection are deployment evidence, not default settings for every inference host.\n\n**Attributed claims:** GEM-CL-CAP-17, GEM-CL-CAP-18. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Deployment, image version and endpoint verification. Primary resolution: LIT-539.",
+    "summary_markdown": "The tutorial shows a particular containerized vLLM deployment and how to verify it. It calls vLLM a leading library, not a measured universal production standard. Its configuration and image selection are deployment evidence, not default settings for every inference host.",
+    "claims_markdown": "| GEM-CL-CAP-17 | vLLM /v1/models max_model_len is the authoritative physical GPU KV-cache window. | partly | LIT-486, LIT-502, LIT-539. It is a nullable configured sequence-length field. CPU serving and other constraints refute the exclusive physical-GPU interpretation. |\n| GEM-CL-CAP-18 | MAX_MODEL_LEN, TOOL_CALL_PARSER, REASONING_PARSER and GUIDED_DECODING_BACKEND are universal native vLLM environment flags. | no | LIT-486, LIT-539. These exact environment names belong to Runpod's wrapper. Native CLI/backend contracts differ and evolve. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

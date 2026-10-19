@@ -1,0 +1,117 @@
+{
+  "key": "gem198-og-nsd",
+  "area": "ontology",
+  "title": "OG-NSD: Neuro-Symbolic Ontology Drafting from Natural-Language Requirements",
+  "source_type": "paper",
+  "authors": [
+    "Efstratios Skaperdas",
+    "Kristi Cami",
+    "Nick Bassiliades"
+  ],
+  "venue": "LLMs4KGOE at ESWC 2026, CEUR-WS 4246, paper 6",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-198"
+  ],
+  "source_urls": [
+    "https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf"
+  ],
+  "verified_urls": [
+    "https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf",
+  "schema_version": 1,
+  "fullcitation": "Efstratios Skaperdas, Kristi Cami and Nick Bassiliades. OG-NSD: Neuro-Symbolic Ontology Drafting from Natural-Language Requirements. LLMs4KGOE at ESWC 2026, CEUR-WS 4246, paper 6; workshop 2026-05-11, PDF publication stamp 2026-08-26.",
+  "summary": "This pilot combines drafting with SHACL, optional DL reasoning and competency queries. Repair is not uniformly beneficial. The low-temperature baseline has higher F1 than the best iterative configuration; aggressive policies cause graph growth and failures. Operational token totals are reconstructed estimates, not complete API measurements.",
+  "claims": "| <a id=\"gem-cl-onto-046\"></a>GEM-CL-ONTO-046 | **yes** | OG-NSD combines drafting, SHACL, optional DL checks, competency questions and structured repair feedback. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf) |\n| <a id=\"gem-cl-onto-047\"></a>GEM-CL-ONTO-047 | **no** | OG-NSD does not show repair uniformly beating one-shot drafting: baseline F1 0.4769 exceeds the best iterative 0.3427; aggressive repair can collapse quality. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf) |\n| <a id=\"gem-cl-onto-048\"></a>GEM-CL-ONTO-048 | **no** | The claimed universal zero-critical-before-stop gate is not OG-NSD’s only stop policy; it explicitly tests max-iteration and unstable repair exits. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf) |\n| <a id=\"gem-cl-onto-096\"></a>GEM-CL-ONTO-096 | **not verifiable** | Two empty searches and t−2 oscillation are proposed heuristics. No cited study calibrates those rules for DMW. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |\n| <a id=\"gem-cl-onto-099\"></a>GEM-CL-ONTO-099 | **not verifiable** | Targets P≥0.92/0.96, MTR≤0.10, abstention≥0.85, F1≥0.70, CQ≥90%, LER≥0.40 and 100% after four repairs are unvalidated DMW goals. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2), [LIT-224](https://d-nb.info/1382528000/34) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Architecture, repair-policy Tables 3–7 and limitations.",
+  "evidence_scope": "Architecture, repair-policy Tables 3–7 and limitations.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem198-og-nsd",
+      "title": "OG-NSD: Neuro-Symbolic Ontology Drafting from Natural-Language Requirements",
+      "urls": [
+        "https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-198",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Efstratios Skaperdas, Kristi Cami and Nick Bassiliades. OG-NSD: Neuro-Symbolic Ontology Drafting from Natural-Language Requirements. LLMs4KGOE at ESWC 2026, CEUR-WS 4246, paper 6; workshop 2026-05-11, PDF publication stamp 2026-08-26.",
+      "summary": "This pilot combines drafting with SHACL, optional DL reasoning and competency queries. Repair is not uniformly beneficial. The low-temperature baseline has higher F1 than the best iterative configuration; aggressive policies cause graph growth and failures. Operational token totals are reconstructed estimates, not complete API measurements.",
+      "evidence_scope": "Architecture, repair-policy Tables 3–7 and limitations.",
+      "source_urls": [
+        "https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf"
+      ],
+      "verified_urls": [
+        "https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf"
+      ],
+      "source_entry_markdown": "### LIT-198 — OG-NSD\n\n**Citation:** Efstratios Skaperdas, Kristi Cami and Nick Bassiliades. OG-NSD: Neuro-Symbolic Ontology Drafting from Natural-Language Requirements. LLMs4KGOE at ESWC 2026, CEUR-WS 4246, paper 6; workshop 2026-05-11, PDF publication stamp 2026-08-26.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThis pilot combines drafting with SHACL, optional DL reasoning and competency queries. Repair is not uniformly beneficial. The low-temperature baseline has higher F1 than the best iterative configuration; aggressive policies cause graph growth and failures. Operational token totals are reconstructed estimates, not complete API measurements.\n\n**Evidence read:** Architecture, repair-policy Tables 3–7 and limitations. **Report claims:** [GEM-CL-ONTO-046](#gem-cl-onto-046), [GEM-CL-ONTO-047](#gem-cl-onto-047), [GEM-CL-ONTO-048](#gem-cl-onto-048).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-046",
+          "markdown": "| <a id=\"gem-cl-onto-046\"></a>GEM-CL-ONTO-046 | **yes** | OG-NSD combines drafting, SHACL, optional DL checks, competency questions and structured repair feedback. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-047",
+          "markdown": "| <a id=\"gem-cl-onto-047\"></a>GEM-CL-ONTO-047 | **no** | OG-NSD does not show repair uniformly beating one-shot drafting: baseline F1 0.4769 exceeds the best iterative 0.3427; aggressive repair can collapse quality. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-048",
+          "markdown": "| <a id=\"gem-cl-onto-048\"></a>GEM-CL-ONTO-048 | **no** | The claimed universal zero-critical-before-stop gate is not OG-NSD’s only stop policy; it explicitly tests max-iteration and unstable repair exits. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-096",
+          "markdown": "| <a id=\"gem-cl-onto-096\"></a>GEM-CL-ONTO-096 | **not verifiable** | Two empty searches and t−2 oscillation are proposed heuristics. No cited study calibrates those rules for DMW. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-099",
+          "markdown": "| <a id=\"gem-cl-onto-099\"></a>GEM-CL-ONTO-099 | **not verifiable** | Targets P≥0.92/0.96, MTR≤0.10, abstention≥0.85, F1≥0.70, CQ≥90%, LER≥0.40 and 100% after four repairs are unvalidated DMW goals. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2), [LIT-224](https://d-nb.info/1382528000/34) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 37,
+          "markdown": "| 37 | [supplied](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf) | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf) | PDF read; repair policies and failures checked. | partly |",
+          "supplied_urls": [
+            "https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf"
+          ],
+          "lit_ids": [
+            "LIT-198"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-198 — OG-NSD\n\n**Citation:** Efstratios Skaperdas, Kristi Cami and Nick Bassiliades. OG-NSD: Neuro-Symbolic Ontology Drafting from Natural-Language Requirements. LLMs4KGOE at ESWC 2026, CEUR-WS 4246, paper 6; workshop 2026-05-11, PDF publication stamp 2026-08-26.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThis pilot combines drafting with SHACL, optional DL reasoning and competency queries. Repair is not uniformly beneficial. The low-temperature baseline has higher F1 than the best iterative configuration; aggressive policies cause graph growth and failures. Operational token totals are reconstructed estimates, not complete API measurements.\n\n**Evidence read:** Architecture, repair-policy Tables 3–7 and limitations. **Report claims:** [GEM-CL-ONTO-046](#gem-cl-onto-046), [GEM-CL-ONTO-047](#gem-cl-onto-047), [GEM-CL-ONTO-048](#gem-cl-onto-048).",
+    "summary_markdown": "This pilot combines drafting with SHACL, optional DL reasoning and competency queries. Repair is not uniformly beneficial. The low-temperature baseline has higher F1 than the best iterative configuration; aggressive policies cause graph growth and failures. Operational token totals are reconstructed estimates, not complete API measurements.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-046\"></a>GEM-CL-ONTO-046 | **yes** | OG-NSD combines drafting, SHACL, optional DL checks, competency questions and structured repair feedback. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf) |\n| <a id=\"gem-cl-onto-047\"></a>GEM-CL-ONTO-047 | **no** | OG-NSD does not show repair uniformly beating one-shot drafting: baseline F1 0.4769 exceeds the best iterative 0.3427; aggressive repair can collapse quality. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf) |\n| <a id=\"gem-cl-onto-048\"></a>GEM-CL-ONTO-048 | **no** | The claimed universal zero-critical-before-stop gate is not OG-NSD’s only stop policy; it explicitly tests max-iteration and unstable repair exits. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf) |\n| <a id=\"gem-cl-onto-096\"></a>GEM-CL-ONTO-096 | **not verifiable** | Two empty searches and t−2 oscillation are proposed heuristics. No cited study calibrates those rules for DMW. | [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |\n| <a id=\"gem-cl-onto-099\"></a>GEM-CL-ONTO-099 | **not verifiable** | Targets P≥0.92/0.96, MTR≤0.10, abstention≥0.85, F1≥0.70, CQ≥90%, LER≥0.40 and 100% after four repairs are unvalidated DMW goals. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-198](https://ceur-ws.org/Vol-4246/llms4kgoe-6.pdf), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2), [LIT-224](https://d-nb.info/1382528000/34) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

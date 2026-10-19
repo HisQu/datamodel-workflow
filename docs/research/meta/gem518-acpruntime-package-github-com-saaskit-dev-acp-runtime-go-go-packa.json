@@ -1,0 +1,99 @@
+{
+  "key": "gem518-acpruntime-package-github-com-saaskit-dev-acp-runtime-go-go-packa",
+  "area": "providers",
+  "title": "acpruntime package - github.com/saaskit-dev/acp-runtime-go - Go Packages",
+  "source_type": "document",
+  "authors": [
+    "saaskit-dev/acp-runtime-go contributors"
+  ],
+  "venue": "pkg.go.dev",
+  "year": 2026,
+  "version": "v1.17.0",
+  "lit_ids": [
+    "LIT-518"
+  ],
+  "source_urls": [
+    "https://pkg.go.dev/github.com/saaskit-dev/acp-runtime-go"
+  ],
+  "verified_urls": [
+    "https://pkg.go.dev/github.com/saaskit-dev/acp-runtime-go"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://pkg.go.dev/github.com/saaskit-dev/acp-runtime-go",
+  "schema_version": 1,
+  "fullcitation": "saaskit-dev/acp-runtime-go contributors. *acpruntime package - github.com/saaskit-dev/acp-runtime-go - Go Packages*. Publisher/platform: pkg.go.dev. Displayed Go pseudo-version ends in 96f0e64; published 2026-10-04; MIT license. README alignment reference schema-v1.17.0, verified there on 2026-07-05. Retrieved/checked 2026-10-19. Citation IDs: 44.",
+  "summary": "The runtime documents an OpenAI-compatible façade, model discovery via temporary sessions and explicit fallback models. Its model ID prefixes are application-specific. Its default probing behavior and home-directory workspace are not ACP requirements and conflict with DMW's passive health-check rules.",
+  "claims": "| GEM-CL-CAP-32 | ACP categories and session setup provide a universal model/effort control contract. | partly | LIT-110, LIT-514, LIT-518. Options are agent-provided, categories are optional UX metadata, and launch-time controls can differ. |\n| GEM-CL-CAP-55 | Bundled snapshots plus asynchronous refresh guarantee uninterrupted air-gapped operation. | partly | LIT-484, LIT-498, LIT-525, LIT-104. They can avoid network-dependent metadata startup. They cannot guarantee hosted inference, fresh access or model availability. |\n| GEM-CL-CAP-58 | Automatically probing unknowns or running optimistically with an assumption is the correct step gate. | not verifiable | LIT-488, LIT-498, LIT-518. Proposed policy, not demonstrated correctness. It differs from CAP-1/CAP-3 and P-15 E-6. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "README protocol alignment, OpenAI gateway and discovery options. Primary resolution: LIT-109, LIT-110.",
+  "evidence_scope": "README protocol alignment, OpenAI gateway and discovery options. Primary resolution: LIT-109, LIT-110.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-518",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "saaskit-dev/acp-runtime-go contributors. *acpruntime package - github.com/saaskit-dev/acp-runtime-go - Go Packages*. Publisher/platform: pkg.go.dev. Displayed Go pseudo-version ends in 96f0e64; published 2026-10-04; MIT license. README alignment reference schema-v1.17.0, verified there on 2026-07-05. Retrieved/checked 2026-10-19. Citation IDs: 44.",
+      "summary": "The runtime documents an OpenAI-compatible façade, model discovery via temporary sessions and explicit fallback models. Its model ID prefixes are application-specific. Its default probing behavior and home-directory workspace are not ACP requirements and conflict with DMW's passive health-check rules.",
+      "evidence_scope": "README protocol alignment, OpenAI gateway and discovery options. Primary resolution: LIT-109, LIT-110.",
+      "source_urls": [
+        "https://pkg.go.dev/github.com/saaskit-dev/acp-runtime-go"
+      ],
+      "verified_urls": [
+        "https://pkg.go.dev/github.com/saaskit-dev/acp-runtime-go"
+      ],
+      "source_entry_markdown": "### LIT-518 — acpruntime package - github.com/saaskit-dev/acp-runtime-go - Go Packages\n\n**Citation:** saaskit-dev/acp-runtime-go contributors. *acpruntime package - github.com/saaskit-dev/acp-runtime-go - Go Packages*. Publisher/platform: pkg.go.dev. Displayed Go pseudo-version ends in 96f0e64; published 2026-10-04; MIT license. README alignment reference schema-v1.17.0, verified there on 2026-07-05. Retrieved/checked 2026-10-19. Citation IDs: 44.\n\n**Identity: verified. Working URL(s):** [44](https://pkg.go.dev/github.com/saaskit-dev/acp-runtime-go).\n\n**Summary:** The runtime documents an OpenAI-compatible façade, model discovery via temporary sessions and explicit fallback models. Its model ID prefixes are application-specific. Its default probing behavior and home-directory workspace are not ACP requirements and conflict with DMW's passive health-check rules.\n\n**Attributed claims:** GEM-CL-CAP-32, GEM-CL-CAP-55, GEM-CL-CAP-58. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** README protocol alignment, OpenAI gateway and discovery options. Primary resolution: LIT-109, LIT-110.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-32",
+          "markdown": "| GEM-CL-CAP-32 | ACP categories and session setup provide a universal model/effort control contract. | partly | LIT-110, LIT-514, LIT-518. Options are agent-provided, categories are optional UX metadata, and launch-time controls can differ. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-55",
+          "markdown": "| GEM-CL-CAP-55 | Bundled snapshots plus asynchronous refresh guarantee uninterrupted air-gapped operation. | partly | LIT-484, LIT-498, LIT-525, LIT-104. They can avoid network-dependent metadata startup. They cannot guarantee hosted inference, fresh access or model availability. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-58",
+          "markdown": "| GEM-CL-CAP-58 | Automatically probing unknowns or running optimistically with an assumption is the correct step gate. | not verifiable | LIT-488, LIT-498, LIT-518. Proposed policy, not demonstrated correctness. It differs from CAP-1/CAP-3 and P-15 E-6. |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 44,
+          "markdown": "| 44 | <https://pkg.go.dev/github.com/saaskit-dev/acp-runtime-go> | LIT-518; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-110 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://pkg.go.dev/github.com/saaskit-dev/acp-runtime-go"
+          ],
+          "lit_ids": [
+            "LIT-518",
+            "LIT-109",
+            "LIT-110"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-518 — acpruntime package - github.com/saaskit-dev/acp-runtime-go - Go Packages\n\n**Citation:** saaskit-dev/acp-runtime-go contributors. *acpruntime package - github.com/saaskit-dev/acp-runtime-go - Go Packages*. Publisher/platform: pkg.go.dev. Displayed Go pseudo-version ends in 96f0e64; published 2026-10-04; MIT license. README alignment reference schema-v1.17.0, verified there on 2026-07-05. Retrieved/checked 2026-10-19. Citation IDs: 44.\n\n**Identity: verified. Working URL(s):** [44](https://pkg.go.dev/github.com/saaskit-dev/acp-runtime-go).\n\n**Summary:** The runtime documents an OpenAI-compatible façade, model discovery via temporary sessions and explicit fallback models. Its model ID prefixes are application-specific. Its default probing behavior and home-directory workspace are not ACP requirements and conflict with DMW's passive health-check rules.\n\n**Attributed claims:** GEM-CL-CAP-32, GEM-CL-CAP-55, GEM-CL-CAP-58. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** README protocol alignment, OpenAI gateway and discovery options. Primary resolution: LIT-109, LIT-110.",
+    "summary_markdown": "The runtime documents an OpenAI-compatible façade, model discovery via temporary sessions and explicit fallback models. Its model ID prefixes are application-specific. Its default probing behavior and home-directory workspace are not ACP requirements and conflict with DMW's passive health-check rules.",
+    "claims_markdown": "| GEM-CL-CAP-32 | ACP categories and session setup provide a universal model/effort control contract. | partly | LIT-110, LIT-514, LIT-518. Options are agent-provided, categories are optional UX metadata, and launch-time controls can differ. |\n| GEM-CL-CAP-55 | Bundled snapshots plus asynchronous refresh guarantee uninterrupted air-gapped operation. | partly | LIT-484, LIT-498, LIT-525, LIT-104. They can avoid network-dependent metadata startup. They cannot guarantee hosted inference, fresh access or model availability. |\n| GEM-CL-CAP-58 | Automatically probing unknowns or running optimistically with an assumption is the correct step gate. | not verifiable | LIT-488, LIT-498, LIT-518. Proposed policy, not demonstrated correctness. It differs from CAP-1/CAP-3 and P-15 E-6. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

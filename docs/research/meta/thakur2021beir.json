@@ -1,0 +1,72 @@
+{
+  "key": "thakur2021beir",
+  "area": "vectors",
+  "title": "BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models",
+  "year": 2021,
+  "source_type": "paper",
+  "authors": [
+    "Nandan Thakur",
+    "Nils Reimers",
+    "Andreas Rücklé",
+    "Abhishek Srivastava",
+    "Iryna Gurevych"
+  ],
+  "venue": "arXiv preprint",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-053"
+  ],
+  "url": "https://arxiv.org/abs/2104.08663",
+  "source_urls": [
+    "https://arxiv.org/abs/2104.08663"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2104.08663"
+  ],
+  "fullcitation": "Nandan Thakur, Nils Reimers, Andreas Rücklé, Abhishek Srivastava and Iryna Gurevych. “BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models.” arXiv:2104.08663, v4 2021-10-21. Citation follows the primary preprint title. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [primary record](https://arxiv.org/abs/2104.08663) compares retrieval methods across 18 diverse datasets. It finds BM25 a robust baseline and identifies domain-generalisation limits in dense retrieval. This adds an evaluation control to the report's dense-model shortlist: preserve a lexical baseline instead of assuming dense similarity is always best. It does not establish which method wins on DMW data.",
+  "claims": "**C-053 — yes:** The report's contextual premise that general embedding performance needs domain evaluation is consistent with this supplemental evidence. BEIR was added by this audit, not presented as an identifiable original report citation.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Primary preprint record only",
+  "evidence_scope": "Primary preprint record only; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "thakur2021beir",
+      "title": "BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models",
+      "urls": [
+        "https://arxiv.org/abs/2104.08663"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-053 · BEIR, supplemental evaluation foundation",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-053 · BEIR, supplemental evaluation foundation\n\n**Citation:** Nandan Thakur, Nils Reimers, Andreas Rücklé, Abhishek Srivastava and Iryna Gurevych. “BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models.” arXiv:2104.08663, v4 2021-10-21. Citation follows the primary preprint title. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [primary record](https://arxiv.org/abs/2104.08663) compares retrieval methods across 18 diverse datasets. It finds BM25 a robust baseline and identifies domain-generalisation limits in dense retrieval. This adds an evaluation control to the report's dense-model shortlist: preserve a lexical baseline instead of assuming dense similarity is always best. It does not establish which method wins on DMW data.\n\n**C-053 — yes:** The report's contextual premise that general embedding performance needs domain evaluation is consistent with this supplemental evidence. BEIR was added by this audit, not presented as an identifiable original report citation.",
+    "summary_markdown": "The [primary record](https://arxiv.org/abs/2104.08663) compares retrieval methods across 18 diverse datasets. It finds BM25 a robust baseline and identifies domain-generalisation limits in dense retrieval. This adds an evaluation control to the report's dense-model shortlist: preserve a lexical baseline instead of assuming dense similarity is always best. It does not establish which method wins on DMW data.",
+    "claims_markdown": "**C-053 — yes:** The report's contextual premise that general embedding performance needs domain evaluation is consistent with this supplemental evidence. BEIR was added by this audit, not presented as an identifiable original report citation.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v4",
+  "version_date": "2021-10-21",
+  "version_date_kind": "preprint revision"
+}

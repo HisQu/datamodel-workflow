@@ -1,0 +1,82 @@
+{
+  "key": "gem438-how-we-contain-claude-across-products",
+  "area": "agents",
+  "title": "How we contain Claude across products",
+  "source_type": "document",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Anthropic Engineering, 25 May 2026",
+  "year": 2026,
+  "version_date": "2026-05-25",
+  "lit_ids": [
+    "LIT-438"
+  ],
+  "source_urls": [
+    "https://www.anthropic.com/engineering/how-we-contain-claude"
+  ],
+  "verified_urls": [
+    "https://www.anthropic.com/engineering/how-we-contain-claude"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.anthropic.com/engineering/how-we-contain-claude",
+  "schema_version": 1,
+  "fullcitation": "Anthropic. *How we contain Claude across products*. Anthropic Engineering, 25 May 2026. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://www.anthropic.com/engineering/how-we-contain-claude).",
+  "summary": "The vendor reports roughly 93% approval of permission prompts and explains fatigue and containment. This is reported product telemetry, with no public sampling method or raw dataset here. It is not a measured DMW approval rate.",
+  "claims": "- **GEM-CL-SKILL-01 — yes.** *Introduction: Anthropic reports approximately 93% approval of permission prompts.* LIT-438 states the number. It is vendor telemetry, not DMW data.\n- **GEM-CL-SKILL-02 — partly.** *Introduction: approval fatigue makes permission prompts structurally ineffective and grants ambient authority.* LIT-438 explains fatigue. Universal causation and unavoidable ambient authority are stronger inferences; approvals can remain one layer.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Opening risk discussion and human-in-the-loop paragraph.",
+  "evidence_scope": "Opening risk discussion and human-in-the-loop paragraph.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-438",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Anthropic. *How we contain Claude across products*. Anthropic Engineering, 25 May 2026. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://www.anthropic.com/engineering/how-we-contain-claude).",
+      "summary": "The vendor reports roughly 93% approval of permission prompts and explains fatigue and containment. This is reported product telemetry, with no public sampling method or raw dataset here. It is not a measured DMW approval rate.",
+      "evidence_scope": "Opening risk discussion and human-in-the-loop paragraph.",
+      "source_urls": [
+        "https://www.anthropic.com/engineering/how-we-contain-claude"
+      ],
+      "verified_urls": [
+        "https://www.anthropic.com/engineering/how-we-contain-claude"
+      ],
+      "source_entry_markdown": "#### LIT-438 — How we contain Claude across products\n\n**Citation:** Anthropic. *How we contain Claude across products*. Anthropic Engineering, 25 May 2026. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://www.anthropic.com/engineering/how-we-contain-claude).\n\nThe vendor reports roughly 93% approval of permission prompts and explains fatigue and containment. This is reported product telemetry, with no public sampling method or raw dataset here. It is not a measured DMW approval rate.\n\n**Report attribution:** Introduction: the 93% figure and containment rationale. **Evidence read:** Opening risk discussion and human-in-the-loop paragraph.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-01",
+          "markdown": "- **GEM-CL-SKILL-01 — yes.** *Introduction: Anthropic reports approximately 93% approval of permission prompts.* LIT-438 states the number. It is vendor telemetry, not DMW data.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-02",
+          "markdown": "- **GEM-CL-SKILL-02 — partly.** *Introduction: approval fatigue makes permission prompts structurally ineffective and grants ambient authority.* LIT-438 explains fatigue. Universal causation and unavoidable ambient authority are stronger inferences; approvals can remain one layer.",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-438 — How we contain Claude across products\n\n**Citation:** Anthropic. *How we contain Claude across products*. Anthropic Engineering, 25 May 2026. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://www.anthropic.com/engineering/how-we-contain-claude).\n\nThe vendor reports roughly 93% approval of permission prompts and explains fatigue and containment. This is reported product telemetry, with no public sampling method or raw dataset here. It is not a measured DMW approval rate.\n\n**Report attribution:** Introduction: the 93% figure and containment rationale. **Evidence read:** Opening risk discussion and human-in-the-loop paragraph.",
+    "summary_markdown": "The vendor reports roughly 93% approval of permission prompts and explains fatigue and containment. This is reported product telemetry, with no public sampling method or raw dataset here. It is not a measured DMW approval rate.",
+    "claims_markdown": "- **GEM-CL-SKILL-01 — yes.** *Introduction: Anthropic reports approximately 93% approval of permission prompts.* LIT-438 states the number. It is vendor telemetry, not DMW data.\n- **GEM-CL-SKILL-02 — partly.** *Introduction: approval fatigue makes permission prompts structurally ineffective and grants ambient authority.* LIT-438 explains fatigue. Universal causation and unavoidable ambient authority are stronger inferences; approvals can remain one layer.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

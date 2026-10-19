@@ -1,0 +1,68 @@
+{
+  "key": "gem353-hisqu-official-project",
+  "area": "retrieval",
+  "title": "HisQu",
+  "source_type": "document",
+  "authors": [
+    "Niedersächsische Akademie der Wissenschaften zu Göttingen / Germania Sacra"
+  ],
+  "venue": "Official undated project page, ",
+  "lit_ids": [
+    "LIT-353"
+  ],
+  "source_urls": [
+    "https://adw-goe.de/germania-sacra/hisqu"
+  ],
+  "verified_urls": [
+    "https://adw-goe.de/germania-sacra/hisqu"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://adw-goe.de/germania-sacra/hisqu",
+  "schema_version": 1,
+  "fullcitation": "Niedersächsische Akademie der Wissenschaften zu Göttingen / Germania Sacra. *HisQu*. Official undated project page, retrieved 2026-10-19. **Identity verified: yes. Support: yes for institutional/project identity.** [Working supplied page](https://adw-goe.de/germania-sacra/hisqu).",
+  "summary": "The institutional description establishes the historical-source infrastructure project. It is primary context for the RG extraction paper. It does not itself benchmark a vector engine, prove model quality or authorize changes to DMW. Project identity and the research paper's quantitative claims remain separate evidence records.",
+  "claims": "**Citation:** Niedersächsische Akademie der Wissenschaften zu Göttingen / Germania Sacra. *HisQu*. Official undated project page, retrieved 2026-10-19. **Identity verified: yes. Support: yes for institutional/project identity.** [Working supplied page](https://adw-goe.de/germania-sacra/hisqu).\n\nThe institutional description establishes the historical-source infrastructure project. It is primary context for the RG extraction paper. It does not itself benchmark a vector engine, prove model quality or authorize changes to DMW. Project identity and the research paper's quantitative claims remain separate evidence records.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The institutional description establishes the historical-source infrastructure project. It is primary context for the RG extraction paper. It does not itself benchmark a vector engine, prove model quality or authorize changes to DMW. Project identity and the research paper's quantitative claims remain separate evidence records.",
+  "evidence_scope": "The institutional description establishes the historical-source infrastructure project. It is primary context for the RG extraction paper. It does not itself benchmark a vector engine, prove model quality or authorize changes to DMW. Project identity and the research paper's quantitative claims remain separate evidence records.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-353",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Niedersächsische Akademie der Wissenschaften zu Göttingen / Germania Sacra. *HisQu*. Official undated project page, retrieved 2026-10-19. **Identity verified: yes. Support: yes for institutional/project identity.** [Working supplied page](https://adw-goe.de/germania-sacra/hisqu).",
+      "summary": "The institutional description establishes the historical-source infrastructure project. It is primary context for the RG extraction paper. It does not itself benchmark a vector engine, prove model quality or authorize changes to DMW. Project identity and the research paper's quantitative claims remain separate evidence records.",
+      "evidence_scope": "The institutional description establishes the historical-source infrastructure project. It is primary context for the RG extraction paper. It does not itself benchmark a vector engine, prove model quality or authorize changes to DMW. Project identity and the research paper's quantitative claims remain separate evidence records.",
+      "source_urls": [
+        "https://adw-goe.de/germania-sacra/hisqu"
+      ],
+      "verified_urls": [
+        "https://adw-goe.de/germania-sacra/hisqu"
+      ],
+      "source_entry_markdown": "### LIT-353 - HisQu official project\n\n**Citation:** Niedersächsische Akademie der Wissenschaften zu Göttingen / Germania Sacra. *HisQu*. Official undated project page, retrieved 2026-10-19. **Identity verified: yes. Support: yes for institutional/project identity.** [Working supplied page](https://adw-goe.de/germania-sacra/hisqu).\n\nThe institutional description establishes the historical-source infrastructure project. It is primary context for the RG extraction paper. It does not itself benchmark a vector engine, prove model quality or authorize changes to DMW. Project identity and the research paper's quantitative claims remain separate evidence records.",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-353 - HisQu official project\n\n**Citation:** Niedersächsische Akademie der Wissenschaften zu Göttingen / Germania Sacra. *HisQu*. Official undated project page, retrieved 2026-10-19. **Identity verified: yes. Support: yes for institutional/project identity.** [Working supplied page](https://adw-goe.de/germania-sacra/hisqu).\n\nThe institutional description establishes the historical-source infrastructure project. It is primary context for the RG extraction paper. It does not itself benchmark a vector engine, prove model quality or authorize changes to DMW. Project identity and the research paper's quantitative claims remain separate evidence records.",
+    "summary_markdown": "The institutional description establishes the historical-source infrastructure project. It is primary context for the RG extraction paper. It does not itself benchmark a vector engine, prove model quality or authorize changes to DMW. Project identity and the research paper's quantitative claims remain separate evidence records.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

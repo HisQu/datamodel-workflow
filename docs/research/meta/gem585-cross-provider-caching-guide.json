@@ -1,0 +1,77 @@
+{
+  "key": "gem585-cross-provider-caching-guide",
+  "area": "runtime",
+  "title": "Prompt Caching: How It Works, What It Costs, and How to Keep the Cache Hitting",
+  "source_type": "document",
+  "authors": [
+    "Hiba Fathima"
+  ],
+  "venue": "Firecrawl blog, 2026-10-18.",
+  "year": 2026,
+  "version_date": "2026-10-18",
+  "lit_ids": [
+    "LIT-585"
+  ],
+  "source_urls": [
+    "https://www.firecrawl.dev/blog/prompt-caching"
+  ],
+  "verified_urls": [
+    "https://www.firecrawl.dev/blog/prompt-caching"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.firecrawl.dev/blog/prompt-caching",
+  "schema_version": 1,
+  "fullcitation": "Hiba Fathima. Prompt Caching: How It Works, What It Costs, and How to Keep the Cache Hitting. Firecrawl blog, 2026-10-18.",
+  "summary": "The guide combines provider documentation, gateway statistics and a toy cost example. It is useful discovery material. Its timestamp example is a calculation, not a measured agent benchmark. Primary checks below qualify several extrapolations.",
+  "claims": "| GEM-CL-SESSION-36 | $0.825/$0.220/$1.019 timestamp numbers are October agent benchmark measurements. | LIT-585 labels a worked 10-turn example. Arithmetic and principle are plausible; benchmark characterization is false. LIT-632 is a separate real evaluation. | partly |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Full article fetched by HTTP after web open failed; price table, timestamp example, Requesty and LangChain links.",
+  "evidence_scope": "Full article fetched by HTTP after web open failed; price table, timestamp example, Requesty and LangChain links.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-585",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Hiba Fathima. Prompt Caching: How It Works, What It Costs, and How to Keep the Cache Hitting. Firecrawl blog, 2026-10-18.",
+      "summary": "The guide combines provider documentation, gateway statistics and a toy cost example. It is useful discovery material. Its timestamp example is a calculation, not a measured agent benchmark. Primary checks below qualify several extrapolations.",
+      "evidence_scope": "Full article fetched by HTTP after web open failed; price table, timestamp example, Requesty and LangChain links.",
+      "source_urls": [
+        "https://www.firecrawl.dev/blog/prompt-caching"
+      ],
+      "verified_urls": [
+        "https://www.firecrawl.dev/blog/prompt-caching"
+      ],
+      "source_entry_markdown": "### LIT-585 · Cross-provider caching guide\n\n**Full citation:** Hiba Fathima. Prompt Caching: How It Works, What It Costs, and How to Keep the Cache Hitting. Firecrawl blog, 2026-10-18.\n\n**URLs:** [source](https://www.firecrawl.dev/blog/prompt-caching) **Citation IDs:** 7.\n\nThe guide combines provider documentation, gateway statistics and a toy cost example. It is useful discovery material. Its timestamp example is a calculation, not a measured agent benchmark. Primary checks below qualify several extrapolations.\n\n**Attributed report claims:** 19–37, 61–65, 72–78: provider comparison, routing, diagnostics and savings attributions. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Full article fetched by HTTP after web open failed; price table, timestamp example, Requesty and LangChain links.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-36",
+          "markdown": "| GEM-CL-SESSION-36 | $0.825/$0.220/$1.019 timestamp numbers are October agent benchmark measurements. | LIT-585 labels a worked 10-turn example. Arithmetic and principle are plausible; benchmark characterization is false. LIT-632 is a separate real evaluation. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-585 · Cross-provider caching guide\n\n**Full citation:** Hiba Fathima. Prompt Caching: How It Works, What It Costs, and How to Keep the Cache Hitting. Firecrawl blog, 2026-10-18.\n\n**URLs:** [source](https://www.firecrawl.dev/blog/prompt-caching) **Citation IDs:** 7.\n\nThe guide combines provider documentation, gateway statistics and a toy cost example. It is useful discovery material. Its timestamp example is a calculation, not a measured agent benchmark. Primary checks below qualify several extrapolations.\n\n**Attributed report claims:** 19–37, 61–65, 72–78: provider comparison, routing, diagnostics and savings attributions. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Full article fetched by HTTP after web open failed; price table, timestamp example, Requesty and LangChain links.",
+    "summary_markdown": "The guide combines provider documentation, gateway statistics and a toy cost example. It is useful discovery material. Its timestamp example is a calculation, not a measured agent benchmark. Primary checks below qualify several extrapolations.",
+    "claims_markdown": "| GEM-CL-SESSION-36 | $0.825/$0.220/$1.019 timestamp numbers are October agent benchmark measurements. | LIT-585 labels a worked 10-turn example. Arithmetic and principle are plausible; benchmark characterization is false. LIT-632 is a separate real evaluation. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

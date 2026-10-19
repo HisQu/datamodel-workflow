@@ -1,0 +1,64 @@
+{
+  "key": "mcp2026typescript",
+  "area": "skills-tools",
+  "title": "MCP TypeScript SDK",
+  "year": 2026,
+  "source_type": "software_documentation_cluster",
+  "authors": [
+    "Model Context Protocol TypeScript SDK contributors"
+  ],
+  "venue": "Model Context Protocol; exact revision retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-069"
+  ],
+  "url": "https://github.com/modelcontextprotocol/typescript-sdk",
+  "source_urls": [
+    "https://github.com/modelcontextprotocol/typescript-sdk",
+    "https://ts.sdk.modelcontextprotocol.io/v2/",
+    "https://ts.sdk.modelcontextprotocol.io/"
+  ],
+  "verified_urls": [
+    "https://github.com/modelcontextprotocol/typescript-sdk",
+    "https://ts.sdk.modelcontextprotocol.io/v2/",
+    "https://ts.sdk.modelcontextprotocol.io/"
+  ],
+  "fullcitation": "Model Context Protocol TypeScript SDK contributors. *MCP TypeScript SDK*. Official GitHub repository and SDK documentation, **v2 stable line** and **v1 maintenance line**, living documentation retrieved 2026-10-19. The repository states v2 release date 2026-07-27. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19. Supplemental source.**",
+  "summary": "The official repository identifies v2 as the stable implementation of MCP 2026-07-28, with separate client and server packages. The v1 documentation identifies its supported specification as up to 2025-11-25 and says the newer revision will not be added to v1. SDK identity therefore needs both package version and protocol target. Neither SDK is a code sandbox. [Repository](https://github.com/modelcontextprotocol/typescript-sdk), [v1 docs](https://ts.sdk.modelcontextprotocol.io/)",
+  "claims": "- **C-SKILL-020 — yes:** Supplemental check: choosing an “official MCP SDK” without choosing its major version is insufficient for DMW interoperability. No exact latest patch release was claimed or verified here.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-069 · Official MCP TypeScript SDK",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-069 · Official MCP TypeScript SDK\n\n**Citation:** Model Context Protocol TypeScript SDK contributors. *MCP TypeScript SDK*. Official GitHub repository and SDK documentation, **v2 stable line** and **v1 maintenance line**, living documentation retrieved 2026-10-19. The repository states v2 release date 2026-07-27. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19. Supplemental source.**\n\n**Opened evidence:** [Official repository](https://github.com/modelcontextprotocol/typescript-sdk); [v2 docs](https://ts.sdk.modelcontextprotocol.io/v2/); [v1 docs](https://ts.sdk.modelcontextprotocol.io/).\n\n**Summary:** The official repository identifies v2 as the stable implementation of MCP 2026-07-28, with separate client and server packages. The v1 documentation identifies its supported specification as up to 2025-11-25 and says the newer revision will not be added to v1. SDK identity therefore needs both package version and protocol target. Neither SDK is a code sandbox. [Repository](https://github.com/modelcontextprotocol/typescript-sdk), [v1 docs](https://ts.sdk.modelcontextprotocol.io/)\n\n- **C-SKILL-020 — yes:** Supplemental check: choosing an “official MCP SDK” without choosing its major version is insufficient for DMW interoperability. No exact latest patch release was claimed or verified here.",
+    "summary_markdown": "The official repository identifies v2 as the stable implementation of MCP 2026-07-28, with separate client and server packages. The v1 documentation identifies its supported specification as up to 2025-11-25 and says the newer revision will not be added to v1. SDK identity therefore needs both package version and protocol target. Neither SDK is a code sandbox. [Repository](https://github.com/modelcontextprotocol/typescript-sdk), [v1 docs](https://ts.sdk.modelcontextprotocol.io/)",
+    "claims_markdown": "- **C-SKILL-020 — yes:** Supplemental check: choosing an “official MCP SDK” without choosing its major version is insufficient for DMW interoperability. No exact latest patch release was claimed or verified here.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "v2 stable line; v1 maintenance line",
+  "version_date": "2026-07-27",
+  "version_date_kind": "v2 release date stated by repository"
+}

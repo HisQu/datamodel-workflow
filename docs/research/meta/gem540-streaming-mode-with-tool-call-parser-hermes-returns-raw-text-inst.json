@@ -1,0 +1,89 @@
+{
+  "key": "gem540-streaming-mode-with-tool-call-parser-hermes-returns-raw-text-inst",
+  "area": "providers",
+  "title": "Streaming mode with --tool-call-parser hermes returns raw text instead of parsed tool_calls",
+  "source_type": "document",
+  "authors": [
+    "Xingsandesu, public issue author; vLLM contributors"
+  ],
+  "venue": "github.com",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-540"
+  ],
+  "source_urls": [
+    "https://github.com/vllm-project/vllm/issues/31871"
+  ],
+  "verified_urls": [
+    "https://github.com/vllm-project/vllm/issues/31871"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/vllm-project/vllm/issues/31871",
+  "schema_version": 1,
+  "fullcitation": "Xingsandesu, public issue author; vLLM contributors. *Streaming mode with --tool-call-parser hermes returns raw text instead of parsed tool_calls*. Publisher/platform: github.com. vLLM issue 31871, opened 2026-01-07; closed completed 2026-05-21. Retrieved/checked 2026-10-19.",
+  "summary": "The report accurately points to a real streaming symptom. The linked issue predates the comment reporting v0.15.1 and is now closed as fixed. Later users report similar symptoms on other versions/parsers. This rejects an always-open universal defect while leaving specific deployed versions in need of testing.",
+  "claims": "| GEM-CL-CAP-20 | The Hermes streaming bug remains open since v0.15.1 and requires an XML fallback on every deployment. | no | LIT-487, LIT-540. Issue opened January 7 and closed fixed May 21. Later comments warrant version-specific investigation, not universal fallback. |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "** Issue description, version comments, proposed fixes, maintainer closure and subsequent report.",
+  "evidence_scope": "** Issue description, version comments, proposed fixes, maintainer closure and subsequent report.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-540",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "Xingsandesu, public issue author; vLLM contributors. *Streaming mode with --tool-call-parser hermes returns raw text instead of parsed tool_calls*. Publisher/platform: github.com. vLLM issue 31871, opened 2026-01-07; closed completed 2026-05-21. Retrieved/checked 2026-10-19.",
+      "summary": "The report accurately points to a real streaming symptom. The linked issue predates the comment reporting v0.15.1 and is now closed as fixed. Later users report similar symptoms on other versions/parsers. This rejects an always-open universal defect while leaving specific deployed versions in need of testing.",
+      "evidence_scope": "** Issue description, version comments, proposed fixes, maintainer closure and subsequent report.",
+      "source_urls": [
+        "https://github.com/vllm-project/vllm/issues/31871"
+      ],
+      "verified_urls": [
+        "https://github.com/vllm-project/vllm/issues/31871"
+      ],
+      "source_entry_markdown": "### LIT-540 — Streaming mode with --tool-call-parser hermes returns raw text instead of parsed tool_calls\n\n**Citation:** Xingsandesu, public issue author; vLLM contributors. *Streaming mode with --tool-call-parser hermes returns raw text instead of parsed tool_calls*. Publisher/platform: github.com. vLLM issue 31871, opened 2026-01-07; closed completed 2026-05-21. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://github.com/vllm-project/vllm/issues/31871).\n\n**Summary:** The report accurately points to a real streaming symptom. The linked issue predates the comment reporting v0.15.1 and is now closed as fixed. Later users report similar symptoms on other versions/parsers. This rejects an always-open universal defect while leaving specific deployed versions in need of testing.\n\n**Attributed claims:** GEM-CL-CAP-20. **Support: no. Evidence read:** Issue description, version comments, proposed fixes, maintainer closure and subsequent report.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-20",
+          "markdown": "| GEM-CL-CAP-20 | The Hermes streaming bug remains open since v0.15.1 and requires an XML fallback on every deployment. | no | LIT-487, LIT-540. Issue opened January 7 and closed fixed May 21. Later comments warrant version-specific investigation, not universal fallback. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 9,
+          "markdown": "| 9 | <https://netclaw.dev/troubleshooting/vllm/> | LIT-487; [primary evidence](https://docs.vllm.ai/en/latest/serving/online_serving/) LIT-539, LIT-540, LIT-549 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://netclaw.dev/troubleshooting/vllm/"
+          ],
+          "lit_ids": [
+            "LIT-487",
+            "LIT-539",
+            "LIT-540",
+            "LIT-549"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-540 — Streaming mode with --tool-call-parser hermes returns raw text instead of parsed tool_calls\n\n**Citation:** Xingsandesu, public issue author; vLLM contributors. *Streaming mode with --tool-call-parser hermes returns raw text instead of parsed tool_calls*. Publisher/platform: github.com. vLLM issue 31871, opened 2026-01-07; closed completed 2026-05-21. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://github.com/vllm-project/vllm/issues/31871).\n\n**Summary:** The report accurately points to a real streaming symptom. The linked issue predates the comment reporting v0.15.1 and is now closed as fixed. Later users report similar symptoms on other versions/parsers. This rejects an always-open universal defect while leaving specific deployed versions in need of testing.\n\n**Attributed claims:** GEM-CL-CAP-20. **Support: no. Evidence read:** Issue description, version comments, proposed fixes, maintainer closure and subsequent report.",
+    "summary_markdown": "The report accurately points to a real streaming symptom. The linked issue predates the comment reporting v0.15.1 and is now closed as fixed. Later users report similar symptoms on other versions/parsers. This rejects an always-open universal defect while leaving specific deployed versions in need of testing.",
+    "claims_markdown": "| GEM-CL-CAP-20 | The Hermes streaming bug remains open since v0.15.1 and requires an XML fallback on every deployment. | no | LIT-487, LIT-540. Issue opened January 7 and closed fixed May 21. Later comments warrant version-specific investigation, not universal fallback. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

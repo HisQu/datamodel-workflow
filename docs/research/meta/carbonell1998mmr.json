@@ -1,0 +1,116 @@
+{
+  "key": "carbonell1998mmr",
+  "area": "vectors",
+  "title": "The Use of MMR, Diversity-Based Reranking for Reordering Documents and Producing Summaries",
+  "year": 1998,
+  "source_type": "paper",
+  "authors": [
+    "Jaime Carbonell",
+    "Jade Goldstein"
+  ],
+  "venue": "SIGIR 1998, ACM",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-052"
+  ],
+  "url": "https://www.cs.cmu.edu/~jade/",
+  "oa_url": "https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf",
+  "source_urls": [
+    "https://www.cs.cmu.edu/~jade/",
+    "https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf"
+  ],
+  "verified_urls": [
+    "https://www.cs.cmu.edu/~jade/",
+    "https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf"
+  ],
+  "fullcitation": "Jaime Carbonell and Jade Goldstein. “The Use of MMR, Diversity-Based Reranking for Reordering Documents and Producing Summaries.” SIGIR 1998, ACM, pp. 335–336. DOI: 10.1145/290941.291025. **Identity/URL:** verified through the authors' publication page and full paper; publisher DOI access failed. **Checked:** 2026-10-19.",
+  "summary": "The [author publication page](https://www.cs.cmu.edu/~jade/) identifies the work. The [author-hosted full paper](https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf) defines a tunable balance of query relevance and redundancy against already selected material. This is the foundation for the report's greedy MMR equation. The original setting is document reranking and summarisation. It neither specifies 0.7 as a universal weight nor tests DMW few-shot extraction.",
+  "claims": "**C-052 — yes:** The report's MMR relevance-minus-redundancy form is supported. Its chosen weight and demonstration counts are expressly proposed starting settings, assessed in C-VEC-15.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Author publication page; author-hosted paper and MMR definition",
+  "evidence_scope": "Author publication page; author-hosted paper and MMR definition; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "carbonell1998mmr",
+      "title": "The Use of MMR, Diversity-Based Reranking for Reordering Documents and Producing Summaries",
+      "urls": [
+        "https://www.cs.cmu.edu/~jade/",
+        "https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-052 · Maximal Marginal Relevance",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-052 · Maximal Marginal Relevance\n\n**Citation:** Jaime Carbonell and Jade Goldstein. “The Use of MMR, Diversity-Based Reranking for Reordering Documents and Producing Summaries.” SIGIR 1998, ACM, pp. 335–336. DOI: 10.1145/290941.291025. **Identity/URL:** verified through the authors' publication page and full paper; publisher DOI access failed. **Checked:** 2026-10-19.\n\n**Summary:** The [author publication page](https://www.cs.cmu.edu/~jade/) identifies the work. The [author-hosted full paper](https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf) defines a tunable balance of query relevance and redundancy against already selected material. This is the foundation for the report's greedy MMR equation. The original setting is document reranking and summarisation. It neither specifies 0.7 as a universal weight nor tests DMW few-shot extraction.\n\n**C-052 — yes:** The report's MMR relevance-minus-redundancy form is supported. Its chosen weight and demonstration counts are expressly proposed starting settings, assessed in C-VEC-15.",
+    "summary_markdown": "The [author publication page](https://www.cs.cmu.edu/~jade/) identifies the work. The [author-hosted full paper](https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf) defines a tunable balance of query relevance and redundancy against already selected material. This is the foundation for the report's greedy MMR equation. The original setting is document reranking and summarisation. It neither specifies 0.7 as a universal weight nor tests DMW few-shot extraction.",
+    "claims_markdown": "**C-052 — yes:** The report's MMR relevance-minus-redundancy form is supported. Its chosen weight and demonstration counts are expressly proposed starting settings, assessed in C-VEC-15.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-052",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "LIT-052, Jaime Carbonell and Jade Goldstein, [author-hosted SIGIR 1998 paper](https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf)",
+      "summary": "MMR equation supports tunable relevance versus redundancy, not a universal lambda or full coverage guarantee.",
+      "evidence_scope": "MMR equation supports tunable relevance versus redundancy, not a universal lambda or full coverage guarantee.",
+      "source_urls": [
+        "https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf"
+      ],
+      "verified_urls": [
+        "https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf"
+      ],
+      "source_entry_markdown": "| LIT-052, Jaime Carbonell and Jade Goldstein, [author-hosted SIGIR 1998 paper](https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf) | MMR equation supports tunable relevance versus redundancy, not a universal lambda or full coverage guarantee. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-60",
+          "markdown": "| GEM-CL-VEC-60 | Skill-Based Few-Shot Selection is Ye et al. 2022 and introduces MMR. | no | LIT-299 is An and coauthors, 2023, and proposes Skill-KNN. Carbonell/Goldstein introduced MMR, LIT-052. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-VEC-63",
+          "markdown": "| GEM-CL-VEC-63 | lambda=0.65, coverage_weight=0.15, top50 and k5 are optimal for DMW. | not verifiable | These are proposed parameters. No cited historical ablation validates them; lambda conventions differ (LIT-052/340/341). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 76,
+          "markdown": "| 76 | <https://mbrenndoerfer.com/writing/in-context-learning-llm-examples> | [LIT-341; primary LIT-052](https://www.cs.cmu.edu/~jgc/publication/The_Use_MMR_Diversity_Based_LTMIR_1998.pdf) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://mbrenndoerfer.com/writing/in-context-learning-llm-examples"
+          ],
+          "lit_ids": [
+            "LIT-341",
+            "LIT-052"
+          ]
+        }
+      ]
+    }
+  ]
+}

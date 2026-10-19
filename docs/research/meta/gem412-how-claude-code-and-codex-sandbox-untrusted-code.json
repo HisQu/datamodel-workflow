@@ -1,0 +1,89 @@
+{
+  "key": "gem412-how-claude-code-and-codex-sandbox-untrusted-code",
+  "area": "security",
+  "title": "How Claude Code and Codex Sandbox Untrusted Code - Medium",
+  "source_type": "document",
+  "authors": [
+    "Hideaki Takahashi"
+  ],
+  "venue": "Medium, 27 June 2026",
+  "year": 2026,
+  "version_date": "2026-06-27",
+  "lit_ids": [
+    "LIT-412"
+  ],
+  "source_urls": [
+    "https://medium.com/@Koukyosyumei/how-claude-code-and-codex-sandbox-untrusted-code-ba39b493046a"
+  ],
+  "verified_urls": [
+    "https://medium.com/@Koukyosyumei/how-claude-code-and-codex-sandbox-untrusted-code-ba39b493046a"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://medium.com/@Koukyosyumei/how-claude-code-and-codex-sandbox-untrusted-code-ba39b493046a",
+  "schema_version": 1,
+  "fullcitation": "Hideaki Takahashi. *How Claude Code and Codex Sandbox Untrusted Code - Medium*. Medium, 27 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://medium.com/@Koukyosyumei/how-claude-code-and-codex-sandbox-untrusted-code-ba39b493046a>. Citation **36**.",
+  "summary": "This comparison explains namespaces, bubblewrap, seccomp and agent-specific policies. It distinguishes resource limits from filesystem and networking. It is a secondary account and cannot establish the report’s universal startup timings or a ready DMW sandbox.",
+  "claims": "- **GEM-CL-SKILL-37 — partly.** *Section 2: unshare-net removes all network including loopback.* It separates the host network and host loopback; the new namespace still has its own loopback. LIT-412 explains this. Host-socket bridging is a separate grant.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Web extraction read primitives and policy sections; direct HTTP was blocked by Cloudflare.",
+  "evidence_scope": "Web extraction read primitives and policy sections; direct HTTP was blocked by Cloudflare.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-412",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Hideaki Takahashi. *How Claude Code and Codex Sandbox Untrusted Code - Medium*. Medium, 27 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://medium.com/@Koukyosyumei/how-claude-code-and-codex-sandbox-untrusted-code-ba39b493046a>. Citation **36**.",
+      "summary": "This comparison explains namespaces, bubblewrap, seccomp and agent-specific policies. It distinguishes resource limits from filesystem and networking. It is a secondary account and cannot establish the report’s universal startup timings or a ready DMW sandbox.",
+      "evidence_scope": "Web extraction read primitives and policy sections; direct HTTP was blocked by Cloudflare.",
+      "source_urls": [
+        "https://medium.com/@Koukyosyumei/how-claude-code-and-codex-sandbox-untrusted-code-ba39b493046a"
+      ],
+      "verified_urls": [
+        "https://medium.com/@Koukyosyumei/how-claude-code-and-codex-sandbox-untrusted-code-ba39b493046a"
+      ],
+      "source_entry_markdown": "#### LIT-412 — How Claude Code and Codex Sandbox Untrusted Code\n\n**Citation:** Hideaki Takahashi. *How Claude Code and Codex Sandbox Untrusted Code - Medium*. Medium, 27 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://medium.com/@Koukyosyumei/how-claude-code-and-codex-sandbox-untrusted-code-ba39b493046a>. Citation **36**.\n\nThis comparison explains namespaces, bubblewrap, seccomp and agent-specific policies. It distinguishes resource limits from filesystem and networking. It is a secondary account and cannot establish the report’s universal startup timings or a ready DMW sandbox.\n\n**Report attribution:** Sections 2 and 4: namespaces, native libraries, environment baseline and offline tests. **Evidence read:** Web extraction read primitives and policy sections; direct HTTP was blocked by Cloudflare.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-37",
+          "markdown": "- **GEM-CL-SKILL-37 — partly.** *Section 2: unshare-net removes all network including loopback.* It separates the host network and host loopback; the new namespace still has its own loopback. LIT-412 explains this. Host-socket bridging is a separate grant.",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 36,
+          "markdown": "| 36 | <https://medium.com/@Koukyosyumei/how-claude-code-and-codex-sandbox-untrusted-code-ba39b493046a> | LIT-412; primary LIT-078 | Web article read; direct HTTP 403. | **partly** |",
+          "supplied_urls": [
+            "https://medium.com/@Koukyosyumei/how-claude-code-and-codex-sandbox-untrusted-code-ba39b493046a"
+          ],
+          "lit_ids": [
+            "LIT-412",
+            "LIT-078"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-412 — How Claude Code and Codex Sandbox Untrusted Code\n\n**Citation:** Hideaki Takahashi. *How Claude Code and Codex Sandbox Untrusted Code - Medium*. Medium, 27 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://medium.com/@Koukyosyumei/how-claude-code-and-codex-sandbox-untrusted-code-ba39b493046a>. Citation **36**.\n\nThis comparison explains namespaces, bubblewrap, seccomp and agent-specific policies. It distinguishes resource limits from filesystem and networking. It is a secondary account and cannot establish the report’s universal startup timings or a ready DMW sandbox.\n\n**Report attribution:** Sections 2 and 4: namespaces, native libraries, environment baseline and offline tests. **Evidence read:** Web extraction read primitives and policy sections; direct HTTP was blocked by Cloudflare.",
+    "summary_markdown": "This comparison explains namespaces, bubblewrap, seccomp and agent-specific policies. It distinguishes resource limits from filesystem and networking. It is a secondary account and cannot establish the report’s universal startup timings or a ready DMW sandbox.",
+    "claims_markdown": "- **GEM-CL-SKILL-37 — partly.** *Section 2: unshare-net removes all network including loopback.* It separates the host network and host loopback; the new namespace still has its own loopback. LIT-412 explains this. Host-socket bridging is a separate grant.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

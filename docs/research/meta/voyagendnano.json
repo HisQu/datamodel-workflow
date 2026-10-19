@@ -1,0 +1,56 @@
+{
+  "key": "voyagendnano",
+  "area": "vectors",
+  "title": "voyageai/voyage-4-nano",
+  "source_type": "model_card",
+  "authors": [
+    "Voyage AI"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-035"
+  ],
+  "url": "https://huggingface.co/voyageai/voyage-4-nano",
+  "source_urls": [
+    "https://huggingface.co/voyageai/voyage-4-nano"
+  ],
+  "verified_urls": [
+    "https://huggingface.co/voyageai/voyage-4-nano"
+  ],
+  "fullcitation": "Voyage AI. “voyageai/voyage-4-nano.” Official Hugging Face model card, undated living model card, retrieved 2026-10-19. Model DOI shown: 10.57967/hf/9679. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [model card](https://huggingface.co/voyageai/voyage-4-nano) lists multilingual support, 32k context, Apache-2.0, and 180M non-embedding plus 160M embedding parameters: 340M in total. It documents Matryoshka dimensions, quantised outputs, shared 4-series space, and encode_query/encode_document. Its Sentence Transformers examples specify a 2048-dimensional default; the API table lists 1024 for nano. These are genuinely different documented defaults. Examples use BF16 on GPU and custom model code; they are not CPU latency or peak-RAM measurements.",
+  "claims": "**C-035 — partly:** The report's approximate 0.3B size, licence, dimensions, quantisation and default-dimension discrepancy are supported. Calling nano particularly suitable for a small CPU-only laptop is not demonstrated. Persist explicit settings as data, not a hardcoded 512-dimensional rule.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-035 · voyage-4-nano model card",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-035 · voyage-4-nano model card\n\n**Citation:** Voyage AI. “voyageai/voyage-4-nano.” Official Hugging Face model card, undated living model card, retrieved 2026-10-19. Model DOI shown: 10.57967/hf/9679. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [model card](https://huggingface.co/voyageai/voyage-4-nano) lists multilingual support, 32k context, Apache-2.0, and 180M non-embedding plus 160M embedding parameters: 340M in total. It documents Matryoshka dimensions, quantised outputs, shared 4-series space, and encode_query/encode_document. Its Sentence Transformers examples specify a 2048-dimensional default; the API table lists 1024 for nano. These are genuinely different documented defaults. Examples use BF16 on GPU and custom model code; they are not CPU latency or peak-RAM measurements.\n\n**C-035 — partly:** The report's approximate 0.3B size, licence, dimensions, quantisation and default-dimension discrepancy are supported. Calling nano particularly suitable for a small CPU-only laptop is not demonstrated. Persist explicit settings as data, not a hardcoded 512-dimensional rule.",
+    "summary_markdown": "The [model card](https://huggingface.co/voyageai/voyage-4-nano) lists multilingual support, 32k context, Apache-2.0, and 180M non-embedding plus 160M embedding parameters: 340M in total. It documents Matryoshka dimensions, quantised outputs, shared 4-series space, and encode_query/encode_document. Its Sentence Transformers examples specify a 2048-dimensional default; the API table lists 1024 for nano. These are genuinely different documented defaults. Examples use BF16 on GPU and custom model code; they are not CPU latency or peak-RAM measurements.",
+    "claims_markdown": "**C-035 — partly:** The report's approximate 0.3B size, licence, dimensions, quantisation and default-dimension discrepancy are supported. Calling nano particularly suitable for a small CPU-only laptop is not demonstrated. Persist explicit settings as data, not a hardcoded 512-dimensional rule.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

@@ -1,0 +1,100 @@
+{
+  "key": "gem522-agent-client-protocol-docs-rfds-auth-methods-mdx-at-main-agentcli",
+  "area": "providers",
+  "title": "agent-client-protocol/docs/rfds/auth-methods.mdx at main · agentclientprotocol/agent-client-protocol · GitHub",
+  "source_type": "document",
+  "authors": [
+    "anna239, public RFD author; Agent Client Protocol contributors"
+  ],
+  "venue": "github.com",
+  "year": 2026,
+  "version_date": "2026-08-20",
+  "lit_ids": [
+    "LIT-522"
+  ],
+  "source_urls": [
+    "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/rfds/auth-methods.mdx"
+  ],
+  "verified_urls": [
+    "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/rfds/auth-methods.mdx"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/rfds/auth-methods.mdx",
+  "schema_version": 1,
+  "fullcitation": "anna239, public RFD author; Agent Client Protocol contributors. *agent-client-protocol/docs/rfds/auth-methods.mdx at main · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. Terminal Authentication RFD on main; completed/stabilized 2026-08-20. Retrieved/checked 2026-10-19. Citation IDs: 48.",
+  "summary": "The RFD specifies an opt-in out-of-band terminal flow. Clients launch the same configured agent, append supplied args/env, then reconnect and reinitialize. An agent cannot select an unrelated executable. v1 and v2 shapes differ. This is separate from ACP terminal execution access.",
+  "claims": "| GEM-CL-CAP-36 | Terminal authentication was stabilized on 2026-08-20 and launches the configured agent with supplied args/env. | yes | LIT-522, LIT-517. Opt-in, out-of-band flow verified; it cannot substitute an arbitrary executable. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Proposal, descriptor limits, client capability and revision history.",
+  "evidence_scope": "Proposal, descriptor limits, client capability and revision history.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-522",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "anna239, public RFD author; Agent Client Protocol contributors. *agent-client-protocol/docs/rfds/auth-methods.mdx at main · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. Terminal Authentication RFD on main; completed/stabilized 2026-08-20. Retrieved/checked 2026-10-19. Citation IDs: 48.",
+      "summary": "The RFD specifies an opt-in out-of-band terminal flow. Clients launch the same configured agent, append supplied args/env, then reconnect and reinitialize. An agent cannot select an unrelated executable. v1 and v2 shapes differ. This is separate from ACP terminal execution access.",
+      "evidence_scope": "Proposal, descriptor limits, client capability and revision history.",
+      "source_urls": [
+        "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/rfds/auth-methods.mdx"
+      ],
+      "verified_urls": [
+        "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/rfds/auth-methods.mdx"
+      ],
+      "source_entry_markdown": "### LIT-522 — agent-client-protocol/docs/rfds/auth-methods.mdx at main · agentclientprotocol/agent-client-protocol · GitHub\n\n**Citation:** anna239, public RFD author; Agent Client Protocol contributors. *agent-client-protocol/docs/rfds/auth-methods.mdx at main · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. Terminal Authentication RFD on main; completed/stabilized 2026-08-20. Retrieved/checked 2026-10-19. Citation IDs: 48.\n\n**Identity: verified. Working URL(s):** [48](https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/rfds/auth-methods.mdx).\n\n**Summary:** The RFD specifies an opt-in out-of-band terminal flow. Clients launch the same configured agent, append supplied args/env, then reconnect and reinitialize. An agent cannot select an unrelated executable. v1 and v2 shapes differ. This is separate from ACP terminal execution access.\n\n**Attributed claims:** GEM-CL-CAP-36. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Proposal, descriptor limits, client capability and revision history.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-36",
+          "markdown": "| GEM-CL-CAP-36 | Terminal authentication was stabilized on 2026-08-20 and launches the configured agent with supplied args/env. | yes | LIT-522, LIT-517. Opt-in, out-of-band flow verified; it cannot substitute an arbitrary executable. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 43,
+          "markdown": "| 43 | <https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md> | LIT-517; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-522 | HTTP 200; relevant cited text read; primary evidence checked | yes |",
+          "supplied_urls": [
+            "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md"
+          ],
+          "lit_ids": [
+            "LIT-517",
+            "LIT-109",
+            "LIT-522"
+          ]
+        },
+        {
+          "citation_id": 48,
+          "markdown": "| 48 | <https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/rfds/auth-methods.mdx> | LIT-522; [primary/project source](https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/rfds/auth-methods.mdx) | HTTP 200; relevant text/schema read | yes |",
+          "supplied_urls": [
+            "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/rfds/auth-methods.mdx"
+          ],
+          "lit_ids": [
+            "LIT-522"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-522 — agent-client-protocol/docs/rfds/auth-methods.mdx at main · agentclientprotocol/agent-client-protocol · GitHub\n\n**Citation:** anna239, public RFD author; Agent Client Protocol contributors. *agent-client-protocol/docs/rfds/auth-methods.mdx at main · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. Terminal Authentication RFD on main; completed/stabilized 2026-08-20. Retrieved/checked 2026-10-19. Citation IDs: 48.\n\n**Identity: verified. Working URL(s):** [48](https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/rfds/auth-methods.mdx).\n\n**Summary:** The RFD specifies an opt-in out-of-band terminal flow. Clients launch the same configured agent, append supplied args/env, then reconnect and reinitialize. An agent cannot select an unrelated executable. v1 and v2 shapes differ. This is separate from ACP terminal execution access.\n\n**Attributed claims:** GEM-CL-CAP-36. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Proposal, descriptor limits, client capability and revision history.",
+    "summary_markdown": "The RFD specifies an opt-in out-of-band terminal flow. Clients launch the same configured agent, append supplied args/env, then reconnect and reinitialize. An agent cannot select an unrelated executable. v1 and v2 shapes differ. This is separate from ACP terminal execution access.",
+    "claims_markdown": "| GEM-CL-CAP-36 | Terminal authentication was stabilized on 2026-08-20 and launches the configured agent with supplied args/env. | yes | LIT-522, LIT-517. Opt-in, out-of-band flow verified; it cannot substitute an arbitrary executable. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

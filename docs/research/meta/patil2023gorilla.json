@@ -1,0 +1,73 @@
+{
+  "key": "patil2023gorilla",
+  "area": "ontology",
+  "title": "Gorilla: Large Language Model Connected with Massive APIs",
+  "year": 2023,
+  "source_type": "paper",
+  "authors": [
+    "Shishir G. Patil",
+    "Tianjun Zhang",
+    "Xin Wang",
+    "Joseph E. Gonzalez"
+  ],
+  "venue": "arXiv preprint",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-012"
+  ],
+  "url": "https://arxiv.org/abs/2305.15334",
+  "oa_url": "https://arxiv.org/html/2305.15334v1",
+  "source_urls": [
+    "https://arxiv.org/abs/2305.15334",
+    "https://arxiv.org/html/2305.15334v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2305.15334",
+    "https://arxiv.org/html/2305.15334v1"
+  ],
+  "fullcitation": "Shishir G. Patil, Tianjun Zhang, Xin Wang and Joseph E. Gonzalez. *Gorilla: Large Language Model Connected with Massive APIs*. arXiv:2305.15334, v1 dated 2023-05-24. This entry cites the opened preprint, not an unverified later publication. [Identity](https://arxiv.org/abs/2305.15334); [full text](https://arxiv.org/html/2305.15334v1). Identity/URLs: verified. Claim-support verdict: **yes**.",
+  "summary": "Gorilla trains for API invocation with retrieved documentation and evaluates generated API calls. Retrieval-aware training improves adaptation to changing documentation and reduces erroneous API use in the tested setting. This is adjacent evidence for consulting current definitions. It does not make embedding matches authoritative ontology semantics.",
+  "claims": "- CL-ONTO-020 — **yes**: the report's documentation-grounding, API-update adaptation and hallucination-reduction attribution match the preprint's experiments and discussion.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Preprint experiments and discussion",
+  "evidence_scope": "Preprint experiments and discussion; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "patil2023gorilla",
+      "title": "Gorilla: Large Language Model Connected with Massive APIs",
+      "urls": [
+        "https://arxiv.org/abs/2305.15334",
+        "https://arxiv.org/html/2305.15334v1"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-012 — Gorilla",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-012 — Gorilla\n\n**Citation:** Shishir G. Patil, Tianjun Zhang, Xin Wang and Joseph E. Gonzalez. *Gorilla: Large Language Model Connected with Massive APIs*. arXiv:2305.15334, v1 dated 2023-05-24. This entry cites the opened preprint, not an unverified later publication. [Identity](https://arxiv.org/abs/2305.15334); [full text](https://arxiv.org/html/2305.15334v1). Identity/URLs: verified. Claim-support verdict: **yes**.\n\nGorilla trains for API invocation with retrieved documentation and evaluates generated API calls. Retrieval-aware training improves adaptation to changing documentation and reduces erroneous API use in the tested setting. This is adjacent evidence for consulting current definitions. It does not make embedding matches authoritative ontology semantics.\n\n- CL-ONTO-020 — **yes**: the report's documentation-grounding, API-update adaptation and hallucination-reduction attribution match the preprint's experiments and discussion.",
+    "summary_markdown": "Gorilla trains for API invocation with retrieved documentation and evaluates generated API calls. Retrieval-aware training improves adaptation to changing documentation and reduces erroneous API use in the tested setting. This is adjacent evidence for consulting current definitions. It does not make embedding matches authoritative ontology semantics.",
+    "claims_markdown": "- CL-ONTO-020 — **yes**: the report's documentation-grounding, API-update adaptation and hallucination-reduction attribution match the preprint's experiments and discussion.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v1",
+  "version_date": "2023-05-24",
+  "version_date_kind": "preprint revision"
+}

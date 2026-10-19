@@ -1,0 +1,83 @@
+{
+  "key": "gem381-openai-built-codex-s-windows-sandbox-the-hard-way",
+  "area": "agents",
+  "title": "OpenAI Built Codex's Windows Sandbox the Hard Way",
+  "source_type": "document",
+  "authors": [
+    "Humphrey Theodore K. Ng’ambi"
+  ],
+  "venue": "Personal publication, 28 May 2026",
+  "year": 2026,
+  "version_date": "2026-05-28",
+  "lit_ids": [
+    "LIT-381"
+  ],
+  "source_urls": [
+    "https://humphreytheodore.com/writing/openai-codex-windows-sandbox-engineering-deep-dive"
+  ],
+  "verified_urls": [
+    "https://humphreytheodore.com/writing/openai-codex-windows-sandbox-engineering-deep-dive"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://humphreytheodore.com/writing/openai-codex-windows-sandbox-engineering-deep-dive",
+  "schema_version": 1,
+  "fullcitation": "Humphrey Theodore K. Ng’ambi. *OpenAI Built Codex's Windows Sandbox the Hard Way*. Personal publication, 28 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://humphreytheodore.com/writing/openai-codex-windows-sandbox-engineering-deep-dive>. Citation **2**.",
+  "summary": "The article summarizes OpenAI’s Windows sandbox design. It describes rejecting general developer workflows in AppContainer and using restricted tokens. It is commentary, with no benchmark for the report’s 15–50 ms process-start figure.",
+  "claims": "**Citation:** Humphrey Theodore K. Ng’ambi. *OpenAI Built Codex's Windows Sandbox the Hard Way*. Personal publication, 28 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://humphreytheodore.com/writing/openai-codex-windows-sandbox-engineering-deep-dive>. Citation **2**.\n\nThe article summarizes OpenAI’s Windows sandbox design. It describes rejecting general developer workflows in AppContainer and using restricted tokens. It is commentary, with no benchmark for the report’s 15–50 ms process-start figure.\n\n**Report attribution:** Section 2: Windows compatibility and startup cost. **Evidence read:** Web open timed out; direct public HTTP 200 recovered title, author, date and article summary. LIT-439 supplies original evidence.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Web open timed out; direct public HTTP 200 recovered title, author, date and article summary. LIT-439 supplies original evidence.",
+  "evidence_scope": "Web open timed out; direct public HTTP 200 recovered title, author, date and article summary. LIT-439 supplies original evidence.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-381",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Humphrey Theodore K. Ng’ambi. *OpenAI Built Codex's Windows Sandbox the Hard Way*. Personal publication, 28 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://humphreytheodore.com/writing/openai-codex-windows-sandbox-engineering-deep-dive>. Citation **2**.",
+      "summary": "The article summarizes OpenAI’s Windows sandbox design. It describes rejecting general developer workflows in AppContainer and using restricted tokens. It is commentary, with no benchmark for the report’s 15–50 ms process-start figure.",
+      "evidence_scope": "Web open timed out; direct public HTTP 200 recovered title, author, date and article summary. LIT-439 supplies original evidence.",
+      "source_urls": [
+        "https://humphreytheodore.com/writing/openai-codex-windows-sandbox-engineering-deep-dive"
+      ],
+      "verified_urls": [
+        "https://humphreytheodore.com/writing/openai-codex-windows-sandbox-engineering-deep-dive"
+      ],
+      "source_entry_markdown": "#### LIT-381 — OpenAI Built Codex's Windows Sandbox the Hard Way\n\n**Citation:** Humphrey Theodore K. Ng’ambi. *OpenAI Built Codex's Windows Sandbox the Hard Way*. Personal publication, 28 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://humphreytheodore.com/writing/openai-codex-windows-sandbox-engineering-deep-dive>. Citation **2**.\n\nThe article summarizes OpenAI’s Windows sandbox design. It describes rejecting general developer workflows in AppContainer and using restricted tokens. It is commentary, with no benchmark for the report’s 15–50 ms process-start figure.\n\n**Report attribution:** Section 2: Windows compatibility and startup cost. **Evidence read:** Web open timed out; direct public HTTP 200 recovered title, author, date and article summary. LIT-439 supplies original evidence.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 2,
+          "markdown": "| 2 | <https://humphreytheodore.com/writing/openai-codex-windows-sandbox-engineering-deep-dive> | LIT-381; primary LIT-439 | Web timeout; direct HTTP 200, article read. | **partly** |",
+          "supplied_urls": [
+            "https://humphreytheodore.com/writing/openai-codex-windows-sandbox-engineering-deep-dive"
+          ],
+          "lit_ids": [
+            "LIT-381",
+            "LIT-439"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-381 — OpenAI Built Codex's Windows Sandbox the Hard Way\n\n**Citation:** Humphrey Theodore K. Ng’ambi. *OpenAI Built Codex's Windows Sandbox the Hard Way*. Personal publication, 28 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://humphreytheodore.com/writing/openai-codex-windows-sandbox-engineering-deep-dive>. Citation **2**.\n\nThe article summarizes OpenAI’s Windows sandbox design. It describes rejecting general developer workflows in AppContainer and using restricted tokens. It is commentary, with no benchmark for the report’s 15–50 ms process-start figure.\n\n**Report attribution:** Section 2: Windows compatibility and startup cost. **Evidence read:** Web open timed out; direct public HTTP 200 recovered title, author, date and article summary. LIT-439 supplies original evidence.",
+    "summary_markdown": "The article summarizes OpenAI’s Windows sandbox design. It describes rejecting general developer workflows in AppContainer and using restricted tokens. It is commentary, with no benchmark for the report’s 15–50 ms process-start figure.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

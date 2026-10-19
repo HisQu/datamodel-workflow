@@ -1,0 +1,105 @@
+{
+  "key": "gem634-official-gemini-pricing",
+  "area": "runtime",
+  "title": "Gemini Developer API pricing",
+  "source_type": "document",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Google AI for Developers",
+  "lit_ids": [
+    "LIT-634"
+  ],
+  "source_urls": [
+    "https://ai.google.dev/gemini-api/docs/pricing"
+  ],
+  "verified_urls": [
+    "https://ai.google.dev/gemini-api/docs/pricing"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://ai.google.dev/gemini-api/docs/pricing",
+  "schema_version": 1,
+  "fullcitation": "Google. Gemini Developer API pricing. Google AI for Developers. Undated living table for this audit; retrieved 2026-10-19.",
+  "summary": "The table lists 3.1 Pro input, output including thinking, cache reads and hourly rent with context tiers. It verifies the repricing condition while contradicting the report's 0.25 read ratio for 3.1 Pro.",
+  "claims": "| GEM-CL-SESSION-30 | A 0.25 read multiplier is a current 3.1 Pro explicit-cache tier. | LIT-634 lists 0.20/2.00 or 0.40/4.00: 0.10 in both tiers. Cloud LIT-139 assigns 75% discount to 2.0, not 3.1. | no |\n| GEM-CL-SESSION-31 | 3.1/2.5 Pro rent is $4.50/M-token-hour; 100K 3.1 prefix rent is $0.45/hour and savings $0.18/read. | LIT-634 verifies rates and arithmetic. 2.5 reads/hour ignores initial creation and compares against fully uncached traffic, not free implicit hits. | partly |\n| GEM-CL-SESSION-33 | 3.1 Pro over 200K input reprices the whole request at $4/M input and $18/M output including thinking. | LIT-634 standard paid tier verifies this dated condition; not a universal Gemini rule. | yes |\n| GEM-CL-SESSION-65 | The equation computes exact turn cost by adding output and thinking tokens plus cached/fresh categories. | LIT-634 output includes thinking; blindly adding reasoning can double-count. Normalize source semantics, pricing tiers and unknowns before estimating. | no |\n| GEM-CL-SESSION-69 | 120K on 1M models and 190K on Gemini are proven effective-context caps. | No DMW evaluation establishes those caps. LIT-634 verifies a tariff threshold, not an effective-context limit. | not verifiable |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Gemini 3.1 Pro Preview and 2.5 Pro standard paid tables.",
+  "evidence_scope": "Gemini 3.1 Pro Preview and 2.5 Pro standard paid tables.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-634",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Google. Gemini Developer API pricing. Google AI for Developers. Undated living table for this audit; retrieved 2026-10-19.",
+      "summary": "The table lists 3.1 Pro input, output including thinking, cache reads and hourly rent with context tiers. It verifies the repricing condition while contradicting the report's 0.25 read ratio for 3.1 Pro.",
+      "evidence_scope": "Gemini 3.1 Pro Preview and 2.5 Pro standard paid tables.",
+      "source_urls": [
+        "https://ai.google.dev/gemini-api/docs/pricing"
+      ],
+      "verified_urls": [
+        "https://ai.google.dev/gemini-api/docs/pricing"
+      ],
+      "source_entry_markdown": "### LIT-634 · Official Gemini pricing\n\n**Full citation:** Google. Gemini Developer API pricing. Google AI for Developers. Undated living table for this audit; retrieved 2026-10-19.\n\n**URLs:** [source](https://ai.google.dev/gemini-api/docs/pricing) **Citation IDs:** supplementary primary check / named method.\n\nThe table lists 3.1 Pro input, output including thinking, cache reads and hourly rent with context tiers. It verifies the repricing condition while contradicting the report's 0.25 read ratio for 3.1 Pro.\n\n**Attributed report claims:** 29–33, 65, 69: storage, read rates and long-context threshold. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Gemini 3.1 Pro Preview and 2.5 Pro standard paid tables.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-30",
+          "markdown": "| GEM-CL-SESSION-30 | A 0.25 read multiplier is a current 3.1 Pro explicit-cache tier. | LIT-634 lists 0.20/2.00 or 0.40/4.00: 0.10 in both tiers. Cloud LIT-139 assigns 75% discount to 2.0, not 3.1. | no |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-SESSION-31",
+          "markdown": "| GEM-CL-SESSION-31 | 3.1/2.5 Pro rent is $4.50/M-token-hour; 100K 3.1 prefix rent is $0.45/hour and savings $0.18/read. | LIT-634 verifies rates and arithmetic. 2.5 reads/hour ignores initial creation and compares against fully uncached traffic, not free implicit hits. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-33",
+          "markdown": "| GEM-CL-SESSION-33 | 3.1 Pro over 200K input reprices the whole request at $4/M input and $18/M output including thinking. | LIT-634 standard paid tier verifies this dated condition; not a universal Gemini rule. | yes |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SESSION-65",
+          "markdown": "| GEM-CL-SESSION-65 | The equation computes exact turn cost by adding output and thinking tokens plus cached/fresh categories. | LIT-634 output includes thinking; blindly adding reasoning can double-count. Normalize source semantics, pricing tiers and unknowns before estimating. | no |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-SESSION-69",
+          "markdown": "| GEM-CL-SESSION-69 | 120K on 1M models and 190K on Gemini are proven effective-context caps. | No DMW evaluation establishes those caps. LIT-634 verifies a tariff threshold, not an effective-context limit. | not verifiable |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 48,
+          "markdown": "| 48 | [supplied 48](https://www.verdent.ai/guides/gemini-3-1-pro-pricing) | LIT-634 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://www.verdent.ai/guides/gemini-3-1-pro-pricing"
+          ],
+          "lit_ids": [
+            "LIT-634"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-634 · Official Gemini pricing\n\n**Full citation:** Google. Gemini Developer API pricing. Google AI for Developers. Undated living table for this audit; retrieved 2026-10-19.\n\n**URLs:** [source](https://ai.google.dev/gemini-api/docs/pricing) **Citation IDs:** supplementary primary check / named method.\n\nThe table lists 3.1 Pro input, output including thinking, cache reads and hourly rent with context tiers. It verifies the repricing condition while contradicting the report's 0.25 read ratio for 3.1 Pro.\n\n**Attributed report claims:** 29–33, 65, 69: storage, read rates and long-context threshold. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Gemini 3.1 Pro Preview and 2.5 Pro standard paid tables.",
+    "summary_markdown": "The table lists 3.1 Pro input, output including thinking, cache reads and hourly rent with context tiers. It verifies the repricing condition while contradicting the report's 0.25 read ratio for 3.1 Pro.",
+    "claims_markdown": "| GEM-CL-SESSION-30 | A 0.25 read multiplier is a current 3.1 Pro explicit-cache tier. | LIT-634 lists 0.20/2.00 or 0.40/4.00: 0.10 in both tiers. Cloud LIT-139 assigns 75% discount to 2.0, not 3.1. | no |\n| GEM-CL-SESSION-31 | 3.1/2.5 Pro rent is $4.50/M-token-hour; 100K 3.1 prefix rent is $0.45/hour and savings $0.18/read. | LIT-634 verifies rates and arithmetic. 2.5 reads/hour ignores initial creation and compares against fully uncached traffic, not free implicit hits. | partly |\n| GEM-CL-SESSION-33 | 3.1 Pro over 200K input reprices the whole request at $4/M input and $18/M output including thinking. | LIT-634 standard paid tier verifies this dated condition; not a universal Gemini rule. | yes |\n| GEM-CL-SESSION-65 | The equation computes exact turn cost by adding output and thinking tokens plus cached/fresh categories. | LIT-634 output includes thinking; blindly adding reasoning can double-count. Normalize source semantics, pricing tiers and unknowns before estimating. | no |\n| GEM-CL-SESSION-69 | 120K on 1M models and 190K on Gemini are proven effective-context caps. | No DMW evaluation establishes those caps. LIT-634 verifies a tariff threshold, not an effective-context limit. | not verifiable |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

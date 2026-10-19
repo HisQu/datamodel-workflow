@@ -1,0 +1,105 @@
+{
+  "key": "gem297-latin-to-german-bullinger-translation",
+  "area": "retrieval",
+  "title": "Machine Translation of 16th Century Letters from Latin to German",
+  "source_type": "paper",
+  "authors": [
+    "Lukas Fischer",
+    "Patricia Scheurer",
+    "Raphael Schwitter",
+    "Martin Volk"
+  ],
+  "venue": "LT4HALA 2022",
+  "year": 2022,
+  "version_date": "2022-06-25",
+  "lit_ids": [
+    "LIT-297"
+  ],
+  "source_urls": [
+    "https://aclanthology.org/2022.lt4hala-1.7.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2022.lt4hala-1.7.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://aclanthology.org/2022.lt4hala-1.7.pdf",
+  "schema_version": 1,
+  "fullcitation": "Lukas Fischer, Patricia Scheurer, Raphael Schwitter and Martin Volk. *Machine Translation of 16th Century Letters from Latin to German*. LT4HALA 2022 at LREC, ELRA, pp. 43-50, 2022-06-25. **Identity verified: yes. Support: no for the stated numerical/retrieval attribution.** [Working paper](https://aclanthology.org/2022.lt4hala-1.7.pdf).",
+  "summary": "Section 4.5 and Table 3 report CLTK normalization in a translation system: E7 is 17.15 BLEU and E8 19.50 on Bullinger, a 2.35-point increase; Bible changes 28.74 to 28.63. Gemini instead gives 18.90-19.50 and +0.6 and treats translation as retrieval evidence. The 215,961 training-segment count is real. Neither mandatory embedding normalization nor zero ambiguity is established by this experiment.",
+  "claims": "| GEM-CL-VEC-47 | Bullinger E8 normalization improves 18.90-19.50 BLEU, +0.6. | no | LIT-297 Table 3 instead gives 17.15-19.50; Bible 28.74-28.63. Translation BLEU is not retrieval recall. |\n| GEM-CL-VEC-48 | The Bullinger translation result proves mandatory default normalization for embeddings. | not verifiable | Neither LIT-297 nor the ENHG translation study tests that embedding default. Translation and retrieval objectives differ. |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Section 4.5 and Table 3 report CLTK normalization in a translation system: E7 is 17.15 BLEU and E8 19.50 on Bullinger, a 2.35-point increase; Bible changes 28.74 to 28.63. Gemini instead gives 18.90-19.50 and +0.6 and treats translation as retrieval evidence. The 215,961 training-segment count is real. Neither mandatory embedding normalization nor zero ambiguity is established by this experiment.",
+  "evidence_scope": "Section 4.5 and Table 3 report CLTK normalization in a translation system: E7 is 17.15 BLEU and E8 19.50 on Bullinger, a 2.35-point increase; Bible changes 28.74 to 28.63. Gemini instead gives 18.90-19.50 and +0.6 and treats translation as retrieval evidence. The 215,961 training-segment count is real. Neither mandatory embedding normalization nor zero ambiguity is established by this experiment.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem297-latin-to-german-bullinger-translation",
+      "title": "Machine Translation of 16th Century Letters from Latin to German",
+      "urls": [
+        "https://aclanthology.org/2022.lt4hala-1.7.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-297",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "Lukas Fischer, Patricia Scheurer, Raphael Schwitter and Martin Volk. *Machine Translation of 16th Century Letters from Latin to German*. LT4HALA 2022 at LREC, ELRA, pp. 43-50, 2022-06-25. **Identity verified: yes. Support: no for the stated numerical/retrieval attribution.** [Working paper](https://aclanthology.org/2022.lt4hala-1.7.pdf).",
+      "summary": "Section 4.5 and Table 3 report CLTK normalization in a translation system: E7 is 17.15 BLEU and E8 19.50 on Bullinger, a 2.35-point increase; Bible changes 28.74 to 28.63. Gemini instead gives 18.90-19.50 and +0.6 and treats translation as retrieval evidence. The 215,961 training-segment count is real. Neither mandatory embedding normalization nor zero ambiguity is established by this experiment.",
+      "evidence_scope": "Section 4.5 and Table 3 report CLTK normalization in a translation system: E7 is 17.15 BLEU and E8 19.50 on Bullinger, a 2.35-point increase; Bible changes 28.74 to 28.63. Gemini instead gives 18.90-19.50 and +0.6 and treats translation as retrieval evidence. The 215,961 training-segment count is real. Neither mandatory embedding normalization nor zero ambiguity is established by this experiment.",
+      "source_urls": [
+        "https://aclanthology.org/2022.lt4hala-1.7.pdf"
+      ],
+      "verified_urls": [
+        "https://aclanthology.org/2022.lt4hala-1.7.pdf"
+      ],
+      "source_entry_markdown": "### LIT-297 - Latin-to-German Bullinger translation\n\n**Citation:** Lukas Fischer, Patricia Scheurer, Raphael Schwitter and Martin Volk. *Machine Translation of 16th Century Letters from Latin to German*. LT4HALA 2022 at LREC, ELRA, pp. 43-50, 2022-06-25. **Identity verified: yes. Support: no for the stated numerical/retrieval attribution.** [Working paper](https://aclanthology.org/2022.lt4hala-1.7.pdf).\n\nSection 4.5 and Table 3 report CLTK normalization in a translation system: E7 is 17.15 BLEU and E8 19.50 on Bullinger, a 2.35-point increase; Bible changes 28.74 to 28.63. Gemini instead gives 18.90-19.50 and +0.6 and treats translation as retrieval evidence. The 215,961 training-segment count is real. Neither mandatory embedding normalization nor zero ambiguity is established by this experiment.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-47",
+          "markdown": "| GEM-CL-VEC-47 | Bullinger E8 normalization improves 18.90-19.50 BLEU, +0.6. | no | LIT-297 Table 3 instead gives 17.15-19.50; Bible 28.74-28.63. Translation BLEU is not retrieval recall. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-VEC-48",
+          "markdown": "| GEM-CL-VEC-48 | The Bullinger translation result proves mandatory default normalization for embeddings. | not verifiable | Neither LIT-297 nor the ENHG translation study tests that embedding default. Translation and retrieval objectives differ. |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 20,
+          "markdown": "| 20 | <https://aclanthology.org/2022.lt4hala-1.7.pdf> | [LIT-297](https://aclanthology.org/2022.lt4hala-1.7.pdf) | Opened; relevant article, README or reference sections read. | no |",
+          "supplied_urls": [
+            "https://aclanthology.org/2022.lt4hala-1.7.pdf"
+          ],
+          "lit_ids": [
+            "LIT-297"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-297 - Latin-to-German Bullinger translation\n\n**Citation:** Lukas Fischer, Patricia Scheurer, Raphael Schwitter and Martin Volk. *Machine Translation of 16th Century Letters from Latin to German*. LT4HALA 2022 at LREC, ELRA, pp. 43-50, 2022-06-25. **Identity verified: yes. Support: no for the stated numerical/retrieval attribution.** [Working paper](https://aclanthology.org/2022.lt4hala-1.7.pdf).\n\nSection 4.5 and Table 3 report CLTK normalization in a translation system: E7 is 17.15 BLEU and E8 19.50 on Bullinger, a 2.35-point increase; Bible changes 28.74 to 28.63. Gemini instead gives 18.90-19.50 and +0.6 and treats translation as retrieval evidence. The 215,961 training-segment count is real. Neither mandatory embedding normalization nor zero ambiguity is established by this experiment.",
+    "summary_markdown": "Section 4.5 and Table 3 report CLTK normalization in a translation system: E7 is 17.15 BLEU and E8 19.50 on Bullinger, a 2.35-point increase; Bible changes 28.74 to 28.63. Gemini instead gives 18.90-19.50 and +0.6 and treats translation as retrieval evidence. The 215,961 training-segment count is real. Neither mandatory embedding normalization nor zero ambiguity is established by this experiment.",
+    "claims_markdown": "| GEM-CL-VEC-47 | Bullinger E8 normalization improves 18.90-19.50 BLEU, +0.6. | no | LIT-297 Table 3 instead gives 17.15-19.50; Bible 28.74-28.63. Translation BLEU is not retrieval recall. |\n| GEM-CL-VEC-48 | The Bullinger translation result proves mandatory default normalization for embeddings. | not verifiable | Neither LIT-297 nor the ENHG translation study tests that embedding default. Translation and retrieval objectives differ. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

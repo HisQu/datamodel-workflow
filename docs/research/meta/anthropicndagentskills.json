@@ -1,0 +1,141 @@
+{
+  "key": "anthropicndagentskills",
+  "area": "skills-tools",
+  "title": "Agent Skills",
+  "source_type": "documentation",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-062"
+  ],
+  "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview",
+  "source_urls": [
+    "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"
+  ],
+  "verified_urls": [
+    "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"
+  ],
+  "fullcitation": "Anthropic. *Agent Skills*. Claude Platform Docs, undated living documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "The page describes filesystem-based progressive disclosure. Claude reads instruction and reference files and can execute bundled scripts through its execution environment, receiving their output without loading all source into context. The hosted API implementation uses its code-execution container. That environment's documented restrictions cannot be transferred to arbitrary local Claude Code or DMW processes. [Agent Skills overview](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview)",
+  "claims": "- **C-SKILL-005 — yes:** The report correctly says scripts need not be copied in full into model context before execution.\n- **C-SKILL-006 — yes:** Supplemental boundary check: the API skills container is documented as having no network access or runtime package installation. This is a property of that platform, not of the Agent Skills format.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-062 · Anthropic Agent Skills execution model",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-062 · Anthropic Agent Skills execution model\n\n**Citation:** Anthropic. *Agent Skills*. Claude Platform Docs, undated living documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [Agent Skills overview](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview).\n\n**Summary:** The page describes filesystem-based progressive disclosure. Claude reads instruction and reference files and can execute bundled scripts through its execution environment, receiving their output without loading all source into context. The hosted API implementation uses its code-execution container. That environment's documented restrictions cannot be transferred to arbitrary local Claude Code or DMW processes. [Agent Skills overview](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview)\n\n- **C-SKILL-005 — yes:** The report correctly says scripts need not be copied in full into model context before execution.\n- **C-SKILL-006 — yes:** Supplemental boundary check: the API skills container is documented as having no network access or runtime package installation. This is a property of that platform, not of the Agent Skills format.",
+    "summary_markdown": "The page describes filesystem-based progressive disclosure. Claude reads instruction and reference files and can execute bundled scripts through its execution environment, receiving their output without loading all source into context. The hosted API implementation uses its code-execution container. That environment's documented restrictions cannot be transferred to arbitrary local Claude Code or DMW processes. [Agent Skills overview](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview)",
+    "claims_markdown": "- **C-SKILL-005 — yes:** The report correctly says scripts need not be copied in full into model context before execution.\n- **C-SKILL-006 — yes:** Supplemental boundary check: the API skills container is documented as having no network access or runtime package installation. This is a property of that platform, not of the Agent Skills format.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-062",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Anthropic. *Agent Skills*. Claude Platform Docs, undated living documentation; retrieved **2026-10-19**. **Identity: verified. Source support: partly.** [Working URL](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview). Cite **14**.",
+      "summary": "The page explains filesystem-based skill loading and executing scripts without first loading their source. It also names Claude-specific reserved names and platform constraints. These are not universal guarantees of the open format or a local Node runtime. Evidence read: execution model and skill structure requirements. New attribution: sections 1 and 4, especially claims 06 and 10.",
+      "evidence_scope": "execution model and skill structure requirements. New attribution: sections 1 and 4, especially claims 06 and 10.",
+      "source_urls": [
+        "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"
+      ],
+      "verified_urls": [
+        "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"
+      ],
+      "source_entry_markdown": "#### LIT-062 — Claude platform skill execution\n\n**Citation:** Anthropic. *Agent Skills*. Claude Platform Docs, undated living documentation; retrieved **2026-10-19**. **Identity: verified. Source support: partly.** [Working URL](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview). Cite **14**.\n\nThe page explains filesystem-based skill loading and executing scripts without first loading their source. It also names Claude-specific reserved names and platform constraints. These are not universal guarantees of the open format or a local Node runtime. Evidence read: execution model and skill structure requirements. New attribution: sections 1 and 4, especially claims 06 and 10.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-06",
+          "markdown": "- **GEM-CL-SKILL-06 — no.** *Section 1: Anthropic/Claude reserved words and XML exclusions are universal Agent Skills validation rules.* LIT-062 contains those host restrictions; LIT-060 does not make them universal.",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-SKILL-10",
+          "markdown": "- **GEM-CL-SKILL-10 — no.** *Section 1: bundled script source never enters model context.* LIT-062 explains that source need not be loaded before running. A harness or agent can still read it; never is unsupported.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 14,
+          "markdown": "| 14 | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview> | LIT-062; primary LIT-062 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"
+          ],
+          "lit_ids": [
+            "LIT-062"
+          ]
+        }
+      ]
+    },
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-062",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Anthropic. *Agent Skills overview*. Publisher/platform: platform.claude.com. Undated living documentation; reused original source identity. Retrieved/checked 2026-10-19.",
+      "summary": "The API skills implementation uses code execution and container skill IDs, with a separate Skills API. This verifies the existence of hosted skills. It does not make skills a property of every model or convert ACP/local execution into that hosted sandbox.",
+      "evidence_scope": "** Claude API and skill architecture sections.",
+      "source_urls": [
+        "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"
+      ],
+      "verified_urls": [
+        "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"
+      ],
+      "source_entry_markdown": "### LIT-062 — Agent Skills overview\n\n**Citation:** Anthropic. *Agent Skills overview*. Publisher/platform: platform.claude.com. Undated living documentation; reused original source identity. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview).\n\n**Summary:** The API skills implementation uses code execution and container skill IDs, with a separate Skills API. This verifies the existence of hosted skills. It does not make skills a property of every model or convert ACP/local execution into that hosted sandbox.\n\n**Attributed claims:** GEM-CL-CAP-72. **Support: partly. Evidence read:** Claude API and skill architecture sections.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-72",
+          "markdown": "| GEM-CL-CAP-72 | Hosted server tools and /v1/skills can be treated as one uniform model tool-use flag. | partly | LIT-094, LIT-062, LIT-538. Hosted skills are real but require their environment and code-execution surface. Client tools and skills remain separate. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 68,
+          "markdown": "| 68 | <https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-providers/> | LIT-538; [primary evidence](https://platform.claude.com/docs/en/build-with-claude/thinking) LIT-542, LIT-062 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-providers/"
+          ],
+          "lit_ids": [
+            "LIT-538",
+            "LIT-542",
+            "LIT-062"
+          ]
+        }
+      ]
+    }
+  ]
+}

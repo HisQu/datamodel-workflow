@@ -1,0 +1,77 @@
+{
+  "key": "gem588-respan-claude-caching-guide",
+  "area": "runtime",
+  "title": "Claude Prompt Caching: Pricing, 5-Min vs 1-Hour TTL (2026)",
+  "source_type": "document",
+  "authors": [
+    "Dylan Cable"
+  ],
+  "venue": "Respan, 2026-10-13.",
+  "year": 2026,
+  "version_date": "2026-10-13",
+  "lit_ids": [
+    "LIT-588"
+  ],
+  "source_urls": [
+    "https://www.respan.ai/articles/claude-prompt-caching"
+  ],
+  "verified_urls": [
+    "https://www.respan.ai/articles/claude-prompt-caching"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.respan.ai/articles/claude-prompt-caching",
+  "schema_version": 1,
+  "fullcitation": "Dylan Cable. Claude Prompt Caching: Pricing, 5-Min vs 1-Hour TTL (2026). Respan, 2026-10-13.",
+  "summary": "The guide explains prefix ordering, write premiums, refreshed TTLs and reuse economics. Its current Haiku 4.5 minimum is 4,096, unlike the audited report's 1,024. Official documentation controls the technical verdict.",
+  "claims": "| GEM-CL-SESSION-22 | Five-minute hits refresh TTL from request start; 1.25x pays back after one reuse, 2x after two against uncached processing. | LIT-134/588; arithmetic conditional on the same prefix and eligible hits. | yes |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Pricing, TTL, invalidation and minimum-length sections.",
+  "evidence_scope": "Pricing, TTL, invalidation and minimum-length sections.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-588",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Dylan Cable. Claude Prompt Caching: Pricing, 5-Min vs 1-Hour TTL (2026). Respan, 2026-10-13.",
+      "summary": "The guide explains prefix ordering, write premiums, refreshed TTLs and reuse economics. Its current Haiku 4.5 minimum is 4,096, unlike the audited report's 1,024. Official documentation controls the technical verdict.",
+      "evidence_scope": "Pricing, TTL, invalidation and minimum-length sections.",
+      "source_urls": [
+        "https://www.respan.ai/articles/claude-prompt-caching"
+      ],
+      "verified_urls": [
+        "https://www.respan.ai/articles/claude-prompt-caching"
+      ],
+      "source_entry_markdown": "### LIT-588 · Respan Claude caching guide\n\n**Full citation:** Dylan Cable. Claude Prompt Caching: Pricing, 5-Min vs 1-Hour TTL (2026). Respan, 2026-10-13.\n\n**URLs:** [source](https://www.respan.ai/articles/claude-prompt-caching) **Citation IDs:** 12.\n\nThe guide explains prefix ordering, write premiums, refreshed TTLs and reuse economics. Its current Haiku 4.5 minimum is 4,096, unlike the audited report's 1,024. Official documentation controls the technical verdict.\n\n**Attributed report claims:** 20–24: Anthropic mechanics and reuse arithmetic. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Pricing, TTL, invalidation and minimum-length sections.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-22",
+          "markdown": "| GEM-CL-SESSION-22 | Five-minute hits refresh TTL from request start; 1.25x pays back after one reuse, 2x after two against uncached processing. | LIT-134/588; arithmetic conditional on the same prefix and eligible hits. | yes |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-588 · Respan Claude caching guide\n\n**Full citation:** Dylan Cable. Claude Prompt Caching: Pricing, 5-Min vs 1-Hour TTL (2026). Respan, 2026-10-13.\n\n**URLs:** [source](https://www.respan.ai/articles/claude-prompt-caching) **Citation IDs:** 12.\n\nThe guide explains prefix ordering, write premiums, refreshed TTLs and reuse economics. Its current Haiku 4.5 minimum is 4,096, unlike the audited report's 1,024. Official documentation controls the technical verdict.\n\n**Attributed report claims:** 20–24: Anthropic mechanics and reuse arithmetic. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Pricing, TTL, invalidation and minimum-length sections.",
+    "summary_markdown": "The guide explains prefix ordering, write premiums, refreshed TTLs and reuse economics. Its current Haiku 4.5 minimum is 4,096, unlike the audited report's 1,024. Official documentation controls the technical verdict.",
+    "claims_markdown": "| GEM-CL-SESSION-22 | Five-minute hits refresh TTL from request start; 1.25x pays back after one reuse, 2x after two against uncached processing. | LIT-134/588; arithmetic conditional on the same prefix and eligible hits. | yes |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

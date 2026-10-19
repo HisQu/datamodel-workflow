@@ -1,0 +1,104 @@
+{
+  "key": "gem445-running-scripts-caching-commands",
+  "area": "agents",
+  "title": "Running scripts; Caching; Commands",
+  "source_type": "document",
+  "authors": [
+    "Astral and uv contributors"
+  ],
+  "venue": "uv documentation, undated living pages",
+  "lit_ids": [
+    "LIT-445"
+  ],
+  "source_urls": [
+    "https://docs.astral.sh/uv/guides/scripts/",
+    "https://docs.astral.sh/uv/concepts/cache/",
+    "https://docs.astral.sh/uv/reference/cli/"
+  ],
+  "verified_urls": [
+    "https://docs.astral.sh/uv/guides/scripts/",
+    "https://docs.astral.sh/uv/concepts/cache/",
+    "https://docs.astral.sh/uv/reference/cli/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://docs.astral.sh/uv/guides/scripts/",
+  "schema_version": 1,
+  "fullcitation": "Astral and uv contributors. *Running scripts; Caching; Commands*. uv documentation, undated living pages; retrieved 2026-10-19; no binary version pinned. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://docs.astral.sh/uv/guides/scripts/).",
+  "summary": "The guide confirms adjacent script lockfiles and exclude-newer. Cache docs describe concurrent access, file locks and a same-filesystem linking requirement, with copy fallback. Offline uses available cache data; it does not manufacture missing interpreters or wheels. This supports controls, not identical outputs or zero disk cost.",
+  "claims": "- **GEM-CL-SKILL-61 — yes.** *Section 3: uv lock --script creates an adjacent lockfile and tool.uv.exclude-newer accepts a cutoff timestamp.* LIT-445 verifies the commands and extension. LIT-433 is a user example, not their normative definition.\n- **GEM-CL-SKILL-62 — partly.** *Section 3: a script lockfile guarantees all platform wheels, hashes and offline execution.* LIT-445 supports locked resolution and offline controls. Required artifacts/interpreters must exist locally; a lockfile does not guarantee wheels for every platform or prevent all build/runtime effects.\n- **GEM-CL-SKILL-74 — no.** *Section 5: uv hardlinks/reflinks make all shared packages consume zero extra disk blocks.* LIT-445 documents same-filesystem dependence and copy fallback. Metadata, changed files and new wheels still consume space; reflink availability is filesystem-dependent.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Script locking/reproducibility; https://docs.astral.sh/uv/concepts/cache/ ; https://docs.astral.sh/uv/reference/cli/ . All opened; reference flag definitions were checked.",
+  "evidence_scope": "Script locking/reproducibility; https://docs.astral.sh/uv/concepts/cache/ ; https://docs.astral.sh/uv/reference/cli/ . All opened; reference flag definitions were checked.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-445",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Astral and uv contributors. *Running scripts; Caching; Commands*. uv documentation, undated living pages; retrieved 2026-10-19; no binary version pinned. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://docs.astral.sh/uv/guides/scripts/).",
+      "summary": "The guide confirms adjacent script lockfiles and exclude-newer. Cache docs describe concurrent access, file locks and a same-filesystem linking requirement, with copy fallback. Offline uses available cache data; it does not manufacture missing interpreters or wheels. This supports controls, not identical outputs or zero disk cost.",
+      "evidence_scope": "Script locking/reproducibility; https://docs.astral.sh/uv/concepts/cache/ ; https://docs.astral.sh/uv/reference/cli/ . All opened; reference flag definitions were checked.",
+      "source_urls": [
+        "https://docs.astral.sh/uv/guides/scripts/",
+        "https://docs.astral.sh/uv/concepts/cache/",
+        "https://docs.astral.sh/uv/reference/cli/"
+      ],
+      "verified_urls": [
+        "https://docs.astral.sh/uv/guides/scripts/",
+        "https://docs.astral.sh/uv/concepts/cache/",
+        "https://docs.astral.sh/uv/reference/cli/"
+      ],
+      "source_entry_markdown": "#### LIT-445 — Running scripts; Caching; Commands\n\n**Citation:** Astral and uv contributors. *Running scripts; Caching; Commands*. uv documentation, undated living pages; retrieved 2026-10-19; no binary version pinned. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://docs.astral.sh/uv/guides/scripts/).\n\nThe guide confirms adjacent script lockfiles and exclude-newer. Cache docs describe concurrent access, file locks and a same-filesystem linking requirement, with copy fallback. Offline uses available cache data; it does not manufacture missing interpreters or wheels. This supports controls, not identical outputs or zero disk cost.\n\n**Report attribution:** Sections 3–5: uv locking, offline, cutoff, environment reuse and hardlink savings. **Evidence read:** Script locking/reproducibility; https://docs.astral.sh/uv/concepts/cache/ ; https://docs.astral.sh/uv/reference/cli/ . All opened; reference flag definitions were checked.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-61",
+          "markdown": "- **GEM-CL-SKILL-61 — yes.** *Section 3: uv lock --script creates an adjacent lockfile and tool.uv.exclude-newer accepts a cutoff timestamp.* LIT-445 verifies the commands and extension. LIT-433 is a user example, not their normative definition.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-62",
+          "markdown": "- **GEM-CL-SKILL-62 — partly.** *Section 3: a script lockfile guarantees all platform wheels, hashes and offline execution.* LIT-445 supports locked resolution and offline controls. Required artifacts/interpreters must exist locally; a lockfile does not guarantee wheels for every platform or prevent all build/runtime effects.",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SKILL-74",
+          "markdown": "- **GEM-CL-SKILL-74 — no.** *Section 5: uv hardlinks/reflinks make all shared packages consume zero extra disk blocks.* LIT-445 documents same-filesystem dependence and copy fallback. Metadata, changed files and new wheels still consume space; reflink availability is filesystem-dependent.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 57,
+          "markdown": "| 57 | <https://discuss.python.org/t/in-praise-of-pep-723/84039> | LIT-433; primary LIT-445 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://discuss.python.org/t/in-praise-of-pep-723/84039"
+          ],
+          "lit_ids": [
+            "LIT-433",
+            "LIT-445"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-445 — Running scripts; Caching; Commands\n\n**Citation:** Astral and uv contributors. *Running scripts; Caching; Commands*. uv documentation, undated living pages; retrieved 2026-10-19; no binary version pinned. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://docs.astral.sh/uv/guides/scripts/).\n\nThe guide confirms adjacent script lockfiles and exclude-newer. Cache docs describe concurrent access, file locks and a same-filesystem linking requirement, with copy fallback. Offline uses available cache data; it does not manufacture missing interpreters or wheels. This supports controls, not identical outputs or zero disk cost.\n\n**Report attribution:** Sections 3–5: uv locking, offline, cutoff, environment reuse and hardlink savings. **Evidence read:** Script locking/reproducibility; https://docs.astral.sh/uv/concepts/cache/ ; https://docs.astral.sh/uv/reference/cli/ . All opened; reference flag definitions were checked.",
+    "summary_markdown": "The guide confirms adjacent script lockfiles and exclude-newer. Cache docs describe concurrent access, file locks and a same-filesystem linking requirement, with copy fallback. Offline uses available cache data; it does not manufacture missing interpreters or wheels. This supports controls, not identical outputs or zero disk cost.",
+    "claims_markdown": "- **GEM-CL-SKILL-61 — yes.** *Section 3: uv lock --script creates an adjacent lockfile and tool.uv.exclude-newer accepts a cutoff timestamp.* LIT-445 verifies the commands and extension. LIT-433 is a user example, not their normative definition.\n- **GEM-CL-SKILL-62 — partly.** *Section 3: a script lockfile guarantees all platform wheels, hashes and offline execution.* LIT-445 supports locked resolution and offline controls. Required artifacts/interpreters must exist locally; a lockfile does not guarantee wheels for every platform or prevent all build/runtime effects.\n- **GEM-CL-SKILL-74 — no.** *Section 5: uv hardlinks/reflinks make all shared packages consume zero extra disk blocks.* LIT-445 documents same-filesystem dependence and copy fallback. Metadata, changed files and new wheels still consume space; reflink availability is filesystem-dependent.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

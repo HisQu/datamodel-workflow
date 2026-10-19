@@ -1,0 +1,87 @@
+{
+  "key": "gem245-owlready2-format-support",
+  "area": "ontology",
+  "title": "Managing ontologies",
+  "source_type": "document",
+  "authors": [
+    "Jean-Baptiste Lamy and Owlready2 contributors"
+  ],
+  "venue": "Owlready2 0.52 documentation, living page ",
+  "version": "Owlready2 0.52",
+  "lit_ids": [
+    "LIT-245"
+  ],
+  "source_urls": [
+    "https://owlready2.readthedocs.io/en/latest/onto.html"
+  ],
+  "verified_urls": [
+    "https://owlready2.readthedocs.io/en/latest/onto.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://owlready2.readthedocs.io/en/latest/onto.html",
+  "schema_version": 1,
+  "fullcitation": "Jean-Baptiste Lamy and Owlready2 contributors. Managing ontologies. Owlready2 0.52 documentation, living page retrieved 2026-10-19.",
+  "summary": "The documentation lists RDF/XML, OWL/XML and N-Triples loading, with RDF/XML/N-Triples saving. It does not list Manchester as a direct parser format. The report’s blanket native support statement requires correction or an explicit external converter.",
+  "claims": "| <a id=\"gem-cl-onto-070\"></a>GEM-CL-ONTO-070 | **no** | ROBOT conversion to Manchester is documented; Owlready2’s direct parser list does not include Manchester. The blanket tooling-support claim is wrong. | [LIT-215](https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf), [LIT-216](https://www.scribd.com/document/1059801206/Comparative-Analysis-of-Open-Source-Knowledge-Graph-Systems-for-Military-Reconnaissance), [LIT-244](https://robot.obolibrary.org/convert), [LIT-245](https://owlready2.readthedocs.io/en/latest/onto.html) |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Loading/saving format list and parser limits.",
+  "evidence_scope": "Loading/saving format list and parser limits.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-245",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "Jean-Baptiste Lamy and Owlready2 contributors. Managing ontologies. Owlready2 0.52 documentation, living page retrieved 2026-10-19.",
+      "summary": "The documentation lists RDF/XML, OWL/XML and N-Triples loading, with RDF/XML/N-Triples saving. It does not list Manchester as a direct parser format. The report’s blanket native support statement requires correction or an explicit external converter.",
+      "evidence_scope": "Loading/saving format list and parser limits.",
+      "source_urls": [
+        "https://owlready2.readthedocs.io/en/latest/onto.html"
+      ],
+      "verified_urls": [
+        "https://owlready2.readthedocs.io/en/latest/onto.html"
+      ],
+      "source_entry_markdown": "### LIT-245 — Owlready2 format support\n\n**Citation:** Jean-Baptiste Lamy and Owlready2 contributors. Managing ontologies. Owlready2 0.52 documentation, living page retrieved 2026-10-19.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://owlready2.readthedocs.io/en/latest/onto.html). **Checked:** 2026-10-19. **Claim-bundle support:** **no**.\n\nThe documentation lists RDF/XML, OWL/XML and N-Triples loading, with RDF/XML/N-Triples saving. It does not list Manchester as a direct parser format. The report’s blanket native support statement requires correction or an explicit external converter.\n\n**Evidence read:** Loading/saving format list and parser limits. **Report claims:** [GEM-CL-ONTO-070](#gem-cl-onto-070).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-070",
+          "markdown": "| <a id=\"gem-cl-onto-070\"></a>GEM-CL-ONTO-070 | **no** | ROBOT conversion to Manchester is documented; Owlready2’s direct parser list does not include Manchester. The blanket tooling-support claim is wrong. | [LIT-215](https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf), [LIT-216](https://www.scribd.com/document/1059801206/Comparative-Analysis-of-Open-Source-Knowledge-Graph-Systems-for-Military-Reconnaissance), [LIT-244](https://robot.obolibrary.org/convert), [LIT-245](https://owlready2.readthedocs.io/en/latest/onto.html) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 56,
+          "markdown": "| 56 | [supplied](https://www.scribd.com/document/1059801206/Comparative-Analysis-of-Open-Source-Knowledge-Graph-Systems-for-Military-Reconnaissance) | [LIT-245](https://owlready2.readthedocs.io/en/latest/onto.html); supplied item LIT-216 | Web exposed mirror body; primary publisher/author metadata unresolved. | not verifiable |",
+          "supplied_urls": [
+            "https://www.scribd.com/document/1059801206/Comparative-Analysis-of-Open-Source-Knowledge-Graph-Systems-for-Military-Reconnaissance"
+          ],
+          "lit_ids": [
+            "LIT-245",
+            "LIT-216"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-245 — Owlready2 format support\n\n**Citation:** Jean-Baptiste Lamy and Owlready2 contributors. Managing ontologies. Owlready2 0.52 documentation, living page retrieved 2026-10-19.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://owlready2.readthedocs.io/en/latest/onto.html). **Checked:** 2026-10-19. **Claim-bundle support:** **no**.\n\nThe documentation lists RDF/XML, OWL/XML and N-Triples loading, with RDF/XML/N-Triples saving. It does not list Manchester as a direct parser format. The report’s blanket native support statement requires correction or an explicit external converter.\n\n**Evidence read:** Loading/saving format list and parser limits. **Report claims:** [GEM-CL-ONTO-070](#gem-cl-onto-070).",
+    "summary_markdown": "The documentation lists RDF/XML, OWL/XML and N-Triples loading, with RDF/XML/N-Triples saving. It does not list Manchester as a direct parser format. The report’s blanket native support statement requires correction or an explicit external converter.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-070\"></a>GEM-CL-ONTO-070 | **no** | ROBOT conversion to Manchester is documented; Owlready2’s direct parser list does not include Manchester. The blanket tooling-support claim is wrong. | [LIT-215](https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf), [LIT-216](https://www.scribd.com/document/1059801206/Comparative-Analysis-of-Open-Source-Knowledge-Graph-Systems-for-Military-Reconnaissance), [LIT-244](https://robot.obolibrary.org/convert), [LIT-245](https://owlready2.readthedocs.io/en/latest/onto.html) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

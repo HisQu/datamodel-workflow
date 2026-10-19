@@ -1,0 +1,79 @@
+{
+  "key": "gem233-all-minilm-l6-v2-checkpoint",
+  "area": "retrieval",
+  "title": "all-MiniLM-L6-v2 model card",
+  "source_type": "document",
+  "authors": [
+    "Sentence Transformers contributors"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-233"
+  ],
+  "source_urls": [
+    "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2"
+  ],
+  "verified_urls": [
+    "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+  "schema_version": 1,
+  "fullcitation": "Sentence Transformers contributors. all-MiniLM-L6-v2 model card. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "The model is a real local sentence encoder. Its existence does not make it RIGOR’s retrieval encoder or establish multilingual medieval recall. RIGOR’s MiniLM evaluation use must remain separate from its MPNet retrieval configuration.",
+  "claims": "| <a id=\"gem-cl-onto-041\"></a>GEM-CL-ONTO-041 | **partly** | RIGOR v1 uses MPNet for retrieval and MiniLM for evaluation. The cited current PDF is v2 and does use MiniLM retrieval. The report mixes revisions. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2), [LIT-233](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) |\n| <a id=\"gem-cl-onto-084\"></a>GEM-CL-ONTO-084 | **partly** | Under 10 MB can cover 5,000 384-D float32 vectors (7.68 MB), not 1,024-D BGE-M3 vectors (20.48 MB) or the complete encoder/index process. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Official model card’s encoding/usage and dimension description.",
+  "evidence_scope": "Official model card’s encoding/usage and dimension description.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-233",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Sentence Transformers contributors. all-MiniLM-L6-v2 model card. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "The model is a real local sentence encoder. Its existence does not make it RIGOR’s retrieval encoder or establish multilingual medieval recall. RIGOR’s MiniLM evaluation use must remain separate from its MPNet retrieval configuration.",
+      "evidence_scope": "Official model card’s encoding/usage and dimension description.",
+      "source_urls": [
+        "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2"
+      ],
+      "verified_urls": [
+        "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2"
+      ],
+      "source_entry_markdown": "### LIT-233 — all-MiniLM-L6-v2 checkpoint\n\n**Citation:** Sentence Transformers contributors. all-MiniLM-L6-v2 model card. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe model is a real local sentence encoder. Its existence does not make it RIGOR’s retrieval encoder or establish multilingual medieval recall. RIGOR’s MiniLM evaluation use must remain separate from its MPNet retrieval configuration.\n\n**Evidence read:** Official model card’s encoding/usage and dimension description. **Report claims:** [GEM-CL-ONTO-041](#gem-cl-onto-041), [GEM-CL-ONTO-084](#gem-cl-onto-084).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-041",
+          "markdown": "| <a id=\"gem-cl-onto-041\"></a>GEM-CL-ONTO-041 | **partly** | RIGOR v1 uses MPNet for retrieval and MiniLM for evaluation. The cited current PDF is v2 and does use MiniLM retrieval. The report mixes revisions. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2), [LIT-233](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-084",
+          "markdown": "| <a id=\"gem-cl-onto-084\"></a>GEM-CL-ONTO-084 | **partly** | Under 10 MB can cover 5,000 384-D float32 vectors (7.68 MB), not 1,024-D BGE-M3 vectors (20.48 MB) or the complete encoder/index process. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-233 — all-MiniLM-L6-v2 checkpoint\n\n**Citation:** Sentence Transformers contributors. all-MiniLM-L6-v2 model card. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe model is a real local sentence encoder. Its existence does not make it RIGOR’s retrieval encoder or establish multilingual medieval recall. RIGOR’s MiniLM evaluation use must remain separate from its MPNet retrieval configuration.\n\n**Evidence read:** Official model card’s encoding/usage and dimension description. **Report claims:** [GEM-CL-ONTO-041](#gem-cl-onto-041), [GEM-CL-ONTO-084](#gem-cl-onto-084).",
+    "summary_markdown": "The model is a real local sentence encoder. Its existence does not make it RIGOR’s retrieval encoder or establish multilingual medieval recall. RIGOR’s MiniLM evaluation use must remain separate from its MPNet retrieval configuration.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-041\"></a>GEM-CL-ONTO-041 | **partly** | RIGOR v1 uses MPNet for retrieval and MiniLM for evaluation. The cited current PDF is v2 and does use MiniLM retrieval. The report mixes revisions. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2), [LIT-233](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) |\n| <a id=\"gem-cl-onto-084\"></a>GEM-CL-ONTO-084 | **partly** | Under 10 MB can cover 5,000 384-D float32 vectors (7.68 MB), not 1,024-D BGE-M3 vectors (20.48 MB) or the complete encoder/index process. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

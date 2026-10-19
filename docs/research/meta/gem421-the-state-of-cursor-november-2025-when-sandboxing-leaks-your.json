@@ -1,0 +1,81 @@
+{
+  "key": "gem421-the-state-of-cursor-november-2025-when-sandboxing-leaks-your",
+  "area": "security",
+  "title": "The State of Cursor, November 2025: When Sandboxing Leaks Your",
+  "source_type": "document",
+  "authors": [
+    "Luca Becker"
+  ],
+  "venue": "Personal publication, 4 November 2025",
+  "year": 2025,
+  "lit_ids": [
+    "LIT-421"
+  ],
+  "source_urls": [
+    "https://luca-becker.me/blog/cursor-sandboxing-leaks-secrets/"
+  ],
+  "verified_urls": [
+    "https://luca-becker.me/blog/cursor-sandboxing-leaks-secrets/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://luca-becker.me/blog/cursor-sandboxing-leaks-secrets/",
+  "schema_version": 1,
+  "fullcitation": "Luca Becker. *The State of Cursor, November 2025: When Sandboxing Leaks Your*. Personal publication, 4 November 2025; update 5 November 2025. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://luca-becker.me/blog/cursor-sandboxing-leaks-secrets/>. Citation **45**.",
+  "summary": "The author reports credential exposure under a Cursor configuration and supplies mitigation hooks and examples. This illustrates that read access plus network access can leak secrets despite a sandbox. It is a historical case, not a current universal Cursor defect.",
+  "claims": "**Citation:** Luca Becker. *The State of Cursor, November 2025: When Sandboxing Leaks Your*. Personal publication, 4 November 2025; update 5 November 2025. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://luca-becker.me/blog/cursor-sandboxing-leaks-secrets/>. Citation **45**.\n\nThe author reports credential exposure under a Cursor configuration and supplies mitigation hooks and examples. This illustrates that read access plus network access can leak secrets despite a sandbox. It is a historical case, not a current universal Cursor defect.\n\n**Report attribution:** Sections 2 and 4: credential visibility and configuration persistence. **Evidence read:** Article’s credential exposure explanation and example policies. Nothing was run against a user profile.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Article’s credential exposure explanation and example policies. Nothing was run against a user profile.",
+  "evidence_scope": "Article’s credential exposure explanation and example policies. Nothing was run against a user profile.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-421",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Luca Becker. *The State of Cursor, November 2025: When Sandboxing Leaks Your*. Personal publication, 4 November 2025; update 5 November 2025. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://luca-becker.me/blog/cursor-sandboxing-leaks-secrets/>. Citation **45**.",
+      "summary": "The author reports credential exposure under a Cursor configuration and supplies mitigation hooks and examples. This illustrates that read access plus network access can leak secrets despite a sandbox. It is a historical case, not a current universal Cursor defect.",
+      "evidence_scope": "Article’s credential exposure explanation and example policies. Nothing was run against a user profile.",
+      "source_urls": [
+        "https://luca-becker.me/blog/cursor-sandboxing-leaks-secrets/"
+      ],
+      "verified_urls": [
+        "https://luca-becker.me/blog/cursor-sandboxing-leaks-secrets/"
+      ],
+      "source_entry_markdown": "#### LIT-421 — The State of Cursor, November 2025: When Sandboxing Leaks Your\n\n**Citation:** Luca Becker. *The State of Cursor, November 2025: When Sandboxing Leaks Your*. Personal publication, 4 November 2025; update 5 November 2025. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://luca-becker.me/blog/cursor-sandboxing-leaks-secrets/>. Citation **45**.\n\nThe author reports credential exposure under a Cursor configuration and supplies mitigation hooks and examples. This illustrates that read access plus network access can leak secrets despite a sandbox. It is a historical case, not a current universal Cursor defect.\n\n**Report attribution:** Sections 2 and 4: credential visibility and configuration persistence. **Evidence read:** Article’s credential exposure explanation and example policies. Nothing was run against a user profile.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 45,
+          "markdown": "| 45 | <https://luca-becker.me/blog/cursor-sandboxing-leaks-secrets/> | LIT-421; primary LIT-440 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://luca-becker.me/blog/cursor-sandboxing-leaks-secrets/"
+          ],
+          "lit_ids": [
+            "LIT-421",
+            "LIT-440"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-421 — The State of Cursor, November 2025: When Sandboxing Leaks Your\n\n**Citation:** Luca Becker. *The State of Cursor, November 2025: When Sandboxing Leaks Your*. Personal publication, 4 November 2025; update 5 November 2025. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://luca-becker.me/blog/cursor-sandboxing-leaks-secrets/>. Citation **45**.\n\nThe author reports credential exposure under a Cursor configuration and supplies mitigation hooks and examples. This illustrates that read access plus network access can leak secrets despite a sandbox. It is a historical case, not a current universal Cursor defect.\n\n**Report attribution:** Sections 2 and 4: credential visibility and configuration persistence. **Evidence read:** Article’s credential exposure explanation and example policies. Nothing was run against a user profile.",
+    "summary_markdown": "The author reports credential exposure under a Cursor configuration and supplies mitigation hooks and examples. This illustrates that read access plus network access can leak secrets despite a sandbox. It is a historical case, not a current universal Cursor defect.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

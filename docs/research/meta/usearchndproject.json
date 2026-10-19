@@ -1,0 +1,97 @@
+{
+  "key": "usearchndproject",
+  "area": "vectors",
+  "title": "USearch",
+  "source_type": "software_documentation",
+  "authors": [
+    "USearch maintainers"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-033"
+  ],
+  "url": "https://github.com/unum-cloud/USearch",
+  "source_urls": [
+    "https://github.com/unum-cloud/USearch"
+  ],
+  "verified_urls": [
+    "https://github.com/unum-cloud/USearch"
+  ],
+  "fullcitation": "USearch maintainers and contributors. “USearch.” Official unum-cloud repository, undated living README, retrieved 2026-10-19; no release pin claimed. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [README](https://github.com/unum-cloud/USearch) documents HNSW, exact search, save/load, memory-mapped views, deletion, arbitrary filtering predicates and several lower precision vector formats. It shows both bf16 and f16 and distinguishes loading from viewing a file. Linux, macOS and Windows are listed; the licence is Apache-2.0. The advertised speed comparisons use specific hardware and configurations. They are not measurements on DMW's target laptops. Nor does a memory-mapped view establish the same mutation behaviour as a fully loaded mutable index.",
+  "claims": "**C-033 — yes:** The report's feature-level case for considering USearch is supported. Its assertion that this is DMW's best low-RAM complement to SQLite is a separate untested prediction, C-VEC-01.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-033 · USearch official project",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-033 · USearch official project\n\n**Citation:** USearch maintainers and contributors. “USearch.” Official unum-cloud repository, undated living README, retrieved 2026-10-19; no release pin claimed. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [README](https://github.com/unum-cloud/USearch) documents HNSW, exact search, save/load, memory-mapped views, deletion, arbitrary filtering predicates and several lower precision vector formats. It shows both bf16 and f16 and distinguishes loading from viewing a file. Linux, macOS and Windows are listed; the licence is Apache-2.0. The advertised speed comparisons use specific hardware and configurations. They are not measurements on DMW's target laptops. Nor does a memory-mapped view establish the same mutation behaviour as a fully loaded mutable index.\n\n**C-033 — yes:** The report's feature-level case for considering USearch is supported. Its assertion that this is DMW's best low-RAM complement to SQLite is a separate untested prediction, C-VEC-01.",
+    "summary_markdown": "The [README](https://github.com/unum-cloud/USearch) documents HNSW, exact search, save/load, memory-mapped views, deletion, arbitrary filtering predicates and several lower precision vector formats. It shows both bf16 and f16 and distinguishes loading from viewing a file. Linux, macOS and Windows are listed; the licence is Apache-2.0. The advertised speed comparisons use specific hardware and configurations. They are not measurements on DMW's target laptops. Nor does a memory-mapped view establish the same mutation behaviour as a fully loaded mutable index.",
+    "claims_markdown": "**C-033 — yes:** The report's feature-level case for considering USearch is supported. Its assertion that this is DMW's best low-RAM complement to SQLite is a separate untested prediction, C-VEC-01.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-033",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "LIT-033, USearch contributors, [README](https://github.com/unum-cloud/USearch)",
+      "summary": "Feature sections: HNSW, views, low precision, predicates; no proof it loses every DMW comparison.",
+      "evidence_scope": "Feature sections: HNSW, views, low precision, predicates; no proof it loses every DMW comparison.",
+      "source_urls": [
+        "https://github.com/unum-cloud/USearch"
+      ],
+      "verified_urls": [
+        "https://github.com/unum-cloud/USearch"
+      ],
+      "source_entry_markdown": "| LIT-033, USearch contributors, [README](https://github.com/unum-cloud/USearch) | Feature sections: HNSW, views, low precision, predicates; no proof it loses every DMW comparison. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-24",
+          "markdown": "| GEM-CL-VEC-24 | USearch supports views, low precision, predicate filtering and compaction. | yes | LIT-033/328 primary API sections support this bounded feature statement; format/binding version still matters. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 58,
+          "markdown": "| 58 | <https://ai.miraheze.org/wiki/USearch> | [LIT-327; primary LIT-033](https://github.com/unum-cloud/USearch) | Web failed; direct HTTP 403 user-agent policy; no article text read. | not verifiable |",
+          "supplied_urls": [
+            "https://ai.miraheze.org/wiki/USearch"
+          ],
+          "lit_ids": [
+            "LIT-327",
+            "LIT-033"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "key": "gem387-claude-code-sandboxing-build-this-now",
+  "area": "agents",
+  "title": "Claude Code Sandboxing | Build This Now",
+  "source_type": "document",
+  "authors": [
+    "Build This Now"
+  ],
+  "venue": "Build This Now, 16 February 2026",
+  "year": 2026,
+  "version_date": "2026-02-16",
+  "lit_ids": [
+    "LIT-387"
+  ],
+  "source_urls": [
+    "https://www.buildthisnow.com/blog/guide/setup/sandboxing-guide"
+  ],
+  "verified_urls": [
+    "https://www.buildthisnow.com/blog/guide/setup/sandboxing-guide"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.buildthisnow.com/blog/guide/setup/sandboxing-guide",
+  "schema_version": 1,
+  "fullcitation": "Build This Now. *Claude Code Sandboxing | Build This Now*. Build This Now, 16 February 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.buildthisnow.com/blog/guide/setup/sandboxing-guide>. Citation **8**.",
+  "summary": "This setup guide explains filesystem and network restrictions for Claude Code. It supports evaluating a configured sandbox. It does not substantiate the report’s specific wheel-fetch command, runtime packaging or universal no-admin deployment.",
+  "claims": "**Citation:** Build This Now. *Claude Code Sandboxing | Build This Now*. Build This Now, 16 February 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.buildthisnow.com/blog/guide/setup/sandboxing-guide>. Citation **8**.\n\nThis setup guide explains filesystem and network restrictions for Claude Code. It supports evaluating a configured sandbox. It does not substantiate the report’s specific wheel-fetch command, runtime packaging or universal no-admin deployment.\n\n**Report attribution:** Sections 2 and 4: installing sandbox-runtime and fetching dependencies. **Evidence read:** Guide body and setup sections; original implementation is LIT-389.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Guide body and setup sections; original implementation is LIT-389.",
+  "evidence_scope": "Guide body and setup sections; original implementation is LIT-389.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-387",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Build This Now. *Claude Code Sandboxing | Build This Now*. Build This Now, 16 February 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.buildthisnow.com/blog/guide/setup/sandboxing-guide>. Citation **8**.",
+      "summary": "This setup guide explains filesystem and network restrictions for Claude Code. It supports evaluating a configured sandbox. It does not substantiate the report’s specific wheel-fetch command, runtime packaging or universal no-admin deployment.",
+      "evidence_scope": "Guide body and setup sections; original implementation is LIT-389.",
+      "source_urls": [
+        "https://www.buildthisnow.com/blog/guide/setup/sandboxing-guide"
+      ],
+      "verified_urls": [
+        "https://www.buildthisnow.com/blog/guide/setup/sandboxing-guide"
+      ],
+      "source_entry_markdown": "#### LIT-387 — Claude Code Sandboxing | Build This Now\n\n**Citation:** Build This Now. *Claude Code Sandboxing | Build This Now*. Build This Now, 16 February 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.buildthisnow.com/blog/guide/setup/sandboxing-guide>. Citation **8**.\n\nThis setup guide explains filesystem and network restrictions for Claude Code. It supports evaluating a configured sandbox. It does not substantiate the report’s specific wheel-fetch command, runtime packaging or universal no-admin deployment.\n\n**Report attribution:** Sections 2 and 4: installing sandbox-runtime and fetching dependencies. **Evidence read:** Guide body and setup sections; original implementation is LIT-389.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 8,
+          "markdown": "| 8 | <https://www.buildthisnow.com/blog/guide/setup/sandboxing-guide> | LIT-387; primary LIT-389 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://www.buildthisnow.com/blog/guide/setup/sandboxing-guide"
+          ],
+          "lit_ids": [
+            "LIT-387",
+            "LIT-389"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-387 — Claude Code Sandboxing | Build This Now\n\n**Citation:** Build This Now. *Claude Code Sandboxing | Build This Now*. Build This Now, 16 February 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.buildthisnow.com/blog/guide/setup/sandboxing-guide>. Citation **8**.\n\nThis setup guide explains filesystem and network restrictions for Claude Code. It supports evaluating a configured sandbox. It does not substantiate the report’s specific wheel-fetch command, runtime packaging or universal no-admin deployment.\n\n**Report attribution:** Sections 2 and 4: installing sandbox-runtime and fetching dependencies. **Evidence read:** Guide body and setup sections; original implementation is LIT-389.",
+    "summary_markdown": "This setup guide explains filesystem and network restrictions for Claude Code. It supports evaluating a configured sandbox. It does not substantiate the report’s specific wheel-fetch command, runtime packaging or universal no-admin deployment.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

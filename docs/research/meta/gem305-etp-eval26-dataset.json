@@ -1,0 +1,85 @@
+{
+  "key": "gem305-etp-eval26-dataset",
+  "area": "evaluation",
+  "title": "ETP-Eval26: Eine offene Evaluationsressource für semantisches Retrieval auf mittelalterlichen Rechtsquellen",
+  "source_type": "document",
+  "authors": [
+    "Michael Schonhardt, Torben Jordan and Torsten Schenk, per dataset citation"
+  ],
+  "venue": "Official `mschonhardt/ETP-Eval26` dataset card, 2026 in citation",
+  "lit_ids": [
+    "LIT-305"
+  ],
+  "source_urls": [
+    "https://huggingface.co/datasets/mschonhardt/ETP-Eval26"
+  ],
+  "verified_urls": [
+    "https://huggingface.co/datasets/mschonhardt/ETP-Eval26"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://huggingface.co/datasets/mschonhardt/ETP-Eval26",
+  "schema_version": 1,
+  "fullcitation": "Michael Schonhardt, Torben Jordan and Torsten Schenk, per dataset citation. *ETP-Eval26: Eine offene Evaluationsressource für semantisches Retrieval auf mittelalterlichen Rechtsquellen*. Official `mschonhardt/ETP-Eval26` dataset card, 2026 in citation; undated living card retrieved 2026-10-19. **Identity verified: yes. Support: yes for dataset identity and scope.** [Working card](https://huggingface.co/datasets/mschonhardt/ETP-Eval26).",
+  "summary": "The description, construction and limits sections document 2,051 canon-law segments, Latin/German/English text and 24,654 synthetic queries. Generated components use CC BY 4.0; the Latin source is public-domain material. The card has a `schonhardt2027...` BibTeX key but a 2026 year, so no 2027 publication is inferred. It is a useful domain-adjacent evaluation resource, not human gold for all queries or a demonstrated RG model winner. The report's corpus identity is supported; its 300-case adequacy is a separate untested proposal.",
+  "claims": "| GEM-CL-VEC-66 | A 300-pair retrieval set and 50 held-out extraction cases suffice to decide the policy. | not verifiable | LIT-305/312 motivate domain evaluation; LIT-337 is Arabic NER. Adequacy depends on rare forms, splits, uncertainty and intended loss. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The description, construction and limits sections document 2,051 canon-law segments, Latin/German/English text and 24,654 synthetic queries. Generated components use CC BY 4.0; the Latin source is public-domain material. The card has a `schonhardt2027...` BibTeX key but a 2026 year, so no 2027 publication is inferred. It is a useful domain-adjacent evaluation resource, not human gold for all queries or a demonstrated RG model winner. The report's corpus identity is supported; its 300-case adequacy is a separate untested proposal.",
+  "evidence_scope": "The description, construction and limits sections document 2,051 canon-law segments, Latin/German/English text and 24,654 synthetic queries. Generated components use CC BY 4.0; the Latin source is public-domain material. The card has a `schonhardt2027...` BibTeX key but a 2026 year, so no 2027 publication is inferred. It is a useful domain-adjacent evaluation resource, not human gold for all queries or a demonstrated RG model winner. The report's corpus identity is supported; its 300-case adequacy is a separate untested proposal.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-305",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Michael Schonhardt, Torben Jordan and Torsten Schenk, per dataset citation. *ETP-Eval26: Eine offene Evaluationsressource für semantisches Retrieval auf mittelalterlichen Rechtsquellen*. Official `mschonhardt/ETP-Eval26` dataset card, 2026 in citation; undated living card retrieved 2026-10-19. **Identity verified: yes. Support: yes for dataset identity and scope.** [Working card](https://huggingface.co/datasets/mschonhardt/ETP-Eval26).",
+      "summary": "The description, construction and limits sections document 2,051 canon-law segments, Latin/German/English text and 24,654 synthetic queries. Generated components use CC BY 4.0; the Latin source is public-domain material. The card has a `schonhardt2027...` BibTeX key but a 2026 year, so no 2027 publication is inferred. It is a useful domain-adjacent evaluation resource, not human gold for all queries or a demonstrated RG model winner. The report's corpus identity is supported; its 300-case adequacy is a separate untested proposal.",
+      "evidence_scope": "The description, construction and limits sections document 2,051 canon-law segments, Latin/German/English text and 24,654 synthetic queries. Generated components use CC BY 4.0; the Latin source is public-domain material. The card has a `schonhardt2027...` BibTeX key but a 2026 year, so no 2027 publication is inferred. It is a useful domain-adjacent evaluation resource, not human gold for all queries or a demonstrated RG model winner. The report's corpus identity is supported; its 300-case adequacy is a separate untested proposal.",
+      "source_urls": [
+        "https://huggingface.co/datasets/mschonhardt/ETP-Eval26"
+      ],
+      "verified_urls": [
+        "https://huggingface.co/datasets/mschonhardt/ETP-Eval26"
+      ],
+      "source_entry_markdown": "### LIT-305 - ETP-Eval26 dataset\n\n**Citation:** Michael Schonhardt, Torben Jordan and Torsten Schenk, per dataset citation. *ETP-Eval26: Eine offene Evaluationsressource für semantisches Retrieval auf mittelalterlichen Rechtsquellen*. Official `mschonhardt/ETP-Eval26` dataset card, 2026 in citation; undated living card retrieved 2026-10-19. **Identity verified: yes. Support: yes for dataset identity and scope.** [Working card](https://huggingface.co/datasets/mschonhardt/ETP-Eval26).\n\nThe description, construction and limits sections document 2,051 canon-law segments, Latin/German/English text and 24,654 synthetic queries. Generated components use CC BY 4.0; the Latin source is public-domain material. The card has a `schonhardt2027...` BibTeX key but a 2026 year, so no 2027 publication is inferred. It is a useful domain-adjacent evaluation resource, not human gold for all queries or a demonstrated RG model winner. The report's corpus identity is supported; its 300-case adequacy is a separate untested proposal.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-66",
+          "markdown": "| GEM-CL-VEC-66 | A 300-pair retrieval set and 50 held-out extraction cases suffice to decide the policy. | not verifiable | LIT-305/312 motivate domain evaluation; LIT-337 is Arabic NER. Adequacy depends on rare forms, splits, uncertainty and intended loss. |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 27,
+          "markdown": "| 27 | <https://huggingface.co/datasets/mschonhardt/ETP-Eval26> | [LIT-305](https://huggingface.co/datasets/mschonhardt/ETP-Eval26) | Opened; relevant article, README or reference sections read. | yes |",
+          "supplied_urls": [
+            "https://huggingface.co/datasets/mschonhardt/ETP-Eval26"
+          ],
+          "lit_ids": [
+            "LIT-305"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-305 - ETP-Eval26 dataset\n\n**Citation:** Michael Schonhardt, Torben Jordan and Torsten Schenk, per dataset citation. *ETP-Eval26: Eine offene Evaluationsressource für semantisches Retrieval auf mittelalterlichen Rechtsquellen*. Official `mschonhardt/ETP-Eval26` dataset card, 2026 in citation; undated living card retrieved 2026-10-19. **Identity verified: yes. Support: yes for dataset identity and scope.** [Working card](https://huggingface.co/datasets/mschonhardt/ETP-Eval26).\n\nThe description, construction and limits sections document 2,051 canon-law segments, Latin/German/English text and 24,654 synthetic queries. Generated components use CC BY 4.0; the Latin source is public-domain material. The card has a `schonhardt2027...` BibTeX key but a 2026 year, so no 2027 publication is inferred. It is a useful domain-adjacent evaluation resource, not human gold for all queries or a demonstrated RG model winner. The report's corpus identity is supported; its 300-case adequacy is a separate untested proposal.",
+    "summary_markdown": "The description, construction and limits sections document 2,051 canon-law segments, Latin/German/English text and 24,654 synthetic queries. Generated components use CC BY 4.0; the Latin source is public-domain material. The card has a `schonhardt2027...` BibTeX key but a 2026 year, so no 2027 publication is inferred. It is a useful domain-adjacent evaluation resource, not human gold for all queries or a demonstrated RG model winner. The report's corpus identity is supported; its 300-case adequacy is a separate untested proposal.",
+    "claims_markdown": "| GEM-CL-VEC-66 | A 300-pair retrieval set and 50 held-out extraction cases suffice to decide the policy. | not verifiable | LIT-305/312 motivate domain evaluation; LIT-337 is Arabic NER. Adequacy depends on rare forms, splits, uncertainty and intended loss. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

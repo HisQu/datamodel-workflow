@@ -1,0 +1,95 @@
+{
+  "key": "gem218-oxidowl",
+  "area": "ontology",
+  "title": "OxidOWL: Development and Maintenance of OWL DL Reasoners with Coding Agents",
+  "source_type": "paper",
+  "authors": [
+    "Riccardo Sieve"
+  ],
+  "venue": "DL 2026",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-218"
+  ],
+  "source_urls": [
+    "https://ceur-ws.org/Vol-4230/dl-paper5.pdf"
+  ],
+  "verified_urls": [
+    "https://ceur-ws.org/Vol-4230/dl-paper5.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://ceur-ws.org/Vol-4230/dl-paper5.pdf",
+  "schema_version": 1,
+  "fullcitation": "Riccardo Sieve. OxidOWL: Development and Maintenance of OWL DL Reasoners with Coding Agents. DL 2026, CEUR-WS 4230, paper 5; workshop 2026-07-17–19, PDF stamp 2026-07-25. Evaluation names version 0.10.0.",
+  "summary": "This is a real reasoner-development paper. It tests implementations and discusses shortcomings. It is relevant to format conversion and reasoner validation, but it does not demonstrate that Functional Syntax should be excluded from every language-model prompt.",
+  "claims": "| <a id=\"gem-cl-onto-072\"></a>GEM-CL-ONTO-072 | **partly** | OxidOWL is real and tests reasoners. It does not justify excluding Functional Syntax from every model prompt. | [LIT-218](https://ceur-ws.org/Vol-4230/dl-paper5.pdf) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Exact PDF retrieved directly and parsed in memory after web error; official proceedings contents and syntax/evaluation discussion read.",
+  "evidence_scope": "Exact PDF retrieved directly and parsed in memory after web error; official proceedings contents and syntax/evaluation discussion read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem218-oxidowl",
+      "title": "OxidOWL: Development and Maintenance of OWL DL Reasoners with Coding Agents",
+      "urls": [
+        "https://ceur-ws.org/Vol-4230/dl-paper5.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-218",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Riccardo Sieve. OxidOWL: Development and Maintenance of OWL DL Reasoners with Coding Agents. DL 2026, CEUR-WS 4230, paper 5; workshop 2026-07-17–19, PDF stamp 2026-07-25. Evaluation names version 0.10.0.",
+      "summary": "This is a real reasoner-development paper. It tests implementations and discusses shortcomings. It is relevant to format conversion and reasoner validation, but it does not demonstrate that Functional Syntax should be excluded from every language-model prompt.",
+      "evidence_scope": "Exact PDF retrieved directly and parsed in memory after web error; official proceedings contents and syntax/evaluation discussion read.",
+      "source_urls": [
+        "https://ceur-ws.org/Vol-4230/dl-paper5.pdf"
+      ],
+      "verified_urls": [
+        "https://ceur-ws.org/Vol-4230/dl-paper5.pdf"
+      ],
+      "source_entry_markdown": "### LIT-218 — OxidOWL\n\n**Citation:** Riccardo Sieve. OxidOWL: Development and Maintenance of OWL DL Reasoners with Coding Agents. DL 2026, CEUR-WS 4230, paper 5; workshop 2026-07-17–19, PDF stamp 2026-07-25. Evaluation names version 0.10.0.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://ceur-ws.org/Vol-4230/dl-paper5.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThis is a real reasoner-development paper. It tests implementations and discusses shortcomings. It is relevant to format conversion and reasoner validation, but it does not demonstrate that Functional Syntax should be excluded from every language-model prompt.\n\n**Evidence read:** Exact PDF retrieved directly and parsed in memory after web error; official proceedings contents and syntax/evaluation discussion read. **Report claims:** [GEM-CL-ONTO-072](#gem-cl-onto-072).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-072",
+          "markdown": "| <a id=\"gem-cl-onto-072\"></a>GEM-CL-ONTO-072 | **partly** | OxidOWL is real and tests reasoners. It does not justify excluding Functional Syntax from every model prompt. | [LIT-218](https://ceur-ws.org/Vol-4230/dl-paper5.pdf) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 58,
+          "markdown": "| 58 | [supplied](https://ceur-ws.org/Vol-4230/dl-paper5.pdf) | [LIT-218](https://ceur-ws.org/Vol-4230/dl-paper5.pdf) | Web error; exact PDF retrieved/parsed in memory; CEUR contents confirmed. | partly |",
+          "supplied_urls": [
+            "https://ceur-ws.org/Vol-4230/dl-paper5.pdf"
+          ],
+          "lit_ids": [
+            "LIT-218"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-218 — OxidOWL\n\n**Citation:** Riccardo Sieve. OxidOWL: Development and Maintenance of OWL DL Reasoners with Coding Agents. DL 2026, CEUR-WS 4230, paper 5; workshop 2026-07-17–19, PDF stamp 2026-07-25. Evaluation names version 0.10.0.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://ceur-ws.org/Vol-4230/dl-paper5.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThis is a real reasoner-development paper. It tests implementations and discusses shortcomings. It is relevant to format conversion and reasoner validation, but it does not demonstrate that Functional Syntax should be excluded from every language-model prompt.\n\n**Evidence read:** Exact PDF retrieved directly and parsed in memory after web error; official proceedings contents and syntax/evaluation discussion read. **Report claims:** [GEM-CL-ONTO-072](#gem-cl-onto-072).",
+    "summary_markdown": "This is a real reasoner-development paper. It tests implementations and discusses shortcomings. It is relevant to format conversion and reasoner validation, but it does not demonstrate that Functional Syntax should be excluded from every language-model prompt.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-072\"></a>GEM-CL-ONTO-072 | **partly** | OxidOWL is real and tests reasoners. It does not justify excluding Functional Syntax from every model prompt. | [LIT-218](https://ceur-ws.org/Vol-4230/dl-paper5.pdf) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

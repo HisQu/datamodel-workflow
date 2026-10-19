@@ -1,0 +1,102 @@
+{
+  "key": "gem587-acp-session-close",
+  "area": "runtime",
+  "title": "Closing active sessions",
+  "source_type": "document",
+  "authors": [
+    "@SteffenDE; Agent Client Protocol contributors"
+  ],
+  "venue": "ACP RFD, Completed",
+  "year": 2026,
+  "version_date": "2026-04-23",
+  "lit_ids": [
+    "LIT-587"
+  ],
+  "source_urls": [
+    "https://agentclientprotocol.com/announcements/session-close-stabilized",
+    "https://agentclientprotocol.com/rfds/session-close"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/announcements/session-close-stabilized",
+    "https://agentclientprotocol.com/rfds/session-close"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://agentclientprotocol.com/announcements/session-close-stabilized",
+  "schema_version": 1,
+  "fullcitation": "@SteffenDE; Agent Client Protocol contributors. Closing active sessions. ACP RFD, Completed; announcement Session Close is stabilized, 2026-04-23.",
+  "summary": "Close cancels active work and releases session resources while retaining the parent protocol process. It is capability-gated in v1. This is lifecycle cleanup, not deletion of the canonical DMW history.",
+  "claims": "| GEM-CL-SESSION-07 | close stabilized April 23; cancels active work and releases session resources without ending the ACP process. | LIT-587; capability-gated v1 support. | yes |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "RFD lifecycle requirements and dated announcement.",
+  "evidence_scope": "RFD lifecycle requirements and dated announcement.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-587",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "@SteffenDE; Agent Client Protocol contributors. Closing active sessions. ACP RFD, Completed; announcement Session Close is stabilized, 2026-04-23.",
+      "summary": "Close cancels active work and releases session resources while retaining the parent protocol process. It is capability-gated in v1. This is lifecycle cleanup, not deletion of the canonical DMW history.",
+      "evidence_scope": "RFD lifecycle requirements and dated announcement.",
+      "source_urls": [
+        "https://agentclientprotocol.com/announcements/session-close-stabilized",
+        "https://agentclientprotocol.com/rfds/session-close"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/announcements/session-close-stabilized",
+        "https://agentclientprotocol.com/rfds/session-close"
+      ],
+      "source_entry_markdown": "### LIT-587 · ACP session close\n\n**Full citation:** @SteffenDE; Agent Client Protocol contributors. Closing active sessions. ACP RFD, Completed; announcement Session Close is stabilized, 2026-04-23.\n\n**URLs:** [source](https://agentclientprotocol.com/announcements/session-close-stabilized); [additional evidence 1](https://agentclientprotocol.com/rfds/session-close) **Citation IDs:** 9, 43.\n\nClose cancels active work and releases session resources while retaining the parent protocol process. It is capability-gated in v1. This is lifecycle cleanup, not deletion of the canonical DMW history.\n\n**Attributed report claims:** 07: close behavior and stabilization. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** RFD lifecycle requirements and dated announcement.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-07",
+          "markdown": "| GEM-CL-SESSION-07 | close stabilized April 23; cancels active work and releases session resources without ending the ACP process. | LIT-587; capability-gated v1 support. | yes |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 9,
+          "markdown": "| 9 | [supplied 9](https://agentclientprotocol.com/announcements/session-close-stabilized) | LIT-587 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/announcements/session-close-stabilized"
+          ],
+          "lit_ids": [
+            "LIT-587"
+          ]
+        },
+        {
+          "citation_id": 43,
+          "markdown": "| 43 | [supplied 43](https://agentclientprotocol.com/rfds/session-close) | LIT-587 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/rfds/session-close"
+          ],
+          "lit_ids": [
+            "LIT-587"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-587 · ACP session close\n\n**Full citation:** @SteffenDE; Agent Client Protocol contributors. Closing active sessions. ACP RFD, Completed; announcement Session Close is stabilized, 2026-04-23.\n\n**URLs:** [source](https://agentclientprotocol.com/announcements/session-close-stabilized); [additional evidence 1](https://agentclientprotocol.com/rfds/session-close) **Citation IDs:** 9, 43.\n\nClose cancels active work and releases session resources while retaining the parent protocol process. It is capability-gated in v1. This is lifecycle cleanup, not deletion of the canonical DMW history.\n\n**Attributed report claims:** 07: close behavior and stabilization. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** RFD lifecycle requirements and dated announcement.",
+    "summary_markdown": "Close cancels active work and releases session resources while retaining the parent protocol process. It is capability-gated in v1. This is lifecycle cleanup, not deletion of the canonical DMW history.",
+    "claims_markdown": "| GEM-CL-SESSION-07 | close stabilized April 23; cancels active work and releases session resources without ending the ACP process. | LIT-587; capability-gated v1 support. | yes |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

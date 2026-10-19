@@ -1,0 +1,102 @@
+{
+  "key": "gem531-openrouter-api-base-url-openai-compatible-endpoints",
+  "area": "providers",
+  "title": "OpenRouter API Base URL & OpenAI-Compatible Endpoints",
+  "source_type": "document",
+  "authors": [
+    "Tom, byline as stated; BrowseWiz"
+  ],
+  "venue": "browsewiz.com",
+  "lit_ids": [
+    "LIT-531"
+  ],
+  "source_urls": [
+    "https://browsewiz.com/blog/expand-your-ai-assistant-with-custom-ai-chat-models-your-openai-api-compatible-services-guide"
+  ],
+  "verified_urls": [
+    "https://browsewiz.com/blog/expand-your-ai-assistant-with-custom-ai-chat-models-your-openai-api-compatible-services-guide"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://browsewiz.com/blog/expand-your-ai-assistant-with-custom-ai-chat-models-your-openai-api-compatible-services-guide",
+  "schema_version": 1,
+  "fullcitation": "Tom, byline as stated; BrowseWiz. *OpenRouter API Base URL & OpenAI-Compatible Endpoints*. Publisher/platform: browsewiz.com. Living technical blog; says endpoints checked September 2026. Retrieved/checked 2026-10-19. Citation IDs: 61.",
+  "summary": "The guide documents OpenRouter's base URL and an OpenAI-compatible chat client. It is useful for integration context. The primary catalog guide is more precise about filtered discovery, caching and top-provider metadata. This blog cannot establish the report's entire real-time inventory claim.",
+  "claims": "| GEM-CL-CAP-48 | OpenRouter exposes modalities and parameters through an unauthenticated models API. | partly | LIT-107, LIT-534, LIT-531, LIT-532. Unauthenticated retrieval succeeded. It returns an object containing data, not a bare JSON array. |\n| GEM-CL-CAP-49 | Unqualified /api/v1/models returns the entire all-modality catalog. | no | LIT-107, LIT-534. Default output is text only; other types need filters/all. Optional pagination must also be completed. |\n| GEM-CL-CAP-50 | OpenRouter catalog metadata is strictly real-time and uncached. | no | LIT-107. The primary guide explicitly says edge-cached. 'Live' must mean current retrieved broker evidence with a timestamp. |\n| GEM-CL-CAP-51 | Broker context/parameter metadata is generally a union or lowest-common denominator transferable to direct/local routes. | no | LIT-107, LIT-108, LIT-535. Primary schema names top-provider fields; strict parameter routing is optional. No generic transfer rule follows. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Base URL, endpoint and catalog discussion. Primary resolution: LIT-107, LIT-108.",
+  "evidence_scope": "Base URL, endpoint and catalog discussion. Primary resolution: LIT-107, LIT-108.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-531",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Tom, byline as stated; BrowseWiz. *OpenRouter API Base URL & OpenAI-Compatible Endpoints*. Publisher/platform: browsewiz.com. Living technical blog; says endpoints checked September 2026. Retrieved/checked 2026-10-19. Citation IDs: 61.",
+      "summary": "The guide documents OpenRouter's base URL and an OpenAI-compatible chat client. It is useful for integration context. The primary catalog guide is more precise about filtered discovery, caching and top-provider metadata. This blog cannot establish the report's entire real-time inventory claim.",
+      "evidence_scope": "Base URL, endpoint and catalog discussion. Primary resolution: LIT-107, LIT-108.",
+      "source_urls": [
+        "https://browsewiz.com/blog/expand-your-ai-assistant-with-custom-ai-chat-models-your-openai-api-compatible-services-guide"
+      ],
+      "verified_urls": [
+        "https://browsewiz.com/blog/expand-your-ai-assistant-with-custom-ai-chat-models-your-openai-api-compatible-services-guide"
+      ],
+      "source_entry_markdown": "### LIT-531 — OpenRouter API Base URL & OpenAI-Compatible Endpoints\n\n**Citation:** Tom, byline as stated; BrowseWiz. *OpenRouter API Base URL & OpenAI-Compatible Endpoints*. Publisher/platform: browsewiz.com. Living technical blog; says endpoints checked September 2026. Retrieved/checked 2026-10-19. Citation IDs: 61.\n\n**Identity: verified. Working URL(s):** [61](https://browsewiz.com/blog/expand-your-ai-assistant-with-custom-ai-chat-models-your-openai-api-compatible-services-guide).\n\n**Summary:** The guide documents OpenRouter's base URL and an OpenAI-compatible chat client. It is useful for integration context. The primary catalog guide is more precise about filtered discovery, caching and top-provider metadata. This blog cannot establish the report's entire real-time inventory claim.\n\n**Attributed claims:** GEM-CL-CAP-48, GEM-CL-CAP-49, GEM-CL-CAP-50, GEM-CL-CAP-51. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Base URL, endpoint and catalog discussion. Primary resolution: LIT-107, LIT-108.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-48",
+          "markdown": "| GEM-CL-CAP-48 | OpenRouter exposes modalities and parameters through an unauthenticated models API. | partly | LIT-107, LIT-534, LIT-531, LIT-532. Unauthenticated retrieval succeeded. It returns an object containing data, not a bare JSON array. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-49",
+          "markdown": "| GEM-CL-CAP-49 | Unqualified /api/v1/models returns the entire all-modality catalog. | no | LIT-107, LIT-534. Default output is text only; other types need filters/all. Optional pagination must also be completed. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-50",
+          "markdown": "| GEM-CL-CAP-50 | OpenRouter catalog metadata is strictly real-time and uncached. | no | LIT-107. The primary guide explicitly says edge-cached. 'Live' must mean current retrieved broker evidence with a timestamp. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-51",
+          "markdown": "| GEM-CL-CAP-51 | Broker context/parameter metadata is generally a union or lowest-common denominator transferable to direct/local routes. | no | LIT-107, LIT-108, LIT-535. Primary schema names top-provider fields; strict parameter routing is optional. No generic transfer rule follows. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 61,
+          "markdown": "| 61 | <https://browsewiz.com/blog/expand-your-ai-assistant-with-custom-ai-chat-models-your-openai-api-compatible-services-guide> | LIT-531; [primary evidence](https://openrouter.ai/docs/guides/overview/models) LIT-107, LIT-108 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://browsewiz.com/blog/expand-your-ai-assistant-with-custom-ai-chat-models-your-openai-api-compatible-services-guide"
+          ],
+          "lit_ids": [
+            "LIT-531",
+            "LIT-107",
+            "LIT-108"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-531 — OpenRouter API Base URL & OpenAI-Compatible Endpoints\n\n**Citation:** Tom, byline as stated; BrowseWiz. *OpenRouter API Base URL & OpenAI-Compatible Endpoints*. Publisher/platform: browsewiz.com. Living technical blog; says endpoints checked September 2026. Retrieved/checked 2026-10-19. Citation IDs: 61.\n\n**Identity: verified. Working URL(s):** [61](https://browsewiz.com/blog/expand-your-ai-assistant-with-custom-ai-chat-models-your-openai-api-compatible-services-guide).\n\n**Summary:** The guide documents OpenRouter's base URL and an OpenAI-compatible chat client. It is useful for integration context. The primary catalog guide is more precise about filtered discovery, caching and top-provider metadata. This blog cannot establish the report's entire real-time inventory claim.\n\n**Attributed claims:** GEM-CL-CAP-48, GEM-CL-CAP-49, GEM-CL-CAP-50, GEM-CL-CAP-51. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Base URL, endpoint and catalog discussion. Primary resolution: LIT-107, LIT-108.",
+    "summary_markdown": "The guide documents OpenRouter's base URL and an OpenAI-compatible chat client. It is useful for integration context. The primary catalog guide is more precise about filtered discovery, caching and top-provider metadata. This blog cannot establish the report's entire real-time inventory claim.",
+    "claims_markdown": "| GEM-CL-CAP-48 | OpenRouter exposes modalities and parameters through an unauthenticated models API. | partly | LIT-107, LIT-534, LIT-531, LIT-532. Unauthenticated retrieval succeeded. It returns an object containing data, not a bare JSON array. |\n| GEM-CL-CAP-49 | Unqualified /api/v1/models returns the entire all-modality catalog. | no | LIT-107, LIT-534. Default output is text only; other types need filters/all. Optional pagination must also be completed. |\n| GEM-CL-CAP-50 | OpenRouter catalog metadata is strictly real-time and uncached. | no | LIT-107. The primary guide explicitly says edge-cached. 'Live' must mean current retrieved broker evidence with a timestamp. |\n| GEM-CL-CAP-51 | Broker context/parameter metadata is generally a union or lowest-common denominator transferable to direct/local routes. | no | LIT-107, LIT-108, LIT-535. Primary schema names top-provider fields; strict parameter routing is optional. No generic transfer rule follows. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

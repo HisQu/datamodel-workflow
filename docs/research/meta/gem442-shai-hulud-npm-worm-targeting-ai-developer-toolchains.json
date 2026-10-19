@@ -1,0 +1,77 @@
+{
+  "key": "gem442-shai-hulud-npm-worm-targeting-ai-developer-toolchains",
+  "area": "agents",
+  "title": "Shai-Hulud: npm Worm Targeting AI Developer Toolchains",
+  "source_type": "document",
+  "authors": [
+    "Cloud Security Alliance AI Safety Initiative"
+  ],
+  "venue": "CSA Lab Space, 25 April 2026",
+  "year": 2026,
+  "version_date": "2026-04-25",
+  "lit_ids": [
+    "LIT-442"
+  ],
+  "source_urls": [
+    "https://labs.cloudsecurityalliance.org/research/csa-research-note-shai-hulud-npm-worm-ai-developer-supply-ch/"
+  ],
+  "verified_urls": [
+    "https://labs.cloudsecurityalliance.org/research/csa-research-note-shai-hulud-npm-worm-ai-developer-supply-ch/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://labs.cloudsecurityalliance.org/research/csa-research-note-shai-hulud-npm-worm-ai-developer-supply-ch/",
+  "schema_version": 1,
+  "fullcitation": "Cloud Security Alliance AI Safety Initiative. *Shai-Hulud: npm Worm Targeting AI Developer Toolchains*. CSA Lab Space, 25 April 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://labs.cloudsecurityalliance.org/research/csa-research-note-shai-hulud-npm-worm-ai-developer-supply-ch/).",
+  "summary": "This research note distinguishes several worm campaigns from September 2025 through April 2026 and explains later developer-tool persistence. It cites other investigators. It is not primary evidence that the initial September campaign, hook persistence and Mandiant’s 100-repository incident were the same event.",
+  "claims": "- **GEM-CL-SKILL-04 — no.** *Introduction: September 2025 Shai-Hulud persistence hooks and approximately 100 internal repositories describe one evidenced campaign.* LIT-442 separates later variants; LIT-443 describes a separate undated intrusion reported in September 2026. The report merges events.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Background and variant discussion. Treated as a research synthesis, not a first-party incident report.",
+  "evidence_scope": "Background and variant discussion. Treated as a research synthesis, not a first-party incident report.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-442",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Cloud Security Alliance AI Safety Initiative. *Shai-Hulud: npm Worm Targeting AI Developer Toolchains*. CSA Lab Space, 25 April 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://labs.cloudsecurityalliance.org/research/csa-research-note-shai-hulud-npm-worm-ai-developer-supply-ch/).",
+      "summary": "This research note distinguishes several worm campaigns from September 2025 through April 2026 and explains later developer-tool persistence. It cites other investigators. It is not primary evidence that the initial September campaign, hook persistence and Mandiant’s 100-repository incident were the same event.",
+      "evidence_scope": "Background and variant discussion. Treated as a research synthesis, not a first-party incident report.",
+      "source_urls": [
+        "https://labs.cloudsecurityalliance.org/research/csa-research-note-shai-hulud-npm-worm-ai-developer-supply-ch/"
+      ],
+      "verified_urls": [
+        "https://labs.cloudsecurityalliance.org/research/csa-research-note-shai-hulud-npm-worm-ai-developer-supply-ch/"
+      ],
+      "source_entry_markdown": "#### LIT-442 — Shai-Hulud: npm Worm Targeting AI Developer Toolchains\n\n**Citation:** Cloud Security Alliance AI Safety Initiative. *Shai-Hulud: npm Worm Targeting AI Developer Toolchains*. CSA Lab Space, 25 April 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://labs.cloudsecurityalliance.org/research/csa-research-note-shai-hulud-npm-worm-ai-developer-supply-ch/).\n\nThis research note distinguishes several worm campaigns from September 2025 through April 2026 and explains later developer-tool persistence. It cites other investigators. It is not primary evidence that the initial September campaign, hook persistence and Mandiant’s 100-repository incident were the same event.\n\n**Report attribution:** Introduction: Shai-Hulud persistence and chronology. **Evidence read:** Background and variant discussion. Treated as a research synthesis, not a first-party incident report.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-04",
+          "markdown": "- **GEM-CL-SKILL-04 — no.** *Introduction: September 2025 Shai-Hulud persistence hooks and approximately 100 internal repositories describe one evidenced campaign.* LIT-442 separates later variants; LIT-443 describes a separate undated intrusion reported in September 2026. The report merges events.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-442 — Shai-Hulud: npm Worm Targeting AI Developer Toolchains\n\n**Citation:** Cloud Security Alliance AI Safety Initiative. *Shai-Hulud: npm Worm Targeting AI Developer Toolchains*. CSA Lab Space, 25 April 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** [Working evidence URL](https://labs.cloudsecurityalliance.org/research/csa-research-note-shai-hulud-npm-worm-ai-developer-supply-ch/).\n\nThis research note distinguishes several worm campaigns from September 2025 through April 2026 and explains later developer-tool persistence. It cites other investigators. It is not primary evidence that the initial September campaign, hook persistence and Mandiant’s 100-repository incident were the same event.\n\n**Report attribution:** Introduction: Shai-Hulud persistence and chronology. **Evidence read:** Background and variant discussion. Treated as a research synthesis, not a first-party incident report.",
+    "summary_markdown": "This research note distinguishes several worm campaigns from September 2025 through April 2026 and explains later developer-tool persistence. It cites other investigators. It is not primary evidence that the initial September campaign, hook persistence and Mandiant’s 100-repository incident were the same event.",
+    "claims_markdown": "- **GEM-CL-SKILL-04 — no.** *Introduction: September 2025 Shai-Hulud persistence hooks and approximately 100 internal repositories describe one evidenced campaign.* LIT-442 separates later variants; LIT-443 describes a separate undated intrusion reported in September 2026. The report merges events.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

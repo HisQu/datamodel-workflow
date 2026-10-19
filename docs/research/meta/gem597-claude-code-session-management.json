@@ -1,0 +1,85 @@
+{
+  "key": "gem597-claude-code-session-management",
+  "area": "runtime",
+  "title": "Manage sessions",
+  "source_type": "document",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Claude Code documentation",
+  "lit_ids": [
+    "LIT-597"
+  ],
+  "source_urls": [
+    "https://code.claude.com/docs/en/sessions"
+  ],
+  "verified_urls": [
+    "https://code.claude.com/docs/en/sessions"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://code.claude.com/docs/en/sessions",
+  "schema_version": 1,
+  "fullcitation": "Anthropic. Manage sessions. Claude Code documentation. Undated living document; retrieved 2026-10-19.",
+  "summary": "Sessions are local, project-bound transcripts with resume and branch actions. Worktree scoping helps discovery. Session history and filesystem state remain different; resuming cannot substitute for versioned artifact recovery.",
+  "claims": "| GEM-CL-SESSION-17 | Claude has project/worktree-local transcripts, resume/rewind, 100 checkpoint snapshots and roughly 30-day retention. | LIT-125/596/597; checkpointed files follow session editing coverage, not simply Git tracked files. | partly |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Resume a session and branch/session management sections.",
+  "evidence_scope": "Resume a session and branch/session management sections.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-597",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Anthropic. Manage sessions. Claude Code documentation. Undated living document; retrieved 2026-10-19.",
+      "summary": "Sessions are local, project-bound transcripts with resume and branch actions. Worktree scoping helps discovery. Session history and filesystem state remain different; resuming cannot substitute for versioned artifact recovery.",
+      "evidence_scope": "Resume a session and branch/session management sections.",
+      "source_urls": [
+        "https://code.claude.com/docs/en/sessions"
+      ],
+      "verified_urls": [
+        "https://code.claude.com/docs/en/sessions"
+      ],
+      "source_entry_markdown": "### LIT-597 · Claude Code session management\n\n**Full citation:** Anthropic. Manage sessions. Claude Code documentation. Undated living document; retrieved 2026-10-19.\n\n**URLs:** [source](https://code.claude.com/docs/en/sessions) **Citation IDs:** 24.\n\nSessions are local, project-bound transcripts with resume and branch actions. Worktree scoping helps discovery. Session history and filesystem state remain different; resuming cannot substitute for versioned artifact recovery.\n\n**Attributed report claims:** 17: local session persistence and resume scope. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Resume a session and branch/session management sections.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-17",
+          "markdown": "| GEM-CL-SESSION-17 | Claude has project/worktree-local transcripts, resume/rewind, 100 checkpoint snapshots and roughly 30-day retention. | LIT-125/596/597; checkpointed files follow session editing coverage, not simply Git tracked files. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 24,
+          "markdown": "| 24 | [supplied 24](https://code.claude.com/docs/en/sessions) | LIT-597 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://code.claude.com/docs/en/sessions"
+          ],
+          "lit_ids": [
+            "LIT-597"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-597 · Claude Code session management\n\n**Full citation:** Anthropic. Manage sessions. Claude Code documentation. Undated living document; retrieved 2026-10-19.\n\n**URLs:** [source](https://code.claude.com/docs/en/sessions) **Citation IDs:** 24.\n\nSessions are local, project-bound transcripts with resume and branch actions. Worktree scoping helps discovery. Session history and filesystem state remain different; resuming cannot substitute for versioned artifact recovery.\n\n**Attributed report claims:** 17: local session persistence and resume scope. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Resume a session and branch/session management sections.",
+    "summary_markdown": "Sessions are local, project-bound transcripts with resume and branch actions. Worktree scoping helps discovery. Session history and filesystem state remain different; resuming cannot substitute for versioned artifact recovery.",
+    "claims_markdown": "| GEM-CL-SESSION-17 | Claude has project/worktree-local transcripts, resume/rewind, 100 checkpoint snapshots and roughly 30-day retention. | LIT-125/596/597; checkpointed files follow session editing coverage, not simply Git tracked files. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

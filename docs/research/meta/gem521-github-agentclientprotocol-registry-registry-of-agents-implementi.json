@@ -1,0 +1,98 @@
+{
+  "key": "gem521-github-agentclientprotocol-registry-registry-of-agents-implementi",
+  "area": "providers",
+  "title": "GitHub - agentclientprotocol/registry: Registry of agents implementing the Agent Client Protocol (ACP) · GitHub",
+  "source_type": "document",
+  "authors": [
+    "Agent Client Protocol registry contributors"
+  ],
+  "venue": "github.com",
+  "lit_ids": [
+    "LIT-521"
+  ],
+  "source_urls": [
+    "https://github.com/agentclientprotocol/registry",
+    "https://raw.githubusercontent.com/agentclientprotocol/registry/main/FORMAT.md",
+    "https://raw.githubusercontent.com/agentclientprotocol/registry/main/AUTHENTICATION.md"
+  ],
+  "verified_urls": [
+    "https://github.com/agentclientprotocol/registry",
+    "https://raw.githubusercontent.com/agentclientprotocol/registry/main/FORMAT.md",
+    "https://raw.githubusercontent.com/agentclientprotocol/registry/main/AUTHENTICATION.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/agentclientprotocol/registry",
+  "schema_version": 1,
+  "fullcitation": "Agent Client Protocol registry contributors. *GitHub - agentclientprotocol/registry: Registry of agents implementing the Agent Client Protocol (ACP) · GitHub*. Publisher/platform: github.com. GitHub main README, FORMAT.md and AUTHENTICATION.md; undated living registry; Apache-2.0. Retrieved/checked 2026-10-19. Citation IDs: 47.",
+  "summary": "The registry defines distributions, platform commands, package versions and agent-specific licenses. It verifies authentication declarations through CI and runs hourly version-update automation. Preview distributions are not verified. It is not an inference-model capability or price catalog, nor permission to install or log in agents automatically.",
+  "claims": "| GEM-CL-CAP-34 | ACP Registry supplies installation/distribution/auth metadata under Apache-2.0, without LLM limits/prices. | yes | LIT-521. Registry format verified. Each agent's license remains separate; preview packages are not verified. |\n| GEM-CL-CAP-35 | ACP Registry freshness is solely community PRs per release. | partly | LIT-521. README also specifies hourly automatic release checks and main updates. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "README plus complete format and authentication requirement documents.",
+  "evidence_scope": "README plus complete format and authentication requirement documents.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-521",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Agent Client Protocol registry contributors. *GitHub - agentclientprotocol/registry: Registry of agents implementing the Agent Client Protocol (ACP) · GitHub*. Publisher/platform: github.com. GitHub main README, FORMAT.md and AUTHENTICATION.md; undated living registry; Apache-2.0. Retrieved/checked 2026-10-19. Citation IDs: 47.",
+      "summary": "The registry defines distributions, platform commands, package versions and agent-specific licenses. It verifies authentication declarations through CI and runs hourly version-update automation. Preview distributions are not verified. It is not an inference-model capability or price catalog, nor permission to install or log in agents automatically.",
+      "evidence_scope": "README plus complete format and authentication requirement documents.",
+      "source_urls": [
+        "https://github.com/agentclientprotocol/registry",
+        "https://raw.githubusercontent.com/agentclientprotocol/registry/main/FORMAT.md",
+        "https://raw.githubusercontent.com/agentclientprotocol/registry/main/AUTHENTICATION.md"
+      ],
+      "verified_urls": [
+        "https://github.com/agentclientprotocol/registry",
+        "https://raw.githubusercontent.com/agentclientprotocol/registry/main/FORMAT.md",
+        "https://raw.githubusercontent.com/agentclientprotocol/registry/main/AUTHENTICATION.md"
+      ],
+      "source_entry_markdown": "### LIT-521 — GitHub - agentclientprotocol/registry: Registry of agents implementing the Agent Client Protocol (ACP) · GitHub\n\n**Citation:** Agent Client Protocol registry contributors. *GitHub - agentclientprotocol/registry: Registry of agents implementing the Agent Client Protocol (ACP) · GitHub*. Publisher/platform: github.com. GitHub main README, FORMAT.md and AUTHENTICATION.md; undated living registry; Apache-2.0. Retrieved/checked 2026-10-19. Citation IDs: 47.\n\n**Identity: verified. Working URL(s):** [47](https://github.com/agentclientprotocol/registry). Additional opened primary representation(s): [evidence 1](https://raw.githubusercontent.com/agentclientprotocol/registry/main/FORMAT.md); [evidence 2](https://raw.githubusercontent.com/agentclientprotocol/registry/main/AUTHENTICATION.md).\n\n**Summary:** The registry defines distributions, platform commands, package versions and agent-specific licenses. It verifies authentication declarations through CI and runs hourly version-update automation. Preview distributions are not verified. It is not an inference-model capability or price catalog, nor permission to install or log in agents automatically.\n\n**Attributed claims:** GEM-CL-CAP-34, GEM-CL-CAP-35. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** README plus complete format and authentication requirement documents.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-34",
+          "markdown": "| GEM-CL-CAP-34 | ACP Registry supplies installation/distribution/auth metadata under Apache-2.0, without LLM limits/prices. | yes | LIT-521. Registry format verified. Each agent's license remains separate; preview packages are not verified. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-35",
+          "markdown": "| GEM-CL-CAP-35 | ACP Registry freshness is solely community PRs per release. | partly | LIT-521. README also specifies hourly automatic release checks and main updates. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 47,
+          "markdown": "| 47 | <https://github.com/agentclientprotocol/registry> | LIT-521; [primary/project source](https://github.com/agentclientprotocol/registry) | HTTP 200; relevant text/schema read | partly |",
+          "supplied_urls": [
+            "https://github.com/agentclientprotocol/registry"
+          ],
+          "lit_ids": [
+            "LIT-521"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-521 — GitHub - agentclientprotocol/registry: Registry of agents implementing the Agent Client Protocol (ACP) · GitHub\n\n**Citation:** Agent Client Protocol registry contributors. *GitHub - agentclientprotocol/registry: Registry of agents implementing the Agent Client Protocol (ACP) · GitHub*. Publisher/platform: github.com. GitHub main README, FORMAT.md and AUTHENTICATION.md; undated living registry; Apache-2.0. Retrieved/checked 2026-10-19. Citation IDs: 47.\n\n**Identity: verified. Working URL(s):** [47](https://github.com/agentclientprotocol/registry). Additional opened primary representation(s): [evidence 1](https://raw.githubusercontent.com/agentclientprotocol/registry/main/FORMAT.md); [evidence 2](https://raw.githubusercontent.com/agentclientprotocol/registry/main/AUTHENTICATION.md).\n\n**Summary:** The registry defines distributions, platform commands, package versions and agent-specific licenses. It verifies authentication declarations through CI and runs hourly version-update automation. Preview distributions are not verified. It is not an inference-model capability or price catalog, nor permission to install or log in agents automatically.\n\n**Attributed claims:** GEM-CL-CAP-34, GEM-CL-CAP-35. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** README plus complete format and authentication requirement documents.",
+    "summary_markdown": "The registry defines distributions, platform commands, package versions and agent-specific licenses. It verifies authentication declarations through CI and runs hourly version-update automation. Preview distributions are not verified. It is not an inference-model capability or price catalog, nor permission to install or log in agents automatically.",
+    "claims_markdown": "| GEM-CL-CAP-34 | ACP Registry supplies installation/distribution/auth metadata under Apache-2.0, without LLM limits/prices. | yes | LIT-521. Registry format verified. Each agent's license remains separate; preview packages are not verified. |\n| GEM-CL-CAP-35 | ACP Registry freshness is solely community PRs per release. | partly | LIT-521. README also specifies hourly automatic release checks and main updates. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

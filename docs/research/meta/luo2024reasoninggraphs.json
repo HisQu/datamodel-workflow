@@ -1,0 +1,102 @@
+{
+  "key": "luo2024reasoninggraphs",
+  "area": "ontology",
+  "title": "Reasoning on Graphs: Faithful and Interpretable Large Language Model Reasoning",
+  "year": 2024,
+  "source_type": "paper",
+  "authors": [
+    "Linhao Luo",
+    "Yuan-Fang Li",
+    "Gholamreza Haffari",
+    "Shirui Pan"
+  ],
+  "venue": "ICLR 2024",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-003"
+  ],
+  "url": "https://arxiv.org/abs/2310.01061",
+  "oa_url": "https://arxiv.org/html/2310.01061v2",
+  "source_urls": [
+    "https://arxiv.org/abs/2310.01061",
+    "https://arxiv.org/html/2310.01061v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2310.01061",
+    "https://arxiv.org/html/2310.01061v2"
+  ],
+  "fullcitation": "Linhao Luo, Yuan-Fang Li, Gholamreza Haffari and Shirui Pan. *Reasoning on Graphs: Faithful and Interpretable Large Language Model Reasoning*. ICLR 2024; arXiv v2, 2024-02-24, first submitted 2023-10-02. [Identity](https://arxiv.org/abs/2310.01061); [full text](https://arxiv.org/html/2310.01061v2). Identity/URLs: verified. Claim-support verdict: **yes**.",
+  "summary": "RoG generates relation-path plans, retrieves valid graph paths and uses those paths for answer generation. Its approach includes training with KG-derived information. It supports separating planning, retrieval and reasoning. It is not evidence that a training-free DMW ontology skill will reproduce RoG's results, or that graph grounding makes every final interpretation correct.",
+  "claims": "- CL-ONTO-007 — **yes**: the report's planning–retrieval–reasoning description and KG-grounded relation-path attribution match the paper.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Method description; no complete section inventory supplied",
+  "evidence_scope": "Method description; no complete section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "luo2024reasoninggraphs",
+      "title": "Reasoning on Graphs: Faithful and Interpretable Large Language Model Reasoning",
+      "urls": [
+        "https://arxiv.org/abs/2310.01061",
+        "https://arxiv.org/html/2310.01061v2"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-003 — Reasoning on Graphs",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-003 — Reasoning on Graphs\n\n**Citation:** Linhao Luo, Yuan-Fang Li, Gholamreza Haffari and Shirui Pan. *Reasoning on Graphs: Faithful and Interpretable Large Language Model Reasoning*. ICLR 2024; arXiv v2, 2024-02-24, first submitted 2023-10-02. [Identity](https://arxiv.org/abs/2310.01061); [full text](https://arxiv.org/html/2310.01061v2). Identity/URLs: verified. Claim-support verdict: **yes**.\n\nRoG generates relation-path plans, retrieves valid graph paths and uses those paths for answer generation. Its approach includes training with KG-derived information. It supports separating planning, retrieval and reasoning. It is not evidence that a training-free DMW ontology skill will reproduce RoG's results, or that graph grounding makes every final interpretation correct.\n\n- CL-ONTO-007 — **yes**: the report's planning–retrieval–reasoning description and KG-grounded relation-path attribution match the paper.",
+    "summary_markdown": "RoG generates relation-path plans, retrieves valid graph paths and uses those paths for answer generation. Its approach includes training with KG-derived information. It supports separating planning, retrieval and reasoning. It is not evidence that a training-free DMW ontology skill will reproduce RoG's results, or that graph grounding makes every final interpretation correct.",
+    "claims_markdown": "- CL-ONTO-007 — **yes**: the report's planning–retrieval–reasoning description and KG-grounded relation-path attribution match the paper.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v2",
+  "version_date": "2024-02-24",
+  "version_date_kind": "preprint revision",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-003",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Reuse LIT-003: Linhao Luo, Yuan-Fang Li, Gholamreza Haffari and Shirui Pan. Reasoning on Graphs: Faithful and Interpretable Large Language Model Reasoning. ICLR 2024; arXiv v2, 2024-02-24.",
+      "summary": "RoG plans paths, retrieves valid graph paths and reasons over them. It includes training. The report’s fixed-workflow comparison is plausible but does not establish a universal generational replacement or training-free DMW benefit.",
+      "evidence_scope": "Primary abstract reopened; original audit’s full method read.",
+      "source_urls": [
+        "https://arxiv.org/abs/2310.01061"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/abs/2310.01061"
+      ],
+      "source_entry_markdown": "### LIT-003 — Reused Reasoning on Graphs identity\n\n**Citation:** Reuse LIT-003: Linhao Luo, Yuan-Fang Li, Gholamreza Haffari and Shirui Pan. Reasoning on Graphs: Faithful and Interpretable Large Language Model Reasoning. ICLR 2024; arXiv v2, 2024-02-24.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/abs/2310.01061). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nRoG plans paths, retrieves valid graph paths and reasons over them. It includes training. The report’s fixed-workflow comparison is plausible but does not establish a universal generational replacement or training-free DMW benefit.\n\n**Evidence read:** Primary abstract reopened; original audit’s full method read. **Report claims:** [GEM-CL-ONTO-001](#gem-cl-onto-001).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-001",
+          "markdown": "| <a id=\"gem-cl-onto-001\"></a>GEM-CL-ONTO-001 | **not verifiable** | §1’s three-generation, field-wide shift is not established by selected examples. No representative trend study was supplied. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf), [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-002](https://arxiv.org/abs/2305.09645), [LIT-003](https://arxiv.org/abs/2310.01061), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

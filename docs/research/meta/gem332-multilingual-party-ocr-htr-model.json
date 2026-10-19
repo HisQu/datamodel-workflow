@@ -1,0 +1,89 @@
+{
+  "key": "gem332-multilingual-party-ocr-htr-model",
+  "area": "retrieval",
+  "title": "Pretrained multilingual Party base model",
+  "source_type": "document",
+  "authors": [
+    "Benjamin Kiessling"
+  ],
+  "venue": "**v4**, Zenodo, **2026-06-11**",
+  "year": 2026,
+  "version": "v4",
+  "version_date": "2026-06-11",
+  "lit_ids": [
+    "LIT-332"
+  ],
+  "source_urls": [
+    "https://zenodo.org/records/20642057"
+  ],
+  "verified_urls": [
+    "https://zenodo.org/records/20642057"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://zenodo.org/records/20642057",
+  "schema_version": 1,
+  "fullcitation": "Benjamin Kiessling. *Pretrained multilingual Party base model*, **v4**, Zenodo, **2026-06-11**. DOI 10.5281/zenodo.20642057. **Identity verified: yes. Support: no for Gemini's CLTK/translation attribution.** [Working record](https://zenodo.org/records/20642057).",
+  "summary": "The record describes an automatic text-recognition model and its multilingual training resources. It is not the Bullinger translation experiment, a CLTK normalization specification, or proof of unambiguous grapheme expansion. Citation 65 is therefore a real but mismatched source. Its presence does not make the claimed +0.6 BLEU or mandatory normalization evidence stronger. No model files or datasets were downloaded.",
+  "claims": "| GEM-CL-VEC-57 | Zenodo 20642057 supports the CLTK/Bullinger normalization claims. | no | LIT-332 is an OCR/HTR model record. This is a citation mismatch, not a nonexistent source. |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The record describes an automatic text-recognition model and its multilingual training resources. It is not the Bullinger translation experiment, a CLTK normalization specification, or proof of unambiguous grapheme expansion. Citation 65 is therefore a real but mismatched source. Its presence does not make the claimed +0.6 BLEU or mandatory normalization evidence stronger. No model files or datasets were downloaded.",
+  "evidence_scope": "The record describes an automatic text-recognition model and its multilingual training resources. It is not the Bullinger translation experiment, a CLTK normalization specification, or proof of unambiguous grapheme expansion. Citation 65 is therefore a real but mismatched source. Its presence does not make the claimed +0.6 BLEU or mandatory normalization evidence stronger. No model files or datasets were downloaded.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-332",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "Benjamin Kiessling. *Pretrained multilingual Party base model*, **v4**, Zenodo, **2026-06-11**. DOI 10.5281/zenodo.20642057. **Identity verified: yes. Support: no for Gemini's CLTK/translation attribution.** [Working record](https://zenodo.org/records/20642057).",
+      "summary": "The record describes an automatic text-recognition model and its multilingual training resources. It is not the Bullinger translation experiment, a CLTK normalization specification, or proof of unambiguous grapheme expansion. Citation 65 is therefore a real but mismatched source. Its presence does not make the claimed +0.6 BLEU or mandatory normalization evidence stronger. No model files or datasets were downloaded.",
+      "evidence_scope": "The record describes an automatic text-recognition model and its multilingual training resources. It is not the Bullinger translation experiment, a CLTK normalization specification, or proof of unambiguous grapheme expansion. Citation 65 is therefore a real but mismatched source. Its presence does not make the claimed +0.6 BLEU or mandatory normalization evidence stronger. No model files or datasets were downloaded.",
+      "source_urls": [
+        "https://zenodo.org/records/20642057"
+      ],
+      "verified_urls": [
+        "https://zenodo.org/records/20642057"
+      ],
+      "source_entry_markdown": "### LIT-332 - Multilingual Party OCR/HTR model\n\n**Citation:** Benjamin Kiessling. *Pretrained multilingual Party base model*, **v4**, Zenodo, **2026-06-11**. DOI 10.5281/zenodo.20642057. **Identity verified: yes. Support: no for Gemini's CLTK/translation attribution.** [Working record](https://zenodo.org/records/20642057).\n\nThe record describes an automatic text-recognition model and its multilingual training resources. It is not the Bullinger translation experiment, a CLTK normalization specification, or proof of unambiguous grapheme expansion. Citation 65 is therefore a real but mismatched source. Its presence does not make the claimed +0.6 BLEU or mandatory normalization evidence stronger. No model files or datasets were downloaded.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-57",
+          "markdown": "| GEM-CL-VEC-57 | Zenodo 20642057 supports the CLTK/Bullinger normalization claims. | no | LIT-332 is an OCR/HTR model record. This is a citation mismatch, not a nonexistent source. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 65,
+          "markdown": "| 65 | <https://zenodo.org/records/20642057> | [LIT-332](https://zenodo.org/records/20642057) | Zenodo metadata/description read: OCR/HTR model. | no |",
+          "supplied_urls": [
+            "https://zenodo.org/records/20642057"
+          ],
+          "lit_ids": [
+            "LIT-332"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-332 - Multilingual Party OCR/HTR model\n\n**Citation:** Benjamin Kiessling. *Pretrained multilingual Party base model*, **v4**, Zenodo, **2026-06-11**. DOI 10.5281/zenodo.20642057. **Identity verified: yes. Support: no for Gemini's CLTK/translation attribution.** [Working record](https://zenodo.org/records/20642057).\n\nThe record describes an automatic text-recognition model and its multilingual training resources. It is not the Bullinger translation experiment, a CLTK normalization specification, or proof of unambiguous grapheme expansion. Citation 65 is therefore a real but mismatched source. Its presence does not make the claimed +0.6 BLEU or mandatory normalization evidence stronger. No model files or datasets were downloaded.",
+    "summary_markdown": "The record describes an automatic text-recognition model and its multilingual training resources. It is not the Bullinger translation experiment, a CLTK normalization specification, or proof of unambiguous grapheme expansion. Citation 65 is therefore a real but mismatched source. Its presence does not make the claimed +0.6 BLEU or mandatory normalization evidence stronger. No model files or datasets were downloaded.",
+    "claims_markdown": "| GEM-CL-VEC-57 | Zenodo 20642057 supports the CLTK/Bullinger normalization claims. | no | LIT-332 is an OCR/HTR model record. This is a citation mismatch, not a nonexistent source. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

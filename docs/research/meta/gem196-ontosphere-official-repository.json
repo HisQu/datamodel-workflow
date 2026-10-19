@@ -1,0 +1,90 @@
+{
+  "key": "gem196-ontosphere-official-repository",
+  "area": "ontology",
+  "title": "Ontosphere",
+  "source_type": "document",
+  "authors": [
+    "ThHanke and contributors"
+  ],
+  "venue": "Browser RDF/ontology editor",
+  "lit_ids": [
+    "LIT-196"
+  ],
+  "source_urls": [
+    "https://github.com/ThHanke/ontosphere"
+  ],
+  "verified_urls": [
+    "https://github.com/ThHanke/ontosphere"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/ThHanke/ontosphere",
+  "schema_version": 1,
+  "fullcitation": "ThHanke and contributors. Ontosphere. Browser RDF/ontology editor; undated living repository, retrieved 2026-10-19. A full personal author name and pinned release were not verified.",
+  "summary": "The project documents Konclude WASM, SHACL, provenance and verified repair suggestions. These are implementation claims, not independent production validation. One benchmark explicitly treats a 15-second reasoner timeout as inconsistency detection. That interpretation must not transfer into DMW’s semantic results.",
+  "claims": "| <a id=\"gem-cl-onto-036\"></a>GEM-CL-ONTO-036 | **partly** | Ontosphere documents browser reasoning, shapes and provenance/repair interfaces. The claimed production maturity and single-diagnosis effectiveness were not independently demonstrated. | [LIT-196](https://github.com/ThHanke/ontosphere) |\n| <a id=\"gem-cl-onto-053\"></a>GEM-CL-ONTO-053 | **no** | Ontosphere’s benchmark treating a timeout as inconsistency detection cannot justify a deterministic semantic verdict. Timeout is incomplete evidence. | [LIT-196](https://github.com/ThHanke/ontosphere), [LIT-243](https://github.com/konclude/Konclude) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Reason/Repair/Validate sections and benchmark caveats.",
+  "evidence_scope": "Reason/Repair/Validate sections and benchmark caveats.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-196",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "ThHanke and contributors. Ontosphere. Browser RDF/ontology editor; undated living repository, retrieved 2026-10-19. A full personal author name and pinned release were not verified.",
+      "summary": "The project documents Konclude WASM, SHACL, provenance and verified repair suggestions. These are implementation claims, not independent production validation. One benchmark explicitly treats a 15-second reasoner timeout as inconsistency detection. That interpretation must not transfer into DMW’s semantic results.",
+      "evidence_scope": "Reason/Repair/Validate sections and benchmark caveats.",
+      "source_urls": [
+        "https://github.com/ThHanke/ontosphere"
+      ],
+      "verified_urls": [
+        "https://github.com/ThHanke/ontosphere"
+      ],
+      "source_entry_markdown": "### LIT-196 — Ontosphere official repository\n\n**Citation:** ThHanke and contributors. Ontosphere. Browser RDF/ontology editor; undated living repository, retrieved 2026-10-19. A full personal author name and pinned release were not verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/ThHanke/ontosphere). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe project documents Konclude WASM, SHACL, provenance and verified repair suggestions. These are implementation claims, not independent production validation. One benchmark explicitly treats a 15-second reasoner timeout as inconsistency detection. That interpretation must not transfer into DMW’s semantic results.\n\n**Evidence read:** Reason/Repair/Validate sections and benchmark caveats. **Report claims:** [GEM-CL-ONTO-036](#gem-cl-onto-036), [GEM-CL-ONTO-053](#gem-cl-onto-053).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-036",
+          "markdown": "| <a id=\"gem-cl-onto-036\"></a>GEM-CL-ONTO-036 | **partly** | Ontosphere documents browser reasoning, shapes and provenance/repair interfaces. The claimed production maturity and single-diagnosis effectiveness were not independently demonstrated. | [LIT-196](https://github.com/ThHanke/ontosphere) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-053",
+          "markdown": "| <a id=\"gem-cl-onto-053\"></a>GEM-CL-ONTO-053 | **no** | Ontosphere’s benchmark treating a timeout as inconsistency detection cannot justify a deterministic semantic verdict. Timeout is incomplete evidence. | [LIT-196](https://github.com/ThHanke/ontosphere), [LIT-243](https://github.com/konclude/Konclude) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 34,
+          "markdown": "| 34 | [supplied](https://github.com/ThHanke/ontosphere) | [LIT-196](https://github.com/ThHanke/ontosphere) | Official README reasoning/repair and benchmark caveats read. | partly |",
+          "supplied_urls": [
+            "https://github.com/ThHanke/ontosphere"
+          ],
+          "lit_ids": [
+            "LIT-196"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-196 — Ontosphere official repository\n\n**Citation:** ThHanke and contributors. Ontosphere. Browser RDF/ontology editor; undated living repository, retrieved 2026-10-19. A full personal author name and pinned release were not verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/ThHanke/ontosphere). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe project documents Konclude WASM, SHACL, provenance and verified repair suggestions. These are implementation claims, not independent production validation. One benchmark explicitly treats a 15-second reasoner timeout as inconsistency detection. That interpretation must not transfer into DMW’s semantic results.\n\n**Evidence read:** Reason/Repair/Validate sections and benchmark caveats. **Report claims:** [GEM-CL-ONTO-036](#gem-cl-onto-036), [GEM-CL-ONTO-053](#gem-cl-onto-053).",
+    "summary_markdown": "The project documents Konclude WASM, SHACL, provenance and verified repair suggestions. These are implementation claims, not independent production validation. One benchmark explicitly treats a 15-second reasoner timeout as inconsistency detection. That interpretation must not transfer into DMW’s semantic results.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-036\"></a>GEM-CL-ONTO-036 | **partly** | Ontosphere documents browser reasoning, shapes and provenance/repair interfaces. The claimed production maturity and single-diagnosis effectiveness were not independently demonstrated. | [LIT-196](https://github.com/ThHanke/ontosphere) |\n| <a id=\"gem-cl-onto-053\"></a>GEM-CL-ONTO-053 | **no** | Ontosphere’s benchmark treating a timeout as inconsistency detection cannot justify a deterministic semantic verdict. Timeout is incomplete evidence. | [LIT-196](https://github.com/ThHanke/ontosphere), [LIT-243](https://github.com/konclude/Konclude) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

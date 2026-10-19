@@ -1,0 +1,69 @@
+{
+  "key": "w3c2014rdfconceptscluster",
+  "area": "ontology",
+  "title": "RDF 1.1 Concepts and Abstract Syntax / RDF 1.2 Concepts and Abstract Data Model",
+  "year": 2014,
+  "source_type": "standard_cluster",
+  "authors": [
+    "Richard Cyganiak",
+    "David Wood",
+    "Markus Lanthaler"
+  ],
+  "venue": "W3C; exact Recommendation/Note/draft status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-020"
+  ],
+  "url": "https://www.w3.org/TR/rdf11-concepts/",
+  "source_urls": [
+    "https://www.w3.org/TR/rdf11-concepts/",
+    "https://www.w3.org/TR/rdf12-concepts/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/rdf11-concepts/",
+    "https://www.w3.org/TR/rdf12-concepts/"
+  ],
+  "fullcitation": "Richard Cyganiak, David Wood and Markus Lanthaler, editors. *RDF 1.1 Concepts and Abstract Syntax*. W3C Recommendation, 2014-02-25. [Official text](https://www.w3.org/TR/rdf11-concepts/). Current-development comparison: Olaf Hartig, Pierre-Antoine Champin and Andy Seaborne, editors; Gregg Kellogg, editor until 2025-09-06. *RDF 1.2 Concepts and Abstract Data Model*. W3C Candidate Recommendation Snapshot, 2026-04-07. [Snapshot](https://www.w3.org/TR/rdf12-concepts/). Identity/URLs: verified. Claim-support verdict: **yes**.",
+  "summary": "RDF defines graphs as triples whose terms include IRIs, literals and blank nodes. Serialization choices do not replace that abstract data model. The opened RDF 1.2 snapshot remains a Candidate Recommendation and lists RDF 1.1 as the latest Recommendation. This supports retaining explicit version support rather than silently interpreting new RDF features in an existing parser.",
+  "claims": "- CL-ONTO-030 — **yes**: the report's canonical RDF graph and directed triple-array distinction is sound if application cards preserve term types and references. Versioning and authority are DMW policies, not consequences of RDF syntax alone.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "RDF term/graph model and 1.2 snapshot status",
+  "evidence_scope": "RDF term/graph model and 1.2 snapshot status; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-020 — RDF concepts source cluster",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-020 — RDF concepts source cluster\n\n**Citation:** Richard Cyganiak, David Wood and Markus Lanthaler, editors. *RDF 1.1 Concepts and Abstract Syntax*. W3C Recommendation, 2014-02-25. [Official text](https://www.w3.org/TR/rdf11-concepts/). Current-development comparison: Olaf Hartig, Pierre-Antoine Champin and Andy Seaborne, editors; Gregg Kellogg, editor until 2025-09-06. *RDF 1.2 Concepts and Abstract Data Model*. W3C Candidate Recommendation Snapshot, 2026-04-07. [Snapshot](https://www.w3.org/TR/rdf12-concepts/). Identity/URLs: verified. Claim-support verdict: **yes**.\n\nRDF defines graphs as triples whose terms include IRIs, literals and blank nodes. Serialization choices do not replace that abstract data model. The opened RDF 1.2 snapshot remains a Candidate Recommendation and lists RDF 1.1 as the latest Recommendation. This supports retaining explicit version support rather than silently interpreting new RDF features in an existing parser.\n\n- CL-ONTO-030 — **yes**: the report's canonical RDF graph and directed triple-array distinction is sound if application cards preserve term types and references. Versioning and authority are DMW policies, not consequences of RDF syntax alone.",
+    "summary_markdown": "RDF defines graphs as triples whose terms include IRIs, literals and blank nodes. Serialization choices do not replace that abstract data model. The opened RDF 1.2 snapshot remains a Candidate Recommendation and lists RDF 1.1 as the latest Recommendation. This supports retaining explicit version support rather than silently interpreting new RDF features in an existing parser.",
+    "claims_markdown": "- CL-ONTO-030 — **yes**: the report's canonical RDF graph and directed triple-array distinction is sound if application cards preserve term types and references. Versioning and authority are DMW policies, not consequences of RDF syntax alone.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "source_versions": [
+    {
+      "version": "RDF 1.1 Concepts Recommendation",
+      "date": "2014-02-25"
+    },
+    {
+      "version": "RDF 1.2 Candidate Recommendation Snapshot",
+      "date": "2026-04-07"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "key": "gem594-pyshine-t3-architecture-article",
+  "area": "runtime",
+  "title": "T3 Code: A Minimal Web GUI for Coding Agents",
+  "source_type": "document",
+  "authors": [
+    "PyShine"
+  ],
+  "venue": "PyShine blog, 2026-04-18.",
+  "year": 2026,
+  "version_date": "2026-04-18",
+  "lit_ids": [
+    "LIT-594"
+  ],
+  "source_urls": [
+    "https://pyshine.com/T3Code-Minimal-Web-GUI-Coding-Agents/"
+  ],
+  "verified_urls": [
+    "https://pyshine.com/T3Code-Minimal-Web-GUI-Coding-Agents/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://pyshine.com/T3Code-Minimal-Web-GUI-Coding-Agents/",
+  "schema_version": 1,
+  "fullcitation": "PyShine. T3 Code: A Minimal Web GUI for Coding Agents. PyShine blog, 2026-04-18.",
+  "summary": "The article names a Provider Session Directory and Session Reaper and describes SQLite and adapters. Those descriptions are secondary architectural commentary. They need a pinned implementation reference before being treated as present behavior.",
+  "claims": "| GEM-CL-SESSION-10 | Current T3 has the specifically named Provider Session Directory and background Session Reaper implementation. | LIT-594 says this; official inspected files/tree did not locate those exact implementation names. | not verifiable |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Architecture, provider system and session management; compared with official repository.",
+  "evidence_scope": "Architecture, provider system and session management; compared with official repository.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-594",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "PyShine. T3 Code: A Minimal Web GUI for Coding Agents. PyShine blog, 2026-04-18.",
+      "summary": "The article names a Provider Session Directory and Session Reaper and describes SQLite and adapters. Those descriptions are secondary architectural commentary. They need a pinned implementation reference before being treated as present behavior.",
+      "evidence_scope": "Architecture, provider system and session management; compared with official repository.",
+      "source_urls": [
+        "https://pyshine.com/T3Code-Minimal-Web-GUI-Coding-Agents/"
+      ],
+      "verified_urls": [
+        "https://pyshine.com/T3Code-Minimal-Web-GUI-Coding-Agents/"
+      ],
+      "source_entry_markdown": "### LIT-594 · PyShine T3 architecture article\n\n**Full citation:** PyShine. T3 Code: A Minimal Web GUI for Coding Agents. PyShine blog, 2026-04-18.\n\n**URLs:** [source](https://pyshine.com/T3Code-Minimal-Web-GUI-Coding-Agents/) **Citation IDs:** 20.\n\nThe article names a Provider Session Directory and Session Reaper and describes SQLite and adapters. Those descriptions are secondary architectural commentary. They need a pinned implementation reference before being treated as present behavior.\n\n**Attributed report claims:** 09–11: T3 implementation detail and lifecycle inference. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Architecture, provider system and session management; compared with official repository.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-10",
+          "markdown": "| GEM-CL-SESSION-10 | Current T3 has the specifically named Provider Session Directory and background Session Reaper implementation. | LIT-594 says this; official inspected files/tree did not locate those exact implementation names. | not verifiable |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-594 · PyShine T3 architecture article\n\n**Full citation:** PyShine. T3 Code: A Minimal Web GUI for Coding Agents. PyShine blog, 2026-04-18.\n\n**URLs:** [source](https://pyshine.com/T3Code-Minimal-Web-GUI-Coding-Agents/) **Citation IDs:** 20.\n\nThe article names a Provider Session Directory and Session Reaper and describes SQLite and adapters. Those descriptions are secondary architectural commentary. They need a pinned implementation reference before being treated as present behavior.\n\n**Attributed report claims:** 09–11: T3 implementation detail and lifecycle inference. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Architecture, provider system and session management; compared with official repository.",
+    "summary_markdown": "The article names a Provider Session Directory and Session Reaper and describes SQLite and adapters. Those descriptions are secondary architectural commentary. They need a pinned implementation reference before being treated as present behavior.",
+    "claims_markdown": "| GEM-CL-SESSION-10 | Current T3 has the specifically named Provider Session Directory and background Session Reaper implementation. | LIT-594 says this; official inspected files/tree did not locate those exact implementation names. | not verifiable |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

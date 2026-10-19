@@ -1,0 +1,109 @@
+{
+  "key": "gem328-usearch-package-and-rust-api",
+  "area": "retrieval",
+  "title": "usearch",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "Ash Vardanian and USearch contributors"
+  ],
+  "venue": "PyPI package description",
+  "lit_ids": [
+    "LIT-328"
+  ],
+  "source_urls": [
+    "https://pypi.org/project/usearch/",
+    "https://docs.rs/usearch/latest/usearch/struct.Index.html"
+  ],
+  "verified_urls": [
+    "https://pypi.org/project/usearch/",
+    "https://docs.rs/usearch/latest/usearch/struct.Index.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://pypi.org/project/usearch/",
+  "schema_version": 1,
+  "fullcitation": "Ash Vardanian and USearch contributors. *usearch*, PyPI package description; *Index in usearch*, Rust API reference. Undated living documentation, `/latest/` unpinned, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Package](https://pypi.org/project/usearch/), [Rust Index](https://docs.rs/usearch/latest/usearch/struct.Index.html).",
+  "summary": "The package and methods describe low-precision vector formats, restore/view, custom filtered search and compaction. Compaction is an expensive mutating operation and has concurrency restrictions. These support feasibility, not Gemini's 200-600 MB or 45-120-second DMW predictions. Exact supported dtypes should be captured from a pinned binding/version; the report's separate bf16/i8/b1 claims are not a licence to assume identical support everywhere. The official repository already retains LIT-033.",
+  "claims": "| GEM-CL-VEC-02 | All one-million-vector HNSW configurations inevitably OOM small laptops. | not verifiable | Raw float32 storage is large; connectivity, precision, available RAM and paging differ. Inevitability is not measured (LIT-042/043/044/328). |\n| GEM-CL-VEC-24 | USearch supports views, low precision, predicate filtering and compaction. | yes | LIT-033/328 primary API sections support this bounded feature statement; format/binding version still matters. |\n| GEM-CL-VEC-105 | USearch's 200-600MB/45-120s and FAISS's 300MB/60-180s budgets are established for DMW. | not verifiable | LIT-328/355 establish mechanisms, not these metadata/hardware/precision-specific forecasts. No shared benchmark validates the report's alternative-engine resource rows. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The package and methods describe low-precision vector formats, restore/view, custom filtered search and compaction. Compaction is an expensive mutating operation and has concurrency restrictions. These support feasibility, not Gemini's 200-600 MB or 45-120-second DMW predictions. Exact supported dtypes should be captured from a pinned binding/version; the report's separate bf16/i8/b1 claims are not a licence to assume identical support everywhere. The official repository already retains LIT-033.",
+  "evidence_scope": "The package and methods describe low-precision vector formats, restore/view, custom filtered search and compaction. Compaction is an expensive mutating operation and has concurrency restrictions. These support feasibility, not Gemini's 200-600 MB or 45-120-second DMW predictions. Exact supported dtypes should be captured from a pinned binding/version; the report's separate bf16/i8/b1 claims are not a licence to assume identical support everywhere. The official repository already retains LIT-033.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-328",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Ash Vardanian and USearch contributors. *usearch*, PyPI package description; *Index in usearch*, Rust API reference. Undated living documentation, `/latest/` unpinned, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Package](https://pypi.org/project/usearch/), [Rust Index](https://docs.rs/usearch/latest/usearch/struct.Index.html).",
+      "summary": "The package and methods describe low-precision vector formats, restore/view, custom filtered search and compaction. Compaction is an expensive mutating operation and has concurrency restrictions. These support feasibility, not Gemini's 200-600 MB or 45-120-second DMW predictions. Exact supported dtypes should be captured from a pinned binding/version; the report's separate bf16/i8/b1 claims are not a licence to assume identical support everywhere. The official repository already retains LIT-033.",
+      "evidence_scope": "The package and methods describe low-precision vector formats, restore/view, custom filtered search and compaction. Compaction is an expensive mutating operation and has concurrency restrictions. These support feasibility, not Gemini's 200-600 MB or 45-120-second DMW predictions. Exact supported dtypes should be captured from a pinned binding/version; the report's separate bf16/i8/b1 claims are not a licence to assume identical support everywhere. The official repository already retains LIT-033.",
+      "source_urls": [
+        "https://pypi.org/project/usearch/",
+        "https://docs.rs/usearch/latest/usearch/struct.Index.html"
+      ],
+      "verified_urls": [
+        "https://pypi.org/project/usearch/",
+        "https://docs.rs/usearch/latest/usearch/struct.Index.html"
+      ],
+      "source_entry_markdown": "### LIT-328 - USearch package and Rust API\n\n**Citation:** Ash Vardanian and USearch contributors. *usearch*, PyPI package description; *Index in usearch*, Rust API reference. Undated living documentation, `/latest/` unpinned, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Package](https://pypi.org/project/usearch/), [Rust Index](https://docs.rs/usearch/latest/usearch/struct.Index.html).\n\nThe package and methods describe low-precision vector formats, restore/view, custom filtered search and compaction. Compaction is an expensive mutating operation and has concurrency restrictions. These support feasibility, not Gemini's 200-600 MB or 45-120-second DMW predictions. Exact supported dtypes should be captured from a pinned binding/version; the report's separate bf16/i8/b1 claims are not a licence to assume identical support everywhere. The official repository already retains LIT-033.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-02",
+          "markdown": "| GEM-CL-VEC-02 | All one-million-vector HNSW configurations inevitably OOM small laptops. | not verifiable | Raw float32 storage is large; connectivity, precision, available RAM and paging differ. Inevitability is not measured (LIT-042/043/044/328). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-24",
+          "markdown": "| GEM-CL-VEC-24 | USearch supports views, low precision, predicate filtering and compaction. | yes | LIT-033/328 primary API sections support this bounded feature statement; format/binding version still matters. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-VEC-105",
+          "markdown": "| GEM-CL-VEC-105 | USearch's 200-600MB/45-120s and FAISS's 300MB/60-180s budgets are established for DMW. | not verifiable | LIT-328/355 establish mechanisms, not these metadata/hardware/precision-specific forecasts. No shared benchmark validates the report's alternative-engine resource rows. |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 59,
+          "markdown": "| 59 | <https://pypi.org/project/usearch/> | [LIT-328](https://pypi.org/project/usearch/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://pypi.org/project/usearch/"
+          ],
+          "lit_ids": [
+            "LIT-328"
+          ]
+        },
+        {
+          "citation_id": 60,
+          "markdown": "| 60 | <https://docs.rs/usearch/latest/usearch/struct.Index.html> | [LIT-328](https://docs.rs/usearch/latest/usearch/struct.Index.html) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://docs.rs/usearch/latest/usearch/struct.Index.html"
+          ],
+          "lit_ids": [
+            "LIT-328"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-328 - USearch package and Rust API\n\n**Citation:** Ash Vardanian and USearch contributors. *usearch*, PyPI package description; *Index in usearch*, Rust API reference. Undated living documentation, `/latest/` unpinned, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Package](https://pypi.org/project/usearch/), [Rust Index](https://docs.rs/usearch/latest/usearch/struct.Index.html).\n\nThe package and methods describe low-precision vector formats, restore/view, custom filtered search and compaction. Compaction is an expensive mutating operation and has concurrency restrictions. These support feasibility, not Gemini's 200-600 MB or 45-120-second DMW predictions. Exact supported dtypes should be captured from a pinned binding/version; the report's separate bf16/i8/b1 claims are not a licence to assume identical support everywhere. The official repository already retains LIT-033.",
+    "summary_markdown": "The package and methods describe low-precision vector formats, restore/view, custom filtered search and compaction. Compaction is an expensive mutating operation and has concurrency restrictions. These support feasibility, not Gemini's 200-600 MB or 45-120-second DMW predictions. Exact supported dtypes should be captured from a pinned binding/version; the report's separate bf16/i8/b1 claims are not a licence to assume identical support everywhere. The official repository already retains LIT-033.",
+    "claims_markdown": "| GEM-CL-VEC-02 | All one-million-vector HNSW configurations inevitably OOM small laptops. | not verifiable | Raw float32 storage is large; connectivity, precision, available RAM and paging differ. Inevitability is not measured (LIT-042/043/044/328). |\n| GEM-CL-VEC-24 | USearch supports views, low precision, predicate filtering and compaction. | yes | LIT-033/328 primary API sections support this bounded feature statement; format/binding version still matters. |\n| GEM-CL-VEC-105 | USearch's 200-600MB/45-120s and FAISS's 300MB/60-180s budgets are established for DMW. | not verifiable | LIT-328/355 establish mechanisms, not these metadata/hardware/precision-specific forecasts. No shared benchmark validates the report's alternative-engine resource rows. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

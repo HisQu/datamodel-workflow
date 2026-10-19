@@ -1,0 +1,58 @@
+{
+  "key": "mcp2025structuredtools",
+  "area": "ontology",
+  "title": "Model Context Protocol specification: Tools",
+  "year": 2025,
+  "source_type": "standard",
+  "authors": [
+    "Model Context Protocol maintainers"
+  ],
+  "venue": "Model Context Protocol; exact revision retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-021"
+  ],
+  "url": "https://modelcontextprotocol.io/specification/2025-11-25/server/tools",
+  "source_urls": [
+    "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"
+  ],
+  "verified_urls": [
+    "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"
+  ],
+  "fullcitation": "Model Context Protocol maintainers. *Model Context Protocol specification: Tools*, protocol version 2025-11-25. Official versioned specification; no individual author list stated. [Tools specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools). Identity/URL: verified. Claim-support verdict: **partly**.",
+  "summary": "MCP tools have declared input schemas and may declare output schemas. Structured results use `structuredContent`; for compatibility, a serialized text copy is recommended. Server-produced structured data is distinct from model-generated structured output. The protocol enables typed JSON cards, but does not determine ontology semantics or prove their superiority. This is the protocol reference to use over simplified descriptions in research papers.",
+  "claims": "- CL-ONTO-031 — **yes**: compact typed JSON responses fit MCP's structured-result mechanism and DMW's existing endpoint contract.\n- CL-ONTO-032 — **partly**: the report's framing of JSON as the best default is implementation advice, not an empirical consequence of MCP or a demonstrated ranking of formats.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Versioned tools specification: structured results",
+  "evidence_scope": "Versioned tools specification: structured results; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-021 — MCP structured tools",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-021 — MCP structured tools\n\n**Citation:** Model Context Protocol maintainers. *Model Context Protocol specification: Tools*, protocol version 2025-11-25. Official versioned specification; no individual author list stated. [Tools specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools). Identity/URL: verified. Claim-support verdict: **partly**.\n\nMCP tools have declared input schemas and may declare output schemas. Structured results use `structuredContent`; for compatibility, a serialized text copy is recommended. Server-produced structured data is distinct from model-generated structured output. The protocol enables typed JSON cards, but does not determine ontology semantics or prove their superiority. This is the protocol reference to use over simplified descriptions in research papers.\n\n- CL-ONTO-031 — **yes**: compact typed JSON responses fit MCP's structured-result mechanism and DMW's existing endpoint contract.\n- CL-ONTO-032 — **partly**: the report's framing of JSON as the best default is implementation advice, not an empirical consequence of MCP or a demonstrated ranking of formats.",
+    "summary_markdown": "MCP tools have declared input schemas and may declare output schemas. Structured results use `structuredContent`; for compatibility, a serialized text copy is recommended. Server-produced structured data is distinct from model-generated structured output. The protocol enables typed JSON cards, but does not determine ontology semantics or prove their superiority. This is the protocol reference to use over simplified descriptions in research papers.",
+    "claims_markdown": "- CL-ONTO-031 — **yes**: compact typed JSON responses fit MCP's structured-result mechanism and DMW's existing endpoint contract.\n- CL-ONTO-032 — **partly**: the report's framing of JSON as the best default is implementation advice, not an empirical consequence of MCP or a demonstrated ranking of formats.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "MCP 2025-11-25",
+  "version_date": "2025-11-25",
+  "version_date_kind": "protocol revision label"
+}

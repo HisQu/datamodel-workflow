@@ -1,0 +1,91 @@
+{
+  "key": "gem503-coco-ai-academic-cloud",
+  "area": "providers",
+  "title": "CoCo AI | Academic Cloud",
+  "source_type": "document",
+  "authors": [
+    "Academic Cloud / GWDG"
+  ],
+  "venue": "academiccloud.de",
+  "lit_ids": [
+    "LIT-503"
+  ],
+  "source_urls": [
+    "https://academiccloud.de/services/cocoai/"
+  ],
+  "verified_urls": [
+    "https://academiccloud.de/services/cocoai/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://academiccloud.de/services/cocoai/",
+  "schema_version": 1,
+  "fullcitation": "Academic Cloud / GWDG. *CoCo AI | Academic Cloud*. Publisher/platform: academiccloud.de. Undated living CoCo AI service page. Retrieved/checked 2026-10-19. Citation IDs: 28.",
+  "summary": "CoCo AI documents use of SAIA keys and OpenAI-compatible Chat AI in editors. It explains MCP tool integration in Zed and describes Continue and Cline. It supports service identity and client-managed tool loops, not gateway-wide capability fields or every external provider route.",
+  "claims": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |\n| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Service overview, Zed/MCP and IDE integrations. Primary resolution: LIT-100.",
+  "evidence_scope": "Service overview, Zed/MCP and IDE integrations. Primary resolution: LIT-100.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-503",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Academic Cloud / GWDG. *CoCo AI | Academic Cloud*. Publisher/platform: academiccloud.de. Undated living CoCo AI service page. Retrieved/checked 2026-10-19. Citation IDs: 28.",
+      "summary": "CoCo AI documents use of SAIA keys and OpenAI-compatible Chat AI in editors. It explains MCP tool integration in Zed and describes Continue and Cline. It supports service identity and client-managed tool loops, not gateway-wide capability fields or every external provider route.",
+      "evidence_scope": "Service overview, Zed/MCP and IDE integrations. Primary resolution: LIT-100.",
+      "source_urls": [
+        "https://academiccloud.de/services/cocoai/"
+      ],
+      "verified_urls": [
+        "https://academiccloud.de/services/cocoai/"
+      ],
+      "source_entry_markdown": "### LIT-503 — CoCo AI · Academic Cloud\n\n**Citation:** Academic Cloud / GWDG. *CoCo AI | Academic Cloud*. Publisher/platform: academiccloud.de. Undated living CoCo AI service page. Retrieved/checked 2026-10-19. Citation IDs: 28.\n\n**Identity: verified. Working URL(s):** [28](https://academiccloud.de/services/cocoai/).\n\n**Summary:** CoCo AI documents use of SAIA keys and OpenAI-compatible Chat AI in editors. It explains MCP tool integration in Zed and describes Continue and Cline. It supports service identity and client-managed tool loops, not gateway-wide capability fields or every external provider route.\n\n**Attributed claims:** GEM-CL-CAP-22, GEM-CL-CAP-71. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Service overview, Zed/MCP and IDE integrations. Primary resolution: LIT-100.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-22",
+          "markdown": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-71",
+          "markdown": "| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 28,
+          "markdown": "| 28 | <https://academiccloud.de/services/cocoai/> | LIT-503; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100 | HTTP 200; relevant cited text read; primary evidence checked | yes |",
+          "supplied_urls": [
+            "https://academiccloud.de/services/cocoai/"
+          ],
+          "lit_ids": [
+            "LIT-503",
+            "LIT-100"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-503 — CoCo AI · Academic Cloud\n\n**Citation:** Academic Cloud / GWDG. *CoCo AI | Academic Cloud*. Publisher/platform: academiccloud.de. Undated living CoCo AI service page. Retrieved/checked 2026-10-19. Citation IDs: 28.\n\n**Identity: verified. Working URL(s):** [28](https://academiccloud.de/services/cocoai/).\n\n**Summary:** CoCo AI documents use of SAIA keys and OpenAI-compatible Chat AI in editors. It explains MCP tool integration in Zed and describes Continue and Cline. It supports service identity and client-managed tool loops, not gateway-wide capability fields or every external provider route.\n\n**Attributed claims:** GEM-CL-CAP-22, GEM-CL-CAP-71. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Service overview, Zed/MCP and IDE integrations. Primary resolution: LIT-100.",
+    "summary_markdown": "CoCo AI documents use of SAIA keys and OpenAI-compatible Chat AI in editors. It explains MCP tool integration in Zed and describes Continue and Cline. It supports service identity and client-managed tool loops, not gateway-wide capability fields or every external provider route.",
+    "claims_markdown": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |\n| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

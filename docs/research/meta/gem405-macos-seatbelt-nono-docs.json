@@ -1,0 +1,85 @@
+{
+  "key": "gem405-macos-seatbelt-nono-docs",
+  "area": "security",
+  "title": "macOS Seatbelt - Nono Docs",
+  "source_type": "document",
+  "authors": [
+    "Always Further / nono contributors"
+  ],
+  "venue": "Nono Docs, undated living documentation",
+  "lit_ids": [
+    "LIT-405"
+  ],
+  "source_urls": [
+    "https://alwaysfurther.mintlify.app/cli/internals/seatbelt"
+  ],
+  "verified_urls": [
+    "https://alwaysfurther.mintlify.app/cli/internals/seatbelt"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://alwaysfurther.mintlify.app/cli/internals/seatbelt",
+  "schema_version": 1,
+  "fullcitation": "Always Further / nono contributors. *macOS Seatbelt - Nono Docs*. Nono Docs, undated living documentation; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://alwaysfurther.mintlify.app/cli/internals/seatbelt>. Citation **29**.",
+  "summary": "Nono documents its use of private Seatbelt APIs, generated profiles, inheritance and metadata-versus-content rules. The page acknowledges private API use. This is original implementation documentation, not an Apple support commitment or proof of the report’s copied profile.",
+  "claims": "- **GEM-CL-SKILL-44 — yes.** *Section 2: generated Seatbelt profiles can restrict file, process, IPC and network operations with inherited policy.* LIT-389/LIT-405/LIT-422 support the implementation mechanism. The latter is private reverse engineering, not Apple documentation.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "What is Seatbelt, generated profile and macOS-specific considerations.",
+  "evidence_scope": "What is Seatbelt, generated profile and macOS-specific considerations.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-405",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Always Further / nono contributors. *macOS Seatbelt - Nono Docs*. Nono Docs, undated living documentation; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://alwaysfurther.mintlify.app/cli/internals/seatbelt>. Citation **29**.",
+      "summary": "Nono documents its use of private Seatbelt APIs, generated profiles, inheritance and metadata-versus-content rules. The page acknowledges private API use. This is original implementation documentation, not an Apple support commitment or proof of the report’s copied profile.",
+      "evidence_scope": "What is Seatbelt, generated profile and macOS-specific considerations.",
+      "source_urls": [
+        "https://alwaysfurther.mintlify.app/cli/internals/seatbelt"
+      ],
+      "verified_urls": [
+        "https://alwaysfurther.mintlify.app/cli/internals/seatbelt"
+      ],
+      "source_entry_markdown": "#### LIT-405 — macOS Seatbelt - Nono Docs\n\n**Citation:** Always Further / nono contributors. *macOS Seatbelt - Nono Docs*. Nono Docs, undated living documentation; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://alwaysfurther.mintlify.app/cli/internals/seatbelt>. Citation **29**.\n\nNono documents its use of private Seatbelt APIs, generated profiles, inheritance and metadata-versus-content rules. The page acknowledges private API use. This is original implementation documentation, not an Apple support commitment or proof of the report’s copied profile.\n\n**Report attribution:** Section 2: Seatbelt profiles, file-map-executable, metadata discovery and inherited restrictions. **Evidence read:** What is Seatbelt, generated profile and macOS-specific considerations.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-44",
+          "markdown": "- **GEM-CL-SKILL-44 — yes.** *Section 2: generated Seatbelt profiles can restrict file, process, IPC and network operations with inherited policy.* LIT-389/LIT-405/LIT-422 support the implementation mechanism. The latter is private reverse engineering, not Apple documentation.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 29,
+          "markdown": "| 29 | <https://alwaysfurther.mintlify.app/cli/internals/seatbelt> | LIT-405; primary LIT-405 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://alwaysfurther.mintlify.app/cli/internals/seatbelt"
+          ],
+          "lit_ids": [
+            "LIT-405"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-405 — macOS Seatbelt - Nono Docs\n\n**Citation:** Always Further / nono contributors. *macOS Seatbelt - Nono Docs*. Nono Docs, undated living documentation; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://alwaysfurther.mintlify.app/cli/internals/seatbelt>. Citation **29**.\n\nNono documents its use of private Seatbelt APIs, generated profiles, inheritance and metadata-versus-content rules. The page acknowledges private API use. This is original implementation documentation, not an Apple support commitment or proof of the report’s copied profile.\n\n**Report attribution:** Section 2: Seatbelt profiles, file-map-executable, metadata discovery and inherited restrictions. **Evidence read:** What is Seatbelt, generated profile and macOS-specific considerations.",
+    "summary_markdown": "Nono documents its use of private Seatbelt APIs, generated profiles, inheritance and metadata-versus-content rules. The page acknowledges private API use. This is original implementation documentation, not an Apple support commitment or proof of the report’s copied profile.",
+    "claims_markdown": "- **GEM-CL-SKILL-44 — yes.** *Section 2: generated Seatbelt profiles can restrict file, process, IPC and network operations with inherited policy.* LIT-389/LIT-405/LIT-422 support the implementation mechanism. The latter is private reverse engineering, not Apple documentation.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

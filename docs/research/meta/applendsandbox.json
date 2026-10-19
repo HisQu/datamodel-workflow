@@ -1,0 +1,95 @@
+{
+  "key": "applendsandbox",
+  "area": "skills-tools",
+  "title": "App Sandbox / App Sandbox Entitlement / Embedding a command-line tool in a sandboxed app",
+  "source_type": "documentation_cluster",
+  "authors": [
+    "Apple Inc"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-082"
+  ],
+  "url": "https://developer.apple.com/documentation/security/app-sandbox",
+  "source_urls": [
+    "https://developer.apple.com/documentation/security/app-sandbox",
+    "https://developer.apple.com/tutorials/data/documentation/security/app-sandbox.json",
+    "https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.app-sandbox",
+    "https://developer.apple.com/tutorials/data/documentation/bundleresources/entitlements/com.apple.security.app-sandbox.json",
+    "https://developer.apple.com/documentation/xcode/embedding-a-helper-tool-in-a-sandboxed-app",
+    "https://developer.apple.com/tutorials/data/documentation/xcode/embedding-a-helper-tool-in-a-sandboxed-app.json"
+  ],
+  "verified_urls": [
+    "https://developer.apple.com/documentation/security/app-sandbox",
+    "https://developer.apple.com/tutorials/data/documentation/security/app-sandbox.json",
+    "https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.app-sandbox",
+    "https://developer.apple.com/tutorials/data/documentation/bundleresources/entitlements/com.apple.security.app-sandbox.json",
+    "https://developer.apple.com/documentation/xcode/embedding-a-helper-tool-in-a-sandboxed-app",
+    "https://developer.apple.com/tutorials/data/documentation/xcode/embedding-a-helper-tool-in-a-sandboxed-app.json"
+  ],
+  "fullcitation": "Apple Inc. *App Sandbox*, *App Sandbox Entitlement* and *Embedding a command-line tool in a sandboxed app*. Apple Developer Documentation, undated living documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: partly. Checked: 2026-10-19.**",
+  "summary": "Apple documents resource restrictions through entitlements. Its helper guide describes signed embedded command-line tools, including tools built outside Xcode, and sandbox inheritance. It says the process also applies to independent Developer ID distribution. This supports a helper as an implementation direction. It does not validate arbitrary CPython/native-wheel execution or a fresh per-run policy for DMW. The HTML pages required JavaScript; Apple's JSON content was opened and read instead. [App Sandbox data](https://developer.apple.com/tutorials/data/documentation/security/app-sandbox.json), [Helper data](https://developer.apple.com/tutorials/data/documentation/xcode/embedding-a-helper-tool-in-a-sandboxed-app.json)",
+  "claims": "- **C-SKILL-041 — yes:** Entitlement-based sandboxing and a signed embedded-helper route are documented.\n- **C-SKILL-042 — partly:** The exact proposed Connector → sandbox helper → Deno/Python arrangement is plausible but untested. Signing alone neither assigns least privilege nor supplies per-script dynamic entitlements.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-082 · Apple App Sandbox and signed helper cluster",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-082 · Apple App Sandbox and signed helper cluster\n\n**Citation:** Apple Inc. *App Sandbox*, *App Sandbox Entitlement* and *Embedding a command-line tool in a sandboxed app*. Apple Developer Documentation, undated living documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: partly. Checked: 2026-10-19.**\n\n**Opened evidence:** [App Sandbox](https://developer.apple.com/documentation/security/app-sandbox), with readable [official JSON](https://developer.apple.com/tutorials/data/documentation/security/app-sandbox.json); [App Sandbox Entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.app-sandbox), with readable [official JSON](https://developer.apple.com/tutorials/data/documentation/bundleresources/entitlements/com.apple.security.app-sandbox.json); [Helper article](https://developer.apple.com/documentation/xcode/embedding-a-helper-tool-in-a-sandboxed-app), with readable [official JSON](https://developer.apple.com/tutorials/data/documentation/xcode/embedding-a-helper-tool-in-a-sandboxed-app.json).\n\n**Summary:** Apple documents resource restrictions through entitlements. Its helper guide describes signed embedded command-line tools, including tools built outside Xcode, and sandbox inheritance. It says the process also applies to independent Developer ID distribution. This supports a helper as an implementation direction. It does not validate arbitrary CPython/native-wheel execution or a fresh per-run policy for DMW. The HTML pages required JavaScript; Apple's JSON content was opened and read instead. [App Sandbox data](https://developer.apple.com/tutorials/data/documentation/security/app-sandbox.json), [Helper data](https://developer.apple.com/tutorials/data/documentation/xcode/embedding-a-helper-tool-in-a-sandboxed-app.json)\n\n- **C-SKILL-041 — yes:** Entitlement-based sandboxing and a signed embedded-helper route are documented.\n- **C-SKILL-042 — partly:** The exact proposed Connector → sandbox helper → Deno/Python arrangement is plausible but untested. Signing alone neither assigns least privilege nor supplies per-script dynamic entitlements.",
+    "summary_markdown": "Apple documents resource restrictions through entitlements. Its helper guide describes signed embedded command-line tools, including tools built outside Xcode, and sandbox inheritance. It says the process also applies to independent Developer ID distribution. This supports a helper as an implementation direction. It does not validate arbitrary CPython/native-wheel execution or a fresh per-run policy for DMW. The HTML pages required JavaScript; Apple's JSON content was opened and read instead. [App Sandbox data](https://developer.apple.com/tutorials/data/documentation/security/app-sandbox.json), [Helper data](https://developer.apple.com/tutorials/data/documentation/xcode/embedding-a-helper-tool-in-a-sandboxed-app.json)",
+    "claims_markdown": "- **C-SKILL-041 — yes:** Entitlement-based sandboxing and a signed embedded-helper route are documented.\n- **C-SKILL-042 — partly:** The exact proposed Connector → sandbox helper → Deno/Python arrangement is plausible but untested. Signing alone neither assigns least privilege nor supplies per-script dynamic entitlements.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-082",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Apple. App Sandbox. Living official JSON documentation, retrieved 2026-10-19. [Source](https://developer.apple.com/tutorials/data/documentation/security/app-sandbox.json)",
+      "summary": "Supported entitlement-based boundary; the prior record also covers signed-helper inheritance. No new arbitrary-CPython experiment.",
+      "evidence_scope": "Supported entitlement-based boundary; the prior record also covers signed-helper inheritance. No new arbitrary-CPython experiment.",
+      "source_urls": [
+        "https://developer.apple.com/tutorials/data/documentation/security/app-sandbox.json"
+      ],
+      "verified_urls": [
+        "https://developer.apple.com/tutorials/data/documentation/security/app-sandbox.json"
+      ],
+      "source_entry_markdown": "| LIT-082 | Apple. App Sandbox. Living official JSON documentation, retrieved 2026-10-19. [Source](https://developer.apple.com/tutorials/data/documentation/security/app-sandbox.json) | Supported entitlement-based boundary; the prior record also covers signed-helper inheritance. No new arbitrary-CPython experiment. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-46",
+          "markdown": "- **GEM-CL-SKILL-46 — partly.** *Section 2: Apple App Sandbox cannot serve this workload because it only allows static signed entitlements.* LIT-082 documents signed helper inheritance, while LIT-086 warns against custom Seatbelt APIs. Dynamic per-invocation policy is a real design constraint; universal unusability was not shown.",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

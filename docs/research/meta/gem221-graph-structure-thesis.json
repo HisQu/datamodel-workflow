@@ -1,0 +1,95 @@
+{
+  "key": "gem221-graph-structure-thesis",
+  "area": "ontology",
+  "title": "Impact of Graph Structures for RAG Outcomes in LLMs",
+  "source_type": "thesis",
+  "authors": [
+    "Chris Davis Jaldi"
+  ],
+  "venue": "MS thesis, Wright State University, 2025, 104 pages",
+  "year": 2025,
+  "lit_ids": [
+    "LIT-221"
+  ],
+  "source_urls": [
+    "https://corescholar.libraries.wright.edu/etd_all/3039/"
+  ],
+  "verified_urls": [
+    "https://corescholar.libraries.wright.edu/etd_all/3039/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://corescholar.libraries.wright.edu/etd_all/3039/",
+  "schema_version": 1,
+  "fullcitation": "Chris Davis Jaldi. Impact of Graph Structures for RAG Outcomes in LLMs. MS thesis, Wright State University, 2025, 104 pages; exact day unstated.",
+  "summary": "The abstract studies how conceptualization and representation affect path-based reasoning. It does not identify an ontology-population experiment proving the report’s particular synonym-clustering failure mechanism. Identity is verified; detailed claim support remains inaccessible.",
+  "claims": "| <a id=\"gem-cl-onto-075\"></a>GEM-CL-ONTO-075 | **not verifiable** | The Wright State abstract studies graph representation. The attributed ontology-population/synonym-blindness mechanism could not be checked in its blocked full text. | [LIT-221](https://corescholar.libraries.wright.edu/etd_all/3039/) |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Institutional abstract and metadata only. Supplied full-text URL returned 403.",
+  "evidence_scope": "Institutional abstract and metadata only. Supplied full-text URL returned 403.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-221",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "not verifiable",
+      "fullcitation": "Chris Davis Jaldi. Impact of Graph Structures for RAG Outcomes in LLMs. MS thesis, Wright State University, 2025, 104 pages; exact day unstated.",
+      "summary": "The abstract studies how conceptualization and representation affect path-based reasoning. It does not identify an ontology-population experiment proving the report’s particular synonym-clustering failure mechanism. Identity is verified; detailed claim support remains inaccessible.",
+      "evidence_scope": "Institutional abstract and metadata only. Supplied full-text URL returned 403.",
+      "source_urls": [
+        "https://corescholar.libraries.wright.edu/etd_all/3039/"
+      ],
+      "verified_urls": [
+        "https://corescholar.libraries.wright.edu/etd_all/3039/"
+      ],
+      "source_entry_markdown": "### LIT-221 — Graph-structure thesis\n\n**Citation:** Chris Davis Jaldi. Impact of Graph Structures for RAG Outcomes in LLMs. MS thesis, Wright State University, 2025, 104 pages; exact day unstated.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://corescholar.libraries.wright.edu/etd_all/3039/). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nThe abstract studies how conceptualization and representation affect path-based reasoning. It does not identify an ontology-population experiment proving the report’s particular synonym-clustering failure mechanism. Identity is verified; detailed claim support remains inaccessible.\n\n**Evidence read:** Institutional abstract and metadata only. Supplied full-text URL returned 403. **Report claims:** [GEM-CL-ONTO-075](#gem-cl-onto-075).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-075",
+          "markdown": "| <a id=\"gem-cl-onto-075\"></a>GEM-CL-ONTO-075 | **not verifiable** | The Wright State abstract studies graph representation. The attributed ontology-population/synonym-blindness mechanism could not be checked in its blocked full text. | [LIT-221](https://corescholar.libraries.wright.edu/etd_all/3039/) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 62,
+          "markdown": "| 62 | [supplied](https://corescholar.libraries.wright.edu/cgi/viewcontent.cgi?article=4180&context=etd_all) | [LIT-221](https://corescholar.libraries.wright.edu/etd_all/3039/) | 403 PDF; institutional title/abstract read; full evidence unavailable. | not verifiable |",
+          "supplied_urls": [
+            "https://corescholar.libraries.wright.edu/cgi/viewcontent.cgi?article=4180&context=etd_all"
+          ],
+          "lit_ids": [
+            "LIT-221"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-221 — Graph-structure thesis\n\n**Citation:** Chris Davis Jaldi. Impact of Graph Structures for RAG Outcomes in LLMs. MS thesis, Wright State University, 2025, 104 pages; exact day unstated.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://corescholar.libraries.wright.edu/etd_all/3039/). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nThe abstract studies how conceptualization and representation affect path-based reasoning. It does not identify an ontology-population experiment proving the report’s particular synonym-clustering failure mechanism. Identity is verified; detailed claim support remains inaccessible.\n\n**Evidence read:** Institutional abstract and metadata only. Supplied full-text URL returned 403. **Report claims:** [GEM-CL-ONTO-075](#gem-cl-onto-075).",
+    "summary_markdown": "The abstract studies how conceptualization and representation affect path-based reasoning. It does not identify an ontology-population experiment proving the report’s particular synonym-clustering failure mechanism. Identity is verified; detailed claim support remains inaccessible.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-075\"></a>GEM-CL-ONTO-075 | **not verifiable** | The Wright State abstract studies graph representation. The attributed ontology-population/synonym-blindness mechanism could not be checked in its blocked full text. | [LIT-221](https://corescholar.libraries.wright.edu/etd_all/3039/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "primary_theses": [
+    {
+      "key": "gem221-graph-structure-thesis",
+      "title": "Impact of Graph Structures for RAG Outcomes in LLMs",
+      "urls": [
+        "https://corescholar.libraries.wright.edu/etd_all/3039/"
+      ]
+    }
+  ],
+  "identity_state": "verified"
+}

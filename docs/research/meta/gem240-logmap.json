@@ -1,0 +1,85 @@
+{
+  "key": "gem240-logmap",
+  "area": "ontology",
+  "title": "LogMap: Logic-Based and Scalable Ontology Matching",
+  "source_type": "paper",
+  "authors": [
+    "Ernesto Jiménez-Ruiz",
+    "Bernardo Cuenca Grau"
+  ],
+  "venue": "ISWC 2011",
+  "year": 2011,
+  "lit_ids": [
+    "LIT-240"
+  ],
+  "source_urls": [
+    "https://ernestojimenezruiz.github.io/publications/"
+  ],
+  "verified_urls": [
+    "https://ernestojimenezruiz.github.io/publications/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://ernestojimenezruiz.github.io/publications/",
+  "schema_version": 1,
+  "fullcitation": "Ernesto Jiménez-Ruiz and Bernardo Cuenca Grau. LogMap: Logic-Based and Scalable Ontology Matching. ISWC 2011, LNCS 7031, Springer, pp. 273–288; DOI 10.1007/978-3-642-25073-6_18.",
+  "summary": "LogMap is a real logic-based matcher. Calling it an embedding-augmented system in the same category as BERTMap is misleading. Its alleged Conference F1 of 0.67 was found as a comparison in Rovai, not independently reproduced or verified against an OAEI campaign report.",
+  "claims": "| <a id=\"gem-cl-onto-089\"></a>GEM-CL-ONTO-089 | **partly** | BERTMap uses tuned text representations; LogMap is lexical/logic-based. The quoted Conference scores are derivative comparisons in Rovai, not independently checked benchmark results. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-240](https://ernestojimenezruiz.github.io/publications/), [LIT-241](https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Author-maintained publication record; exact DOI route failed. BERTMap’s primary discussion also identifies LogMap’s lexical/logic components.",
+  "evidence_scope": "Author-maintained publication record; exact DOI route failed. BERTMap’s primary discussion also identifies LogMap’s lexical/logic components.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem240-logmap",
+      "title": "LogMap: Logic-Based and Scalable Ontology Matching",
+      "urls": [
+        "https://ernestojimenezruiz.github.io/publications/"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-240",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Ernesto Jiménez-Ruiz and Bernardo Cuenca Grau. LogMap: Logic-Based and Scalable Ontology Matching. ISWC 2011, LNCS 7031, Springer, pp. 273–288; DOI 10.1007/978-3-642-25073-6_18.",
+      "summary": "LogMap is a real logic-based matcher. Calling it an embedding-augmented system in the same category as BERTMap is misleading. Its alleged Conference F1 of 0.67 was found as a comparison in Rovai, not independently reproduced or verified against an OAEI campaign report.",
+      "evidence_scope": "Author-maintained publication record; exact DOI route failed. BERTMap’s primary discussion also identifies LogMap’s lexical/logic components.",
+      "source_urls": [
+        "https://ernestojimenezruiz.github.io/publications/"
+      ],
+      "verified_urls": [
+        "https://ernestojimenezruiz.github.io/publications/"
+      ],
+      "source_entry_markdown": "### LIT-240 — LogMap\n\n**Citation:** Ernesto Jiménez-Ruiz and Bernardo Cuenca Grau. LogMap: Logic-Based and Scalable Ontology Matching. ISWC 2011, LNCS 7031, Springer, pp. 273–288; DOI 10.1007/978-3-642-25073-6_18.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://ernestojimenezruiz.github.io/publications/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nLogMap is a real logic-based matcher. Calling it an embedding-augmented system in the same category as BERTMap is misleading. Its alleged Conference F1 of 0.67 was found as a comparison in Rovai, not independently reproduced or verified against an OAEI campaign report.\n\n**Evidence read:** Author-maintained publication record; exact DOI route failed. BERTMap’s primary discussion also identifies LogMap’s lexical/logic components. **Report claims:** [GEM-CL-ONTO-089](#gem-cl-onto-089).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-089",
+          "markdown": "| <a id=\"gem-cl-onto-089\"></a>GEM-CL-ONTO-089 | **partly** | BERTMap uses tuned text representations; LogMap is lexical/logic-based. The quoted Conference scores are derivative comparisons in Rovai, not independently checked benchmark results. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-240](https://ernestojimenezruiz.github.io/publications/), [LIT-241](https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-240 — LogMap\n\n**Citation:** Ernesto Jiménez-Ruiz and Bernardo Cuenca Grau. LogMap: Logic-Based and Scalable Ontology Matching. ISWC 2011, LNCS 7031, Springer, pp. 273–288; DOI 10.1007/978-3-642-25073-6_18.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://ernestojimenezruiz.github.io/publications/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nLogMap is a real logic-based matcher. Calling it an embedding-augmented system in the same category as BERTMap is misleading. Its alleged Conference F1 of 0.67 was found as a comparison in Rovai, not independently reproduced or verified against an OAEI campaign report.\n\n**Evidence read:** Author-maintained publication record; exact DOI route failed. BERTMap’s primary discussion also identifies LogMap’s lexical/logic components. **Report claims:** [GEM-CL-ONTO-089](#gem-cl-onto-089).",
+    "summary_markdown": "LogMap is a real logic-based matcher. Calling it an embedding-augmented system in the same category as BERTMap is misleading. Its alleged Conference F1 of 0.67 was found as a comparison in Rovai, not independently reproduced or verified against an OAEI campaign report.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-089\"></a>GEM-CL-ONTO-089 | **partly** | BERTMap uses tuned text representations; LogMap is lexical/logic-based. The quoted Conference scores are derivative comparisons in Rovai, not independently checked benchmark results. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-240](https://ernestojimenezruiz.github.io/publications/), [LIT-241](https://cdn.aaai.org/ojs/20510/20510-13-24523-1-2-20220628.pdf) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

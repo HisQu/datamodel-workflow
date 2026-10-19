@@ -1,0 +1,78 @@
+{
+  "key": "gem603-unresolved-codex-commentary",
+  "area": "runtime",
+  "title": "Context Engineering in Codex: How Coding Agents Manage Long Conversations and Large Codebases",
+  "source_type": "document",
+  "authors": [],
+  "venue": "Medium",
+  "lit_ids": [
+    "LIT-603"
+  ],
+  "source_urls": [
+    "https://medium.com/@danushidk507/context-engineering-in-codex-how-coding-agents-manage-long-conversations-and-large-codebases-5f9a13a825ec"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "fullcitation": "Report-attributed @danushidk507. Context Engineering in Codex: How Coding Agents Manage Long Conversations and Large Codebases. Medium. Author identity, date and full text not independently verified.",
+  "summary": "Both direct opening routes failed to provide the article. The report title is retained as supplied. General Codex context behavior can be checked elsewhere, but cannot be attributed to this inaccessible article.",
+  "claims": "| GEM-CL-SESSION-16 | Codex context management is established by citation 31 and ACP requires external branching/worktree management. | LIT-603 inaccessible; integration limitations in LIT-602 do not define every Codex adapter. Earlier audit verifies richer native App Server lifecycle. | not verifiable |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "unread",
+  "read": "Web internal error; direct HTTP 403; exact slug/title search did not resolve readable evidence.",
+  "evidence_scope": "Web internal error; direct HTTP 403; exact slug/title search did not resolve readable evidence.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-603",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": false,
+      "support": "not verifiable",
+      "fullcitation": "Report-attributed @danushidk507. Context Engineering in Codex: How Coding Agents Manage Long Conversations and Large Codebases. Medium. Author identity, date and full text not independently verified.",
+      "summary": "Both direct opening routes failed to provide the article. The report title is retained as supplied. General Codex context behavior can be checked elsewhere, but cannot be attributed to this inaccessible article.",
+      "evidence_scope": "Web internal error; direct HTTP 403; exact slug/title search did not resolve readable evidence.",
+      "source_urls": [
+        "https://medium.com/@danushidk507/context-engineering-in-codex-how-coding-agents-manage-long-conversations-and-large-codebases-5f9a13a825ec"
+      ],
+      "verified_urls": [],
+      "source_entry_markdown": "### LIT-603 · Unresolved Codex commentary\n\n**Full citation:** Report-attributed @danushidk507. Context Engineering in Codex: How Coding Agents Manage Long Conversations and Large Codebases. Medium. Author identity, date and full text not independently verified.\n\n**URLs:** [source](https://medium.com/@danushidk507/context-engineering-in-codex-how-coding-agents-manage-long-conversations-and-large-codebases-5f9a13a825ec) **Citation IDs:** 31.\n\nBoth direct opening routes failed to provide the article. The report title is retained as supplied. General Codex context behavior can be checked elsewhere, but cannot be attributed to this inaccessible article.\n\n**Attributed report claims:** 16: Codex context-engineering attribution. **Identity:** not verified. **Support:** not verifiable. **Checked:** 2026-10-19. **Evidence read / access:** Web internal error; direct HTTP 403; exact slug/title search did not resolve readable evidence.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-16",
+          "markdown": "| GEM-CL-SESSION-16 | Codex context management is established by citation 31 and ACP requires external branching/worktree management. | LIT-603 inaccessible; integration limitations in LIT-602 do not define every Codex adapter. Earlier audit verifies richer native App Server lifecycle. | not verifiable |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 31,
+          "markdown": "| 31 | [supplied 31](https://medium.com/@danushidk507/context-engineering-in-codex-how-coding-agents-manage-long-conversations-and-large-codebases-5f9a13a825ec) | No exact resolution; LIT-603 | Web error and HTTP 403; no readable result | not verifiable |",
+          "supplied_urls": [
+            "https://medium.com/@danushidk507/context-engineering-in-codex-how-coding-agents-manage-long-conversations-and-large-codebases-5f9a13a825ec"
+          ],
+          "lit_ids": [
+            "LIT-603"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-603 · Unresolved Codex commentary\n\n**Full citation:** Report-attributed @danushidk507. Context Engineering in Codex: How Coding Agents Manage Long Conversations and Large Codebases. Medium. Author identity, date and full text not independently verified.\n\n**URLs:** [source](https://medium.com/@danushidk507/context-engineering-in-codex-how-coding-agents-manage-long-conversations-and-large-codebases-5f9a13a825ec) **Citation IDs:** 31.\n\nBoth direct opening routes failed to provide the article. The report title is retained as supplied. General Codex context behavior can be checked elsewhere, but cannot be attributed to this inaccessible article.\n\n**Attributed report claims:** 16: Codex context-engineering attribution. **Identity:** not verified. **Support:** not verifiable. **Checked:** 2026-10-19. **Evidence read / access:** Web internal error; direct HTTP 403; exact slug/title search did not resolve readable evidence.",
+    "summary_markdown": "Both direct opening routes failed to provide the article. The report title is retained as supplied. General Codex context behavior can be checked elsewhere, but cannot be attributed to this inaccessible article.",
+    "claims_markdown": "| GEM-CL-SESSION-16 | Codex context management is established by citation 31 and ACP requires external branching/worktree management. | LIT-603 inaccessible; integration limitations in LIT-602 do not define every Codex adapter. Earlier audit verifies richer native App Server lifecycle. | not verifiable |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "unresolved"
+}

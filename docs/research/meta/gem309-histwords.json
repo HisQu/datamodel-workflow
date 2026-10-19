@@ -1,0 +1,94 @@
+{
+  "key": "gem309-histwords",
+  "area": "retrieval",
+  "title": "HistWords: Word Embeddings for Historical Text",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "William L. Hamilton, Jure Leskovec and Dan Jurafsky"
+  ],
+  "venue": "Stanford NLP project page, undated living resource, linked study *Diachronic Word Embeddings Reveal Statistical Laws of Semantic Change*, ACL 2016",
+  "lit_ids": [
+    "LIT-309"
+  ],
+  "source_urls": [
+    "https://nlp.stanford.edu/projects/histwords/"
+  ],
+  "verified_urls": [
+    "https://nlp.stanford.edu/projects/histwords/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://nlp.stanford.edu/projects/histwords/",
+  "schema_version": 1,
+  "fullcitation": "William L. Hamilton, Jure Leskovec and Dan Jurafsky. *HistWords: Word Embeddings for Historical Text*. Stanford NLP project page, undated living resource, linked study *Diachronic Word Embeddings Reveal Statistical Laws of Semantic Change*, ACL 2016. **Identity verified: yes. Support: yes for the stated statistical tendencies.** [Working primary project page](https://nlp.stanford.edu/projects/histwords/).",
+  "summary": "The project description and statistical-laws sections report that frequent words tend to change less and polysemous words more, across the examined modern historical datasets. They distribute English, French, German and Chinese embeddings spanning recent centuries. Gemini accurately identifies these statistical tendencies. This does not certify a deterministic law for each word or validate Latin/ENHG retrieval; no medieval Latin dataset is listed on this page.",
+  "claims": "| GEM-CL-VEC-46 | HistWords reports frequency/conformity and polysemy/innovation tendencies. | yes | LIT-309 states these statistical tendencies for its studied datasets, not deterministic laws for every historical Latin word. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The project description and statistical-laws sections report that frequent words tend to change less and polysemous words more, across the examined modern historical datasets. They distribute English, French, German and Chinese embeddings spanning recent centuries. Gemini accurately identifies these statistical tendencies. This does not certify a deterministic law for each word or validate Latin/ENHG retrieval; no medieval Latin dataset is listed on this page.",
+  "evidence_scope": "The project description and statistical-laws sections report that frequent words tend to change less and polysemous words more, across the examined modern historical datasets. They distribute English, French, German and Chinese embeddings spanning recent centuries. Gemini accurately identifies these statistical tendencies. This does not certify a deterministic law for each word or validate Latin/ENHG retrieval; no medieval Latin dataset is listed on this page.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "hamilton2016diachronic",
+      "title": "Diachronic Word Embeddings Reveal Statistical Laws of Semantic Change",
+      "urls": [
+        "https://nlp.stanford.edu/projects/histwords/"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-309",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "William L. Hamilton, Jure Leskovec and Dan Jurafsky. *HistWords: Word Embeddings for Historical Text*. Stanford NLP project page, undated living resource, linked study *Diachronic Word Embeddings Reveal Statistical Laws of Semantic Change*, ACL 2016. **Identity verified: yes. Support: yes for the stated statistical tendencies.** [Working primary project page](https://nlp.stanford.edu/projects/histwords/).",
+      "summary": "The project description and statistical-laws sections report that frequent words tend to change less and polysemous words more, across the examined modern historical datasets. They distribute English, French, German and Chinese embeddings spanning recent centuries. Gemini accurately identifies these statistical tendencies. This does not certify a deterministic law for each word or validate Latin/ENHG retrieval; no medieval Latin dataset is listed on this page.",
+      "evidence_scope": "The project description and statistical-laws sections report that frequent words tend to change less and polysemous words more, across the examined modern historical datasets. They distribute English, French, German and Chinese embeddings spanning recent centuries. Gemini accurately identifies these statistical tendencies. This does not certify a deterministic law for each word or validate Latin/ENHG retrieval; no medieval Latin dataset is listed on this page.",
+      "source_urls": [
+        "https://nlp.stanford.edu/projects/histwords/"
+      ],
+      "verified_urls": [
+        "https://nlp.stanford.edu/projects/histwords/"
+      ],
+      "source_entry_markdown": "### LIT-309 - HistWords\n\n**Citation:** William L. Hamilton, Jure Leskovec and Dan Jurafsky. *HistWords: Word Embeddings for Historical Text*. Stanford NLP project page, undated living resource, linked study *Diachronic Word Embeddings Reveal Statistical Laws of Semantic Change*, ACL 2016. **Identity verified: yes. Support: yes for the stated statistical tendencies.** [Working primary project page](https://nlp.stanford.edu/projects/histwords/).\n\nThe project description and statistical-laws sections report that frequent words tend to change less and polysemous words more, across the examined modern historical datasets. They distribute English, French, German and Chinese embeddings spanning recent centuries. Gemini accurately identifies these statistical tendencies. This does not certify a deterministic law for each word or validate Latin/ENHG retrieval; no medieval Latin dataset is listed on this page.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-46",
+          "markdown": "| GEM-CL-VEC-46 | HistWords reports frequency/conformity and polysemy/innovation tendencies. | yes | LIT-309 states these statistical tendencies for its studied datasets, not deterministic laws for every historical Latin word. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 31,
+          "markdown": "| 31 | <https://nlp.stanford.edu/projects/histwords/> | [LIT-309](https://nlp.stanford.edu/projects/histwords/) | Opened; relevant article, README or reference sections read. | yes |",
+          "supplied_urls": [
+            "https://nlp.stanford.edu/projects/histwords/"
+          ],
+          "lit_ids": [
+            "LIT-309"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-309 - HistWords\n\n**Citation:** William L. Hamilton, Jure Leskovec and Dan Jurafsky. *HistWords: Word Embeddings for Historical Text*. Stanford NLP project page, undated living resource, linked study *Diachronic Word Embeddings Reveal Statistical Laws of Semantic Change*, ACL 2016. **Identity verified: yes. Support: yes for the stated statistical tendencies.** [Working primary project page](https://nlp.stanford.edu/projects/histwords/).\n\nThe project description and statistical-laws sections report that frequent words tend to change less and polysemous words more, across the examined modern historical datasets. They distribute English, French, German and Chinese embeddings spanning recent centuries. Gemini accurately identifies these statistical tendencies. This does not certify a deterministic law for each word or validate Latin/ENHG retrieval; no medieval Latin dataset is listed on this page.",
+    "summary_markdown": "The project description and statistical-laws sections report that frequent words tend to change less and polysemous words more, across the examined modern historical datasets. They distribute English, French, German and Chinese embeddings spanning recent centuries. Gemini accurately identifies these statistical tendencies. This does not certify a deterministic law for each word or validate Latin/ENHG retrieval; no medieval Latin dataset is listed on this page.",
+    "claims_markdown": "| GEM-CL-VEC-46 | HistWords reports frequency/conformity and polysemy/innovation tendencies. | yes | LIT-309 states these statistical tendencies for its studied datasets, not deterministic laws for every historical Latin word. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

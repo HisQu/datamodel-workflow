@@ -1,0 +1,171 @@
+{
+  "key": "openaindmodelinventory",
+  "area": "capabilities",
+  "title": "List models / Deprecations",
+  "source_type": "documentation_cluster",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-090"
+  ],
+  "url": "https://developers.openai.com/api/reference/resources/models/methods/list",
+  "source_urls": [
+    "https://developers.openai.com/api/reference/resources/models/methods/list",
+    "https://developers.openai.com/api/docs/deprecations"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/api/reference/resources/models/methods/list",
+    "https://developers.openai.com/api/docs/deprecations"
+  ],
+  "fullcitation": "OpenAI. *List models*; *Deprecations*. OpenAI API Reference / OpenAI API documentation. Undated living documentation, retrieved 2026-10-19. REST API `/v1/models`; no publication year asserted.",
+  "summary": "The list resource documents model identity, creation time, object type, owner and optional `shutdown_date`. It does not expose the capability matrix discussed in the report. The retirement page explicitly recommends the field for programmatic monitoring. Its absence or null value means no announced shutdown date, rather than a promise of indefinite availability. The evidence is the documented contract, not a live account response.",
+  "claims": "**C-090, attributed report claims:** In “OpenAI: `/models` ist absichtlich nur ein Inventar”, `id`, `created`, `object`, `owned_by` and `shutdown_date` are available; context, modalities, reasoning, tools, structured output and prices are absent from this list schema. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** Calling the inventory proof of successful inference would go beyond this evidence; account constraints are covered by LIT-093.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-090 — OpenAI model inventory and retirement metadata",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-090 — OpenAI model inventory and retirement metadata\n\n**Citation:** OpenAI. *List models*; *Deprecations*. OpenAI API Reference / OpenAI API documentation. Undated living documentation, retrieved 2026-10-19. REST API `/v1/models`; no publication year asserted.\n\n**Opened URLs:** [List models](https://developers.openai.com/api/reference/resources/models/methods/list); [Deprecations](https://developers.openai.com/api/docs/deprecations).\n\n**Summary:** The list resource documents model identity, creation time, object type, owner and optional `shutdown_date`. It does not expose the capability matrix discussed in the report. The retirement page explicitly recommends the field for programmatic monitoring. Its absence or null value means no announced shutdown date, rather than a promise of indefinite availability. The evidence is the documented contract, not a live account response.\n\n**C-090, attributed report claims:** In “OpenAI: `/models` ist absichtlich nur ein Inventar”, `id`, `created`, `object`, `owned_by` and `shutdown_date` are available; context, modalities, reasoning, tools, structured output and prices are absent from this list schema. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** Calling the inventory proof of successful inference would go beyond this evidence; account constraints are covered by LIT-093.",
+    "summary_markdown": "The list resource documents model identity, creation time, object type, owner and optional `shutdown_date`. It does not expose the capability matrix discussed in the report. The retirement page explicitly recommends the field for programmatic monitoring. Its absence or null value means no announced shutdown date, rather than a promise of indefinite availability. The evidence is the documented contract, not a live account response.",
+    "claims_markdown": "**C-090, attributed report claims:** In “OpenAI: `/models` ist absichtlich nur ein Inventar”, `id`, `created`, `object`, `owned_by` and `shutdown_date` are available; context, modalities, reasoning, tools, structured output and prices are absent from this list schema. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** Calling the inventory proof of successful inference would go beyond this evidence; account constraints are covered by LIT-093.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-090",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "OpenAI. *List models | OpenAI API Reference*. Publisher/platform: developers.openai.com. Undated living API Reference; /v1/models. Retrieved/checked 2026-10-19. Citation IDs: 12.",
+      "summary": "The exact list response defines id, created, object, owned_by and optional shutdown_date. The schema omits context, modalities, price, reasoning controls and endpoint compatibility. This verifies the inventory limitation. It does not prove an industry-wide ranking or the reliability of an undocumented dashboard endpoint.",
+      "evidence_scope": "List response Model fields and examples.",
+      "source_urls": [
+        "https://developers.openai.com/api/reference/resources/models/methods/list"
+      ],
+      "verified_urls": [
+        "https://developers.openai.com/api/reference/resources/models/methods/list"
+      ],
+      "source_entry_markdown": "### LIT-090 — List models · OpenAI API Reference\n\n**Citation:** OpenAI. *List models | OpenAI API Reference*. Publisher/platform: developers.openai.com. Undated living API Reference; /v1/models. Retrieved/checked 2026-10-19. Citation IDs: 12.\n\n**Identity: verified. Working URL(s):** [12](https://developers.openai.com/api/reference/resources/models/methods/list).\n\n**Summary:** The exact list response defines id, created, object, owned_by and optional shutdown_date. The schema omits context, modalities, price, reasoning controls and endpoint compatibility. This verifies the inventory limitation. It does not prove an industry-wide ranking or the reliability of an undocumented dashboard endpoint.\n\n**Attributed claims:** GEM-CL-CAP-02, GEM-CL-CAP-03, GEM-CL-CAP-06. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** List response Model fields and examples.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-01",
+          "markdown": "| GEM-CL-CAP-01 | The inspected discovery surfaces expose materially different metadata. | yes | LIT-090, LIT-094, LIT-096, LIT-098, LIT-539. Verified provider contracts support the bounded comparison, not a universal nonexistence theorem. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-02",
+          "markdown": "| GEM-CL-CAP-02 | OpenAI models list contains basic identity and optional shutdown_date, without a complete capability or endpoint matrix. | yes | LIT-090. Exact response fields read; no account response requested. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-03",
+          "markdown": "| GEM-CL-CAP-03 | OpenAI is the industry's most minimalist and Anthropic the most granular native discovery API. | not verifiable | LIT-090, LIT-094. No exhaustive comparative coverage/quality study was supplied. |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-CAP-06",
+          "markdown": "| GEM-CL-CAP-06 | An undocumented dashboard models endpoint is a usable discovery alternative. | not verifiable | LIT-492. The community post exists; no authenticated call or official stable contract was established. |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 2,
+          "markdown": "| 2 | <https://dumbarr.com/api/ai/> | LIT-481; [primary evidence](https://developers.openai.com/api/reference/resources/models/methods/list) LIT-090, LIT-096, LIT-493 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://dumbarr.com/api/ai/"
+          ],
+          "lit_ids": [
+            "LIT-481",
+            "LIT-090",
+            "LIT-096",
+            "LIT-493"
+          ]
+        },
+        {
+          "citation_id": 12,
+          "markdown": "| 12 | <https://developers.openai.com/api/reference/resources/models/methods/list> | LIT-090; [primary/project source](https://developers.openai.com/api/reference/resources/models/methods/list) | HTTP 200; relevant text/schema read | partly |",
+          "supplied_urls": [
+            "https://developers.openai.com/api/reference/resources/models/methods/list"
+          ],
+          "lit_ids": [
+            "LIT-090"
+          ]
+        },
+        {
+          "citation_id": 15,
+          "markdown": "| 15 | <https://www.educative.io/answers/how-to-access-the-openai-api-service-through-endpoints> | LIT-490; [primary evidence](https://developers.openai.com/api/reference/resources/models/methods/list) LIT-090, LIT-493 | HTTP 200; relevant cited text read; primary evidence checked | yes |",
+          "supplied_urls": [
+            "https://www.educative.io/answers/how-to-access-the-openai-api-service-through-endpoints"
+          ],
+          "lit_ids": [
+            "LIT-490",
+            "LIT-090",
+            "LIT-493"
+          ]
+        },
+        {
+          "citation_id": 17,
+          "markdown": "| 17 | <https://community.openai.com/t/feature-request-machine-readable-model-capabilities-api/1398256/5> | LIT-492; [primary evidence](https://developers.openai.com/api/reference/resources/models/methods/list) LIT-090 | HTTP 200; relevant cited text read; primary evidence checked | not verifiable |",
+          "supplied_urls": [
+            "https://community.openai.com/t/feature-request-machine-readable-model-capabilities-api/1398256/5"
+          ],
+          "lit_ids": [
+            "LIT-492",
+            "LIT-090"
+          ]
+        },
+        {
+          "citation_id": 18,
+          "markdown": "| 18 | <https://developers.openai.com/api/reference/overview> | LIT-493; [primary evidence](https://developers.openai.com/api/reference/resources/models/methods/list) LIT-090, LIT-092 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://developers.openai.com/api/reference/overview"
+          ],
+          "lit_ids": [
+            "LIT-493",
+            "LIT-090",
+            "LIT-092"
+          ]
+        },
+        {
+          "citation_id": 19,
+          "markdown": "| 19 | <https://community.openai.com/t/api-models-for-a-specific-feature/1128474> | LIT-494; [primary evidence](https://developers.openai.com/api/reference/resources/models/methods/list) LIT-090 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://community.openai.com/t/api-models-for-a-specific-feature/1128474"
+          ],
+          "lit_ids": [
+            "LIT-494",
+            "LIT-090"
+          ]
+        }
+      ]
+    }
+  ]
+}

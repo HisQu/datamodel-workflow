@@ -1,0 +1,98 @@
+{
+  "key": "robertson2009bm25",
+  "area": "ontology",
+  "title": "The Probabilistic Relevance Framework: BM25 and Beyond",
+  "year": 2009,
+  "source_type": "paper",
+  "authors": [
+    "Stephen Robertson",
+    "Hugo Zaragoza"
+  ],
+  "venue": "Foundations and Trends in Information Retrieval",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-023"
+  ],
+  "url": "https://doi.org/10.1561/1500000019",
+  "source_urls": [
+    "https://doi.org/10.1561/1500000019"
+  ],
+  "verified_urls": [
+    "https://doi.org/10.1561/1500000019"
+  ],
+  "fullcitation": "Stephen Robertson and Hugo Zaragoza. *The Probabilistic Relevance Framework: BM25 and Beyond*. *Foundations and Trends in Information Retrieval*, 2009; DOI 10.1561/1500000019. [Verified DOI and publisher abstract](https://doi.org/10.1561/1500000019). The current DOI landing page has inconsistent volume/page and copyright metadata; exact pagination is deliberately not asserted. Identity/URL: verified. Claim-support verdict: **yes**.",
+  "summary": "The publisher abstract identifies BM25 as a document-retrieval model derived from the probabilistic relevance framework. It discusses ranking, metadata and parameter optimization. This supports the named lexical-retrieval family, not an ontology entailment score. ToG, rather than this general review, supplies the report's BM25 pruning results. Only the publisher abstract was accessible; the original publisher full-text routes failed as recorded below.",
+  "claims": "- CL-ONTO-035 — **yes**: BM25 can rank lexical candidates; it does not itself determine OWL compatibility or substitute for validation.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Publisher abstract only; full-text routes failed",
+  "evidence_scope": "Publisher abstract only; full-text routes failed; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "robertson2009bm25",
+      "title": "The Probabilistic Relevance Framework: BM25 and Beyond",
+      "urls": [
+        "https://doi.org/10.1561/1500000019"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-023 — BM25",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-023 — BM25\n\n**Citation:** Stephen Robertson and Hugo Zaragoza. *The Probabilistic Relevance Framework: BM25 and Beyond*. *Foundations and Trends in Information Retrieval*, 2009; DOI 10.1561/1500000019. [Verified DOI and publisher abstract](https://doi.org/10.1561/1500000019). The current DOI landing page has inconsistent volume/page and copyright metadata; exact pagination is deliberately not asserted. Identity/URL: verified. Claim-support verdict: **yes**.\n\nThe publisher abstract identifies BM25 as a document-retrieval model derived from the probabilistic relevance framework. It discusses ranking, metadata and parameter optimization. This supports the named lexical-retrieval family, not an ontology entailment score. ToG, rather than this general review, supplies the report's BM25 pruning results. Only the publisher abstract was accessible; the original publisher full-text routes failed as recorded below.\n\n- CL-ONTO-035 — **yes**: BM25 can rank lexical candidates; it does not itself determine OWL compatibility or substitute for validation.",
+    "summary_markdown": "The publisher abstract identifies BM25 as a document-retrieval model derived from the probabilistic relevance framework. It discusses ranking, metadata and parameter optimization. This supports the named lexical-retrieval family, not an ontology entailment score. ToG, rather than this general review, supplies the report's BM25 pruning results. Only the publisher abstract was accessible; the original publisher full-text routes failed as recorded below.",
+    "claims_markdown": "- CL-ONTO-035 — **yes**: BM25 can rank lexical candidates; it does not itself determine OWL compatibility or substitute for validation.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-023",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Reuse LIT-023: Stephen Robertson and Hugo Zaragoza. The Probabilistic Relevance Framework: BM25 and Beyond. Foundations and Trends in Information Retrieval, 2009; DOI 10.1561/1500000019. Retain original audit’s warning about inconsistent landing-page pagination.",
+      "summary": "BM25 is an established lexical ranking family. It does not perform Latin/German morphology itself, prove ontology equivalence or calibrate cosine confidence thresholds.",
+      "evidence_scope": "Publisher abstract via DOI reopened; full text not read.",
+      "source_urls": [
+        "https://doi.org/10.1561/1500000019"
+      ],
+      "verified_urls": [
+        "https://doi.org/10.1561/1500000019"
+      ],
+      "source_entry_markdown": "### LIT-023 — Reused BM25 identity\n\n**Citation:** Reuse LIT-023: Stephen Robertson and Hugo Zaragoza. The Probabilistic Relevance Framework: BM25 and Beyond. Foundations and Trends in Information Retrieval, 2009; DOI 10.1561/1500000019. Retain original audit’s warning about inconsistent landing-page pagination.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://doi.org/10.1561/1500000019). **Checked:** 2026-10-19. **Claim-bundle support:** **yes**.\n\nBM25 is an established lexical ranking family. It does not perform Latin/German morphology itself, prove ontology equivalence or calibrate cosine confidence thresholds.\n\n**Evidence read:** Publisher abstract via DOI reopened; full text not read. **Report claims:** [GEM-CL-ONTO-083](#gem-cl-onto-083), [GEM-CL-ONTO-085](#gem-cl-onto-085).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-083",
+          "markdown": "| <a id=\"gem-cl-onto-083\"></a>GEM-CL-ONTO-083 | **no** | FTS5 trigrams are substring matching, not Latin/German stemming. Prefix matching and tokenizer choice need separate configuration. | [LIT-229](https://sqlite.org/fts5.html) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-085",
+          "markdown": "| <a id=\"gem-cl-onto-085\"></a>GEM-CL-ONTO-085 | **partly** | RRF is an established rank-fusion method. The proposed lexical/dense composition and its attribution to SPINACH/RIGOR are not verified implementations. | [LIT-232](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

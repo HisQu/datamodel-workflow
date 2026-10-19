@@ -1,0 +1,143 @@
+{
+  "key": "gem294-qdrant-storage-and-binary-sparse-vector-cluster",
+  "area": "retrieval",
+  "title": "Binary Quantization: 40x Faster Vector Search",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "Qdrant contributors"
+  ],
+  "venue": "*Storage*, *Collections*, *Understanding SPLADE and Sparse Vectors*",
+  "lit_ids": [
+    "LIT-294"
+  ],
+  "source_urls": [
+    "https://qdrant.tech/articles/binary-quantization/",
+    "https://qdrant.tech/documentation/manage-data/storage/",
+    "https://qdrant.tech/documentation/manage-data/collections/",
+    "https://qdrant.tech/articles/sparse-vectors/"
+  ],
+  "verified_urls": [
+    "https://qdrant.tech/articles/binary-quantization/",
+    "https://qdrant.tech/documentation/manage-data/storage/",
+    "https://qdrant.tech/documentation/manage-data/collections/",
+    "https://qdrant.tech/articles/sparse-vectors/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://qdrant.tech/articles/binary-quantization/",
+  "schema_version": 1,
+  "fullcitation": "Qdrant contributors. *Binary Quantization: 40x Faster Vector Search*, *Storage*, *Collections*, *Understanding SPLADE and Sparse Vectors*. Official living pages, publication dates not uniformly stated; retrieved 2026-10-19. **Identity verified: yes. Support: partly.**",
+  "summary": "Read [binary quantization](https://qdrant.tech/articles/binary-quantization/), [storage](https://qdrant.tech/documentation/manage-data/storage/), [collections](https://qdrant.tech/documentation/manage-data/collections/) and [sparse vectors](https://qdrant.tech/articles/sparse-vectors/). They document configurable in-memory/on-disk modes, named vectors, sparse retrieval and quantized candidate rescoring. Gemini's feature description is mostly supported. \"Always mmap\" and universal RAM/build-time forecasts are not. Binary quantization suitability depends on vector distribution and recall tuning. Engine features must not be assigned automatically to Python local mode or to every Edge API. Existing indexing/quantization-guide identities remain LIT-046.",
+  "claims": "| GEM-CL-VEC-17 | Qdrant always stores vectors in mmap files regardless of configuration. | no | LIT-294 documents configurable in-memory and on-disk modes. Engine settings differ from Python local mode and Edge. |\n| GEM-CL-VEC-18 | Qdrant supports binary quantization, full-vector rescoring and named dense/sparse vectors. | yes | LIT-294/046 verify engine capabilities; the result is not automatically binding/API parity. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Read [binary quantization](https://qdrant.tech/articles/binary-quantization/), [storage](https://qdrant.tech/documentation/manage-data/storage/), [collections](https://qdrant.tech/documentation/manage-data/collections/) and [sparse vectors](https://qdrant.tech/articles/sparse-vectors/). They document configurable in-memory/on-disk modes, named vectors, sparse retrieval and quantized candidate rescoring. Gemini's feature description is mostly supported. \"Always mmap\" and universal RAM/build-time forecasts are not. Binary quantization suitability depends on vector distribution and recall tuning. Engine features must not be assigned automatically to Python local mode or to every Edge API. Existing indexing/quantization-guide identities remain LIT-046.",
+  "evidence_scope": "Read [binary quantization](https://qdrant.tech/articles/binary-quantization/), [storage](https://qdrant.tech/documentation/manage-data/storage/), [collections](https://qdrant.tech/documentation/manage-data/collections/) and [sparse vectors](https://qdrant.tech/articles/sparse-vectors/). They document configurable in-memory/on-disk modes, named vectors, sparse retrieval and quantized candidate rescoring. Gemini's feature description is mostly supported. \"Always mmap\" and universal RAM/build-time forecasts are not. Binary quantization suitability depends on vector distribution and recall tuning. Engine features must not be assigned automatically to Python local mode or to every Edge API. Existing indexing/quantization-guide identities remain LIT-046.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-294",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Qdrant contributors. *Binary Quantization: 40x Faster Vector Search*, *Storage*, *Collections*, *Understanding SPLADE and Sparse Vectors*. Official living pages, publication dates not uniformly stated; retrieved 2026-10-19. **Identity verified: yes. Support: partly.**",
+      "summary": "Read [binary quantization](https://qdrant.tech/articles/binary-quantization/), [storage](https://qdrant.tech/documentation/manage-data/storage/), [collections](https://qdrant.tech/documentation/manage-data/collections/) and [sparse vectors](https://qdrant.tech/articles/sparse-vectors/). They document configurable in-memory/on-disk modes, named vectors, sparse retrieval and quantized candidate rescoring. Gemini's feature description is mostly supported. \"Always mmap\" and universal RAM/build-time forecasts are not. Binary quantization suitability depends on vector distribution and recall tuning. Engine features must not be assigned automatically to Python local mode or to every Edge API. Existing indexing/quantization-guide identities remain LIT-046.",
+      "evidence_scope": "Read [binary quantization](https://qdrant.tech/articles/binary-quantization/), [storage](https://qdrant.tech/documentation/manage-data/storage/), [collections](https://qdrant.tech/documentation/manage-data/collections/) and [sparse vectors](https://qdrant.tech/articles/sparse-vectors/). They document configurable in-memory/on-disk modes, named vectors, sparse retrieval and quantized candidate rescoring. Gemini's feature description is mostly supported. \"Always mmap\" and universal RAM/build-time forecasts are not. Binary quantization suitability depends on vector distribution and recall tuning. Engine features must not be assigned automatically to Python local mode or to every Edge API. Existing indexing/quantization-guide identities remain LIT-046.",
+      "source_urls": [
+        "https://qdrant.tech/articles/binary-quantization/",
+        "https://qdrant.tech/documentation/manage-data/storage/",
+        "https://qdrant.tech/documentation/manage-data/collections/",
+        "https://qdrant.tech/articles/sparse-vectors/"
+      ],
+      "verified_urls": [
+        "https://qdrant.tech/articles/binary-quantization/",
+        "https://qdrant.tech/documentation/manage-data/storage/",
+        "https://qdrant.tech/documentation/manage-data/collections/",
+        "https://qdrant.tech/articles/sparse-vectors/"
+      ],
+      "source_entry_markdown": "### LIT-294 - Qdrant storage and binary/sparse-vector cluster\n\n**Citation:** Qdrant contributors. *Binary Quantization: 40x Faster Vector Search*, *Storage*, *Collections*, *Understanding SPLADE and Sparse Vectors*. Official living pages, publication dates not uniformly stated; retrieved 2026-10-19. **Identity verified: yes. Support: partly.**\n\nRead [binary quantization](https://qdrant.tech/articles/binary-quantization/), [storage](https://qdrant.tech/documentation/manage-data/storage/), [collections](https://qdrant.tech/documentation/manage-data/collections/) and [sparse vectors](https://qdrant.tech/articles/sparse-vectors/). They document configurable in-memory/on-disk modes, named vectors, sparse retrieval and quantized candidate rescoring. Gemini's feature description is mostly supported. \"Always mmap\" and universal RAM/build-time forecasts are not. Binary quantization suitability depends on vector distribution and recall tuning. Engine features must not be assigned automatically to Python local mode or to every Edge API. Existing indexing/quantization-guide identities remain LIT-046.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-17",
+          "markdown": "| GEM-CL-VEC-17 | Qdrant always stores vectors in mmap files regardless of configuration. | no | LIT-294 documents configurable in-memory and on-disk modes. Engine settings differ from Python local mode and Edge. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-VEC-18",
+          "markdown": "| GEM-CL-VEC-18 | Qdrant supports binary quantization, full-vector rescoring and named dense/sparse vectors. | yes | LIT-294/046 verify engine capabilities; the result is not automatically binding/API parity. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 16,
+          "markdown": "| 16 | <https://qdrant.tech/articles/binary-quantization/> | [LIT-294](https://qdrant.tech/articles/binary-quantization/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://qdrant.tech/articles/binary-quantization/"
+          ],
+          "lit_ids": [
+            "LIT-294"
+          ]
+        },
+        {
+          "citation_id": 49,
+          "markdown": "| 49 | <https://qdrant.tech/documentation/manage-data/storage/> | [LIT-294](https://qdrant.tech/documentation/manage-data/storage/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://qdrant.tech/documentation/manage-data/storage/"
+          ],
+          "lit_ids": [
+            "LIT-294"
+          ]
+        },
+        {
+          "citation_id": 50,
+          "markdown": "| 50 | <https://qdrant.tech/documentation/manage-data/collections/> | [LIT-294](https://qdrant.tech/documentation/manage-data/collections/) | Opened; relevant article, README or reference sections read. | yes |",
+          "supplied_urls": [
+            "https://qdrant.tech/documentation/manage-data/collections/"
+          ],
+          "lit_ids": [
+            "LIT-294"
+          ]
+        },
+        {
+          "citation_id": 51,
+          "markdown": "| 51 | <https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026> | [LIT-324](https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026); primary [LIT-294](https://qdrant.tech/documentation/manage-data/storage/) | Opened; relevant article, README or reference sections read. | not verifiable |",
+          "supplied_urls": [
+            "https://www.antryk.com/blog/how-to-deploy-qdrant-in-production-the-complete-guide-2026"
+          ],
+          "lit_ids": [
+            "LIT-324",
+            "LIT-294"
+          ]
+        },
+        {
+          "citation_id": 52,
+          "markdown": "| 52 | <https://qdrant.tech/articles/sparse-vectors/> | [LIT-294](https://qdrant.tech/articles/sparse-vectors/) | Opened; relevant article, README or reference sections read. | yes |",
+          "supplied_urls": [
+            "https://qdrant.tech/articles/sparse-vectors/"
+          ],
+          "lit_ids": [
+            "LIT-294"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-294 - Qdrant storage and binary/sparse-vector cluster\n\n**Citation:** Qdrant contributors. *Binary Quantization: 40x Faster Vector Search*, *Storage*, *Collections*, *Understanding SPLADE and Sparse Vectors*. Official living pages, publication dates not uniformly stated; retrieved 2026-10-19. **Identity verified: yes. Support: partly.**\n\nRead [binary quantization](https://qdrant.tech/articles/binary-quantization/), [storage](https://qdrant.tech/documentation/manage-data/storage/), [collections](https://qdrant.tech/documentation/manage-data/collections/) and [sparse vectors](https://qdrant.tech/articles/sparse-vectors/). They document configurable in-memory/on-disk modes, named vectors, sparse retrieval and quantized candidate rescoring. Gemini's feature description is mostly supported. \"Always mmap\" and universal RAM/build-time forecasts are not. Binary quantization suitability depends on vector distribution and recall tuning. Engine features must not be assigned automatically to Python local mode or to every Edge API. Existing indexing/quantization-guide identities remain LIT-046.",
+    "summary_markdown": "Read [binary quantization](https://qdrant.tech/articles/binary-quantization/), [storage](https://qdrant.tech/documentation/manage-data/storage/), [collections](https://qdrant.tech/documentation/manage-data/collections/) and [sparse vectors](https://qdrant.tech/articles/sparse-vectors/). They document configurable in-memory/on-disk modes, named vectors, sparse retrieval and quantized candidate rescoring. Gemini's feature description is mostly supported. \"Always mmap\" and universal RAM/build-time forecasts are not. Binary quantization suitability depends on vector distribution and recall tuning. Engine features must not be assigned automatically to Python local mode or to every Edge API. Existing indexing/quantization-guide identities remain LIT-046.",
+    "claims_markdown": "| GEM-CL-VEC-17 | Qdrant always stores vectors in mmap files regardless of configuration. | no | LIT-294 documents configurable in-memory and on-disk modes. Engine settings differ from Python local mode and Edge. |\n| GEM-CL-VEC-18 | Qdrant supports binary quantization, full-vector rescoring and named dense/sparse vectors. | yes | LIT-294/046 verify engine capabilities; the result is not automatically binding/API parity. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

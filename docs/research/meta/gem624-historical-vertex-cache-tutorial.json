@@ -1,0 +1,89 @@
+{
+  "key": "gem624-historical-vertex-cache-tutorial",
+  "area": "runtime",
+  "title": "Vertex AI Context Caching with Gemini",
+  "source_type": "document",
+  "authors": [
+    "Sascha Heyer"
+  ],
+  "venue": "Google Cloud – Community publication on Medium, 2024-07-02",
+  "year": 2024,
+  "version_date": "2024-07-02",
+  "lit_ids": [
+    "LIT-624"
+  ],
+  "source_urls": [
+    "https://medium.com/google-cloud/vertex-ai-context-caching-with-gemini-189117418b67"
+  ],
+  "verified_urls": [
+    "https://medium.com/google-cloud/vertex-ai-context-caching-with-gemini-189117418b67"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://medium.com/google-cloud/vertex-ai-context-caching-with-gemini-189117418b67",
+  "schema_version": 1,
+  "fullcitation": "Sascha Heyer. Vertex AI Context Caching with Gemini. Google Cloud – Community publication on Medium, 2024-07-02. Author views, not an official Google specification; retrieved 2026-10-19.",
+  "summary": "The tutorial demonstrates cached resource metadata and expiration with a Gemini 1.5 example. It supports that historical resource lifecycle, not current 3.1 tariffs or current backend availability.",
+  "claims": "| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Readable web body with 2024 resource JSON; direct HTTP 403.",
+  "evidence_scope": "Readable web body with 2024 resource JSON; direct HTTP 403.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-624",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Sascha Heyer. Vertex AI Context Caching with Gemini. Google Cloud – Community publication on Medium, 2024-07-02. Author views, not an official Google specification; retrieved 2026-10-19.",
+      "summary": "The tutorial demonstrates cached resource metadata and expiration with a Gemini 1.5 example. It supports that historical resource lifecycle, not current 3.1 tariffs or current backend availability.",
+      "evidence_scope": "Readable web body with 2024 resource JSON; direct HTTP 403.",
+      "source_urls": [
+        "https://medium.com/google-cloud/vertex-ai-context-caching-with-gemini-189117418b67"
+      ],
+      "verified_urls": [
+        "https://medium.com/google-cloud/vertex-ai-context-caching-with-gemini-189117418b67"
+      ],
+      "source_entry_markdown": "### LIT-624 · Historical Vertex cache tutorial\n\n**Full citation:** Sascha Heyer. Vertex AI Context Caching with Gemini. Google Cloud – Community publication on Medium, 2024-07-02. Author views, not an official Google specification; retrieved 2026-10-19.\n\n**URLs:** [source](https://medium.com/google-cloud/vertex-ai-context-caching-with-gemini-189117418b67) **Citation IDs:** 60.\n\nThe tutorial demonstrates cached resource metadata and expiration with a Gemini 1.5 example. It supports that historical resource lifecycle, not current 3.1 tariffs or current backend availability.\n\n**Attributed report claims:** 29: createTime/expireTime lifecycle only. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Readable web body with 2024 resource JSON; direct HTTP 403.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-29",
+          "markdown": "| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 60,
+          "markdown": "| 60 | [supplied 60](https://medium.com/google-cloud/vertex-ai-context-caching-with-gemini-189117418b67) | LIT-624 historical example; current LIT-139 | Web body read; direct HTTP 403 | yes |",
+          "supplied_urls": [
+            "https://medium.com/google-cloud/vertex-ai-context-caching-with-gemini-189117418b67"
+          ],
+          "lit_ids": [
+            "LIT-624",
+            "LIT-139"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-624 · Historical Vertex cache tutorial\n\n**Full citation:** Sascha Heyer. Vertex AI Context Caching with Gemini. Google Cloud – Community publication on Medium, 2024-07-02. Author views, not an official Google specification; retrieved 2026-10-19.\n\n**URLs:** [source](https://medium.com/google-cloud/vertex-ai-context-caching-with-gemini-189117418b67) **Citation IDs:** 60.\n\nThe tutorial demonstrates cached resource metadata and expiration with a Gemini 1.5 example. It supports that historical resource lifecycle, not current 3.1 tariffs or current backend availability.\n\n**Attributed report claims:** 29: createTime/expireTime lifecycle only. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Readable web body with 2024 resource JSON; direct HTTP 403.",
+    "summary_markdown": "The tutorial demonstrates cached resource metadata and expiration with a Gemini 1.5 example. It supports that historical resource lifecycle, not current 3.1 tariffs or current backend availability.",
+    "claims_markdown": "| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

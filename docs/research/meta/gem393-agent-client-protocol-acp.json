@@ -1,0 +1,85 @@
+{
+  "key": "gem393-agent-client-protocol-acp",
+  "area": "agents",
+  "title": "Agent Client Protocol (ACP) - GitHub",
+  "source_type": "document",
+  "authors": [
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "GitHub organization, undated living catalog",
+  "lit_ids": [
+    "LIT-393"
+  ],
+  "source_urls": [
+    "https://github.com/agentclientprotocol"
+  ],
+  "verified_urls": [
+    "https://github.com/agentclientprotocol"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/agentclientprotocol",
+  "schema_version": 1,
+  "fullcitation": "Agent Client Protocol contributors. *Agent Client Protocol (ACP) - GitHub*. GitHub organization, undated living catalog; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://github.com/agentclientprotocol>. Citation **17**.",
+  "summary": "The organization hosts ACP protocol repositories, SDKs and agent adapters. It verifies that the named adapter projects exist. An organization listing alone does not establish the methods implemented by a particular installed adapter release.",
+  "claims": "- **GEM-CL-SKILL-19 — partly.** *Section 1: Gemini/Goose have native ACP commands and Claude/Codex use adapters.* The projects and advertised integrations are real (LIT-388/LIT-393). Exact commands and capabilities still require installed-release checks; no adapters were launched.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Organization repository list, including claude-agent-acp and codex-acp.",
+  "evidence_scope": "Organization repository list, including claude-agent-acp and codex-acp.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-393",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Agent Client Protocol contributors. *Agent Client Protocol (ACP) - GitHub*. GitHub organization, undated living catalog; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://github.com/agentclientprotocol>. Citation **17**.",
+      "summary": "The organization hosts ACP protocol repositories, SDKs and agent adapters. It verifies that the named adapter projects exist. An organization listing alone does not establish the methods implemented by a particular installed adapter release.",
+      "evidence_scope": "Organization repository list, including claude-agent-acp and codex-acp.",
+      "source_urls": [
+        "https://github.com/agentclientprotocol"
+      ],
+      "verified_urls": [
+        "https://github.com/agentclientprotocol"
+      ],
+      "source_entry_markdown": "#### LIT-393 — Agent Client Protocol (ACP)\n\n**Citation:** Agent Client Protocol contributors. *Agent Client Protocol (ACP) - GitHub*. GitHub organization, undated living catalog; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://github.com/agentclientprotocol>. Citation **17**.\n\nThe organization hosts ACP protocol repositories, SDKs and agent adapters. It verifies that the named adapter projects exist. An organization listing alone does not establish the methods implemented by a particular installed adapter release.\n\n**Report attribution:** Section 1: protocol origin and adapter availability. **Evidence read:** Organization repository list, including claude-agent-acp and codex-acp.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-19",
+          "markdown": "- **GEM-CL-SKILL-19 — partly.** *Section 1: Gemini/Goose have native ACP commands and Claude/Codex use adapters.* The projects and advertised integrations are real (LIT-388/LIT-393). Exact commands and capabilities still require installed-release checks; no adapters were launched.",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 17,
+          "markdown": "| 17 | <https://github.com/agentclientprotocol> | LIT-393; primary LIT-393 | Exact supplied page opened; relevant sections read. | **yes** |",
+          "supplied_urls": [
+            "https://github.com/agentclientprotocol"
+          ],
+          "lit_ids": [
+            "LIT-393"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-393 — Agent Client Protocol (ACP)\n\n**Citation:** Agent Client Protocol contributors. *Agent Client Protocol (ACP) - GitHub*. GitHub organization, undated living catalog; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://github.com/agentclientprotocol>. Citation **17**.\n\nThe organization hosts ACP protocol repositories, SDKs and agent adapters. It verifies that the named adapter projects exist. An organization listing alone does not establish the methods implemented by a particular installed adapter release.\n\n**Report attribution:** Section 1: protocol origin and adapter availability. **Evidence read:** Organization repository list, including claude-agent-acp and codex-acp.",
+    "summary_markdown": "The organization hosts ACP protocol repositories, SDKs and agent adapters. It verifies that the named adapter projects exist. An organization listing alone does not establish the methods implemented by a particular installed adapter release.",
+    "claims_markdown": "- **GEM-CL-SKILL-19 — partly.** *Section 1: Gemini/Goose have native ACP commands and Claude/Codex use adapters.* The projects and advertised integrations are real (LIT-388/LIT-393). Exact commands and capabilities still require installed-release checks; no adapters were launched.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

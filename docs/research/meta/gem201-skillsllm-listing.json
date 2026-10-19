@@ -1,0 +1,91 @@
+{
+  "key": "gem201-skillsllm-listing",
+  "area": "ontology",
+  "title": "open-ontologies – MCP Servers on GitHub",
+  "source_type": "document",
+  "authors": [
+    "SkillsLLM"
+  ],
+  "venue": "Undated living directory, ",
+  "lit_ids": [
+    "LIT-201"
+  ],
+  "source_urls": [
+    "https://skillsllm.com/skill/open-ontologies"
+  ],
+  "verified_urls": [
+    "https://skillsllm.com/skill/open-ontologies"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://skillsllm.com/skill/open-ontologies",
+  "schema_version": 1,
+  "fullcitation": "SkillsLLM. open-ontologies – MCP Servers on GitHub. Undated living directory, retrieved 2026-10-19; page shows an added date of 2026-05-11.",
+  "summary": "This directory republishes project information and disclaims certification. It is a discovery route to LIT-228. It cannot establish a protocol requirement, complete DL semantics or verified commit gating.",
+  "claims": "| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |\n| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Directory description and its third-party-software notice.",
+  "evidence_scope": "Directory description and its third-party-software notice.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-201",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "SkillsLLM. open-ontologies – MCP Servers on GitHub. Undated living directory, retrieved 2026-10-19; page shows an added date of 2026-05-11.",
+      "summary": "This directory republishes project information and disclaims certification. It is a discovery route to LIT-228. It cannot establish a protocol requirement, complete DL semantics or verified commit gating.",
+      "evidence_scope": "Directory description and its third-party-software notice.",
+      "source_urls": [
+        "https://skillsllm.com/skill/open-ontologies"
+      ],
+      "verified_urls": [
+        "https://skillsllm.com/skill/open-ontologies"
+      ],
+      "source_entry_markdown": "### LIT-201 — SkillsLLM listing\n\n**Citation:** SkillsLLM. open-ontologies – MCP Servers on GitHub. Undated living directory, retrieved 2026-10-19; page shows an added date of 2026-05-11.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://skillsllm.com/skill/open-ontologies). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThis directory republishes project information and disclaims certification. It is a discovery route to LIT-228. It cannot establish a protocol requirement, complete DL semantics or verified commit gating.\n\n**Evidence read:** Directory description and its third-party-software notice. **Report claims:** [GEM-CL-ONTO-005](#gem-cl-onto-005), [GEM-CL-ONTO-052](#gem-cl-onto-052).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-005",
+          "markdown": "| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-052",
+          "markdown": "| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 40,
+          "markdown": "| 40 | [supplied](https://skillsllm.com/skill/open-ontologies) | [LIT-228](https://github.com/fabio-rovai/open-ontologies); supplied item LIT-201 | Directory read; canonical implementation at citation 16. | partly |",
+          "supplied_urls": [
+            "https://skillsllm.com/skill/open-ontologies"
+          ],
+          "lit_ids": [
+            "LIT-228",
+            "LIT-201"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-201 — SkillsLLM listing\n\n**Citation:** SkillsLLM. open-ontologies – MCP Servers on GitHub. Undated living directory, retrieved 2026-10-19; page shows an added date of 2026-05-11.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://skillsllm.com/skill/open-ontologies). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThis directory republishes project information and disclaims certification. It is a discovery route to LIT-228. It cannot establish a protocol requirement, complete DL semantics or verified commit gating.\n\n**Evidence read:** Directory description and its third-party-software notice. **Report claims:** [GEM-CL-ONTO-005](#gem-cl-onto-005), [GEM-CL-ONTO-052](#gem-cl-onto-052).",
+    "summary_markdown": "This directory republishes project information and disclaims certification. It is a discovery route to LIT-228. It cannot establish a protocol requirement, complete DL semantics or verified commit gating.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |\n| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

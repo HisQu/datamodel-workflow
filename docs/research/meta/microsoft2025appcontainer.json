@@ -1,0 +1,98 @@
+{
+  "key": "microsoft2025appcontainer",
+  "area": "skills-tools",
+  "title": "AppContainer isolation / Launch an AppContainer",
+  "year": 2025,
+  "source_type": "documentation_cluster",
+  "authors": [
+    "Microsoft"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-080"
+  ],
+  "url": "https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation",
+  "source_urls": [
+    "https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation",
+    "https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer"
+  ],
+  "verified_urls": [
+    "https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation",
+    "https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer"
+  ],
+  "fullcitation": "Microsoft. *AppContainer isolation* (**8 July 2025**) and *Launch an AppContainer* (**3 September 2025**). Microsoft Learn, Win32 documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: partly. Checked: 2026-10-19.**",
+  "summary": "AppContainer controls access through user and package/capability identities. Microsoft documents launching ordinary processes with the required startup security attributes. Regular AppContainers can access some common system resources; LPAC is more restrictive. Microsoft also notes resources that remain available. Thus “only this run directory” is a DMW policy goal needing tested ACLs and capabilities, not a universal default. [Isolation](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation), [Launch](https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer)",
+  "claims": "- **C-SKILL-038 — yes:** AppContainer and Win32 launch support are real. File, registry, network and process isolation are documented.\n- **C-SKILL-039 — partly:** The report's broad default-denial description is useful shorthand but overstates total isolation. A DMW runtime, staged files, pipe access and system-library access need an explicit tested policy.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-080 · Windows AppContainer",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-080 · Windows AppContainer\n\n**Citation:** Microsoft. *AppContainer isolation* (**8 July 2025**) and *Launch an AppContainer* (**3 September 2025**). Microsoft Learn, Win32 documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: partly. Checked: 2026-10-19.**\n\n**Opened evidence:** [Isolation](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation); [Launching classic processes](https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer).\n\n**Summary:** AppContainer controls access through user and package/capability identities. Microsoft documents launching ordinary processes with the required startup security attributes. Regular AppContainers can access some common system resources; LPAC is more restrictive. Microsoft also notes resources that remain available. Thus “only this run directory” is a DMW policy goal needing tested ACLs and capabilities, not a universal default. [Isolation](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation), [Launch](https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer)\n\n- **C-SKILL-038 — yes:** AppContainer and Win32 launch support are real. File, registry, network and process isolation are documented.\n- **C-SKILL-039 — partly:** The report's broad default-denial description is useful shorthand but overstates total isolation. A DMW runtime, staged files, pipe access and system-library access need an explicit tested policy.",
+    "summary_markdown": "AppContainer controls access through user and package/capability identities. Microsoft documents launching ordinary processes with the required startup security attributes. Regular AppContainers can access some common system resources; LPAC is more restrictive. Microsoft also notes resources that remain available. Thus “only this run directory” is a DMW policy goal needing tested ACLs and capabilities, not a universal default. [Isolation](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation), [Launch](https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer)",
+    "claims_markdown": "- **C-SKILL-038 — yes:** AppContainer and Win32 launch support are real. File, registry, network and process isolation are documented.\n- **C-SKILL-039 — partly:** The report's broad default-denial description is useful shorthand but overstates total isolation. A DMW runtime, staged files, pipe access and system-library access need an explicit tested policy.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "source_versions": [
+    {
+      "title": "AppContainer isolation",
+      "date": "2025-07-08"
+    },
+    {
+      "title": "Launch an AppContainer",
+      "date": "2025-09-03"
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-080",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Microsoft. AppContainer isolation. 8 July 2025, retrieved 2026-10-19. [Source](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation)",
+      "summary": "Native isolation exists; a narrow workload is different from a full developer shell.",
+      "evidence_scope": "Native isolation exists; a narrow workload is different from a full developer shell.",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation"
+      ],
+      "verified_urls": [
+        "https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation"
+      ],
+      "source_entry_markdown": "| LIT-080 | Microsoft. AppContainer isolation. 8 July 2025, retrieved 2026-10-19. [Source](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation) | Native isolation exists; a narrow workload is different from a full developer shell. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-49",
+          "markdown": "- **GEM-CL-SKILL-49 — partly.** *Section 2: AppContainer breaks standard Python/Git/compiler workloads and restricted tokens preserve full compatibility.* LIT-439 reports a mismatch for open-ended developer work. LIT-080 supports Win32 isolation. No DMW runtime-closure test proves either universal breakage or full compatibility.",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

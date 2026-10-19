@@ -1,0 +1,55 @@
+{
+  "key": "openaindratelimits",
+  "area": "capabilities",
+  "title": "Rate limits",
+  "source_type": "documentation",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-093"
+  ],
+  "url": "https://developers.openai.com/api/docs/guides/rate-limits",
+  "source_urls": [
+    "https://developers.openai.com/api/docs/guides/rate-limits"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/api/docs/guides/rate-limits"
+  ],
+  "fullcitation": "OpenAI. *Rate limits*. OpenAI API documentation. Undated living documentation, retrieved 2026-10-19.",
+  "summary": "Limits are scoped to organizations and projects and vary by model and usage tier. A listing cannot establish remaining quota or successful execution of a later request. This is primary support for keeping operational access distinct from catalogue membership. It does not justify reading a user's administrative account during discovery research.",
+  "claims": "**C-093, attributed report claims:** “Cache als Evidence Store” says account scopes must be separated because availability and usable features can depend on the account. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** Extending the cache key to project and operation is a DMW inference.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-093 — OpenAI account and quota constraints",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-093 — OpenAI account and quota constraints\n\n**Citation:** OpenAI. *Rate limits*. OpenAI API documentation. Undated living documentation, retrieved 2026-10-19.\n\n**Opened URL:** [Rate limits](https://developers.openai.com/api/docs/guides/rate-limits).\n\n**Summary:** Limits are scoped to organizations and projects and vary by model and usage tier. A listing cannot establish remaining quota or successful execution of a later request. This is primary support for keeping operational access distinct from catalogue membership. It does not justify reading a user's administrative account during discovery research.\n\n**C-093, attributed report claims:** “Cache als Evidence Store” says account scopes must be separated because availability and usable features can depend on the account. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** Extending the cache key to project and operation is a DMW inference.",
+    "summary_markdown": "Limits are scoped to organizations and projects and vary by model and usage tier. A listing cannot establish remaining quota or successful execution of a later request. This is primary support for keeping operational access distinct from catalogue membership. It does not justify reading a user's administrative account during discovery research.",
+    "claims_markdown": "**C-093, attributed report claims:** “Cache als Evidence Store” says account scopes must be separated because availability and usable features can depend on the account. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** Extending the cache key to project and operation is a DMW inference.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

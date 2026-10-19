@@ -1,0 +1,81 @@
+{
+  "key": "gem419-landstrip-sandbox-issue-291-anthropics-sandbox-runtime",
+  "area": "security",
+  "title": "Landstrip sandbox — Issue #291 — anthropics/sandbox-runtime - GitHub",
+  "source_type": "document",
+  "authors": [
+    "@jarkkojs (full name not established in the opened issue) and participants"
+  ],
+  "venue": "GitHub issue #291, opened 1 June 2026",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-419"
+  ],
+  "source_urls": [
+    "https://github.com/anthropics/sandbox-runtime/issues/291"
+  ],
+  "verified_urls": [
+    "https://github.com/anthropics/sandbox-runtime/issues/291"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/anthropics/sandbox-runtime/issues/291",
+  "schema_version": 1,
+  "fullcitation": "@jarkkojs (full name not established in the opened issue) and participants. *Landstrip sandbox — Issue #291 — anthropics/sandbox-runtime - GitHub*. GitHub issue #291, opened 1 June 2026; updated 7 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/anthropics/sandbox-runtime/issues/291>. Citation **43**.",
+  "summary": "The proposal describes Landstrip as a replacement backend using Landlock, Seatbelt and LPAC AppContainer. It is an open issue, not proof that official SRT adopted it. Current upstream packaging and backend choices are separately recorded under LIT-452.",
+  "claims": "**Citation:** @jarkkojs (full name not established in the opened issue) and participants. *Landstrip sandbox — Issue #291 — anthropics/sandbox-runtime - GitHub*. GitHub issue #291, opened 1 June 2026; updated 7 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/anthropics/sandbox-runtime/issues/291>. Citation **43**.\n\nThe proposal describes Landstrip as a replacement backend using Landlock, Seatbelt and LPAC AppContainer. It is an open issue, not proof that official SRT adopted it. Current upstream packaging and backend choices are separately recorded under LIT-452.\n\n**Report attribution:** Sections 2 and 7: drop-in replacement and universal Windows restricted-token stack. **Evidence read:** Issue body and status; repository URL redirected to landstrip/landstrip.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Issue body and status; repository URL redirected to landstrip/landstrip.",
+  "evidence_scope": "Issue body and status; repository URL redirected to landstrip/landstrip.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-419",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "@jarkkojs (full name not established in the opened issue) and participants. *Landstrip sandbox — Issue #291 — anthropics/sandbox-runtime - GitHub*. GitHub issue #291, opened 1 June 2026; updated 7 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/anthropics/sandbox-runtime/issues/291>. Citation **43**.",
+      "summary": "The proposal describes Landstrip as a replacement backend using Landlock, Seatbelt and LPAC AppContainer. It is an open issue, not proof that official SRT adopted it. Current upstream packaging and backend choices are separately recorded under LIT-452.",
+      "evidence_scope": "Issue body and status; repository URL redirected to landstrip/landstrip.",
+      "source_urls": [
+        "https://github.com/anthropics/sandbox-runtime/issues/291"
+      ],
+      "verified_urls": [
+        "https://github.com/anthropics/sandbox-runtime/issues/291"
+      ],
+      "source_entry_markdown": "#### LIT-419 — Landstrip sandbox — Issue #291 — anthropics/sandbox-runtime\n\n**Citation:** @jarkkojs (full name not established in the opened issue) and participants. *Landstrip sandbox — Issue #291 — anthropics/sandbox-runtime - GitHub*. GitHub issue #291, opened 1 June 2026; updated 7 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/anthropics/sandbox-runtime/issues/291>. Citation **43**.\n\nThe proposal describes Landstrip as a replacement backend using Landlock, Seatbelt and LPAC AppContainer. It is an open issue, not proof that official SRT adopted it. Current upstream packaging and backend choices are separately recorded under LIT-452.\n\n**Report attribution:** Sections 2 and 7: drop-in replacement and universal Windows restricted-token stack. **Evidence read:** Issue body and status; repository URL redirected to landstrip/landstrip.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 43,
+          "markdown": "| 43 | <https://github.com/anthropics/sandbox-runtime/issues/291> | LIT-419; primary LIT-452 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://github.com/anthropics/sandbox-runtime/issues/291"
+          ],
+          "lit_ids": [
+            "LIT-419",
+            "LIT-452"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-419 — Landstrip sandbox — Issue #291 — anthropics/sandbox-runtime\n\n**Citation:** @jarkkojs (full name not established in the opened issue) and participants. *Landstrip sandbox — Issue #291 — anthropics/sandbox-runtime - GitHub*. GitHub issue #291, opened 1 June 2026; updated 7 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/anthropics/sandbox-runtime/issues/291>. Citation **43**.\n\nThe proposal describes Landstrip as a replacement backend using Landlock, Seatbelt and LPAC AppContainer. It is an open issue, not proof that official SRT adopted it. Current upstream packaging and backend choices are separately recorded under LIT-452.\n\n**Report attribution:** Sections 2 and 7: drop-in replacement and universal Windows restricted-token stack. **Evidence read:** Issue body and status; repository URL redirected to landstrip/landstrip.",
+    "summary_markdown": "The proposal describes Landstrip as a replacement backend using Landlock, Seatbelt and LPAC AppContainer. It is an open issue, not proof that official SRT adopted it. Current upstream packaging and backend choices are separately recorded under LIT-452.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

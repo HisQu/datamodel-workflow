@@ -1,0 +1,84 @@
+{
+  "key": "gem411-oddsjam-pi-sandbox-packages-pi-coding-agent",
+  "area": "security",
+  "title": "oddsjam/pi-sandbox — Packages - Pi coding agent",
+  "source_type": "document",
+  "authors": [
+    "zackify / oddsjam maintainers"
+  ],
+  "venue": "Pi package catalog, @oddsjam/pi-sandbox v0.1.2, published 12 May 2026",
+  "year": 2026,
+  "version": "v0.1.2",
+  "version_date": "2026-05-12",
+  "lit_ids": [
+    "LIT-411"
+  ],
+  "source_urls": [
+    "https://pi.dev/packages/@oddsjam/pi-sandbox"
+  ],
+  "verified_urls": [
+    "https://pi.dev/packages/@oddsjam/pi-sandbox"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://pi.dev/packages/@oddsjam/pi-sandbox",
+  "schema_version": 1,
+  "fullcitation": "zackify / oddsjam maintainers. *oddsjam/pi-sandbox — Packages - Pi coding agent*. Pi package catalog, @oddsjam/pi-sandbox v0.1.2, published 12 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pi.dev/packages/@oddsjam/pi-sandbox>. Citation **35**.",
+  "summary": "The package exposes a sandbox configuration UI and delegates Bash restrictions to sandbox-runtime. It documents its own read/write paths and approval callbacks. An empty domain list can prompt here, so it is not automatically the report’s immutable deny policy.",
+  "claims": "**Citation:** zackify / oddsjam maintainers. *oddsjam/pi-sandbox — Packages - Pi coding agent*. Pi package catalog, @oddsjam/pi-sandbox v0.1.2, published 12 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pi.dev/packages/@oddsjam/pi-sandbox>. Citation **35**.\n\nThe package exposes a sandbox configuration UI and delegates Bash restrictions to sandbox-runtime. It documents its own read/write paths and approval callbacks. An empty domain list can prompt here, so it is not automatically the report’s immutable deny policy.\n\n**Report attribution:** Sections 2 and 5: SRT helpers, deny/read/write policy and proxy bridging. **Evidence read:** Package README, default policy and permission prompts; source repository linked but not treated as executed evidence.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Package README, default policy and permission prompts; source repository linked but not treated as executed evidence.",
+  "evidence_scope": "Package README, default policy and permission prompts; source repository linked but not treated as executed evidence.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-411",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "zackify / oddsjam maintainers. *oddsjam/pi-sandbox — Packages - Pi coding agent*. Pi package catalog, @oddsjam/pi-sandbox v0.1.2, published 12 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pi.dev/packages/@oddsjam/pi-sandbox>. Citation **35**.",
+      "summary": "The package exposes a sandbox configuration UI and delegates Bash restrictions to sandbox-runtime. It documents its own read/write paths and approval callbacks. An empty domain list can prompt here, so it is not automatically the report’s immutable deny policy.",
+      "evidence_scope": "Package README, default policy and permission prompts; source repository linked but not treated as executed evidence.",
+      "source_urls": [
+        "https://pi.dev/packages/@oddsjam/pi-sandbox"
+      ],
+      "verified_urls": [
+        "https://pi.dev/packages/@oddsjam/pi-sandbox"
+      ],
+      "source_entry_markdown": "#### LIT-411 — oddsjam/pi-sandbox — Packages - Pi coding agent\n\n**Citation:** zackify / oddsjam maintainers. *oddsjam/pi-sandbox — Packages - Pi coding agent*. Pi package catalog, @oddsjam/pi-sandbox v0.1.2, published 12 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pi.dev/packages/@oddsjam/pi-sandbox>. Citation **35**.\n\nThe package exposes a sandbox configuration UI and delegates Bash restrictions to sandbox-runtime. It documents its own read/write paths and approval callbacks. An empty domain list can prompt here, so it is not automatically the report’s immutable deny policy.\n\n**Report attribution:** Sections 2 and 5: SRT helpers, deny/read/write policy and proxy bridging. **Evidence read:** Package README, default policy and permission prompts; source repository linked but not treated as executed evidence.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 35,
+          "markdown": "| 35 | <https://pi.dev/packages/@oddsjam/pi-sandbox> | LIT-411; primary LIT-389 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://pi.dev/packages/@oddsjam/pi-sandbox"
+          ],
+          "lit_ids": [
+            "LIT-411",
+            "LIT-389"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-411 — oddsjam/pi-sandbox — Packages - Pi coding agent\n\n**Citation:** zackify / oddsjam maintainers. *oddsjam/pi-sandbox — Packages - Pi coding agent*. Pi package catalog, @oddsjam/pi-sandbox v0.1.2, published 12 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://pi.dev/packages/@oddsjam/pi-sandbox>. Citation **35**.\n\nThe package exposes a sandbox configuration UI and delegates Bash restrictions to sandbox-runtime. It documents its own read/write paths and approval callbacks. An empty domain list can prompt here, so it is not automatically the report’s immutable deny policy.\n\n**Report attribution:** Sections 2 and 5: SRT helpers, deny/read/write policy and proxy bridging. **Evidence read:** Package README, default policy and permission prompts; source repository linked but not treated as executed evidence.",
+    "summary_markdown": "The package exposes a sandbox configuration UI and delegates Bash restrictions to sandbox-runtime. It documents its own read/write paths and approval callbacks. An empty domain list can prompt here, so it is not automatically the report’s immutable deny policy.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

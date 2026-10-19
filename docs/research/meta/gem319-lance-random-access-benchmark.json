@@ -1,0 +1,93 @@
+{
+  "key": "gem319-lance-random-access-benchmark",
+  "area": "retrieval",
+  "title": "The Quest for One Million IOPS: Benchmarking Storage at LanceDB",
+  "source_type": "document",
+  "authors": [
+    "Weston Pace"
+  ],
+  "venue": "LanceDB Engineering, 2026-01-29",
+  "year": 2026,
+  "version_date": "2026-01-29",
+  "lit_ids": [
+    "LIT-319"
+  ],
+  "source_urls": [
+    "https://www.lancedb.com/blog/one-million-iops"
+  ],
+  "verified_urls": [
+    "https://www.lancedb.com/blog/one-million-iops"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.lancedb.com/blog/one-million-iops",
+  "schema_version": 1,
+  "fullcitation": "Weston Pace. *The Quest for One Million IOPS: Benchmarking Storage at LanceDB*. LanceDB Engineering, 2026-01-29. **Identity verified: yes. Support: partly.** [Working primary article](https://www.lancedb.com/blog/one-million-iops).",
+  "summary": "The benchmark-assumption section distinguishes warm metadata/index caches from cold reads and explains kernel page-cache effects. This supports disk-oriented random access and careful cache accounting. Gemini uses it as generic evidence for low RAM and fast complete queries. IOPS is not filtered ANN recall, MMR latency or process RSS. The article itself explains why cold searches do not inherit the hot-path IOPS result. This is a useful corrective to the report's conflation of disk residency with negligible resident memory.",
+  "claims": "| GEM-CL-VEC-10 | DMW query RAM stays below 350 MB and builds finish in 3.5-21 seconds. | not verifiable | No cited primary measurement includes DMW data, metadata, Python objects, filtered queries, model or concurrent users (LIT-282/319/321). |\n| GEM-CL-VEC-94 | Memory-mapped serving means graph/index pages consume negligible RAM. | no | Views avoid eager copies but touched pages and caches consume resident memory; LIT-319 explicitly distinguishes warm and cold working sets. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The benchmark-assumption section distinguishes warm metadata/index caches from cold reads and explains kernel page-cache effects. This supports disk-oriented random access and careful cache accounting. Gemini uses it as generic evidence for low RAM and fast complete queries. IOPS is not filtered ANN recall, MMR latency or process RSS. The article itself explains why cold searches do not inherit the hot-path IOPS result. This is a useful corrective to the report's conflation of disk residency with negligible resident memory.",
+  "evidence_scope": "The benchmark-assumption section distinguishes warm metadata/index caches from cold reads and explains kernel page-cache effects. This supports disk-oriented random access and careful cache accounting. Gemini uses it as generic evidence for low RAM and fast complete queries. IOPS is not filtered ANN recall, MMR latency or process RSS. The article itself explains why cold searches do not inherit the hot-path IOPS result. This is a useful corrective to the report's conflation of disk residency with negligible resident memory.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-319",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Weston Pace. *The Quest for One Million IOPS: Benchmarking Storage at LanceDB*. LanceDB Engineering, 2026-01-29. **Identity verified: yes. Support: partly.** [Working primary article](https://www.lancedb.com/blog/one-million-iops).",
+      "summary": "The benchmark-assumption section distinguishes warm metadata/index caches from cold reads and explains kernel page-cache effects. This supports disk-oriented random access and careful cache accounting. Gemini uses it as generic evidence for low RAM and fast complete queries. IOPS is not filtered ANN recall, MMR latency or process RSS. The article itself explains why cold searches do not inherit the hot-path IOPS result. This is a useful corrective to the report's conflation of disk residency with negligible resident memory.",
+      "evidence_scope": "The benchmark-assumption section distinguishes warm metadata/index caches from cold reads and explains kernel page-cache effects. This supports disk-oriented random access and careful cache accounting. Gemini uses it as generic evidence for low RAM and fast complete queries. IOPS is not filtered ANN recall, MMR latency or process RSS. The article itself explains why cold searches do not inherit the hot-path IOPS result. This is a useful corrective to the report's conflation of disk residency with negligible resident memory.",
+      "source_urls": [
+        "https://www.lancedb.com/blog/one-million-iops"
+      ],
+      "verified_urls": [
+        "https://www.lancedb.com/blog/one-million-iops"
+      ],
+      "source_entry_markdown": "### LIT-319 - Lance random-access benchmark\n\n**Citation:** Weston Pace. *The Quest for One Million IOPS: Benchmarking Storage at LanceDB*. LanceDB Engineering, 2026-01-29. **Identity verified: yes. Support: partly.** [Working primary article](https://www.lancedb.com/blog/one-million-iops).\n\nThe benchmark-assumption section distinguishes warm metadata/index caches from cold reads and explains kernel page-cache effects. This supports disk-oriented random access and careful cache accounting. Gemini uses it as generic evidence for low RAM and fast complete queries. IOPS is not filtered ANN recall, MMR latency or process RSS. The article itself explains why cold searches do not inherit the hot-path IOPS result. This is a useful corrective to the report's conflation of disk residency with negligible resident memory.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-10",
+          "markdown": "| GEM-CL-VEC-10 | DMW query RAM stays below 350 MB and builds finish in 3.5-21 seconds. | not verifiable | No cited primary measurement includes DMW data, metadata, Python objects, filtered queries, model or concurrent users (LIT-282/319/321). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-94",
+          "markdown": "| GEM-CL-VEC-94 | Memory-mapped serving means graph/index pages consume negligible RAM. | no | Views avoid eager copies but touched pages and caches consume resident memory; LIT-319 explicitly distinguishes warm and cold working sets. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 44,
+          "markdown": "| 44 | <https://www.lancedb.com/blog/one-million-iops> | [LIT-319](https://www.lancedb.com/blog/one-million-iops) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://www.lancedb.com/blog/one-million-iops"
+          ],
+          "lit_ids": [
+            "LIT-319"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-319 - Lance random-access benchmark\n\n**Citation:** Weston Pace. *The Quest for One Million IOPS: Benchmarking Storage at LanceDB*. LanceDB Engineering, 2026-01-29. **Identity verified: yes. Support: partly.** [Working primary article](https://www.lancedb.com/blog/one-million-iops).\n\nThe benchmark-assumption section distinguishes warm metadata/index caches from cold reads and explains kernel page-cache effects. This supports disk-oriented random access and careful cache accounting. Gemini uses it as generic evidence for low RAM and fast complete queries. IOPS is not filtered ANN recall, MMR latency or process RSS. The article itself explains why cold searches do not inherit the hot-path IOPS result. This is a useful corrective to the report's conflation of disk residency with negligible resident memory.",
+    "summary_markdown": "The benchmark-assumption section distinguishes warm metadata/index caches from cold reads and explains kernel page-cache effects. This supports disk-oriented random access and careful cache accounting. Gemini uses it as generic evidence for low RAM and fast complete queries. IOPS is not filtered ANN recall, MMR latency or process RSS. The article itself explains why cold searches do not inherit the hot-path IOPS result. This is a useful corrective to the report's conflation of disk residency with negligible resident memory.",
+    "claims_markdown": "| GEM-CL-VEC-10 | DMW query RAM stays below 350 MB and builds finish in 3.5-21 seconds. | not verifiable | No cited primary measurement includes DMW data, metadata, Python objects, filtered queries, model or concurrent users (LIT-282/319/321). |\n| GEM-CL-VEC-94 | Memory-mapped serving means graph/index pages consume negligible RAM. | no | Views avoid eager copies but touched pages and caches consume resident memory; LIT-319 explicitly distinguishes warm and cold working sets. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,89 @@
+{
+  "key": "gem630-prompt-cache-explanation",
+  "area": "runtime",
+  "title": "Prompt Caching Explained: What It Is, What It Isn't, and When to Use It",
+  "source_type": "document",
+  "authors": [
+    "Michael Hannecke"
+  ],
+  "venue": "Medium, 2026-02-10.",
+  "year": 2026,
+  "version_date": "2026-02-10",
+  "lit_ids": [
+    "LIT-630"
+  ],
+  "source_urls": [
+    "https://medium.com/@michael.hannecke/prompt-caching-explained-what-it-is-what-it-isnt-and-when-to-use-it-9f5c6fce7bdb"
+  ],
+  "verified_urls": [
+    "https://medium.com/@michael.hannecke/prompt-caching-explained-what-it-is-what-it-isnt-and-when-to-use-it-9f5c6fce7bdb"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://medium.com/@michael.hannecke/prompt-caching-explained-what-it-is-what-it-isnt-and-when-to-use-it-9f5c6fce7bdb",
+  "schema_version": 1,
+  "fullcitation": "Michael Hannecke. Prompt Caching Explained: What It Is, What It Isn't, and When to Use It. Medium, 2026-02-10.",
+  "summary": "The article distinguishes prefix KV reuse from answer caching. It explains why repeated input processing affects TTFT. The bounded mechanism agrees with provider documentation; it supplies no DMW sub-second guarantee.",
+  "claims": "| GEM-CL-SESSION-64 | Request-start→first-chunk directly measures prefill savings; first-chunk→stop is decode time. | Wall time includes network, queueing, harness/tool and reasoning delays; chunk type matters. LIT-615/630 explain TTFT, not this causal decomposition. | partly |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Readable web full text, especially What Is Prompt Caching; direct HTTP 403.",
+  "evidence_scope": "Readable web full text, especially What Is Prompt Caching; direct HTTP 403.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-630",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Michael Hannecke. Prompt Caching Explained: What It Is, What It Isn't, and When to Use It. Medium, 2026-02-10.",
+      "summary": "The article distinguishes prefix KV reuse from answer caching. It explains why repeated input processing affects TTFT. The bounded mechanism agrees with provider documentation; it supplies no DMW sub-second guarantee.",
+      "evidence_scope": "Readable web full text, especially What Is Prompt Caching; direct HTTP 403.",
+      "source_urls": [
+        "https://medium.com/@michael.hannecke/prompt-caching-explained-what-it-is-what-it-isnt-and-when-to-use-it-9f5c6fce7bdb"
+      ],
+      "verified_urls": [
+        "https://medium.com/@michael.hannecke/prompt-caching-explained-what-it-is-what-it-isnt-and-when-to-use-it-9f5c6fce7bdb"
+      ],
+      "source_entry_markdown": "### LIT-630 · Prompt-cache explanation\n\n**Full citation:** Michael Hannecke. Prompt Caching Explained: What It Is, What It Isn't, and When to Use It. Medium, 2026-02-10.\n\n**URLs:** [source](https://medium.com/@michael.hannecke/prompt-caching-explained-what-it-is-what-it-isnt-and-when-to-use-it-9f5c6fce7bdb) **Citation IDs:** 69.\n\nThe article distinguishes prefix KV reuse from answer caching. It explains why repeated input processing affects TTFT. The bounded mechanism agrees with provider documentation; it supplies no DMW sub-second guarantee.\n\n**Attributed report claims:** 19, 64: TTFT mechanism, not performance guarantee. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Readable web full text, especially What Is Prompt Caching; direct HTTP 403.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-64",
+          "markdown": "| GEM-CL-SESSION-64 | Request-start→first-chunk directly measures prefill savings; first-chunk→stop is decode time. | Wall time includes network, queueing, harness/tool and reasoning delays; chunk type matters. LIT-615/630 explain TTFT, not this causal decomposition. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 69,
+          "markdown": "| 69 | [supplied 69](https://medium.com/@michael.hannecke/prompt-caching-explained-what-it-is-what-it-isnt-and-when-to-use-it-9f5c6fce7bdb) | LIT-630; bounded mechanism LIT-135 | Web body read; direct HTTP 403 | yes |",
+          "supplied_urls": [
+            "https://medium.com/@michael.hannecke/prompt-caching-explained-what-it-is-what-it-isnt-and-when-to-use-it-9f5c6fce7bdb"
+          ],
+          "lit_ids": [
+            "LIT-630",
+            "LIT-135"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-630 · Prompt-cache explanation\n\n**Full citation:** Michael Hannecke. Prompt Caching Explained: What It Is, What It Isn't, and When to Use It. Medium, 2026-02-10.\n\n**URLs:** [source](https://medium.com/@michael.hannecke/prompt-caching-explained-what-it-is-what-it-isnt-and-when-to-use-it-9f5c6fce7bdb) **Citation IDs:** 69.\n\nThe article distinguishes prefix KV reuse from answer caching. It explains why repeated input processing affects TTFT. The bounded mechanism agrees with provider documentation; it supplies no DMW sub-second guarantee.\n\n**Attributed report claims:** 19, 64: TTFT mechanism, not performance guarantee. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Readable web full text, especially What Is Prompt Caching; direct HTTP 403.",
+    "summary_markdown": "The article distinguishes prefix KV reuse from answer caching. It explains why repeated input processing affects TTFT. The bounded mechanism agrees with provider documentation; it supplies no DMW sub-second guarantee.",
+    "claims_markdown": "| GEM-CL-SESSION-64 | Request-start→first-chunk directly measures prefill savings; first-chunk→stop is decode time. | Wall time includes network, queueing, harness/tool and reasoning delays; chunk type matters. LIT-615/630 explain TTFT, not this causal decomposition. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

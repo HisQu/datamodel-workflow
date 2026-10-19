@@ -1,0 +1,93 @@
+{
+  "key": "gem331-latin-intertextual-word-embeddings",
+  "area": "retrieval",
+  "title": "Profiling of Intertextuality in Latin Literature Using Word Embeddings",
+  "source_type": "paper",
+  "authors": [
+    "Patrick J. Burns",
+    "James A. Brofos",
+    "Kyle Li",
+    "Pramit Chaudhuri",
+    "Joseph P. Dexter"
+  ],
+  "venue": "NAACL-HLT 2021, ACL, pp",
+  "year": 2021,
+  "lit_ids": [
+    "LIT-331"
+  ],
+  "source_urls": [
+    "https://aclanthology.org/2021.naacl-main.389.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2021.naacl-main.389.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://aclanthology.org/2021.naacl-main.389.pdf",
+  "schema_version": 1,
+  "fullcitation": "Patrick J. Burns, James A. Brofos, Kyle Li, Pramit Chaudhuri and Joseph P. Dexter. *Profiling of Intertextuality in Latin Literature Using Word Embeddings*. NAACL-HLT 2021, ACL, pp. 4900-4907, June 2021. **Identity verified: yes. Support: yes for task context.** [Working paper](https://aclanthology.org/2021.naacl-main.389.pdf).",
+  "summary": "The abstract and method evaluate word-embedding approaches to Latin intertextual relationships. They establish that lexical variation and text reuse are substantive historical research tasks. Gemini cites the paper as context for recurring passages and caching. It does not specify DMW's content-addressed identity, guarantee deduplication across changed context, or measure the proposed index. Repeated wording is an encoding-cache opportunity only when the complete encoding input matches.",
+  "claims": "**Citation:** Patrick J. Burns, James A. Brofos, Kyle Li, Pramit Chaudhuri and Joseph P. Dexter. *Profiling of Intertextuality in Latin Literature Using Word Embeddings*. NAACL-HLT 2021, ACL, pp. 4900-4907, June 2021. **Identity verified: yes. Support: yes for task context.** [Working paper](https://aclanthology.org/2021.naacl-main.389.pdf).\n\nThe abstract and method evaluate word-embedding approaches to Latin intertextual relationships. They establish that lexical variation and text reuse are substantive historical research tasks. Gemini cites the paper as context for recurring passages and caching. It does not specify DMW's content-addressed identity, guarantee deduplication across changed context, or measure the proposed index. Repeated wording is an encoding-cache opportunity only when the complete encoding input matches.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The abstract and method evaluate word-embedding approaches to Latin intertextual relationships. They establish that lexical variation and text reuse are substantive historical research tasks. Gemini cites the paper as context for recurring passages and caching. It does not specify DMW's content-addressed identity, guarantee deduplication across changed context, or measure the proposed index. Repeated wording is an encoding-cache opportunity only when the complete encoding input matches.",
+  "evidence_scope": "The abstract and method evaluate word-embedding approaches to Latin intertextual relationships. They establish that lexical variation and text reuse are substantive historical research tasks. Gemini cites the paper as context for recurring passages and caching. It does not specify DMW's content-addressed identity, guarantee deduplication across changed context, or measure the proposed index. Repeated wording is an encoding-cache opportunity only when the complete encoding input matches.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem331-latin-intertextual-word-embeddings",
+      "title": "Profiling of Intertextuality in Latin Literature Using Word Embeddings",
+      "urls": [
+        "https://aclanthology.org/2021.naacl-main.389.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-331",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Patrick J. Burns, James A. Brofos, Kyle Li, Pramit Chaudhuri and Joseph P. Dexter. *Profiling of Intertextuality in Latin Literature Using Word Embeddings*. NAACL-HLT 2021, ACL, pp. 4900-4907, June 2021. **Identity verified: yes. Support: yes for task context.** [Working paper](https://aclanthology.org/2021.naacl-main.389.pdf).",
+      "summary": "The abstract and method evaluate word-embedding approaches to Latin intertextual relationships. They establish that lexical variation and text reuse are substantive historical research tasks. Gemini cites the paper as context for recurring passages and caching. It does not specify DMW's content-addressed identity, guarantee deduplication across changed context, or measure the proposed index. Repeated wording is an encoding-cache opportunity only when the complete encoding input matches.",
+      "evidence_scope": "The abstract and method evaluate word-embedding approaches to Latin intertextual relationships. They establish that lexical variation and text reuse are substantive historical research tasks. Gemini cites the paper as context for recurring passages and caching. It does not specify DMW's content-addressed identity, guarantee deduplication across changed context, or measure the proposed index. Repeated wording is an encoding-cache opportunity only when the complete encoding input matches.",
+      "source_urls": [
+        "https://aclanthology.org/2021.naacl-main.389.pdf"
+      ],
+      "verified_urls": [
+        "https://aclanthology.org/2021.naacl-main.389.pdf"
+      ],
+      "source_entry_markdown": "### LIT-331 - Latin intertextual word embeddings\n\n**Citation:** Patrick J. Burns, James A. Brofos, Kyle Li, Pramit Chaudhuri and Joseph P. Dexter. *Profiling of Intertextuality in Latin Literature Using Word Embeddings*. NAACL-HLT 2021, ACL, pp. 4900-4907, June 2021. **Identity verified: yes. Support: yes for task context.** [Working paper](https://aclanthology.org/2021.naacl-main.389.pdf).\n\nThe abstract and method evaluate word-embedding approaches to Latin intertextual relationships. They establish that lexical variation and text reuse are substantive historical research tasks. Gemini cites the paper as context for recurring passages and caching. It does not specify DMW's content-addressed identity, guarantee deduplication across changed context, or measure the proposed index. Repeated wording is an encoding-cache opportunity only when the complete encoding input matches.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 64,
+          "markdown": "| 64 | <https://aclanthology.org/2021.naacl-main.389.pdf> | [LIT-331](https://aclanthology.org/2021.naacl-main.389.pdf) | Opened; relevant article, README or reference sections read. | yes |",
+          "supplied_urls": [
+            "https://aclanthology.org/2021.naacl-main.389.pdf"
+          ],
+          "lit_ids": [
+            "LIT-331"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-331 - Latin intertextual word embeddings\n\n**Citation:** Patrick J. Burns, James A. Brofos, Kyle Li, Pramit Chaudhuri and Joseph P. Dexter. *Profiling of Intertextuality in Latin Literature Using Word Embeddings*. NAACL-HLT 2021, ACL, pp. 4900-4907, June 2021. **Identity verified: yes. Support: yes for task context.** [Working paper](https://aclanthology.org/2021.naacl-main.389.pdf).\n\nThe abstract and method evaluate word-embedding approaches to Latin intertextual relationships. They establish that lexical variation and text reuse are substantive historical research tasks. Gemini cites the paper as context for recurring passages and caching. It does not specify DMW's content-addressed identity, guarantee deduplication across changed context, or measure the proposed index. Repeated wording is an encoding-cache opportunity only when the complete encoding input matches.",
+    "summary_markdown": "The abstract and method evaluate word-embedding approaches to Latin intertextual relationships. They establish that lexical variation and text reuse are substantive historical research tasks. Gemini cites the paper as context for recurring passages and caching. It does not specify DMW's content-addressed identity, guarantee deduplication across changed context, or measure the proposed index. Repeated wording is an encoding-cache opportunity only when the complete encoding input matches.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

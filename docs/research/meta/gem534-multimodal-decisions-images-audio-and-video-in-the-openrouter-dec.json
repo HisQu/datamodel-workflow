@@ -1,0 +1,108 @@
+{
+  "key": "gem534-multimodal-decisions-images-audio-and-video-in-the-openrouter-dec",
+  "area": "providers",
+  "title": "Multimodal Decisions - Images, Audio, and Video in the OpenRouter Decisions API",
+  "source_type": "document",
+  "authors": [
+    "OpenRouter"
+  ],
+  "venue": "openrouter.ai",
+  "lit_ids": [
+    "LIT-534"
+  ],
+  "source_urls": [
+    "https://openrouter.ai/docs/guides/community/multimodal-decisions"
+  ],
+  "verified_urls": [
+    "https://openrouter.ai/docs/guides/community/multimodal-decisions"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://openrouter.ai/docs/guides/community/multimodal-decisions",
+  "schema_version": 1,
+  "fullcitation": "OpenRouter. *Multimodal Decisions - Images, Audio, and Video in the OpenRouter Decisions API*. Publisher/platform: openrouter.ai. Undated living Multimodal Decisions guide; example uses /api/alpha/decisions. Retrieved/checked 2026-10-19. Citation IDs: 64.",
+  "summary": "The guide documents decisions filtering, accepted input modalities and a distinct typed-decision operation. It supplies limits and media-shape caveats per model. It verifies decisions as a real broker surface. It does not imply those models accept ordinary chat completion or arbitrary JSON Schema output.",
+  "claims": "| GEM-CL-CAP-48 | OpenRouter exposes modalities and parameters through an unauthenticated models API. | partly | LIT-107, LIT-534, LIT-531, LIT-532. Unauthenticated retrieval succeeded. It returns an object containing data, not a bare JSON array. |\n| GEM-CL-CAP-49 | Unqualified /api/v1/models returns the entire all-modality catalog. | no | LIT-107, LIT-534. Default output is text only; other types need filters/all. Optional pagination must also be completed. |\n| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Supported models, query examples, quickstart and media limits. Primary resolution: LIT-107.",
+  "evidence_scope": "Supported models, query examples, quickstart and media limits. Primary resolution: LIT-107.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-534",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "OpenRouter. *Multimodal Decisions - Images, Audio, and Video in the OpenRouter Decisions API*. Publisher/platform: openrouter.ai. Undated living Multimodal Decisions guide; example uses /api/alpha/decisions. Retrieved/checked 2026-10-19. Citation IDs: 64.",
+      "summary": "The guide documents decisions filtering, accepted input modalities and a distinct typed-decision operation. It supplies limits and media-shape caveats per model. It verifies decisions as a real broker surface. It does not imply those models accept ordinary chat completion or arbitrary JSON Schema output.",
+      "evidence_scope": "Supported models, query examples, quickstart and media limits. Primary resolution: LIT-107.",
+      "source_urls": [
+        "https://openrouter.ai/docs/guides/community/multimodal-decisions"
+      ],
+      "verified_urls": [
+        "https://openrouter.ai/docs/guides/community/multimodal-decisions"
+      ],
+      "source_entry_markdown": "### LIT-534 — Multimodal Decisions - Images, Audio, and Video in the OpenRouter Decisions API\n\n**Citation:** OpenRouter. *Multimodal Decisions - Images, Audio, and Video in the OpenRouter Decisions API*. Publisher/platform: openrouter.ai. Undated living Multimodal Decisions guide; example uses /api/alpha/decisions. Retrieved/checked 2026-10-19. Citation IDs: 64.\n\n**Identity: verified. Working URL(s):** [64](https://openrouter.ai/docs/guides/community/multimodal-decisions).\n\n**Summary:** The guide documents decisions filtering, accepted input modalities and a distinct typed-decision operation. It supplies limits and media-shape caveats per model. It verifies decisions as a real broker surface. It does not imply those models accept ordinary chat completion or arbitrary JSON Schema output.\n\n**Attributed claims:** GEM-CL-CAP-48, GEM-CL-CAP-49, GEM-CL-CAP-73. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Supported models, query examples, quickstart and media limits. Primary resolution: LIT-107.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-48",
+          "markdown": "| GEM-CL-CAP-48 | OpenRouter exposes modalities and parameters through an unauthenticated models API. | partly | LIT-107, LIT-534, LIT-531, LIT-532. Unauthenticated retrieval succeeded. It returns an object containing data, not a bare JSON array. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-49",
+          "markdown": "| GEM-CL-CAP-49 | Unqualified /api/v1/models returns the entire all-modality catalog. | no | LIT-107, LIT-534. Default output is text only; other types need filters/all. Optional pagination must also be completed. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-73",
+          "markdown": "| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 62,
+          "markdown": "| 62 | <https://openrouter.ai/for-ai> | LIT-532; [primary evidence](https://openrouter.ai/docs/guides/overview/models) LIT-107, LIT-534 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://openrouter.ai/for-ai"
+          ],
+          "lit_ids": [
+            "LIT-532",
+            "LIT-107",
+            "LIT-534"
+          ]
+        },
+        {
+          "citation_id": 64,
+          "markdown": "| 64 | <https://openrouter.ai/docs/guides/community/multimodal-decisions> | LIT-534; [primary evidence](https://openrouter.ai/docs/guides/overview/models) LIT-107 | HTTP 200; relevant cited text read; primary evidence checked | yes |",
+          "supplied_urls": [
+            "https://openrouter.ai/docs/guides/community/multimodal-decisions"
+          ],
+          "lit_ids": [
+            "LIT-534",
+            "LIT-107"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-534 — Multimodal Decisions - Images, Audio, and Video in the OpenRouter Decisions API\n\n**Citation:** OpenRouter. *Multimodal Decisions - Images, Audio, and Video in the OpenRouter Decisions API*. Publisher/platform: openrouter.ai. Undated living Multimodal Decisions guide; example uses /api/alpha/decisions. Retrieved/checked 2026-10-19. Citation IDs: 64.\n\n**Identity: verified. Working URL(s):** [64](https://openrouter.ai/docs/guides/community/multimodal-decisions).\n\n**Summary:** The guide documents decisions filtering, accepted input modalities and a distinct typed-decision operation. It supplies limits and media-shape caveats per model. It verifies decisions as a real broker surface. It does not imply those models accept ordinary chat completion or arbitrary JSON Schema output.\n\n**Attributed claims:** GEM-CL-CAP-48, GEM-CL-CAP-49, GEM-CL-CAP-73. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Supported models, query examples, quickstart and media limits. Primary resolution: LIT-107.",
+    "summary_markdown": "The guide documents decisions filtering, accepted input modalities and a distinct typed-decision operation. It supplies limits and media-shape caveats per model. It verifies decisions as a real broker surface. It does not imply those models accept ordinary chat completion or arbitrary JSON Schema output.",
+    "claims_markdown": "| GEM-CL-CAP-48 | OpenRouter exposes modalities and parameters through an unauthenticated models API. | partly | LIT-107, LIT-534, LIT-531, LIT-532. Unauthenticated retrieval succeeded. It returns an object containing data, not a bare JSON array. |\n| GEM-CL-CAP-49 | Unqualified /api/v1/models returns the entire all-modality catalog. | no | LIT-107, LIT-534. Default output is text only; other types need filters/all. Optional pagination must also be completed. |\n| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,144 @@
+{
+  "key": "gem593-t3-code-public-architecture-cluster",
+  "area": "runtime",
+  "title": "T3 Code README; AGENTS.md; Sqlite.ts",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "T3 Code contributors"
+  ],
+  "venue": "Official pingdotgg/t3code repository",
+  "version": "commit 1451e7cb23034d29774338608368a15d8845df36",
+  "lit_ids": [
+    "LIT-593"
+  ],
+  "source_urls": [
+    "https://github.com/pingdotgg/t3code",
+    "https://github.com/pingdotgg/t3code/blob/main/AGENTS.md",
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/AGENTS.md",
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/persistence/Sqlite.ts"
+  ],
+  "verified_urls": [
+    "https://github.com/pingdotgg/t3code",
+    "https://github.com/pingdotgg/t3code/blob/main/AGENTS.md",
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/AGENTS.md",
+    "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/persistence/Sqlite.ts"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/pingdotgg/t3code",
+  "schema_version": 1,
+  "fullcitation": "T3 Code contributors. T3 Code README; AGENTS.md; Sqlite.ts. Official pingdotgg/t3code repository. Pinned files at 1451e7cb23034d29774338608368a15d8845df36, 2026-10-19; moving root also opened.",
+  "summary": "The repository establishes a multi-provider control surface, typed contracts, a Node server and SQLite persistence. It does not establish that worktrees are security sandboxes or that all provider state survives every failure.",
+  "claims": "| GEM-CL-SESSION-09 | T3 is a typed multi-provider WebSocket/SQLite control plane on Node or Bun. | LIT-593 supports Node, contracts and persistence. Generic Bun-server compatibility was not verified. | partly |\n| GEM-CL-SESSION-11 | A separate session directory or Git worktree makes each T3 agent sandboxed. | LIT-593/604 establish organizational separation, not security isolation; LIT-595 video content unavailable. | no |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "README and AGENTS; pinned persistence module. Exact named Session Reaper implementation not located.",
+  "evidence_scope": "README and AGENTS; pinned persistence module. Exact named Session Reaper implementation not located.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-593",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "T3 Code contributors. T3 Code README; AGENTS.md; Sqlite.ts. Official pingdotgg/t3code repository. Pinned files at 1451e7cb23034d29774338608368a15d8845df36, 2026-10-19; moving root also opened.",
+      "summary": "The repository establishes a multi-provider control surface, typed contracts, a Node server and SQLite persistence. It does not establish that worktrees are security sandboxes or that all provider state survives every failure.",
+      "evidence_scope": "README and AGENTS; pinned persistence module. Exact named Session Reaper implementation not located.",
+      "source_urls": [
+        "https://github.com/pingdotgg/t3code",
+        "https://github.com/pingdotgg/t3code/blob/main/AGENTS.md",
+        "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/AGENTS.md",
+        "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/persistence/Sqlite.ts"
+      ],
+      "verified_urls": [
+        "https://github.com/pingdotgg/t3code",
+        "https://github.com/pingdotgg/t3code/blob/main/AGENTS.md",
+        "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/AGENTS.md",
+        "https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/persistence/Sqlite.ts"
+      ],
+      "source_entry_markdown": "### LIT-593 · T3 Code public architecture cluster\n\n**Full citation:** T3 Code contributors. T3 Code README; AGENTS.md; Sqlite.ts. Official pingdotgg/t3code repository. Pinned files at 1451e7cb23034d29774338608368a15d8845df36, 2026-10-19; moving root also opened.\n\n**URLs:** [source](https://github.com/pingdotgg/t3code); [additional evidence 1](https://github.com/pingdotgg/t3code/blob/main/AGENTS.md); [additional evidence 2](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/AGENTS.md); [additional evidence 3](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/persistence/Sqlite.ts) **Citation IDs:** 18, 21.\n\nThe repository establishes a multi-provider control surface, typed contracts, a Node server and SQLite persistence. It does not establish that worktrees are security sandboxes or that all provider state survives every failure.\n\n**Attributed report claims:** 09–11: server, adapters, isolation and cleanup. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** README and AGENTS; pinned persistence module. Exact named Session Reaper implementation not located.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-09",
+          "markdown": "| GEM-CL-SESSION-09 | T3 is a typed multi-provider WebSocket/SQLite control plane on Node or Bun. | LIT-593 supports Node, contracts and persistence. Generic Bun-server compatibility was not verified. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-11",
+          "markdown": "| GEM-CL-SESSION-11 | A separate session directory or Git worktree makes each T3 agent sandboxed. | LIT-593/604 establish organizational separation, not security isolation; LIT-595 video content unavailable. | no |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 18,
+          "markdown": "| 18 | [supplied 18](https://github.com/pingdotgg/t3code) | LIT-593 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://github.com/pingdotgg/t3code"
+          ],
+          "lit_ids": [
+            "LIT-593"
+          ]
+        },
+        {
+          "citation_id": 20,
+          "markdown": "| 20 | [supplied 20](https://pyshine.com/T3Code-Minimal-Web-GUI-Coding-Agents/) | LIT-593; exact reaper not traced | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://pyshine.com/T3Code-Minimal-Web-GUI-Coding-Agents/"
+          ],
+          "lit_ids": [
+            "LIT-593"
+          ]
+        },
+        {
+          "citation_id": 21,
+          "markdown": "| 21 | [supplied 21](https://github.com/pingdotgg/t3code/blob/main/AGENTS.md) | LIT-593 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://github.com/pingdotgg/t3code/blob/main/AGENTS.md"
+          ],
+          "lit_ids": [
+            "LIT-593"
+          ]
+        },
+        {
+          "citation_id": 22,
+          "markdown": "| 22 | [supplied 22](https://www.youtube.com/watch?v=vP1a338JSKI) | LIT-595 shell; LIT-593 related only | HTTP 200 title/shell only; no video/transcript | not verifiable |",
+          "supplied_urls": [
+            "https://www.youtube.com/watch?v=vP1a338JSKI"
+          ],
+          "lit_ids": [
+            "LIT-595",
+            "LIT-593"
+          ]
+        },
+        {
+          "citation_id": 32,
+          "markdown": "| 32 | [supplied 32](https://www.codeagentswarm.com/en/guides/t3-code-vs-codeagentswarm) | LIT-593 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://www.codeagentswarm.com/en/guides/t3-code-vs-codeagentswarm"
+          ],
+          "lit_ids": [
+            "LIT-593"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-593 · T3 Code public architecture cluster\n\n**Full citation:** T3 Code contributors. T3 Code README; AGENTS.md; Sqlite.ts. Official pingdotgg/t3code repository. Pinned files at 1451e7cb23034d29774338608368a15d8845df36, 2026-10-19; moving root also opened.\n\n**URLs:** [source](https://github.com/pingdotgg/t3code); [additional evidence 1](https://github.com/pingdotgg/t3code/blob/main/AGENTS.md); [additional evidence 2](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/AGENTS.md); [additional evidence 3](https://raw.githubusercontent.com/pingdotgg/t3code/1451e7cb23034d29774338608368a15d8845df36/apps/server/src/persistence/Sqlite.ts) **Citation IDs:** 18, 21.\n\nThe repository establishes a multi-provider control surface, typed contracts, a Node server and SQLite persistence. It does not establish that worktrees are security sandboxes or that all provider state survives every failure.\n\n**Attributed report claims:** 09–11: server, adapters, isolation and cleanup. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** README and AGENTS; pinned persistence module. Exact named Session Reaper implementation not located.",
+    "summary_markdown": "The repository establishes a multi-provider control surface, typed contracts, a Node server and SQLite persistence. It does not establish that worktrees are security sandboxes or that all provider state survives every failure.",
+    "claims_markdown": "| GEM-CL-SESSION-09 | T3 is a typed multi-provider WebSocket/SQLite control plane on Node or Bun. | LIT-593 supports Node, contracts and persistence. Generic Bun-server compatibility was not verified. | partly |\n| GEM-CL-SESSION-11 | A separate session directory or Git worktree makes each T3 agent sandboxed. | LIT-593/604 establish organizational separation, not security isolation; LIT-595 video content unavailable. | no |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

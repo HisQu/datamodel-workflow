@@ -1,0 +1,59 @@
+{
+  "key": "sigtyp2024historicalevaluation",
+  "area": "historical-text",
+  "title": "Shared Task on Word Embedding Evaluation for Ancient and Historical Languages",
+  "year": 2024,
+  "source_type": "software_documentation",
+  "authors": [
+    "Oksana Dereza",
+    "Priya Rani",
+    "Atul Kr. Ojha",
+    "Adrian Doyle",
+    "Pádraic Moran",
+    "John P. McCrae"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-160"
+  ],
+  "url": "https://github.com/sigtyp/ST2024",
+  "source_urls": [
+    "https://github.com/sigtyp/ST2024"
+  ],
+  "verified_urls": [
+    "https://github.com/sigtyp/ST2024"
+  ],
+  "fullcitation": "SIGTYP 2024 shared-task organisers: Oksana Dereza, Priya Rani, Atul Kr. Ojha, Adrian Doyle, Pádraic Moran and John P. McCrae. “Shared Task on Word Embedding Evaluation for Ancient and Historical Languages.” Official SIGTYP ST2024 repository, 2024 task; undated living README retrieved 2026-10-19. Names are the listed organisers, not a guessed paper author list. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [official repository](https://github.com/sigtyp/ST2024) publishes historical-language evaluation data and procedures. Its table includes medieval Latin from 774 to the early fourteenth century. It distinguishes constrained and unconstrained settings and describes linguistic downstream evaluation. This shows that historical Latin embedding resources and evaluations do exist. Their word/linguistic tasks are not a direct ranking of the report's current sentence-retrieval shortlist on RG abbreviations. Availability does not establish that every dataset's licence or task is suitable for DMW reuse.",
+  "claims": "**C-160 — yes:** Supplemental check on the report's evidence-gap language: the narrow claim “no demonstrated winner for this DMW task” is defensible; the broader claim “historical Latin has no embedding evaluation” would be wrong.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-3",
+    "D-2",
+    "D-6"
+  ],
+  "read": "Official task README and evaluation table; not a research-paper reading",
+  "evidence_scope": "Official task README and evaluation table; not a research-paper reading; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/historical-text-normalisation.md",
+    "literature_heading": "### LIT-160 · Historical-language evaluation includes medieval Latin",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-160 · Historical-language evaluation includes medieval Latin\n\n**Citation:** SIGTYP 2024 shared-task organisers: Oksana Dereza, Priya Rani, Atul Kr. Ojha, Adrian Doyle, Pádraic Moran and John P. McCrae. “Shared Task on Word Embedding Evaluation for Ancient and Historical Languages.” Official SIGTYP ST2024 repository, 2024 task; undated living README retrieved 2026-10-19. Names are the listed organisers, not a guessed paper author list. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [official repository](https://github.com/sigtyp/ST2024) publishes historical-language evaluation data and procedures. Its table includes medieval Latin from 774 to the early fourteenth century. It distinguishes constrained and unconstrained settings and describes linguistic downstream evaluation. This shows that historical Latin embedding resources and evaluations do exist. Their word/linguistic tasks are not a direct ranking of the report's current sentence-retrieval shortlist on RG abbreviations. Availability does not establish that every dataset's licence or task is suitable for DMW reuse.\n\n**C-160 — yes:** Supplemental check on the report's evidence-gap language: the narrow claim “no demonstrated winner for this DMW task” is defensible; the broader claim “historical Latin has no embedding evaluation” would be wrong.",
+    "summary_markdown": "The [official repository](https://github.com/sigtyp/ST2024) publishes historical-language evaluation data and procedures. Its table includes medieval Latin from 774 to the early fourteenth century. It distinguishes constrained and unconstrained settings and describes linguistic downstream evaluation. This shows that historical Latin embedding resources and evaluations do exist. Their word/linguistic tasks are not a direct ranking of the report's current sentence-retrieval shortlist on RG abbreviations. Availability does not establish that every dataset's licence or task is suitable for DMW reuse.",
+    "claims_markdown": "**C-160 — yes:** Supplemental check on the report's evidence-gap language: the narrow claim “no demonstrated winner for this DMW task” is defensible; the broader claim “historical Latin has no embedding evaluation” would be wrong.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

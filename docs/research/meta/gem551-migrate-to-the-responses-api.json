@@ -1,0 +1,89 @@
+{
+  "key": "gem551-migrate-to-the-responses-api",
+  "area": "providers",
+  "title": "Migrate to the Responses API",
+  "source_type": "document",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "developers.openai.com",
+  "lit_ids": [
+    "LIT-551"
+  ],
+  "source_urls": [
+    "https://developers.openai.com/api/docs/guides/migrate-to-responses"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/api/docs/guides/migrate-to-responses"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://developers.openai.com/api/docs/guides/migrate-to-responses",
+  "schema_version": 1,
+  "fullcitation": "OpenAI. *Migrate to the Responses API*. Publisher/platform: developers.openai.com. Undated living API documentation. Retrieved/checked 2026-10-19.",
+  "summary": "The guide distinguishes Responses from Chat Completions and documents built-in tools. It states that Responses structured output uses text.format rather than response_format and explains function-call shape differences. Current tool/reasoning combinations also have model-specific compatibility rules. This directly corrects the report's shared-wire-parameter normalization.",
+  "claims": "| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |\n| GEM-CL-CAP-05 | Responses supports built-in tools that cannot be inferred from models.list. | partly | LIT-491, LIT-493, LIT-551. Confirmed for the documented built-in suite. The report's unrestricted uniqueness phrasing is broader than the inspected evidence. |\n| GEM-CL-CAP-66 | OpenAI Responses and Chat Completions both accept native reasoning_effort and response_format identically. | no | LIT-092, LIT-551, LIT-491, LIT-537. Responses uses reasoning.effort and text.format. Allowed levels and compatible tools vary by model/operation. |\n| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "** Responses benefits and API-shape differences.",
+  "evidence_scope": "** Responses benefits and API-shape differences.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-551",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "OpenAI. *Migrate to the Responses API*. Publisher/platform: developers.openai.com. Undated living API documentation. Retrieved/checked 2026-10-19.",
+      "summary": "The guide distinguishes Responses from Chat Completions and documents built-in tools. It states that Responses structured output uses text.format rather than response_format and explains function-call shape differences. Current tool/reasoning combinations also have model-specific compatibility rules. This directly corrects the report's shared-wire-parameter normalization.",
+      "evidence_scope": "** Responses benefits and API-shape differences.",
+      "source_urls": [
+        "https://developers.openai.com/api/docs/guides/migrate-to-responses"
+      ],
+      "verified_urls": [
+        "https://developers.openai.com/api/docs/guides/migrate-to-responses"
+      ],
+      "source_entry_markdown": "### LIT-551 — Migrate to the Responses API\n\n**Citation:** OpenAI. *Migrate to the Responses API*. Publisher/platform: developers.openai.com. Undated living API documentation. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://developers.openai.com/api/docs/guides/migrate-to-responses).\n\n**Summary:** The guide distinguishes Responses from Chat Completions and documents built-in tools. It states that Responses structured output uses text.format rather than response_format and explains function-call shape differences. Current tool/reasoning combinations also have model-specific compatibility rules. This directly corrects the report's shared-wire-parameter normalization.\n\n**Attributed claims:** GEM-CL-CAP-04, GEM-CL-CAP-05, GEM-CL-CAP-66, GEM-CL-CAP-73. **Support: partly. Evidence read:** Responses benefits and API-shape differences.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-04",
+          "markdown": "| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-05",
+          "markdown": "| GEM-CL-CAP-05 | Responses supports built-in tools that cannot be inferred from models.list. | partly | LIT-491, LIT-493, LIT-551. Confirmed for the documented built-in suite. The report's unrestricted uniqueness phrasing is broader than the inspected evidence. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-66",
+          "markdown": "| GEM-CL-CAP-66 | OpenAI Responses and Chat Completions both accept native reasoning_effort and response_format identically. | no | LIT-092, LIT-551, LIT-491, LIT-537. Responses uses reasoning.effort and text.format. Allowed levels and compatible tools vary by model/operation. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-73",
+          "markdown": "| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-551 — Migrate to the Responses API\n\n**Citation:** OpenAI. *Migrate to the Responses API*. Publisher/platform: developers.openai.com. Undated living API documentation. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://developers.openai.com/api/docs/guides/migrate-to-responses).\n\n**Summary:** The guide distinguishes Responses from Chat Completions and documents built-in tools. It states that Responses structured output uses text.format rather than response_format and explains function-call shape differences. Current tool/reasoning combinations also have model-specific compatibility rules. This directly corrects the report's shared-wire-parameter normalization.\n\n**Attributed claims:** GEM-CL-CAP-04, GEM-CL-CAP-05, GEM-CL-CAP-66, GEM-CL-CAP-73. **Support: partly. Evidence read:** Responses benefits and API-shape differences.",
+    "summary_markdown": "The guide distinguishes Responses from Chat Completions and documents built-in tools. It states that Responses structured output uses text.format rather than response_format and explains function-call shape differences. Current tool/reasoning combinations also have model-specific compatibility rules. This directly corrects the report's shared-wire-parameter normalization.",
+    "claims_markdown": "| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |\n| GEM-CL-CAP-05 | Responses supports built-in tools that cannot be inferred from models.list. | partly | LIT-491, LIT-493, LIT-551. Confirmed for the documented built-in suite. The report's unrestricted uniqueness phrasing is broader than the inspected evidence. |\n| GEM-CL-CAP-66 | OpenAI Responses and Chat Completions both accept native reasoning_effort and response_format identically. | no | LIT-092, LIT-551, LIT-491, LIT-537. Responses uses reasoning.effort and text.format. Allowed levels and compatible tools vary by model/operation. |\n| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

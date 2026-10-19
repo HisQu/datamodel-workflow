@@ -1,0 +1,73 @@
+{
+  "key": "liu2024latinchange",
+  "area": "historical-text",
+  "title": "Comparative Analysis of Static and Contextual Embeddings for Analyzing Semantic Changes in Medieval Latin Charters",
+  "year": 2024,
+  "source_type": "paper",
+  "authors": [
+    "Yifan Liu",
+    "Gelila Tilahun",
+    "Xinxiang Gao",
+    "Qianfeng Wen",
+    "Michael Gervers"
+  ],
+  "venue": "arXiv preprint",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-161"
+  ],
+  "url": "https://arxiv.org/abs/2410.09283",
+  "oa_url": "https://arxiv.org/html/2410.09283v1",
+  "source_urls": [
+    "https://arxiv.org/abs/2410.09283",
+    "https://arxiv.org/html/2410.09283v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2410.09283",
+    "https://arxiv.org/html/2410.09283v1"
+  ],
+  "fullcitation": "Yifan Liu, Gelila Tilahun, Xinxiang Gao, Qianfeng Wen and Michael Gervers. “Comparative Analysis of Static and Contextual Embeddings for Analyzing Semantic Changes in Medieval Latin Charters.” arXiv:2410.09283v1, **2024-10-11**. Preprint; no publication venue is inferred. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [record](https://arxiv.org/abs/2410.09283) and [v1 full text](https://arxiv.org/html/2410.09283v1) compare static and contextual embeddings using medieval Latin charters from DEEDS. The task is lexical semantic change across periods, not nearest-passage retrieval. Its methods and results show that historical context matters and that contextual representations can help the tested semantic-change analysis. The labelled-word evaluation is small and task-specific. It does not justify selecting a general sentence encoder, applying a fixed equivalence threshold, or assuming abbreviation expansion improves RG extraction.",
+  "claims": "**C-161 — yes:** Supplemental evidence narrows the report's claim of weak historical-Latin evidence: relevant empirical work exists, but it does not answer the proposed model/index decision directly.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-3",
+    "D-2",
+    "D-6"
+  ],
+  "read": "v1 full text: method and semantic-change evaluation",
+  "evidence_scope": "v1 full text: method and semantic-change evaluation; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "liu2024latinchange",
+      "title": "Comparative Analysis of Static and Contextual Embeddings for Analyzing Semantic Changes in Medieval Latin Charters",
+      "urls": [
+        "https://arxiv.org/abs/2410.09283",
+        "https://arxiv.org/html/2410.09283v1"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/historical-text-normalisation.md",
+    "literature_heading": "### LIT-161 · Embeddings for semantic change in medieval Latin charters",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-161 · Embeddings for semantic change in medieval Latin charters\n\n**Citation:** Yifan Liu, Gelila Tilahun, Xinxiang Gao, Qianfeng Wen and Michael Gervers. “Comparative Analysis of Static and Contextual Embeddings for Analyzing Semantic Changes in Medieval Latin Charters.” arXiv:2410.09283v1, **2024-10-11**. Preprint; no publication venue is inferred. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [record](https://arxiv.org/abs/2410.09283) and [v1 full text](https://arxiv.org/html/2410.09283v1) compare static and contextual embeddings using medieval Latin charters from DEEDS. The task is lexical semantic change across periods, not nearest-passage retrieval. Its methods and results show that historical context matters and that contextual representations can help the tested semantic-change analysis. The labelled-word evaluation is small and task-specific. It does not justify selecting a general sentence encoder, applying a fixed equivalence threshold, or assuming abbreviation expansion improves RG extraction.\n\n**C-161 — yes:** Supplemental evidence narrows the report's claim of weak historical-Latin evidence: relevant empirical work exists, but it does not answer the proposed model/index decision directly.",
+    "summary_markdown": "The [record](https://arxiv.org/abs/2410.09283) and [v1 full text](https://arxiv.org/html/2410.09283v1) compare static and contextual embeddings using medieval Latin charters from DEEDS. The task is lexical semantic change across periods, not nearest-passage retrieval. Its methods and results show that historical context matters and that contextual representations can help the tested semantic-change analysis. The labelled-word evaluation is small and task-specific. It does not justify selecting a general sentence encoder, applying a fixed equivalence threshold, or assuming abbreviation expansion improves RG extraction.",
+    "claims_markdown": "**C-161 — yes:** Supplemental evidence narrows the report's claim of weak historical-Latin evidence: relevant empirical work exists, but it does not answer the proposed model/index decision directly.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v1",
+  "version_date": "2024-10-11",
+  "version_date_kind": "preprint revision"
+}

@@ -1,0 +1,75 @@
+{
+  "key": "liu2024middle",
+  "area": "sessions",
+  "title": "Lost in the Middle: How Language Models Use Long Contexts",
+  "year": 2024,
+  "source_type": "paper",
+  "authors": [
+    "Nelson F. Liu",
+    "Kevin Lin",
+    "John Hewitt",
+    "Ashwin Paranjape",
+    "Michele Bevilacqua",
+    "Fabio Petroni",
+    "Percy Liang"
+  ],
+  "venue": "Transactions of the Association for Computational Linguistics 12:157–173",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-140"
+  ],
+  "url": "https://aclanthology.org/2024.tacl-1.9/",
+  "oa_url": "https://aclanthology.org/2024.tacl-1.9.pdf",
+  "source_urls": [
+    "https://aclanthology.org/2024.tacl-1.9/",
+    "https://aclanthology.org/2024.tacl-1.9.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2024.tacl-1.9/",
+    "https://aclanthology.org/2024.tacl-1.9.pdf"
+  ],
+  "fullcitation": "Nelson F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni and Percy Liang. 2024. *Lost in the Middle: How Language Models Use Long Contexts*. Transactions of the Association for Computational Linguistics 12:157–173. DOI: `10.1162/tacl_a_00638`. **URLs:** [publisher record](https://aclanthology.org/2024.tacl-1.9/), [full paper](https://aclanthology.org/2024.tacl-1.9.pdf).",
+  "summary": "Controlled multi-document question answering and key-value retrieval experiments vary the position of relevant evidence. Tested models often perform worse when evidence lies in the middle. The paper studies specific older models, including GPT-3.5, Claude 1.3 and subsets with GPT-4. It challenges the assumption that a longer supplied context automatically improves information use. It does not test DMW, current models, ontology provenance, or the report's state-capsule design.",
+  "claims": "**Report attribution:** SC-36. The paper supports the bounded historical finding. Extending it to guaranteed superiority of a 2026 DMW hybrid rebuild is untested. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. DOI navigation failed in the web tool; the publisher record and full paper were readable.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Paper: multi-document QA and key-value retrieval experiments",
+  "evidence_scope": "Paper: multi-document QA and key-value retrieval experiments; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "liu2024middle",
+      "title": "Lost in the Middle: How Language Models Use Long Contexts",
+      "urls": [
+        "https://aclanthology.org/2024.tacl-1.9/",
+        "https://aclanthology.org/2024.tacl-1.9.pdf"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-140 · Lost in the Middle",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-140 · Lost in the Middle\n\n**Citation:** Nelson F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni and Percy Liang. 2024. *Lost in the Middle: How Language Models Use Long Contexts*. Transactions of the Association for Computational Linguistics 12:157–173. DOI: `10.1162/tacl_a_00638`. **URLs:** [publisher record](https://aclanthology.org/2024.tacl-1.9/), [full paper](https://aclanthology.org/2024.tacl-1.9.pdf).\n\n**Summary:** Controlled multi-document question answering and key-value retrieval experiments vary the position of relevant evidence. Tested models often perform worse when evidence lies in the middle. The paper studies specific older models, including GPT-3.5, Claude 1.3 and subsets with GPT-4. It challenges the assumption that a longer supplied context automatically improves information use. It does not test DMW, current models, ontology provenance, or the report's state-capsule design.\n\n**Report attribution:** SC-36. The paper supports the bounded historical finding. Extending it to guaranteed superiority of a 2026 DMW hybrid rebuild is untested. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. DOI navigation failed in the web tool; the publisher record and full paper were readable.",
+    "summary_markdown": "Controlled multi-document question answering and key-value retrieval experiments vary the position of relevant evidence. Tested models often perform worse when evidence lies in the middle. The paper studies specific older models, including GPT-3.5, Claude 1.3 and subsets with GPT-4. It challenges the assumption that a longer supplied context automatically improves information use. It does not test DMW, current models, ontology provenance, or the report's state-capsule design.",
+    "claims_markdown": "**Report attribution:** SC-36. The paper supports the bounded historical finding. Extending it to guaranteed superiority of a 2026 DMW hybrid rebuild is untested. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. DOI navigation failed in the web tool; the publisher record and full paper were readable.",
+    "related_report_ledger_rows": [
+      "| SC-36 | Lost in the Middle found lower performance for middle-position evidence in tested long contexts. | LIT-140; historical models/tasks only | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

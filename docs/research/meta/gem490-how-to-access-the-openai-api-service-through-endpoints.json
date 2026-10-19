@@ -1,0 +1,92 @@
+{
+  "key": "gem490-how-to-access-the-openai-api-service-through-endpoints",
+  "area": "providers",
+  "title": "How to access the OpenAI API service through endpoints",
+  "source_type": "document",
+  "authors": [
+    "Educative; individual author not established"
+  ],
+  "venue": "www.educative.io",
+  "lit_ids": [
+    "LIT-490"
+  ],
+  "source_urls": [
+    "https://www.educative.io/answers/how-to-access-the-openai-api-service-through-endpoints"
+  ],
+  "verified_urls": [
+    "https://www.educative.io/answers/how-to-access-the-openai-api-service-through-endpoints"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.educative.io/answers/how-to-access-the-openai-api-service-through-endpoints",
+  "schema_version": 1,
+  "fullcitation": "Educative; individual author not established. *How to access the OpenAI API service through endpoints*. Publisher/platform: www.educative.io. Undated tutorial. Retrieved/checked 2026-10-19. Citation IDs: 15.",
+  "summary": "The tutorial explains model listing and retrieval paths and basic identity metadata. It also surveys other API endpoints. Official OpenAI reference confirms the discovery paths. This tutorial is not sufficient evidence for current modality, reasoning or endpoint-compatibility guarantees.",
+  "claims": "| GEM-CL-CAP-02 | OpenAI models list contains basic identity and optional shutdown_date, without a complete capability or endpoint matrix. | yes | LIT-090. Exact response fields read; no account response requested. |\n| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Models and endpoint examples. Primary resolution: LIT-090, LIT-493.",
+  "evidence_scope": "Models and endpoint examples. Primary resolution: LIT-090, LIT-493.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-490",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Educative; individual author not established. *How to access the OpenAI API service through endpoints*. Publisher/platform: www.educative.io. Undated tutorial. Retrieved/checked 2026-10-19. Citation IDs: 15.",
+      "summary": "The tutorial explains model listing and retrieval paths and basic identity metadata. It also surveys other API endpoints. Official OpenAI reference confirms the discovery paths. This tutorial is not sufficient evidence for current modality, reasoning or endpoint-compatibility guarantees.",
+      "evidence_scope": "Models and endpoint examples. Primary resolution: LIT-090, LIT-493.",
+      "source_urls": [
+        "https://www.educative.io/answers/how-to-access-the-openai-api-service-through-endpoints"
+      ],
+      "verified_urls": [
+        "https://www.educative.io/answers/how-to-access-the-openai-api-service-through-endpoints"
+      ],
+      "source_entry_markdown": "### LIT-490 — How to access the OpenAI API service through endpoints\n\n**Citation:** Educative; individual author not established. *How to access the OpenAI API service through endpoints*. Publisher/platform: www.educative.io. Undated tutorial. Retrieved/checked 2026-10-19. Citation IDs: 15.\n\n**Identity: verified. Working URL(s):** [15](https://www.educative.io/answers/how-to-access-the-openai-api-service-through-endpoints).\n\n**Summary:** The tutorial explains model listing and retrieval paths and basic identity metadata. It also surveys other API endpoints. Official OpenAI reference confirms the discovery paths. This tutorial is not sufficient evidence for current modality, reasoning or endpoint-compatibility guarantees.\n\n**Attributed claims:** GEM-CL-CAP-02, GEM-CL-CAP-04. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Models and endpoint examples. Primary resolution: LIT-090, LIT-493.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-02",
+          "markdown": "| GEM-CL-CAP-02 | OpenAI models list contains basic identity and optional shutdown_date, without a complete capability or endpoint matrix. | yes | LIT-090. Exact response fields read; no account response requested. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-04",
+          "markdown": "| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 15,
+          "markdown": "| 15 | <https://www.educative.io/answers/how-to-access-the-openai-api-service-through-endpoints> | LIT-490; [primary evidence](https://developers.openai.com/api/reference/resources/models/methods/list) LIT-090, LIT-493 | HTTP 200; relevant cited text read; primary evidence checked | yes |",
+          "supplied_urls": [
+            "https://www.educative.io/answers/how-to-access-the-openai-api-service-through-endpoints"
+          ],
+          "lit_ids": [
+            "LIT-490",
+            "LIT-090",
+            "LIT-493"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-490 — How to access the OpenAI API service through endpoints\n\n**Citation:** Educative; individual author not established. *How to access the OpenAI API service through endpoints*. Publisher/platform: www.educative.io. Undated tutorial. Retrieved/checked 2026-10-19. Citation IDs: 15.\n\n**Identity: verified. Working URL(s):** [15](https://www.educative.io/answers/how-to-access-the-openai-api-service-through-endpoints).\n\n**Summary:** The tutorial explains model listing and retrieval paths and basic identity metadata. It also surveys other API endpoints. Official OpenAI reference confirms the discovery paths. This tutorial is not sufficient evidence for current modality, reasoning or endpoint-compatibility guarantees.\n\n**Attributed claims:** GEM-CL-CAP-02, GEM-CL-CAP-04. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Models and endpoint examples. Primary resolution: LIT-090, LIT-493.",
+    "summary_markdown": "The tutorial explains model listing and retrieval paths and basic identity metadata. It also surveys other API endpoints. Official OpenAI reference confirms the discovery paths. This tutorial is not sufficient evidence for current modality, reasoning or endpoint-compatibility guarantees.",
+    "claims_markdown": "| GEM-CL-CAP-02 | OpenAI models list contains basic identity and optional shutdown_date, without a complete capability or endpoint matrix. | yes | LIT-090. Exact response fields read; no account response requested. |\n| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

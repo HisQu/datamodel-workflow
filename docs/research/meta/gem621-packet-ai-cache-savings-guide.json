@@ -1,0 +1,77 @@
+{
+  "key": "gem621-packet-ai-cache-savings-guide",
+  "area": "runtime",
+  "title": "Prompt Caching: How Much Can You Actually Save?",
+  "source_type": "document",
+  "authors": [
+    "packet.ai Team"
+  ],
+  "venue": "packet.ai blog, 2026-08-27.",
+  "year": 2026,
+  "version_date": "2026-08-27",
+  "lit_ids": [
+    "LIT-621"
+  ],
+  "source_urls": [
+    "https://packet.ai/blog/prompt-caching-cost-savings"
+  ],
+  "verified_urls": [
+    "https://packet.ai/blog/prompt-caching-cost-savings"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://packet.ai/blog/prompt-caching-cost-savings",
+  "schema_version": 1,
+  "fullcitation": "packet.ai Team. Prompt Caching: How Much Can You Actually Save? packet.ai blog, 2026-08-27.",
+  "summary": "The page gives a simplified provider comparison. Its blanket pre-GPT-5.6 50% discount is too broad. Official current model tariffs vary; earlier model family alone does not determine that discount.",
+  "claims": "| GEM-CL-SESSION-27 | All pre-GPT-5.6 models have a flat 50% cached discount and one universal 1,024–2,048 minimum. | LIT-135/635 show model/settings-dependent minimums and varying older tariffs; LIT-621 is overbroad. | no |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Provider comparison and source links; contradicted by official model-specific pricing.",
+  "evidence_scope": "Provider comparison and source links; contradicted by official model-specific pricing.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-621",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "packet.ai Team. Prompt Caching: How Much Can You Actually Save? packet.ai blog, 2026-08-27.",
+      "summary": "The page gives a simplified provider comparison. Its blanket pre-GPT-5.6 50% discount is too broad. Official current model tariffs vary; earlier model family alone does not determine that discount.",
+      "evidence_scope": "Provider comparison and source links; contradicted by official model-specific pricing.",
+      "source_urls": [
+        "https://packet.ai/blog/prompt-caching-cost-savings"
+      ],
+      "verified_urls": [
+        "https://packet.ai/blog/prompt-caching-cost-savings"
+      ],
+      "source_entry_markdown": "### LIT-621 · packet.ai cache-savings guide\n\n**Full citation:** packet.ai Team. Prompt Caching: How Much Can You Actually Save? packet.ai blog, 2026-08-27.\n\n**URLs:** [source](https://packet.ai/blog/prompt-caching-cost-savings) **Citation IDs:** 56.\n\nThe page gives a simplified provider comparison. Its blanket pre-GPT-5.6 50% discount is too broad. Official current model tariffs vary; earlier model family alone does not determine that discount.\n\n**Attributed report claims:** 27: universal older OpenAI discount. **Identity:** verified. **Support:** no. **Checked:** 2026-10-19. **Evidence read / access:** Provider comparison and source links; contradicted by official model-specific pricing.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-27",
+          "markdown": "| GEM-CL-SESSION-27 | All pre-GPT-5.6 models have a flat 50% cached discount and one universal 1,024–2,048 minimum. | LIT-135/635 show model/settings-dependent minimums and varying older tariffs; LIT-621 is overbroad. | no |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-621 · packet.ai cache-savings guide\n\n**Full citation:** packet.ai Team. Prompt Caching: How Much Can You Actually Save? packet.ai blog, 2026-08-27.\n\n**URLs:** [source](https://packet.ai/blog/prompt-caching-cost-savings) **Citation IDs:** 56.\n\nThe page gives a simplified provider comparison. Its blanket pre-GPT-5.6 50% discount is too broad. Official current model tariffs vary; earlier model family alone does not determine that discount.\n\n**Attributed report claims:** 27: universal older OpenAI discount. **Identity:** verified. **Support:** no. **Checked:** 2026-10-19. **Evidence read / access:** Provider comparison and source links; contradicted by official model-specific pricing.",
+    "summary_markdown": "The page gives a simplified provider comparison. Its blanket pre-GPT-5.6 50% discount is too broad. Official current model tariffs vary; earlier model family alone does not determine that discount.",
+    "claims_markdown": "| GEM-CL-SESSION-27 | All pre-GPT-5.6 models have a flat 50% cached discount and one universal 1,024–2,048 minimum. | LIT-135/635 show model/settings-dependent minimums and varying older tariffs; LIT-621 is overbroad. | no |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

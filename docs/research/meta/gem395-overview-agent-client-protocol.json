@@ -1,0 +1,102 @@
+{
+  "key": "gem395-overview-agent-client-protocol",
+  "area": "agents",
+  "title": "Overview - Agent Client Protocol",
+  "source_type": "document",
+  "authors": [
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "Agent Client Protocol, v1 living specification",
+  "version": "ACP v1",
+  "lit_ids": [
+    "LIT-395"
+  ],
+  "source_urls": [
+    "https://agentclientprotocol.com/protocol/v1/overview"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/protocol/v1/overview"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://agentclientprotocol.com/protocol/v1/overview",
+  "schema_version": 1,
+  "fullcitation": "Agent Client Protocol contributors. *Overview - Agent Client Protocol*. Agent Client Protocol, v1 living specification; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://agentclientprotocol.com/protocol/v1/overview>. Citation **19**.",
+  "summary": "The overview defines bidirectional agent/client methods and notifications. File paths are absolute and line numbers start at one. It describes communication responsibilities, without restricting what an agent subprocess can do through its own OS authority.",
+  "claims": "- **GEM-CL-SKILL-18 — yes.** *Section 1: ACP client-to-agent direction differs from MCP host/client-to-tool-server direction.* Official ACP overview/schema and MCP tools support this separation; LIT-395, LIT-397 and LIT-066.\n- **GEM-CL-SKILL-24 — yes.** *Section 1: session provisioning takes absolute cwd and a required mcpServers array; paths are absolute and lines are one-based.* LIT-395/LIT-397 directly support those requirements.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Argument requirements, protocol overview and error handling.",
+  "evidence_scope": "Argument requirements, protocol overview and error handling.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-395",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Agent Client Protocol contributors. *Overview - Agent Client Protocol*. Agent Client Protocol, v1 living specification; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://agentclientprotocol.com/protocol/v1/overview>. Citation **19**.",
+      "summary": "The overview defines bidirectional agent/client methods and notifications. File paths are absolute and line numbers start at one. It describes communication responsibilities, without restricting what an agent subprocess can do through its own OS authority.",
+      "evidence_scope": "Argument requirements, protocol overview and error handling.",
+      "source_urls": [
+        "https://agentclientprotocol.com/protocol/v1/overview"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/protocol/v1/overview"
+      ],
+      "source_entry_markdown": "#### LIT-395 — Overview - Agent Client Protocol\n\n**Citation:** Agent Client Protocol contributors. *Overview - Agent Client Protocol*. Agent Client Protocol, v1 living specification; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://agentclientprotocol.com/protocol/v1/overview>. Citation **19**.\n\nThe overview defines bidirectional agent/client methods and notifications. File paths are absolute and line numbers start at one. It describes communication responsibilities, without restricting what an agent subprocess can do through its own OS authority.\n\n**Report attribution:** Section 1: ACP roles, lifecycle and argument conventions. **Evidence read:** Argument requirements, protocol overview and error handling.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-18",
+          "markdown": "- **GEM-CL-SKILL-18 — yes.** *Section 1: ACP client-to-agent direction differs from MCP host/client-to-tool-server direction.* Official ACP overview/schema and MCP tools support this separation; LIT-395, LIT-397 and LIT-066.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-24",
+          "markdown": "- **GEM-CL-SKILL-24 — yes.** *Section 1: session provisioning takes absolute cwd and a required mcpServers array; paths are absolute and lines are one-based.* LIT-395/LIT-397 directly support those requirements.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 10,
+          "markdown": "| 10 | <https://blog.marcnuri.com/agent-client-protocol-acp-introduction> | LIT-388; primary LIT-395 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://blog.marcnuri.com/agent-client-protocol-acp-introduction"
+          ],
+          "lit_ids": [
+            "LIT-388",
+            "LIT-395"
+          ]
+        },
+        {
+          "citation_id": 19,
+          "markdown": "| 19 | <https://agentclientprotocol.com/protocol/v1/overview> | LIT-395; primary LIT-395 | Exact supplied page opened; relevant sections read. | **yes** |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/protocol/v1/overview"
+          ],
+          "lit_ids": [
+            "LIT-395"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-395 — Overview - Agent Client Protocol\n\n**Citation:** Agent Client Protocol contributors. *Overview - Agent Client Protocol*. Agent Client Protocol, v1 living specification; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://agentclientprotocol.com/protocol/v1/overview>. Citation **19**.\n\nThe overview defines bidirectional agent/client methods and notifications. File paths are absolute and line numbers start at one. It describes communication responsibilities, without restricting what an agent subprocess can do through its own OS authority.\n\n**Report attribution:** Section 1: ACP roles, lifecycle and argument conventions. **Evidence read:** Argument requirements, protocol overview and error handling.",
+    "summary_markdown": "The overview defines bidirectional agent/client methods and notifications. File paths are absolute and line numbers start at one. It describes communication responsibilities, without restricting what an agent subprocess can do through its own OS authority.",
+    "claims_markdown": "- **GEM-CL-SKILL-18 — yes.** *Section 1: ACP client-to-agent direction differs from MCP host/client-to-tool-server direction.* Official ACP overview/schema and MCP tools support this separation; LIT-395, LIT-397 and LIT-066.\n- **GEM-CL-SKILL-24 — yes.** *Section 1: session provisioning takes absolute cwd and a required mcpServers array; paths are absolute and lines are one-based.* LIT-395/LIT-397 directly support those requirements.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

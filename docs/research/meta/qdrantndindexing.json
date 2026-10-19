@@ -1,0 +1,91 @@
+{
+  "key": "qdrantndindexing",
+  "area": "vectors",
+  "title": "Indexing / Quantization",
+  "source_type": "software_documentation_cluster",
+  "authors": [
+    "Qdrant contributors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-046"
+  ],
+  "url": "https://qdrant.tech/documentation/manage-data/indexing/",
+  "source_urls": [
+    "https://qdrant.tech/documentation/manage-data/indexing/",
+    "https://qdrant.tech/documentation/manage-data/quantization/",
+    "https://github.com/qdrant/qdrant"
+  ],
+  "verified_urls": [
+    "https://qdrant.tech/documentation/manage-data/indexing/",
+    "https://qdrant.tech/documentation/manage-data/quantization/",
+    "https://github.com/qdrant/qdrant"
+  ],
+  "fullcitation": "Qdrant contributors. “Indexing”; “Quantization”; Qdrant repository. Official living documentation and source, undated, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [indexing guide](https://qdrant.tech/documentation/manage-data/indexing/) describes payload indexes, filter-cardinality estimates and vector/payload query planning. The [quantisation guide](https://qdrant.tech/documentation/manage-data/quantization/) documents compressed representations and memory/storage choices. The [engine repository](https://github.com/qdrant/qdrant) is Apache-2.0. These are properties of the engine, not automatically the Python local implementation. Filter-aware indexing is relevant evidence for treating scope selectivity as a first-class query-planning concern.",
+  "claims": "**C-046 — yes:** The report's engine-side payload filtering, quantisation/on-disk facilities and licence are supported. Its recommendation to accept a daemon only later is DMW-specific advice.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-046 · Qdrant engine, indexing and quantisation cluster",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-046 · Qdrant engine, indexing and quantisation cluster\n\n**Citation:** Qdrant contributors. “Indexing”; “Quantization”; Qdrant repository. Official living documentation and source, undated, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [indexing guide](https://qdrant.tech/documentation/manage-data/indexing/) describes payload indexes, filter-cardinality estimates and vector/payload query planning. The [quantisation guide](https://qdrant.tech/documentation/manage-data/quantization/) documents compressed representations and memory/storage choices. The [engine repository](https://github.com/qdrant/qdrant) is Apache-2.0. These are properties of the engine, not automatically the Python local implementation. Filter-aware indexing is relevant evidence for treating scope selectivity as a first-class query-planning concern.\n\n**C-046 — yes:** The report's engine-side payload filtering, quantisation/on-disk facilities and licence are supported. Its recommendation to accept a daemon only later is DMW-specific advice.",
+    "summary_markdown": "The [indexing guide](https://qdrant.tech/documentation/manage-data/indexing/) describes payload indexes, filter-cardinality estimates and vector/payload query planning. The [quantisation guide](https://qdrant.tech/documentation/manage-data/quantization/) documents compressed representations and memory/storage choices. The [engine repository](https://github.com/qdrant/qdrant) is Apache-2.0. These are properties of the engine, not automatically the Python local implementation. Filter-aware indexing is relevant evidence for treating scope selectivity as a first-class query-planning concern.",
+    "claims_markdown": "**C-046 — yes:** The report's engine-side payload filtering, quantisation/on-disk facilities and licence are supported. Its recommendation to accept a daemon only later is DMW-specific advice.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-046",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "LIT-046, Qdrant contributors, [indexing](https://qdrant.tech/documentation/manage-data/indexing/), [quantization](https://qdrant.tech/documentation/manage-data/quantization/)",
+      "summary": "Earlier verified engine configuration evidence; it is not automatic evidence for local-mode/Edge parity.",
+      "evidence_scope": "Earlier verified engine configuration evidence; it is not automatic evidence for local-mode/Edge parity.",
+      "source_urls": [
+        "https://qdrant.tech/documentation/manage-data/indexing/",
+        "https://qdrant.tech/documentation/manage-data/quantization/"
+      ],
+      "verified_urls": [
+        "https://qdrant.tech/documentation/manage-data/indexing/",
+        "https://qdrant.tech/documentation/manage-data/quantization/"
+      ],
+      "source_entry_markdown": "| LIT-046, Qdrant contributors, [indexing](https://qdrant.tech/documentation/manage-data/indexing/), [quantization](https://qdrant.tech/documentation/manage-data/quantization/) | Earlier verified engine configuration evidence; it is not automatic evidence for local-mode/Edge parity. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-18",
+          "markdown": "| GEM-CL-VEC-18 | Qdrant supports binary quantization, full-vector rescoring and named dense/sparse vectors. | yes | LIT-294/046 verify engine capabilities; the result is not automatically binding/API parity. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

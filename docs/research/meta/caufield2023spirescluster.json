@@ -1,0 +1,83 @@
+{
+  "key": "caufield2023spirescluster",
+  "area": "ontology",
+  "title": "Structured prompt interrogation and recursive extraction of semantics (SPIRES): A method for populating knowledge bases using zero-shot learning / OntoGPT",
+  "year": 2023,
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "J. Harry Caufield",
+    "Harshad Hegde",
+    "Vincent Emonet",
+    "Nomi L. Harris",
+    "Marcin P. Joachimiak",
+    "Nicolas Matentzoglu",
+    "HyeongSik Kim",
+    "Sierra A. T. Moxon",
+    "Justin T. Reese",
+    "Melissa A. Haendel",
+    "Peter N. Robinson",
+    "Christopher J. Mungall"
+  ],
+  "venue": "arXiv preprint; OntoGPT repository",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-010"
+  ],
+  "url": "https://arxiv.org/abs/2304.02711",
+  "oa_url": "https://arxiv.org/html/2304.02711v2",
+  "source_urls": [
+    "https://arxiv.org/abs/2304.02711",
+    "https://arxiv.org/html/2304.02711v2",
+    "https://github.com/monarch-initiative/ontogpt"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2304.02711",
+    "https://arxiv.org/html/2304.02711v2",
+    "https://github.com/monarch-initiative/ontogpt"
+  ],
+  "fullcitation": "J. Harry Caufield, Harshad Hegde, Vincent Emonet, Nomi L. Harris, Marcin P. Joachimiak, Nicolas Matentzoglu, HyeongSik Kim, Sierra A. T. Moxon, Justin T. Reese, Melissa A. Haendel, Peter N. Robinson and Christopher J. Mungall. *Structured prompt interrogation and recursive extraction of semantics (SPIRES): A method for populating knowledge bases using zero-shot learning*. arXiv:2304.02711, v2 dated 2023-12-22, first submitted 2023-04-05. [Identity](https://arxiv.org/abs/2304.02711); [full text](https://arxiv.org/html/2304.02711v2). Implementation: Monarch Initiative contributors, [OntoGPT repository](https://github.com/monarch-initiative/ontogpt), undated living README retrieved 2026-10-19. Identity/URLs: verified. Claim-support verdict: **yes**.",
+  "summary": "SPIRES uses a schema to generate extraction prompts, recursively fills nested structures and grounds named entities to vocabulary or ontology identifiers. OntoGPT implements this family of methods. It is useful evidence for separating extraction and identifier grounding. Its biomedical examples do not establish DMW accuracy or make every extracted relation logically valid.",
+  "claims": "- CL-ONTO-018 — **yes**: the report's schema-oriented prompts and subsequent mapping to ontology IDs match the method and implementation.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Method description; OntoGPT README",
+  "evidence_scope": "Method description; OntoGPT README; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "caufield2023spires",
+      "title": "Structured prompt interrogation and recursive extraction of semantics (SPIRES): A method for populating knowledge bases using zero-shot learning",
+      "urls": [
+        "https://arxiv.org/abs/2304.02711",
+        "https://arxiv.org/html/2304.02711v2"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-010 — SPIRES and OntoGPT source cluster",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-010 — SPIRES and OntoGPT source cluster\n\n**Citation:** J. Harry Caufield, Harshad Hegde, Vincent Emonet, Nomi L. Harris, Marcin P. Joachimiak, Nicolas Matentzoglu, HyeongSik Kim, Sierra A. T. Moxon, Justin T. Reese, Melissa A. Haendel, Peter N. Robinson and Christopher J. Mungall. *Structured prompt interrogation and recursive extraction of semantics (SPIRES): A method for populating knowledge bases using zero-shot learning*. arXiv:2304.02711, v2 dated 2023-12-22, first submitted 2023-04-05. [Identity](https://arxiv.org/abs/2304.02711); [full text](https://arxiv.org/html/2304.02711v2). Implementation: Monarch Initiative contributors, [OntoGPT repository](https://github.com/monarch-initiative/ontogpt), undated living README retrieved 2026-10-19. Identity/URLs: verified. Claim-support verdict: **yes**.\n\nSPIRES uses a schema to generate extraction prompts, recursively fills nested structures and grounds named entities to vocabulary or ontology identifiers. OntoGPT implements this family of methods. It is useful evidence for separating extraction and identifier grounding. Its biomedical examples do not establish DMW accuracy or make every extracted relation logically valid.\n\n- CL-ONTO-018 — **yes**: the report's schema-oriented prompts and subsequent mapping to ontology IDs match the method and implementation.",
+    "summary_markdown": "SPIRES uses a schema to generate extraction prompts, recursively fills nested structures and grounds named entities to vocabulary or ontology identifiers. OntoGPT implements this family of methods. It is useful evidence for separating extraction and identifier grounding. Its biomedical examples do not establish DMW accuracy or make every extracted relation logically valid.",
+    "claims_markdown": "- CL-ONTO-018 — **yes**: the report's schema-oriented prompts and subsequent mapping to ontology IDs match the method and implementation.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "SPIRES arXiv v2",
+  "version_date": "2023-12-22",
+  "version_date_kind": "preprint revision; OntoGPT is living documentation"
+}

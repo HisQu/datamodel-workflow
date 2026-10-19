@@ -1,0 +1,129 @@
+{
+  "key": "gem488-models-dev-api-routing-pricing-and-capability-checks-wavespeed-bl",
+  "area": "providers",
+  "title": "Models.dev API: Routing, Pricing, and Capability Checks | WaveSpeed Blog",
+  "source_type": "document",
+  "authors": [
+    "Dora, byline as stated in article; WaveSpeed"
+  ],
+  "venue": "wavespeed.ai",
+  "year": 2026,
+  "version_date": "2026-06-30",
+  "lit_ids": [
+    "LIT-488"
+  ],
+  "source_urls": [
+    "https://wavespeed.ai/blog/ai-api-pricing/models-dev-api-guide/"
+  ],
+  "verified_urls": [
+    "https://wavespeed.ai/blog/ai-api-pricing/models-dev-api-guide/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://wavespeed.ai/blog/ai-api-pricing/models-dev-api-guide/",
+  "schema_version": 1,
+  "fullcitation": "Dora, byline as stated in article; WaveSpeed. *Models.dev API: Routing, Pricing, and Capability Checks | WaveSpeed Blog*. Publisher/platform: wavespeed.ai. WaveSpeed Blog, 2026-06-30. Retrieved/checked 2026-10-19. Citation IDs: 10.",
+  "summary": "The author proposes a shortlist-oriented local model catalog. She distinguishes canonical and provider IDs, labels internal field names as her own, and warns that metadata cannot prove account access. The article's cost example uses a zero fallback despite its prose warning. Its advice does not justify ID stripping or registry authority over a deployment.",
+  "claims": "| GEM-CL-CAP-39 | Models.dev separates canonical facts from provider overrides and provides api.json, models.json and catalog.json. | yes | LIT-101. README and live payloads verify endpoints and explicit base_model/canonical_model_id links. |\n| GEM-CL-CAP-40 | The report gives Models.dev's exact paths and field names. | partly | LIT-101, LIT-488. The blog labels camelCase names as its own internal type; native [limit].context/input/output and provider model paths differ. |\n| GEM-CL-CAP-41 | Models.dev is architecturally cleanest and LiteLLM uniquely largest. | not verifiable | LIT-488, LIT-526, LIT-527, LIT-103. No comparative coverage, accuracy, independence or architecture study establishes the superlatives. |\n| GEM-CL-CAP-52 | Unknown limits/prices must remain distinct from verified zero values. | yes | LIT-489, LIT-488, LIT-103. Supported as an evidence distinction. It does not imply every source implements it correctly. |\n| GEM-CL-CAP-54 | Five strict precedence layers are necessary and sufficient for durable capability resolution. | not verifiable | LIT-488, LIT-498, LIT-525. This is the report's architecture proposal. No cited contract or DMW validation establishes it. |\n| GEM-CL-CAP-56 | Stripping vendor prefixes, date suffixes and quantization tags safely resolves canonical model identity. | no | LIT-101, LIT-489, LIT-487. Primary evidence supplies explicit relationships or exact keys, not this lossy heuristic. Deployment/model revisions must remain distinct. |\n| GEM-CL-CAP-57 | Live provider fields must always override external data in exactly the proposed precedence order. | not verifiable | LIT-094, LIT-108, LIT-488. Scope-aware operational limits are useful. One universal precedence policy is not standardized or validated. |\n| GEM-CL-CAP-58 | Automatically probing unknowns or running optimistically with an assumption is the correct step gate. | not verifiable | LIT-488, LIT-498, LIT-518. Proposed policy, not demonstrated correctness. It differs from CAP-1/CAP-3 and P-15 E-6. |\n| GEM-CL-CAP-79 | The design guarantees self-healing operation for five years without code modifications. | not verifiable | LIT-488, LIT-525, LIT-516. Untested DMW prediction. New protocols, auth, shapes and semantics may need code changes. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Endpoint table, local type, identity, cost and verification sections. Primary resolution: LIT-101.",
+  "evidence_scope": "Endpoint table, local type, identity, cost and verification sections. Primary resolution: LIT-101.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-488",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Dora, byline as stated in article; WaveSpeed. *Models.dev API: Routing, Pricing, and Capability Checks | WaveSpeed Blog*. Publisher/platform: wavespeed.ai. WaveSpeed Blog, 2026-06-30. Retrieved/checked 2026-10-19. Citation IDs: 10.",
+      "summary": "The author proposes a shortlist-oriented local model catalog. She distinguishes canonical and provider IDs, labels internal field names as her own, and warns that metadata cannot prove account access. The article's cost example uses a zero fallback despite its prose warning. Its advice does not justify ID stripping or registry authority over a deployment.",
+      "evidence_scope": "Endpoint table, local type, identity, cost and verification sections. Primary resolution: LIT-101.",
+      "source_urls": [
+        "https://wavespeed.ai/blog/ai-api-pricing/models-dev-api-guide/"
+      ],
+      "verified_urls": [
+        "https://wavespeed.ai/blog/ai-api-pricing/models-dev-api-guide/"
+      ],
+      "source_entry_markdown": "### LIT-488 — Models.dev API: Routing, Pricing, and Capability Checks · WaveSpeed Blog\n\n**Citation:** Dora, byline as stated in article; WaveSpeed. *Models.dev API: Routing, Pricing, and Capability Checks | WaveSpeed Blog*. Publisher/platform: wavespeed.ai. WaveSpeed Blog, 2026-06-30. Retrieved/checked 2026-10-19. Citation IDs: 10.\n\n**Identity: verified. Working URL(s):** [10](https://wavespeed.ai/blog/ai-api-pricing/models-dev-api-guide/).\n\n**Summary:** The author proposes a shortlist-oriented local model catalog. She distinguishes canonical and provider IDs, labels internal field names as her own, and warns that metadata cannot prove account access. The article's cost example uses a zero fallback despite its prose warning. Its advice does not justify ID stripping or registry authority over a deployment.\n\n**Attributed claims:** GEM-CL-CAP-39, GEM-CL-CAP-40, GEM-CL-CAP-41, GEM-CL-CAP-52, GEM-CL-CAP-56. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Endpoint table, local type, identity, cost and verification sections. Primary resolution: LIT-101.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-39",
+          "markdown": "| GEM-CL-CAP-39 | Models.dev separates canonical facts from provider overrides and provides api.json, models.json and catalog.json. | yes | LIT-101. README and live payloads verify endpoints and explicit base_model/canonical_model_id links. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-40",
+          "markdown": "| GEM-CL-CAP-40 | The report gives Models.dev's exact paths and field names. | partly | LIT-101, LIT-488. The blog labels camelCase names as its own internal type; native [limit].context/input/output and provider model paths differ. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-41",
+          "markdown": "| GEM-CL-CAP-41 | Models.dev is architecturally cleanest and LiteLLM uniquely largest. | not verifiable | LIT-488, LIT-526, LIT-527, LIT-103. No comparative coverage, accuracy, independence or architecture study establishes the superlatives. |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-CAP-52",
+          "markdown": "| GEM-CL-CAP-52 | Unknown limits/prices must remain distinct from verified zero values. | yes | LIT-489, LIT-488, LIT-103. Supported as an evidence distinction. It does not imply every source implements it correctly. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-54",
+          "markdown": "| GEM-CL-CAP-54 | Five strict precedence layers are necessary and sufficient for durable capability resolution. | not verifiable | LIT-488, LIT-498, LIT-525. This is the report's architecture proposal. No cited contract or DMW validation establishes it. |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-CAP-56",
+          "markdown": "| GEM-CL-CAP-56 | Stripping vendor prefixes, date suffixes and quantization tags safely resolves canonical model identity. | no | LIT-101, LIT-489, LIT-487. Primary evidence supplies explicit relationships or exact keys, not this lossy heuristic. Deployment/model revisions must remain distinct. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-57",
+          "markdown": "| GEM-CL-CAP-57 | Live provider fields must always override external data in exactly the proposed precedence order. | not verifiable | LIT-094, LIT-108, LIT-488. Scope-aware operational limits are useful. One universal precedence policy is not standardized or validated. |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-CAP-58",
+          "markdown": "| GEM-CL-CAP-58 | Automatically probing unknowns or running optimistically with an assumption is the correct step gate. | not verifiable | LIT-488, LIT-498, LIT-518. Proposed policy, not demonstrated correctness. It differs from CAP-1/CAP-3 and P-15 E-6. |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-CAP-79",
+          "markdown": "| GEM-CL-CAP-79 | The design guarantees self-healing operation for five years without code modifications. | not verifiable | LIT-488, LIT-525, LIT-516. Untested DMW prediction. New protocols, auth, shapes and semantics may need code changes. |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 10,
+          "markdown": "| 10 | <https://wavespeed.ai/blog/ai-api-pricing/models-dev-api-guide/> | LIT-488; [primary evidence](https://github.com/anomalyco/models.dev) LIT-101 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://wavespeed.ai/blog/ai-api-pricing/models-dev-api-guide/"
+          ],
+          "lit_ids": [
+            "LIT-488",
+            "LIT-101"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-488 — Models.dev API: Routing, Pricing, and Capability Checks · WaveSpeed Blog\n\n**Citation:** Dora, byline as stated in article; WaveSpeed. *Models.dev API: Routing, Pricing, and Capability Checks | WaveSpeed Blog*. Publisher/platform: wavespeed.ai. WaveSpeed Blog, 2026-06-30. Retrieved/checked 2026-10-19. Citation IDs: 10.\n\n**Identity: verified. Working URL(s):** [10](https://wavespeed.ai/blog/ai-api-pricing/models-dev-api-guide/).\n\n**Summary:** The author proposes a shortlist-oriented local model catalog. She distinguishes canonical and provider IDs, labels internal field names as her own, and warns that metadata cannot prove account access. The article's cost example uses a zero fallback despite its prose warning. Its advice does not justify ID stripping or registry authority over a deployment.\n\n**Attributed claims:** GEM-CL-CAP-39, GEM-CL-CAP-40, GEM-CL-CAP-41, GEM-CL-CAP-52, GEM-CL-CAP-56. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Endpoint table, local type, identity, cost and verification sections. Primary resolution: LIT-101.",
+    "summary_markdown": "The author proposes a shortlist-oriented local model catalog. She distinguishes canonical and provider IDs, labels internal field names as her own, and warns that metadata cannot prove account access. The article's cost example uses a zero fallback despite its prose warning. Its advice does not justify ID stripping or registry authority over a deployment.",
+    "claims_markdown": "| GEM-CL-CAP-39 | Models.dev separates canonical facts from provider overrides and provides api.json, models.json and catalog.json. | yes | LIT-101. README and live payloads verify endpoints and explicit base_model/canonical_model_id links. |\n| GEM-CL-CAP-40 | The report gives Models.dev's exact paths and field names. | partly | LIT-101, LIT-488. The blog labels camelCase names as its own internal type; native [limit].context/input/output and provider model paths differ. |\n| GEM-CL-CAP-41 | Models.dev is architecturally cleanest and LiteLLM uniquely largest. | not verifiable | LIT-488, LIT-526, LIT-527, LIT-103. No comparative coverage, accuracy, independence or architecture study establishes the superlatives. |\n| GEM-CL-CAP-52 | Unknown limits/prices must remain distinct from verified zero values. | yes | LIT-489, LIT-488, LIT-103. Supported as an evidence distinction. It does not imply every source implements it correctly. |\n| GEM-CL-CAP-54 | Five strict precedence layers are necessary and sufficient for durable capability resolution. | not verifiable | LIT-488, LIT-498, LIT-525. This is the report's architecture proposal. No cited contract or DMW validation establishes it. |\n| GEM-CL-CAP-56 | Stripping vendor prefixes, date suffixes and quantization tags safely resolves canonical model identity. | no | LIT-101, LIT-489, LIT-487. Primary evidence supplies explicit relationships or exact keys, not this lossy heuristic. Deployment/model revisions must remain distinct. |\n| GEM-CL-CAP-57 | Live provider fields must always override external data in exactly the proposed precedence order. | not verifiable | LIT-094, LIT-108, LIT-488. Scope-aware operational limits are useful. One universal precedence policy is not standardized or validated. |\n| GEM-CL-CAP-58 | Automatically probing unknowns or running optimistically with an assumption is the correct step gate. | not verifiable | LIT-488, LIT-498, LIT-518. Proposed policy, not demonstrated correctness. It differs from CAP-1/CAP-3 and P-15 E-6. |\n| GEM-CL-CAP-79 | The design guarantees self-healing operation for five years without code modifications. | not verifiable | LIT-488, LIT-525, LIT-516. Untested DMW prediction. New protocols, auth, shapes and semantics may need code changes. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

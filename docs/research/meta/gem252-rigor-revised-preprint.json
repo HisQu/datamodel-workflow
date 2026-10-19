@@ -1,0 +1,124 @@
+{
+  "key": "gem252-rigor-revised-preprint",
+  "area": "ontology",
+  "title": "Retrieval-Augmented Generation of Ontologies from Relational Databases",
+  "source_type": "paper",
+  "authors": [
+    "Nadeen Fathallah",
+    "Mojtaba Nayyeri",
+    "Athish A Yogi",
+    "Ratan Bahadur Thapa",
+    "Hans-Michael Tautenhahn",
+    "Anton Schnurpel",
+    "Steffen Staab"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2026,
+  "version": "arXiv v2",
+  "version_date": "2026-07-26",
+  "lit_ids": [
+    "LIT-252"
+  ],
+  "source_urls": [
+    "https://arxiv.org/pdf/2506.01232v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/pdf/2506.01232v2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/pdf/2506.01232v2",
+  "schema_version": 1,
+  "fullcitation": "Nadeen Fathallah, Mojtaba Nayyeri, Athish A Yogi, Ratan Bahadur Thapa, Hans-Michael Tautenhahn, Anton Schnurpel and Steffen Staab. Retrieval-Augmented Generation of Ontologies from Relational Databases. arXiv:2506.01232v2, 2026-07-26; abstract record says accepted at ISWC26. This is a separate revision from LIT-197.",
+  "summary": "V2 uses all-MiniLM-L6-v2, k=3 per source and FAISS. It retrieves ontology, documentation and external-repository texts. Generation ran on two A100 GPUs; no sub-8-ms CPU query result is supplied. Its judge/graph validation and final HermiT/OOPS evaluation remain distinct operations.",
+  "claims": "| <a id=\"gem-cl-onto-041\"></a>GEM-CL-ONTO-041 | **partly** | RIGOR v1 uses MPNet for retrieval and MiniLM for evaluation. The cited current PDF is v2 and does use MiniLM retrieval. The report mixes revisions. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2), [LIT-233](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) |\n| <a id=\"gem-cl-onto-042\"></a>GEM-CL-ONTO-042 | **partly** | V2 explicitly sets k=3 per source. Both revisions retrieve ontology, external-repository and documentation context, broader than labels/definitions alone. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2) |\n| <a id=\"gem-cl-onto-043\"></a>GEM-CL-ONTO-043 | **partly** | Both RIGOR revisions report generation on two A100 GPUs. MiniLM feasibility is plausible, but no CPU-only DMW latency/re-indexing measurement is given. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2) |\n| <a id=\"gem-cl-onto-044\"></a>GEM-CL-ONTO-044 | **partly** | RIGOR’s generator/judge loop, graph checks and final HermiT/OOPS evaluations are real, but are not one uniform automated reasoner gate. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2) |\n| <a id=\"gem-cl-onto-045\"></a>GEM-CL-ONTO-045 | **yes** | RIGOR reports better quality than its baseline/non-iterative variants; v1 and v2 use different setups, databases and author order. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Supplied unversioned PDF resolved to v2; footer and abstract record confirm revision. Retrieval §3.3, evaluation/resources and validation passages parsed in memory.",
+  "evidence_scope": "Supplied unversioned PDF resolved to v2; footer and abstract record confirm revision. Retrieval §3.3, evaluation/resources and validation passages parsed in memory.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2506.01232",
+      "title": "Retrieval-Augmented Generation of Ontologies from Relational Databases",
+      "urls": [
+        "https://arxiv.org/pdf/2506.01232v2"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-252",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Nadeen Fathallah, Mojtaba Nayyeri, Athish A Yogi, Ratan Bahadur Thapa, Hans-Michael Tautenhahn, Anton Schnurpel and Steffen Staab. Retrieval-Augmented Generation of Ontologies from Relational Databases. arXiv:2506.01232v2, 2026-07-26; abstract record says accepted at ISWC26. This is a separate revision from LIT-197.",
+      "summary": "V2 uses all-MiniLM-L6-v2, k=3 per source and FAISS. It retrieves ontology, documentation and external-repository texts. Generation ran on two A100 GPUs; no sub-8-ms CPU query result is supplied. Its judge/graph validation and final HermiT/OOPS evaluation remain distinct operations.",
+      "evidence_scope": "Supplied unversioned PDF resolved to v2; footer and abstract record confirm revision. Retrieval §3.3, evaluation/resources and validation passages parsed in memory.",
+      "source_urls": [
+        "https://arxiv.org/pdf/2506.01232v2"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/pdf/2506.01232v2"
+      ],
+      "source_entry_markdown": "### LIT-252 — RIGOR revised preprint\n\n**Citation:** Nadeen Fathallah, Mojtaba Nayyeri, Athish A Yogi, Ratan Bahadur Thapa, Hans-Michael Tautenhahn, Anton Schnurpel and Steffen Staab. Retrieval-Augmented Generation of Ontologies from Relational Databases. arXiv:2506.01232v2, 2026-07-26; abstract record says accepted at ISWC26. This is a separate revision from LIT-197.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/pdf/2506.01232v2). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nV2 uses all-MiniLM-L6-v2, k=3 per source and FAISS. It retrieves ontology, documentation and external-repository texts. Generation ran on two A100 GPUs; no sub-8-ms CPU query result is supplied. Its judge/graph validation and final HermiT/OOPS evaluation remain distinct operations.\n\n**Evidence read:** Supplied unversioned PDF resolved to v2; footer and abstract record confirm revision. Retrieval §3.3, evaluation/resources and validation passages parsed in memory. **Report claims:** [GEM-CL-ONTO-041](#gem-cl-onto-041), [GEM-CL-ONTO-042](#gem-cl-onto-042), [GEM-CL-ONTO-043](#gem-cl-onto-043), [GEM-CL-ONTO-044](#gem-cl-onto-044), [GEM-CL-ONTO-045](#gem-cl-onto-045).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-041",
+          "markdown": "| <a id=\"gem-cl-onto-041\"></a>GEM-CL-ONTO-041 | **partly** | RIGOR v1 uses MPNet for retrieval and MiniLM for evaluation. The cited current PDF is v2 and does use MiniLM retrieval. The report mixes revisions. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2), [LIT-233](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-042",
+          "markdown": "| <a id=\"gem-cl-onto-042\"></a>GEM-CL-ONTO-042 | **partly** | V2 explicitly sets k=3 per source. Both revisions retrieve ontology, external-repository and documentation context, broader than labels/definitions alone. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-043",
+          "markdown": "| <a id=\"gem-cl-onto-043\"></a>GEM-CL-ONTO-043 | **partly** | Both RIGOR revisions report generation on two A100 GPUs. MiniLM feasibility is plausible, but no CPU-only DMW latency/re-indexing measurement is given. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-044",
+          "markdown": "| <a id=\"gem-cl-onto-044\"></a>GEM-CL-ONTO-044 | **partly** | RIGOR’s generator/judge loop, graph checks and final HermiT/OOPS evaluations are real, but are not one uniform automated reasoner gate. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-045",
+          "markdown": "| <a id=\"gem-cl-onto-045\"></a>GEM-CL-ONTO-045 | **yes** | RIGOR reports better quality than its baseline/non-iterative variants; v1 and v2 use different setups, databases and author order. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2) |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 36,
+          "markdown": "| 36 | [supplied](https://arxiv.org/pdf/2506.01232) | [LIT-252](https://arxiv.org/pdf/2506.01232v2) | PDF read; resolves to v2 (2026-07-26), MiniLM/k=3; separate record. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/pdf/2506.01232"
+          ],
+          "lit_ids": [
+            "LIT-252"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-252 — RIGOR revised preprint\n\n**Citation:** Nadeen Fathallah, Mojtaba Nayyeri, Athish A Yogi, Ratan Bahadur Thapa, Hans-Michael Tautenhahn, Anton Schnurpel and Steffen Staab. Retrieval-Augmented Generation of Ontologies from Relational Databases. arXiv:2506.01232v2, 2026-07-26; abstract record says accepted at ISWC26. This is a separate revision from LIT-197.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/pdf/2506.01232v2). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nV2 uses all-MiniLM-L6-v2, k=3 per source and FAISS. It retrieves ontology, documentation and external-repository texts. Generation ran on two A100 GPUs; no sub-8-ms CPU query result is supplied. Its judge/graph validation and final HermiT/OOPS evaluation remain distinct operations.\n\n**Evidence read:** Supplied unversioned PDF resolved to v2; footer and abstract record confirm revision. Retrieval §3.3, evaluation/resources and validation passages parsed in memory. **Report claims:** [GEM-CL-ONTO-041](#gem-cl-onto-041), [GEM-CL-ONTO-042](#gem-cl-onto-042), [GEM-CL-ONTO-043](#gem-cl-onto-043), [GEM-CL-ONTO-044](#gem-cl-onto-044), [GEM-CL-ONTO-045](#gem-cl-onto-045).",
+    "summary_markdown": "V2 uses all-MiniLM-L6-v2, k=3 per source and FAISS. It retrieves ontology, documentation and external-repository texts. Generation ran on two A100 GPUs; no sub-8-ms CPU query result is supplied. Its judge/graph validation and final HermiT/OOPS evaluation remain distinct operations.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-041\"></a>GEM-CL-ONTO-041 | **partly** | RIGOR v1 uses MPNet for retrieval and MiniLM for evaluation. The cited current PDF is v2 and does use MiniLM retrieval. The report mixes revisions. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2), [LIT-233](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) |\n| <a id=\"gem-cl-onto-042\"></a>GEM-CL-ONTO-042 | **partly** | V2 explicitly sets k=3 per source. Both revisions retrieve ontology, external-repository and documentation context, broader than labels/definitions alone. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2) |\n| <a id=\"gem-cl-onto-043\"></a>GEM-CL-ONTO-043 | **partly** | Both RIGOR revisions report generation on two A100 GPUs. MiniLM feasibility is plausible, but no CPU-only DMW latency/re-indexing measurement is given. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2) |\n| <a id=\"gem-cl-onto-044\"></a>GEM-CL-ONTO-044 | **partly** | RIGOR’s generator/judge loop, graph checks and final HermiT/OOPS evaluations are real, but are not one uniform automated reasoner gate. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2) |\n| <a id=\"gem-cl-onto-045\"></a>GEM-CL-ONTO-045 | **yes** | RIGOR reports better quality than its baseline/non-iterative variants; v1 and v2 use different setups, databases and author order. | [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-252](https://arxiv.org/pdf/2506.01232v2) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

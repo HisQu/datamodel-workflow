@@ -1,0 +1,85 @@
+{
+  "key": "gem623-firebase-caching-guide",
+  "area": "runtime",
+  "title": "Context caching in Firebase AI Logic",
+  "source_type": "document",
+  "authors": [
+    "Google / Firebase"
+  ],
+  "venue": "Undated living documentation",
+  "lit_ids": [
+    "LIT-623"
+  ],
+  "source_urls": [
+    "https://firebase.google.com/docs/ai-logic/context-caching"
+  ],
+  "verified_urls": [
+    "https://firebase.google.com/docs/ai-logic/context-caching"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://firebase.google.com/docs/ai-logic/context-caching",
+  "schema_version": 1,
+  "fullcitation": "Google / Firebase. Context caching in Firebase AI Logic. Undated living documentation; retrieved 2026-10-19.",
+  "summary": "Firebase describes implicit caching and a server-side explicit cache lifecycle for supported backend models. The instructions cannot be treated as universal Interactions API cache-object support.",
+  "claims": "| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Implicit minimums; explicit cache creation, metadata, update and delete sections.",
+  "evidence_scope": "Implicit minimums; explicit cache creation, metadata, update and delete sections.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-623",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Google / Firebase. Context caching in Firebase AI Logic. Undated living documentation; retrieved 2026-10-19.",
+      "summary": "Firebase describes implicit caching and a server-side explicit cache lifecycle for supported backend models. The instructions cannot be treated as universal Interactions API cache-object support.",
+      "evidence_scope": "Implicit minimums; explicit cache creation, metadata, update and delete sections.",
+      "source_urls": [
+        "https://firebase.google.com/docs/ai-logic/context-caching"
+      ],
+      "verified_urls": [
+        "https://firebase.google.com/docs/ai-logic/context-caching"
+      ],
+      "source_entry_markdown": "### LIT-623 · Firebase caching guide\n\n**Full citation:** Google / Firebase. Context caching in Firebase AI Logic. Undated living documentation; retrieved 2026-10-19.\n\n**URLs:** [source](https://firebase.google.com/docs/ai-logic/context-caching) **Citation IDs:** 59.\n\nFirebase describes implicit caching and a server-side explicit cache lifecycle for supported backend models. The instructions cannot be treated as universal Interactions API cache-object support.\n\n**Attributed report claims:** 29: manual resources and backend-specific support. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Implicit minimums; explicit cache creation, metadata, update and delete sections.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-29",
+          "markdown": "| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 59,
+          "markdown": "| 59 | [supplied 59](https://firebase.google.com/docs/ai-logic/context-caching) | LIT-623 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://firebase.google.com/docs/ai-logic/context-caching"
+          ],
+          "lit_ids": [
+            "LIT-623"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-623 · Firebase caching guide\n\n**Full citation:** Google / Firebase. Context caching in Firebase AI Logic. Undated living documentation; retrieved 2026-10-19.\n\n**URLs:** [source](https://firebase.google.com/docs/ai-logic/context-caching) **Citation IDs:** 59.\n\nFirebase describes implicit caching and a server-side explicit cache lifecycle for supported backend models. The instructions cannot be treated as universal Interactions API cache-object support.\n\n**Attributed report claims:** 29: manual resources and backend-specific support. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Implicit minimums; explicit cache creation, metadata, update and delete sections.",
+    "summary_markdown": "Firebase describes implicit caching and a server-side explicit cache lifecycle for supported backend models. The instructions cannot be treated as universal Interactions API cache-object support.",
+    "claims_markdown": "| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,79 @@
+{
+  "key": "gem239-oops",
+  "area": "ontology",
+  "title": "OOPS! OntOlogy Pitfall Scanner!",
+  "source_type": "document",
+  "authors": [
+    "María Poveda-Villalón and the OOPS! team"
+  ],
+  "venue": "Official service documentation, undated, ",
+  "lit_ids": [
+    "LIT-239"
+  ],
+  "source_urls": [
+    "https://oops.linkeddata.es/"
+  ],
+  "verified_urls": [
+    "https://oops.linkeddata.es/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://oops.linkeddata.es/",
+  "schema_version": 1,
+  "fullcitation": "María Poveda-Villalón and the OOPS! team. OOPS! OntOlogy Pitfall Scanner! Official service documentation, undated, retrieved 2026-10-19; individual byline on the opened landing page not exhaustive.",
+  "summary": "The service detects ontology-modelling pitfalls. A pitfall finding is not identical to logical inconsistency. The report’s zero-critical target and cosine duplicate threshold are proposed acceptance policies, not guaranteed service outcomes.",
+  "claims": "| <a id=\"gem-cl-onto-088\"></a>GEM-CL-ONTO-088 | **not verifiable** | Zero critical pitfalls, under-5% redundant proposals and cosine >0.85 as duplicate rejection are uncalibrated DMW policies. | [LIT-239](https://oops.linkeddata.es/) |\n| <a id=\"gem-cl-onto-103\"></a>GEM-CL-ONTO-103 | **no** | Taxonomic cycles, missing domains or cosine similarity are not automatically logical inconsistencies. Pitfalls, policy checks, unsatisfiable classes and consistency require separate results. | [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-239](https://oops.linkeddata.es/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Service scope and evaluation overview.",
+  "evidence_scope": "Service scope and evaluation overview.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-239",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "María Poveda-Villalón and the OOPS! team. OOPS! OntOlogy Pitfall Scanner! Official service documentation, undated, retrieved 2026-10-19; individual byline on the opened landing page not exhaustive.",
+      "summary": "The service detects ontology-modelling pitfalls. A pitfall finding is not identical to logical inconsistency. The report’s zero-critical target and cosine duplicate threshold are proposed acceptance policies, not guaranteed service outcomes.",
+      "evidence_scope": "Service scope and evaluation overview.",
+      "source_urls": [
+        "https://oops.linkeddata.es/"
+      ],
+      "verified_urls": [
+        "https://oops.linkeddata.es/"
+      ],
+      "source_entry_markdown": "### LIT-239 — OOPS!\n\n**Citation:** María Poveda-Villalón and the OOPS! team. OOPS! OntOlogy Pitfall Scanner! Official service documentation, undated, retrieved 2026-10-19; individual byline on the opened landing page not exhaustive.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://oops.linkeddata.es/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe service detects ontology-modelling pitfalls. A pitfall finding is not identical to logical inconsistency. The report’s zero-critical target and cosine duplicate threshold are proposed acceptance policies, not guaranteed service outcomes.\n\n**Evidence read:** Service scope and evaluation overview. **Report claims:** [GEM-CL-ONTO-088](#gem-cl-onto-088).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-088",
+          "markdown": "| <a id=\"gem-cl-onto-088\"></a>GEM-CL-ONTO-088 | **not verifiable** | Zero critical pitfalls, under-5% redundant proposals and cosine >0.85 as duplicate rejection are uncalibrated DMW policies. | [LIT-239](https://oops.linkeddata.es/) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-103",
+          "markdown": "| <a id=\"gem-cl-onto-103\"></a>GEM-CL-ONTO-103 | **no** | Taxonomic cycles, missing domains or cosine similarity are not automatically logical inconsistencies. Pitfalls, policy checks, unsatisfiable classes and consistency require separate results. | [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-239](https://oops.linkeddata.es/) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-239 — OOPS!\n\n**Citation:** María Poveda-Villalón and the OOPS! team. OOPS! OntOlogy Pitfall Scanner! Official service documentation, undated, retrieved 2026-10-19; individual byline on the opened landing page not exhaustive.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://oops.linkeddata.es/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe service detects ontology-modelling pitfalls. A pitfall finding is not identical to logical inconsistency. The report’s zero-critical target and cosine duplicate threshold are proposed acceptance policies, not guaranteed service outcomes.\n\n**Evidence read:** Service scope and evaluation overview. **Report claims:** [GEM-CL-ONTO-088](#gem-cl-onto-088).",
+    "summary_markdown": "The service detects ontology-modelling pitfalls. A pitfall finding is not identical to logical inconsistency. The report’s zero-critical target and cosine duplicate threshold are proposed acceptance policies, not guaranteed service outcomes.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-088\"></a>GEM-CL-ONTO-088 | **not verifiable** | Zero critical pitfalls, under-5% redundant proposals and cosine >0.85 as duplicate rejection are uncalibrated DMW policies. | [LIT-239](https://oops.linkeddata.es/) |\n| <a id=\"gem-cl-onto-103\"></a>GEM-CL-ONTO-103 | **no** | Taxonomic cycles, missing domains or cosine similarity are not automatically logical inconsistencies. Pitfalls, policy checks, unsatisfiable classes and consistency require separate results. | [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-239](https://oops.linkeddata.es/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

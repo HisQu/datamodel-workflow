@@ -1,0 +1,129 @@
+{
+  "key": "google2026models",
+  "area": "capabilities",
+  "title": "Models",
+  "year": 2026,
+  "source_type": "documentation",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-096"
+  ],
+  "url": "https://ai.google.dev/api/models",
+  "source_urls": [
+    "https://ai.google.dev/api/models"
+  ],
+  "verified_urls": [
+    "https://ai.google.dev/api/models"
+  ],
+  "fullcitation": "Google. *Models*. Gemini API reference, Google AI for Developers. Page states last updated 2026-09-23 UTC; retrieved 2026-10-19. REST `v1beta` model list/get resources.",
+  "summary": "The resource documents base identity, version, input/output token limits, supported generation methods, thinking support and sampling metadata. It is paginated. It does not provide the full modality, tool, schema-enforcement and pricing matrix proposed in the report. An omitted `topK` has documented parameter semantics, illustrating why adapters must read individual field contracts.",
+  "claims": "**C-096, attributed report claims:** The Gemini comparison lists `name`, `baseModelId`, `version`, `inputTokenLimit`, `outputTokenLimit`, `supportedGenerationMethods`, `thinking` and sampling information, while noting remaining gaps. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** These are input/output maxima, not proof of a universally additive combined context window.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-096 — Gemini model resources",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-096 — Gemini model resources\n\n**Citation:** Google. *Models*. Gemini API reference, Google AI for Developers. Page states last updated 2026-09-23 UTC; retrieved 2026-10-19. REST `v1beta` model list/get resources.\n\n**Opened URL:** [Models](https://ai.google.dev/api/models).\n\n**Summary:** The resource documents base identity, version, input/output token limits, supported generation methods, thinking support and sampling metadata. It is paginated. It does not provide the full modality, tool, schema-enforcement and pricing matrix proposed in the report. An omitted `topK` has documented parameter semantics, illustrating why adapters must read individual field contracts.\n\n**C-096, attributed report claims:** The Gemini comparison lists `name`, `baseModelId`, `version`, `inputTokenLimit`, `outputTokenLimit`, `supportedGenerationMethods`, `thinking` and sampling information, while noting remaining gaps. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** These are input/output maxima, not proof of a universally additive combined context window.",
+    "summary_markdown": "The resource documents base identity, version, input/output token limits, supported generation methods, thinking support and sampling metadata. It is paginated. It does not provide the full modality, tool, schema-enforcement and pricing matrix proposed in the report. An omitted `topK` has documented parameter semantics, illustrating why adapters must read individual field contracts.",
+    "claims_markdown": "**C-096, attributed report claims:** The Gemini comparison lists `name`, `baseModelId`, `version`, `inputTokenLimit`, `outputTokenLimit`, `supportedGenerationMethods`, `thinking` and sampling information, while noting remaining gaps. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** These are input/output maxima, not proof of a universally additive combined context window.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "REST v1beta",
+  "version_date": "2026-09-23",
+  "version_date_kind": "documentation update",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-096",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Google. *Models  |  Gemini API  |  Google AI for Developers*. Publisher/platform: ai.google.dev. Gemini API reference, v1beta; prior audit recorded last-updated 2026-09-23; no newer publication date established here. Retrieved/checked 2026-10-19. Citation IDs: 14.",
+      "summary": "The Model resource supplies identity, input/output limits, generation methods, thinking and sampling fields. Listing is paginated. It defines what absent topK means. It does not include the full feature matrix attributed elsewhere, nor define structured output or thinking request parameters merely by listing their model-level support.",
+      "evidence_scope": "models.list pagination and Model field definitions. Primary resolution: LIT-545, LIT-546.",
+      "source_urls": [
+        "https://ai.google.dev/api/models"
+      ],
+      "verified_urls": [
+        "https://ai.google.dev/api/models"
+      ],
+      "source_entry_markdown": "### LIT-096 — Models  ·  Gemini API  ·  Google AI for Developers\n\n**Citation:** Google. *Models  |  Gemini API  |  Google AI for Developers*. Publisher/platform: ai.google.dev. Gemini API reference, v1beta; prior audit recorded last-updated 2026-09-23; no newer publication date established here. Retrieved/checked 2026-10-19. Citation IDs: 14.\n\n**Identity: verified. Working URL(s):** [14](https://ai.google.dev/api/models).\n\n**Summary:** The Model resource supplies identity, input/output limits, generation methods, thinking and sampling fields. Listing is paginated. It defines what absent topK means. It does not include the full feature matrix attributed elsewhere, nor define structured output or thinking request parameters merely by listing their model-level support.\n\n**Attributed claims:** GEM-CL-CAP-10, GEM-CL-CAP-53, GEM-CL-CAP-68. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** models.list pagination and Model field definitions. Primary resolution: LIT-545, LIT-546.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-01",
+          "markdown": "| GEM-CL-CAP-01 | The inspected discovery surfaces expose materially different metadata. | yes | LIT-090, LIT-094, LIT-096, LIT-098, LIT-539. Verified provider contracts support the bounded comparison, not a universal nonexistence theorem. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-10",
+          "markdown": "| GEM-CL-CAP-10 | Gemini v1beta Model exposes limits, generation methods, thinking and sampling metadata with paginated listing. | yes | LIT-096. Exact field definitions read, including topK omission semantics. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-53",
+          "markdown": "| GEM-CL-CAP-53 | Absence of evidence can never mean unsupported in a resolver. | no | LIT-109, LIT-516, LIT-096. ACP defines omission defaults; Gemini defines absent topK behavior. Source-specific rules take precedence over a slogan. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-68",
+          "markdown": "| GEM-CL-CAP-68 | Gemini thinking and traces have one portable thinkingConfig/part mapping. | partly | LIT-096, LIT-544, LIT-545. Controls exist but operations/generations differ; current Interactions also uses thought steps and signatures. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 2,
+          "markdown": "| 2 | <https://dumbarr.com/api/ai/> | LIT-481; [primary evidence](https://developers.openai.com/api/reference/resources/models/methods/list) LIT-090, LIT-096, LIT-493 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://dumbarr.com/api/ai/"
+          ],
+          "lit_ids": [
+            "LIT-481",
+            "LIT-090",
+            "LIT-096",
+            "LIT-493"
+          ]
+        },
+        {
+          "citation_id": 14,
+          "markdown": "| 14 | <https://ai.google.dev/api/models> | LIT-096; [primary evidence](https://ai.google.dev/gemini-api/docs/thinking) LIT-545, LIT-546 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://ai.google.dev/api/models"
+          ],
+          "lit_ids": [
+            "LIT-096",
+            "LIT-545",
+            "LIT-546"
+          ]
+        }
+      ]
+    }
+  ]
+}

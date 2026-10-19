@@ -1,0 +1,86 @@
+{
+  "key": "gem208-keet-blog-page",
+  "area": "ontology",
+  "title": "Keet blog, page 2: research and modelling, with some relevance for society",
+  "source_type": "document",
+  "authors": [
+    "C. Maria Keet"
+  ],
+  "venue": "Rolling blog archive, ",
+  "lit_ids": [
+    "LIT-208"
+  ],
+  "source_urls": [
+    "https://keet.wordpress.com/page/2/"
+  ],
+  "verified_urls": [
+    "https://keet.wordpress.com/page/2/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://keet.wordpress.com/page/2/",
+  "schema_version": 1,
+  "fullcitation": "C. Maria Keet. Keet blog, page 2: research and modelling, with some relevance for society. Rolling blog archive, retrieved 2026-10-19; no single cited article or stable date.",
+  "summary": "A moving archive is not a precise reference for the report’s claims about nested RDF structures or LLM format comprehension. Its identity is verified, but the intended passage was not pinned. Normative Manchester and RDF evidence is cited separately.",
+  "claims": "| <a id=\"gem-cl-onto-060\"></a>GEM-CL-ONTO-060 | **partly** | Manchester is used in real studies and has an official grammar. Claims of highest LLM readability/comprehension lack an equivalent-information format benchmark; DL-ReasonSuite full text was blocked. | [LIT-015](https://www.w3.org/TR/owl2-manchester-syntax/), [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-207](https://api.crossref.org/works/10.3390/app16041821), [LIT-208](https://keet.wordpress.com/page/2/), [LIT-209](https://proceedings.mlr.press/v284/barua25a.html), [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf) |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Archive page and its visible posts.",
+  "evidence_scope": "Archive page and its visible posts.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-208",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "not verifiable",
+      "fullcitation": "C. Maria Keet. Keet blog, page 2: research and modelling, with some relevance for society. Rolling blog archive, retrieved 2026-10-19; no single cited article or stable date.",
+      "summary": "A moving archive is not a precise reference for the report’s claims about nested RDF structures or LLM format comprehension. Its identity is verified, but the intended passage was not pinned. Normative Manchester and RDF evidence is cited separately.",
+      "evidence_scope": "Archive page and its visible posts.",
+      "source_urls": [
+        "https://keet.wordpress.com/page/2/"
+      ],
+      "verified_urls": [
+        "https://keet.wordpress.com/page/2/"
+      ],
+      "source_entry_markdown": "### LIT-208 — Keet blog page\n\n**Citation:** C. Maria Keet. Keet blog, page 2: research and modelling, with some relevance for society. Rolling blog archive, retrieved 2026-10-19; no single cited article or stable date.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://keet.wordpress.com/page/2/). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nA moving archive is not a precise reference for the report’s claims about nested RDF structures or LLM format comprehension. Its identity is verified, but the intended passage was not pinned. Normative Manchester and RDF evidence is cited separately.\n\n**Evidence read:** Archive page and its visible posts. **Report claims:** [GEM-CL-ONTO-060](#gem-cl-onto-060).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-060",
+          "markdown": "| <a id=\"gem-cl-onto-060\"></a>GEM-CL-ONTO-060 | **partly** | Manchester is used in real studies and has an official grammar. Claims of highest LLM readability/comprehension lack an equivalent-information format benchmark; DL-ReasonSuite full text was blocked. | [LIT-015](https://www.w3.org/TR/owl2-manchester-syntax/), [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-207](https://api.crossref.org/works/10.3390/app16041821), [LIT-208](https://keet.wordpress.com/page/2/), [LIT-209](https://proceedings.mlr.press/v284/barua25a.html), [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 48,
+          "markdown": "| 48 | [supplied](https://keet.wordpress.com/page/2/) | [LIT-015](https://www.w3.org/TR/owl2-manchester-syntax/); supplied item LIT-208 | Rolling blog archive read; intended specific passage not resolved. | not verifiable |",
+          "supplied_urls": [
+            "https://keet.wordpress.com/page/2/"
+          ],
+          "lit_ids": [
+            "LIT-015",
+            "LIT-208"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-208 — Keet blog page\n\n**Citation:** C. Maria Keet. Keet blog, page 2: research and modelling, with some relevance for society. Rolling blog archive, retrieved 2026-10-19; no single cited article or stable date.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://keet.wordpress.com/page/2/). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nA moving archive is not a precise reference for the report’s claims about nested RDF structures or LLM format comprehension. Its identity is verified, but the intended passage was not pinned. Normative Manchester and RDF evidence is cited separately.\n\n**Evidence read:** Archive page and its visible posts. **Report claims:** [GEM-CL-ONTO-060](#gem-cl-onto-060).",
+    "summary_markdown": "A moving archive is not a precise reference for the report’s claims about nested RDF structures or LLM format comprehension. Its identity is verified, but the intended passage was not pinned. Normative Manchester and RDF evidence is cited separately.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-060\"></a>GEM-CL-ONTO-060 | **partly** | Manchester is used in real studies and has an official grammar. Claims of highest LLM readability/comprehension lack an equivalent-information format benchmark; DL-ReasonSuite full text was blocked. | [LIT-015](https://www.w3.org/TR/owl2-manchester-syntax/), [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-207](https://api.crossref.org/works/10.3390/app16041821), [LIT-208](https://keet.wordpress.com/page/2/), [LIT-209](https://proceedings.mlr.press/v284/barua25a.html), [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

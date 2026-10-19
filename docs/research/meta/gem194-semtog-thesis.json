@@ -1,0 +1,95 @@
+{
+  "key": "gem194-semtog-thesis",
+  "area": "ontology",
+  "title": "Semantic Think-on-Graph (SemToG): Enhancing GraphRAG through Semantic Community Detection",
+  "source_type": "thesis",
+  "authors": [
+    "Sugam Mishra"
+  ],
+  "venue": "MS thesis, South Dakota State University, 2025, Electronic Theses and Dissertations 1863",
+  "year": 2025,
+  "lit_ids": [
+    "LIT-194"
+  ],
+  "source_urls": [
+    "https://openprairie.sdstate.edu/etd2/1863/"
+  ],
+  "verified_urls": [
+    "https://openprairie.sdstate.edu/etd2/1863/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://openprairie.sdstate.edu/etd2/1863/",
+  "schema_version": 1,
+  "fullcitation": "Sugam Mishra. Semantic Think-on-Graph (SemToG): Enhancing GraphRAG through Semantic Community Detection. MS thesis, South Dakota State University, 2025, Electronic Theses and Dissertations 1863; exact award day not stated.",
+  "summary": "The abstract reports 2–5% accuracy gains over FastToG and fewer expansion steps. Its key addition is semantic node/relation embeddings in community detection. It does not support treating SemToG as purely structural pruning or embedding-free traversal.",
+  "claims": "| <a id=\"gem-cl-onto-033\"></a>GEM-CL-ONTO-033 | **partly** | SemToG’s institutional abstract reports 2–5% gains and fewer steps. Full methods were inaccessible; it adds semantic embeddings, not just structural pruning. | [LIT-194](https://openprairie.sdstate.edu/etd2/1863/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Institutional title, author, abstract and citation. Supplied PDF URL returned 403; full thesis not read.",
+  "evidence_scope": "Institutional title, author, abstract and citation. Supplied PDF URL returned 403; full thesis not read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-194",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Sugam Mishra. Semantic Think-on-Graph (SemToG): Enhancing GraphRAG through Semantic Community Detection. MS thesis, South Dakota State University, 2025, Electronic Theses and Dissertations 1863; exact award day not stated.",
+      "summary": "The abstract reports 2–5% accuracy gains over FastToG and fewer expansion steps. Its key addition is semantic node/relation embeddings in community detection. It does not support treating SemToG as purely structural pruning or embedding-free traversal.",
+      "evidence_scope": "Institutional title, author, abstract and citation. Supplied PDF URL returned 403; full thesis not read.",
+      "source_urls": [
+        "https://openprairie.sdstate.edu/etd2/1863/"
+      ],
+      "verified_urls": [
+        "https://openprairie.sdstate.edu/etd2/1863/"
+      ],
+      "source_entry_markdown": "### LIT-194 — SemToG thesis\n\n**Citation:** Sugam Mishra. Semantic Think-on-Graph (SemToG): Enhancing GraphRAG through Semantic Community Detection. MS thesis, South Dakota State University, 2025, Electronic Theses and Dissertations 1863; exact award day not stated.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://openprairie.sdstate.edu/etd2/1863/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe abstract reports 2–5% accuracy gains over FastToG and fewer expansion steps. Its key addition is semantic node/relation embeddings in community detection. It does not support treating SemToG as purely structural pruning or embedding-free traversal.\n\n**Evidence read:** Institutional title, author, abstract and citation. Supplied PDF URL returned 403; full thesis not read. **Report claims:** [GEM-CL-ONTO-033](#gem-cl-onto-033).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-033",
+          "markdown": "| <a id=\"gem-cl-onto-033\"></a>GEM-CL-ONTO-033 | **partly** | SemToG’s institutional abstract reports 2–5% gains and fewer steps. Full methods were inaccessible; it adds semantic embeddings, not just structural pruning. | [LIT-194](https://openprairie.sdstate.edu/etd2/1863/) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 29,
+          "markdown": "| 29 | [supplied](https://openprairie.sdstate.edu/cgi/viewcontent.cgi?article=2874&context=etd2) | [LIT-194](https://openprairie.sdstate.edu/etd2/1863/) | 403/full thesis unavailable; institutional abstract at /etd2/1863/ read. | partly |",
+          "supplied_urls": [
+            "https://openprairie.sdstate.edu/cgi/viewcontent.cgi?article=2874&context=etd2"
+          ],
+          "lit_ids": [
+            "LIT-194"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-194 — SemToG thesis\n\n**Citation:** Sugam Mishra. Semantic Think-on-Graph (SemToG): Enhancing GraphRAG through Semantic Community Detection. MS thesis, South Dakota State University, 2025, Electronic Theses and Dissertations 1863; exact award day not stated.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://openprairie.sdstate.edu/etd2/1863/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe abstract reports 2–5% accuracy gains over FastToG and fewer expansion steps. Its key addition is semantic node/relation embeddings in community detection. It does not support treating SemToG as purely structural pruning or embedding-free traversal.\n\n**Evidence read:** Institutional title, author, abstract and citation. Supplied PDF URL returned 403; full thesis not read. **Report claims:** [GEM-CL-ONTO-033](#gem-cl-onto-033).",
+    "summary_markdown": "The abstract reports 2–5% accuracy gains over FastToG and fewer expansion steps. Its key addition is semantic node/relation embeddings in community detection. It does not support treating SemToG as purely structural pruning or embedding-free traversal.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-033\"></a>GEM-CL-ONTO-033 | **partly** | SemToG’s institutional abstract reports 2–5% gains and fewer steps. Full methods were inaccessible; it adds semantic embeddings, not just structural pruning. | [LIT-194](https://openprairie.sdstate.edu/etd2/1863/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "primary_theses": [
+    {
+      "key": "gem194-semtog-thesis",
+      "title": "Semantic Think-on-Graph (SemToG): Enhancing GraphRAG through Semantic Community Detection",
+      "urls": [
+        "https://openprairie.sdstate.edu/etd2/1863/"
+      ]
+    }
+  ],
+  "identity_state": "verified"
+}

@@ -1,0 +1,97 @@
+{
+  "key": "gem287-local-embedding-comparison",
+  "area": "retrieval",
+  "title": "Best Local Embedding Models for RAG 2026: 6 Models Tested",
+  "source_type": "document",
+  "authors": [
+    "Hans Kuepper"
+  ],
+  "venue": "PromptQuorum, published 2026-05-07, modified 2026-09-01 in page metadata",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-287"
+  ],
+  "source_urls": [
+    "https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026"
+  ],
+  "verified_urls": [
+    "https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026",
+  "schema_version": 1,
+  "fullcitation": "Hans Kuepper. *Best Local Embedding Models for RAG 2026: 6 Models Tested*. PromptQuorum, published 2026-05-07, modified 2026-09-01 in page metadata. **Identity verified: yes. Support: partly.** [Working supplied article](https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026).",
+  "summary": "The method and tables report 100 graded queries, four modern document domains and Apple M3 Pro throughput. They do not test historical Latin/ENHG. Reported Nomic speed is 580 chunks/s, but no released runs were reproduced. The article lists Jina at 220 chunks/s, while Gemini gives about 120. Other table/caption scores differ within the article. E5-base's 280 chunks/s is not one of its tested rows. Original model cards LIT-342-345 verify configurations, not these speeds or DMW quality.",
+  "claims": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-32 | 580 chunks/s and 93% EN-to-DE/FR establish historical Latin/ENHG retrieval quality. | not verifiable | LIT-287 reports modern-domain results with no DMW validation or reproduced runs. The percentages are not historical-language evidence. |\n| GEM-CL-VEC-103 | The report accurately copies the local comparison's complete CPU-rate table. | no | LIT-287 lists Jina at 220 chunks/s where the report gives about 120; E5 rates are not tested rows. Other page tables/captions also vary. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The method and tables report 100 graded queries, four modern document domains and Apple M3 Pro throughput. They do not test historical Latin/ENHG. Reported Nomic speed is 580 chunks/s, but no released runs were reproduced. The article lists Jina at 220 chunks/s, while Gemini gives about 120. Other table/caption scores differ within the article. E5-base's 280 chunks/s is not one of its tested rows. Original model cards LIT-342-345 verify configurations, not these speeds or DMW quality.",
+  "evidence_scope": "The method and tables report 100 graded queries, four modern document domains and Apple M3 Pro throughput. They do not test historical Latin/ENHG. Reported Nomic speed is 580 chunks/s, but no released runs were reproduced. The article lists Jina at 220 chunks/s, while Gemini gives about 120. Other table/caption scores differ within the article. E5-base's 280 chunks/s is not one of its tested rows. Original model cards LIT-342-345 verify configurations, not these speeds or DMW quality.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-287",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Hans Kuepper. *Best Local Embedding Models for RAG 2026: 6 Models Tested*. PromptQuorum, published 2026-05-07, modified 2026-09-01 in page metadata. **Identity verified: yes. Support: partly.** [Working supplied article](https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026).",
+      "summary": "The method and tables report 100 graded queries, four modern document domains and Apple M3 Pro throughput. They do not test historical Latin/ENHG. Reported Nomic speed is 580 chunks/s, but no released runs were reproduced. The article lists Jina at 220 chunks/s, while Gemini gives about 120. Other table/caption scores differ within the article. E5-base's 280 chunks/s is not one of its tested rows. Original model cards LIT-342-345 verify configurations, not these speeds or DMW quality.",
+      "evidence_scope": "The method and tables report 100 graded queries, four modern document domains and Apple M3 Pro throughput. They do not test historical Latin/ENHG. Reported Nomic speed is 580 chunks/s, but no released runs were reproduced. The article lists Jina at 220 chunks/s, while Gemini gives about 120. Other table/caption scores differ within the article. E5-base's 280 chunks/s is not one of its tested rows. Original model cards LIT-342-345 verify configurations, not these speeds or DMW quality.",
+      "source_urls": [
+        "https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026"
+      ],
+      "verified_urls": [
+        "https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026"
+      ],
+      "source_entry_markdown": "### LIT-287 - Local embedding comparison\n\n**Citation:** Hans Kuepper. *Best Local Embedding Models for RAG 2026: 6 Models Tested*. PromptQuorum, published 2026-05-07, modified 2026-09-01 in page metadata. **Identity verified: yes. Support: partly.** [Working supplied article](https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026).\n\nThe method and tables report 100 graded queries, four modern document domains and Apple M3 Pro throughput. They do not test historical Latin/ENHG. Reported Nomic speed is 580 chunks/s, but no released runs were reproduced. The article lists Jina at 220 chunks/s, while Gemini gives about 120. Other table/caption scores differ within the article. E5-base's 280 chunks/s is not one of its tested rows. Original model cards LIT-342-345 verify configurations, not these speeds or DMW quality.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-01",
+          "markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-32",
+          "markdown": "| GEM-CL-VEC-32 | 580 chunks/s and 93% EN-to-DE/FR establish historical Latin/ENHG retrieval quality. | not verifiable | LIT-287 reports modern-domain results with no DMW validation or reproduced runs. The percentages are not historical-language evidence. |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-103",
+          "markdown": "| GEM-CL-VEC-103 | The report accurately copies the local comparison's complete CPU-rate table. | no | LIT-287 lists Jina at 220 chunks/s where the report gives about 120; E5 rates are not tested rows. Other page tables/captions also vary. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 9,
+          "markdown": "| 9 | <https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026> | [LIT-287](https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026); primary [LIT-342](https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026"
+          ],
+          "lit_ids": [
+            "LIT-287",
+            "LIT-342"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-287 - Local embedding comparison\n\n**Citation:** Hans Kuepper. *Best Local Embedding Models for RAG 2026: 6 Models Tested*. PromptQuorum, published 2026-05-07, modified 2026-09-01 in page metadata. **Identity verified: yes. Support: partly.** [Working supplied article](https://www.promptquorum.com/power-local-llm/best-embedding-models-local-rag-2026).\n\nThe method and tables report 100 graded queries, four modern document domains and Apple M3 Pro throughput. They do not test historical Latin/ENHG. Reported Nomic speed is 580 chunks/s, but no released runs were reproduced. The article lists Jina at 220 chunks/s, while Gemini gives about 120. Other table/caption scores differ within the article. E5-base's 280 chunks/s is not one of its tested rows. Original model cards LIT-342-345 verify configurations, not these speeds or DMW quality.",
+    "summary_markdown": "The method and tables report 100 graded queries, four modern document domains and Apple M3 Pro throughput. They do not test historical Latin/ENHG. Reported Nomic speed is 580 chunks/s, but no released runs were reproduced. The article lists Jina at 220 chunks/s, while Gemini gives about 120. Other table/caption scores differ within the article. E5-base's 280 chunks/s is not one of its tested rows. Original model cards LIT-342-345 verify configurations, not these speeds or DMW quality.",
+    "claims_markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-32 | 580 chunks/s and 93% EN-to-DE/FR establish historical Latin/ENHG retrieval quality. | not verifiable | LIT-287 reports modern-domain results with no DMW validation or reproduced runs. The percentages are not historical-language evidence. |\n| GEM-CL-VEC-103 | The report accurately copies the local comparison's complete CPU-rate table. | no | LIT-287 lists Jina at 220 chunks/s where the report gives about 120; E5 rates are not tested rows. Other page tables/captions also vary. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

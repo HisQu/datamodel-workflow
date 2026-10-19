@@ -1,0 +1,81 @@
+{
+  "key": "gem213-daily-dev-c-link",
+  "area": "ontology",
+  "title": "Defining MCP Tools in C#: Attributes, JSON Schema, and Error Handling",
+  "source_type": "document",
+  "authors": [
+    "daily.dev"
+  ],
+  "venue": "Undated link page ",
+  "lit_ids": [
+    "LIT-213"
+  ],
+  "source_urls": [
+    "https://daily.dev/posts/defining-mcp-tools-in-c-attributes-json-schema-and-error-handling-a9g2dlmba"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "fullcitation": "daily.dev. Defining MCP Tools in C#: Attributes, JSON Schema, and Error Handling. Undated link page retrieved 2026-10-19; original author/publication not resolved.",
+  "summary": "The cited route yielded no readable evidence. It cannot support the report’s parsing-reliability ranking. MCP’s actual structured-result contract is verified in reused LIT-066.",
+  "claims": "| <a id=\"gem-cl-onto-068\"></a>GEM-CL-ONTO-068 | **not verifiable** | The Daily.dev page provided no readable evidence for JSON’s claimed highest parsing reliability. | [LIT-213](https://daily.dev/posts/defining-mcp-tools-in-c-attributes-json-schema-and-error-handling-a9g2dlmba) |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "unread",
+  "read": "HTTP 200, zero usable article text.",
+  "evidence_scope": "HTTP 200, zero usable article text.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-213",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": false,
+      "support": "not verifiable",
+      "fullcitation": "daily.dev. Defining MCP Tools in C#: Attributes, JSON Schema, and Error Handling. Undated link page retrieved 2026-10-19; original author/publication not resolved.",
+      "summary": "The cited route yielded no readable evidence. It cannot support the report’s parsing-reliability ranking. MCP’s actual structured-result contract is verified in reused LIT-066.",
+      "evidence_scope": "HTTP 200, zero usable article text.",
+      "source_urls": [
+        "https://daily.dev/posts/defining-mcp-tools-in-c-attributes-json-schema-and-error-handling-a9g2dlmba"
+      ],
+      "verified_urls": [],
+      "source_entry_markdown": "### LIT-213 — Daily.dev C# link\n\n**Citation:** daily.dev. Defining MCP Tools in C#: Attributes, JSON Schema, and Error Handling. Undated link page retrieved 2026-10-19; original author/publication not resolved.\n\n**Identity:** provisional / not independently confirmed. **Attempted URL:** [supplied route](https://daily.dev/posts/defining-mcp-tools-in-c-attributes-json-schema-and-error-handling-a9g2dlmba). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nThe cited route yielded no readable evidence. It cannot support the report’s parsing-reliability ranking. MCP’s actual structured-result contract is verified in reused LIT-066.\n\n**Evidence read:** HTTP 200, zero usable article text. **Report claims:** [GEM-CL-ONTO-068](#gem-cl-onto-068).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-068",
+          "markdown": "| <a id=\"gem-cl-onto-068\"></a>GEM-CL-ONTO-068 | **not verifiable** | The Daily.dev page provided no readable evidence for JSON’s claimed highest parsing reliability. | [LIT-213](https://daily.dev/posts/defining-mcp-tools-in-c-attributes-json-schema-and-error-handling-a9g2dlmba) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 53,
+          "markdown": "| 53 | [supplied](https://daily.dev/posts/defining-mcp-tools-in-c-attributes-json-schema-and-error-handling-a9g2dlmba) | [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools); supplied item LIT-213 | 200, empty article body. Original article unresolved. | not verifiable |",
+          "supplied_urls": [
+            "https://daily.dev/posts/defining-mcp-tools-in-c-attributes-json-schema-and-error-handling-a9g2dlmba"
+          ],
+          "lit_ids": [
+            "LIT-066",
+            "LIT-213"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-213 — Daily.dev C# link\n\n**Citation:** daily.dev. Defining MCP Tools in C#: Attributes, JSON Schema, and Error Handling. Undated link page retrieved 2026-10-19; original author/publication not resolved.\n\n**Identity:** provisional / not independently confirmed. **Attempted URL:** [supplied route](https://daily.dev/posts/defining-mcp-tools-in-c-attributes-json-schema-and-error-handling-a9g2dlmba). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nThe cited route yielded no readable evidence. It cannot support the report’s parsing-reliability ranking. MCP’s actual structured-result contract is verified in reused LIT-066.\n\n**Evidence read:** HTTP 200, zero usable article text. **Report claims:** [GEM-CL-ONTO-068](#gem-cl-onto-068).",
+    "summary_markdown": "The cited route yielded no readable evidence. It cannot support the report’s parsing-reliability ranking. MCP’s actual structured-result contract is verified in reused LIT-066.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-068\"></a>GEM-CL-ONTO-068 | **not verifiable** | The Daily.dev page provided no readable evidence for JSON’s claimed highest parsing reliability. | [LIT-213](https://daily.dev/posts/defining-mcp-tools-in-c-attributes-json-schema-and-error-handling-a9g2dlmba) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "unresolved"
+}

@@ -1,0 +1,93 @@
+{
+  "key": "gem280-embedded-vector-databases-for-go",
+  "area": "retrieval",
+  "title": "Embedded Vector Databases for Go in 2026: chromem-go vs sqlite-vec vs Bleve vs LanceDB",
+  "source_type": "document",
+  "authors": [
+    "Shaharia Azam"
+  ],
+  "venue": "Author website, 2026-04-25",
+  "year": 2026,
+  "version_date": "2026-04-25",
+  "lit_ids": [
+    "LIT-280"
+  ],
+  "source_urls": [
+    "https://shaharia.com/blog/choosing-embeddable-vector-database-go-application/"
+  ],
+  "verified_urls": [
+    "https://shaharia.com/blog/choosing-embeddable-vector-database-go-application/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://shaharia.com/blog/choosing-embeddable-vector-database-go-application/",
+  "schema_version": 1,
+  "fullcitation": "Shaharia Azam. *Embedded Vector Databases for Go in 2026: chromem-go vs sqlite-vec vs Bleve vs LanceDB*. Author website, 2026-04-25. **Identity verified: yes. Support: partly.** [Working supplied article](https://shaharia.com/blog/choosing-embeddable-vector-database-go-application/).",
+  "summary": "The candidate analysis and benchmark table describe a Go workload of 100k vectors on an M2 Pro with 32 GB. They report a slow sqlite-vec scan and a faster LanceDB approximation. The article also incorrectly says sqlite-vec has no quantization; LIT-032/284 document binary vectors. Gemini attributes million-vector memory/latency rankings and inevitable laptop OOMs to this source. The measurement is a different workload, has no reproduced runs here, and does not establish those general predictions. Primary feature checks are LIT-032/041/043/044.",
+  "claims": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-06 | Exact scans have a universal 250k/100ms ceiling and are 100-1000 times slower at 1M. | not verifiable | Launch and Go tutorial workloads differ. Dimensionality, quantization, hardware, filters and cache state alter the crossover (LIT-280/284/285). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The candidate analysis and benchmark table describe a Go workload of 100k vectors on an M2 Pro with 32 GB. They report a slow sqlite-vec scan and a faster LanceDB approximation. The article also incorrectly says sqlite-vec has no quantization; LIT-032/284 document binary vectors. Gemini attributes million-vector memory/latency rankings and inevitable laptop OOMs to this source. The measurement is a different workload, has no reproduced runs here, and does not establish those general predictions. Primary feature checks are LIT-032/041/043/044.",
+  "evidence_scope": "The candidate analysis and benchmark table describe a Go workload of 100k vectors on an M2 Pro with 32 GB. They report a slow sqlite-vec scan and a faster LanceDB approximation. The article also incorrectly says sqlite-vec has no quantization; LIT-032/284 document binary vectors. Gemini attributes million-vector memory/latency rankings and inevitable laptop OOMs to this source. The measurement is a different workload, has no reproduced runs here, and does not establish those general predictions. Primary feature checks are LIT-032/041/043/044.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-280",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Shaharia Azam. *Embedded Vector Databases for Go in 2026: chromem-go vs sqlite-vec vs Bleve vs LanceDB*. Author website, 2026-04-25. **Identity verified: yes. Support: partly.** [Working supplied article](https://shaharia.com/blog/choosing-embeddable-vector-database-go-application/).",
+      "summary": "The candidate analysis and benchmark table describe a Go workload of 100k vectors on an M2 Pro with 32 GB. They report a slow sqlite-vec scan and a faster LanceDB approximation. The article also incorrectly says sqlite-vec has no quantization; LIT-032/284 document binary vectors. Gemini attributes million-vector memory/latency rankings and inevitable laptop OOMs to this source. The measurement is a different workload, has no reproduced runs here, and does not establish those general predictions. Primary feature checks are LIT-032/041/043/044.",
+      "evidence_scope": "The candidate analysis and benchmark table describe a Go workload of 100k vectors on an M2 Pro with 32 GB. They report a slow sqlite-vec scan and a faster LanceDB approximation. The article also incorrectly says sqlite-vec has no quantization; LIT-032/284 document binary vectors. Gemini attributes million-vector memory/latency rankings and inevitable laptop OOMs to this source. The measurement is a different workload, has no reproduced runs here, and does not establish those general predictions. Primary feature checks are LIT-032/041/043/044.",
+      "source_urls": [
+        "https://shaharia.com/blog/choosing-embeddable-vector-database-go-application/"
+      ],
+      "verified_urls": [
+        "https://shaharia.com/blog/choosing-embeddable-vector-database-go-application/"
+      ],
+      "source_entry_markdown": "### LIT-280 - Embedded vector databases for Go\n\n**Citation:** Shaharia Azam. *Embedded Vector Databases for Go in 2026: chromem-go vs sqlite-vec vs Bleve vs LanceDB*. Author website, 2026-04-25. **Identity verified: yes. Support: partly.** [Working supplied article](https://shaharia.com/blog/choosing-embeddable-vector-database-go-application/).\n\nThe candidate analysis and benchmark table describe a Go workload of 100k vectors on an M2 Pro with 32 GB. They report a slow sqlite-vec scan and a faster LanceDB approximation. The article also incorrectly says sqlite-vec has no quantization; LIT-032/284 document binary vectors. Gemini attributes million-vector memory/latency rankings and inevitable laptop OOMs to this source. The measurement is a different workload, has no reproduced runs here, and does not establish those general predictions. Primary feature checks are LIT-032/041/043/044.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-01",
+          "markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-06",
+          "markdown": "| GEM-CL-VEC-06 | Exact scans have a universal 250k/100ms ceiling and are 100-1000 times slower at 1M. | not verifiable | Launch and Go tutorial workloads differ. Dimensionality, quantization, hardware, filters and cache state alter the crossover (LIT-280/284/285). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 1,
+          "markdown": "| 1 | <https://shaharia.com/blog/choosing-embeddable-vector-database-go-application/> | [LIT-280](https://shaharia.com/blog/choosing-embeddable-vector-database-go-application/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://shaharia.com/blog/choosing-embeddable-vector-database-go-application/"
+          ],
+          "lit_ids": [
+            "LIT-280"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-280 - Embedded vector databases for Go\n\n**Citation:** Shaharia Azam. *Embedded Vector Databases for Go in 2026: chromem-go vs sqlite-vec vs Bleve vs LanceDB*. Author website, 2026-04-25. **Identity verified: yes. Support: partly.** [Working supplied article](https://shaharia.com/blog/choosing-embeddable-vector-database-go-application/).\n\nThe candidate analysis and benchmark table describe a Go workload of 100k vectors on an M2 Pro with 32 GB. They report a slow sqlite-vec scan and a faster LanceDB approximation. The article also incorrectly says sqlite-vec has no quantization; LIT-032/284 document binary vectors. Gemini attributes million-vector memory/latency rankings and inevitable laptop OOMs to this source. The measurement is a different workload, has no reproduced runs here, and does not establish those general predictions. Primary feature checks are LIT-032/041/043/044.",
+    "summary_markdown": "The candidate analysis and benchmark table describe a Go workload of 100k vectors on an M2 Pro with 32 GB. They report a slow sqlite-vec scan and a faster LanceDB approximation. The article also incorrectly says sqlite-vec has no quantization; LIT-032/284 document binary vectors. Gemini attributes million-vector memory/latency rankings and inevitable laptop OOMs to this source. The measurement is a different workload, has no reproduced runs here, and does not establish those general predictions. Primary feature checks are LIT-032/041/043/044.",
+    "claims_markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-06 | Exact scans have a universal 250k/100ms ceiling and are 100-1000 times slower at 1M. | not verifiable | Launch and Go tutorial workloads differ. Dimensionality, quantization, hardware, filters and cache state alter the crossover (LIT-280/284/285). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

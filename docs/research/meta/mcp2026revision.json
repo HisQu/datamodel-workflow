@@ -1,0 +1,62 @@
+{
+  "key": "mcp2026revision",
+  "area": "skills-tools",
+  "title": "Specification / Versioning",
+  "year": 2026,
+  "source_type": "standard_cluster",
+  "authors": [
+    "Model Context Protocol maintainers"
+  ],
+  "venue": "Model Context Protocol; exact revision retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-065"
+  ],
+  "url": "https://modelcontextprotocol.io/specification/2026-07-28",
+  "source_urls": [
+    "https://modelcontextprotocol.io/specification/2026-07-28",
+    "https://modelcontextprotocol.io/docs/2026-07-28/learn/versioning"
+  ],
+  "verified_urls": [
+    "https://modelcontextprotocol.io/specification/2026-07-28",
+    "https://modelcontextprotocol.io/docs/2026-07-28/learn/versioning"
+  ],
+  "fullcitation": "Model Context Protocol maintainers. *Specification*, revision **2026-07-28**; *Versioning*. Model Context Protocol, 2026 revision plus living version guide; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "The exact dated revision exists. The versioning guide explicitly identifies 2026-07-28 as current. Version labels record the last backward-incompatible change; compatible edits may continue under the same label. The revision uses self-contained requests and per-request metadata. Its existence does not mean DMW's older endpoint already implements it. [Specification](https://modelcontextprotocol.io/specification/2026-07-28), [Versioning](https://modelcontextprotocol.io/docs/2026-07-28/learn/versioning)",
+  "claims": "- **C-SKILL-011 — yes:** The report's claimed MCP revision **2026-07-28** is real and current in the opened official guide. It is not a suspected invented date.\n- **C-SKILL-012 — yes:** Supplemental compatibility check: modern clients can use `server/discover`; protocol version and client capabilities travel per request. Earlier handshake-based revisions require a separate compatibility path.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-065 · Exact MCP 2026-07-28 revision",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-065 · Exact MCP 2026-07-28 revision\n\n**Citation:** Model Context Protocol maintainers. *Specification*, revision **2026-07-28**; *Versioning*. Model Context Protocol, 2026 revision plus living version guide; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [Exact specification](https://modelcontextprotocol.io/specification/2026-07-28); [Versioning](https://modelcontextprotocol.io/docs/2026-07-28/learn/versioning). The old `/specification/versioning` URL redirects to the latter.\n\n**Summary:** The exact dated revision exists. The versioning guide explicitly identifies 2026-07-28 as current. Version labels record the last backward-incompatible change; compatible edits may continue under the same label. The revision uses self-contained requests and per-request metadata. Its existence does not mean DMW's older endpoint already implements it. [Specification](https://modelcontextprotocol.io/specification/2026-07-28), [Versioning](https://modelcontextprotocol.io/docs/2026-07-28/learn/versioning)\n\n- **C-SKILL-011 — yes:** The report's claimed MCP revision **2026-07-28** is real and current in the opened official guide. It is not a suspected invented date.\n- **C-SKILL-012 — yes:** Supplemental compatibility check: modern clients can use `server/discover`; protocol version and client capabilities travel per request. Earlier handshake-based revisions require a separate compatibility path.",
+    "summary_markdown": "The exact dated revision exists. The versioning guide explicitly identifies 2026-07-28 as current. Version labels record the last backward-incompatible change; compatible edits may continue under the same label. The revision uses self-contained requests and per-request metadata. Its existence does not mean DMW's older endpoint already implements it. [Specification](https://modelcontextprotocol.io/specification/2026-07-28), [Versioning](https://modelcontextprotocol.io/docs/2026-07-28/learn/versioning)",
+    "claims_markdown": "- **C-SKILL-011 — yes:** The report's claimed MCP revision **2026-07-28** is real and current in the opened official guide. It is not a suspected invented date.\n- **C-SKILL-012 — yes:** Supplemental compatibility check: modern clients can use `server/discover`; protocol version and client capabilities travel per request. Earlier handshake-based revisions require a separate compatibility path.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "MCP 2026-07-28",
+  "version_date": "2026-07-28",
+  "version_date_kind": "protocol revision label"
+}

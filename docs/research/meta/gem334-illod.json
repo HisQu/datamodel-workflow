@@ -1,0 +1,106 @@
+{
+  "key": "gem334-illod",
+  "area": "retrieval",
+  "title": "Enhanced abbreviation-expansion pair detection for glossary term extraction",
+  "source_type": "paper",
+  "authors": [
+    "Hussein Hasso",
+    "Katharina Großer",
+    "Iliass Aymaz",
+    "Hanna Geppert",
+    "Jan Jürjens"
+  ],
+  "venue": "Information and Software Technology 159:107203, Elsevier, July 2023",
+  "year": 2023,
+  "version_date": "2023-03-09",
+  "lit_ids": [
+    "LIT-334"
+  ],
+  "source_urls": [
+    "https://www.uni-koblenz.de/de/informatik/ist/juerjens/team/katharina-grosser/publikationen/eaep-dectection/@@download/file",
+    "https://api.crossref.org/works/10.1016/j.infsof.2023.107203"
+  ],
+  "verified_urls": [
+    "https://www.uni-koblenz.de/de/informatik/ist/juerjens/team/katharina-grosser/publikationen/eaep-dectection/@@download/file",
+    "https://api.crossref.org/works/10.1016/j.infsof.2023.107203"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.uni-koblenz.de/de/informatik/ist/juerjens/team/katharina-grosser/publikationen/eaep-dectection/@@download/file",
+  "schema_version": 1,
+  "fullcitation": "Hussein Hasso, Katharina Großer, Iliass Aymaz, Hanna Geppert and Jan Jürjens. *Enhanced abbreviation-expansion pair detection for glossary term extraction*. Information and Software Technology 159:107203, Elsevier, July 2023. DOI 10.1016/j.infsof.2023.107203. Author manuscript dated 2023-03-09. **Identity verified: yes. Support: partly.** [Working manuscript](https://www.uni-koblenz.de/de/informatik/ist/juerjens/team/katharina-grosser/publikationen/eaep-dectection/@@download/file), [registration](https://api.crossref.org/works/10.1016/j.infsof.2023.107203).",
+  "summary": "The supplied DOI failed, but the author manuscript and metadata were read. Methods compare surface/semantic similarities with a feature-based extension of Schwartz-Hearst, evaluated on requirements glossaries. ILLOD+ is not a fusion of all compared FastText/Jaro-Winkler methods. Candidate pairs still need analyst review. Gemini's suggestion of a non-generative alternative is reasonable; it has no measured historical expansion or retrieval advantage.",
+  "claims": "| GEM-CL-VEC-54 | ILLOD+ is a useful non-generative abbreviation-pair method combining all mentioned similarity algorithms. | partly | LIT-334 supports the pair method but compares several similarities rather than defining their universal fusion. Candidate pairs still need review. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The supplied DOI failed, but the author manuscript and metadata were read. Methods compare surface/semantic similarities with a feature-based extension of Schwartz-Hearst, evaluated on requirements glossaries. ILLOD+ is not a fusion of all compared FastText/Jaro-Winkler methods. Candidate pairs still need analyst review. Gemini's suggestion of a non-generative alternative is reasonable; it has no measured historical expansion or retrieval advantage.",
+  "evidence_scope": "The supplied DOI failed, but the author manuscript and metadata were read. Methods compare surface/semantic similarities with a feature-based extension of Schwartz-Hearst, evaluated on requirements glossaries. ILLOD+ is not a fusion of all compared FastText/Jaro-Winkler methods. Candidate pairs still need analyst review. Gemini's suggestion of a non-generative alternative is reasonable; it has no measured historical expansion or retrieval advantage.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem334-illod",
+      "title": "Enhanced abbreviation-expansion pair detection for glossary term extraction",
+      "urls": [
+        "https://www.uni-koblenz.de/de/informatik/ist/juerjens/team/katharina-grosser/publikationen/eaep-dectection/@@download/file",
+        "https://api.crossref.org/works/10.1016/j.infsof.2023.107203"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-334",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Hussein Hasso, Katharina Großer, Iliass Aymaz, Hanna Geppert and Jan Jürjens. *Enhanced abbreviation-expansion pair detection for glossary term extraction*. Information and Software Technology 159:107203, Elsevier, July 2023. DOI 10.1016/j.infsof.2023.107203. Author manuscript dated 2023-03-09. **Identity verified: yes. Support: partly.** [Working manuscript](https://www.uni-koblenz.de/de/informatik/ist/juerjens/team/katharina-grosser/publikationen/eaep-dectection/@@download/file), [registration](https://api.crossref.org/works/10.1016/j.infsof.2023.107203).",
+      "summary": "The supplied DOI failed, but the author manuscript and metadata were read. Methods compare surface/semantic similarities with a feature-based extension of Schwartz-Hearst, evaluated on requirements glossaries. ILLOD+ is not a fusion of all compared FastText/Jaro-Winkler methods. Candidate pairs still need analyst review. Gemini's suggestion of a non-generative alternative is reasonable; it has no measured historical expansion or retrieval advantage.",
+      "evidence_scope": "The supplied DOI failed, but the author manuscript and metadata were read. Methods compare surface/semantic similarities with a feature-based extension of Schwartz-Hearst, evaluated on requirements glossaries. ILLOD+ is not a fusion of all compared FastText/Jaro-Winkler methods. Candidate pairs still need analyst review. Gemini's suggestion of a non-generative alternative is reasonable; it has no measured historical expansion or retrieval advantage.",
+      "source_urls": [
+        "https://www.uni-koblenz.de/de/informatik/ist/juerjens/team/katharina-grosser/publikationen/eaep-dectection/@@download/file",
+        "https://api.crossref.org/works/10.1016/j.infsof.2023.107203"
+      ],
+      "verified_urls": [
+        "https://www.uni-koblenz.de/de/informatik/ist/juerjens/team/katharina-grosser/publikationen/eaep-dectection/@@download/file",
+        "https://api.crossref.org/works/10.1016/j.infsof.2023.107203"
+      ],
+      "source_entry_markdown": "### LIT-334 - ILLOD+\n\n**Citation:** Hussein Hasso, Katharina Großer, Iliass Aymaz, Hanna Geppert and Jan Jürjens. *Enhanced abbreviation-expansion pair detection for glossary term extraction*. Information and Software Technology 159:107203, Elsevier, July 2023. DOI 10.1016/j.infsof.2023.107203. Author manuscript dated 2023-03-09. **Identity verified: yes. Support: partly.** [Working manuscript](https://www.uni-koblenz.de/de/informatik/ist/juerjens/team/katharina-grosser/publikationen/eaep-dectection/@@download/file), [registration](https://api.crossref.org/works/10.1016/j.infsof.2023.107203).\n\nThe supplied DOI failed, but the author manuscript and metadata were read. Methods compare surface/semantic similarities with a feature-based extension of Schwartz-Hearst, evaluated on requirements glossaries. ILLOD+ is not a fusion of all compared FastText/Jaro-Winkler methods. Candidate pairs still need analyst review. Gemini's suggestion of a non-generative alternative is reasonable; it has no measured historical expansion or retrieval advantage.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-54",
+          "markdown": "| GEM-CL-VEC-54 | ILLOD+ is a useful non-generative abbreviation-pair method combining all mentioned similarity algorithms. | partly | LIT-334 supports the pair method but compares several similarities rather than defining their universal fusion. Candidate pairs still need review. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 67,
+          "markdown": "| 67 | <https://www.uni-koblenz.de/de/informatik/ist/juerjens/team/katharina-grosser/publikationen/eaep-dectection/@@download/file> | [LIT-334](https://www.uni-koblenz.de/de/informatik/ist/juerjens/team/katharina-grosser/publikationen/eaep-dectection/@@download/file) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://www.uni-koblenz.de/de/informatik/ist/juerjens/team/katharina-grosser/publikationen/eaep-dectection/@@download/file"
+          ],
+          "lit_ids": [
+            "LIT-334"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-334 - ILLOD+\n\n**Citation:** Hussein Hasso, Katharina Großer, Iliass Aymaz, Hanna Geppert and Jan Jürjens. *Enhanced abbreviation-expansion pair detection for glossary term extraction*. Information and Software Technology 159:107203, Elsevier, July 2023. DOI 10.1016/j.infsof.2023.107203. Author manuscript dated 2023-03-09. **Identity verified: yes. Support: partly.** [Working manuscript](https://www.uni-koblenz.de/de/informatik/ist/juerjens/team/katharina-grosser/publikationen/eaep-dectection/@@download/file), [registration](https://api.crossref.org/works/10.1016/j.infsof.2023.107203).\n\nThe supplied DOI failed, but the author manuscript and metadata were read. Methods compare surface/semantic similarities with a feature-based extension of Schwartz-Hearst, evaluated on requirements glossaries. ILLOD+ is not a fusion of all compared FastText/Jaro-Winkler methods. Candidate pairs still need analyst review. Gemini's suggestion of a non-generative alternative is reasonable; it has no measured historical expansion or retrieval advantage.",
+    "summary_markdown": "The supplied DOI failed, but the author manuscript and metadata were read. Methods compare surface/semantic similarities with a feature-based extension of Schwartz-Hearst, evaluated on requirements glossaries. ILLOD+ is not a fusion of all compared FastText/Jaro-Winkler methods. Candidate pairs still need analyst review. Gemini's suggestion of a non-generative alternative is reasonable; it has no measured historical expansion or retrieval advantage.",
+    "claims_markdown": "| GEM-CL-VEC-54 | ILLOD+ is a useful non-generative abbreviation-pair method combining all mentioned similarity algorithms. | partly | LIT-334 supports the pair method but compares several similarities rather than defining their universal fusion. Candidate pairs still need review. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

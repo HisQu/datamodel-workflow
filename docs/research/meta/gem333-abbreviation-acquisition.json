@@ -1,0 +1,94 @@
+{
+  "key": "gem333-abbreviation-acquisition",
+  "area": "retrieval",
+  "title": "Language Independent Acquisition of Abbreviations",
+  "source_type": "paper",
+  "authors": [
+    "Michael R. Glass",
+    "Md Faisal Mahbub Chowdhury",
+    "Alfio M. Gliozzo"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2017,
+  "version": "arXiv v1",
+  "version_date": "2017-09-23",
+  "lit_ids": [
+    "LIT-333"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/1709.08074v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/1709.08074v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/1709.08074v1",
+  "schema_version": 1,
+  "fullcitation": "Michael R. Glass, Md Faisal Mahbub Chowdhury and Alfio M. Gliozzo. *Language Independent Acquisition of Abbreviations*. arXiv:1709.08074v1, 2017-09-23. **Identity verified: yes. Support: partly.** [Working full text](https://arxiv.org/html/1709.08074v1).",
+  "summary": "The abstract and introduction distinguish acquiring possible abbreviation-expansion pairs from choosing the correct expansion in context. They use multilingual Wikipedia resources and learned candidate scores. Gemini's generic pair-acquisition point is supported. It conflates this with ILLOD+ and historical contextual expansion. The paper explicitly does not solve disambiguation, so candidate lists must not be treated as automatically correct Latin readings.",
+  "claims": "**Citation:** Michael R. Glass, Md Faisal Mahbub Chowdhury and Alfio M. Gliozzo. *Language Independent Acquisition of Abbreviations*. arXiv:1709.08074v1, 2017-09-23. **Identity verified: yes. Support: partly.** [Working full text](https://arxiv.org/html/1709.08074v1).\n\nThe abstract and introduction distinguish acquiring possible abbreviation-expansion pairs from choosing the correct expansion in context. They use multilingual Wikipedia resources and learned candidate scores. Gemini's generic pair-acquisition point is supported. It conflates this with ILLOD+ and historical contextual expansion. The paper explicitly does not solve disambiguation, so candidate lists must not be treated as automatically correct Latin readings.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The abstract and introduction distinguish acquiring possible abbreviation-expansion pairs from choosing the correct expansion in context. They use multilingual Wikipedia resources and learned candidate scores. Gemini's generic pair-acquisition point is supported. It conflates this with ILLOD+ and historical contextual expansion. The paper explicitly does not solve disambiguation, so candidate lists must not be treated as automatically correct Latin readings.",
+  "evidence_scope": "The abstract and introduction distinguish acquiring possible abbreviation-expansion pairs from choosing the correct expansion in context. They use multilingual Wikipedia resources and learned candidate scores. Gemini's generic pair-acquisition point is supported. It conflates this with ILLOD+ and historical contextual expansion. The paper explicitly does not solve disambiguation, so candidate lists must not be treated as automatically correct Latin readings.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-1709.08074",
+      "title": "Language Independent Acquisition of Abbreviations",
+      "urls": [
+        "https://arxiv.org/html/1709.08074v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-333",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Michael R. Glass, Md Faisal Mahbub Chowdhury and Alfio M. Gliozzo. *Language Independent Acquisition of Abbreviations*. arXiv:1709.08074v1, 2017-09-23. **Identity verified: yes. Support: partly.** [Working full text](https://arxiv.org/html/1709.08074v1).",
+      "summary": "The abstract and introduction distinguish acquiring possible abbreviation-expansion pairs from choosing the correct expansion in context. They use multilingual Wikipedia resources and learned candidate scores. Gemini's generic pair-acquisition point is supported. It conflates this with ILLOD+ and historical contextual expansion. The paper explicitly does not solve disambiguation, so candidate lists must not be treated as automatically correct Latin readings.",
+      "evidence_scope": "The abstract and introduction distinguish acquiring possible abbreviation-expansion pairs from choosing the correct expansion in context. They use multilingual Wikipedia resources and learned candidate scores. Gemini's generic pair-acquisition point is supported. It conflates this with ILLOD+ and historical contextual expansion. The paper explicitly does not solve disambiguation, so candidate lists must not be treated as automatically correct Latin readings.",
+      "source_urls": [
+        "https://arxiv.org/html/1709.08074v1"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/1709.08074v1"
+      ],
+      "source_entry_markdown": "### LIT-333 - Abbreviation acquisition\n\n**Citation:** Michael R. Glass, Md Faisal Mahbub Chowdhury and Alfio M. Gliozzo. *Language Independent Acquisition of Abbreviations*. arXiv:1709.08074v1, 2017-09-23. **Identity verified: yes. Support: partly.** [Working full text](https://arxiv.org/html/1709.08074v1).\n\nThe abstract and introduction distinguish acquiring possible abbreviation-expansion pairs from choosing the correct expansion in context. They use multilingual Wikipedia resources and learned candidate scores. Gemini's generic pair-acquisition point is supported. It conflates this with ILLOD+ and historical contextual expansion. The paper explicitly does not solve disambiguation, so candidate lists must not be treated as automatically correct Latin readings.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 66,
+          "markdown": "| 66 | <https://arxiv.org/html/1709.08074v1> | [LIT-333](https://arxiv.org/html/1709.08074v1) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/1709.08074v1"
+          ],
+          "lit_ids": [
+            "LIT-333"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-333 - Abbreviation acquisition\n\n**Citation:** Michael R. Glass, Md Faisal Mahbub Chowdhury and Alfio M. Gliozzo. *Language Independent Acquisition of Abbreviations*. arXiv:1709.08074v1, 2017-09-23. **Identity verified: yes. Support: partly.** [Working full text](https://arxiv.org/html/1709.08074v1).\n\nThe abstract and introduction distinguish acquiring possible abbreviation-expansion pairs from choosing the correct expansion in context. They use multilingual Wikipedia resources and learned candidate scores. Gemini's generic pair-acquisition point is supported. It conflates this with ILLOD+ and historical contextual expansion. The paper explicitly does not solve disambiguation, so candidate lists must not be treated as automatically correct Latin readings.",
+    "summary_markdown": "The abstract and introduction distinguish acquiring possible abbreviation-expansion pairs from choosing the correct expansion in context. They use multilingual Wikipedia resources and learned candidate scores. Gemini's generic pair-acquisition point is supported. It conflates this with ILLOD+ and historical contextual expansion. The paper explicitly does not solve disambiguation, so candidate lists must not be treated as automatically correct Latin readings.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

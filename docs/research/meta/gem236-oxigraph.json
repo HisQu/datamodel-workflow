@@ -1,0 +1,92 @@
+{
+  "key": "gem236-oxigraph",
+  "area": "ontology",
+  "title": "Oxigraph: SPARQL graph database",
+  "source_type": "document",
+  "authors": [
+    "Oxigraph contributors"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-236"
+  ],
+  "source_urls": [
+    "https://github.com/oxigraph/oxigraph"
+  ],
+  "verified_urls": [
+    "https://github.com/oxigraph/oxigraph"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/oxigraph/oxigraph",
+  "schema_version": 1,
+  "fullcitation": "Oxigraph contributors. Oxigraph: SPARQL graph database. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "Oxigraph is a graph database implementation with RDF/SPARQL interfaces. It is distinct from Open Ontologies’ reasoner. A database choice alone supplies neither complete OWL DL consistency nor automatic SHACL enforcement.",
+  "claims": "| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |\n| <a id=\"gem-cl-onto-087\"></a>GEM-CL-ONTO-087 | **no** | An RDF store is not automatically an OWL DL reasoner or SHACL gate. The report’s database/validator interchangeability is incorrect. | [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-237](https://jena.apache.org/documentation/tdb2/) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Official README; oxigraph.org landing page had no readable body.",
+  "evidence_scope": "Official README; oxigraph.org landing page had no readable body.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-236",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Oxigraph contributors. Oxigraph: SPARQL graph database. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "Oxigraph is a graph database implementation with RDF/SPARQL interfaces. It is distinct from Open Ontologies’ reasoner. A database choice alone supplies neither complete OWL DL consistency nor automatic SHACL enforcement.",
+      "evidence_scope": "Official README; oxigraph.org landing page had no readable body.",
+      "source_urls": [
+        "https://github.com/oxigraph/oxigraph"
+      ],
+      "verified_urls": [
+        "https://github.com/oxigraph/oxigraph"
+      ],
+      "source_entry_markdown": "### LIT-236 — Oxigraph\n\n**Citation:** Oxigraph contributors. Oxigraph: SPARQL graph database. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/oxigraph/oxigraph). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nOxigraph is a graph database implementation with RDF/SPARQL interfaces. It is distinct from Open Ontologies’ reasoner. A database choice alone supplies neither complete OWL DL consistency nor automatic SHACL enforcement.\n\n**Evidence read:** Official README; oxigraph.org landing page had no readable body. **Report claims:** [GEM-CL-ONTO-087](#gem-cl-onto-087).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-052",
+          "markdown": "| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-087",
+          "markdown": "| <a id=\"gem-cl-onto-087\"></a>GEM-CL-ONTO-087 | **no** | An RDF store is not automatically an OWL DL reasoner or SHACL gate. The report’s database/validator interchangeability is incorrect. | [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-237](https://jena.apache.org/documentation/tdb2/) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 13,
+          "markdown": "| 13 | [supplied](https://developer.cloud.tencent.com/article/2740310) | [LIT-236 / LIT-237](https://github.com/oxigraph/oxigraph); supplied item LIT-188 | Secondary Chinese overview read; technical claims checked elsewhere. | partly |",
+          "supplied_urls": [
+            "https://developer.cloud.tencent.com/article/2740310"
+          ],
+          "lit_ids": [
+            "LIT-236",
+            "LIT-237",
+            "LIT-188"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-236 — Oxigraph\n\n**Citation:** Oxigraph contributors. Oxigraph: SPARQL graph database. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://github.com/oxigraph/oxigraph). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nOxigraph is a graph database implementation with RDF/SPARQL interfaces. It is distinct from Open Ontologies’ reasoner. A database choice alone supplies neither complete OWL DL consistency nor automatic SHACL enforcement.\n\n**Evidence read:** Official README; oxigraph.org landing page had no readable body. **Report claims:** [GEM-CL-ONTO-087](#gem-cl-onto-087).",
+    "summary_markdown": "Oxigraph is a graph database implementation with RDF/SPARQL interfaces. It is distinct from Open Ontologies’ reasoner. A database choice alone supplies neither complete OWL DL consistency nor automatic SHACL enforcement.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |\n| <a id=\"gem-cl-onto-087\"></a>GEM-CL-ONTO-087 | **no** | An RDF store is not automatically an OWL DL reasoner or SHACL gate. The report’s database/validator interchangeability is incorrect. | [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-237](https://jena.apache.org/documentation/tdb2/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

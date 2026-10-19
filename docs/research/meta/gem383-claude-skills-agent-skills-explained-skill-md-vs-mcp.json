@@ -1,0 +1,89 @@
+{
+  "key": "gem383-claude-skills-agent-skills-explained-skill-md-vs-mcp",
+  "area": "agents",
+  "title": "Claude Skills & Agent Skills Explained: SKILL.md vs MCP",
+  "source_type": "document",
+  "authors": [
+    "Aleksei Aleinikov"
+  ],
+  "venue": "Personal publication, 1 October 2026",
+  "year": 2026,
+  "version_date": "2026-10-01",
+  "lit_ids": [
+    "LIT-383"
+  ],
+  "source_urls": [
+    "https://www.alekseialeinikov.com/en/blog/topics/ai/agent-skills-explained-skill-md-vs-mcp"
+  ],
+  "verified_urls": [
+    "https://www.alekseialeinikov.com/en/blog/topics/ai/agent-skills-explained-skill-md-vs-mcp"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.alekseialeinikov.com/en/blog/topics/ai/agent-skills-explained-skill-md-vs-mcp",
+  "schema_version": 1,
+  "fullcitation": "Aleksei Aleinikov. *Claude Skills & Agent Skills Explained: SKILL.md vs MCP*. Personal publication, 1 October 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.alekseialeinikov.com/en/blog/topics/ai/agent-skills-explained-skill-md-vs-mcp>. Citation **4**.",
+  "summary": "This guide distinguishes skills, MCP and repository instructions. It describes discovery budgets, paths and compaction behavior. Several detailed claims are now confirmed in official host docs. Its universal statements about routing and invisible skills need host-specific qualifications.",
+  "claims": "- **GEM-CL-SKILL-12 — not verifiable.** *Section 1: installing 200 or more skills universally degrades selection and makes tail skills invisible.* Host list budgets are documented, but no shared 200-skill threshold or accuracy experiment was supplied. LIT-383 is a guide, not that benchmark.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Progressive disclosure, discovery and supply-chain sections; LIT-060–LIT-064 rechecked.",
+  "evidence_scope": "Progressive disclosure, discovery and supply-chain sections; LIT-060–LIT-064 rechecked.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-383",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Aleksei Aleinikov. *Claude Skills & Agent Skills Explained: SKILL.md vs MCP*. Personal publication, 1 October 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.alekseialeinikov.com/en/blog/topics/ai/agent-skills-explained-skill-md-vs-mcp>. Citation **4**.",
+      "summary": "This guide distinguishes skills, MCP and repository instructions. It describes discovery budgets, paths and compaction behavior. Several detailed claims are now confirmed in official host docs. Its universal statements about routing and invisible skills need host-specific qualifications.",
+      "evidence_scope": "Progressive disclosure, discovery and supply-chain sections; LIT-060–LIT-064 rechecked.",
+      "source_urls": [
+        "https://www.alekseialeinikov.com/en/blog/topics/ai/agent-skills-explained-skill-md-vs-mcp"
+      ],
+      "verified_urls": [
+        "https://www.alekseialeinikov.com/en/blog/topics/ai/agent-skills-explained-skill-md-vs-mcp"
+      ],
+      "source_entry_markdown": "#### LIT-383 — Claude Skills & Agent Skills Explained: SKILL.md vs MCP\n\n**Citation:** Aleksei Aleinikov. *Claude Skills & Agent Skills Explained: SKILL.md vs MCP*. Personal publication, 1 October 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.alekseialeinikov.com/en/blog/topics/ai/agent-skills-explained-skill-md-vs-mcp>. Citation **4**.\n\nThis guide distinguishes skills, MCP and repository instructions. It describes discovery budgets, paths and compaction behavior. Several detailed claims are now confirmed in official host docs. Its universal statements about routing and invisible skills need host-specific qualifications.\n\n**Report attribution:** Section 1; sections 4–6: skill schema, discovery, 200 skills, symlinks, source-context and compaction survival. **Evidence read:** Progressive disclosure, discovery and supply-chain sections; LIT-060–LIT-064 rechecked.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-12",
+          "markdown": "- **GEM-CL-SKILL-12 — not verifiable.** *Section 1: installing 200 or more skills universally degrades selection and makes tail skills invisible.* Host list budgets are documented, but no shared 200-skill threshold or accuracy experiment was supplied. LIT-383 is a guide, not that benchmark.",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 4,
+          "markdown": "| 4 | <https://www.alekseialeinikov.com/en/blog/topics/ai/agent-skills-explained-skill-md-vs-mcp> | LIT-383; primary LIT-060 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://www.alekseialeinikov.com/en/blog/topics/ai/agent-skills-explained-skill-md-vs-mcp"
+          ],
+          "lit_ids": [
+            "LIT-383",
+            "LIT-060"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-383 — Claude Skills & Agent Skills Explained: SKILL.md vs MCP\n\n**Citation:** Aleksei Aleinikov. *Claude Skills & Agent Skills Explained: SKILL.md vs MCP*. Personal publication, 1 October 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.alekseialeinikov.com/en/blog/topics/ai/agent-skills-explained-skill-md-vs-mcp>. Citation **4**.\n\nThis guide distinguishes skills, MCP and repository instructions. It describes discovery budgets, paths and compaction behavior. Several detailed claims are now confirmed in official host docs. Its universal statements about routing and invisible skills need host-specific qualifications.\n\n**Report attribution:** Section 1; sections 4–6: skill schema, discovery, 200 skills, symlinks, source-context and compaction survival. **Evidence read:** Progressive disclosure, discovery and supply-chain sections; LIT-060–LIT-064 rechecked.",
+    "summary_markdown": "This guide distinguishes skills, MCP and repository instructions. It describes discovery budgets, paths and compaction behavior. Several detailed claims are now confirmed in official host docs. Its universal statements about routing and invisible skills need host-specific qualifications.",
+    "claims_markdown": "- **GEM-CL-SKILL-12 — not verifiable.** *Section 1: installing 200 or more skills universally degrades selection and makes tail skills invisible.* Host list budgets are documented, but no shared 200-skill threshold or accuracy experiment was supplied. LIT-383 is a guide, not that benchmark.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

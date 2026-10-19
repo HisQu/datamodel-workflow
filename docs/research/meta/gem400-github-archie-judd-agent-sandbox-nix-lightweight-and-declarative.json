@@ -1,0 +1,79 @@
+{
+  "key": "gem400-github-archie-judd-agent-sandbox-nix-lightweight-and-declarative",
+  "area": "security",
+  "title": "GitHub - archie-judd/agent-sandbox.nix: Lightweight and declarative",
+  "source_type": "document",
+  "authors": [
+    "Archie Judd and agent-sandbox.nix contributors"
+  ],
+  "venue": "GitHub, undated moving repository",
+  "lit_ids": [
+    "LIT-400"
+  ],
+  "source_urls": [
+    "https://github.com/archie-judd/agent-sandbox.nix"
+  ],
+  "verified_urls": [
+    "https://github.com/archie-judd/agent-sandbox.nix"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/archie-judd/agent-sandbox.nix",
+  "schema_version": 1,
+  "fullcitation": "Archie Judd and agent-sandbox.nix contributors. *GitHub - archie-judd/agent-sandbox.nix: Lightweight and declarative*. GitHub, undated moving repository; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/archie-judd/agent-sandbox.nix>. Citation **24**.",
+  "summary": "This Nix wrapper documents workspace permissions, optional domain access and Unix socket/host-port controls. It demonstrates one configurable Linux/macOS policy. Its presence does not verify support on every macOS build or that broad read allowances protect every secret.",
+  "claims": "**Citation:** Archie Judd and agent-sandbox.nix contributors. *GitHub - archie-judd/agent-sandbox.nix: Lightweight and declarative*. GitHub, undated moving repository; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/archie-judd/agent-sandbox.nix>. Citation **24**.\n\nThis Nix wrapper documents workspace permissions, optional domain access and Unix socket/host-port controls. It demonstrates one configurable Linux/macOS policy. Its presence does not verify support on every macOS build or that broad read allowances protect every secret.\n\n**Report attribution:** Section 2 and review checklist: Seatbelt, Unix sockets, loopback and credential masking. **Evidence read:** README allowed access, network and Unix socket options, plus security scope.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "README allowed access, network and Unix socket options, plus security scope.",
+  "evidence_scope": "README allowed access, network and Unix socket options, plus security scope.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-400",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Archie Judd and agent-sandbox.nix contributors. *GitHub - archie-judd/agent-sandbox.nix: Lightweight and declarative*. GitHub, undated moving repository; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/archie-judd/agent-sandbox.nix>. Citation **24**.",
+      "summary": "This Nix wrapper documents workspace permissions, optional domain access and Unix socket/host-port controls. It demonstrates one configurable Linux/macOS policy. Its presence does not verify support on every macOS build or that broad read allowances protect every secret.",
+      "evidence_scope": "README allowed access, network and Unix socket options, plus security scope.",
+      "source_urls": [
+        "https://github.com/archie-judd/agent-sandbox.nix"
+      ],
+      "verified_urls": [
+        "https://github.com/archie-judd/agent-sandbox.nix"
+      ],
+      "source_entry_markdown": "#### LIT-400 — GitHub - archie-judd/agent-sandbox.nix: Lightweight and declarative\n\n**Citation:** Archie Judd and agent-sandbox.nix contributors. *GitHub - archie-judd/agent-sandbox.nix: Lightweight and declarative*. GitHub, undated moving repository; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/archie-judd/agent-sandbox.nix>. Citation **24**.\n\nThis Nix wrapper documents workspace permissions, optional domain access and Unix socket/host-port controls. It demonstrates one configurable Linux/macOS policy. Its presence does not verify support on every macOS build or that broad read allowances protect every secret.\n\n**Report attribution:** Section 2 and review checklist: Seatbelt, Unix sockets, loopback and credential masking. **Evidence read:** README allowed access, network and Unix socket options, plus security scope.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 24,
+          "markdown": "| 24 | <https://github.com/archie-judd/agent-sandbox.nix> | LIT-400; primary LIT-400 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://github.com/archie-judd/agent-sandbox.nix"
+          ],
+          "lit_ids": [
+            "LIT-400"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-400 — GitHub - archie-judd/agent-sandbox.nix: Lightweight and declarative\n\n**Citation:** Archie Judd and agent-sandbox.nix contributors. *GitHub - archie-judd/agent-sandbox.nix: Lightweight and declarative*. GitHub, undated moving repository; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/archie-judd/agent-sandbox.nix>. Citation **24**.\n\nThis Nix wrapper documents workspace permissions, optional domain access and Unix socket/host-port controls. It demonstrates one configurable Linux/macOS policy. Its presence does not verify support on every macOS build or that broad read allowances protect every secret.\n\n**Report attribution:** Section 2 and review checklist: Seatbelt, Unix sockets, loopback and credential masking. **Evidence read:** README allowed access, network and Unix socket options, plus security scope.",
+    "summary_markdown": "This Nix wrapper documents workspace permissions, optional domain access and Unix socket/host-port controls. It demonstrates one configurable Linux/macOS policy. Its presence does not verify support on every macOS build or that broad read allowances protect every secret.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

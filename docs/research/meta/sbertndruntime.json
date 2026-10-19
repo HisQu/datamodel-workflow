@@ -1,0 +1,87 @@
+{
+  "key": "sbertndruntime",
+  "area": "vectors",
+  "title": "SentenceTransformer",
+  "source_type": "documentation_cluster",
+  "authors": [
+    "Sentence Transformers maintainers"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-031"
+  ],
+  "url": "https://sbert.net/",
+  "source_urls": [
+    "https://sbert.net/",
+    "https://sbert.net/docs/package_reference/sentence_transformer/model.html"
+  ],
+  "verified_urls": [
+    "https://sbert.net/",
+    "https://sbert.net/docs/package_reference/sentence_transformer/model.html"
+  ],
+  "fullcitation": "Sentence Transformers maintainers. “SentenceTransformer” API reference and Sentence Transformers documentation. Official project documentation, undated living documentation, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The official API exposes model revision selection, CPU device selection, prompts, output precision, normalisation and truncation options. These are controls whose values can affect cached embeddings. The library can run the existing local model flow without choosing a new provider. Its API options do not prove that arbitrary truncation preserves a model's retrieval quality. Opened [documentation](https://sbert.net/) and [current model API](https://sbert.net/docs/package_reference/sentence_transformer/model.html); the older SentenceTransformer API URL redirects to that page.",
+  "claims": "**C-031 — yes:** Local Sentence Transformers encoding and explicit embedding configuration are supported. This checks the framework underlying the report and Johannes's reuse request. A local adapter and an HTTP embedding route are separate integration choices.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-031 · Sentence Transformers runtime documentation cluster",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-031 · Sentence Transformers runtime documentation cluster\n\n**Citation:** Sentence Transformers maintainers. “SentenceTransformer” API reference and Sentence Transformers documentation. Official project documentation, undated living documentation, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The official API exposes model revision selection, CPU device selection, prompts, output precision, normalisation and truncation options. These are controls whose values can affect cached embeddings. The library can run the existing local model flow without choosing a new provider. Its API options do not prove that arbitrary truncation preserves a model's retrieval quality. Opened [documentation](https://sbert.net/) and [current model API](https://sbert.net/docs/package_reference/sentence_transformer/model.html); the older SentenceTransformer API URL redirects to that page.\n\n**C-031 — yes:** Local Sentence Transformers encoding and explicit embedding configuration are supported. This checks the framework underlying the report and Johannes's reuse request. A local adapter and an HTTP embedding route are separate integration choices.",
+    "summary_markdown": "The official API exposes model revision selection, CPU device selection, prompts, output precision, normalisation and truncation options. These are controls whose values can affect cached embeddings. The library can run the existing local model flow without choosing a new provider. Its API options do not prove that arbitrary truncation preserves a model's retrieval quality. Opened [documentation](https://sbert.net/) and [current model API](https://sbert.net/docs/package_reference/sentence_transformer/model.html); the older SentenceTransformer API URL redirects to that page.",
+    "claims_markdown": "**C-031 — yes:** Local Sentence Transformers encoding and explicit embedding configuration are supported. This checks the framework underlying the report and Johannes's reuse request. A local adapter and an HTTP embedding route are separate integration choices.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-031",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "LIT-031, Sentence Transformers maintainers, [model API](https://sbert.net/docs/package_reference/sentence_transformer/model.html)",
+      "summary": "Original audit/API options: CPU use, revision, precision and backend controls exist; \"PyTorch-only\" is too broad.",
+      "evidence_scope": "Original audit/API options: CPU use, revision, precision and backend controls exist; \"PyTorch-only\" is too broad.",
+      "source_urls": [
+        "https://sbert.net/docs/package_reference/sentence_transformer/model.html"
+      ],
+      "verified_urls": [
+        "https://sbert.net/docs/package_reference/sentence_transformer/model.html"
+      ],
+      "source_entry_markdown": "| LIT-031, Sentence Transformers maintainers, [model API](https://sbert.net/docs/package_reference/sentence_transformer/model.html) | Original audit/API options: CPU use, revision, precision and backend controls exist; \"PyTorch-only\" is too broad. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-36",
+          "markdown": "| GEM-CL-VEC-36 | Sentence Transformers necessarily means a PyTorch-only CPU pipeline. | no | Existing LIT-031 documents alternative backend/precision controls. Framework name alone does not determine the runtime footprint. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

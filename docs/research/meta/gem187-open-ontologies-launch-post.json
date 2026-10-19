@@ -1,0 +1,91 @@
+{
+  "key": "gem187-open-ontologies-launch-post",
+  "area": "ontology",
+  "title": "MCP tools for AI-native ontology engineering (Rust and Oxigraph)",
+  "source_type": "document",
+  "authors": [
+    "fabio_rovai"
+  ],
+  "venue": "Hacker News item 47356390, living post ",
+  "lit_ids": [
+    "LIT-187"
+  ],
+  "source_urls": [
+    "https://news.ycombinator.com/item?id=47356390"
+  ],
+  "verified_urls": [
+    "https://news.ycombinator.com/item?id=47356390"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://news.ycombinator.com/item?id=47356390",
+  "schema_version": 1,
+  "fullcitation": "fabio_rovai. MCP tools for AI-native ontology engineering (Rust and Oxigraph). Hacker News item 47356390, living post retrieved 2026-10-19; interface displayed an approximate age, no exact day verified.",
+  "summary": "The developer describes 39 tools and a generate/validate/iterate workflow. Its benchmark promotion is secondary to LIT-182. It is evidence of a launch claim, not independent evaluation or proof that current binaries expose the same count.",
+  "claims": "| <a id=\"gem-cl-onto-004\"></a>GEM-CL-ONTO-004 | **partly** | The 7.5–1,633× timing ratios are printed. They compare different inference profiles and outputs, so are not equivalent-work DL speedups. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/) |\n| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Post body and comment.",
+  "evidence_scope": "Post body and comment.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-187",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "fabio_rovai. MCP tools for AI-native ontology engineering (Rust and Oxigraph). Hacker News item 47356390, living post retrieved 2026-10-19; interface displayed an approximate age, no exact day verified.",
+      "summary": "The developer describes 39 tools and a generate/validate/iterate workflow. Its benchmark promotion is secondary to LIT-182. It is evidence of a launch claim, not independent evaluation or proof that current binaries expose the same count.",
+      "evidence_scope": "Post body and comment.",
+      "source_urls": [
+        "https://news.ycombinator.com/item?id=47356390"
+      ],
+      "verified_urls": [
+        "https://news.ycombinator.com/item?id=47356390"
+      ],
+      "source_entry_markdown": "### LIT-187 — Open Ontologies launch post\n\n**Citation:** fabio_rovai. MCP tools for AI-native ontology engineering (Rust and Oxigraph). Hacker News item 47356390, living post retrieved 2026-10-19; interface displayed an approximate age, no exact day verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://news.ycombinator.com/item?id=47356390). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe developer describes 39 tools and a generate/validate/iterate workflow. Its benchmark promotion is secondary to LIT-182. It is evidence of a launch claim, not independent evaluation or proof that current binaries expose the same count.\n\n**Evidence read:** Post body and comment. **Report claims:** [GEM-CL-ONTO-004](#gem-cl-onto-004), [GEM-CL-ONTO-005](#gem-cl-onto-005).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-004",
+          "markdown": "| <a id=\"gem-cl-onto-004\"></a>GEM-CL-ONTO-004 | **partly** | The 7.5–1,633× timing ratios are printed. They compare different inference profiles and outputs, so are not equivalent-work DL speedups. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-005",
+          "markdown": "| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 12,
+          "markdown": "| 12 | [supplied](https://news.ycombinator.com/item?id=47356390) | [LIT-182](https://arxiv.org/html/2605.09184v1); supplied item LIT-187 | Public post read; developer promotion. | partly |",
+          "supplied_urls": [
+            "https://news.ycombinator.com/item?id=47356390"
+          ],
+          "lit_ids": [
+            "LIT-182",
+            "LIT-187"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-187 — Open Ontologies launch post\n\n**Citation:** fabio_rovai. MCP tools for AI-native ontology engineering (Rust and Oxigraph). Hacker News item 47356390, living post retrieved 2026-10-19; interface displayed an approximate age, no exact day verified.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://news.ycombinator.com/item?id=47356390). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe developer describes 39 tools and a generate/validate/iterate workflow. Its benchmark promotion is secondary to LIT-182. It is evidence of a launch claim, not independent evaluation or proof that current binaries expose the same count.\n\n**Evidence read:** Post body and comment. **Report claims:** [GEM-CL-ONTO-004](#gem-cl-onto-004), [GEM-CL-ONTO-005](#gem-cl-onto-005).",
+    "summary_markdown": "The developer describes 39 tools and a generate/validate/iterate workflow. Its benchmark promotion is secondary to LIT-182. It is evidence of a launch claim, not independent evaluation or proof that current binaries expose the same count.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-004\"></a>GEM-CL-ONTO-004 | **partly** | The 7.5–1,633× timing ratios are printed. They compare different inference profiles and outputs, so are not equivalent-work DL speedups. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/) |\n| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

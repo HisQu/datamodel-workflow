@@ -1,0 +1,100 @@
+{
+  "key": "gem336-context-aware-abbreviation-expansion-for-aac",
+  "area": "retrieval",
+  "title": "Context-Aware Abbreviation Expansion Using Large Language Models",
+  "source_type": "paper",
+  "authors": [
+    "Shanqing Cai",
+    "Subhashini Venugopalan",
+    "Katrin Tomanek",
+    "Ajit Narayanan",
+    "Meredith Ringel Morris",
+    "Michael Brenner"
+  ],
+  "venue": "NAACL 2022",
+  "year": 2022,
+  "lit_ids": [
+    "LIT-336"
+  ],
+  "source_urls": [
+    "https://research.google/pubs/context-aware-abbreviation-expansion-using-large-language-models/"
+  ],
+  "verified_urls": [
+    "https://research.google/pubs/context-aware-abbreviation-expansion-using-large-language-models/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://research.google/pubs/context-aware-abbreviation-expansion-using-large-language-models/",
+  "schema_version": 1,
+  "fullcitation": "Shanqing Cai, Subhashini Venugopalan, Katrin Tomanek, Ajit Narayanan, Meredith Ringel Morris and Michael Brenner. *Context-Aware Abbreviation Expansion Using Large Language Models*. NAACL 2022, publisher listed on Google Research record, 2022. **Identity verified: yes. Support: partly.** [Working primary publication page](https://research.google/pubs/context-aware-abbreviation-expansion-using-large-language-models/).",
+  "summary": "The abstract studies deliberately abbreviated conversation phrases for augmentative and alternative communication. It reports strong context effects with a 64B model. This supports context sensitivity in that task. It does not evaluate local Gemma2:2b, historical Latin/ENHG, calibrated thresholds or the report's selective-expansion policy. The full article was not needed for the bounded abstract finding and was not read through this URL.",
+  "claims": "| GEM-CL-VEC-56 | Google's context-aware expansion study validates the proposed small-model historical pass. | partly | LIT-336 supports context effects for AAC with a 64B model, not calibrated historical small-model expansion. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The abstract studies deliberately abbreviated conversation phrases for augmentative and alternative communication. It reports strong context effects with a 64B model. This supports context sensitivity in that task. It does not evaluate local Gemma2:2b, historical Latin/ENHG, calibrated thresholds or the report's selective-expansion policy. The full article was not needed for the bounded abstract finding and was not read through this URL.",
+  "evidence_scope": "The abstract studies deliberately abbreviated conversation phrases for augmentative and alternative communication. It reports strong context effects with a 64B model. This supports context sensitivity in that task. It does not evaluate local Gemma2:2b, historical Latin/ENHG, calibrated thresholds or the report's selective-expansion policy. The full article was not needed for the bounded abstract finding and was not read through this URL.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem336-context-aware-abbreviation-expansion-for-aac",
+      "title": "Context-Aware Abbreviation Expansion Using Large Language Models",
+      "urls": [
+        "https://research.google/pubs/context-aware-abbreviation-expansion-using-large-language-models/"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-336",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Shanqing Cai, Subhashini Venugopalan, Katrin Tomanek, Ajit Narayanan, Meredith Ringel Morris and Michael Brenner. *Context-Aware Abbreviation Expansion Using Large Language Models*. NAACL 2022, publisher listed on Google Research record, 2022. **Identity verified: yes. Support: partly.** [Working primary publication page](https://research.google/pubs/context-aware-abbreviation-expansion-using-large-language-models/).",
+      "summary": "The abstract studies deliberately abbreviated conversation phrases for augmentative and alternative communication. It reports strong context effects with a 64B model. This supports context sensitivity in that task. It does not evaluate local Gemma2:2b, historical Latin/ENHG, calibrated thresholds or the report's selective-expansion policy. The full article was not needed for the bounded abstract finding and was not read through this URL.",
+      "evidence_scope": "The abstract studies deliberately abbreviated conversation phrases for augmentative and alternative communication. It reports strong context effects with a 64B model. This supports context sensitivity in that task. It does not evaluate local Gemma2:2b, historical Latin/ENHG, calibrated thresholds or the report's selective-expansion policy. The full article was not needed for the bounded abstract finding and was not read through this URL.",
+      "source_urls": [
+        "https://research.google/pubs/context-aware-abbreviation-expansion-using-large-language-models/"
+      ],
+      "verified_urls": [
+        "https://research.google/pubs/context-aware-abbreviation-expansion-using-large-language-models/"
+      ],
+      "source_entry_markdown": "### LIT-336 - Context-aware abbreviation expansion for AAC\n\n**Citation:** Shanqing Cai, Subhashini Venugopalan, Katrin Tomanek, Ajit Narayanan, Meredith Ringel Morris and Michael Brenner. *Context-Aware Abbreviation Expansion Using Large Language Models*. NAACL 2022, publisher listed on Google Research record, 2022. **Identity verified: yes. Support: partly.** [Working primary publication page](https://research.google/pubs/context-aware-abbreviation-expansion-using-large-language-models/).\n\nThe abstract studies deliberately abbreviated conversation phrases for augmentative and alternative communication. It reports strong context effects with a 64B model. This supports context sensitivity in that task. It does not evaluate local Gemma2:2b, historical Latin/ENHG, calibrated thresholds or the report's selective-expansion policy. The full article was not needed for the bounded abstract finding and was not read through this URL.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-56",
+          "markdown": "| GEM-CL-VEC-56 | Google's context-aware expansion study validates the proposed small-model historical pass. | partly | LIT-336 supports context effects for AAC with a 64B model, not calibrated historical small-model expansion. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 69,
+          "markdown": "| 69 | <https://research.google/pubs/context-aware-abbreviation-expansion-using-large-language-models/> | [LIT-336](https://research.google/pubs/context-aware-abbreviation-expansion-using-large-language-models/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://research.google/pubs/context-aware-abbreviation-expansion-using-large-language-models/"
+          ],
+          "lit_ids": [
+            "LIT-336"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-336 - Context-aware abbreviation expansion for AAC\n\n**Citation:** Shanqing Cai, Subhashini Venugopalan, Katrin Tomanek, Ajit Narayanan, Meredith Ringel Morris and Michael Brenner. *Context-Aware Abbreviation Expansion Using Large Language Models*. NAACL 2022, publisher listed on Google Research record, 2022. **Identity verified: yes. Support: partly.** [Working primary publication page](https://research.google/pubs/context-aware-abbreviation-expansion-using-large-language-models/).\n\nThe abstract studies deliberately abbreviated conversation phrases for augmentative and alternative communication. It reports strong context effects with a 64B model. This supports context sensitivity in that task. It does not evaluate local Gemma2:2b, historical Latin/ENHG, calibrated thresholds or the report's selective-expansion policy. The full article was not needed for the bounded abstract finding and was not read through this URL.",
+    "summary_markdown": "The abstract studies deliberately abbreviated conversation phrases for augmentative and alternative communication. It reports strong context effects with a 64B model. This supports context sensitivity in that task. It does not evaluate local Gemma2:2b, historical Latin/ENHG, calibrated thresholds or the report's selective-expansion policy. The full article was not needed for the bounded abstract finding and was not read through this URL.",
+    "claims_markdown": "| GEM-CL-VEC-56 | Google's context-aware expansion study validates the proposed small-model historical pass. | partly | LIT-336 supports context effects for AAC with a 64B model, not calibrated historical small-model expansion. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

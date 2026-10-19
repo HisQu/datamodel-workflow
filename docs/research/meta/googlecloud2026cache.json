@@ -1,0 +1,141 @@
+{
+  "key": "googlecloud2026cache",
+  "area": "sessions",
+  "title": "Context caching overview",
+  "year": 2026,
+  "source_type": "documentation",
+  "authors": [
+    "Google Cloud"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-139"
+  ],
+  "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview",
+  "source_urls": [
+    "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview"
+  ],
+  "verified_urls": [
+    "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview"
+  ],
+  "fullcitation": "Google Cloud. *Context caching overview*. Gemini Enterprise Agent Platform documentation, updated 2026-10-15 UTC. **URL:** [current overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview) (the Vertex AI URL redirects here).",
+  "summary": "The page documents implicit caching, explicit caches and `cachedContentTokenCount`. Implicit hits receive a 90% input discount. Implicit storage has memory and durable tiers; prefixes expire within 24 hours and often earlier. This upper bound is distinct from explicitly configured cache expiration. Platform/model availability and minimum sizes differ from the Developer API page. The documentation supports measuring caching benefits, not assuming the discount applies to every token or to every Google API surface.",
+  "claims": "**Report attribution:** SC-35 and the tariff assumption in SC-42. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-139 · Google Cloud caching",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-139 · Google Cloud caching\n\n**Citation:** Google Cloud. *Context caching overview*. Gemini Enterprise Agent Platform documentation, updated 2026-10-15 UTC. **URL:** [current overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview) (the Vertex AI URL redirects here).\n\n**Summary:** The page documents implicit caching, explicit caches and `cachedContentTokenCount`. Implicit hits receive a 90% input discount. Implicit storage has memory and durable tiers; prefixes expire within 24 hours and often earlier. This upper bound is distinct from explicitly configured cache expiration. Platform/model availability and minimum sizes differ from the Developer API page. The documentation supports measuring caching benefits, not assuming the discount applies to every token or to every Google API surface.\n\n**Report attribution:** SC-35 and the tariff assumption in SC-42. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "The page documents implicit caching, explicit caches and `cachedContentTokenCount`. Implicit hits receive a 90% input discount. Implicit storage has memory and durable tiers; prefixes expire within 24 hours and often earlier. This upper bound is distinct from explicitly configured cache expiration. Platform/model availability and minimum sizes differ from the Developer API page. The documentation supports measuring caching benefits, not assuming the discount applies to every token or to every Google API surface.",
+    "claims_markdown": "**Report attribution:** SC-35 and the tariff assumption in SC-42. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-35 | Google Cloud documents a 90% implicit-hit discount, cached-token reporting and at most 24-hour implicit prefix retention. | LIT-139 | yes |",
+      "| SC-42 | One normal request plus 19 Google Cloud hits at 0.1× gives 85.5% prefix savings. | Report arithmetic using LIT-139; 1−2.9/20 | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version_date": "2026-10-15",
+  "version_date_kind": "documentation update",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-139",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "[Google Cloud caching](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview)",
+      "summary": "Implicit retention has a 24-hour upper bound and no storage rent. Explicit discounts and minima are model/API dependent; the report overgeneralizes both.",
+      "evidence_scope": "Storage costs, model lists, limits and cache isolation; page updated 2026-10-15.",
+      "source_urls": [
+        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview"
+      ],
+      "verified_urls": [
+        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview"
+      ],
+      "source_entry_markdown": "| [LIT-139](../agent-sessions-caching-and-compaction.md) | [Google Cloud caching](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview) | Implicit retention has a 24-hour upper bound and no storage rent. Explicit discounts and minima are model/API dependent; the report overgeneralizes both. | GEM-CL-SESSION-28–32, 57 | Storage costs, model lists, limits and cache isolation; page updated 2026-10-15. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-28",
+          "markdown": "| GEM-CL-SESSION-28 | Gemini implicit caching is default, has current model-specific minima, and Cloud durable entries last at most 24 hours. | LIT-138/139 support this. Report's blanket 6,144 for Argon/3.x hides exceptions and an Argon-guide discrepancy (LIT-622). | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-29",
+          "markdown": "| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SESSION-30",
+          "markdown": "| GEM-CL-SESSION-30 | A 0.25 read multiplier is a current 3.1 Pro explicit-cache tier. | LIT-634 lists 0.20/2.00 or 0.40/4.00: 0.10 in both tiers. Cloud LIT-139 assigns 75% discount to 2.0, not 3.1. | no |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-SESSION-32",
+          "markdown": "| GEM-CL-SESSION-32 | An orphaned 1M cache costs $756 over a week because its default TTL has no upper ceiling. | 4.50*168=$756, but the default expires after 60 minutes (LIT-139/625). A week-long charge requires a deliberately longer or renewed resource lifetime. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-83",
+          "markdown": "| GEM-CL-SESSION-83 | Native head forks necessarily reuse 100% of the parent's provider cache. | Exact scope, routing, compatible settings, boundaries and cache availability are still required (LIT-134/135/139). A native session fork is not a cache-hit guarantee. | no |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 14,
+          "markdown": "| 14 | [supplied 14](https://coolhandlabs.com/updates/llm-prompt-caching-gemini-how-to-and-pro-tips) | LIT-139, 634 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://coolhandlabs.com/updates/llm-prompt-caching-gemini-how-to-and-pro-tips"
+          ],
+          "lit_ids": [
+            "LIT-139"
+          ]
+        },
+        {
+          "citation_id": 57,
+          "markdown": "| 57 | [supplied 57](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview) | LIT-139 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview"
+          ],
+          "lit_ids": [
+            "LIT-139"
+          ]
+        },
+        {
+          "citation_id": 60,
+          "markdown": "| 60 | [supplied 60](https://medium.com/google-cloud/vertex-ai-context-caching-with-gemini-189117418b67) | LIT-624 historical example; current LIT-139 | Web body read; direct HTTP 403 | yes |",
+          "supplied_urls": [
+            "https://medium.com/google-cloud/vertex-ai-context-caching-with-gemini-189117418b67"
+          ],
+          "lit_ids": [
+            "LIT-624",
+            "LIT-139"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "key": "gem626-unresolved-dissecting-ai-wrapper",
+  "area": "runtime",
+  "title": "Beyond Token Savings: A Systematic Study of Context Compression in LLM Agents",
+  "source_type": "document",
+  "authors": [],
+  "venue": "Public wrapper UUID d50f6757-3686-4119-9352-cf5962980477",
+  "lit_ids": [
+    "LIT-626"
+  ],
+  "source_urls": [
+    "https://dissecting-ai.dev/papers/public/d50f6757-3686-4119-9352-cf5962980477"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "fullcitation": "Report-attributed Dissecting AI. Beyond Token Savings: A Systematic Study of Context Compression in LLM Agents. Public wrapper UUID d50f6757-3686-4119-9352-cf5962980477. Author, date and version not verified.",
+  "summary": "The cited page returns a 404. The original Satish paper is independently identified as LIT-581. That recovery verifies the paper, not the missing wrapper's wording or summary.",
+  "claims": "**Full citation:** Report-attributed Dissecting AI. Beyond Token Savings: A Systematic Study of Context Compression in LLM Agents. Public wrapper UUID d50f6757-3686-4119-9352-cf5962980477. Author, date and version not verified.\n\n**URLs:** [source](https://dissecting-ai.dev/papers/public/d50f6757-3686-4119-9352-cf5962980477) **Citation IDs:** 63.\n\nThe cited page returns a 404. The original Satish paper is independently identified as LIT-581. That recovery verifies the paper, not the missing wrapper's wording or summary.\n\n**Attributed report claims:** 38–45: missing intermediary paper summary. **Identity:** not verified. **Support:** not verifiable. **Checked:** 2026-10-19. **Evidence read / access:** Exact URL web fetch failed; HTTP 404 Page not found. Original arXiv body read.",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "unread",
+  "read": "Exact URL web fetch failed; HTTP 404 Page not found. Original arXiv body read.",
+  "evidence_scope": "Exact URL web fetch failed; HTTP 404 Page not found. Original arXiv body read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-626",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": false,
+      "support": "not verifiable",
+      "fullcitation": "Report-attributed Dissecting AI. Beyond Token Savings: A Systematic Study of Context Compression in LLM Agents. Public wrapper UUID d50f6757-3686-4119-9352-cf5962980477. Author, date and version not verified.",
+      "summary": "The cited page returns a 404. The original Satish paper is independently identified as LIT-581. That recovery verifies the paper, not the missing wrapper's wording or summary.",
+      "evidence_scope": "Exact URL web fetch failed; HTTP 404 Page not found. Original arXiv body read.",
+      "source_urls": [
+        "https://dissecting-ai.dev/papers/public/d50f6757-3686-4119-9352-cf5962980477"
+      ],
+      "verified_urls": [],
+      "source_entry_markdown": "### LIT-626 · Unresolved Dissecting AI wrapper\n\n**Full citation:** Report-attributed Dissecting AI. Beyond Token Savings: A Systematic Study of Context Compression in LLM Agents. Public wrapper UUID d50f6757-3686-4119-9352-cf5962980477. Author, date and version not verified.\n\n**URLs:** [source](https://dissecting-ai.dev/papers/public/d50f6757-3686-4119-9352-cf5962980477) **Citation IDs:** 63.\n\nThe cited page returns a 404. The original Satish paper is independently identified as LIT-581. That recovery verifies the paper, not the missing wrapper's wording or summary.\n\n**Attributed report claims:** 38–45: missing intermediary paper summary. **Identity:** not verified. **Support:** not verifiable. **Checked:** 2026-10-19. **Evidence read / access:** Exact URL web fetch failed; HTTP 404 Page not found. Original arXiv body read.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 63,
+          "markdown": "| 63 | [supplied 63](https://dissecting-ai.dev/papers/public/d50f6757-3686-4119-9352-cf5962980477) | LIT-581 recovered paper; missing wrapper LIT-626 | Web error; HTTP 404 | not verifiable |",
+          "supplied_urls": [
+            "https://dissecting-ai.dev/papers/public/d50f6757-3686-4119-9352-cf5962980477"
+          ],
+          "lit_ids": [
+            "LIT-581",
+            "LIT-626"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-626 · Unresolved Dissecting AI wrapper\n\n**Full citation:** Report-attributed Dissecting AI. Beyond Token Savings: A Systematic Study of Context Compression in LLM Agents. Public wrapper UUID d50f6757-3686-4119-9352-cf5962980477. Author, date and version not verified.\n\n**URLs:** [source](https://dissecting-ai.dev/papers/public/d50f6757-3686-4119-9352-cf5962980477) **Citation IDs:** 63.\n\nThe cited page returns a 404. The original Satish paper is independently identified as LIT-581. That recovery verifies the paper, not the missing wrapper's wording or summary.\n\n**Attributed report claims:** 38–45: missing intermediary paper summary. **Identity:** not verified. **Support:** not verifiable. **Checked:** 2026-10-19. **Evidence read / access:** Exact URL web fetch failed; HTTP 404 Page not found. Original arXiv body read.",
+    "summary_markdown": "The cited page returns a 404. The original Satish paper is independently identified as LIT-581. That recovery verifies the paper, not the missing wrapper's wording or summary.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "unresolved"
+}

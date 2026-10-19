@@ -1,0 +1,144 @@
+{
+  "key": "gem289-fastembed-official-runtime-and-model-cluster",
+  "area": "retrieval",
+  "title": "FastEmbed",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "Qdrant/FastEmbed contributors; project credits Nirant Kasliwal as original creator"
+  ],
+  "venue": "*Supported Models*, *Generate Text Embeddings on CPU with FastEmbed and Qdrant*, and `fastembed/text/onnx_embedding.py`",
+  "lit_ids": [
+    "LIT-289"
+  ],
+  "source_urls": [
+    "https://github.com/qdrant/fastembed/",
+    "https://qdrant.github.io/fastembed/examples/Supported_Models/",
+    "https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/",
+    "https://raw.githubusercontent.com/qdrant/fastembed/main/fastembed/text/onnx_embedding.py"
+  ],
+  "verified_urls": [
+    "https://github.com/qdrant/fastembed/",
+    "https://qdrant.github.io/fastembed/examples/Supported_Models/",
+    "https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/",
+    "https://raw.githubusercontent.com/qdrant/fastembed/main/fastembed/text/onnx_embedding.py"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/qdrant/fastembed/",
+  "schema_version": 1,
+  "fullcitation": "Qdrant/FastEmbed contributors; project credits Nirant Kasliwal as original creator. *FastEmbed*, *Supported Models*, *Generate Text Embeddings on CPU with FastEmbed and Qdrant*, and `fastembed/text/onnx_embedding.py`. Official undated living repository/docs, moving main, retrieved 2026-10-19. **Identity verified: yes. Support: partly.**",
+  "summary": "Read [README](https://github.com/qdrant/fastembed/), [model table](https://qdrant.github.io/fastembed/examples/Supported_Models/), [tutorial](https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/) and [registry source](https://raw.githubusercontent.com/qdrant/fastembed/main/fastembed/text/onnx_embedding.py). They support CPU ONNX inference, streaming and several encoders/rerankers. The rendered table lists multilingual-e5-large at 2.24 GB, German Jina v2 and multilingual MiniLM. It does not list the report's complete small/base/Nomic-v2 shortlist. A Rust integration's model enum does not prove Python support. Model size is not process RAM. Prefixes, quantization and licensing differ per model.",
+  "claims": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-30 | All named E5-small/base/large and Nomic-v2 models are out-of-box Python FastEmbed options. | not verifiable | The opened Python table/source verifies large and other listed models, not the whole shortlist. Rust/JS examples do not prove Python registration; no installed-version check was performed (LIT-289/316/317). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Read [README](https://github.com/qdrant/fastembed/), [model table](https://qdrant.github.io/fastembed/examples/Supported_Models/), [tutorial](https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/) and [registry source](https://raw.githubusercontent.com/qdrant/fastembed/main/fastembed/text/onnx_embedding.py). They support CPU ONNX inference, streaming and several encoders/rerankers. The rendered table lists multilingual-e5-large at 2.24 GB, German Jina v2 and multilingual MiniLM. It does not list the report's complete small/base/Nomic-v2 shortlist. A Rust integration's model enum does not prove Python support. Model size is not process RAM. Prefixes, quantization and licensing differ per model.",
+  "evidence_scope": "Read [README](https://github.com/qdrant/fastembed/), [model table](https://qdrant.github.io/fastembed/examples/Supported_Models/), [tutorial](https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/) and [registry source](https://raw.githubusercontent.com/qdrant/fastembed/main/fastembed/text/onnx_embedding.py). They support CPU ONNX inference, streaming and several encoders/rerankers. The rendered table lists multilingual-e5-large at 2.24 GB, German Jina v2 and multilingual MiniLM. It does not list the report's complete small/base/Nomic-v2 shortlist. A Rust integration's model enum does not prove Python support. Model size is not process RAM. Prefixes, quantization and licensing differ per model.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-289",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Qdrant/FastEmbed contributors; project credits Nirant Kasliwal as original creator. *FastEmbed*, *Supported Models*, *Generate Text Embeddings on CPU with FastEmbed and Qdrant*, and `fastembed/text/onnx_embedding.py`. Official undated living repository/docs, moving main, retrieved 2026-10-19. **Identity verified: yes. Support: partly.**",
+      "summary": "Read [README](https://github.com/qdrant/fastembed/), [model table](https://qdrant.github.io/fastembed/examples/Supported_Models/), [tutorial](https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/) and [registry source](https://raw.githubusercontent.com/qdrant/fastembed/main/fastembed/text/onnx_embedding.py). They support CPU ONNX inference, streaming and several encoders/rerankers. The rendered table lists multilingual-e5-large at 2.24 GB, German Jina v2 and multilingual MiniLM. It does not list the report's complete small/base/Nomic-v2 shortlist. A Rust integration's model enum does not prove Python support. Model size is not process RAM. Prefixes, quantization and licensing differ per model.",
+      "evidence_scope": "Read [README](https://github.com/qdrant/fastembed/), [model table](https://qdrant.github.io/fastembed/examples/Supported_Models/), [tutorial](https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/) and [registry source](https://raw.githubusercontent.com/qdrant/fastembed/main/fastembed/text/onnx_embedding.py). They support CPU ONNX inference, streaming and several encoders/rerankers. The rendered table lists multilingual-e5-large at 2.24 GB, German Jina v2 and multilingual MiniLM. It does not list the report's complete small/base/Nomic-v2 shortlist. A Rust integration's model enum does not prove Python support. Model size is not process RAM. Prefixes, quantization and licensing differ per model.",
+      "source_urls": [
+        "https://github.com/qdrant/fastembed/",
+        "https://qdrant.github.io/fastembed/examples/Supported_Models/",
+        "https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/",
+        "https://raw.githubusercontent.com/qdrant/fastembed/main/fastembed/text/onnx_embedding.py"
+      ],
+      "verified_urls": [
+        "https://github.com/qdrant/fastembed/",
+        "https://qdrant.github.io/fastembed/examples/Supported_Models/",
+        "https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/",
+        "https://raw.githubusercontent.com/qdrant/fastembed/main/fastembed/text/onnx_embedding.py"
+      ],
+      "source_entry_markdown": "### LIT-289 - FastEmbed official runtime and model cluster\n\n**Citation:** Qdrant/FastEmbed contributors; project credits Nirant Kasliwal as original creator. *FastEmbed*, *Supported Models*, *Generate Text Embeddings on CPU with FastEmbed and Qdrant*, and `fastembed/text/onnx_embedding.py`. Official undated living repository/docs, moving main, retrieved 2026-10-19. **Identity verified: yes. Support: partly.**\n\nRead [README](https://github.com/qdrant/fastembed/), [model table](https://qdrant.github.io/fastembed/examples/Supported_Models/), [tutorial](https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/) and [registry source](https://raw.githubusercontent.com/qdrant/fastembed/main/fastembed/text/onnx_embedding.py). They support CPU ONNX inference, streaming and several encoders/rerankers. The rendered table lists multilingual-e5-large at 2.24 GB, German Jina v2 and multilingual MiniLM. It does not list the report's complete small/base/Nomic-v2 shortlist. A Rust integration's model enum does not prove Python support. Model size is not process RAM. Prefixes, quantization and licensing differ per model.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-01",
+          "markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-30",
+          "markdown": "| GEM-CL-VEC-30 | All named E5-small/base/large and Nomic-v2 models are out-of-box Python FastEmbed options. | not verifiable | The opened Python table/source verifies large and other listed models, not the whole shortlist. Rust/JS examples do not prove Python registration; no installed-version check was performed (LIT-289/316/317). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 11,
+          "markdown": "| 11 | <https://github.com/qdrant/fastembed/> | [LIT-289](https://github.com/qdrant/fastembed/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://github.com/qdrant/fastembed/"
+          ],
+          "lit_ids": [
+            "LIT-289"
+          ]
+        },
+        {
+          "citation_id": 12,
+          "markdown": "| 12 | <https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/> | [LIT-290](https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/); primary [LIT-289](https://github.com/qdrant/fastembed/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://stackmindset.com/articles/gen-ai/fastembed-vs-sentence-transformers-local-embeddings/"
+          ],
+          "lit_ids": [
+            "LIT-290",
+            "LIT-289"
+          ]
+        },
+        {
+          "citation_id": 39,
+          "markdown": "| 39 | <https://qdrant.github.io/fastembed/examples/Supported_Models/> | [LIT-289](https://qdrant.github.io/fastembed/examples/Supported_Models/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://qdrant.github.io/fastembed/examples/Supported_Models/"
+          ],
+          "lit_ids": [
+            "LIT-289"
+          ]
+        },
+        {
+          "citation_id": 40,
+          "markdown": "| 40 | <https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/> | [LIT-289](https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/) | Opened; relevant article, README or reference sections read. | yes |",
+          "supplied_urls": [
+            "https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/"
+          ],
+          "lit_ids": [
+            "LIT-289"
+          ]
+        },
+        {
+          "citation_id": 41,
+          "markdown": "| 41 | <https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed> | [LIT-316](https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed); primary [LIT-289](https://qdrant.github.io/fastembed/examples/Supported_Models/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://surrealdb.com/docs/build/integrations/embeddings-providers/fastembed"
+          ],
+          "lit_ids": [
+            "LIT-316",
+            "LIT-289"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-289 - FastEmbed official runtime and model cluster\n\n**Citation:** Qdrant/FastEmbed contributors; project credits Nirant Kasliwal as original creator. *FastEmbed*, *Supported Models*, *Generate Text Embeddings on CPU with FastEmbed and Qdrant*, and `fastembed/text/onnx_embedding.py`. Official undated living repository/docs, moving main, retrieved 2026-10-19. **Identity verified: yes. Support: partly.**\n\nRead [README](https://github.com/qdrant/fastembed/), [model table](https://qdrant.github.io/fastembed/examples/Supported_Models/), [tutorial](https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/) and [registry source](https://raw.githubusercontent.com/qdrant/fastembed/main/fastembed/text/onnx_embedding.py). They support CPU ONNX inference, streaming and several encoders/rerankers. The rendered table lists multilingual-e5-large at 2.24 GB, German Jina v2 and multilingual MiniLM. It does not list the report's complete small/base/Nomic-v2 shortlist. A Rust integration's model enum does not prove Python support. Model size is not process RAM. Prefixes, quantization and licensing differ per model.",
+    "summary_markdown": "Read [README](https://github.com/qdrant/fastembed/), [model table](https://qdrant.github.io/fastembed/examples/Supported_Models/), [tutorial](https://qdrant.tech/documentation/tutorials-basics/generate-embeddings-fastembed/) and [registry source](https://raw.githubusercontent.com/qdrant/fastembed/main/fastembed/text/onnx_embedding.py). They support CPU ONNX inference, streaming and several encoders/rerankers. The rendered table lists multilingual-e5-large at 2.24 GB, German Jina v2 and multilingual MiniLM. It does not list the report's complete small/base/Nomic-v2 shortlist. A Rust integration's model enum does not prove Python support. Model size is not process RAM. Prefixes, quantization and licensing differ per model.",
+    "claims_markdown": "| GEM-CL-VEC-01 | LanceDB/FastEmbed is the optimal DMW stack. | not verifiable | Feature evidence is real, but no shared DMW workload compares this stack with v1 or the earlier report's SQLite/USearch preference (LIT-280-290). |\n| GEM-CL-VEC-30 | All named E5-small/base/large and Nomic-v2 models are out-of-box Python FastEmbed options. | not verifiable | The opened Python table/source verifies large and other listed models, not the whole shortlist. Rust/JS examples do not prove Python registration; no installed-version check was performed (LIT-289/316/317). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

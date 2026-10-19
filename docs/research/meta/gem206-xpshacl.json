@@ -1,0 +1,99 @@
+{
+  "key": "gem206-xpshacl",
+  "area": "ontology",
+  "title": "xpSHACL: Explainable SHACL Validation using Retrieval-Augmented Generation and Large Language Models",
+  "source_type": "paper",
+  "authors": [
+    "Gustavo Correa Publio",
+    "José Emilio Labra Gayo"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2025,
+  "version": "arXiv v1",
+  "version_date": "2025-07-11",
+  "lit_ids": [
+    "LIT-206"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2507.08432v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2507.08432v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2507.08432v1",
+  "schema_version": 1,
+  "fullcitation": "Gustavo Correa Publio and José Emilio Labra Gayo. xpSHACL: Explainable SHACL Validation using Retrieval-Augmented Generation and Large Language Models. arXiv:2507.08432v1, 2025-07-11; preprint.",
+  "summary": "The system explains validation results with RAG and language models. It caches explanations, not authoritative inferred ontology answers. The paper does not establish the report’s universal stop/save gate, shortest entailment proof, or three-repair guarantee.",
+  "claims": "| <a id=\"gem-cl-onto-059\"></a>GEM-CL-ONTO-059 | **no** | xpSHACL explains violations and caches explanations; it does not establish the report’s mandatory stop/save gate or shortest OWL entailment chain. | [LIT-206](https://arxiv.org/html/2507.08432v1) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Architecture, justification trees, violation-cache and evaluation sections.",
+  "evidence_scope": "Architecture, justification trees, violation-cache and evaluation sections.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2507.08432",
+      "title": "xpSHACL: Explainable SHACL Validation using Retrieval-Augmented Generation and Large Language Models",
+      "urls": [
+        "https://arxiv.org/html/2507.08432v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-206",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Gustavo Correa Publio and José Emilio Labra Gayo. xpSHACL: Explainable SHACL Validation using Retrieval-Augmented Generation and Large Language Models. arXiv:2507.08432v1, 2025-07-11; preprint.",
+      "summary": "The system explains validation results with RAG and language models. It caches explanations, not authoritative inferred ontology answers. The paper does not establish the report’s universal stop/save gate, shortest entailment proof, or three-repair guarantee.",
+      "evidence_scope": "Architecture, justification trees, violation-cache and evaluation sections.",
+      "source_urls": [
+        "https://arxiv.org/html/2507.08432v1"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2507.08432v1"
+      ],
+      "source_entry_markdown": "### LIT-206 — xpSHACL\n\n**Citation:** Gustavo Correa Publio and José Emilio Labra Gayo. xpSHACL: Explainable SHACL Validation using Retrieval-Augmented Generation and Large Language Models. arXiv:2507.08432v1, 2025-07-11; preprint.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2507.08432v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe system explains validation results with RAG and language models. It caches explanations, not authoritative inferred ontology answers. The paper does not establish the report’s universal stop/save gate, shortest entailment proof, or three-repair guarantee.\n\n**Evidence read:** Architecture, justification trees, violation-cache and evaluation sections. **Report claims:** [GEM-CL-ONTO-059](#gem-cl-onto-059).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-059",
+          "markdown": "| <a id=\"gem-cl-onto-059\"></a>GEM-CL-ONTO-059 | **no** | xpSHACL explains violations and caches explanations; it does not establish the report’s mandatory stop/save gate or shortest OWL entailment chain. | [LIT-206](https://arxiv.org/html/2507.08432v1) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 46,
+          "markdown": "| 46 | [supplied](https://arxiv.org/html/2507.08432v1) | [LIT-206](https://arxiv.org/html/2507.08432v1) | Exact v1 full HTML read; explanation architecture. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2507.08432v1"
+          ],
+          "lit_ids": [
+            "LIT-206"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-206 — xpSHACL\n\n**Citation:** Gustavo Correa Publio and José Emilio Labra Gayo. xpSHACL: Explainable SHACL Validation using Retrieval-Augmented Generation and Large Language Models. arXiv:2507.08432v1, 2025-07-11; preprint.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2507.08432v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe system explains validation results with RAG and language models. It caches explanations, not authoritative inferred ontology answers. The paper does not establish the report’s universal stop/save gate, shortest entailment proof, or three-repair guarantee.\n\n**Evidence read:** Architecture, justification trees, violation-cache and evaluation sections. **Report claims:** [GEM-CL-ONTO-059](#gem-cl-onto-059).",
+    "summary_markdown": "The system explains validation results with RAG and language models. It caches explanations, not authoritative inferred ontology answers. The paper does not establish the report’s universal stop/save gate, shortest entailment proof, or three-repair guarantee.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-059\"></a>GEM-CL-ONTO-059 | **no** | xpSHACL explains violations and caches explanations; it does not establish the report’s mandatory stop/save gate or shortest OWL entailment chain. | [LIT-206](https://arxiv.org/html/2507.08432v1) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

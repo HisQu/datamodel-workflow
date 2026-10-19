@@ -1,0 +1,83 @@
+{
+  "key": "gem407-practical-agent-sandbox-configurations-freebsd-jails-and-macos",
+  "area": "security",
+  "title": "Practical Agent Sandbox Configurations: FreeBSD Jails and macOS",
+  "source_type": "document",
+  "authors": [
+    "Jason Walsh"
+  ],
+  "venue": "wal.sh research notes, 19 June 2026",
+  "year": 2026,
+  "version_date": "2026-06-19",
+  "lit_ids": [
+    "LIT-407"
+  ],
+  "source_urls": [
+    "https://wal.sh/research/agent-sandbox-practical-configs/"
+  ],
+  "verified_urls": [
+    "https://wal.sh/research/agent-sandbox-practical-configs/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://wal.sh/research/agent-sandbox-practical-configs/",
+  "schema_version": 1,
+  "fullcitation": "Jason Walsh. *Practical Agent Sandbox Configurations: FreeBSD Jails and macOS*. wal.sh research notes, 19 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://wal.sh/research/agent-sandbox-practical-configs/>. Citation **31**.",
+  "summary": "The runbook labels configurations as verified or documented for particular personal FreeBSD/macOS environments. Those labels are author reports, not DMW validation. It supports concrete policy examples, without proving universal CPython compatibility or beta availability.",
+  "claims": "**Citation:** Jason Walsh. *Practical Agent Sandbox Configurations: FreeBSD Jails and macOS*. wal.sh research notes, 19 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://wal.sh/research/agent-sandbox-practical-configs/>. Citation **31**.\n\nThe runbook labels configurations as verified or documented for particular personal FreeBSD/macOS environments. Those labels are author reports, not DMW validation. It supports concrete policy examples, without proving universal CPython compatibility or beta availability.\n\n**Report attribution:** Section 2: Seatbelt native libraries and OS support. **Evidence read:** Scope, boundary and Seatbelt configuration sections; no local commands executed.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Scope, boundary and Seatbelt configuration sections; no local commands executed.",
+  "evidence_scope": "Scope, boundary and Seatbelt configuration sections; no local commands executed.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-407",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Jason Walsh. *Practical Agent Sandbox Configurations: FreeBSD Jails and macOS*. wal.sh research notes, 19 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://wal.sh/research/agent-sandbox-practical-configs/>. Citation **31**.",
+      "summary": "The runbook labels configurations as verified or documented for particular personal FreeBSD/macOS environments. Those labels are author reports, not DMW validation. It supports concrete policy examples, without proving universal CPython compatibility or beta availability.",
+      "evidence_scope": "Scope, boundary and Seatbelt configuration sections; no local commands executed.",
+      "source_urls": [
+        "https://wal.sh/research/agent-sandbox-practical-configs/"
+      ],
+      "verified_urls": [
+        "https://wal.sh/research/agent-sandbox-practical-configs/"
+      ],
+      "source_entry_markdown": "#### LIT-407 — Practical Agent Sandbox Configurations: FreeBSD Jails and macOS\n\n**Citation:** Jason Walsh. *Practical Agent Sandbox Configurations: FreeBSD Jails and macOS*. wal.sh research notes, 19 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://wal.sh/research/agent-sandbox-practical-configs/>. Citation **31**.\n\nThe runbook labels configurations as verified or documented for particular personal FreeBSD/macOS environments. Those labels are author reports, not DMW validation. It supports concrete policy examples, without proving universal CPython compatibility or beta availability.\n\n**Report attribution:** Section 2: Seatbelt native libraries and OS support. **Evidence read:** Scope, boundary and Seatbelt configuration sections; no local commands executed.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 31,
+          "markdown": "| 31 | <https://wal.sh/research/agent-sandbox-practical-configs> | LIT-407; primary LIT-389 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://wal.sh/research/agent-sandbox-practical-configs"
+          ],
+          "lit_ids": [
+            "LIT-407",
+            "LIT-389"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-407 — Practical Agent Sandbox Configurations: FreeBSD Jails and macOS\n\n**Citation:** Jason Walsh. *Practical Agent Sandbox Configurations: FreeBSD Jails and macOS*. wal.sh research notes, 19 June 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://wal.sh/research/agent-sandbox-practical-configs/>. Citation **31**.\n\nThe runbook labels configurations as verified or documented for particular personal FreeBSD/macOS environments. Those labels are author reports, not DMW validation. It supports concrete policy examples, without proving universal CPython compatibility or beta availability.\n\n**Report attribution:** Section 2: Seatbelt native libraries and OS support. **Evidence read:** Scope, boundary and Seatbelt configuration sections; no local commands executed.",
+    "summary_markdown": "The runbook labels configurations as verified or documented for particular personal FreeBSD/macOS environments. Those labels are author reports, not DMW validation. It supports concrete policy examples, without proving universal CPython compatibility or beta availability.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

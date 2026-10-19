@@ -1,0 +1,110 @@
+{
+  "key": "gem199-deliberation-on-priors",
+  "area": "ontology",
+  "title": "Deliberation on Priors: Trustworthy Reasoning of Large Language Models on Knowledge Graphs",
+  "source_type": "paper",
+  "authors": [
+    "Jie Ma",
+    "Ning Qu",
+    "Zhitao Gao",
+    "Rui Xing",
+    "Jun Liu",
+    "Hongbin Pei",
+    "Jiang Xie",
+    "Lingyun Song",
+    "Pinghui Wang",
+    "Jing Tao",
+    "Zhou Su"
+  ],
+  "venue": "NeurIPS 2025",
+  "year": 2025,
+  "lit_ids": [
+    "LIT-199"
+  ],
+  "source_urls": [
+    "https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf"
+  ],
+  "verified_urls": [
+    "https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf",
+  "schema_version": 1,
+  "fullcitation": "Jie Ma, Ning Qu, Zhitao Gao, Rui Xing, Jun Liu, Hongbin Pei, Jiang Xie, Lingyun Song, Pinghui Wang, Jing Tao and Zhou Su. Deliberation on Priors: Trustworthy Reasoning of Large Language Models on Knowledge Graphs. NeurIPS 2025, proceedings PDF; revision/day not stated in opened text.",
+  "summary": "The work uses structural and constraint priors with supervised tuning and optimization. It is a separate KGQA framework. Citing it as direct evidence for ToG’s method or a three-generation chronology is imprecise.",
+  "claims": "| <a id=\"gem-cl-onto-001\"></a>GEM-CL-ONTO-001 | **not verifiable** | §1’s three-generation, field-wide shift is not established by selected examples. No representative trend study was supplied. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf), [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-002](https://arxiv.org/abs/2305.09645), [LIT-003](https://arxiv.org/abs/2310.01061), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |\n| <a id=\"gem-cl-onto-049\"></a>GEM-CL-ONTO-049 | **no** | Citation 4 is ReKnoS, not StructGPT; citation 38 is Deliberation on Priors, not the original ToG paper. The supplied identities must not be swapped. | [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Abstract, method and limitations.",
+  "evidence_scope": "Abstract, method and limitations.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem199-deliberation-on-priors",
+      "title": "Deliberation on Priors: Trustworthy Reasoning of Large Language Models on Knowledge Graphs",
+      "urls": [
+        "https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-199",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Jie Ma, Ning Qu, Zhitao Gao, Rui Xing, Jun Liu, Hongbin Pei, Jiang Xie, Lingyun Song, Pinghui Wang, Jing Tao and Zhou Su. Deliberation on Priors: Trustworthy Reasoning of Large Language Models on Knowledge Graphs. NeurIPS 2025, proceedings PDF; revision/day not stated in opened text.",
+      "summary": "The work uses structural and constraint priors with supervised tuning and optimization. It is a separate KGQA framework. Citing it as direct evidence for ToG’s method or a three-generation chronology is imprecise.",
+      "evidence_scope": "Abstract, method and limitations.",
+      "source_urls": [
+        "https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf"
+      ],
+      "verified_urls": [
+        "https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf"
+      ],
+      "source_entry_markdown": "### LIT-199 — Deliberation on Priors\n\n**Citation:** Jie Ma, Ning Qu, Zhitao Gao, Rui Xing, Jun Liu, Hongbin Pei, Jiang Xie, Lingyun Song, Pinghui Wang, Jing Tao and Zhou Su. Deliberation on Priors: Trustworthy Reasoning of Large Language Models on Knowledge Graphs. NeurIPS 2025, proceedings PDF; revision/day not stated in opened text.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe work uses structural and constraint priors with supervised tuning and optimization. It is a separate KGQA framework. Citing it as direct evidence for ToG’s method or a three-generation chronology is imprecise.\n\n**Evidence read:** Abstract, method and limitations. **Report claims:** [GEM-CL-ONTO-001](#gem-cl-onto-001), [GEM-CL-ONTO-049](#gem-cl-onto-049).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-001",
+          "markdown": "| <a id=\"gem-cl-onto-001\"></a>GEM-CL-ONTO-001 | **not verifiable** | §1’s three-generation, field-wide shift is not established by selected examples. No representative trend study was supplied. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf), [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-002](https://arxiv.org/abs/2305.09645), [LIT-003](https://arxiv.org/abs/2310.01061), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-049",
+          "markdown": "| <a id=\"gem-cl-onto-049\"></a>GEM-CL-ONTO-049 | **no** | Citation 4 is ReKnoS, not StructGPT; citation 38 is Deliberation on Priors, not the original ToG paper. The supplied identities must not be swapped. | [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 38,
+          "markdown": "| 38 | [supplied](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf) | [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf) | PDF read; separate DP framework. | partly |",
+          "supplied_urls": [
+            "https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf"
+          ],
+          "lit_ids": [
+            "LIT-199"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-199 — Deliberation on Priors\n\n**Citation:** Jie Ma, Ning Qu, Zhitao Gao, Rui Xing, Jun Liu, Hongbin Pei, Jiang Xie, Lingyun Song, Pinghui Wang, Jing Tao and Zhou Su. Deliberation on Priors: Trustworthy Reasoning of Large Language Models on Knowledge Graphs. NeurIPS 2025, proceedings PDF; revision/day not stated in opened text.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe work uses structural and constraint priors with supervised tuning and optimization. It is a separate KGQA framework. Citing it as direct evidence for ToG’s method or a three-generation chronology is imprecise.\n\n**Evidence read:** Abstract, method and limitations. **Report claims:** [GEM-CL-ONTO-001](#gem-cl-onto-001), [GEM-CL-ONTO-049](#gem-cl-onto-049).",
+    "summary_markdown": "The work uses structural and constraint priors with supervised tuning and optimization. It is a separate KGQA framework. Citing it as direct evidence for ToG’s method or a three-generation chronology is imprecise.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-001\"></a>GEM-CL-ONTO-001 | **not verifiable** | §1’s three-generation, field-wide shift is not established by selected examples. No representative trend study was supplied. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf), [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-002](https://arxiv.org/abs/2305.09645), [LIT-003](https://arxiv.org/abs/2310.01061), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |\n| <a id=\"gem-cl-onto-049\"></a>GEM-CL-ONTO-049 | **no** | Citation 4 is ReKnoS, not StructGPT; citation 38 is Deliberation on Priors, not the original ToG paper. The supplied identities must not be swapped. | [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

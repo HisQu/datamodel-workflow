@@ -1,0 +1,96 @@
+{
+  "key": "gem184-sign-whitepaper",
+  "area": "ontology",
+  "title": "Sigil Intelligence Graph Notation: The Knowledge Contract Layer for the Agentic Enterprise",
+  "source_type": "document",
+  "authors": [
+    "Joe Shepherd"
+  ],
+  "venue": "Career Highways, April 2026, version 1.0, first publication",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-184"
+  ],
+  "source_urls": [
+    "https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf"
+  ],
+  "verified_urls": [
+    "https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf",
+  "schema_version": 1,
+  "fullcitation": "Joe Shepherd. Sigil Intelligence Graph Notation: The Knowledge Contract Layer for the Agentic Enterprise. Career Highways, April 2026, version 1.0, first publication; vendor whitepaper.",
+  "summary": "The whitepaper reports 379 versus 978 tokens for one knowledge document and 406 versus 818 for a nine-document index. It proposes layered delivery. It supplies no DMW card comparison, accuracy ablation, tokenizer-independent ratio or measured reduction in papal-corpus searches. Its separate approximate 40-document index statement is not the nine-document measurement.",
+  "claims": "| <a id=\"gem-cl-onto-037\"></a>GEM-CL-ONTO-037 | **yes** | SIGN reports 406/818 index tokens and 379/978 full-document tokens for its examples. | [LIT-184](https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf) |\n| <a id=\"gem-cl-onto-038\"></a>GEM-CL-ONTO-038 | **not verifiable** | The extrapolated 4,500-token ontology card equivalent, 35–50% saving over compact JSON and highest-comprehension ranking were not measured. | [LIT-184](https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf) |\n| <a id=\"gem-cl-onto-058\"></a>GEM-CL-ONTO-058 | **not verifiable** | Thirty–fifty core terms, a 400-token papal index and 50–70% fewer searches are untested DMW predictions. | [LIT-184](https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "PDF cover, §§2.4–2.5 and worked example.",
+  "evidence_scope": "PDF cover, §§2.4–2.5 and worked example.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-184",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Joe Shepherd. Sigil Intelligence Graph Notation: The Knowledge Contract Layer for the Agentic Enterprise. Career Highways, April 2026, version 1.0, first publication; vendor whitepaper.",
+      "summary": "The whitepaper reports 379 versus 978 tokens for one knowledge document and 406 versus 818 for a nine-document index. It proposes layered delivery. It supplies no DMW card comparison, accuracy ablation, tokenizer-independent ratio or measured reduction in papal-corpus searches. Its separate approximate 40-document index statement is not the nine-document measurement.",
+      "evidence_scope": "PDF cover, §§2.4–2.5 and worked example.",
+      "source_urls": [
+        "https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf"
+      ],
+      "verified_urls": [
+        "https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf"
+      ],
+      "source_entry_markdown": "### LIT-184 — SIGN whitepaper\n\n**Citation:** Joe Shepherd. Sigil Intelligence Graph Notation: The Knowledge Contract Layer for the Agentic Enterprise. Career Highways, April 2026, version 1.0, first publication; vendor whitepaper.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe whitepaper reports 379 versus 978 tokens for one knowledge document and 406 versus 818 for a nine-document index. It proposes layered delivery. It supplies no DMW card comparison, accuracy ablation, tokenizer-independent ratio or measured reduction in papal-corpus searches. Its separate approximate 40-document index statement is not the nine-document measurement.\n\n**Evidence read:** PDF cover, §§2.4–2.5 and worked example. **Report claims:** [GEM-CL-ONTO-037](#gem-cl-onto-037), [GEM-CL-ONTO-038](#gem-cl-onto-038), [GEM-CL-ONTO-058](#gem-cl-onto-058).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-037",
+          "markdown": "| <a id=\"gem-cl-onto-037\"></a>GEM-CL-ONTO-037 | **yes** | SIGN reports 406/818 index tokens and 379/978 full-document tokens for its examples. | [LIT-184](https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-038",
+          "markdown": "| <a id=\"gem-cl-onto-038\"></a>GEM-CL-ONTO-038 | **not verifiable** | The extrapolated 4,500-token ontology card equivalent, 35–50% saving over compact JSON and highest-comprehension ranking were not measured. | [LIT-184](https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-058",
+          "markdown": "| <a id=\"gem-cl-onto-058\"></a>GEM-CL-ONTO-058 | **not verifiable** | Thirty–fifty core terms, a 400-token papal index and 50–70% fewer searches are untested DMW predictions. | [LIT-184](https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 9,
+          "markdown": "| 9 | [supplied](https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf) | [LIT-184](https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf) | PDF read; vendor measurements only. | partly |",
+          "supplied_urls": [
+            "https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf"
+          ],
+          "lit_ids": [
+            "LIT-184"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-184 — SIGN whitepaper\n\n**Citation:** Joe Shepherd. Sigil Intelligence Graph Notation: The Knowledge Contract Layer for the Agentic Enterprise. Career Highways, April 2026, version 1.0, first publication; vendor whitepaper.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe whitepaper reports 379 versus 978 tokens for one knowledge document and 406 versus 818 for a nine-document index. It proposes layered delivery. It supplies no DMW card comparison, accuracy ablation, tokenizer-independent ratio or measured reduction in papal-corpus searches. Its separate approximate 40-document index statement is not the nine-document measurement.\n\n**Evidence read:** PDF cover, §§2.4–2.5 and worked example. **Report claims:** [GEM-CL-ONTO-037](#gem-cl-onto-037), [GEM-CL-ONTO-038](#gem-cl-onto-038), [GEM-CL-ONTO-058](#gem-cl-onto-058).",
+    "summary_markdown": "The whitepaper reports 379 versus 978 tokens for one knowledge document and 406 versus 818 for a nine-document index. It proposes layered delivery. It supplies no DMW card comparison, accuracy ablation, tokenizer-independent ratio or measured reduction in papal-corpus searches. Its separate approximate 40-document index statement is not the nine-document measurement.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-037\"></a>GEM-CL-ONTO-037 | **yes** | SIGN reports 406/818 index tokens and 379/978 full-document tokens for its examples. | [LIT-184](https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf) |\n| <a id=\"gem-cl-onto-038\"></a>GEM-CL-ONTO-038 | **not verifiable** | The extrapolated 4,500-token ontology card equivalent, 35–50% saving over compact JSON and highest-comprehension ranking were not measured. | [LIT-184](https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf) |\n| <a id=\"gem-cl-onto-058\"></a>GEM-CL-ONTO-058 | **not verifiable** | Thirty–fifty core terms, a 400-token papal index and 50–70% fewer searches are untested DMW predictions. | [LIT-184](https://50587616.fs1.hubspotusercontent-na1.net/hubfs/50587616/Sales%20Collateral/career-highways-sign-whitepaper.pdf) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,62 @@
+{
+  "key": "w3c2012owlprimer",
+  "area": "ontology",
+  "title": "OWL 2 Web Ontology Language Primer (Second Edition)",
+  "year": 2012,
+  "source_type": "standard",
+  "authors": [
+    "Pascal Hitzler",
+    "Markus Krötzsch",
+    "Bijan Parsia",
+    "Peter F. Patel-Schneider",
+    "Sebastian Rudolph"
+  ],
+  "venue": "W3C; exact Recommendation/Note/draft status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-013"
+  ],
+  "url": "https://www.w3.org/TR/owl2-primer/",
+  "source_urls": [
+    "https://www.w3.org/TR/owl2-primer/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/owl2-primer/"
+  ],
+  "fullcitation": "Pascal Hitzler, Markus Krötzsch, Bijan Parsia, Peter F. Patel-Schneider and Sebastian Rudolph, editors. *OWL 2 Web Ontology Language Primer (Second Edition)*. W3C Recommendation, 2012-12-11; the document itself is informative. [Official text](https://www.w3.org/TR/owl2-primer/). Identity/URL: verified. Claim-support verdict: **partly**.",
+  "summary": "The Primer explains classes, restrictions, domain/range, open-world reasoning and ontology management. It shows multiple syntaxes for the same examples. In particular, using a property can imply class membership through its domain and range. Missing explicit values need not violate OWL existential restrictions. Normative semantic definitions come from LIT-026, not from the Primer alone.",
+  "claims": "- CL-ONTO-021 — **yes**: domain/range infer types rather than form a closed list of permitted subjects/objects; the syntax examples support the report's distinction.\n- CL-ONTO-022 — **partly**: describing the Primer as the authoritative semantics specification overstates its role. It is a Recommendation with informative content; cite Direct Semantics for normative reasoning definitions.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Primer examples: domain/range and restrictions",
+  "evidence_scope": "Primer examples: domain/range and restrictions; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-013 — OWL 2 Primer",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-013 — OWL 2 Primer\n\n**Citation:** Pascal Hitzler, Markus Krötzsch, Bijan Parsia, Peter F. Patel-Schneider and Sebastian Rudolph, editors. *OWL 2 Web Ontology Language Primer (Second Edition)*. W3C Recommendation, 2012-12-11; the document itself is informative. [Official text](https://www.w3.org/TR/owl2-primer/). Identity/URL: verified. Claim-support verdict: **partly**.\n\nThe Primer explains classes, restrictions, domain/range, open-world reasoning and ontology management. It shows multiple syntaxes for the same examples. In particular, using a property can imply class membership through its domain and range. Missing explicit values need not violate OWL existential restrictions. Normative semantic definitions come from LIT-026, not from the Primer alone.\n\n- CL-ONTO-021 — **yes**: domain/range infer types rather than form a closed list of permitted subjects/objects; the syntax examples support the report's distinction.\n- CL-ONTO-022 — **partly**: describing the Primer as the authoritative semantics specification overstates its role. It is a Recommendation with informative content; cite Direct Semantics for normative reasoning definitions.",
+    "summary_markdown": "The Primer explains classes, restrictions, domain/range, open-world reasoning and ontology management. It shows multiple syntaxes for the same examples. In particular, using a property can imply class membership through its domain and range. Missing explicit values need not violate OWL existential restrictions. Normative semantic definitions come from LIT-026, not from the Primer alone.",
+    "claims_markdown": "- CL-ONTO-021 — **yes**: domain/range infer types rather than form a closed list of permitted subjects/objects; the syntax examples support the report's distinction.\n- CL-ONTO-022 — **partly**: describing the Primer as the authoritative semantics specification overstates its role. It is a Recommendation with informative content; cite Direct Semantics for normative reasoning definitions.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "Second Edition",
+  "version_date": "2012-12-11",
+  "version_date_kind": "W3C Recommendation publication"
+}

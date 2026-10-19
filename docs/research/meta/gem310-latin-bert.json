@@ -1,0 +1,104 @@
+{
+  "key": "gem310-latin-bert",
+  "area": "retrieval",
+  "title": "Latin BERT: A Contextual Language Model for Classical Philology",
+  "source_type": "paper",
+  "authors": [
+    "David Bamman",
+    "Patrick J. Burns"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2009,
+  "version": "arXiv v1",
+  "version_date": "2020-09-21",
+  "lit_ids": [
+    "LIT-310"
+  ],
+  "source_urls": [
+    "https://arxiv.org/pdf/2009.10053",
+    "https://github.com/dbamman/latin-bert"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/pdf/2009.10053",
+    "https://github.com/dbamman/latin-bert"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/pdf/2009.10053",
+  "schema_version": 1,
+  "fullcitation": "David Bamman and Patrick J. Burns. *Latin BERT: A Contextual Language Model for Classical Philology*. arXiv:2009.10053v1, 2020-09-21. **Identity verified: yes. Support: yes for the bounded original results.** [Working paper](https://arxiv.org/pdf/2009.10053), [official repository](https://github.com/dbamman/latin-bert).",
+  "summary": "The abstract, corpus description and WSD Table 5 support a 642.7-million-word Latin training corpus and 75.4% WSD accuracy versus 67.3% static embeddings. The report's contextual token-search description is supported. WSD success is not sentence-retrieval accuracy, and the corpus statistic is described as words in the primary record rather than a universally comparable tokenizer count. The source neither measures inevitable ENHG failure nor validates CLTK expansions as ambiguity-free.",
+  "claims": "| GEM-CL-VEC-42 | Latin BERT uses a 642.7M-word corpus and obtains 75.4% WSD accuracy. | yes | LIT-310 abstract and Table 5 support the original results; they are not passage-retrieval scores. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The abstract, corpus description and WSD Table 5 support a 642.7-million-word Latin training corpus and 75.4% WSD accuracy versus 67.3% static embeddings. The report's contextual token-search description is supported. WSD success is not sentence-retrieval accuracy, and the corpus statistic is described as words in the primary record rather than a universally comparable tokenizer count. The source neither measures inevitable ENHG failure nor validates CLTK expansions as ambiguity-free.",
+  "evidence_scope": "The abstract, corpus description and WSD Table 5 support a 642.7-million-word Latin training corpus and 75.4% WSD accuracy versus 67.3% static embeddings. The report's contextual token-search description is supported. WSD success is not sentence-retrieval accuracy, and the corpus statistic is described as words in the primary record rather than a universally comparable tokenizer count. The source neither measures inevitable ENHG failure nor validates CLTK expansions as ambiguity-free.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2009.10053",
+      "title": "Latin BERT: A Contextual Language Model for Classical Philology",
+      "urls": [
+        "https://arxiv.org/pdf/2009.10053",
+        "https://github.com/dbamman/latin-bert"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-310",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "David Bamman and Patrick J. Burns. *Latin BERT: A Contextual Language Model for Classical Philology*. arXiv:2009.10053v1, 2020-09-21. **Identity verified: yes. Support: yes for the bounded original results.** [Working paper](https://arxiv.org/pdf/2009.10053), [official repository](https://github.com/dbamman/latin-bert).",
+      "summary": "The abstract, corpus description and WSD Table 5 support a 642.7-million-word Latin training corpus and 75.4% WSD accuracy versus 67.3% static embeddings. The report's contextual token-search description is supported. WSD success is not sentence-retrieval accuracy, and the corpus statistic is described as words in the primary record rather than a universally comparable tokenizer count. The source neither measures inevitable ENHG failure nor validates CLTK expansions as ambiguity-free.",
+      "evidence_scope": "The abstract, corpus description and WSD Table 5 support a 642.7-million-word Latin training corpus and 75.4% WSD accuracy versus 67.3% static embeddings. The report's contextual token-search description is supported. WSD success is not sentence-retrieval accuracy, and the corpus statistic is described as words in the primary record rather than a universally comparable tokenizer count. The source neither measures inevitable ENHG failure nor validates CLTK expansions as ambiguity-free.",
+      "source_urls": [
+        "https://arxiv.org/pdf/2009.10053",
+        "https://github.com/dbamman/latin-bert"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/pdf/2009.10053",
+        "https://github.com/dbamman/latin-bert"
+      ],
+      "source_entry_markdown": "### LIT-310 - Latin BERT\n\n**Citation:** David Bamman and Patrick J. Burns. *Latin BERT: A Contextual Language Model for Classical Philology*. arXiv:2009.10053v1, 2020-09-21. **Identity verified: yes. Support: yes for the bounded original results.** [Working paper](https://arxiv.org/pdf/2009.10053), [official repository](https://github.com/dbamman/latin-bert).\n\nThe abstract, corpus description and WSD Table 5 support a 642.7-million-word Latin training corpus and 75.4% WSD accuracy versus 67.3% static embeddings. The report's contextual token-search description is supported. WSD success is not sentence-retrieval accuracy, and the corpus statistic is described as words in the primary record rather than a universally comparable tokenizer count. The source neither measures inevitable ENHG failure nor validates CLTK expansions as ambiguity-free.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-42",
+          "markdown": "| GEM-CL-VEC-42 | Latin BERT uses a 642.7M-word corpus and obtains 75.4% WSD accuracy. | yes | LIT-310 abstract and Table 5 support the original results; they are not passage-retrieval scores. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 32,
+          "markdown": "| 32 | <https://arxiv.org/pdf/2009.10053> | [LIT-310](https://arxiv.org/pdf/2009.10053) | Opened; relevant article, README or reference sections read. | yes |",
+          "supplied_urls": [
+            "https://arxiv.org/pdf/2009.10053"
+          ],
+          "lit_ids": [
+            "LIT-310"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-310 - Latin BERT\n\n**Citation:** David Bamman and Patrick J. Burns. *Latin BERT: A Contextual Language Model for Classical Philology*. arXiv:2009.10053v1, 2020-09-21. **Identity verified: yes. Support: yes for the bounded original results.** [Working paper](https://arxiv.org/pdf/2009.10053), [official repository](https://github.com/dbamman/latin-bert).\n\nThe abstract, corpus description and WSD Table 5 support a 642.7-million-word Latin training corpus and 75.4% WSD accuracy versus 67.3% static embeddings. The report's contextual token-search description is supported. WSD success is not sentence-retrieval accuracy, and the corpus statistic is described as words in the primary record rather than a universally comparable tokenizer count. The source neither measures inevitable ENHG failure nor validates CLTK expansions as ambiguity-free.",
+    "summary_markdown": "The abstract, corpus description and WSD Table 5 support a 642.7-million-word Latin training corpus and 75.4% WSD accuracy versus 67.3% static embeddings. The report's contextual token-search description is supported. WSD success is not sentence-retrieval accuracy, and the corpus statistic is described as words in the primary record rather than a universally comparable tokenizer count. The source neither measures inevitable ENHG failure nor validates CLTK expansions as ambiguity-free.",
+    "claims_markdown": "| GEM-CL-VEC-42 | Latin BERT uses a 642.7M-word corpus and obtains 75.4% WSD accuracy. | yes | LIT-310 abstract and Table 5 support the original results; they are not passage-retrieval scores. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

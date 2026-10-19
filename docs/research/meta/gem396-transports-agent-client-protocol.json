@@ -1,0 +1,86 @@
+{
+  "key": "gem396-transports-agent-client-protocol",
+  "area": "agents",
+  "title": "Transports - Agent Client Protocol",
+  "source_type": "document",
+  "authors": [
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "Agent Client Protocol, v1 living specification",
+  "version": "ACP v1",
+  "lit_ids": [
+    "LIT-396"
+  ],
+  "source_urls": [
+    "https://agentclientprotocol.com/protocol/v1/transports"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/protocol/v1/transports"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://agentclientprotocol.com/protocol/v1/transports",
+  "schema_version": 1,
+  "fullcitation": "Agent Client Protocol contributors. *Transports - Agent Client Protocol*. Agent Client Protocol, v1 living specification; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://agentclientprotocol.com/protocol/v1/transports>. Citation **20**.",
+  "summary": "The transport specification requires UTF-8 JSON-RPC messages separated by newlines and reserves stdout for protocol traffic. Logging can use stderr. Escaped newline characters inside JSON strings are distinct from raw newline framing.",
+  "claims": "- **GEM-CL-SKILL-20 — yes.** *Section 1: ACP stdio is UTF-8 newline-delimited JSON-RPC with diagnostics on stderr.* LIT-396 directly specifies this framing. Embedded newlines refers to raw framing, not escaped JSON string content.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "stdio transport requirements read.",
+  "evidence_scope": "stdio transport requirements read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-396",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Agent Client Protocol contributors. *Transports - Agent Client Protocol*. Agent Client Protocol, v1 living specification; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://agentclientprotocol.com/protocol/v1/transports>. Citation **20**.",
+      "summary": "The transport specification requires UTF-8 JSON-RPC messages separated by newlines and reserves stdout for protocol traffic. Logging can use stderr. Escaped newline characters inside JSON strings are distinct from raw newline framing.",
+      "evidence_scope": "stdio transport requirements read.",
+      "source_urls": [
+        "https://agentclientprotocol.com/protocol/v1/transports"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/protocol/v1/transports"
+      ],
+      "source_entry_markdown": "#### LIT-396 — Transports - Agent Client Protocol\n\n**Citation:** Agent Client Protocol contributors. *Transports - Agent Client Protocol*. Agent Client Protocol, v1 living specification; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://agentclientprotocol.com/protocol/v1/transports>. Citation **20**.\n\nThe transport specification requires UTF-8 JSON-RPC messages separated by newlines and reserves stdout for protocol traffic. Logging can use stderr. Escaped newline characters inside JSON strings are distinct from raw newline framing.\n\n**Report attribution:** Section 1: stdio framing, child-agent direction and diagnostics. **Evidence read:** stdio transport requirements read.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-20",
+          "markdown": "- **GEM-CL-SKILL-20 — yes.** *Section 1: ACP stdio is UTF-8 newline-delimited JSON-RPC with diagnostics on stderr.* LIT-396 directly specifies this framing. Embedded newlines refers to raw framing, not escaped JSON string content.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 20,
+          "markdown": "| 20 | <https://agentclientprotocol.com/protocol/v1/transports> | LIT-396; primary LIT-396 | Exact supplied page opened; relevant sections read. | **yes** |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/protocol/v1/transports"
+          ],
+          "lit_ids": [
+            "LIT-396"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-396 — Transports - Agent Client Protocol\n\n**Citation:** Agent Client Protocol contributors. *Transports - Agent Client Protocol*. Agent Client Protocol, v1 living specification; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://agentclientprotocol.com/protocol/v1/transports>. Citation **20**.\n\nThe transport specification requires UTF-8 JSON-RPC messages separated by newlines and reserves stdout for protocol traffic. Logging can use stderr. Escaped newline characters inside JSON strings are distinct from raw newline framing.\n\n**Report attribution:** Section 1: stdio framing, child-agent direction and diagnostics. **Evidence read:** stdio transport requirements read.",
+    "summary_markdown": "The transport specification requires UTF-8 JSON-RPC messages separated by newlines and reserves stdout for protocol traffic. Logging can use stderr. Escaped newline characters inside JSON strings are distinct from raw newline framing.",
+    "claims_markdown": "- **GEM-CL-SKILL-20 — yes.** *Section 1: ACP stdio is UTF-8 newline-delimited JSON-RPC with diagnostics on stderr.* LIT-396 directly specifies this framing. Embedded newlines refers to raw framing, not escaped JSON string content.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

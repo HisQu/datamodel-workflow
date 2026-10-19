@@ -1,0 +1,61 @@
+{
+  "key": "gem352-bullinger-project-landing-page-unresolved-url-access",
+  "area": "retrieval",
+  "title": "Bullinger Digital",
+  "source_type": "document",
+  "authors": [],
+  "venue": "project website named by the report",
+  "lit_ids": [
+    "LIT-352"
+  ],
+  "source_urls": [
+    "https://www.bullinger-digital.ch"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "fullcitation": "*Bullinger Digital*, project website named by the report. Website authors, revision and publication date not verified from the supplied page. **Identity verified: no for this exact page; related project verified in LIT-288/297/304. Working readable supplied URL: not established. Support: not verifiable.** <https://www.bullinger-digital.ch>.",
+  "summary": "The page fetch failed. Primary project papers establish the correspondence corpus and its research context, so this is not a suspected fictitious project. The unread landing page supplies no independent embedding benchmark. Preserve the URL's access failure rather than counting the papers as proof that the exact website opened or that its content was read.",
+  "claims": "**Citation:** *Bullinger Digital*, project website named by the report. Website authors, revision and publication date not verified from the supplied page. **Identity verified: no for this exact page; related project verified in LIT-288/297/304. Working readable supplied URL: not established. Support: not verifiable.** <https://www.bullinger-digital.ch>.\n\nThe page fetch failed. Primary project papers establish the correspondence corpus and its research context, so this is not a suspected fictitious project. The unread landing page supplies no independent embedding benchmark. Preserve the URL's access failure rather than counting the papers as proof that the exact website opened or that its content was read.",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "unread",
+  "read": "The page fetch failed. Primary project papers establish the correspondence corpus and its research context, so this is not a suspected fictitious project. The unread landing page supplies no independent embedding benchmark. Preserve the URL's access failure rather than counting the papers as proof that the exact website opened or that its content was read.",
+  "evidence_scope": "The page fetch failed. Primary project papers establish the correspondence corpus and its research context, so this is not a suspected fictitious project. The unread landing page supplies no independent embedding benchmark. Preserve the URL's access failure rather than counting the papers as proof that the exact website opened or that its content was read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-352",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": false,
+      "support": "not verifiable",
+      "fullcitation": "*Bullinger Digital*, project website named by the report. Website authors, revision and publication date not verified from the supplied page. **Identity verified: no for this exact page; related project verified in LIT-288/297/304. Working readable supplied URL: not established. Support: not verifiable.** <https://www.bullinger-digital.ch>.",
+      "summary": "The page fetch failed. Primary project papers establish the correspondence corpus and its research context, so this is not a suspected fictitious project. The unread landing page supplies no independent embedding benchmark. Preserve the URL's access failure rather than counting the papers as proof that the exact website opened or that its content was read.",
+      "evidence_scope": "The page fetch failed. Primary project papers establish the correspondence corpus and its research context, so this is not a suspected fictitious project. The unread landing page supplies no independent embedding benchmark. Preserve the URL's access failure rather than counting the papers as proof that the exact website opened or that its content was read.",
+      "source_urls": [
+        "https://www.bullinger-digital.ch"
+      ],
+      "verified_urls": [],
+      "source_entry_markdown": "### LIT-352 - Bullinger project landing page, unresolved URL access\n\n**Citation:** *Bullinger Digital*, project website named by the report. Website authors, revision and publication date not verified from the supplied page. **Identity verified: no for this exact page; related project verified in LIT-288/297/304. Working readable supplied URL: not established. Support: not verifiable.** <https://www.bullinger-digital.ch>.\n\nThe page fetch failed. Primary project papers establish the correspondence corpus and its research context, so this is not a suspected fictitious project. The unread landing page supplies no independent embedding benchmark. Preserve the URL's access failure rather than counting the papers as proof that the exact website opened or that its content was read.",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-352 - Bullinger project landing page, unresolved URL access\n\n**Citation:** *Bullinger Digital*, project website named by the report. Website authors, revision and publication date not verified from the supplied page. **Identity verified: no for this exact page; related project verified in LIT-288/297/304. Working readable supplied URL: not established. Support: not verifiable.** <https://www.bullinger-digital.ch>.\n\nThe page fetch failed. Primary project papers establish the correspondence corpus and its research context, so this is not a suspected fictitious project. The unread landing page supplies no independent embedding benchmark. Preserve the URL's access failure rather than counting the papers as proof that the exact website opened or that its content was read.",
+    "summary_markdown": "The page fetch failed. Primary project papers establish the correspondence corpus and its research context, so this is not a suspected fictitious project. The unread landing page supplies no independent embedding benchmark. Preserve the URL's access failure rather than counting the papers as proof that the exact website opened or that its content was read.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "unresolved"
+}

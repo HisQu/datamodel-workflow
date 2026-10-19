@@ -1,0 +1,78 @@
+{
+  "key": "gem619-tensormesh-cache-pricing-guide",
+  "area": "runtime",
+  "title": "Prompt Caching Pricing at Anthropic: The Full 2026 Breakdown",
+  "source_type": "document",
+  "authors": [
+    "TensorMesh contributors"
+  ],
+  "venue": "Vendor guide",
+  "lit_ids": [
+    "LIT-619"
+  ],
+  "source_urls": [
+    "https://www.tensormesh.ai/learn/anthropic-prompt-caching-pricing",
+    "https://tensormesh.ai/learn/anthropic-prompt-caching-pricing/"
+  ],
+  "verified_urls": [
+    "https://www.tensormesh.ai/learn/anthropic-prompt-caching-pricing",
+    "https://tensormesh.ai/learn/anthropic-prompt-caching-pricing/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.tensormesh.ai/learn/anthropic-prompt-caching-pricing",
+  "schema_version": 1,
+  "fullcitation": "TensorMesh contributors. Prompt Caching Pricing at Anthropic: The Full 2026 Breakdown. Vendor guide; undated living text retrieved 2026-10-19.",
+  "summary": "The article discusses Anthropic tiers and separately mentions Bedrock's 30-minute GPT-5.6 TTL. The report moves that TTL into an Anthropic row, changing its meaning.",
+  "claims": "| GEM-CL-SESSION-24 | Anthropic on Bedrock has a 30-minute TTL; batch discounts can stack with caching. | LIT-618/619 put the cited 30-minute discussion on GPT-5.6. Batch stacking is separately supported by LIT-134; the Claude TTL attribution fails. | partly |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Readable redirected web text, especially the explicitly GPT-5.6 sentence; direct HTTP 403.",
+  "evidence_scope": "Readable redirected web text, especially the explicitly GPT-5.6 sentence; direct HTTP 403.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-619",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "TensorMesh contributors. Prompt Caching Pricing at Anthropic: The Full 2026 Breakdown. Vendor guide; undated living text retrieved 2026-10-19.",
+      "summary": "The article discusses Anthropic tiers and separately mentions Bedrock's 30-minute GPT-5.6 TTL. The report moves that TTL into an Anthropic row, changing its meaning.",
+      "evidence_scope": "Readable redirected web text, especially the explicitly GPT-5.6 sentence; direct HTTP 403.",
+      "source_urls": [
+        "https://www.tensormesh.ai/learn/anthropic-prompt-caching-pricing",
+        "https://tensormesh.ai/learn/anthropic-prompt-caching-pricing/"
+      ],
+      "verified_urls": [
+        "https://www.tensormesh.ai/learn/anthropic-prompt-caching-pricing",
+        "https://tensormesh.ai/learn/anthropic-prompt-caching-pricing/"
+      ],
+      "source_entry_markdown": "### LIT-619 · TensorMesh cache-pricing guide\n\n**Full citation:** TensorMesh contributors. Prompt Caching Pricing at Anthropic: The Full 2026 Breakdown. Vendor guide; undated living text retrieved 2026-10-19.\n\n**URLs:** [source](https://www.tensormesh.ai/learn/anthropic-prompt-caching-pricing); [additional evidence 1](https://tensormesh.ai/learn/anthropic-prompt-caching-pricing/) **Citation IDs:** 54.\n\nThe article discusses Anthropic tiers and separately mentions Bedrock's 30-minute GPT-5.6 TTL. The report moves that TTL into an Anthropic row, changing its meaning.\n\n**Attributed report claims:** 24: 30-minute Bedrock claim. **Identity:** verified. **Support:** no. **Checked:** 2026-10-19. **Evidence read / access:** Readable redirected web text, especially the explicitly GPT-5.6 sentence; direct HTTP 403.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-24",
+          "markdown": "| GEM-CL-SESSION-24 | Anthropic on Bedrock has a 30-minute TTL; batch discounts can stack with caching. | LIT-618/619 put the cited 30-minute discussion on GPT-5.6. Batch stacking is separately supported by LIT-134; the Claude TTL attribution fails. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-619 · TensorMesh cache-pricing guide\n\n**Full citation:** TensorMesh contributors. Prompt Caching Pricing at Anthropic: The Full 2026 Breakdown. Vendor guide; undated living text retrieved 2026-10-19.\n\n**URLs:** [source](https://www.tensormesh.ai/learn/anthropic-prompt-caching-pricing); [additional evidence 1](https://tensormesh.ai/learn/anthropic-prompt-caching-pricing/) **Citation IDs:** 54.\n\nThe article discusses Anthropic tiers and separately mentions Bedrock's 30-minute GPT-5.6 TTL. The report moves that TTL into an Anthropic row, changing its meaning.\n\n**Attributed report claims:** 24: 30-minute Bedrock claim. **Identity:** verified. **Support:** no. **Checked:** 2026-10-19. **Evidence read / access:** Readable redirected web text, especially the explicitly GPT-5.6 sentence; direct HTTP 403.",
+    "summary_markdown": "The article discusses Anthropic tiers and separately mentions Bedrock's 30-minute GPT-5.6 TTL. The report moves that TTL into an Anthropic row, changing its meaning.",
+    "claims_markdown": "| GEM-CL-SESSION-24 | Anthropic on Bedrock has a 30-minute TTL; batch discounts can stack with caching. | LIT-618/619 put the cited 30-minute discussion on GPT-5.6. Batch stacking is separately supported by LIT-134; the Claude TTL attribution fails. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

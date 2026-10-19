@@ -1,0 +1,9 @@
+/corpus/
+*.pdf
+*.PDF
+*.fulltext.txt
+__pycache__/
+*.py[cod]
+*.rpc.json
+*.rpc.txt
+*.log

@@ -1,0 +1,124 @@
+{
+  "key": "gem230-bge-m3",
+  "area": "retrieval",
+  "title": "BAAI/bge-m3 model card",
+  "source_type": "document",
+  "authors": [
+    "BAAI / FlagEmbedding contributors"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-230",
+    "LIT-345"
+  ],
+  "source_urls": [
+    "https://huggingface.co/BAAI/bge-m3"
+  ],
+  "verified_urls": [
+    "https://huggingface.co/BAAI/bge-m3"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://huggingface.co/BAAI/bge-m3",
+  "schema_version": 1,
+  "fullcitation": "BAAI / FlagEmbedding contributors. BAAI/bge-m3 model card. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "The card reports 1,024-dimensional vectors and multiple retrieval modes. This verifies the model identity. It provides no universal sub-8-ms CPU bound. Five thousand float32 vectors alone need 20.48 MB, before runtime, labels or index overhead.",
+  "claims": "| <a id=\"gem-cl-onto-084\"></a>GEM-CL-ONTO-084 | **partly** | Under 10 MB can cover 5,000 384-D float32 vectors (7.68 MB), not 1,024-D BGE-M3 vectors (20.48 MB) or the complete encoder/index process. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) |\n| <a id=\"gem-cl-onto-086\"></a>GEM-CL-ONTO-086 | **not verifiable** | Sub-8-ms quantized query embeddings on a standard CPU have no reproducible hardware/model/tokenizer/thread benchmark in the cited evidence. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Official card’s specifications and usage.",
+  "evidence_scope": "Official card’s specifications and usage.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-230",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "BAAI / FlagEmbedding contributors. BAAI/bge-m3 model card. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "The card reports 1,024-dimensional vectors and multiple retrieval modes. This verifies the model identity. It provides no universal sub-8-ms CPU bound. Five thousand float32 vectors alone need 20.48 MB, before runtime, labels or index overhead.",
+      "evidence_scope": "Official card’s specifications and usage.",
+      "source_urls": [
+        "https://huggingface.co/BAAI/bge-m3"
+      ],
+      "verified_urls": [
+        "https://huggingface.co/BAAI/bge-m3"
+      ],
+      "source_entry_markdown": "### LIT-230 — BGE-M3\n\n**Citation:** BAAI / FlagEmbedding contributors. BAAI/bge-m3 model card. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://huggingface.co/BAAI/bge-m3). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe card reports 1,024-dimensional vectors and multiple retrieval modes. This verifies the model identity. It provides no universal sub-8-ms CPU bound. Five thousand float32 vectors alone need 20.48 MB, before runtime, labels or index overhead.\n\n**Evidence read:** Official card’s specifications and usage. **Report claims:** [GEM-CL-ONTO-084](#gem-cl-onto-084).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-084",
+          "markdown": "| <a id=\"gem-cl-onto-084\"></a>GEM-CL-ONTO-084 | **partly** | Under 10 MB can cover 5,000 384-D float32 vectors (7.68 MB), not 1,024-D BGE-M3 vectors (20.48 MB) or the complete encoder/index process. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-086",
+          "markdown": "| <a id=\"gem-cl-onto-086\"></a>GEM-CL-ONTO-086 | **not verifiable** | Sub-8-ms quantized query embeddings on a standard CPU have no reproducible hardware/model/tokenizer/thread benchmark in the cited evidence. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": []
+    },
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-345",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "BAAI/BGE contributors. *BAAI/bge-m3*. Official undated living model card, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working primary card](https://huggingface.co/BAAI/bge-m3).",
+      "summary": "The model and usage sections document multilingual dense, sparse and multi-vector retrieval. This supports Gemini's feature description and a possible evaluation candidate. It does not establish native sparse output through every ONNX wrapper, the report's CPU throughput or historical-corpus rank. Combining sparse/dense results is another retrieval policy requiring recorded settings. A model family's features should not be inferred solely from its dimensionality or an integration vendor's recommendation.",
+      "evidence_scope": "The model and usage sections document multilingual dense, sparse and multi-vector retrieval. This supports Gemini's feature description and a possible evaluation candidate. It does not establish native sparse output through every ONNX wrapper, the report's CPU throughput or historical-corpus rank. Combining sparse/dense results is another retrieval policy requiring recorded settings. A model family's features should not be inferred solely from its dimensionality or an integration vendor's recommendation.",
+      "source_urls": [
+        "https://huggingface.co/BAAI/bge-m3"
+      ],
+      "verified_urls": [
+        "https://huggingface.co/BAAI/bge-m3"
+      ],
+      "source_entry_markdown": "### LIT-345 - BGE-M3 card\n\n**Citation:** BAAI/BGE contributors. *BAAI/bge-m3*. Official undated living model card, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Working primary card](https://huggingface.co/BAAI/bge-m3).\n\nThe model and usage sections document multilingual dense, sparse and multi-vector retrieval. This supports Gemini's feature description and a possible evaluation candidate. It does not establish native sparse output through every ONNX wrapper, the report's CPU throughput or historical-corpus rank. Combining sparse/dense results is another retrieval policy requiring recorded settings. A model family's features should not be inferred solely from its dimensionality or an integration vendor's recommendation.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-28",
+          "markdown": "| GEM-CL-VEC-28 | The report's encoder dimensions, model names and licences can be treated as a fixed application table. | partly | Several cards support dimensions/licences, but exact IDs and versions matter. Nomic's ID includes -moe and Jina v3 has a non-commercial licence (LIT-342-345). |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-VEC-40",
+          "markdown": "| GEM-CL-VEC-40 | Current multilingual models are proven strongest for mixed historical Latin/ENHG. | not verifiable | Corpus use, broad model coverage and modern benchmarks do not establish a DMW ranking (LIT-288/293/304/342-345). |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 25,
+          "markdown": "| 25 | <https://superlinked.com/docs/choosing> | [LIT-303](https://superlinked.com/docs/choosing); primary [LIT-345](https://huggingface.co/BAAI/bge-m3) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://superlinked.com/docs/choosing"
+          ],
+          "lit_ids": [
+            "LIT-303",
+            "LIT-345"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-230 — BGE-M3\n\n**Citation:** BAAI / FlagEmbedding contributors. BAAI/bge-m3 model card. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://huggingface.co/BAAI/bge-m3). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe card reports 1,024-dimensional vectors and multiple retrieval modes. This verifies the model identity. It provides no universal sub-8-ms CPU bound. Five thousand float32 vectors alone need 20.48 MB, before runtime, labels or index overhead.\n\n**Evidence read:** Official card’s specifications and usage. **Report claims:** [GEM-CL-ONTO-084](#gem-cl-onto-084).",
+    "summary_markdown": "The card reports 1,024-dimensional vectors and multiple retrieval modes. This verifies the model identity. It provides no universal sub-8-ms CPU bound. Five thousand float32 vectors alone need 20.48 MB, before runtime, labels or index overhead.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-084\"></a>GEM-CL-ONTO-084 | **partly** | Under 10 MB can cover 5,000 384-D float32 vectors (7.68 MB), not 1,024-D BGE-M3 vectors (20.48 MB) or the complete encoder/index process. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) |\n| <a id=\"gem-cl-onto-086\"></a>GEM-CL-ONTO-086 | **not verifiable** | Sub-8-ms quantized query embeddings on a standard CPU have no reproducible hardware/model/tokenizer/thread benchmark in the cited evidence. | [LIT-230](https://huggingface.co/BAAI/bge-m3), [LIT-231](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), [LIT-234](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html), [LIT-235](https://github.com/pykeio/ort) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

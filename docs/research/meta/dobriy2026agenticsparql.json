@@ -1,0 +1,74 @@
+{
+  "key": "dobriy2026agenticsparql",
+  "area": "ontology",
+  "title": "Agentic SPARQL: Evaluating SPARQL-MCP-powered Intelligent Agents on the Federated KGQA Benchmark",
+  "year": 2026,
+  "source_type": "paper",
+  "authors": [
+    "Daniel Dobriy",
+    "Frederik Bauer",
+    "Amr Azzam",
+    "Debayan Banerjee",
+    "Axel Polleres"
+  ],
+  "venue": "arXiv preprint",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-006"
+  ],
+  "url": "https://arxiv.org/abs/2603.06582",
+  "oa_url": "https://arxiv.org/html/2603.06582v2",
+  "source_urls": [
+    "https://arxiv.org/abs/2603.06582",
+    "https://arxiv.org/html/2603.06582v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2603.06582",
+    "https://arxiv.org/html/2603.06582v2"
+  ],
+  "fullcitation": "Daniel Dobriy, Frederik Bauer, Amr Azzam, Debayan Banerjee and Axel Polleres. *Agentic SPARQL: Evaluating SPARQL-MCP-powered Intelligent Agents on the Federated KGQA Benchmark*. arXiv:2603.06582, v2 dated 2026-04-09. The opened record lists initial submission 2026-01-20; retain that displayed metadata rather than infer a submission date from the identifier. No conference venue was verified. [Identity](https://arxiv.org/abs/2603.06582); [full text](https://arxiv.org/html/2603.06582v2). Identity/URLs: verified. Claim-support verdict: **yes**.",
+  "summary": "The study evaluates agents that discover endpoints, inspect schemas and formulate federated queries. It reports 5,814 runs. Detailed schema metadata did not consistently improve accuracy over higher-level descriptions. This supports selective metadata exposure in this benchmark. It does not show that detailed ontology axioms are unnecessary for DMW. The paper's protocol description is not a substitute for the MCP specification in LIT-021.",
+  "claims": "- CL-ONTO-013 — **yes**: endpoint discovery, schema exploration, federated querying, 5,814 runs and the non-monotonic benefit of schema detail are supported by §§3, 5–6 and the conclusion.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "§§3, 5–6; conclusion",
+  "evidence_scope": "§§3, 5–6; conclusion; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "dobriy2026agenticsparql",
+      "title": "Agentic SPARQL: Evaluating SPARQL-MCP-powered Intelligent Agents on the Federated KGQA Benchmark",
+      "urls": [
+        "https://arxiv.org/abs/2603.06582",
+        "https://arxiv.org/html/2603.06582v2"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-006 — Agentic SPARQL",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-006 — Agentic SPARQL\n\n**Citation:** Daniel Dobriy, Frederik Bauer, Amr Azzam, Debayan Banerjee and Axel Polleres. *Agentic SPARQL: Evaluating SPARQL-MCP-powered Intelligent Agents on the Federated KGQA Benchmark*. arXiv:2603.06582, v2 dated 2026-04-09. The opened record lists initial submission 2026-01-20; retain that displayed metadata rather than infer a submission date from the identifier. No conference venue was verified. [Identity](https://arxiv.org/abs/2603.06582); [full text](https://arxiv.org/html/2603.06582v2). Identity/URLs: verified. Claim-support verdict: **yes**.\n\nThe study evaluates agents that discover endpoints, inspect schemas and formulate federated queries. It reports 5,814 runs. Detailed schema metadata did not consistently improve accuracy over higher-level descriptions. This supports selective metadata exposure in this benchmark. It does not show that detailed ontology axioms are unnecessary for DMW. The paper's protocol description is not a substitute for the MCP specification in LIT-021.\n\n- CL-ONTO-013 — **yes**: endpoint discovery, schema exploration, federated querying, 5,814 runs and the non-monotonic benefit of schema detail are supported by §§3, 5–6 and the conclusion.",
+    "summary_markdown": "The study evaluates agents that discover endpoints, inspect schemas and formulate federated queries. It reports 5,814 runs. Detailed schema metadata did not consistently improve accuracy over higher-level descriptions. This supports selective metadata exposure in this benchmark. It does not show that detailed ontology axioms are unnecessary for DMW. The paper's protocol description is not a substitute for the MCP specification in LIT-021.",
+    "claims_markdown": "- CL-ONTO-013 — **yes**: endpoint discovery, schema exploration, federated querying, 5,814 runs and the non-monotonic benefit of schema detail are supported by §§3, 5–6 and the conclusion.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v2",
+  "version_date": "2026-04-09",
+  "version_date_kind": "preprint revision"
+}

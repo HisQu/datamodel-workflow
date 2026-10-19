@@ -1,0 +1,116 @@
+{
+  "key": "gem183-ontoaxiom",
+  "area": "ontology",
+  "title": "Ontology Learning with LLMs: A Benchmark Study on Axiom Identification",
+  "source_type": "paper",
+  "authors": [
+    "Roos M. Bakker",
+    "Daan L. Di Scala",
+    "Maaike H. T. de Boer",
+    "Stephan A. Raaijmakers"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2025,
+  "version": "arXiv v1",
+  "version_date": "2025-12-05",
+  "lit_ids": [
+    "LIT-183"
+  ],
+  "source_urls": [
+    "https://arxiv.org/html/2512.05594v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2512.05594v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/html/2512.05594v1",
+  "schema_version": 1,
+  "fullcitation": "Roos M. Bakker, Daan L. Di Scala, Maaike H. T. de Boer and Stephan A. Raaijmakers. Ontology Learning with LLMs: A Benchmark Study on Axiom Identification. arXiv:2512.05594v1, 2025-12-05; preprint.",
+  "summary": "The original benchmark evaluates subclass, disjoint, subproperty, domain and range identification across nine ontologies. It states 2,771 axioms and 17,118 triples. It does not run Rovai’s later tool conditions. Its authors and title also differ from the bibliography entry supplied inside Rovai’s paper. Treat that derivative reference carefully.",
+  "claims": "| <a id=\"gem-cl-onto-003\"></a>GEM-CL-ONTO-003 | **partly** | Nine ontologies/five types agree. The original benchmark has 2,771 axioms; Rovai says 3,042. Dataset/version reconciliation is absent. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-183](https://arxiv.org/html/2512.05594v1) |\n| <a id=\"gem-cl-onto-013\"></a>GEM-CL-ONTO-013 | **no** | The original OntoAxiom paper does not supply Rovai’s later tool ablation; its author metadata also differs from Rovai’s reference. | [LIT-183](https://arxiv.org/html/2512.05594v1) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Original abstract, benchmark construction and evaluation sections; abstract record also opened.",
+  "evidence_scope": "Original abstract, benchmark construction and evaluation sections; abstract record also opened.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2512.05594",
+      "title": "Ontology Learning with LLMs: A Benchmark Study on Axiom Identification",
+      "urls": [
+        "https://arxiv.org/html/2512.05594v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-183",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Roos M. Bakker, Daan L. Di Scala, Maaike H. T. de Boer and Stephan A. Raaijmakers. Ontology Learning with LLMs: A Benchmark Study on Axiom Identification. arXiv:2512.05594v1, 2025-12-05; preprint.",
+      "summary": "The original benchmark evaluates subclass, disjoint, subproperty, domain and range identification across nine ontologies. It states 2,771 axioms and 17,118 triples. It does not run Rovai’s later tool conditions. Its authors and title also differ from the bibliography entry supplied inside Rovai’s paper. Treat that derivative reference carefully.",
+      "evidence_scope": "Original abstract, benchmark construction and evaluation sections; abstract record also opened.",
+      "source_urls": [
+        "https://arxiv.org/html/2512.05594v1"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/html/2512.05594v1"
+      ],
+      "source_entry_markdown": "### LIT-183 — OntoAxiom\n\n**Citation:** Roos M. Bakker, Daan L. Di Scala, Maaike H. T. de Boer and Stephan A. Raaijmakers. Ontology Learning with LLMs: A Benchmark Study on Axiom Identification. arXiv:2512.05594v1, 2025-12-05; preprint.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2512.05594v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe original benchmark evaluates subclass, disjoint, subproperty, domain and range identification across nine ontologies. It states 2,771 axioms and 17,118 triples. It does not run Rovai’s later tool conditions. Its authors and title also differ from the bibliography entry supplied inside Rovai’s paper. Treat that derivative reference carefully.\n\n**Evidence read:** Original abstract, benchmark construction and evaluation sections; abstract record also opened. **Report claims:** [GEM-CL-ONTO-003](#gem-cl-onto-003), [GEM-CL-ONTO-013](#gem-cl-onto-013).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-003",
+          "markdown": "| <a id=\"gem-cl-onto-003\"></a>GEM-CL-ONTO-003 | **partly** | Nine ontologies/five types agree. The original benchmark has 2,771 axioms; Rovai says 3,042. Dataset/version reconciliation is absent. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-183](https://arxiv.org/html/2512.05594v1) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-013",
+          "markdown": "| <a id=\"gem-cl-onto-013\"></a>GEM-CL-ONTO-013 | **no** | The original OntoAxiom paper does not supply Rovai’s later tool ablation; its author metadata also differs from Rovai’s reference. | [LIT-183](https://arxiv.org/html/2512.05594v1) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 7,
+          "markdown": "| 7 | [supplied](https://arxiv.org/abs/2512.05594) | [LIT-183](https://arxiv.org/html/2512.05594v1) | Abstract and original full v1 HTML read. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/abs/2512.05594"
+          ],
+          "lit_ids": [
+            "LIT-183"
+          ]
+        },
+        {
+          "citation_id": 66,
+          "markdown": "| 66 | [supplied](https://arxiv.org/html/2512.05594v1) | [LIT-183](https://arxiv.org/html/2512.05594v1) | Exact original v1 full HTML read. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/html/2512.05594v1"
+          ],
+          "lit_ids": [
+            "LIT-183"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-183 — OntoAxiom\n\n**Citation:** Roos M. Bakker, Daan L. Di Scala, Maaike H. T. de Boer and Stephan A. Raaijmakers. Ontology Learning with LLMs: A Benchmark Study on Axiom Identification. arXiv:2512.05594v1, 2025-12-05; preprint.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/html/2512.05594v1). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe original benchmark evaluates subclass, disjoint, subproperty, domain and range identification across nine ontologies. It states 2,771 axioms and 17,118 triples. It does not run Rovai’s later tool conditions. Its authors and title also differ from the bibliography entry supplied inside Rovai’s paper. Treat that derivative reference carefully.\n\n**Evidence read:** Original abstract, benchmark construction and evaluation sections; abstract record also opened. **Report claims:** [GEM-CL-ONTO-003](#gem-cl-onto-003), [GEM-CL-ONTO-013](#gem-cl-onto-013).",
+    "summary_markdown": "The original benchmark evaluates subclass, disjoint, subproperty, domain and range identification across nine ontologies. It states 2,771 axioms and 17,118 triples. It does not run Rovai’s later tool conditions. Its authors and title also differ from the bibliography entry supplied inside Rovai’s paper. Treat that derivative reference carefully.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-003\"></a>GEM-CL-ONTO-003 | **partly** | Nine ontologies/five types agree. The original benchmark has 2,771 axioms; Rovai says 3,042. Dataset/version reconciliation is absent. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-183](https://arxiv.org/html/2512.05594v1) |\n| <a id=\"gem-cl-onto-013\"></a>GEM-CL-ONTO-013 | **no** | The original OntoAxiom paper does not supply Rovai’s later tool ablation; its author metadata also differs from Rovai’s reference. | [LIT-183](https://arxiv.org/html/2512.05594v1) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

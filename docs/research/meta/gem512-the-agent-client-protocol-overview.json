@@ -1,0 +1,100 @@
+{
+  "key": "gem512-the-agent-client-protocol-overview",
+  "area": "providers",
+  "title": "The Agent Client Protocol Overview",
+  "source_type": "document",
+  "authors": [
+    "Philipp Schmid"
+  ],
+  "venue": "www.philschmid.de",
+  "year": 2026,
+  "version_date": "2026-02-01",
+  "lit_ids": [
+    "LIT-512"
+  ],
+  "source_urls": [
+    "https://www.philschmid.de/acp-overview"
+  ],
+  "verified_urls": [
+    "https://www.philschmid.de/acp-overview"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.philschmid.de/acp-overview",
+  "schema_version": 1,
+  "fullcitation": "Philipp Schmid. *The Agent Client Protocol Overview*. Publisher/platform: www.philschmid.de. The Agent Client Protocol Overview, 2026-02-01. Retrieved/checked 2026-10-19. Citation IDs: 37.",
+  "summary": "The overview describes ACP roles, JSON-RPC methods and tool progress. Some event labels in its short table differ from the current schema. It is useful orientation, not authority for remote transport readiness or an exhaustive current update union.",
+  "claims": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |\n| GEM-CL-CAP-33 | The report's update list is complete/current and suffices for a client. | partly | LIT-516, LIT-519, LIT-512. Core variants are real. The historical five-versus-eleven issue was fixed; current schema includes further variants. |\n| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Protocol/events tables and role description. Primary resolution: LIT-516, LIT-547.",
+  "evidence_scope": "Protocol/events tables and role description. Primary resolution: LIT-516, LIT-547.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-512",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Philipp Schmid. *The Agent Client Protocol Overview*. Publisher/platform: www.philschmid.de. The Agent Client Protocol Overview, 2026-02-01. Retrieved/checked 2026-10-19. Citation IDs: 37.",
+      "summary": "The overview describes ACP roles, JSON-RPC methods and tool progress. Some event labels in its short table differ from the current schema. It is useful orientation, not authority for remote transport readiness or an exhaustive current update union.",
+      "evidence_scope": "Protocol/events tables and role description. Primary resolution: LIT-516, LIT-547.",
+      "source_urls": [
+        "https://www.philschmid.de/acp-overview"
+      ],
+      "verified_urls": [
+        "https://www.philschmid.de/acp-overview"
+      ],
+      "source_entry_markdown": "### LIT-512 — The Agent Client Protocol Overview\n\n**Citation:** Philipp Schmid. *The Agent Client Protocol Overview*. Publisher/platform: www.philschmid.de. The Agent Client Protocol Overview, 2026-02-01. Retrieved/checked 2026-10-19. Citation IDs: 37.\n\n**Identity: verified. Working URL(s):** [37](https://www.philschmid.de/acp-overview).\n\n**Summary:** The overview describes ACP roles, JSON-RPC methods and tool progress. Some event labels in its short table differ from the current schema. It is useful orientation, not authority for remote transport readiness or an exhaustive current update union.\n\n**Attributed claims:** GEM-CL-CAP-31, GEM-CL-CAP-33, GEM-CL-CAP-71. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Protocol/events tables and role description. Primary resolution: LIT-516, LIT-547.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-31",
+          "markdown": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-33",
+          "markdown": "| GEM-CL-CAP-33 | The report's update list is complete/current and suffices for a client. | partly | LIT-516, LIT-519, LIT-512. Core variants are real. The historical five-versus-eleven issue was fixed; current schema includes further variants. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-71",
+          "markdown": "| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 37,
+          "markdown": "| 37 | <https://www.philschmid.de/acp-overview> | LIT-512; [primary evidence](https://github.com/agentclientprotocol/agent-client-protocol) LIT-516, LIT-547 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.philschmid.de/acp-overview"
+          ],
+          "lit_ids": [
+            "LIT-512",
+            "LIT-516",
+            "LIT-547"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-512 — The Agent Client Protocol Overview\n\n**Citation:** Philipp Schmid. *The Agent Client Protocol Overview*. Publisher/platform: www.philschmid.de. The Agent Client Protocol Overview, 2026-02-01. Retrieved/checked 2026-10-19. Citation IDs: 37.\n\n**Identity: verified. Working URL(s):** [37](https://www.philschmid.de/acp-overview).\n\n**Summary:** The overview describes ACP roles, JSON-RPC methods and tool progress. Some event labels in its short table differ from the current schema. It is useful orientation, not authority for remote transport readiness or an exhaustive current update union.\n\n**Attributed claims:** GEM-CL-CAP-31, GEM-CL-CAP-33, GEM-CL-CAP-71. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Protocol/events tables and role description. Primary resolution: LIT-516, LIT-547.",
+    "summary_markdown": "The overview describes ACP roles, JSON-RPC methods and tool progress. Some event labels in its short table differ from the current schema. It is useful orientation, not authority for remote transport readiness or an exhaustive current update union.",
+    "claims_markdown": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |\n| GEM-CL-CAP-33 | The report's update list is complete/current and suffices for a client. | partly | LIT-516, LIT-519, LIT-512. Core variants are real. The historical five-versus-eleven issue was fixed; current schema includes further variants. |\n| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

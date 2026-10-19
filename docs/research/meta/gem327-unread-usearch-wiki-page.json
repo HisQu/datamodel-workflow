@@ -1,0 +1,75 @@
+{
+  "key": "gem327-unread-usearch-wiki-page",
+  "area": "retrieval",
+  "title": "USearch",
+  "source_type": "document",
+  "authors": [
+    "Learn AI/Miraheze contributors,"
+  ],
+  "venue": "Publication year, authors, page revision and content not independently verified",
+  "lit_ids": [
+    "LIT-327"
+  ],
+  "source_urls": [
+    "https://ai.miraheze.org/wiki/USearch"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "fullcitation": "Learn AI/Miraheze contributors, *USearch*. Publication year, authors, page revision and content not independently verified. **Identity verified: no for the supplied page. Working readable URL: not established. Support: not verifiable.** Supplied URL: <https://ai.miraheze.org/wiki/USearch>.",
+  "summary": "The text fetch failed; direct HTTP returned 403 with a user-agent-policy message. No wiki content was read and no licence or feature claim is accepted from it. USearch itself is real and already verified under LIT-033. Its current primary package/API pages are LIT-328. A blocked secondary page is not evidence of invention; it is simply unusable as checked technical evidence here.",
+  "claims": "**Citation:** Learn AI/Miraheze contributors, *USearch*. Publication year, authors, page revision and content not independently verified. **Identity verified: no for the supplied page. Working readable URL: not established. Support: not verifiable.** Supplied URL: <https://ai.miraheze.org/wiki/USearch>.\n\nThe text fetch failed; direct HTTP returned 403 with a user-agent-policy message. No wiki content was read and no licence or feature claim is accepted from it. USearch itself is real and already verified under LIT-033. Its current primary package/API pages are LIT-328. A blocked secondary page is not evidence of invention; it is simply unusable as checked technical evidence here.",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "unread",
+  "read": "The text fetch failed; direct HTTP returned 403 with a user-agent-policy message. No wiki content was read and no licence or feature claim is accepted from it. USearch itself is real and already verified under LIT-033. Its current primary package/API pages are LIT-328. A blocked secondary page is not evidence of invention; it is simply unusable as checked technical evidence here.",
+  "evidence_scope": "The text fetch failed; direct HTTP returned 403 with a user-agent-policy message. No wiki content was read and no licence or feature claim is accepted from it. USearch itself is real and already verified under LIT-033. Its current primary package/API pages are LIT-328. A blocked secondary page is not evidence of invention; it is simply unusable as checked technical evidence here.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-327",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": false,
+      "support": "not verifiable",
+      "fullcitation": "Learn AI/Miraheze contributors, *USearch*. Publication year, authors, page revision and content not independently verified. **Identity verified: no for the supplied page. Working readable URL: not established. Support: not verifiable.** Supplied URL: <https://ai.miraheze.org/wiki/USearch>.",
+      "summary": "The text fetch failed; direct HTTP returned 403 with a user-agent-policy message. No wiki content was read and no licence or feature claim is accepted from it. USearch itself is real and already verified under LIT-033. Its current primary package/API pages are LIT-328. A blocked secondary page is not evidence of invention; it is simply unusable as checked technical evidence here.",
+      "evidence_scope": "The text fetch failed; direct HTTP returned 403 with a user-agent-policy message. No wiki content was read and no licence or feature claim is accepted from it. USearch itself is real and already verified under LIT-033. Its current primary package/API pages are LIT-328. A blocked secondary page is not evidence of invention; it is simply unusable as checked technical evidence here.",
+      "source_urls": [
+        "https://ai.miraheze.org/wiki/USearch"
+      ],
+      "verified_urls": [],
+      "source_entry_markdown": "### LIT-327 - Unread USearch wiki page\n\n**Citation:** Learn AI/Miraheze contributors, *USearch*. Publication year, authors, page revision and content not independently verified. **Identity verified: no for the supplied page. Working readable URL: not established. Support: not verifiable.** Supplied URL: <https://ai.miraheze.org/wiki/USearch>.\n\nThe text fetch failed; direct HTTP returned 403 with a user-agent-policy message. No wiki content was read and no licence or feature claim is accepted from it. USearch itself is real and already verified under LIT-033. Its current primary package/API pages are LIT-328. A blocked secondary page is not evidence of invention; it is simply unusable as checked technical evidence here.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 58,
+          "markdown": "| 58 | <https://ai.miraheze.org/wiki/USearch> | [LIT-327; primary LIT-033](https://github.com/unum-cloud/USearch) | Web failed; direct HTTP 403 user-agent policy; no article text read. | not verifiable |",
+          "supplied_urls": [
+            "https://ai.miraheze.org/wiki/USearch"
+          ],
+          "lit_ids": [
+            "LIT-327",
+            "LIT-033"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-327 - Unread USearch wiki page\n\n**Citation:** Learn AI/Miraheze contributors, *USearch*. Publication year, authors, page revision and content not independently verified. **Identity verified: no for the supplied page. Working readable URL: not established. Support: not verifiable.** Supplied URL: <https://ai.miraheze.org/wiki/USearch>.\n\nThe text fetch failed; direct HTTP returned 403 with a user-agent-policy message. No wiki content was read and no licence or feature claim is accepted from it. USearch itself is real and already verified under LIT-033. Its current primary package/API pages are LIT-328. A blocked secondary page is not evidence of invention; it is simply unusable as checked technical evidence here.",
+    "summary_markdown": "The text fetch failed; direct HTTP returned 403 with a user-agent-policy message. No wiki content was read and no licence or feature claim is accepted from it. USearch itself is real and already verified under LIT-033. Its current primary package/API pages are LIT-328. A blocked secondary page is not evidence of invention; it is simply unusable as checked technical evidence here.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "unresolved"
+}

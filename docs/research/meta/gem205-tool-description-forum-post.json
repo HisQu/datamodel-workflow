@@ -1,0 +1,91 @@
+{
+  "key": "gem205-tool-description-forum-post",
+  "area": "ontology",
+  "title": "MCP Tool Descriptions Best Practices, post 1ooqeqy",
+  "source_type": "document",
+  "authors": [
+    "Reddit r/mcp participants"
+  ],
+  "venue": "Undated ",
+  "lit_ids": [
+    "LIT-205"
+  ],
+  "source_urls": [
+    "https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/"
+  ],
+  "verified_urls": [
+    "https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/",
+  "schema_version": 1,
+  "fullcitation": "Reddit r/mcp participants. MCP Tool Descriptions Best Practices, post 1ooqeqy. Undated retrieved forum page, checked 2026-10-19; exact author/date not established.",
+  "summary": "The post is practical advice about descriptions, not a controlled benchmark of tool granularity or evidence that seven tools is optimal. No technical conclusion here relies on the forum.",
+  "claims": "| <a id=\"gem-cl-onto-018\"></a>GEM-CL-ONTO-018 | **not verifiable** | The cited works do not establish tool granularity as the primary determinant of all agent stability, or prove overload from every multi-tool design. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-190](https://arxiv.org/html/2407.11417v2), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/) |\n| <a id=\"gem-cl-onto-057\"></a>GEM-CL-ONTO-057 | **not verifiable** | Seven tools, an onto_ namespace and every listed field/default/cap are design proposals, not an empirically optimal suite. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/), [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Web tool exposed a forum discussion; direct HTTP response exposed only a shell.",
+  "evidence_scope": "Web tool exposed a forum discussion; direct HTTP response exposed only a shell.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-205",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "not verifiable",
+      "fullcitation": "Reddit r/mcp participants. MCP Tool Descriptions Best Practices, post 1ooqeqy. Undated retrieved forum page, checked 2026-10-19; exact author/date not established.",
+      "summary": "The post is practical advice about descriptions, not a controlled benchmark of tool granularity or evidence that seven tools is optimal. No technical conclusion here relies on the forum.",
+      "evidence_scope": "Web tool exposed a forum discussion; direct HTTP response exposed only a shell.",
+      "source_urls": [
+        "https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/"
+      ],
+      "verified_urls": [
+        "https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/"
+      ],
+      "source_entry_markdown": "### LIT-205 — Tool-description forum post\n\n**Citation:** Reddit r/mcp participants. MCP Tool Descriptions Best Practices, post 1ooqeqy. Undated retrieved forum page, checked 2026-10-19; exact author/date not established.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nThe post is practical advice about descriptions, not a controlled benchmark of tool granularity or evidence that seven tools is optimal. No technical conclusion here relies on the forum.\n\n**Evidence read:** Web tool exposed a forum discussion; direct HTTP response exposed only a shell. **Report claims:** [GEM-CL-ONTO-018](#gem-cl-onto-018), [GEM-CL-ONTO-057](#gem-cl-onto-057).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-018",
+          "markdown": "| <a id=\"gem-cl-onto-018\"></a>GEM-CL-ONTO-018 | **not verifiable** | The cited works do not establish tool granularity as the primary determinant of all agent stability, or prove overload from every multi-tool design. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-190](https://arxiv.org/html/2407.11417v2), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-057",
+          "markdown": "| <a id=\"gem-cl-onto-057\"></a>GEM-CL-ONTO-057 | **not verifiable** | Seven tools, an onto_ namespace and every listed field/default/cap are design proposals, not an empirically optimal suite. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/), [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 45,
+          "markdown": "| 45 | [supplied](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/) | [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools); supplied item LIT-205 | Forum readable in web tool; direct shell only. No controlled technical evidence. | not verifiable |",
+          "supplied_urls": [
+            "https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/"
+          ],
+          "lit_ids": [
+            "LIT-066",
+            "LIT-205"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-205 — Tool-description forum post\n\n**Citation:** Reddit r/mcp participants. MCP Tool Descriptions Best Practices, post 1ooqeqy. Undated retrieved forum page, checked 2026-10-19; exact author/date not established.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nThe post is practical advice about descriptions, not a controlled benchmark of tool granularity or evidence that seven tools is optimal. No technical conclusion here relies on the forum.\n\n**Evidence read:** Web tool exposed a forum discussion; direct HTTP response exposed only a shell. **Report claims:** [GEM-CL-ONTO-018](#gem-cl-onto-018), [GEM-CL-ONTO-057](#gem-cl-onto-057).",
+    "summary_markdown": "The post is practical advice about descriptions, not a controlled benchmark of tool granularity or evidence that seven tools is optimal. No technical conclusion here relies on the forum.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-018\"></a>GEM-CL-ONTO-018 | **not verifiable** | The cited works do not establish tool granularity as the primary determinant of all agent stability, or prove overload from every multi-tool design. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-190](https://arxiv.org/html/2407.11417v2), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/) |\n| <a id=\"gem-cl-onto-057\"></a>GEM-CL-ONTO-057 | **not verifiable** | Seven tools, an onto_ namespace and every listed field/default/cap are design proposals, not an empirically optimal suite. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/), [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

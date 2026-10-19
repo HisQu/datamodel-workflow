@@ -1,0 +1,183 @@
+{
+  "key": "gem539-vllm-serving-and-parser-contracts",
+  "area": "providers",
+  "title": "vLLM serving and parser contracts",
+  "source_type": "document",
+  "authors": [
+    "vLLM contributors"
+  ],
+  "venue": "docs.vllm.ai",
+  "lit_ids": [
+    "LIT-539"
+  ],
+  "source_urls": [
+    "https://docs.vllm.ai/en/latest/serving/online_serving/",
+    "https://docs.vllm.ai/en/latest/features/tool_calling/",
+    "https://docs.vllm.ai/en/latest/features/reasoning_outputs/",
+    "https://raw.githubusercontent.com/vllm-project/vllm/main/vllm/entrypoints/serve/engine/protocol.py"
+  ],
+  "verified_urls": [
+    "https://docs.vllm.ai/en/latest/serving/online_serving/",
+    "https://docs.vllm.ai/en/latest/features/tool_calling/",
+    "https://docs.vllm.ai/en/latest/features/reasoning_outputs/",
+    "https://raw.githubusercontent.com/vllm-project/vllm/main/vllm/entrypoints/serve/engine/protocol.py"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://docs.vllm.ai/en/latest/serving/online_serving/",
+  "schema_version": 1,
+  "fullcitation": "vLLM contributors. *vLLM serving and parser contracts*. Publisher/platform: docs.vllm.ai. Undated living latest documentation and main source. Retrieved/checked 2026-10-19.",
+  "summary": "The server contract separates operations and model types. ModelCard includes nullable max_model_len without modality/tool fields. Tool support depends on template, parser and request mode. Current reasoning output is named reasoning, with a migration warning from reasoning_content. Wrapper environment variables are not the native vLLM contract. Named calls can be grammar-constrained; valid syntax does not prove task quality.",
+  "claims": "| GEM-CL-CAP-01 | The inspected discovery surfaces expose materially different metadata. | yes | LIT-090, LIT-094, LIT-096, LIT-098, LIT-539. Verified provider contracts support the bounded comparison, not a universal nonexistence theorem. |\n| GEM-CL-CAP-17 | vLLM /v1/models max_model_len is the authoritative physical GPU KV-cache window. | partly | LIT-486, LIT-502, LIT-539. It is a nullable configured sequence-length field. CPU serving and other constraints refute the exclusive physical-GPU interpretation. |\n| GEM-CL-CAP-18 | MAX_MODEL_LEN, TOOL_CALL_PARSER, REASONING_PARSER and GUIDED_DECODING_BACKEND are universal native vLLM environment flags. | no | LIT-486, LIT-539. These exact environment names belong to Runpod's wrapper. Native CLI/backend contracts differ and evolve. |\n| GEM-CL-CAP-19 | Friendly aliases make vLLM vision input disappear. | partly | LIT-487, LIT-539. The described loss is netclaw's fallback and omission behavior, not an established universal vLLM server behavior. |\n| GEM-CL-CAP-21 | llama.cpp and vLLM have different timing and inspection surfaces exactly as listed. | partly | LIT-487, LIT-539, LIT-549. Broad difference confirmed; detailed timing keys include cache_n, while cached_tokens belongs to usage. Every-response guarantee was not established. |\n| GEM-CL-CAP-59 | A 1–5-token probe and HTTP 200/400/422 can resolve feature support reliably. | no | LIT-487, LIT-498, LIT-092, LIT-539. Acceptance can ignore input/parameters; failures can reflect auth, limits, schema or parser setup. No reliability experiment was run. |\n| GEM-CL-CAP-60 | Hashing base_url, model_id and creation/digest permits probing at most once per deployment lifecycle. | no | LIT-498, LIT-539. Same ID/weights can run with changed parsers, settings, account or operation. The proposed identity omits these changes. |\n| GEM-CL-CAP-67 | Anthropic effort, manual budgets and context clearing normalize transparently. | partly | LIT-094, LIT-542, LIT-538. Controls exist. Manual-budget exceptions, generation differences and context-editing beta/config rules defeat automatic proportional equivalence. |\n| GEM-CL-CAP-70 | Automatic XML thought/tool extraction and history clearing are safe transparent adaptations. | not verifiable | LIT-487, LIT-539, LIT-542. These require versioned parser rules, limits and tool authorization. No DMW implementation/security test was supplied. |\n| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |\n| GEM-CL-CAP-76 | Forcing any tool-capable model to call a synthetic function guarantees strict schema output. | no | LIT-092, LIT-543, LIT-539. Generic tool support does not imply strict argument constraints or native grammar support. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "** Online Serving; tool quickstart and named-function section; reasoning field/migration table; ModelCard and UsageInfo source.",
+  "evidence_scope": "** Online Serving; tool quickstart and named-function section; reasoning field/migration table; ModelCard and UsageInfo source.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-539",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "vLLM contributors. *vLLM serving and parser contracts*. Publisher/platform: docs.vllm.ai. Undated living latest documentation and main source. Retrieved/checked 2026-10-19.",
+      "summary": "The server contract separates operations and model types. ModelCard includes nullable max_model_len without modality/tool fields. Tool support depends on template, parser and request mode. Current reasoning output is named reasoning, with a migration warning from reasoning_content. Wrapper environment variables are not the native vLLM contract. Named calls can be grammar-constrained; valid syntax does not prove task quality.",
+      "evidence_scope": "** Online Serving; tool quickstart and named-function section; reasoning field/migration table; ModelCard and UsageInfo source.",
+      "source_urls": [
+        "https://docs.vllm.ai/en/latest/serving/online_serving/",
+        "https://docs.vllm.ai/en/latest/features/tool_calling/",
+        "https://docs.vllm.ai/en/latest/features/reasoning_outputs/",
+        "https://raw.githubusercontent.com/vllm-project/vllm/main/vllm/entrypoints/serve/engine/protocol.py"
+      ],
+      "verified_urls": [
+        "https://docs.vllm.ai/en/latest/serving/online_serving/",
+        "https://docs.vllm.ai/en/latest/features/tool_calling/",
+        "https://docs.vllm.ai/en/latest/features/reasoning_outputs/",
+        "https://raw.githubusercontent.com/vllm-project/vllm/main/vllm/entrypoints/serve/engine/protocol.py"
+      ],
+      "source_entry_markdown": "### LIT-539 — vLLM serving and parser contracts\n\n**Citation:** vLLM contributors. *vLLM serving and parser contracts*. Publisher/platform: docs.vllm.ai. Undated living latest documentation and main source. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://docs.vllm.ai/en/latest/serving/online_serving/); [evidence 2](https://docs.vllm.ai/en/latest/features/tool_calling/); [evidence 3](https://docs.vllm.ai/en/latest/features/reasoning_outputs/); [evidence 4](https://raw.githubusercontent.com/vllm-project/vllm/main/vllm/entrypoints/serve/engine/protocol.py).\n\n**Summary:** The server contract separates operations and model types. ModelCard includes nullable max_model_len without modality/tool fields. Tool support depends on template, parser and request mode. Current reasoning output is named reasoning, with a migration warning from reasoning_content. Wrapper environment variables are not the native vLLM contract. Named calls can be grammar-constrained; valid syntax does not prove task quality.\n\n**Attributed claims:** GEM-CL-CAP-17, GEM-CL-CAP-18, GEM-CL-CAP-19, GEM-CL-CAP-21, GEM-CL-CAP-67, GEM-CL-CAP-73, GEM-CL-CAP-76. **Support: partly. Evidence read:** Online Serving; tool quickstart and named-function section; reasoning field/migration table; ModelCard and UsageInfo source.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-01",
+          "markdown": "| GEM-CL-CAP-01 | The inspected discovery surfaces expose materially different metadata. | yes | LIT-090, LIT-094, LIT-096, LIT-098, LIT-539. Verified provider contracts support the bounded comparison, not a universal nonexistence theorem. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-17",
+          "markdown": "| GEM-CL-CAP-17 | vLLM /v1/models max_model_len is the authoritative physical GPU KV-cache window. | partly | LIT-486, LIT-502, LIT-539. It is a nullable configured sequence-length field. CPU serving and other constraints refute the exclusive physical-GPU interpretation. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-18",
+          "markdown": "| GEM-CL-CAP-18 | MAX_MODEL_LEN, TOOL_CALL_PARSER, REASONING_PARSER and GUIDED_DECODING_BACKEND are universal native vLLM environment flags. | no | LIT-486, LIT-539. These exact environment names belong to Runpod's wrapper. Native CLI/backend contracts differ and evolve. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-19",
+          "markdown": "| GEM-CL-CAP-19 | Friendly aliases make vLLM vision input disappear. | partly | LIT-487, LIT-539. The described loss is netclaw's fallback and omission behavior, not an established universal vLLM server behavior. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-21",
+          "markdown": "| GEM-CL-CAP-21 | llama.cpp and vLLM have different timing and inspection surfaces exactly as listed. | partly | LIT-487, LIT-539, LIT-549. Broad difference confirmed; detailed timing keys include cache_n, while cached_tokens belongs to usage. Every-response guarantee was not established. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-59",
+          "markdown": "| GEM-CL-CAP-59 | A 1–5-token probe and HTTP 200/400/422 can resolve feature support reliably. | no | LIT-487, LIT-498, LIT-092, LIT-539. Acceptance can ignore input/parameters; failures can reflect auth, limits, schema or parser setup. No reliability experiment was run. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-60",
+          "markdown": "| GEM-CL-CAP-60 | Hashing base_url, model_id and creation/digest permits probing at most once per deployment lifecycle. | no | LIT-498, LIT-539. Same ID/weights can run with changed parsers, settings, account or operation. The proposed identity omits these changes. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-67",
+          "markdown": "| GEM-CL-CAP-67 | Anthropic effort, manual budgets and context clearing normalize transparently. | partly | LIT-094, LIT-542, LIT-538. Controls exist. Manual-budget exceptions, generation differences and context-editing beta/config rules defeat automatic proportional equivalence. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-70",
+          "markdown": "| GEM-CL-CAP-70 | Automatic XML thought/tool extraction and history clearing are safe transparent adaptations. | not verifiable | LIT-487, LIT-539, LIT-542. These require versioned parser rules, limits and tool authorization. No DMW implementation/security test was supplied. |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-CAP-73",
+          "markdown": "| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-76",
+          "markdown": "| GEM-CL-CAP-76 | Forcing any tool-capable model to call a synthetic function guarantees strict schema output. | no | LIT-092, LIT-543, LIT-539. Generic tool support does not imply strict argument constraints or native grammar support. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 8,
+          "markdown": "| 8 | <https://docs.runpod.io/serverless/vllm/environment-variables> | LIT-486; [primary evidence](https://docs.vllm.ai/en/latest/serving/online_serving/) LIT-539 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://docs.runpod.io/serverless/vllm/environment-variables"
+          ],
+          "lit_ids": [
+            "LIT-486",
+            "LIT-539"
+          ]
+        },
+        {
+          "citation_id": 9,
+          "markdown": "| 9 | <https://netclaw.dev/troubleshooting/vllm/> | LIT-487; [primary evidence](https://docs.vllm.ai/en/latest/serving/online_serving/) LIT-539, LIT-540, LIT-549 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://netclaw.dev/troubleshooting/vllm/"
+          ],
+          "lit_ids": [
+            "LIT-487",
+            "LIT-539",
+            "LIT-540",
+            "LIT-549"
+          ]
+        },
+        {
+          "citation_id": 26,
+          "markdown": "| 26 | <https://docs.verda.com/containers/tutorials/deploy-with-vllm-indepth/> | LIT-501; [primary evidence](https://docs.vllm.ai/en/latest/serving/online_serving/) LIT-539 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://docs.verda.com/containers/tutorials/deploy-with-vllm-indepth/"
+          ],
+          "lit_ids": [
+            "LIT-501",
+            "LIT-539"
+          ]
+        },
+        {
+          "citation_id": 27,
+          "markdown": "| 27 | <https://next.redhat.com/2026/10/06/deploying-llm-inference-on-cpu-with-red-hat-ai-inference/> | LIT-502; [primary evidence](https://docs.vllm.ai/en/latest/serving/online_serving/) LIT-539 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://next.redhat.com/2026/10/06/deploying-llm-inference-on-cpu-with-red-hat-ai-inference/"
+          ],
+          "lit_ids": [
+            "LIT-502",
+            "LIT-539"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-539 — vLLM serving and parser contracts\n\n**Citation:** vLLM contributors. *vLLM serving and parser contracts*. Publisher/platform: docs.vllm.ai. Undated living latest documentation and main source. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://docs.vllm.ai/en/latest/serving/online_serving/); [evidence 2](https://docs.vllm.ai/en/latest/features/tool_calling/); [evidence 3](https://docs.vllm.ai/en/latest/features/reasoning_outputs/); [evidence 4](https://raw.githubusercontent.com/vllm-project/vllm/main/vllm/entrypoints/serve/engine/protocol.py).\n\n**Summary:** The server contract separates operations and model types. ModelCard includes nullable max_model_len without modality/tool fields. Tool support depends on template, parser and request mode. Current reasoning output is named reasoning, with a migration warning from reasoning_content. Wrapper environment variables are not the native vLLM contract. Named calls can be grammar-constrained; valid syntax does not prove task quality.\n\n**Attributed claims:** GEM-CL-CAP-17, GEM-CL-CAP-18, GEM-CL-CAP-19, GEM-CL-CAP-21, GEM-CL-CAP-67, GEM-CL-CAP-73, GEM-CL-CAP-76. **Support: partly. Evidence read:** Online Serving; tool quickstart and named-function section; reasoning field/migration table; ModelCard and UsageInfo source.",
+    "summary_markdown": "The server contract separates operations and model types. ModelCard includes nullable max_model_len without modality/tool fields. Tool support depends on template, parser and request mode. Current reasoning output is named reasoning, with a migration warning from reasoning_content. Wrapper environment variables are not the native vLLM contract. Named calls can be grammar-constrained; valid syntax does not prove task quality.",
+    "claims_markdown": "| GEM-CL-CAP-01 | The inspected discovery surfaces expose materially different metadata. | yes | LIT-090, LIT-094, LIT-096, LIT-098, LIT-539. Verified provider contracts support the bounded comparison, not a universal nonexistence theorem. |\n| GEM-CL-CAP-17 | vLLM /v1/models max_model_len is the authoritative physical GPU KV-cache window. | partly | LIT-486, LIT-502, LIT-539. It is a nullable configured sequence-length field. CPU serving and other constraints refute the exclusive physical-GPU interpretation. |\n| GEM-CL-CAP-18 | MAX_MODEL_LEN, TOOL_CALL_PARSER, REASONING_PARSER and GUIDED_DECODING_BACKEND are universal native vLLM environment flags. | no | LIT-486, LIT-539. These exact environment names belong to Runpod's wrapper. Native CLI/backend contracts differ and evolve. |\n| GEM-CL-CAP-19 | Friendly aliases make vLLM vision input disappear. | partly | LIT-487, LIT-539. The described loss is netclaw's fallback and omission behavior, not an established universal vLLM server behavior. |\n| GEM-CL-CAP-21 | llama.cpp and vLLM have different timing and inspection surfaces exactly as listed. | partly | LIT-487, LIT-539, LIT-549. Broad difference confirmed; detailed timing keys include cache_n, while cached_tokens belongs to usage. Every-response guarantee was not established. |\n| GEM-CL-CAP-59 | A 1–5-token probe and HTTP 200/400/422 can resolve feature support reliably. | no | LIT-487, LIT-498, LIT-092, LIT-539. Acceptance can ignore input/parameters; failures can reflect auth, limits, schema or parser setup. No reliability experiment was run. |\n| GEM-CL-CAP-60 | Hashing base_url, model_id and creation/digest permits probing at most once per deployment lifecycle. | no | LIT-498, LIT-539. Same ID/weights can run with changed parsers, settings, account or operation. The proposed identity omits these changes. |\n| GEM-CL-CAP-67 | Anthropic effort, manual budgets and context clearing normalize transparently. | partly | LIT-094, LIT-542, LIT-538. Controls exist. Manual-budget exceptions, generation differences and context-editing beta/config rules defeat automatic proportional equivalence. |\n| GEM-CL-CAP-70 | Automatic XML thought/tool extraction and history clearing are safe transparent adaptations. | not verifiable | LIT-487, LIT-539, LIT-542. These require versioned parser rules, limits and tool authorization. No DMW implementation/security test was supplied. |\n| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |\n| GEM-CL-CAP-76 | Forcing any tool-capable model to call a synthetic function guarantees strict schema output. | no | LIT-092, LIT-543, LIT-539. Generic tool support does not imply strict argument constraints or native grammar support. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

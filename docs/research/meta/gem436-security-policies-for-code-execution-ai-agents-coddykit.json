@@ -1,0 +1,91 @@
+{
+  "key": "gem436-security-policies-for-code-execution-ai-agents-coddykit",
+  "area": "agents",
+  "title": "Security Policies for Code Execution — AI Agents | CoddyKit",
+  "source_type": "document",
+  "authors": [
+    "CoddyKit; individual author not shown"
+  ],
+  "venue": "CoddyKit course, undated living lesson",
+  "lit_ids": [
+    "LIT-436"
+  ],
+  "source_urls": [
+    "https://www.coddykit.com/courses/ai_agents_basic/security-policies-for-code-execution-5341492"
+  ],
+  "verified_urls": [
+    "https://www.coddykit.com/courses/ai_agents_basic/security-policies-for-code-execution-5341492"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.coddykit.com/courses/ai_agents_basic/security-policies-for-code-execution-5341492",
+  "schema_version": 1,
+  "fullcitation": "CoddyKit; individual author not shown. *Security Policies for Code Execution — AI Agents | CoddyKit*. CoddyKit course, undated living lesson; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.coddykit.com/courses/ai_agents_basic/security-policies-for-code-execution-5341492>. Citation **60**.",
+  "summary": "The lesson presents AST import and dangerous-call checks alongside container/resource controls. It explicitly labels AST scanning defense in depth rather than a replacement for OS restrictions. The report’s claim that it eliminates injection overstates this source.",
+  "claims": "- **GEM-CL-SKILL-51 — no.** *Sections 2/7: AST import blocking and HTTP_PROXY enforce offline execution on unelevated Windows.* LIT-439 calls proxy/environment suppression advisory. AST scanning is not a kernel network boundary; LIT-436 explicitly says it does not replace OS controls.\n- **GEM-CL-SKILL-69 — no.** *Sections 4/7: AST bans eliminate command injection and prevent malicious or defective code entering the catalog.* LIT-436 calls them defense in depth; LIT-425 is a PowerPoint allowlist, not a general Python proof. Approved libraries and indirect behavior remain in the trust boundary.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Web extraction read AST and output-limit sections; direct HTTP 403. Technical guarantees use Python docs and OS sources.",
+  "evidence_scope": "Web extraction read AST and output-limit sections; direct HTTP 403. Technical guarantees use Python docs and OS sources.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-436",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "CoddyKit; individual author not shown. *Security Policies for Code Execution — AI Agents | CoddyKit*. CoddyKit course, undated living lesson; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.coddykit.com/courses/ai_agents_basic/security-policies-for-code-execution-5341492>. Citation **60**.",
+      "summary": "The lesson presents AST import and dangerous-call checks alongside container/resource controls. It explicitly labels AST scanning defense in depth rather than a replacement for OS restrictions. The report’s claim that it eliminates injection overstates this source.",
+      "evidence_scope": "Web extraction read AST and output-limit sections; direct HTTP 403. Technical guarantees use Python docs and OS sources.",
+      "source_urls": [
+        "https://www.coddykit.com/courses/ai_agents_basic/security-policies-for-code-execution-5341492"
+      ],
+      "verified_urls": [
+        "https://www.coddykit.com/courses/ai_agents_basic/security-policies-for-code-execution-5341492"
+      ],
+      "source_entry_markdown": "#### LIT-436 — Security Policies for Code Execution — AI Agents | CoddyKit\n\n**Citation:** CoddyKit; individual author not shown. *Security Policies for Code Execution — AI Agents | CoddyKit*. CoddyKit course, undated living lesson; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.coddykit.com/courses/ai_agents_basic/security-policies-for-code-execution-5341492>. Citation **60**.\n\nThe lesson presents AST import and dangerous-call checks alongside container/resource controls. It explicitly labels AST scanning defense in depth rather than a replacement for OS restrictions. The report’s claim that it eliminates injection overstates this source.\n\n**Report attribution:** Sections 4 and 7: static import and dangerous-call validation. **Evidence read:** Web extraction read AST and output-limit sections; direct HTTP 403. Technical guarantees use Python docs and OS sources.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-51",
+          "markdown": "- **GEM-CL-SKILL-51 — no.** *Sections 2/7: AST import blocking and HTTP_PROXY enforce offline execution on unelevated Windows.* LIT-439 calls proxy/environment suppression advisory. AST scanning is not a kernel network boundary; LIT-436 explicitly says it does not replace OS controls.",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-SKILL-69",
+          "markdown": "- **GEM-CL-SKILL-69 — no.** *Sections 4/7: AST bans eliminate command injection and prevent malicious or defective code entering the catalog.* LIT-436 calls them defense in depth; LIT-425 is a PowerPoint allowlist, not a general Python proof. Approved libraries and indirect behavior remain in the trust boundary.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 60,
+          "markdown": "| 60 | <https://www.coddykit.com/courses/ai_agents_basic/security-policies-for-code-execution-5341492> | LIT-436; primary LIT-437 | Web lesson read; direct HTTP 403. | **partly** |",
+          "supplied_urls": [
+            "https://www.coddykit.com/courses/ai_agents_basic/security-policies-for-code-execution-5341492"
+          ],
+          "lit_ids": [
+            "LIT-436",
+            "LIT-437"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-436 — Security Policies for Code Execution — AI Agents | CoddyKit\n\n**Citation:** CoddyKit; individual author not shown. *Security Policies for Code Execution — AI Agents | CoddyKit*. CoddyKit course, undated living lesson; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.coddykit.com/courses/ai_agents_basic/security-policies-for-code-execution-5341492>. Citation **60**.\n\nThe lesson presents AST import and dangerous-call checks alongside container/resource controls. It explicitly labels AST scanning defense in depth rather than a replacement for OS restrictions. The report’s claim that it eliminates injection overstates this source.\n\n**Report attribution:** Sections 4 and 7: static import and dangerous-call validation. **Evidence read:** Web extraction read AST and output-limit sections; direct HTTP 403. Technical guarantees use Python docs and OS sources.",
+    "summary_markdown": "The lesson presents AST import and dangerous-call checks alongside container/resource controls. It explicitly labels AST scanning defense in depth rather than a replacement for OS restrictions. The report’s claim that it eliminates injection overstates this source.",
+    "claims_markdown": "- **GEM-CL-SKILL-51 — no.** *Sections 2/7: AST import blocking and HTTP_PROXY enforce offline execution on unelevated Windows.* LIT-439 calls proxy/environment suppression advisory. AST scanning is not a kernel network boundary; LIT-436 explicitly says it does not replace OS controls.\n- **GEM-CL-SKILL-69 — no.** *Sections 4/7: AST bans eliminate command injection and prevent malicious or defective code entering the catalog.* LIT-436 calls them defense in depth; LIT-425 is a PowerPoint allowlist, not a general Python proof. Approved libraries and indirect behavior remain in the trust boundary.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

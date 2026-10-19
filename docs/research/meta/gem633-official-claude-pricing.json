@@ -1,0 +1,105 @@
+{
+  "key": "gem633-official-claude-pricing",
+  "area": "runtime",
+  "title": "Pricing",
+  "source_type": "document",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Claude Platform documentation",
+  "lit_ids": [
+    "LIT-633"
+  ],
+  "source_urls": [
+    "https://platform.claude.com/docs/en/about-claude/pricing"
+  ],
+  "verified_urls": [
+    "https://platform.claude.com/docs/en/about-claude/pricing"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "schema_version": 1,
+  "fullcitation": "Anthropic. Pricing. Claude Platform documentation. Undated living table; retrieved 2026-10-19.",
+  "summary": "The table verifies the named current and older Claude tariffs and Haiku's context-conditioned tier. These values describe a dated billing surface. They should be observed or configured route facts, not compiled model constants.",
+  "claims": "| GEM-CL-SESSION-20 | Current Fable/Opus/Sonnet base/read tariffs and 1.25x/2x Anthropic write multipliers match the table. | LIT-633 and 134 verify the dated model-specific rates, not permanent constants. | yes |\n| GEM-CL-SESSION-34 | 150K warm Opus 5.5 input costs $0.030 versus $0.075 fresh Haiku 5.5 long-context input. | LIT-633; conditional input-only arithmetic. New suffix, output, tier and later turns are excluded. | yes |\n| GEM-CL-SESSION-72 | The uncached 30-turn $9.44 baseline follows the stated token and Sonnet 4.6 assumptions. | Independent reconstruction below gives $9.4365 under an explicit current-user/prior-tool convention; LIT-633 verifies rates. | yes |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Model input/output/cache columns and Haiku 5.5 context tiers.",
+  "evidence_scope": "Model input/output/cache columns and Haiku 5.5 context tiers.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-633",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Anthropic. Pricing. Claude Platform documentation. Undated living table; retrieved 2026-10-19.",
+      "summary": "The table verifies the named current and older Claude tariffs and Haiku's context-conditioned tier. These values describe a dated billing surface. They should be observed or configured route facts, not compiled model constants.",
+      "evidence_scope": "Model input/output/cache columns and Haiku 5.5 context tiers.",
+      "source_urls": [
+        "https://platform.claude.com/docs/en/about-claude/pricing"
+      ],
+      "verified_urls": [
+        "https://platform.claude.com/docs/en/about-claude/pricing"
+      ],
+      "source_entry_markdown": "### LIT-633 · Official Claude pricing\n\n**Full citation:** Anthropic. Pricing. Claude Platform documentation. Undated living table; retrieved 2026-10-19.\n\n**URLs:** [source](https://platform.claude.com/docs/en/about-claude/pricing) **Citation IDs:** supplementary primary check / named method.\n\nThe table verifies the named current and older Claude tariffs and Haiku's context-conditioned tier. These values describe a dated billing surface. They should be observed or configured route facts, not compiled model constants.\n\n**Attributed report claims:** 20–24, 34, 65, 72: tariffs and conditional switching arithmetic. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Model input/output/cache columns and Haiku 5.5 context tiers.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-20",
+          "markdown": "| GEM-CL-SESSION-20 | Current Fable/Opus/Sonnet base/read tariffs and 1.25x/2x Anthropic write multipliers match the table. | LIT-633 and 134 verify the dated model-specific rates, not permanent constants. | yes |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SESSION-34",
+          "markdown": "| GEM-CL-SESSION-34 | 150K warm Opus 5.5 input costs $0.030 versus $0.075 fresh Haiku 5.5 long-context input. | LIT-633; conditional input-only arithmetic. New suffix, output, tier and later turns are excluded. | yes |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SESSION-72",
+          "markdown": "| GEM-CL-SESSION-72 | The uncached 30-turn $9.44 baseline follows the stated token and Sonnet 4.6 assumptions. | Independent reconstruction below gives $9.4365 under an explicit current-user/prior-tool convention; LIT-633 verifies rates. | yes |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 51,
+          "markdown": "| 51 | [supplied 51](https://www.finout.io/blog/anthropic-api-pricing) | LIT-633 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://www.finout.io/blog/anthropic-api-pricing"
+          ],
+          "lit_ids": [
+            "LIT-633"
+          ]
+        },
+        {
+          "citation_id": 55,
+          "markdown": "| 55 | [supplied 55](https://crazyrouter.com/en/blog/claude-sonnet-4-6-pricing) | LIT-633 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://crazyrouter.com/en/blog/claude-sonnet-4-6-pricing"
+          ],
+          "lit_ids": [
+            "LIT-633"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-633 · Official Claude pricing\n\n**Full citation:** Anthropic. Pricing. Claude Platform documentation. Undated living table; retrieved 2026-10-19.\n\n**URLs:** [source](https://platform.claude.com/docs/en/about-claude/pricing) **Citation IDs:** supplementary primary check / named method.\n\nThe table verifies the named current and older Claude tariffs and Haiku's context-conditioned tier. These values describe a dated billing surface. They should be observed or configured route facts, not compiled model constants.\n\n**Attributed report claims:** 20–24, 34, 65, 72: tariffs and conditional switching arithmetic. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Model input/output/cache columns and Haiku 5.5 context tiers.",
+    "summary_markdown": "The table verifies the named current and older Claude tariffs and Haiku's context-conditioned tier. These values describe a dated billing surface. They should be observed or configured route facts, not compiled model constants.",
+    "claims_markdown": "| GEM-CL-SESSION-20 | Current Fable/Opus/Sonnet base/read tariffs and 1.25x/2x Anthropic write multipliers match the table. | LIT-633 and 134 verify the dated model-specific rates, not permanent constants. | yes |\n| GEM-CL-SESSION-34 | 150K warm Opus 5.5 input costs $0.030 versus $0.075 fresh Haiku 5.5 long-context input. | LIT-633; conditional input-only arithmetic. New suffix, output, tier and later turns are excluded. | yes |\n| GEM-CL-SESSION-72 | The uncached 30-turn $9.44 baseline follows the stated token and Sonnet 4.6 assumptions. | Independent reconstruction below gives $9.4365 under an explicit current-user/prior-tool convention; LIT-633 verifies rates. | yes |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

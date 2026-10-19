@@ -1,0 +1,124 @@
+{
+  "key": "rubin2022prompts",
+  "area": "vectors",
+  "title": "Learning To Retrieve Prompts for In-Context Learning",
+  "year": 2022,
+  "source_type": "paper",
+  "authors": [
+    "Ohad Rubin",
+    "Jonathan Herzig",
+    "Jonathan Berant"
+  ],
+  "venue": "NAACL-HLT 2022, ACL",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-050"
+  ],
+  "url": "https://aclanthology.org/2022.naacl-main.191/",
+  "oa_url": "https://aclanthology.org/2022.naacl-main.191.pdf",
+  "source_urls": [
+    "https://aclanthology.org/2022.naacl-main.191/",
+    "https://aclanthology.org/2022.naacl-main.191.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2022.naacl-main.191/",
+    "https://aclanthology.org/2022.naacl-main.191.pdf"
+  ],
+  "fullcitation": "Ohad Rubin, Jonathan Herzig and Jonathan Berant. “Learning To Retrieve Prompts for In-Context Learning.” NAACL-HLT 2022, ACL, pp. 2655–2671, July 2022. DOI: 10.18653/v1/2022.naacl-main.191. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [publisher record](https://aclanthology.org/2022.naacl-main.191/) and [paper](https://aclanthology.org/2022.naacl-main.191.pdf) describe training a dense retriever from the language model's probability of a correct output given a candidate demonstration. Evaluation covers three sequence-to-sequence meaning-representation tasks and beats the compared baselines. This is evidence that demonstration utility can differ from generic textual similarity. It is not evidence that DMW needs to train such a retriever for its MVP.",
+  "claims": "**C-050 — yes:** The report correctly attributes learned utility-based retrieval and the three-task comparison. Its proposed separate, measurable selection stage is a reasonable inference.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Paper method and three-task evaluation",
+  "evidence_scope": "Paper method and three-task evaluation; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "rubin2022prompts",
+      "title": "Learning To Retrieve Prompts for In-Context Learning",
+      "urls": [
+        "https://aclanthology.org/2022.naacl-main.191/",
+        "https://aclanthology.org/2022.naacl-main.191.pdf"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-050 · Learned demonstration retrieval",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-050 · Learned demonstration retrieval\n\n**Citation:** Ohad Rubin, Jonathan Herzig and Jonathan Berant. “Learning To Retrieve Prompts for In-Context Learning.” NAACL-HLT 2022, ACL, pp. 2655–2671, July 2022. DOI: 10.18653/v1/2022.naacl-main.191. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [publisher record](https://aclanthology.org/2022.naacl-main.191/) and [paper](https://aclanthology.org/2022.naacl-main.191.pdf) describe training a dense retriever from the language model's probability of a correct output given a candidate demonstration. Evaluation covers three sequence-to-sequence meaning-representation tasks and beats the compared baselines. This is evidence that demonstration utility can differ from generic textual similarity. It is not evidence that DMW needs to train such a retriever for its MVP.\n\n**C-050 — yes:** The report correctly attributes learned utility-based retrieval and the three-task comparison. Its proposed separate, measurable selection stage is a reasonable inference.",
+    "summary_markdown": "The [publisher record](https://aclanthology.org/2022.naacl-main.191/) and [paper](https://aclanthology.org/2022.naacl-main.191.pdf) describe training a dense retriever from the language model's probability of a correct output given a candidate demonstration. Evaluation covers three sequence-to-sequence meaning-representation tasks and beats the compared baselines. This is evidence that demonstration utility can differ from generic textual similarity. It is not evidence that DMW needs to train such a retriever for its MVP.",
+    "claims_markdown": "**C-050 — yes:** The report correctly attributes learned utility-based retrieval and the three-task comparison. Its proposed separate, measurable selection stage is a reasonable inference.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-050",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "LIT-050, Ohad Rubin, Jonathan Herzig and Jonathan Berant, [NAACL 2022 record](https://aclanthology.org/2022.naacl-main.191/), [paper](https://aclanthology.org/2022.naacl-main.191.pdf)",
+      "summary": "Method/three-task evaluation support learned prompt retrieval; \"primary determinant of all accuracy\" is overreach.",
+      "evidence_scope": "Method/three-task evaluation support learned prompt retrieval; \"primary determinant of all accuracy\" is overreach.",
+      "source_urls": [
+        "https://aclanthology.org/2022.naacl-main.191/",
+        "https://aclanthology.org/2022.naacl-main.191.pdf"
+      ],
+      "verified_urls": [
+        "https://aclanthology.org/2022.naacl-main.191/",
+        "https://aclanthology.org/2022.naacl-main.191.pdf"
+      ],
+      "source_entry_markdown": "| LIT-050, Ohad Rubin, Jonathan Herzig and Jonathan Berant, [NAACL 2022 record](https://aclanthology.org/2022.naacl-main.191/), [paper](https://aclanthology.org/2022.naacl-main.191.pdf) | Method/three-task evaluation support learned prompt retrieval; \"primary determinant of all accuracy\" is overreach. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-64",
+          "markdown": "| GEM-CL-VEC-64 | EPR and IDEAL demonstrate task-aware prompt/annotation selection methods. | yes | LIT-050/338/339 support their bounded methods. They do not establish one universal determinant of accuracy. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 72,
+          "markdown": "| 72 | <https://aclanthology.org/2022.naacl-main.191/> | [LIT-050](https://aclanthology.org/2022.naacl-main.191/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://aclanthology.org/2022.naacl-main.191/"
+          ],
+          "lit_ids": [
+            "LIT-050"
+          ]
+        },
+        {
+          "citation_id": 73,
+          "markdown": "| 73 | <https://arxiv.org/abs/2112.08633> | [LIT-338](https://arxiv.org/abs/2112.08633) | arXiv v2 record and full text read; separate edition from LIT-050. | partly |",
+          "supplied_urls": [
+            "https://arxiv.org/abs/2112.08633"
+          ],
+          "lit_ids": [
+            "LIT-338",
+            "LIT-050"
+          ]
+        }
+      ]
+    }
+  ]
+}

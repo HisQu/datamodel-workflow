@@ -1,0 +1,84 @@
+{
+  "key": "gem543-structured-outputs",
+  "area": "providers",
+  "title": "Structured outputs",
+  "source_type": "document",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "platform.claude.com",
+  "lit_ids": [
+    "LIT-543"
+  ],
+  "source_urls": [
+    "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+  ],
+  "verified_urls": [
+    "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+  "schema_version": 1,
+  "fullcitation": "Anthropic. *Structured outputs*. Publisher/platform: platform.claude.com. Undated living Claude Platform documentation. Retrieved/checked 2026-10-19.",
+  "summary": "Anthropic distinguishes output_config.format from strict tool use. Its helpers can simplify unsupported constraints and then validate against the original schema. Constrained decoding has a supported subset and documented exceptions. Automatically transforming a schema is not automatically semantics-preserving.",
+  "claims": "| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |\n| GEM-CL-CAP-74 | A canonicalizer can inject additionalProperties:false or remove unsupported schema parts without changing the step contract. | no | LIT-092, LIT-543, LIT-546. These can change permitted outputs. Validate against the original schema and reject unsupported requirements or explicitly version the transformation. |\n| GEM-CL-CAP-76 | Forcing any tool-capable model to call a synthetic function guarantees strict schema output. | no | LIT-092, LIT-543, LIT-539. Generic tool support does not imply strict argument constraints or native grammar support. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "** Output format and strict-use distinction, SDK transformation and limitations.",
+  "evidence_scope": "** Output format and strict-use distinction, SDK transformation and limitations.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-543",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Anthropic. *Structured outputs*. Publisher/platform: platform.claude.com. Undated living Claude Platform documentation. Retrieved/checked 2026-10-19.",
+      "summary": "Anthropic distinguishes output_config.format from strict tool use. Its helpers can simplify unsupported constraints and then validate against the original schema. Constrained decoding has a supported subset and documented exceptions. Automatically transforming a schema is not automatically semantics-preserving.",
+      "evidence_scope": "** Output format and strict-use distinction, SDK transformation and limitations.",
+      "source_urls": [
+        "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+      ],
+      "verified_urls": [
+        "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+      ],
+      "source_entry_markdown": "### LIT-543 — Structured outputs\n\n**Citation:** Anthropic. *Structured outputs*. Publisher/platform: platform.claude.com. Undated living Claude Platform documentation. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://platform.claude.com/docs/en/build-with-claude/structured-outputs).\n\n**Summary:** Anthropic distinguishes output_config.format from strict tool use. Its helpers can simplify unsupported constraints and then validate against the original schema. Constrained decoding has a supported subset and documented exceptions. Automatically transforming a schema is not automatically semantics-preserving.\n\n**Attributed claims:** GEM-CL-CAP-73, GEM-CL-CAP-74, GEM-CL-CAP-76. **Support: partly. Evidence read:** Output format and strict-use distinction, SDK transformation and limitations.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-73",
+          "markdown": "| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-74",
+          "markdown": "| GEM-CL-CAP-74 | A canonicalizer can inject additionalProperties:false or remove unsupported schema parts without changing the step contract. | no | LIT-092, LIT-543, LIT-546. These can change permitted outputs. Validate against the original schema and reject unsupported requirements or explicitly version the transformation. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-76",
+          "markdown": "| GEM-CL-CAP-76 | Forcing any tool-capable model to call a synthetic function guarantees strict schema output. | no | LIT-092, LIT-543, LIT-539. Generic tool support does not imply strict argument constraints or native grammar support. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-543 — Structured outputs\n\n**Citation:** Anthropic. *Structured outputs*. Publisher/platform: platform.claude.com. Undated living Claude Platform documentation. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://platform.claude.com/docs/en/build-with-claude/structured-outputs).\n\n**Summary:** Anthropic distinguishes output_config.format from strict tool use. Its helpers can simplify unsupported constraints and then validate against the original schema. Constrained decoding has a supported subset and documented exceptions. Automatically transforming a schema is not automatically semantics-preserving.\n\n**Attributed claims:** GEM-CL-CAP-73, GEM-CL-CAP-74, GEM-CL-CAP-76. **Support: partly. Evidence read:** Output format and strict-use distinction, SDK transformation and limitations.",
+    "summary_markdown": "Anthropic distinguishes output_config.format from strict tool use. Its helpers can simplify unsupported constraints and then validate against the original schema. Constrained decoding has a supported subset and documented exceptions. Automatically transforming a schema is not automatically semantics-preserving.",
+    "claims_markdown": "| GEM-CL-CAP-73 | Every listed provider's structured-output strategy is equivalent native constrained grammar. | partly | LIT-092, LIT-543, LIT-546, LIT-539, LIT-108, LIT-551. Documented native schema mechanisms exist; request shapes, schema subsets, routing and failure cases differ. |\n| GEM-CL-CAP-74 | A canonicalizer can inject additionalProperties:false or remove unsupported schema parts without changing the step contract. | no | LIT-092, LIT-543, LIT-546. These can change permitted outputs. Validate against the original schema and reject unsupported requirements or explicitly version the transformation. |\n| GEM-CL-CAP-76 | Forcing any tool-capable model to call a synthetic function guarantees strict schema output. | no | LIT-092, LIT-543, LIT-539. Generic tool support does not imply strict argument constraints or native grammar support. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

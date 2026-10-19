@@ -1,0 +1,77 @@
+{
+  "key": "gem350-cltk-normalization-api-editions",
+  "area": "retrieval",
+  "title": "cltk.alphabet.lat",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "Classical Language Toolkit contributors"
+  ],
+  "venue": "archived **1.0.4** documentation",
+  "version": "archived 1.0.4; current pages unpinned",
+  "lit_ids": [
+    "LIT-350"
+  ],
+  "source_urls": [
+    "https://v0.cltk.org/en/stable/_modules/cltk/alphabet/lat.html",
+    "https://docs.cltk.org/reference/cltk/text/utils/",
+    "https://docs.cltk.org/reference/cltk/text/processes/"
+  ],
+  "verified_urls": [
+    "https://v0.cltk.org/en/stable/_modules/cltk/alphabet/lat.html",
+    "https://docs.cltk.org/reference/cltk/text/utils/",
+    "https://docs.cltk.org/reference/cltk/text/processes/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://v0.cltk.org/en/stable/_modules/cltk/alphabet/lat.html",
+  "schema_version": 1,
+  "fullcitation": "Classical Language Toolkit contributors. *cltk.alphabet.lat*, archived **1.0.4** documentation; current *cltk.text.utils* and *cltk.text.processes*. Official living/archived documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Archived Latin function](https://v0.cltk.org/en/stable/_modules/cltk/alphabet/lat.html), [current utility](https://docs.cltk.org/reference/cltk/text/utils/), [current process](https://docs.cltk.org/reference/cltk/text/processes/).",
+  "summary": "The archived Latin function delegates to generic normalization. The current utility defaults to NFKC compatibility normalization, with NFC optional. Exact linguistic replacements differ across editions and options. Gemini's hand-written NFC/replacement routine does not import CLTK and is not an identified CLTK pipeline version. Unicode canonicalization, u/v folding, abbreviation expansion and tokenizer behaviour must be described separately. No documentation proves every hardcoded scribal replacement is unambiguous across Latin/German sources.",
+  "claims": "**Citation:** Classical Language Toolkit contributors. *cltk.alphabet.lat*, archived **1.0.4** documentation; current *cltk.text.utils* and *cltk.text.processes*. Official living/archived documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Archived Latin function](https://v0.cltk.org/en/stable/_modules/cltk/alphabet/lat.html), [current utility](https://docs.cltk.org/reference/cltk/text/utils/), [current process](https://docs.cltk.org/reference/cltk/text/processes/).\n\nThe archived Latin function delegates to generic normalization. The current utility defaults to NFKC compatibility normalization, with NFC optional. Exact linguistic replacements differ across editions and options. Gemini's hand-written NFC/replacement routine does not import CLTK and is not an identified CLTK pipeline version. Unicode canonicalization, u/v folding, abbreviation expansion and tokenizer behaviour must be described separately. No documentation proves every hardcoded scribal replacement is unambiguous across Latin/German sources.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The archived Latin function delegates to generic normalization. The current utility defaults to NFKC compatibility normalization, with NFC optional. Exact linguistic replacements differ across editions and options. Gemini's hand-written NFC/replacement routine does not import CLTK and is not an identified CLTK pipeline version. Unicode canonicalization, u/v folding, abbreviation expansion and tokenizer behaviour must be described separately. No documentation proves every hardcoded scribal replacement is unambiguous across Latin/German sources.",
+  "evidence_scope": "The archived Latin function delegates to generic normalization. The current utility defaults to NFKC compatibility normalization, with NFC optional. Exact linguistic replacements differ across editions and options. Gemini's hand-written NFC/replacement routine does not import CLTK and is not an identified CLTK pipeline version. Unicode canonicalization, u/v folding, abbreviation expansion and tokenizer behaviour must be described separately. No documentation proves every hardcoded scribal replacement is unambiguous across Latin/German sources.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-350",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Classical Language Toolkit contributors. *cltk.alphabet.lat*, archived **1.0.4** documentation; current *cltk.text.utils* and *cltk.text.processes*. Official living/archived documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Archived Latin function](https://v0.cltk.org/en/stable/_modules/cltk/alphabet/lat.html), [current utility](https://docs.cltk.org/reference/cltk/text/utils/), [current process](https://docs.cltk.org/reference/cltk/text/processes/).",
+      "summary": "The archived Latin function delegates to generic normalization. The current utility defaults to NFKC compatibility normalization, with NFC optional. Exact linguistic replacements differ across editions and options. Gemini's hand-written NFC/replacement routine does not import CLTK and is not an identified CLTK pipeline version. Unicode canonicalization, u/v folding, abbreviation expansion and tokenizer behaviour must be described separately. No documentation proves every hardcoded scribal replacement is unambiguous across Latin/German sources.",
+      "evidence_scope": "The archived Latin function delegates to generic normalization. The current utility defaults to NFKC compatibility normalization, with NFC optional. Exact linguistic replacements differ across editions and options. Gemini's hand-written NFC/replacement routine does not import CLTK and is not an identified CLTK pipeline version. Unicode canonicalization, u/v folding, abbreviation expansion and tokenizer behaviour must be described separately. No documentation proves every hardcoded scribal replacement is unambiguous across Latin/German sources.",
+      "source_urls": [
+        "https://v0.cltk.org/en/stable/_modules/cltk/alphabet/lat.html",
+        "https://docs.cltk.org/reference/cltk/text/utils/",
+        "https://docs.cltk.org/reference/cltk/text/processes/"
+      ],
+      "verified_urls": [
+        "https://v0.cltk.org/en/stable/_modules/cltk/alphabet/lat.html",
+        "https://docs.cltk.org/reference/cltk/text/utils/",
+        "https://docs.cltk.org/reference/cltk/text/processes/"
+      ],
+      "source_entry_markdown": "### LIT-350 - CLTK normalization API editions\n\n**Citation:** Classical Language Toolkit contributors. *cltk.alphabet.lat*, archived **1.0.4** documentation; current *cltk.text.utils* and *cltk.text.processes*. Official living/archived documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Archived Latin function](https://v0.cltk.org/en/stable/_modules/cltk/alphabet/lat.html), [current utility](https://docs.cltk.org/reference/cltk/text/utils/), [current process](https://docs.cltk.org/reference/cltk/text/processes/).\n\nThe archived Latin function delegates to generic normalization. The current utility defaults to NFKC compatibility normalization, with NFC optional. Exact linguistic replacements differ across editions and options. Gemini's hand-written NFC/replacement routine does not import CLTK and is not an identified CLTK pipeline version. Unicode canonicalization, u/v folding, abbreviation expansion and tokenizer behaviour must be described separately. No documentation proves every hardcoded scribal replacement is unambiguous across Latin/German sources.",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-350 - CLTK normalization API editions\n\n**Citation:** Classical Language Toolkit contributors. *cltk.alphabet.lat*, archived **1.0.4** documentation; current *cltk.text.utils* and *cltk.text.processes*. Official living/archived documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Archived Latin function](https://v0.cltk.org/en/stable/_modules/cltk/alphabet/lat.html), [current utility](https://docs.cltk.org/reference/cltk/text/utils/), [current process](https://docs.cltk.org/reference/cltk/text/processes/).\n\nThe archived Latin function delegates to generic normalization. The current utility defaults to NFKC compatibility normalization, with NFC optional. Exact linguistic replacements differ across editions and options. Gemini's hand-written NFC/replacement routine does not import CLTK and is not an identified CLTK pipeline version. Unicode canonicalization, u/v folding, abbreviation expansion and tokenizer behaviour must be described separately. No documentation proves every hardcoded scribal replacement is unambiguous across Latin/German sources.",
+    "summary_markdown": "The archived Latin function delegates to generic normalization. The current utility defaults to NFKC compatibility normalization, with NFC optional. Exact linguistic replacements differ across editions and options. Gemini's hand-written NFC/replacement routine does not import CLTK and is not an identified CLTK pipeline version. Unicode canonicalization, u/v folding, abbreviation expansion and tokenizer behaviour must be described separately. No documentation proves every hardcoded scribal replacement is unambiguous across Latin/German sources.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

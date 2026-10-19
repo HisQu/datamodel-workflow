@@ -1,0 +1,60 @@
+{
+  "key": "openaindcompaction",
+  "area": "sessions",
+  "title": "Compaction / Conversation state / Data controls in the OpenAI platform",
+  "source_type": "documentation_cluster",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-136"
+  ],
+  "url": "https://developers.openai.com/api/docs/guides/compaction",
+  "source_urls": [
+    "https://developers.openai.com/api/docs/guides/compaction",
+    "https://developers.openai.com/api/docs/guides/conversation-state",
+    "https://developers.openai.com/api/docs/guides/your-data"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/api/docs/guides/compaction",
+    "https://developers.openai.com/api/docs/guides/conversation-state",
+    "https://developers.openai.com/api/docs/guides/your-data"
+  ],
+  "fullcitation": "OpenAI. *Compaction*, *Conversation state* and *Data controls in the OpenAI platform*. Official API documentation cluster, undated living documents, retrieved 2026-10-19. **URLs:** [compaction](https://developers.openai.com/api/docs/guides/compaction), [conversation state](https://developers.openai.com/api/docs/guides/conversation-state), [data controls](https://developers.openai.com/api/docs/guides/your-data).",
+  "summary": "Responses supports threshold-driven and standalone compaction. Returned compacted windows can contain retained items plus an opaque encrypted item; standalone output should be passed on intact. This is not an inspectable portable DMW summary. Provider-managed continuation reduces client resending, but prior input in a response chain remains billed. Responses application state, Conversations persistence and prompt-cache retention have different rules. The checked controls page describes default stored Responses state of at least 30 days, Conversations until deletion, and a separate maximum 24-hour GPU-local cache retention. A minimum cache TTL is not that maximum retention period.",
+  "claims": "**Report attribution:** Supplement S-04 and clarification of SC-26/SC-39. The report's layer separation is supported. Treating all three lifetimes as one would be wrong. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-136 · OpenAI compaction, conversation state and persistence",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-136 · OpenAI compaction, conversation state and persistence\n\n**Citation:** OpenAI. *Compaction*, *Conversation state* and *Data controls in the OpenAI platform*. Official API documentation cluster, undated living documents, retrieved 2026-10-19. **URLs:** [compaction](https://developers.openai.com/api/docs/guides/compaction), [conversation state](https://developers.openai.com/api/docs/guides/conversation-state), [data controls](https://developers.openai.com/api/docs/guides/your-data).\n\n**Summary:** Responses supports threshold-driven and standalone compaction. Returned compacted windows can contain retained items plus an opaque encrypted item; standalone output should be passed on intact. This is not an inspectable portable DMW summary. Provider-managed continuation reduces client resending, but prior input in a response chain remains billed. Responses application state, Conversations persistence and prompt-cache retention have different rules. The checked controls page describes default stored Responses state of at least 30 days, Conversations until deletion, and a separate maximum 24-hour GPU-local cache retention. A minimum cache TTL is not that maximum retention period.\n\n**Report attribution:** Supplement S-04 and clarification of SC-26/SC-39. The report's layer separation is supported. Treating all three lifetimes as one would be wrong. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "Responses supports threshold-driven and standalone compaction. Returned compacted windows can contain retained items plus an opaque encrypted item; standalone output should be passed on intact. This is not an inspectable portable DMW summary. Provider-managed continuation reduces client resending, but prior input in a response chain remains billed. Responses application state, Conversations persistence and prompt-cache retention have different rules. The checked controls page describes default stored Responses state of at least 30 days, Conversations until deletion, and a separate maximum 24-hour GPU-local cache retention. A minimum cache TTL is not that maximum retention period.",
+    "claims_markdown": "**Report attribution:** Supplement S-04 and clarification of SC-26/SC-39. The report's layer separation is supported. Treating all three lifetimes as one would be wrong. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-26 | Canonical thread state, native sessions and prompt caches have distinct semantics; session reuse alone does not ensure a hit. | LIT-120, 127, 135–137 | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

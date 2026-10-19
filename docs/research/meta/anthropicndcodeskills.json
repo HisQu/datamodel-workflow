@@ -1,0 +1,95 @@
+{
+  "key": "anthropicndcodeskills",
+  "area": "skills-tools",
+  "title": "Extend Claude with skills",
+  "source_type": "documentation",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-061"
+  ],
+  "url": "https://code.claude.com/docs/en/skills",
+  "source_urls": [
+    "https://code.claude.com/docs/en/skills"
+  ],
+  "verified_urls": [
+    "https://code.claude.com/docs/en/skills"
+  ],
+  "fullcitation": "Anthropic. *Extend Claude with skills*. Claude Code Docs, undated living documentation; retrieved 2026-10-19. Version-specific behavior appears inline, but the page is not a frozen release. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "Claude Code documents personal and repository skill directories, description-based activation, optional host-specific frontmatter and supporting files. It substitutes `CLAUDE_SKILL_DIR` in skill text and applicable tool rules. These are client conventions. They support generating a Claude-specific view from a portable artifact, but do not establish that such a view enforces DMW execution policy. Discovery scope, updates and duplicate names have additional client-specific rules. [Claude Code skills](https://code.claude.com/docs/en/skills)",
+  "claims": "- **C-SKILL-003 — yes:** `~/.claude/skills/<name>/SKILL.md` and `.claude/skills/` are documented locations, with skills selected using descriptions.\n- **C-SKILL-004 — yes:** `CLAUDE_SKILL_DIR` is documented. Keeping that substitution out of the portable core is the report's interoperability advice, not a standard requirement.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-061 · Claude Code skill loading",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-061 · Claude Code skill loading\n\n**Citation:** Anthropic. *Extend Claude with skills*. Claude Code Docs, undated living documentation; retrieved 2026-10-19. Version-specific behavior appears inline, but the page is not a frozen release. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [Claude Code skills](https://code.claude.com/docs/en/skills).\n\n**Summary:** Claude Code documents personal and repository skill directories, description-based activation, optional host-specific frontmatter and supporting files. It substitutes `CLAUDE_SKILL_DIR` in skill text and applicable tool rules. These are client conventions. They support generating a Claude-specific view from a portable artifact, but do not establish that such a view enforces DMW execution policy. Discovery scope, updates and duplicate names have additional client-specific rules. [Claude Code skills](https://code.claude.com/docs/en/skills)\n\n- **C-SKILL-003 — yes:** `~/.claude/skills/<name>/SKILL.md` and `.claude/skills/` are documented locations, with skills selected using descriptions.\n- **C-SKILL-004 — yes:** `CLAUDE_SKILL_DIR` is documented. Keeping that substitution out of the portable core is the report's interoperability advice, not a standard requirement.",
+    "summary_markdown": "Claude Code documents personal and repository skill directories, description-based activation, optional host-specific frontmatter and supporting files. It substitutes `CLAUDE_SKILL_DIR` in skill text and applicable tool rules. These are client conventions. They support generating a Claude-specific view from a portable artifact, but do not establish that such a view enforces DMW execution policy. Discovery scope, updates and duplicate names have additional client-specific rules. [Claude Code skills](https://code.claude.com/docs/en/skills)",
+    "claims_markdown": "- **C-SKILL-003 — yes:** `~/.claude/skills/<name>/SKILL.md` and `.claude/skills/` are documented locations, with skills selected using descriptions.\n- **C-SKILL-004 — yes:** `CLAUDE_SKILL_DIR` is documented. Keeping that substitution out of the portable core is the report's interoperability advice, not a standard requirement.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-061",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Anthropic. Extend Claude with skills. Living docs, retrieved 2026-10-19. [Source](https://code.claude.com/docs/en/skills)",
+      "summary": "Discovery/symlinks and exact compaction limits; older skills may be dropped.",
+      "evidence_scope": "Discovery/symlinks and exact compaction limits; older skills may be dropped.",
+      "source_urls": [
+        "https://code.claude.com/docs/en/skills"
+      ],
+      "verified_urls": [
+        "https://code.claude.com/docs/en/skills"
+      ],
+      "source_entry_markdown": "| LIT-061 | Anthropic. Extend Claude with skills. Living docs, retrieved 2026-10-19. [Source](https://code.claude.com/docs/en/skills) | Discovery/symlinks and exact compaction limits; older skills may be dropped. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-11",
+          "markdown": "- **GEM-CL-SKILL-11 — yes.** *Section 1: current Claude, Codex and VS Code skill locations and symlink discovery.* LIT-061, LIT-063 and LIT-064 support the stated current paths. Claude plugin symlinks have separate behavior.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-13",
+          "markdown": "- **GEM-CL-SKILL-13 — yes.** *Section 1: Claude reattaches the first 5,000 tokens per invoked skill within 25,000 shared tokens.* Current official LIT-061 states these exact values.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-14",
+          "markdown": "- **GEM-CL-SKILL-14 — no.** *Sections 1/4/6: putting safety rules in the first 5,000 tokens guarantees compaction survival.* LIT-061 says older invoked skills can be omitted entirely when the shared budget fills. Instructions also do not enforce security.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

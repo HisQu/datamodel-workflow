@@ -1,0 +1,104 @@
+{
+  "key": "gem222-latin-to-german-entity-linking",
+  "area": "ontology",
+  "title": "I, RE:Claudius 256: Towards Linking Classical Latin Person Mentions to a Domain-specific Knowledge Base",
+  "source_type": "paper",
+  "authors": [
+    "Marijke Beersmans",
+    "Evelien de Graaf",
+    "Julie Nijs",
+    "Valeria Irene Boano",
+    "Alek Keersmaekers",
+    "Mark Depauw",
+    "Tim Van de Cruys",
+    "Margherita Fantoli"
+  ],
+  "venue": "LREC 2026",
+  "year": 2026,
+  "version_date": "2026-05-11",
+  "lit_ids": [
+    "LIT-222"
+  ],
+  "source_urls": [
+    "https://aclanthology.org/2026.lt4hala-1.14.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2026.lt4hala-1.14.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://aclanthology.org/2026.lt4hala-1.14.pdf",
+  "schema_version": 1,
+  "fullcitation": "Marijke Beersmans, Evelien de Graaf, Julie Nijs, Valeria Irene Boano, Alek Keersmaekers, Mark Depauw, Tim Van de Cruys and Margherita Fantoli. I, RE:Claudius 256: Towards Linking Classical Latin Person Mentions to a Domain-specific Knowledge Base. LT4HALA at LREC 2026, pp. 152–162, ELRA, 2026-05-11.",
+  "summary": "The study links classical Latin people to a German-language antiquity reference using a trained BLINK retrieval/ranking model. Performance drops for unseen entities. It is useful adjacent evidence about cross-lingual historical linking, not a medieval papal OWL-term benchmark or proof of the given archival translations.",
+  "claims": "| <a id=\"gem-cl-onto-061\"></a>GEM-CL-ONTO-061 | **partly** | The Latin linking paper supports cross-lingual difficulty and unseen-entity failures. It concerns classical people/antiquity, not medieval papal classes or the supplied translation pairs. | [LIT-185](https://cris.uni-muenster.de/portal/de/project/198014724), [LIT-222](https://aclanthology.org/2026.lt4hala-1.14.pdf) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Abstract, data/method and error analysis.",
+  "evidence_scope": "Abstract, data/method and error analysis.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem222-latin-to-german-entity-linking",
+      "title": "I, RE:Claudius 256: Towards Linking Classical Latin Person Mentions to a Domain-specific Knowledge Base",
+      "urls": [
+        "https://aclanthology.org/2026.lt4hala-1.14.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-222",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Marijke Beersmans, Evelien de Graaf, Julie Nijs, Valeria Irene Boano, Alek Keersmaekers, Mark Depauw, Tim Van de Cruys and Margherita Fantoli. I, RE:Claudius 256: Towards Linking Classical Latin Person Mentions to a Domain-specific Knowledge Base. LT4HALA at LREC 2026, pp. 152–162, ELRA, 2026-05-11.",
+      "summary": "The study links classical Latin people to a German-language antiquity reference using a trained BLINK retrieval/ranking model. Performance drops for unseen entities. It is useful adjacent evidence about cross-lingual historical linking, not a medieval papal OWL-term benchmark or proof of the given archival translations.",
+      "evidence_scope": "Abstract, data/method and error analysis.",
+      "source_urls": [
+        "https://aclanthology.org/2026.lt4hala-1.14.pdf"
+      ],
+      "verified_urls": [
+        "https://aclanthology.org/2026.lt4hala-1.14.pdf"
+      ],
+      "source_entry_markdown": "### LIT-222 — Latin-to-German entity linking\n\n**Citation:** Marijke Beersmans, Evelien de Graaf, Julie Nijs, Valeria Irene Boano, Alek Keersmaekers, Mark Depauw, Tim Van de Cruys and Margherita Fantoli. I, RE:Claudius 256: Towards Linking Classical Latin Person Mentions to a Domain-specific Knowledge Base. LT4HALA at LREC 2026, pp. 152–162, ELRA, 2026-05-11.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://aclanthology.org/2026.lt4hala-1.14.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe study links classical Latin people to a German-language antiquity reference using a trained BLINK retrieval/ranking model. Performance drops for unseen entities. It is useful adjacent evidence about cross-lingual historical linking, not a medieval papal OWL-term benchmark or proof of the given archival translations.\n\n**Evidence read:** Abstract, data/method and error analysis. **Report claims:** [GEM-CL-ONTO-061](#gem-cl-onto-061).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-061",
+          "markdown": "| <a id=\"gem-cl-onto-061\"></a>GEM-CL-ONTO-061 | **partly** | The Latin linking paper supports cross-lingual difficulty and unseen-entity failures. It concerns classical people/antiquity, not medieval papal classes or the supplied translation pairs. | [LIT-185](https://cris.uni-muenster.de/portal/de/project/198014724), [LIT-222](https://aclanthology.org/2026.lt4hala-1.14.pdf) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 63,
+          "markdown": "| 63 | [supplied](https://aclanthology.org/2026.lt4hala-1.14.pdf) | [LIT-222](https://aclanthology.org/2026.lt4hala-1.14.pdf) | Publisher PDF read, methods and error analysis. | partly |",
+          "supplied_urls": [
+            "https://aclanthology.org/2026.lt4hala-1.14.pdf"
+          ],
+          "lit_ids": [
+            "LIT-222"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-222 — Latin-to-German entity linking\n\n**Citation:** Marijke Beersmans, Evelien de Graaf, Julie Nijs, Valeria Irene Boano, Alek Keersmaekers, Mark Depauw, Tim Van de Cruys and Margherita Fantoli. I, RE:Claudius 256: Towards Linking Classical Latin Person Mentions to a Domain-specific Knowledge Base. LT4HALA at LREC 2026, pp. 152–162, ELRA, 2026-05-11.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://aclanthology.org/2026.lt4hala-1.14.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe study links classical Latin people to a German-language antiquity reference using a trained BLINK retrieval/ranking model. Performance drops for unseen entities. It is useful adjacent evidence about cross-lingual historical linking, not a medieval papal OWL-term benchmark or proof of the given archival translations.\n\n**Evidence read:** Abstract, data/method and error analysis. **Report claims:** [GEM-CL-ONTO-061](#gem-cl-onto-061).",
+    "summary_markdown": "The study links classical Latin people to a German-language antiquity reference using a trained BLINK retrieval/ranking model. Performance drops for unseen entities. It is useful adjacent evidence about cross-lingual historical linking, not a medieval papal OWL-term benchmark or proof of the given archival translations.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-061\"></a>GEM-CL-ONTO-061 | **partly** | The Latin linking paper supports cross-lingual difficulty and unseen-entity failures. It concerns classical people/antiquity, not medieval papal classes or the supplied translation pairs. | [LIT-185](https://cris.uni-muenster.de/portal/de/project/198014724), [LIT-222](https://aclanthology.org/2026.lt4hala-1.14.pdf) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

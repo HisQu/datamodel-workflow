@@ -1,0 +1,55 @@
+{
+  "key": "googlendquotas",
+  "area": "capabilities",
+  "title": "Rate limits",
+  "source_type": "documentation",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-097"
+  ],
+  "url": "https://ai.google.dev/gemini-api/docs/rate-limits",
+  "source_urls": [
+    "https://ai.google.dev/gemini-api/docs/rate-limits"
+  ],
+  "verified_urls": [
+    "https://ai.google.dev/gemini-api/docs/rate-limits"
+  ],
+  "fullcitation": "Google. *Rate limits*. Gemini API documentation, Google AI for Developers. Undated living documentation for this audit, retrieved 2026-10-19.",
+  "summary": "Quotas apply per project rather than per API key. Several dimensions and usage tiers affect execution. Two keys for the same project must not be assumed to provide independent capacity. Conversely, one catalogue record is not evidence of all project entitlements or remaining capacity.",
+  "claims": "**C-097, attributed report claims:** Availability and practical constraints need an account/tenant scope, rather than just a model name. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** A local opaque scope identifier should describe the actual quota boundary without containing a credential.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-097 — Gemini project quotas",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-097 — Gemini project quotas\n\n**Citation:** Google. *Rate limits*. Gemini API documentation, Google AI for Developers. Undated living documentation for this audit, retrieved 2026-10-19.\n\n**Opened URL:** [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits).\n\n**Summary:** Quotas apply per project rather than per API key. Several dimensions and usage tiers affect execution. Two keys for the same project must not be assumed to provide independent capacity. Conversely, one catalogue record is not evidence of all project entitlements or remaining capacity.\n\n**C-097, attributed report claims:** Availability and practical constraints need an account/tenant scope, rather than just a model name. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** A local opaque scope identifier should describe the actual quota boundary without containing a credential.",
+    "summary_markdown": "Quotas apply per project rather than per API key. Several dimensions and usage tiers affect execution. Two keys for the same project must not be assumed to provide independent capacity. Conversely, one catalogue record is not evidence of all project entitlements or remaining capacity.",
+    "claims_markdown": "**C-097, attributed report claims:** Availability and practical constraints need an account/tenant scope, rather than just a model name. **Support: yes. Identity/URL: verified. Checked: 2026-10-19.** A local opaque scope identifier should describe the actual quota boundary without containing a credential.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

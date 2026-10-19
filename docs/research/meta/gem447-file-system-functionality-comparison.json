@@ -1,0 +1,91 @@
+{
+  "key": "gem447-file-system-functionality-comparison",
+  "area": "agents",
+  "title": "File System Functionality Comparison",
+  "source_type": "document",
+  "authors": [
+    "Microsoft"
+  ],
+  "venue": "Microsoft Learn, undated living comparison",
+  "lit_ids": [
+    "LIT-447"
+  ],
+  "source_urls": [
+    "https://learn.microsoft.com/en-us/windows/win32/fileio/filesystem-functionality-comparison"
+  ],
+  "verified_urls": [
+    "https://learn.microsoft.com/en-us/windows/win32/fileio/filesystem-functionality-comparison"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://learn.microsoft.com/en-us/windows/win32/fileio/filesystem-functionality-comparison",
+  "schema_version": 1,
+  "fullcitation": "Microsoft. *File System Functionality Comparison*. Microsoft Learn, undated living comparison; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://learn.microsoft.com/en-us/windows/win32/fileio/filesystem-functionality-comparison).",
+  "summary": "The Security table lists ACLs for NTFS and none for exFAT/FAT32. This supports a specific local-filesystem limitation. It does not establish that every network share lacks enforceable ACLs or that ReFS is unsupported.",
+  "claims": "- **GEM-CL-SKILL-52 — yes.** *Section 2: FAT32/exFAT lack the local ACL mechanism required by this DACL design.* Microsoft’s Security table LIT-447 supports this limited claim. The cited Reddit attribution LIT-426 does not.\n- **GEM-CL-SKILL-53 — no.** *Section 2: every non-NTFS or network drive cannot enforce split writable roots.* LIT-447 covers four local filesystems, not every network share or filesystem. LIT-426 supplies no such universal evidence.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Security table and scope. Public article body was readable.",
+  "evidence_scope": "Security table and scope. Public article body was readable.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-447",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Microsoft. *File System Functionality Comparison*. Microsoft Learn, undated living comparison; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://learn.microsoft.com/en-us/windows/win32/fileio/filesystem-functionality-comparison).",
+      "summary": "The Security table lists ACLs for NTFS and none for exFAT/FAT32. This supports a specific local-filesystem limitation. It does not establish that every network share lacks enforceable ACLs or that ReFS is unsupported.",
+      "evidence_scope": "Security table and scope. Public article body was readable.",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/windows/win32/fileio/filesystem-functionality-comparison"
+      ],
+      "verified_urls": [
+        "https://learn.microsoft.com/en-us/windows/win32/fileio/filesystem-functionality-comparison"
+      ],
+      "source_entry_markdown": "#### LIT-447 — File System Functionality Comparison\n\n**Citation:** Microsoft. *File System Functionality Comparison*. Microsoft Learn, undated living comparison; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://learn.microsoft.com/en-us/windows/win32/fileio/filesystem-functionality-comparison).\n\nThe Security table lists ACLs for NTFS and none for exFAT/FAT32. This supports a specific local-filesystem limitation. It does not establish that every network share lacks enforceable ACLs or that ReFS is unsupported.\n\n**Report attribution:** Section 2: non-NTFS and network-drive limits. **Evidence read:** Security table and scope. Public article body was readable.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-52",
+          "markdown": "- **GEM-CL-SKILL-52 — yes.** *Section 2: FAT32/exFAT lack the local ACL mechanism required by this DACL design.* Microsoft’s Security table LIT-447 supports this limited claim. The cited Reddit attribution LIT-426 does not.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-53",
+          "markdown": "- **GEM-CL-SKILL-53 — no.** *Section 2: every non-NTFS or network drive cannot enforce split writable roots.* LIT-447 covers four local filesystems, not every network share or filesystem. LIT-426 supplies no such universal evidence.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 50,
+          "markdown": "| 50 | <https://www.reddit.com/r/OpenAI/comments/1v3t8cj/codex_on_windows_falls_back_to_the_unelevated/> | LIT-426; primary LIT-447 | Web thread read; direct HTML was a thin shell. | **no** |",
+          "supplied_urls": [
+            "https://www.reddit.com/r/OpenAI/comments/1v3t8cj/codex_on_windows_falls_back_to_the_unelevated/"
+          ],
+          "lit_ids": [
+            "LIT-426",
+            "LIT-447"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-447 — File System Functionality Comparison\n\n**Citation:** Microsoft. *File System Functionality Comparison*. Microsoft Learn, undated living comparison; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://learn.microsoft.com/en-us/windows/win32/fileio/filesystem-functionality-comparison).\n\nThe Security table lists ACLs for NTFS and none for exFAT/FAT32. This supports a specific local-filesystem limitation. It does not establish that every network share lacks enforceable ACLs or that ReFS is unsupported.\n\n**Report attribution:** Section 2: non-NTFS and network-drive limits. **Evidence read:** Security table and scope. Public article body was readable.",
+    "summary_markdown": "The Security table lists ACLs for NTFS and none for exFAT/FAT32. This supports a specific local-filesystem limitation. It does not establish that every network share lacks enforceable ACLs or that ReFS is unsupported.",
+    "claims_markdown": "- **GEM-CL-SKILL-52 — yes.** *Section 2: FAT32/exFAT lack the local ACL mechanism required by this DACL design.* Microsoft’s Security table LIT-447 supports this limited claim. The cited Reddit attribution LIT-426 does not.\n- **GEM-CL-SKILL-53 — no.** *Section 2: every non-NTFS or network drive cannot enforce split writable roots.* LIT-447 covers four local filesystems, not every network share or filesystem. LIT-426 supplies no such universal evidence.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

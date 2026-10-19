@@ -1,0 +1,91 @@
+{
+  "key": "gem514-copilot-cli-acp-server-github-docs",
+  "area": "providers",
+  "title": "Copilot CLI ACP server - GitHub Docs",
+  "source_type": "document",
+  "authors": [
+    "GitHub"
+  ],
+  "venue": "docs.github.com",
+  "lit_ids": [
+    "LIT-514"
+  ],
+  "source_urls": [
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server"
+  ],
+  "verified_urls": [
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server",
+  "schema_version": 1,
+  "fullcitation": "GitHub. *Copilot CLI ACP server - GitHub Docs*. Publisher/platform: docs.github.com. Undated living Copilot CLI reference; ACP marked public preview. Retrieved/checked 2026-10-19. Citation IDs: 39.",
+  "summary": "The reference documents stdio and TCP, both using NDJSON. Launch-time tool filters and effort settings apply to sessions; session/new does not carry them. This is a concrete counterexample to treating ACP remote communication as universally HTTP or all session controls as per-request config.",
+  "claims": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |\n| GEM-CL-CAP-32 | ACP categories and session setup provide a universal model/effort control contract. | partly | LIT-110, LIT-514, LIT-518. Options are agent-provided, categories are optional UX metadata, and launch-time controls can differ. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Starting server, options applied to every session and transport comparison. Primary resolution: LIT-547.",
+  "evidence_scope": "Starting server, options applied to every session and transport comparison. Primary resolution: LIT-547.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-514",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "GitHub. *Copilot CLI ACP server - GitHub Docs*. Publisher/platform: docs.github.com. Undated living Copilot CLI reference; ACP marked public preview. Retrieved/checked 2026-10-19. Citation IDs: 39.",
+      "summary": "The reference documents stdio and TCP, both using NDJSON. Launch-time tool filters and effort settings apply to sessions; session/new does not carry them. This is a concrete counterexample to treating ACP remote communication as universally HTTP or all session controls as per-request config.",
+      "evidence_scope": "Starting server, options applied to every session and transport comparison. Primary resolution: LIT-547.",
+      "source_urls": [
+        "https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server"
+      ],
+      "verified_urls": [
+        "https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server"
+      ],
+      "source_entry_markdown": "### LIT-514 — Copilot CLI ACP server - GitHub Docs\n\n**Citation:** GitHub. *Copilot CLI ACP server - GitHub Docs*. Publisher/platform: docs.github.com. Undated living Copilot CLI reference; ACP marked public preview. Retrieved/checked 2026-10-19. Citation IDs: 39.\n\n**Identity: verified. Working URL(s):** [39](https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server).\n\n**Summary:** The reference documents stdio and TCP, both using NDJSON. Launch-time tool filters and effort settings apply to sessions; session/new does not carry them. This is a concrete counterexample to treating ACP remote communication as universally HTTP or all session controls as per-request config.\n\n**Attributed claims:** GEM-CL-CAP-31, GEM-CL-CAP-32. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Starting server, options applied to every session and transport comparison. Primary resolution: LIT-547.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-31",
+          "markdown": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-32",
+          "markdown": "| GEM-CL-CAP-32 | ACP categories and session setup provide a universal model/effort control contract. | partly | LIT-110, LIT-514, LIT-518. Options are agent-provided, categories are optional UX metadata, and launch-time controls can differ. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 39,
+          "markdown": "| 39 | <https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server> | LIT-514; [primary evidence](https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/rfds/streamable-http-websocket-transport.mdx) LIT-547 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server"
+          ],
+          "lit_ids": [
+            "LIT-514",
+            "LIT-547"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-514 — Copilot CLI ACP server - GitHub Docs\n\n**Citation:** GitHub. *Copilot CLI ACP server - GitHub Docs*. Publisher/platform: docs.github.com. Undated living Copilot CLI reference; ACP marked public preview. Retrieved/checked 2026-10-19. Citation IDs: 39.\n\n**Identity: verified. Working URL(s):** [39](https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server).\n\n**Summary:** The reference documents stdio and TCP, both using NDJSON. Launch-time tool filters and effort settings apply to sessions; session/new does not carry them. This is a concrete counterexample to treating ACP remote communication as universally HTTP or all session controls as per-request config.\n\n**Attributed claims:** GEM-CL-CAP-31, GEM-CL-CAP-32. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Starting server, options applied to every session and transport comparison. Primary resolution: LIT-547.",
+    "summary_markdown": "The reference documents stdio and TCP, both using NDJSON. Launch-time tool filters and effort settings apply to sessions; session/new does not carry them. This is a concrete counterexample to treating ACP remote communication as universally HTTP or all session controls as per-request config.",
+    "claims_markdown": "| GEM-CL-CAP-31 | ACP universally standardizes remote /acp POST/GET/DELETE, SSE and WebSockets today. | partly | LIT-514, LIT-515, LIT-524, LIT-547. Real proposal and implementations exist; remote work is still qualified. Copilot documents NDJSON TCP. |\n| GEM-CL-CAP-32 | ACP categories and session setup provide a universal model/effort control contract. | partly | LIT-110, LIT-514, LIT-518. Options are agent-provided, categories are optional UX metadata, and launch-time controls can differ. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

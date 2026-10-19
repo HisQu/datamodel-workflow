@@ -1,0 +1,100 @@
+{
+  "key": "gem517-agent-client-protocol-changelog-md-at-main-agentclientprotocol-ag",
+  "area": "providers",
+  "title": "agent-client-protocol/CHANGELOG.md at main · agentclientprotocol/agent-client-protocol · GitHub",
+  "source_type": "document",
+  "authors": [
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "github.com",
+  "year": 2026,
+  "version_date": "2026-10-16",
+  "lit_ids": [
+    "LIT-517"
+  ],
+  "source_urls": [
+    "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md"
+  ],
+  "verified_urls": [
+    "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md",
+  "schema_version": 1,
+  "fullcitation": "Agent Client Protocol contributors. *agent-client-protocol/CHANGELOG.md at main · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. CHANGELOG on main; inspected releases through 1.12.0 dated 2026-10-16. Retrieved/checked 2026-10-19. Citation IDs: 43.",
+  "summary": "The changelog labels stable, unstable and v2 work separately. Version 1.7.0 on 2026-08-20 stabilized terminal authentication. Recent changes include compaction and schema compatibility work. A package release number must not substitute for protocol negotiation or feature advertisement.",
+  "claims": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-32 | ACP categories and session setup provide a universal model/effort control contract. | partly | LIT-110, LIT-514, LIT-518. Options are agent-provided, categories are optional UX metadata, and launch-time controls can differ. |\n| GEM-CL-CAP-36 | Terminal authentication was stabilized on 2026-08-20 and launches the configured agent with supplied args/env. | yes | LIT-522, LIT-517. Opt-in, out-of-band flow verified; it cannot substitute an arbitrary executable. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "1.12.0, 1.11.0, 1.7.0 and labelled change categories. Primary resolution: LIT-109, LIT-522.",
+  "evidence_scope": "1.12.0, 1.11.0, 1.7.0 and labelled change categories. Primary resolution: LIT-109, LIT-522.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-517",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Agent Client Protocol contributors. *agent-client-protocol/CHANGELOG.md at main · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. CHANGELOG on main; inspected releases through 1.12.0 dated 2026-10-16. Retrieved/checked 2026-10-19. Citation IDs: 43.",
+      "summary": "The changelog labels stable, unstable and v2 work separately. Version 1.7.0 on 2026-08-20 stabilized terminal authentication. Recent changes include compaction and schema compatibility work. A package release number must not substitute for protocol negotiation or feature advertisement.",
+      "evidence_scope": "1.12.0, 1.11.0, 1.7.0 and labelled change categories. Primary resolution: LIT-109, LIT-522.",
+      "source_urls": [
+        "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md"
+      ],
+      "verified_urls": [
+        "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md"
+      ],
+      "source_entry_markdown": "### LIT-517 — agent-client-protocol/CHANGELOG.md at main · agentclientprotocol/agent-client-protocol · GitHub\n\n**Citation:** Agent Client Protocol contributors. *agent-client-protocol/CHANGELOG.md at main · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. CHANGELOG on main; inspected releases through 1.12.0 dated 2026-10-16. Retrieved/checked 2026-10-19. Citation IDs: 43.\n\n**Identity: verified. Working URL(s):** [43](https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md).\n\n**Summary:** The changelog labels stable, unstable and v2 work separately. Version 1.7.0 on 2026-08-20 stabilized terminal authentication. Recent changes include compaction and schema compatibility work. A package release number must not substitute for protocol negotiation or feature advertisement.\n\n**Attributed claims:** GEM-CL-CAP-28, GEM-CL-CAP-32, GEM-CL-CAP-36. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** 1.12.0, 1.11.0, 1.7.0 and labelled change categories. Primary resolution: LIT-109, LIT-522.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-28",
+          "markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-32",
+          "markdown": "| GEM-CL-CAP-32 | ACP categories and session setup provide a universal model/effort control contract. | partly | LIT-110, LIT-514, LIT-518. Options are agent-provided, categories are optional UX metadata, and launch-time controls can differ. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-36",
+          "markdown": "| GEM-CL-CAP-36 | Terminal authentication was stabilized on 2026-08-20 and launches the configured agent with supplied args/env. | yes | LIT-522, LIT-517. Opt-in, out-of-band flow verified; it cannot substitute an arbitrary executable. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 43,
+          "markdown": "| 43 | <https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md> | LIT-517; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-522 | HTTP 200; relevant cited text read; primary evidence checked | yes |",
+          "supplied_urls": [
+            "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md"
+          ],
+          "lit_ids": [
+            "LIT-517",
+            "LIT-109",
+            "LIT-522"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-517 — agent-client-protocol/CHANGELOG.md at main · agentclientprotocol/agent-client-protocol · GitHub\n\n**Citation:** Agent Client Protocol contributors. *agent-client-protocol/CHANGELOG.md at main · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. CHANGELOG on main; inspected releases through 1.12.0 dated 2026-10-16. Retrieved/checked 2026-10-19. Citation IDs: 43.\n\n**Identity: verified. Working URL(s):** [43](https://github.com/agentclientprotocol/agent-client-protocol/blob/main/CHANGELOG.md).\n\n**Summary:** The changelog labels stable, unstable and v2 work separately. Version 1.7.0 on 2026-08-20 stabilized terminal authentication. Recent changes include compaction and schema compatibility work. A package release number must not substitute for protocol negotiation or feature advertisement.\n\n**Attributed claims:** GEM-CL-CAP-28, GEM-CL-CAP-32, GEM-CL-CAP-36. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** 1.12.0, 1.11.0, 1.7.0 and labelled change categories. Primary resolution: LIT-109, LIT-522.",
+    "summary_markdown": "The changelog labels stable, unstable and v2 work separately. Version 1.7.0 on 2026-08-20 stabilized terminal authentication. Recent changes include compaction and schema compatibility work. A package release number must not substitute for protocol negotiation or feature advertisement.",
+    "claims_markdown": "| GEM-CL-CAP-28 | ACP currently negotiates stable wire protocol 1, independently of schema/package release versions. | yes | LIT-516, LIT-109, LIT-517. README and v1 schema verify the distinction; unstable/v2 work is separately labelled. |\n| GEM-CL-CAP-32 | ACP categories and session setup provide a universal model/effort control contract. | partly | LIT-110, LIT-514, LIT-518. Options are agent-provided, categories are optional UX metadata, and launch-time controls can differ. |\n| GEM-CL-CAP-36 | Terminal authentication was stabilized on 2026-08-20 and launches the configured agent with supplied args/env. | yes | LIT-522, LIT-517. Opt-in, out-of-band flow verified; it cannot substitute an arbitrary executable. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

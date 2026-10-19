@@ -1,0 +1,74 @@
+{
+  "key": "gem247-langsmith",
+  "area": "ontology",
+  "title": "LangSmith Observability",
+  "source_type": "document",
+  "authors": [
+    "LangChain"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-247"
+  ],
+  "source_urls": [
+    "https://www.langchain.com/langsmith/observability"
+  ],
+  "verified_urls": [
+    "https://www.langchain.com/langsmith/observability"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.langchain.com/langsmith/observability",
+  "schema_version": 1,
+  "fullcitation": "LangChain. LangSmith Observability. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "LangSmith is a real tracing platform. Its existence does not make external telemetry necessary for DMW, replace the canonical thread log, or establish the report’s per-document token targets.",
+  "claims": "| <a id=\"gem-cl-onto-080\"></a>GEM-CL-ONTO-080 | **partly** | LangSmith and an OpenCheir ecosystem integration are real. The Cambridge paper does not establish the report’s specific telemetry mechanism or token targets. | [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-247](https://www.langchain.com/langsmith/observability), [LIT-248](https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Official tracing/evaluation product description.",
+  "evidence_scope": "Official tracing/evaluation product description.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-247",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "LangChain. LangSmith Observability. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "LangSmith is a real tracing platform. Its existence does not make external telemetry necessary for DMW, replace the canonical thread log, or establish the report’s per-document token targets.",
+      "evidence_scope": "Official tracing/evaluation product description.",
+      "source_urls": [
+        "https://www.langchain.com/langsmith/observability"
+      ],
+      "verified_urls": [
+        "https://www.langchain.com/langsmith/observability"
+      ],
+      "source_entry_markdown": "### LIT-247 — LangSmith\n\n**Citation:** LangChain. LangSmith Observability. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.langchain.com/langsmith/observability). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nLangSmith is a real tracing platform. Its existence does not make external telemetry necessary for DMW, replace the canonical thread log, or establish the report’s per-document token targets.\n\n**Evidence read:** Official tracing/evaluation product description. **Report claims:** [GEM-CL-ONTO-080](#gem-cl-onto-080).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-080",
+          "markdown": "| <a id=\"gem-cl-onto-080\"></a>GEM-CL-ONTO-080 | **partly** | LangSmith and an OpenCheir ecosystem integration are real. The Cambridge paper does not establish the report’s specific telemetry mechanism or token targets. | [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-247](https://www.langchain.com/langsmith/observability), [LIT-248](https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-247 — LangSmith\n\n**Citation:** LangChain. LangSmith Observability. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.langchain.com/langsmith/observability). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nLangSmith is a real tracing platform. Its existence does not make external telemetry necessary for DMW, replace the canonical thread log, or establish the report’s per-document token targets.\n\n**Evidence read:** Official tracing/evaluation product description. **Report claims:** [GEM-CL-ONTO-080](#gem-cl-onto-080).",
+    "summary_markdown": "LangSmith is a real tracing platform. Its existence does not make external telemetry necessary for DMW, replace the canonical thread log, or establish the report’s per-document token targets.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-080\"></a>GEM-CL-ONTO-080 | **partly** | LangSmith and an OpenCheir ecosystem integration are real. The Cambridge paper does not establish the report’s specific telemetry mechanism or token targets. | [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-247](https://www.langchain.com/langsmith/observability), [LIT-248](https://github.com/fabio-rovai/open-ontologies/blob/main/ECOSYSTEM.md) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

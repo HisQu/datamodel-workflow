@@ -1,0 +1,98 @@
+{
+  "key": "nodendpermissions26",
+  "area": "skills-tools",
+  "title": "Permissions",
+  "source_type": "documentation",
+  "authors": [
+    "Node.js contributors / OpenJS Foundation"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-074"
+  ],
+  "url": "https://nodejs.org/api/permissions.html",
+  "source_urls": [
+    "https://nodejs.org/api/permissions.html"
+  ],
+  "verified_urls": [
+    "https://nodejs.org/api/permissions.html"
+  ],
+  "fullcitation": "Node.js contributors / OpenJS Foundation. *Permissions*. Node.js **v26.12.0** documentation as served by `/api/permissions.html`; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "Node expressly excludes malicious code from the Permission Model's security guarantees. The opened version includes network restrictions and warns about pre-initialization reads, file descriptors, symlinks and same-user process interactions. Restricting APIs reduces accidental access but does not make generated code safe. Version-specific grants and bypasses must be checked against the shipped runtime. [Node permissions](https://nodejs.org/api/permissions.html)",
+  "claims": "- **C-SKILL-027 — yes:** The report correctly rejects Node Permissions as the sole boundary against hostile tools.\n- **C-SKILL-028 — yes:** Current network permissions and documented exceptions are real. This does not make the same features available in Node 24.0.0; see LIT-085.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-074 · Current Node permission model",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-074 · Current Node permission model\n\n**Citation:** Node.js contributors / OpenJS Foundation. *Permissions*. Node.js **v26.12.0** documentation as served by `/api/permissions.html`; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [Node permissions](https://nodejs.org/api/permissions.html).\n\n**Summary:** Node expressly excludes malicious code from the Permission Model's security guarantees. The opened version includes network restrictions and warns about pre-initialization reads, file descriptors, symlinks and same-user process interactions. Restricting APIs reduces accidental access but does not make generated code safe. Version-specific grants and bypasses must be checked against the shipped runtime. [Node permissions](https://nodejs.org/api/permissions.html)\n\n- **C-SKILL-027 — yes:** The report correctly rejects Node Permissions as the sole boundary against hostile tools.\n- **C-SKILL-028 — yes:** Current network permissions and documented exceptions are real. This does not make the same features available in Node 24.0.0; see LIT-085.",
+    "summary_markdown": "Node expressly excludes malicious code from the Permission Model's security guarantees. The opened version includes network restrictions and warns about pre-initialization reads, file descriptors, symlinks and same-user process interactions. Restricting APIs reduces accidental access but does not make generated code safe. Version-specific grants and bypasses must be checked against the shipped runtime. [Node permissions](https://nodejs.org/api/permissions.html)",
+    "claims_markdown": "- **C-SKILL-027 — yes:** The report correctly rejects Node Permissions as the sole boundary against hostile tools.\n- **C-SKILL-028 — yes:** Current network permissions and documented exceptions are real. This does not make the same features available in Node 24.0.0; see LIT-085.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "Node.js v26.12.0",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-074",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Node.js contributors / OpenJS Foundation. Permissions. Served as v26.12.0, retrieved 2026-10-19. [Source](https://nodejs.org/api/permissions.html)",
+      "summary": "Not a malicious-code boundary; current permissions differ from frozen Node 24.",
+      "evidence_scope": "Not a malicious-code boundary; current permissions differ from frozen Node 24.",
+      "source_urls": [
+        "https://nodejs.org/api/permissions.html"
+      ],
+      "verified_urls": [
+        "https://nodejs.org/api/permissions.html"
+      ],
+      "source_entry_markdown": "| LIT-074 | Node.js contributors / OpenJS Foundation. Permissions. Served as v26.12.0, retrieved 2026-10-19. [Source](https://nodejs.org/api/permissions.html) | Not a malicious-code boundary; current permissions differ from frozen Node 24. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-28",
+          "markdown": "- **GEM-CL-SKILL-28 — yes.** *Section 2: Node permissions alone are not a malicious-code boundary.* LIT-074 and the frozen LIT-404/LIT-448 document runtime limitations.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 27,
+          "markdown": "| 27 | <https://nhimg.org/glossary/nodejs-experimental-permission-model/> | LIT-403; primary LIT-074 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://nhimg.org/glossary/nodejs-experimental-permission-model/"
+          ],
+          "lit_ids": [
+            "LIT-403",
+            "LIT-074"
+          ]
+        }
+      ]
+    }
+  ]
+}

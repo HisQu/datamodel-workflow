@@ -1,0 +1,90 @@
+{
+  "key": "wasmtimendsecurity",
+  "area": "skills-tools",
+  "title": "Security",
+  "source_type": "documentation",
+  "authors": [
+    "Bytecode Alliance / Wasmtime contributors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-075"
+  ],
+  "url": "https://docs.wasmtime.dev/security.html",
+  "source_urls": [
+    "https://docs.wasmtime.dev/security.html"
+  ],
+  "verified_urls": [
+    "https://docs.wasmtime.dev/security.html"
+  ],
+  "fullcitation": "Bytecode Alliance / Wasmtime contributors. *Security*. Wasmtime documentation, undated living documentation; retrieved 2026-10-19. No exact Wasmtime release is pinned by the report. **Identity verified: yes. Support verdict: partly. Checked: 2026-10-19.**",
+  "summary": "Wasmtime documents sandboxed execution of untrusted code, bounds-checked linear memory, explicit host imports and capability-based WASI filesystem access. It also discusses implementation mitigations and unsafe terminal effects. These mechanisms substantiate a useful isolation option. They do not establish a universal assurance ranking or measured DMW cold-start cost. Host functions remain responsible for the authority they expose. [Wasmtime security](https://docs.wasmtime.dev/security.html)",
+  "claims": "- **C-SKILL-029 — yes:** The report's memory, explicit-import and WASI filesystem claims are supported.\n- **C-SKILL-030 — partly:** Calling Wasmtime the strongest cross-platform choice is a design judgment. The security page establishes mechanisms, not superiority over all listed options.\n- **C-SKILL-031 — yes:** Untrusted terminal control sequences are a documented risk. Output handling remains necessary despite runtime isolation.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-075 · Wasmtime security",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-075 · Wasmtime security\n\n**Citation:** Bytecode Alliance / Wasmtime contributors. *Security*. Wasmtime documentation, undated living documentation; retrieved 2026-10-19. No exact Wasmtime release is pinned by the report. **Identity verified: yes. Support verdict: partly. Checked: 2026-10-19.**\n\n**Opened evidence:** [Wasmtime security](https://docs.wasmtime.dev/security.html).\n\n**Summary:** Wasmtime documents sandboxed execution of untrusted code, bounds-checked linear memory, explicit host imports and capability-based WASI filesystem access. It also discusses implementation mitigations and unsafe terminal effects. These mechanisms substantiate a useful isolation option. They do not establish a universal assurance ranking or measured DMW cold-start cost. Host functions remain responsible for the authority they expose. [Wasmtime security](https://docs.wasmtime.dev/security.html)\n\n- **C-SKILL-029 — yes:** The report's memory, explicit-import and WASI filesystem claims are supported.\n- **C-SKILL-030 — partly:** Calling Wasmtime the strongest cross-platform choice is a design judgment. The security page establishes mechanisms, not superiority over all listed options.\n- **C-SKILL-031 — yes:** Untrusted terminal control sequences are a documented risk. Output handling remains necessary despite runtime isolation.",
+    "summary_markdown": "Wasmtime documents sandboxed execution of untrusted code, bounds-checked linear memory, explicit host imports and capability-based WASI filesystem access. It also discusses implementation mitigations and unsafe terminal effects. These mechanisms substantiate a useful isolation option. They do not establish a universal assurance ranking or measured DMW cold-start cost. Host functions remain responsible for the authority they expose. [Wasmtime security](https://docs.wasmtime.dev/security.html)",
+    "claims_markdown": "- **C-SKILL-029 — yes:** The report's memory, explicit-import and WASI filesystem claims are supported.\n- **C-SKILL-030 — partly:** Calling Wasmtime the strongest cross-platform choice is a design judgment. The security page establishes mechanisms, not superiority over all listed options.\n- **C-SKILL-031 — yes:** Untrusted terminal control sequences are a documented risk. Output handling remains necessary despite runtime isolation.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-075",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Bytecode Alliance / Wasmtime contributors. Security. Living docs, retrieved 2026-10-19. [Source](https://docs.wasmtime.dev/security.html)",
+      "summary": "Guest memory and explicit host imports; no absolute security ranking.",
+      "evidence_scope": "Guest memory and explicit host imports; no absolute security ranking.",
+      "source_urls": [
+        "https://docs.wasmtime.dev/security.html"
+      ],
+      "verified_urls": [
+        "https://docs.wasmtime.dev/security.html"
+      ],
+      "source_entry_markdown": "| LIT-075 | Bytecode Alliance / Wasmtime contributors. Security. Living docs, retrieved 2026-10-19. [Source](https://docs.wasmtime.dev/security.html) | Guest memory and explicit host imports; no absolute security ranking. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-32",
+          "markdown": "- **GEM-CL-SKILL-32 — yes.** *Section 2: WebAssembly isolation and explicitly granted host interfaces can limit guest memory and filesystem authority.* LIT-075/LIT-076 support the mechanism with host-function qualifications.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-33",
+          "markdown": "- **GEM-CL-SKILL-33 — no.** *Section 2: Pyodide/WASI runs identically via V8 or Wasmtime and is the only 100% uniform zero-admin sandbox.* Pyodide’s Emscripten environment is not interchangeable with WASI. Host imports and bridges matter; LIT-075–LIT-077 do not establish exclusivity or 100% assurance.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

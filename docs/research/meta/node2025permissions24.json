@@ -1,0 +1,82 @@
+{
+  "key": "node2025permissions24",
+  "area": "skills-tools",
+  "title": "Permissions",
+  "year": 2025,
+  "source_type": "documentation",
+  "authors": [
+    "Node.js contributors / OpenJS Foundation"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-085"
+  ],
+  "url": "https://nodejs.org/download/release/v24.0.0/docs/api/permissions.html",
+  "source_urls": [
+    "https://nodejs.org/download/release/v24.0.0/docs/api/permissions.html"
+  ],
+  "verified_urls": [
+    "https://nodejs.org/download/release/v24.0.0/docs/api/permissions.html"
+  ],
+  "fullcitation": "Node.js contributors / OpenJS Foundation. *Permissions*. Node.js **v24.0.0** documentation, 2025 release documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19. Supplemental source for DMW comparison.**",
+  "summary": "This exact release lists filesystem, subprocess, worker, addon, WASI and inspector restrictions, but no network scope. It also explicitly excludes malicious code from its guarantees. This explains DMW's historical Node 24 warning while avoiding the false inference that current Node has no network permissions. “Node 24” must eventually be narrowed to the actual shipped patch. [v24.0.0 permissions](https://nodejs.org/download/release/v24.0.0/docs/api/permissions.html)",
+  "claims": "- **C-SKILL-045 — yes:** Supplemental check: DMW's permission-model socket warning is supported for v24.0.0. It should not be generalized to every later Node version or silently erased because v26 offers additional scopes.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-085 · Frozen Node 24 comparison",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-085 · Frozen Node 24 comparison\n\n**Citation:** Node.js contributors / OpenJS Foundation. *Permissions*. Node.js **v24.0.0** documentation, 2025 release documentation; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19. Supplemental source for DMW comparison.**\n\n**Opened evidence:** [Node v24.0.0 permissions](https://nodejs.org/download/release/v24.0.0/docs/api/permissions.html).\n\n**Summary:** This exact release lists filesystem, subprocess, worker, addon, WASI and inspector restrictions, but no network scope. It also explicitly excludes malicious code from its guarantees. This explains DMW's historical Node 24 warning while avoiding the false inference that current Node has no network permissions. “Node 24” must eventually be narrowed to the actual shipped patch. [v24.0.0 permissions](https://nodejs.org/download/release/v24.0.0/docs/api/permissions.html)\n\n- **C-SKILL-045 — yes:** Supplemental check: DMW's permission-model socket warning is supported for v24.0.0. It should not be generalized to every later Node version or silently erased because v26 offers additional scopes.",
+    "summary_markdown": "This exact release lists filesystem, subprocess, worker, addon, WASI and inspector restrictions, but no network scope. It also explicitly excludes malicious code from its guarantees. This explains DMW's historical Node 24 warning while avoiding the false inference that current Node has no network permissions. “Node 24” must eventually be narrowed to the actual shipped patch. [v24.0.0 permissions](https://nodejs.org/download/release/v24.0.0/docs/api/permissions.html)",
+    "claims_markdown": "- **C-SKILL-045 — yes:** Supplemental check: DMW's permission-model socket warning is supported for v24.0.0. It should not be generalized to every later Node version or silently erased because v26 offers additional scopes.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "Node.js v24.0.0",
+  "version_note": "exact runtime release documentation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-085",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Node.js contributors / OpenJS Foundation. Permissions. Frozen v24.0.0, 2025, retrieved 2026-10-19. [Source](https://nodejs.org/download/release/v24.0.0/docs/api/permissions.html)",
+      "summary": "Prior audit comparison only: DMW’s Node 24 socket warning must be narrowed to its actual release. Exact page re-opened in this pass.",
+      "evidence_scope": "Prior audit comparison only: DMW’s Node 24 socket warning must be narrowed to its actual release. Exact page re-opened in this pass.",
+      "source_urls": [
+        "https://nodejs.org/download/release/v24.0.0/docs/api/permissions.html"
+      ],
+      "verified_urls": [
+        "https://nodejs.org/download/release/v24.0.0/docs/api/permissions.html"
+      ],
+      "source_entry_markdown": "| LIT-085 | Node.js contributors / OpenJS Foundation. Permissions. Frozen v24.0.0, 2025, retrieved 2026-10-19. [Source](https://nodejs.org/download/release/v24.0.0/docs/api/permissions.html) | Prior audit comparison only: DMW’s Node 24 socket warning must be narrowed to its actual release. Exact page re-opened in this pass. | yes |",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ]
+}

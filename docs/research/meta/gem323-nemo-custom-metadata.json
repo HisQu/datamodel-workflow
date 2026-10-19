@@ -1,0 +1,80 @@
+{
+  "key": "gem323-nemo-custom-metadata",
+  "area": "retrieval",
+  "title": "Custom metadata and filtering",
+  "source_type": "document",
+  "authors": [
+    "NVIDIA"
+  ],
+  "venue": "NeMo Retriever documentation **26.5.0**, ",
+  "version": "NeMo Retriever 26.5.0",
+  "lit_ids": [
+    "LIT-323"
+  ],
+  "source_urls": [
+    "https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/custom-metadata/"
+  ],
+  "verified_urls": [
+    "https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/custom-metadata/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/custom-metadata/",
+  "schema_version": 1,
+  "fullcitation": "NVIDIA. *Custom metadata and filtering*, NeMo Retriever documentation **26.5.0**, retrieved 2026-10-19. Exact page publication day not stated. **Identity verified: yes. Support: partly.** [Working versioned page](https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/custom-metadata/).",
+  "summary": "The ingestion/retrieval sections describe sidecar metadata, SQL predicates, local batch mode and LanceDB-backed storage. This is a real Lance integration, not an unrelated generic filtering page. It supports predicate usage but does not establish Gemini's B-tree prefix-scan plan or exact-k completeness for every hierarchical scope. The guide itself recommends small-dataset filter tests and validation. Its version number belongs to NeMo Retriever, not to LanceDB or an MCP protocol revision.",
+  "claims": "**Citation:** NVIDIA. *Custom metadata and filtering*, NeMo Retriever documentation **26.5.0**, retrieved 2026-10-19. Exact page publication day not stated. **Identity verified: yes. Support: partly.** [Working versioned page](https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/custom-metadata/).\n\nThe ingestion/retrieval sections describe sidecar metadata, SQL predicates, local batch mode and LanceDB-backed storage. This is a real Lance integration, not an unrelated generic filtering page. It supports predicate usage but does not establish Gemini's B-tree prefix-scan plan or exact-k completeness for every hierarchical scope. The guide itself recommends small-dataset filter tests and validation. Its version number belongs to NeMo Retriever, not to LanceDB or an MCP protocol revision.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The ingestion/retrieval sections describe sidecar metadata, SQL predicates, local batch mode and LanceDB-backed storage. This is a real Lance integration, not an unrelated generic filtering page. It supports predicate usage but does not establish Gemini's B-tree prefix-scan plan or exact-k completeness for every hierarchical scope. The guide itself recommends small-dataset filter tests and validation. Its version number belongs to NeMo Retriever, not to LanceDB or an MCP protocol revision.",
+  "evidence_scope": "The ingestion/retrieval sections describe sidecar metadata, SQL predicates, local batch mode and LanceDB-backed storage. This is a real Lance integration, not an unrelated generic filtering page. It supports predicate usage but does not establish Gemini's B-tree prefix-scan plan or exact-k completeness for every hierarchical scope. The guide itself recommends small-dataset filter tests and validation. Its version number belongs to NeMo Retriever, not to LanceDB or an MCP protocol revision.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-323",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "NVIDIA. *Custom metadata and filtering*, NeMo Retriever documentation **26.5.0**, retrieved 2026-10-19. Exact page publication day not stated. **Identity verified: yes. Support: partly.** [Working versioned page](https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/custom-metadata/).",
+      "summary": "The ingestion/retrieval sections describe sidecar metadata, SQL predicates, local batch mode and LanceDB-backed storage. This is a real Lance integration, not an unrelated generic filtering page. It supports predicate usage but does not establish Gemini's B-tree prefix-scan plan or exact-k completeness for every hierarchical scope. The guide itself recommends small-dataset filter tests and validation. Its version number belongs to NeMo Retriever, not to LanceDB or an MCP protocol revision.",
+      "evidence_scope": "The ingestion/retrieval sections describe sidecar metadata, SQL predicates, local batch mode and LanceDB-backed storage. This is a real Lance integration, not an unrelated generic filtering page. It supports predicate usage but does not establish Gemini's B-tree prefix-scan plan or exact-k completeness for every hierarchical scope. The guide itself recommends small-dataset filter tests and validation. Its version number belongs to NeMo Retriever, not to LanceDB or an MCP protocol revision.",
+      "source_urls": [
+        "https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/custom-metadata/"
+      ],
+      "verified_urls": [
+        "https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/custom-metadata/"
+      ],
+      "source_entry_markdown": "### LIT-323 - NeMo custom metadata\n\n**Citation:** NVIDIA. *Custom metadata and filtering*, NeMo Retriever documentation **26.5.0**, retrieved 2026-10-19. Exact page publication day not stated. **Identity verified: yes. Support: partly.** [Working versioned page](https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/custom-metadata/).\n\nThe ingestion/retrieval sections describe sidecar metadata, SQL predicates, local batch mode and LanceDB-backed storage. This is a real Lance integration, not an unrelated generic filtering page. It supports predicate usage but does not establish Gemini's B-tree prefix-scan plan or exact-k completeness for every hierarchical scope. The guide itself recommends small-dataset filter tests and validation. Its version number belongs to NeMo Retriever, not to LanceDB or an MCP protocol revision.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 48,
+          "markdown": "| 48 | <https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/custom-metadata/> | [LIT-323](https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/custom-metadata/) | Opened; relevant article, README or reference sections read. | partly |",
+          "supplied_urls": [
+            "https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/custom-metadata/"
+          ],
+          "lit_ids": [
+            "LIT-323"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-323 - NeMo custom metadata\n\n**Citation:** NVIDIA. *Custom metadata and filtering*, NeMo Retriever documentation **26.5.0**, retrieved 2026-10-19. Exact page publication day not stated. **Identity verified: yes. Support: partly.** [Working versioned page](https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/custom-metadata/).\n\nThe ingestion/retrieval sections describe sidecar metadata, SQL predicates, local batch mode and LanceDB-backed storage. This is a real Lance integration, not an unrelated generic filtering page. It supports predicate usage but does not establish Gemini's B-tree prefix-scan plan or exact-k completeness for every hierarchical scope. The guide itself recommends small-dataset filter tests and validation. Its version number belongs to NeMo Retriever, not to LanceDB or an MCP protocol revision.",
+    "summary_markdown": "The ingestion/retrieval sections describe sidecar metadata, SQL predicates, local batch mode and LanceDB-backed storage. This is a real Lance integration, not an unrelated generic filtering page. It supports predicate usage but does not establish Gemini's B-tree prefix-scan plan or exact-k completeness for every hierarchical scope. The guide itself recommends small-dataset filter tests and validation. Its version number belongs to NeMo Retriever, not to LanceDB or an MCP protocol revision.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

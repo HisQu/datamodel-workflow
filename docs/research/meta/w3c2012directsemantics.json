@@ -1,0 +1,119 @@
+{
+  "key": "w3c2012directsemantics",
+  "area": "ontology",
+  "title": "OWL 2 Web Ontology Language Direct Semantics (Second Edition)",
+  "year": 2012,
+  "source_type": "standard",
+  "authors": [
+    "Boris Motik",
+    "Peter F. Patel-Schneider",
+    "Bernardo Cuenca Grau",
+    "Ian Horrocks",
+    "Bijan Parsia",
+    "Uli Sattler"
+  ],
+  "venue": "W3C; exact Recommendation/Note/draft status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-026"
+  ],
+  "url": "https://www.w3.org/TR/owl2-direct-semantics/",
+  "source_urls": [
+    "https://www.w3.org/TR/owl2-direct-semantics/",
+    "https://www.w3.org/TR/2012/REC-owl2-direct-semantics-20121211/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/owl2-direct-semantics/",
+    "https://www.w3.org/TR/2012/REC-owl2-direct-semantics-20121211/"
+  ],
+  "fullcitation": "Boris Motik, Peter F. Patel-Schneider and Bernardo Cuenca Grau, editors; Ian Horrocks, Bijan Parsia and Uli Sattler, contributors. *OWL 2 Web Ontology Language Direct Semantics (Second Edition)*. W3C Recommendation, 2012-12-11. [Official text](https://www.w3.org/TR/owl2-direct-semantics/); [dated version](https://www.w3.org/TR/2012/REC-owl2-direct-semantics-20121211/). Identity/URLs: verified. Claim-support verdict: **partly**.",
+  "summary": "Direct Semantics defines OWL 2 consistency, entailment and class-expression satisfiability. An ontology is consistent if it has a model; a class expression is satisfiable if some model gives it a nonempty extension. A consistent ontology can contain an unsatisfiable named class. These distinctions constrain what a deterministic validation endpoint may claim. Relevant evidence: §2.5, Inference Problems.",
+  "claims": "- CL-ONTO-038 — **yes**: separate consistency and newly unsatisfiable-class checks are justified; unknown explicit values do not automatically mean inconsistency.\n- CL-ONTO-039 — **partly**: the report's flat `entailed / compatible / owl_inconsistent / shacl_violation / unknown_due_to_open_world` status list mixes independent dimensions. A result may be OWL-consistent and SHACL-nonconformant. Open-world semantics and engine timeout/unsupported features also need different reasons.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "§2.5 Inference Problems",
+  "evidence_scope": "§2.5 Inference Problems; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-026 — OWL 2 Direct Semantics",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-026 — OWL 2 Direct Semantics\n\n**Citation:** Boris Motik, Peter F. Patel-Schneider and Bernardo Cuenca Grau, editors; Ian Horrocks, Bijan Parsia and Uli Sattler, contributors. *OWL 2 Web Ontology Language Direct Semantics (Second Edition)*. W3C Recommendation, 2012-12-11. [Official text](https://www.w3.org/TR/owl2-direct-semantics/); [dated version](https://www.w3.org/TR/2012/REC-owl2-direct-semantics-20121211/). Identity/URLs: verified. Claim-support verdict: **partly**.\n\nDirect Semantics defines OWL 2 consistency, entailment and class-expression satisfiability. An ontology is consistent if it has a model; a class expression is satisfiable if some model gives it a nonempty extension. A consistent ontology can contain an unsatisfiable named class. These distinctions constrain what a deterministic validation endpoint may claim. Relevant evidence: §2.5, Inference Problems.\n\n- CL-ONTO-038 — **yes**: separate consistency and newly unsatisfiable-class checks are justified; unknown explicit values do not automatically mean inconsistency.\n- CL-ONTO-039 — **partly**: the report's flat `entailed / compatible / owl_inconsistent / shacl_violation / unknown_due_to_open_world` status list mixes independent dimensions. A result may be OWL-consistent and SHACL-nonconformant. Open-world semantics and engine timeout/unsupported features also need different reasons.",
+    "summary_markdown": "Direct Semantics defines OWL 2 consistency, entailment and class-expression satisfiability. An ontology is consistent if it has a model; a class expression is satisfiable if some model gives it a nonempty extension. A consistent ontology can contain an unsatisfiable named class. These distinctions constrain what a deterministic validation endpoint may claim. Relevant evidence: §2.5, Inference Problems.",
+    "claims_markdown": "- CL-ONTO-038 — **yes**: separate consistency and newly unsatisfiable-class checks are justified; unknown explicit values do not automatically mean inconsistency.\n- CL-ONTO-039 — **partly**: the report's flat `entailed / compatible / owl_inconsistent / shacl_violation / unknown_due_to_open_world` status list mixes independent dimensions. A result may be OWL-consistent and SHACL-nonconformant. Open-world semantics and engine timeout/unsupported features also need different reasons.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "Second Edition",
+  "version_date": "2012-12-11",
+  "version_date_kind": "W3C Recommendation publication",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-026",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Reuse LIT-026: Boris Motik, Peter F. Patel-Schneider and Bernardo Cuenca Grau, editors; Ian Horrocks, Bijan Parsia and Uli Sattler, contributors. OWL 2 Direct Semantics (Second Edition). W3C Recommendation, 2012-12-11.",
+      "summary": "Domain/range infer types; missing explicit declarations do not by themselves mean forbidden use. Absence of an inferred disjointness proof does not establish compatibility. Consistency, class satisfiability and entailment are separate checks.",
+      "evidence_scope": "Class/property axiom semantics and §2.5 reopened.",
+      "source_urls": [
+        "https://www.w3.org/TR/owl2-direct-semantics/"
+      ],
+      "verified_urls": [
+        "https://www.w3.org/TR/owl2-direct-semantics/"
+      ],
+      "source_entry_markdown": "### LIT-026 — Reused OWL 2 Direct Semantics\n\n**Citation:** Reuse LIT-026: Boris Motik, Peter F. Patel-Schneider and Bernardo Cuenca Grau, editors; Ian Horrocks, Bijan Parsia and Uli Sattler, contributors. OWL 2 Direct Semantics (Second Edition). W3C Recommendation, 2012-12-11.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.w3.org/TR/owl2-direct-semantics/). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nDomain/range infer types; missing explicit declarations do not by themselves mean forbidden use. Absence of an inferred disjointness proof does not establish compatibility. Consistency, class satisfiability and entailment are separate checks.\n\n**Evidence read:** Class/property axiom semantics and §2.5 reopened. **Report claims:** [GEM-CL-ONTO-025](#gem-cl-onto-025), [GEM-CL-ONTO-026](#gem-cl-onto-026), [GEM-CL-ONTO-093](#gem-cl-onto-093).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-010",
+          "markdown": "| <a id=\"gem-cl-onto-010\"></a>GEM-CL-ONTO-010 | **no** | One-to-one cross-ontology assignment does not justify forbidding several document mentions from mapping to the same class. This is an incompatible task transfer. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-024",
+          "markdown": "| <a id=\"gem-cl-onto-024\"></a>GEM-CL-ONTO-024 | **yes** | OWL inference and SHACL validation are different checks. Concrete candidate graphs need data, shapes, targets and inference configuration. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-189](https://www.knowledgegraphnavigator.com/languages/shacl/), [LIT-238](https://github.com/RDFLib/pySHACL) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-025",
+          "markdown": "| <a id=\"gem-cl-onto-025\"></a>GEM-CL-ONTO-025 | **no** | Domain/range and inherited property relevance are not closed lists of permitted predicates. A domain/range mismatch need not be an OWL inconsistency. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-026",
+          "markdown": "| <a id=\"gem-cl-onto-026\"></a>GEM-CL-ONTO-026 | **no** | No explicit disjointness proof does not entail compatibility. A Boolean-only tool result loses unknown, unsupported, timeout and not-run states. | [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-093",
+          "markdown": "| <a id=\"gem-cl-onto-093\"></a>GEM-CL-ONTO-093 | **no** | A shortest asserted subclass path is not a general explanation of OWL entailment or consistency. Inherited properties, restrictions and shape targets need distinct evidence bases. | [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-103",
+          "markdown": "| <a id=\"gem-cl-onto-103\"></a>GEM-CL-ONTO-103 | **no** | Taxonomic cycles, missing domains or cosine similarity are not automatically logical inconsistencies. Pitfalls, policy checks, unsatisfiable classes and consistency require separate results. | [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-239](https://oops.linkeddata.es/) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

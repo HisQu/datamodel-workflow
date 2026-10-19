@@ -1,0 +1,102 @@
+{
+  "key": "gem348-matryoshka-representation-learning-supplemental-resolution",
+  "area": "retrieval",
+  "title": "Matryoshka Representation Learning",
+  "source_type": "paper",
+  "authors": [
+    "Aditya Kusupati",
+    "Gantavya Bhatt",
+    "Aniket Rege",
+    "Matthew Wallingford",
+    "Aditya Sinha",
+    "Vivek Ramanujan",
+    "William Howard-Snyder",
+    "Kaifeng Chen",
+    "Sham Kakade",
+    "Prateek Jain",
+    "Ali Farhadi"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2024,
+  "version": "arXiv v4",
+  "version_date": "2024-02-08",
+  "lit_ids": [
+    "LIT-348"
+  ],
+  "source_urls": [
+    "https://arxiv.org/abs/2205.13147",
+    "https://arxiv.org/html/2205.13147v4"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2205.13147",
+    "https://arxiv.org/html/2205.13147v4"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/abs/2205.13147",
+  "schema_version": 1,
+  "fullcitation": "Aditya Kusupati, Gantavya Bhatt, Aniket Rege, Matthew Wallingford, Aditya Sinha, Vivek Ramanujan, William Howard-Snyder, Kaifeng Chen, Sham Kakade, Prateek Jain and Ali Farhadi. *Matryoshka Representation Learning*. arXiv:2205.13147v4, **2024-02-08**; original v1 **2022-05-26**. **Identity verified: yes. Support: partly for the report's use.** [Record](https://arxiv.org/abs/2205.13147), [working v4 text](https://arxiv.org/html/2205.13147v4).",
+  "summary": "The method and retrieval applications train useful nested representation prefixes. They support deliberate dimensionality reduction for models trained accordingly. They do not certify zero loss for arbitrary encoders, fixed 2-5% loss for all text tasks or FP16 equivalence. Gemini's truncation strategy must be bounded to a named model, revision, normalization and task. This source is added to resolve the named method, not presented as an original numbered report citation.",
+  "claims": "| GEM-CL-VEC-39 | Matryoshka truncation universally loses only 2-5% quality or no ranking quality. | no | LIT-348/343/037 support trained dimensionality reduction, not a task-independent loss bound. Re-normalization/revision can matter. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The method and retrieval applications train useful nested representation prefixes. They support deliberate dimensionality reduction for models trained accordingly. They do not certify zero loss for arbitrary encoders, fixed 2-5% loss for all text tasks or FP16 equivalence. Gemini's truncation strategy must be bounded to a named model, revision, normalization and task. This source is added to resolve the named method, not presented as an original numbered report citation.",
+  "evidence_scope": "The method and retrieval applications train useful nested representation prefixes. They support deliberate dimensionality reduction for models trained accordingly. They do not certify zero loss for arbitrary encoders, fixed 2-5% loss for all text tasks or FP16 equivalence. Gemini's truncation strategy must be bounded to a named model, revision, normalization and task. This source is added to resolve the named method, not presented as an original numbered report citation.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2205.13147",
+      "title": "Matryoshka Representation Learning",
+      "urls": [
+        "https://arxiv.org/abs/2205.13147",
+        "https://arxiv.org/html/2205.13147v4"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-348",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Aditya Kusupati, Gantavya Bhatt, Aniket Rege, Matthew Wallingford, Aditya Sinha, Vivek Ramanujan, William Howard-Snyder, Kaifeng Chen, Sham Kakade, Prateek Jain and Ali Farhadi. *Matryoshka Representation Learning*. arXiv:2205.13147v4, **2024-02-08**; original v1 **2022-05-26**. **Identity verified: yes. Support: partly for the report's use.** [Record](https://arxiv.org/abs/2205.13147), [working v4 text](https://arxiv.org/html/2205.13147v4).",
+      "summary": "The method and retrieval applications train useful nested representation prefixes. They support deliberate dimensionality reduction for models trained accordingly. They do not certify zero loss for arbitrary encoders, fixed 2-5% loss for all text tasks or FP16 equivalence. Gemini's truncation strategy must be bounded to a named model, revision, normalization and task. This source is added to resolve the named method, not presented as an original numbered report citation.",
+      "evidence_scope": "The method and retrieval applications train useful nested representation prefixes. They support deliberate dimensionality reduction for models trained accordingly. They do not certify zero loss for arbitrary encoders, fixed 2-5% loss for all text tasks or FP16 equivalence. Gemini's truncation strategy must be bounded to a named model, revision, normalization and task. This source is added to resolve the named method, not presented as an original numbered report citation.",
+      "source_urls": [
+        "https://arxiv.org/abs/2205.13147",
+        "https://arxiv.org/html/2205.13147v4"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/abs/2205.13147",
+        "https://arxiv.org/html/2205.13147v4"
+      ],
+      "source_entry_markdown": "### LIT-348 - Matryoshka representation learning, supplemental resolution\n\n**Citation:** Aditya Kusupati, Gantavya Bhatt, Aniket Rege, Matthew Wallingford, Aditya Sinha, Vivek Ramanujan, William Howard-Snyder, Kaifeng Chen, Sham Kakade, Prateek Jain and Ali Farhadi. *Matryoshka Representation Learning*. arXiv:2205.13147v4, **2024-02-08**; original v1 **2022-05-26**. **Identity verified: yes. Support: partly for the report's use.** [Record](https://arxiv.org/abs/2205.13147), [working v4 text](https://arxiv.org/html/2205.13147v4).\n\nThe method and retrieval applications train useful nested representation prefixes. They support deliberate dimensionality reduction for models trained accordingly. They do not certify zero loss for arbitrary encoders, fixed 2-5% loss for all text tasks or FP16 equivalence. Gemini's truncation strategy must be bounded to a named model, revision, normalization and task. This source is added to resolve the named method, not presented as an original numbered report citation.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-39",
+          "markdown": "| GEM-CL-VEC-39 | Matryoshka truncation universally loses only 2-5% quality or no ranking quality. | no | LIT-348/343/037 support trained dimensionality reduction, not a task-independent loss bound. Re-normalization/revision can matter. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-348 - Matryoshka representation learning, supplemental resolution\n\n**Citation:** Aditya Kusupati, Gantavya Bhatt, Aniket Rege, Matthew Wallingford, Aditya Sinha, Vivek Ramanujan, William Howard-Snyder, Kaifeng Chen, Sham Kakade, Prateek Jain and Ali Farhadi. *Matryoshka Representation Learning*. arXiv:2205.13147v4, **2024-02-08**; original v1 **2022-05-26**. **Identity verified: yes. Support: partly for the report's use.** [Record](https://arxiv.org/abs/2205.13147), [working v4 text](https://arxiv.org/html/2205.13147v4).\n\nThe method and retrieval applications train useful nested representation prefixes. They support deliberate dimensionality reduction for models trained accordingly. They do not certify zero loss for arbitrary encoders, fixed 2-5% loss for all text tasks or FP16 equivalence. Gemini's truncation strategy must be bounded to a named model, revision, normalization and task. This source is added to resolve the named method, not presented as an original numbered report citation.",
+    "summary_markdown": "The method and retrieval applications train useful nested representation prefixes. They support deliberate dimensionality reduction for models trained accordingly. They do not certify zero loss for arbitrary encoders, fixed 2-5% loss for all text tasks or FP16 equivalence. Gemini's truncation strategy must be bounded to a named model, revision, normalization and task. This source is added to resolve the named method, not presented as an original numbered report citation.",
+    "claims_markdown": "| GEM-CL-VEC-39 | Matryoshka truncation universally loses only 2-5% quality or no ranking quality. | no | LIT-348/343/037 support trained dimensionality reduction, not a task-independent loss bound. Re-normalization/revision can matter. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

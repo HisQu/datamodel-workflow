@@ -1,0 +1,98 @@
+{
+  "key": "gem308-histbert",
+  "area": "retrieval",
+  "title": "HistBERT: A Pre-trained Language Model for Diachronic Lexical Semantic Analysis",
+  "source_type": "paper",
+  "authors": [
+    "Wenjun Qiu",
+    "Yang Xu"
+  ],
+  "venue": "arXiv preprint",
+  "year": 2022,
+  "version": "arXiv v1",
+  "version_date": "2022-02-08",
+  "lit_ids": [
+    "LIT-308"
+  ],
+  "source_urls": [
+    "https://arxiv.org/abs/2202.03612",
+    "https://arxiv.org/html/2202.03612v1"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2202.03612",
+    "https://arxiv.org/html/2202.03612v1"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://arxiv.org/abs/2202.03612",
+  "schema_version": 1,
+  "fullcitation": "Wenjun Qiu and Yang Xu. *HistBERT: A Pre-trained Language Model for Diachronic Lexical Semantic Analysis*. arXiv:2202.03612v1, 2022-02-08. **Identity verified: yes. Support: partly.** [Working record](https://arxiv.org/abs/2202.03612), [full text](https://arxiv.org/html/2202.03612v1).",
+  "summary": "The supplied Semantic Scholar URL failed. The primary abstract and evaluation compare contemporary BERT with a model trained on historical American English. They support temporal-domain sensitivity, not a model ranking for Latin/ENHG. Gemini places the frequency/polysemy laws under this citation too; the direct source for those laws is HistWords, LIT-309. Results from American English should not be presented as evidence that every low-frequency medieval Latin word changes more quickly.",
+  "claims": "**Citation:** Wenjun Qiu and Yang Xu. *HistBERT: A Pre-trained Language Model for Diachronic Lexical Semantic Analysis*. arXiv:2202.03612v1, 2022-02-08. **Identity verified: yes. Support: partly.** [Working record](https://arxiv.org/abs/2202.03612), [full text](https://arxiv.org/html/2202.03612v1).\n\nThe supplied Semantic Scholar URL failed. The primary abstract and evaluation compare contemporary BERT with a model trained on historical American English. They support temporal-domain sensitivity, not a model ranking for Latin/ENHG. Gemini places the frequency/polysemy laws under this citation too; the direct source for those laws is HistWords, LIT-309. Results from American English should not be presented as evidence that every low-frequency medieval Latin word changes more quickly.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The supplied Semantic Scholar URL failed. The primary abstract and evaluation compare contemporary BERT with a model trained on historical American English. They support temporal-domain sensitivity, not a model ranking for Latin/ENHG. Gemini places the frequency/polysemy laws under this citation too; the direct source for those laws is HistWords, LIT-309. Results from American English should not be presented as evidence that every low-frequency medieval Latin word changes more quickly.",
+  "evidence_scope": "The supplied Semantic Scholar URL failed. The primary abstract and evaluation compare contemporary BERT with a model trained on historical American English. They support temporal-domain sensitivity, not a model ranking for Latin/ENHG. Gemini places the frequency/polysemy laws under this citation too; the direct source for those laws is HistWords, LIT-309. Results from American English should not be presented as evidence that every low-frequency medieval Latin word changes more quickly.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2202.03612",
+      "title": "HistBERT: A Pre-trained Language Model for Diachronic Lexical Semantic Analysis",
+      "urls": [
+        "https://arxiv.org/abs/2202.03612",
+        "https://arxiv.org/html/2202.03612v1"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-308",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Wenjun Qiu and Yang Xu. *HistBERT: A Pre-trained Language Model for Diachronic Lexical Semantic Analysis*. arXiv:2202.03612v1, 2022-02-08. **Identity verified: yes. Support: partly.** [Working record](https://arxiv.org/abs/2202.03612), [full text](https://arxiv.org/html/2202.03612v1).",
+      "summary": "The supplied Semantic Scholar URL failed. The primary abstract and evaluation compare contemporary BERT with a model trained on historical American English. They support temporal-domain sensitivity, not a model ranking for Latin/ENHG. Gemini places the frequency/polysemy laws under this citation too; the direct source for those laws is HistWords, LIT-309. Results from American English should not be presented as evidence that every low-frequency medieval Latin word changes more quickly.",
+      "evidence_scope": "The supplied Semantic Scholar URL failed. The primary abstract and evaluation compare contemporary BERT with a model trained on historical American English. They support temporal-domain sensitivity, not a model ranking for Latin/ENHG. Gemini places the frequency/polysemy laws under this citation too; the direct source for those laws is HistWords, LIT-309. Results from American English should not be presented as evidence that every low-frequency medieval Latin word changes more quickly.",
+      "source_urls": [
+        "https://arxiv.org/abs/2202.03612",
+        "https://arxiv.org/html/2202.03612v1"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/abs/2202.03612",
+        "https://arxiv.org/html/2202.03612v1"
+      ],
+      "source_entry_markdown": "### LIT-308 - HistBERT\n\n**Citation:** Wenjun Qiu and Yang Xu. *HistBERT: A Pre-trained Language Model for Diachronic Lexical Semantic Analysis*. arXiv:2202.03612v1, 2022-02-08. **Identity verified: yes. Support: partly.** [Working record](https://arxiv.org/abs/2202.03612), [full text](https://arxiv.org/html/2202.03612v1).\n\nThe supplied Semantic Scholar URL failed. The primary abstract and evaluation compare contemporary BERT with a model trained on historical American English. They support temporal-domain sensitivity, not a model ranking for Latin/ENHG. Gemini places the frequency/polysemy laws under this citation too; the direct source for those laws is HistWords, LIT-309. Results from American English should not be presented as evidence that every low-frequency medieval Latin word changes more quickly.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 30,
+          "markdown": "| 30 | <https://www.semanticscholar.org/paper/HistBERT%3A-A-Pre-trained-Language-Model-for-Lexical-Qiu-Xu/1cee062839bf769565bc64df1d7842ff0b223f3d> | [LIT-308](https://arxiv.org/html/2202.03612v1) | Aggregator failed; original arXiv paper read. | partly |",
+          "supplied_urls": [
+            "https://www.semanticscholar.org/paper/HistBERT%3A-A-Pre-trained-Language-Model-for-Lexical-Qiu-Xu/1cee062839bf769565bc64df1d7842ff0b223f3d"
+          ],
+          "lit_ids": [
+            "LIT-308"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-308 - HistBERT\n\n**Citation:** Wenjun Qiu and Yang Xu. *HistBERT: A Pre-trained Language Model for Diachronic Lexical Semantic Analysis*. arXiv:2202.03612v1, 2022-02-08. **Identity verified: yes. Support: partly.** [Working record](https://arxiv.org/abs/2202.03612), [full text](https://arxiv.org/html/2202.03612v1).\n\nThe supplied Semantic Scholar URL failed. The primary abstract and evaluation compare contemporary BERT with a model trained on historical American English. They support temporal-domain sensitivity, not a model ranking for Latin/ENHG. Gemini places the frequency/polysemy laws under this citation too; the direct source for those laws is HistWords, LIT-309. Results from American English should not be presented as evidence that every low-frequency medieval Latin word changes more quickly.",
+    "summary_markdown": "The supplied Semantic Scholar URL failed. The primary abstract and evaluation compare contemporary BERT with a model trained on historical American English. They support temporal-domain sensitivity, not a model ranking for Latin/ENHG. Gemini places the frequency/polysemy laws under this citation too; the direct source for those laws is HistWords, LIT-309. Results from American English should not be presented as evidence that every low-frequency medieval Latin word changes more quickly.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

@@ -1,0 +1,86 @@
+{
+  "key": "gem232-reciprocal-rank-fusion",
+  "area": "retrieval",
+  "title": "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods",
+  "source_type": "paper",
+  "authors": [
+    "Gordon V. Cormack",
+    "Charles L. A. Clarke",
+    "Stefan Büttcher"
+  ],
+  "venue": "SIGIR 2009",
+  "year": 2009,
+  "lit_ids": [
+    "LIT-232"
+  ],
+  "source_urls": [
+    "https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf"
+  ],
+  "verified_urls": [
+    "https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf",
+  "schema_version": 1,
+  "fullcitation": "Gordon V. Cormack, Charles L. A. Clarke and Stefan Büttcher. Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods. SIGIR 2009, ACM, pp. 758–759; DOI 10.1145/1571941.1572114.",
+  "summary": "RRF combines rank positions rather than uncalibrated retrieval scores. It is a real fusion method with supporting retrieval experiments. The report’s attribution to SPINACH/RIGOR does not establish that either uses its proposed BM25-plus-ONNX configuration.",
+  "claims": "| <a id=\"gem-cl-onto-085\"></a>GEM-CL-ONTO-085 | **partly** | RRF is an established rank-fusion method. The proposed lexical/dense composition and its attribution to SPINACH/RIGOR are not verified implementations. | [LIT-232](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Original author-hosted PDF, ranking formula and experiments; Google Research publication record.",
+  "evidence_scope": "Original author-hosted PDF, ranking formula and experiments; Google Research publication record.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem232-reciprocal-rank-fusion",
+      "title": "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods",
+      "urls": [
+        "https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-232",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Gordon V. Cormack, Charles L. A. Clarke and Stefan Büttcher. Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods. SIGIR 2009, ACM, pp. 758–759; DOI 10.1145/1571941.1572114.",
+      "summary": "RRF combines rank positions rather than uncalibrated retrieval scores. It is a real fusion method with supporting retrieval experiments. The report’s attribution to SPINACH/RIGOR does not establish that either uses its proposed BM25-plus-ONNX configuration.",
+      "evidence_scope": "Original author-hosted PDF, ranking formula and experiments; Google Research publication record.",
+      "source_urls": [
+        "https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf"
+      ],
+      "verified_urls": [
+        "https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf"
+      ],
+      "source_entry_markdown": "### LIT-232 — Reciprocal Rank Fusion\n\n**Citation:** Gordon V. Cormack, Charles L. A. Clarke and Stefan Büttcher. Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods. SIGIR 2009, ACM, pp. 758–759; DOI 10.1145/1571941.1572114.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nRRF combines rank positions rather than uncalibrated retrieval scores. It is a real fusion method with supporting retrieval experiments. The report’s attribution to SPINACH/RIGOR does not establish that either uses its proposed BM25-plus-ONNX configuration.\n\n**Evidence read:** Original author-hosted PDF, ranking formula and experiments; Google Research publication record. **Report claims:** [GEM-CL-ONTO-085](#gem-cl-onto-085).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-085",
+          "markdown": "| <a id=\"gem-cl-onto-085\"></a>GEM-CL-ONTO-085 | **partly** | RRF is an established rank-fusion method. The proposed lexical/dense composition and its attribution to SPINACH/RIGOR are not verified implementations. | [LIT-232](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-232 — Reciprocal Rank Fusion\n\n**Citation:** Gordon V. Cormack, Charles L. A. Clarke and Stefan Büttcher. Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods. SIGIR 2009, ACM, pp. 758–759; DOI 10.1145/1571941.1572114.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nRRF combines rank positions rather than uncalibrated retrieval scores. It is a real fusion method with supporting retrieval experiments. The report’s attribution to SPINACH/RIGOR does not establish that either uses its proposed BM25-plus-ONNX configuration.\n\n**Evidence read:** Original author-hosted PDF, ranking formula and experiments; Google Research publication record. **Report claims:** [GEM-CL-ONTO-085](#gem-cl-onto-085).",
+    "summary_markdown": "RRF combines rank positions rather than uncalibrated retrieval scores. It is a real fusion method with supporting retrieval experiments. The report’s attribution to SPINACH/RIGOR does not establish that either uses its proposed BM25-plus-ONNX configuration.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-085\"></a>GEM-CL-ONTO-085 | **partly** | RRF is an established rank-fusion method. The proposed lexical/dense composition and its attribution to SPINACH/RIGOR are not verified implementations. | [LIT-232](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

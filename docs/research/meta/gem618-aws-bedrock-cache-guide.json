@@ -1,0 +1,86 @@
+{
+  "key": "gem618-aws-bedrock-cache-guide",
+  "area": "runtime",
+  "title": "Optimizing cost and latency with Amazon Bedrock prompt caching for Anthropic models",
+  "source_type": "document",
+  "authors": [
+    "Daniel Abib"
+  ],
+  "venue": "AWS Machine Learning Blog, 2026-09-15",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-618"
+  ],
+  "source_urls": [
+    "https://aws.amazon.com/blogs/machine-learning/optimizing-cost-and-latency-with-amazon-bedrock-prompt-caching/"
+  ],
+  "verified_urls": [
+    "https://aws.amazon.com/blogs/machine-learning/optimizing-cost-and-latency-with-amazon-bedrock-prompt-caching/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://aws.amazon.com/blogs/machine-learning/optimizing-cost-and-latency-with-amazon-bedrock-prompt-caching/",
+  "schema_version": 1,
+  "fullcitation": "Daniel Abib. Optimizing cost and latency with Amazon Bedrock prompt caching for Anthropic models. AWS Machine Learning Blog, 2026-09-15; updated 2026-10-09. Author identified in the article's biography.",
+  "summary": "AWS documents five-minute caching and selected one-hour support, including newer Claude models. It does not establish a 30-minute Claude cache tier. That claim confuses model families.",
+  "claims": "| GEM-CL-SESSION-24 | Anthropic on Bedrock has a 30-minute TTL; batch discounts can stack with caching. | LIT-618/619 put the cited 30-minute discussion on GPT-5.6. Batch stacking is separately supported by LIT-134; the Claude TTL attribution fails. | partly |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "TTL description and October editor update.",
+  "evidence_scope": "TTL description and October editor update.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-618",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "Daniel Abib. Optimizing cost and latency with Amazon Bedrock prompt caching for Anthropic models. AWS Machine Learning Blog, 2026-09-15; updated 2026-10-09. Author identified in the article's biography.",
+      "summary": "AWS documents five-minute caching and selected one-hour support, including newer Claude models. It does not establish a 30-minute Claude cache tier. That claim confuses model families.",
+      "evidence_scope": "TTL description and October editor update.",
+      "source_urls": [
+        "https://aws.amazon.com/blogs/machine-learning/optimizing-cost-and-latency-with-amazon-bedrock-prompt-caching/"
+      ],
+      "verified_urls": [
+        "https://aws.amazon.com/blogs/machine-learning/optimizing-cost-and-latency-with-amazon-bedrock-prompt-caching/"
+      ],
+      "source_entry_markdown": "### LIT-618 · AWS Bedrock cache guide\n\n**Full citation:** Daniel Abib. Optimizing cost and latency with Amazon Bedrock prompt caching for Anthropic models. AWS Machine Learning Blog, 2026-09-15; updated 2026-10-09. Author identified in the article's biography.\n\n**URLs:** [source](https://aws.amazon.com/blogs/machine-learning/optimizing-cost-and-latency-with-amazon-bedrock-prompt-caching/) **Citation IDs:** 53.\n\nAWS documents five-minute caching and selected one-hour support, including newer Claude models. It does not establish a 30-minute Claude cache tier. That claim confuses model families.\n\n**Attributed report claims:** 24: purported 30-minute Anthropic-on-Bedrock TTL. **Identity:** verified. **Support:** no. **Checked:** 2026-10-19. **Evidence read / access:** TTL description and October editor update.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-24",
+          "markdown": "| GEM-CL-SESSION-24 | Anthropic on Bedrock has a 30-minute TTL; batch discounts can stack with caching. | LIT-618/619 put the cited 30-minute discussion on GPT-5.6. Batch stacking is separately supported by LIT-134; the Claude TTL attribution fails. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 53,
+          "markdown": "| 53 | [supplied 53](https://aws.amazon.com/blogs/machine-learning/optimizing-cost-and-latency-with-amazon-bedrock-prompt-caching/) | LIT-618 | Opened; relevant body read | no |",
+          "supplied_urls": [
+            "https://aws.amazon.com/blogs/machine-learning/optimizing-cost-and-latency-with-amazon-bedrock-prompt-caching/"
+          ],
+          "lit_ids": [
+            "LIT-618"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-618 · AWS Bedrock cache guide\n\n**Full citation:** Daniel Abib. Optimizing cost and latency with Amazon Bedrock prompt caching for Anthropic models. AWS Machine Learning Blog, 2026-09-15; updated 2026-10-09. Author identified in the article's biography.\n\n**URLs:** [source](https://aws.amazon.com/blogs/machine-learning/optimizing-cost-and-latency-with-amazon-bedrock-prompt-caching/) **Citation IDs:** 53.\n\nAWS documents five-minute caching and selected one-hour support, including newer Claude models. It does not establish a 30-minute Claude cache tier. That claim confuses model families.\n\n**Attributed report claims:** 24: purported 30-minute Anthropic-on-Bedrock TTL. **Identity:** verified. **Support:** no. **Checked:** 2026-10-19. **Evidence read / access:** TTL description and October editor update.",
+    "summary_markdown": "AWS documents five-minute caching and selected one-hour support, including newer Claude models. It does not establish a 30-minute Claude cache tier. That claim confuses model families.",
+    "claims_markdown": "| GEM-CL-SESSION-24 | Anthropic on Bedrock has a 30-minute TTL; batch discounts can stack with caching. | LIT-618/619 put the cited 30-minute discussion on GPT-5.6. Batch stacking is separately supported by LIT-134; the Claude TTL attribution fails. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,81 @@
+{
+  "key": "gem595-t3-tutorial-video-limited-access",
+  "area": "runtime",
+  "title": "T3Code GitHub Tutorial: Turn Raw CLI Agent Chaos Into Safe Sandboxed Pull Requests",
+  "source_type": "document",
+  "authors": [],
+  "venue": "YouTube video vP1a338JSKI",
+  "lit_ids": [
+    "LIT-595"
+  ],
+  "url": "https://www.youtube.com/watch?v=vP1a338JSKI",
+  "source_urls": [
+    "https://www.youtube.com/watch?v=vP1a338JSKI"
+  ],
+  "verified_urls": [],
+  "url_verification_scope": "The completed audit records HTTP 200 with a matching video title and YouTube site shell only: URL reachability and page identity were checked. Web open failed. No transcript, demonstration or video content was accessible or watched; no video-content claim was verified.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "schema_version": 1,
+  "fullcitation": "T3Code GitHub Tutorial: Turn Raw CLI Agent Chaos Into Safe Sandboxed Pull Requests. YouTube video vP1a338JSKI. Creator, publication date and version not established.",
+  "summary": "The supplied URL returned a matching video title through HTTP. No transcript, demonstration or video content was accessible. A title using the word sandboxed is not evidence of security isolation.",
+  "claims": "| GEM-CL-SESSION-11 | A separate session directory or Git worktree makes each T3 agent sandboxed. | LIT-593/604 establish organizational separation, not security isolation; LIT-595 video content unavailable. | no |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "unread",
+  "read": "Web open failed; HTTP returned title and site shell only.",
+  "evidence_scope": "Web open failed; HTTP returned title and site shell only.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-595",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "not verifiable",
+      "fullcitation": "T3Code GitHub Tutorial: Turn Raw CLI Agent Chaos Into Safe Sandboxed Pull Requests. YouTube video vP1a338JSKI. Creator, publication date and version not established.",
+      "summary": "The supplied URL returned a matching video title through HTTP. No transcript, demonstration or video content was accessible. A title using the word sandboxed is not evidence of security isolation.",
+      "evidence_scope": "Web open failed; HTTP returned title and site shell only.",
+      "source_urls": [
+        "https://www.youtube.com/watch?v=vP1a338JSKI"
+      ],
+      "verified_urls": [],
+      "source_entry_markdown": "### LIT-595 · T3 tutorial video, limited access\n\n**Full citation:** T3Code GitHub Tutorial: Turn Raw CLI Agent Chaos Into Safe Sandboxed Pull Requests. YouTube video vP1a338JSKI. Creator, publication date and version not established.\n\n**URLs:** [source](https://www.youtube.com/watch?v=vP1a338JSKI) **Citation IDs:** 22.\n\nThe supplied URL returned a matching video title through HTTP. No transcript, demonstration or video content was accessible. A title using the word sandboxed is not evidence of security isolation.\n\n**Attributed report claims:** 11: sandboxed worktrees and task isolation. **Identity:** verified. **Support:** not verifiable. **Checked:** 2026-10-19. **Evidence read / access:** Web open failed; HTTP returned title and site shell only.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-11",
+          "markdown": "| GEM-CL-SESSION-11 | A separate session directory or Git worktree makes each T3 agent sandboxed. | LIT-593/604 establish organizational separation, not security isolation; LIT-595 video content unavailable. | no |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 22,
+          "markdown": "| 22 | [supplied 22](https://www.youtube.com/watch?v=vP1a338JSKI) | LIT-595 shell; LIT-593 related only | HTTP 200 title/shell only; no video/transcript | not verifiable |",
+          "supplied_urls": [
+            "https://www.youtube.com/watch?v=vP1a338JSKI"
+          ],
+          "lit_ids": [
+            "LIT-595",
+            "LIT-593"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-595 · T3 tutorial video, limited access\n\n**Full citation:** T3Code GitHub Tutorial: Turn Raw CLI Agent Chaos Into Safe Sandboxed Pull Requests. YouTube video vP1a338JSKI. Creator, publication date and version not established.\n\n**URLs:** [source](https://www.youtube.com/watch?v=vP1a338JSKI) **Citation IDs:** 22.\n\nThe supplied URL returned a matching video title through HTTP. No transcript, demonstration or video content was accessible. A title using the word sandboxed is not evidence of security isolation.\n\n**Attributed report claims:** 11: sandboxed worktrees and task isolation. **Identity:** verified. **Support:** not verifiable. **Checked:** 2026-10-19. **Evidence read / access:** Web open failed; HTTP returned title and site shell only.",
+    "summary_markdown": "The supplied URL returned a matching video title through HTTP. No transcript, demonstration or video content was accessible. A title using the word sandboxed is not evidence of security isolation.",
+    "claims_markdown": "| GEM-CL-SESSION-11 | A separate session directory or Git worktree makes each T3 agent sandboxed. | LIT-593/604 establish organizational separation, not security isolation; LIT-595 video content unavailable. | no |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

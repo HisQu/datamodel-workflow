@@ -1,0 +1,104 @@
+{
+  "key": "gem210-early-active-ontology-learning",
+  "area": "ontology",
+  "title": "Actively Learning Ontologies from LLMs: First Results (Extended Abstract)",
+  "source_type": "paper",
+  "authors": [
+    "Matteo Magnini",
+    "Ana Ozaki",
+    "Riccardo Squarcialupi"
+  ],
+  "venue": "DL 2024",
+  "year": 2024,
+  "version_date": "2024-06-18",
+  "lit_ids": [
+    "LIT-210"
+  ],
+  "source_urls": [
+    "https://ceur-ws.org/Vol-3739/abstract-18.pdf"
+  ],
+  "verified_urls": [
+    "https://ceur-ws.org/Vol-3739/abstract-18.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://ceur-ws.org/Vol-3739/abstract-18.pdf",
+  "schema_version": 1,
+  "fullcitation": "Matteo Magnini, Ana Ozaki and Riccardo Squarcialupi. Actively Learning Ontologies from LLMs: First Results (Extended Abstract). DL 2024, CEUR-WS 3739, abstract 18, workshop 2024-06-18–21.",
+  "summary": "The authors use Manchester syntax for membership queries and report incorrect and inconsistent answers. This supports caution about using model judgments as logic. It is not the later detailed caching/long-question study and is not a proof of format superiority.",
+  "claims": "| <a id=\"gem-cl-onto-060\"></a>GEM-CL-ONTO-060 | **partly** | Manchester is used in real studies and has an official grammar. Claims of highest LLM readability/comprehension lack an equivalent-information format benchmark; DL-ReasonSuite full text was blocked. | [LIT-015](https://www.w3.org/TR/owl2-manchester-syntax/), [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-207](https://api.crossref.org/works/10.3390/app16041821), [LIT-208](https://keet.wordpress.com/page/2/), [LIT-209](https://proceedings.mlr.press/v284/barua25a.html), [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf) |\n| <a id=\"gem-cl-onto-065\"></a>GEM-CL-ONTO-065 | **partly** | The 2024 active-learning abstract tests incorrect/inconsistent answers. The detailed long-query/caching account belongs to the later EL-terminology study. | [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf), [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Full five-page extended abstract, probing and results.",
+  "evidence_scope": "Full five-page extended abstract, probing and results.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem210-early-active-ontology-learning",
+      "title": "Actively Learning Ontologies from LLMs: First Results (Extended Abstract)",
+      "urls": [
+        "https://ceur-ws.org/Vol-3739/abstract-18.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-210",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Matteo Magnini, Ana Ozaki and Riccardo Squarcialupi. Actively Learning Ontologies from LLMs: First Results (Extended Abstract). DL 2024, CEUR-WS 3739, abstract 18, workshop 2024-06-18–21.",
+      "summary": "The authors use Manchester syntax for membership queries and report incorrect and inconsistent answers. This supports caution about using model judgments as logic. It is not the later detailed caching/long-question study and is not a proof of format superiority.",
+      "evidence_scope": "Full five-page extended abstract, probing and results.",
+      "source_urls": [
+        "https://ceur-ws.org/Vol-3739/abstract-18.pdf"
+      ],
+      "verified_urls": [
+        "https://ceur-ws.org/Vol-3739/abstract-18.pdf"
+      ],
+      "source_entry_markdown": "### LIT-210 — Early active ontology learning\n\n**Citation:** Matteo Magnini, Ana Ozaki and Riccardo Squarcialupi. Actively Learning Ontologies from LLMs: First Results (Extended Abstract). DL 2024, CEUR-WS 3739, abstract 18, workshop 2024-06-18–21.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://ceur-ws.org/Vol-3739/abstract-18.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe authors use Manchester syntax for membership queries and report incorrect and inconsistent answers. This supports caution about using model judgments as logic. It is not the later detailed caching/long-question study and is not a proof of format superiority.\n\n**Evidence read:** Full five-page extended abstract, probing and results. **Report claims:** [GEM-CL-ONTO-065](#gem-cl-onto-065).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-060",
+          "markdown": "| <a id=\"gem-cl-onto-060\"></a>GEM-CL-ONTO-060 | **partly** | Manchester is used in real studies and has an official grammar. Claims of highest LLM readability/comprehension lack an equivalent-information format benchmark; DL-ReasonSuite full text was blocked. | [LIT-015](https://www.w3.org/TR/owl2-manchester-syntax/), [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-207](https://api.crossref.org/works/10.3390/app16041821), [LIT-208](https://keet.wordpress.com/page/2/), [LIT-209](https://proceedings.mlr.press/v284/barua25a.html), [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-065",
+          "markdown": "| <a id=\"gem-cl-onto-065\"></a>GEM-CL-ONTO-065 | **partly** | The 2024 active-learning abstract tests incorrect/inconsistent answers. The detailed long-query/caching account belongs to the later EL-terminology study. | [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf), [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 50,
+          "markdown": "| 50 | [supplied](https://ceur-ws.org/Vol-3739/abstract-18.pdf) | [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf) | Full five-page PDF read. | partly |",
+          "supplied_urls": [
+            "https://ceur-ws.org/Vol-3739/abstract-18.pdf"
+          ],
+          "lit_ids": [
+            "LIT-210"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-210 — Early active ontology learning\n\n**Citation:** Matteo Magnini, Ana Ozaki and Riccardo Squarcialupi. Actively Learning Ontologies from LLMs: First Results (Extended Abstract). DL 2024, CEUR-WS 3739, abstract 18, workshop 2024-06-18–21.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://ceur-ws.org/Vol-3739/abstract-18.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe authors use Manchester syntax for membership queries and report incorrect and inconsistent answers. This supports caution about using model judgments as logic. It is not the later detailed caching/long-question study and is not a proof of format superiority.\n\n**Evidence read:** Full five-page extended abstract, probing and results. **Report claims:** [GEM-CL-ONTO-065](#gem-cl-onto-065).",
+    "summary_markdown": "The authors use Manchester syntax for membership queries and report incorrect and inconsistent answers. This supports caution about using model judgments as logic. It is not the later detailed caching/long-question study and is not a proof of format superiority.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-060\"></a>GEM-CL-ONTO-060 | **partly** | Manchester is used in real studies and has an official grammar. Claims of highest LLM readability/comprehension lack an equivalent-information format benchmark; DL-ReasonSuite full text was blocked. | [LIT-015](https://www.w3.org/TR/owl2-manchester-syntax/), [LIT-197](https://arxiv.org/html/2506.01232v1), [LIT-207](https://api.crossref.org/works/10.3390/app16041821), [LIT-208](https://keet.wordpress.com/page/2/), [LIT-209](https://proceedings.mlr.press/v284/barua25a.html), [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf) |\n| <a id=\"gem-cl-onto-065\"></a>GEM-CL-ONTO-065 | **partly** | The 2024 active-learning abstract tests incorrect/inconsistent answers. The detailed long-query/caching account belongs to the later EL-terminology study. | [LIT-210](https://ceur-ws.org/Vol-3739/abstract-18.pdf), [LIT-217](https://journals.sagepub.com/doi/10.3233/FAIA251009) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

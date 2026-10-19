@@ -1,0 +1,92 @@
+{
+  "key": "gem638-current-opencode-mini-and-accounting-source",
+  "area": "runtime",
+  "title": "mini.ts; mini command handler; session schema; CLI",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "OpenCode contributors"
+  ],
+  "venue": "Official anomalyco/opencode source at ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e, 2026-10-19",
+  "version": "commit ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e",
+  "lit_ids": [
+    "LIT-638"
+  ],
+  "source_urls": [
+    "https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/cli/src/mini.ts",
+    "https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/cli/src/commands/handlers/mini.ts",
+    "https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/schema/src/session.ts",
+    "https://opencode.ai/docs/cli/"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/cli/src/mini.ts",
+    "https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/cli/src/commands/handlers/mini.ts",
+    "https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/schema/src/session.ts",
+    "https://opencode.ai/docs/cli/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/cli/src/mini.ts",
+  "schema_version": 1,
+  "fullcitation": "OpenCode contributors. mini.ts; mini command handler; session schema; CLI. Official anomalyco/opencode source at ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e, 2026-10-19; current CLI documentation retrieved 2026-10-19.",
+  "summary": "The mini input explicitly carries replay and replayLimit. Current session schema exposes cost and token usage. CLI docs verify continue and fork. This corroborates interface support while keeping mini controls separate from generic TUI flags.",
+  "claims": "| GEM-CL-SESSION-13 | Current OpenCode stores local session state and reports cost plus input/output/reasoning/cache accounting. | LIT-592/638 support storage/accounting; exact SQL-column schema and all platforms' paths were not established as universal. | partly |\n| GEM-CL-SESSION-14 | OpenCode offers continue/fork, generic TUI replay flags, hidden agents, and automatic pruning unless disabled. | LIT-130/638 support continue/fork and mini replay inputs. Mini is narrower than generic TUI; prune currently defaults false. | partly |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Pinned MiniCommandInput, handler, Session.Info schema and main CLI flags.",
+  "evidence_scope": "Pinned MiniCommandInput, handler, Session.Info schema and main CLI flags.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-638",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "OpenCode contributors. mini.ts; mini command handler; session schema; CLI. Official anomalyco/opencode source at ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e, 2026-10-19; current CLI documentation retrieved 2026-10-19.",
+      "summary": "The mini input explicitly carries replay and replayLimit. Current session schema exposes cost and token usage. CLI docs verify continue and fork. This corroborates interface support while keeping mini controls separate from generic TUI flags.",
+      "evidence_scope": "Pinned MiniCommandInput, handler, Session.Info schema and main CLI flags.",
+      "source_urls": [
+        "https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/cli/src/mini.ts",
+        "https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/cli/src/commands/handlers/mini.ts",
+        "https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/schema/src/session.ts",
+        "https://opencode.ai/docs/cli/"
+      ],
+      "verified_urls": [
+        "https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/cli/src/mini.ts",
+        "https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/cli/src/commands/handlers/mini.ts",
+        "https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/schema/src/session.ts",
+        "https://opencode.ai/docs/cli/"
+      ],
+      "source_entry_markdown": "### LIT-638 · Current OpenCode mini and accounting source\n\n**Full citation:** OpenCode contributors. mini.ts; mini command handler; session schema; CLI. Official anomalyco/opencode source at ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e, 2026-10-19; current CLI documentation retrieved 2026-10-19.\n\n**URLs:** [source](https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/cli/src/mini.ts); [additional evidence 1](https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/cli/src/commands/handlers/mini.ts); [additional evidence 2](https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/schema/src/session.ts); [additional evidence 3](https://opencode.ai/docs/cli/) **Citation IDs:** supplementary primary check / named method.\n\nThe mini input explicitly carries replay and replayLimit. Current session schema exposes cost and token usage. CLI docs verify continue and fork. This corroborates interface support while keeping mini controls separate from generic TUI flags.\n\n**Attributed report claims:** 12–16: accounting and replay-control scope. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Pinned MiniCommandInput, handler, Session.Info schema and main CLI flags.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-13",
+          "markdown": "| GEM-CL-SESSION-13 | Current OpenCode stores local session state and reports cost plus input/output/reasoning/cache accounting. | LIT-592/638 support storage/accounting; exact SQL-column schema and all platforms' paths were not established as universal. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-14",
+          "markdown": "| GEM-CL-SESSION-14 | OpenCode offers continue/fork, generic TUI replay flags, hidden agents, and automatic pruning unless disabled. | LIT-130/638 support continue/fork and mini replay inputs. Mini is narrower than generic TUI; prune currently defaults false. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-638 · Current OpenCode mini and accounting source\n\n**Full citation:** OpenCode contributors. mini.ts; mini command handler; session schema; CLI. Official anomalyco/opencode source at ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e, 2026-10-19; current CLI documentation retrieved 2026-10-19.\n\n**URLs:** [source](https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/cli/src/mini.ts); [additional evidence 1](https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/cli/src/commands/handlers/mini.ts); [additional evidence 2](https://raw.githubusercontent.com/anomalyco/opencode/ba06ff9e0bf2dcefbbbc3a1d6094f3572d77c84e/packages/schema/src/session.ts); [additional evidence 3](https://opencode.ai/docs/cli/) **Citation IDs:** supplementary primary check / named method.\n\nThe mini input explicitly carries replay and replayLimit. Current session schema exposes cost and token usage. CLI docs verify continue and fork. This corroborates interface support while keeping mini controls separate from generic TUI flags.\n\n**Attributed report claims:** 12–16: accounting and replay-control scope. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Pinned MiniCommandInput, handler, Session.Info schema and main CLI flags.",
+    "summary_markdown": "The mini input explicitly carries replay and replayLimit. Current session schema exposes cost and token usage. CLI docs verify continue and fork. This corroborates interface support while keeping mini controls separate from generic TUI flags.",
+    "claims_markdown": "| GEM-CL-SESSION-13 | Current OpenCode stores local session state and reports cost plus input/output/reasoning/cache accounting. | LIT-592/638 support storage/accounting; exact SQL-column schema and all platforms' paths were not established as universal. | partly |\n| GEM-CL-SESSION-14 | OpenCode offers continue/fork, generic TUI replay flags, hidden agents, and automatic pruning unless disabled. | LIT-130/638 support continue/fork and mini replay inputs. Mini is narrower than generic TUI; prune currently defaults false. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

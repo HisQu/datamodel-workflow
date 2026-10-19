@@ -1,0 +1,74 @@
+{
+  "key": "gem229-sqlite-fts5",
+  "area": "retrieval",
+  "title": "SQLite FTS5 Extension",
+  "source_type": "document",
+  "authors": [
+    "SQLite project"
+  ],
+  "venue": "Undated living official documentation, ",
+  "lit_ids": [
+    "LIT-229"
+  ],
+  "source_urls": [
+    "https://sqlite.org/fts5.html"
+  ],
+  "verified_urls": [
+    "https://sqlite.org/fts5.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://sqlite.org/fts5.html",
+  "schema_version": 1,
+  "fullcitation": "SQLite project. SQLite FTS5 Extension. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+  "summary": "FTS5 supports token search, prefix queries, BM25 and a trigram tokenizer. Trigrams provide substring matching; they do not supply Latin/German morphological analysis. The report combines distinct options without an evaluated tokenizer/query contract.",
+  "claims": "| <a id=\"gem-cl-onto-083\"></a>GEM-CL-ONTO-083 | **no** | FTS5 trigrams are substring matching, not Latin/German stemming. Prefix matching and tokenizer choice need separate configuration. | [LIT-229](https://sqlite.org/fts5.html) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Trigram tokenizer §4.3.4, prefix queries and BM25 documentation.",
+  "evidence_scope": "Trigram tokenizer §4.3.4, prefix queries and BM25 documentation.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-229",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "SQLite project. SQLite FTS5 Extension. Undated living official documentation, retrieved 2026-10-19; no release pinned.",
+      "summary": "FTS5 supports token search, prefix queries, BM25 and a trigram tokenizer. Trigrams provide substring matching; they do not supply Latin/German morphological analysis. The report combines distinct options without an evaluated tokenizer/query contract.",
+      "evidence_scope": "Trigram tokenizer §4.3.4, prefix queries and BM25 documentation.",
+      "source_urls": [
+        "https://sqlite.org/fts5.html"
+      ],
+      "verified_urls": [
+        "https://sqlite.org/fts5.html"
+      ],
+      "source_entry_markdown": "### LIT-229 — SQLite FTS5\n\n**Citation:** SQLite project. SQLite FTS5 Extension. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://sqlite.org/fts5.html). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nFTS5 supports token search, prefix queries, BM25 and a trigram tokenizer. Trigrams provide substring matching; they do not supply Latin/German morphological analysis. The report combines distinct options without an evaluated tokenizer/query contract.\n\n**Evidence read:** Trigram tokenizer §4.3.4, prefix queries and BM25 documentation. **Report claims:** [GEM-CL-ONTO-083](#gem-cl-onto-083).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-083",
+          "markdown": "| <a id=\"gem-cl-onto-083\"></a>GEM-CL-ONTO-083 | **no** | FTS5 trigrams are substring matching, not Latin/German stemming. Prefix matching and tokenizer choice need separate configuration. | [LIT-229](https://sqlite.org/fts5.html) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-229 — SQLite FTS5\n\n**Citation:** SQLite project. SQLite FTS5 Extension. Undated living official documentation, retrieved 2026-10-19; no release pinned.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://sqlite.org/fts5.html). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nFTS5 supports token search, prefix queries, BM25 and a trigram tokenizer. Trigrams provide substring matching; they do not supply Latin/German morphological analysis. The report combines distinct options without an evaluated tokenizer/query contract.\n\n**Evidence read:** Trigram tokenizer §4.3.4, prefix queries and BM25 documentation. **Report claims:** [GEM-CL-ONTO-083](#gem-cl-onto-083).",
+    "summary_markdown": "FTS5 supports token search, prefix queries, BM25 and a trigram tokenizer. Trigrams provide substring matching; they do not supply Latin/German morphological analysis. The report combines distinct options without an evaluated tokenizer/query contract.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-083\"></a>GEM-CL-ONTO-083 | **no** | FTS5 trigrams are substring matching, not Latin/German stemming. Prefix matching and tokenizer choice need separate configuration. | [LIT-229](https://sqlite.org/fts5.html) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

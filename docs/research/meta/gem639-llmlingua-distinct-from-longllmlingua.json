@@ -1,0 +1,106 @@
+{
+  "key": "gem639-llmlingua-distinct-from-longllmlingua",
+  "area": "runtime",
+  "title": "LLMLingua: Compressing Prompts for Accelerated Inference of Large Language Models",
+  "source_type": "paper",
+  "authors": [
+    "Huiqiang Jiang",
+    "Qianhui Wu",
+    "Chin-Yew Lin",
+    "Yuqing Yang",
+    "Lili Qiu"
+  ],
+  "venue": "EMNLP 2023",
+  "year": 2023,
+  "version": "arXiv v2",
+  "version_date": "2023-12-06",
+  "lit_ids": [
+    "LIT-639"
+  ],
+  "source_urls": [
+    "https://aclanthology.org/2023.emnlp-main.825/",
+    "https://arxiv.org/abs/2310.05736",
+    "https://doi.org/10.18653/v1/2023.emnlp-main.825",
+    "https://arxiv.org/html/2310.05736v2"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2023.emnlp-main.825/",
+    "https://arxiv.org/abs/2310.05736",
+    "https://doi.org/10.18653/v1/2023.emnlp-main.825",
+    "https://arxiv.org/html/2310.05736v2"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://aclanthology.org/2023.emnlp-main.825/",
+  "schema_version": 1,
+  "fullcitation": "Huiqiang Jiang, Qianhui Wu, Chin-Yew Lin, Yuqing Yang, Lili Qiu. LLMLingua: Compressing Prompts for Accelerated Inference of Large Language Models. Proceedings of EMNLP 2023, Association for Computational Linguistics, pp. 13358–13376. DOI 10.18653/v1/2023.emnlp-main.825; arXiv:2310.05736v2, revised 2023-12-06. Retrieved 2026-10-19.",
+  "summary": "The paper describes budget-controlled compression with a smaller model. Its experiments cover reasoning, conversation and summarization. They do not provide a controlled executable-code syntax comparison with line deletion. It is distinct from the earlier audit's LongLLMLingua.",
+  "claims": "| GEM-CL-SESSION-53 | LLMLingua fractures code syntax while line deletion is semantically safe. | LIT-639's method/evaluation do not establish that comparison; vendor LIT-586 supplies no controlled code/ontology test. | not verifiable |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Publisher record, DOI redirect, exact v2 HTML §§4, 5.1, 5.5 and Appendix A.1. No measured code-fracture comparison established.",
+  "evidence_scope": "Publisher record, DOI redirect, exact v2 HTML §§4, 5.1, 5.5 and Appendix A.1. No measured code-fracture comparison established.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "arxiv-2310.05736",
+      "title": "LLMLingua: Compressing Prompts for Accelerated Inference of Large Language Models",
+      "urls": [
+        "https://aclanthology.org/2023.emnlp-main.825/",
+        "https://arxiv.org/abs/2310.05736",
+        "https://doi.org/10.18653/v1/2023.emnlp-main.825",
+        "https://arxiv.org/html/2310.05736v2"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-639",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "not verifiable",
+      "fullcitation": "Huiqiang Jiang, Qianhui Wu, Chin-Yew Lin, Yuqing Yang, Lili Qiu. LLMLingua: Compressing Prompts for Accelerated Inference of Large Language Models. Proceedings of EMNLP 2023, Association for Computational Linguistics, pp. 13358–13376. DOI 10.18653/v1/2023.emnlp-main.825; arXiv:2310.05736v2, revised 2023-12-06. Retrieved 2026-10-19.",
+      "summary": "The paper describes budget-controlled compression with a smaller model. Its experiments cover reasoning, conversation and summarization. They do not provide a controlled executable-code syntax comparison with line deletion. It is distinct from the earlier audit's LongLLMLingua.",
+      "evidence_scope": "Publisher record, DOI redirect, exact v2 HTML §§4, 5.1, 5.5 and Appendix A.1. No measured code-fracture comparison established.",
+      "source_urls": [
+        "https://aclanthology.org/2023.emnlp-main.825/",
+        "https://arxiv.org/abs/2310.05736",
+        "https://doi.org/10.18653/v1/2023.emnlp-main.825",
+        "https://arxiv.org/html/2310.05736v2"
+      ],
+      "verified_urls": [
+        "https://aclanthology.org/2023.emnlp-main.825/",
+        "https://arxiv.org/abs/2310.05736",
+        "https://doi.org/10.18653/v1/2023.emnlp-main.825",
+        "https://arxiv.org/html/2310.05736v2"
+      ],
+      "source_entry_markdown": "### LIT-639 · LLMLingua, distinct from LongLLMLingua\n\n**Full citation:** Huiqiang Jiang, Qianhui Wu, Chin-Yew Lin, Yuqing Yang, Lili Qiu. LLMLingua: Compressing Prompts for Accelerated Inference of Large Language Models. Proceedings of EMNLP 2023, Association for Computational Linguistics, pp. 13358–13376. DOI 10.18653/v1/2023.emnlp-main.825; arXiv:2310.05736v2, revised 2023-12-06. Retrieved 2026-10-19.\n\n**URLs:** [source](https://aclanthology.org/2023.emnlp-main.825/); [additional evidence 1](https://arxiv.org/abs/2310.05736); [DOI](https://doi.org/10.18653/v1/2023.emnlp-main.825); [full HTML v2](https://arxiv.org/html/2310.05736v2) **Citation IDs:** supplementary primary check / named method.\n\nThe paper describes budget-controlled compression with a smaller model. Its experiments cover reasoning, conversation and summarization. They do not provide a controlled executable-code syntax comparison with line deletion. It is distinct from the earlier audit's LongLLMLingua.\n\n**Attributed report claims:** 53: token-level pruning comparison. **Identity:** verified. **Support:** not verifiable. **Checked:** 2026-10-19. **Evidence read / access:** Publisher record, DOI redirect, exact v2 HTML §§4, 5.1, 5.5 and Appendix A.1. No measured code-fracture comparison established.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-53",
+          "markdown": "| GEM-CL-SESSION-53 | LLMLingua fractures code syntax while line deletion is semantically safe. | LIT-639's method/evaluation do not establish that comparison; vendor LIT-586 supplies no controlled code/ontology test. | not verifiable |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-639 · LLMLingua, distinct from LongLLMLingua\n\n**Full citation:** Huiqiang Jiang, Qianhui Wu, Chin-Yew Lin, Yuqing Yang, Lili Qiu. LLMLingua: Compressing Prompts for Accelerated Inference of Large Language Models. Proceedings of EMNLP 2023, Association for Computational Linguistics, pp. 13358–13376. DOI 10.18653/v1/2023.emnlp-main.825; arXiv:2310.05736v2, revised 2023-12-06. Retrieved 2026-10-19.\n\n**URLs:** [source](https://aclanthology.org/2023.emnlp-main.825/); [additional evidence 1](https://arxiv.org/abs/2310.05736); [DOI](https://doi.org/10.18653/v1/2023.emnlp-main.825); [full HTML v2](https://arxiv.org/html/2310.05736v2) **Citation IDs:** supplementary primary check / named method.\n\nThe paper describes budget-controlled compression with a smaller model. Its experiments cover reasoning, conversation and summarization. They do not provide a controlled executable-code syntax comparison with line deletion. It is distinct from the earlier audit's LongLLMLingua.\n\n**Attributed report claims:** 53: token-level pruning comparison. **Identity:** verified. **Support:** not verifiable. **Checked:** 2026-10-19. **Evidence read / access:** Publisher record, DOI redirect, exact v2 HTML §§4, 5.1, 5.5 and Appendix A.1. No measured code-fracture comparison established.",
+    "summary_markdown": "The paper describes budget-controlled compression with a smaller model. Its experiments cover reasoning, conversation and summarization. They do not provide a controlled executable-code syntax comparison with line deletion. It is distinct from the earlier audit's LongLLMLingua.",
+    "claims_markdown": "| GEM-CL-SESSION-53 | LLMLingua fractures code syntax while line deletion is semantically safe. | LIT-639's method/evaluation do not establish that comparison; vendor LIT-586 supplies no controlled code/ontology test. | not verifiable |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

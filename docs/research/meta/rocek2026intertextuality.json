@@ -1,0 +1,56 @@
+{
+  "key": "rocek2026intertextuality",
+  "area": "historical-text",
+  "title": "Intertextuality as a Retrieval Task: Benchmarking Text Reuse in Classical and Medieval Latin",
+  "year": 2026,
+  "source_type": "talk_abstract",
+  "authors": [
+    "Martin Roček"
+  ],
+  "venue": "Second Exchange Meeting of SCOOP, University of Vienna",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-162"
+  ],
+  "url": "https://indico.global/event/18380/contributions/160978/",
+  "source_urls": [
+    "https://indico.global/event/18380/contributions/160978/"
+  ],
+  "verified_urls": [
+    "https://indico.global/event/18380/contributions/160978/"
+  ],
+  "fullcitation": "Martin Roček. “Intertextuality as a Retrieval Task: Benchmarking Text Reuse in Classical and Medieval Latin.” Second Exchange Meeting of SCOOP: International Network for Automated Text Recognition of Historical Sources, University of Vienna, **2026-09-08**, 12:00, 20-minute contribution. Official Indico programme and abstract. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [official contribution page](https://indico.global/event/18380/contributions/160978/) describes comparisons of BM25, generic/Latin-specific embeddings, rank fusion and reranking on classical and medieval Latin text reuse. The speaker reports different winners across corpora and potential benefits of fusion and reranking. The page states that no presentation materials are available. The browser text-fetch tool failed, but a direct public HTTP retrieval returned 200 and the full programme/abstract was read in memory. This is primary evidence of a named research contribution and its claims, not a peer-reviewed or independently reproducible performance result.",
+  "claims": "**C-162 — partly:** The talk supplies directly relevant Latin retrieval activity before the actual check date and supports testing lexical/dense alternatives. Its claimed effectiveness cannot be verified from released runs or data here. It is new context, not an original report citation.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-3",
+    "D-2",
+    "D-6"
+  ],
+  "read": "Official programme and full talk abstract; no presentation materials",
+  "evidence_scope": "Official programme and full talk abstract; no presentation materials; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/historical-text-normalisation.md",
+    "literature_heading": "### LIT-162 · Latin intertextuality retrieval, preliminary talk abstract",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-162 · Latin intertextuality retrieval, preliminary talk abstract\n\n**Citation:** Martin Roček. “Intertextuality as a Retrieval Task: Benchmarking Text Reuse in Classical and Medieval Latin.” Second Exchange Meeting of SCOOP: International Network for Automated Text Recognition of Historical Sources, University of Vienna, **2026-09-08**, 12:00, 20-minute contribution. Official Indico programme and abstract. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [official contribution page](https://indico.global/event/18380/contributions/160978/) describes comparisons of BM25, generic/Latin-specific embeddings, rank fusion and reranking on classical and medieval Latin text reuse. The speaker reports different winners across corpora and potential benefits of fusion and reranking. The page states that no presentation materials are available. The browser text-fetch tool failed, but a direct public HTTP retrieval returned 200 and the full programme/abstract was read in memory. This is primary evidence of a named research contribution and its claims, not a peer-reviewed or independently reproducible performance result.\n\n**C-162 — partly:** The talk supplies directly relevant Latin retrieval activity before the actual check date and supports testing lexical/dense alternatives. Its claimed effectiveness cannot be verified from released runs or data here. It is new context, not an original report citation.",
+    "summary_markdown": "The [official contribution page](https://indico.global/event/18380/contributions/160978/) describes comparisons of BM25, generic/Latin-specific embeddings, rank fusion and reranking on classical and medieval Latin text reuse. The speaker reports different winners across corpora and potential benefits of fusion and reranking. The page states that no presentation materials are available. The browser text-fetch tool failed, but a direct public HTTP retrieval returned 200 and the full programme/abstract was read in memory. This is primary evidence of a named research contribution and its claims, not a peer-reviewed or independently reproducible performance result.",
+    "claims_markdown": "**C-162 — partly:** The talk supplies directly relevant Latin retrieval activity before the actual check date and supports testing lexical/dense alternatives. Its claimed effectiveness cannot be verified from released runs or data here. It is new context, not an original report citation.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version_date": "2026-09-08",
+  "version_date_kind": "talk date, not paper publication"
+}

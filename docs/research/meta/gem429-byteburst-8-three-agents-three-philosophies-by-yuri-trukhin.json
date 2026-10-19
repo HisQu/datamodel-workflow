@@ -1,0 +1,83 @@
+{
+  "key": "gem429-byteburst-8-three-agents-three-philosophies-by-yuri-trukhin",
+  "area": "security",
+  "title": "ByteBurst #8: Three Agents, Three Philosophies | by Yuri Trukhin",
+  "source_type": "document",
+  "authors": [
+    "Yuri Trukhin"
+  ],
+  "venue": "Medium, 31 March 2026",
+  "year": 2026,
+  "version_date": "2026-03-31",
+  "lit_ids": [
+    "LIT-429"
+  ],
+  "source_urls": [
+    "https://medium.com/trukhinyuri/byteburst-8-three-agents-three-philosophies-1d88af1882b7"
+  ],
+  "verified_urls": [
+    "https://medium.com/trukhinyuri/byteburst-8-three-agents-three-philosophies-1d88af1882b7"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://medium.com/trukhinyuri/byteburst-8-three-agents-three-philosophies-1d88af1882b7",
+  "schema_version": 1,
+  "fullcitation": "Yuri Trukhin. *ByteBurst #8: Three Agents, Three Philosophies | by Yuri Trukhin*. Medium, 31 March 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://medium.com/trukhinyuri/byteburst-8-three-agents-three-philosophies-1d88af1882b7>. Citation **53**.",
+  "summary": "This broad architecture comparison discusses agent loops, tools and security layers. It is secondary and includes inferred internals. It cannot by itself validate a stable Seatbelt API or the report’s minimal profile.",
+  "claims": "**Citation:** Yuri Trukhin. *ByteBurst #8: Three Agents, Three Philosophies | by Yuri Trukhin*. Medium, 31 March 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://medium.com/trukhinyuri/byteburst-8-three-agents-three-philosophies-1d88af1882b7>. Citation **53**.\n\nThis broad architecture comparison discusses agent loops, tools and security layers. It is secondary and includes inferred internals. It cannot by itself validate a stable Seatbelt API or the report’s minimal profile.\n\n**Report attribution:** Section 2: Scheme profile construction and harness architecture. **Evidence read:** Article metadata and sandbox/security sections via web extraction; direct HTTP blocked.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Article metadata and sandbox/security sections via web extraction; direct HTTP blocked.",
+  "evidence_scope": "Article metadata and sandbox/security sections via web extraction; direct HTTP blocked.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-429",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Yuri Trukhin. *ByteBurst #8: Three Agents, Three Philosophies | by Yuri Trukhin*. Medium, 31 March 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://medium.com/trukhinyuri/byteburst-8-three-agents-three-philosophies-1d88af1882b7>. Citation **53**.",
+      "summary": "This broad architecture comparison discusses agent loops, tools and security layers. It is secondary and includes inferred internals. It cannot by itself validate a stable Seatbelt API or the report’s minimal profile.",
+      "evidence_scope": "Article metadata and sandbox/security sections via web extraction; direct HTTP blocked.",
+      "source_urls": [
+        "https://medium.com/trukhinyuri/byteburst-8-three-agents-three-philosophies-1d88af1882b7"
+      ],
+      "verified_urls": [
+        "https://medium.com/trukhinyuri/byteburst-8-three-agents-three-philosophies-1d88af1882b7"
+      ],
+      "source_entry_markdown": "#### LIT-429 — ByteBurst #8: Three Agents, Three Philosophies | by Yuri Trukhin\n\n**Citation:** Yuri Trukhin. *ByteBurst #8: Three Agents, Three Philosophies | by Yuri Trukhin*. Medium, 31 March 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://medium.com/trukhinyuri/byteburst-8-three-agents-three-philosophies-1d88af1882b7>. Citation **53**.\n\nThis broad architecture comparison discusses agent loops, tools and security layers. It is secondary and includes inferred internals. It cannot by itself validate a stable Seatbelt API or the report’s minimal profile.\n\n**Report attribution:** Section 2: Scheme profile construction and harness architecture. **Evidence read:** Article metadata and sandbox/security sections via web extraction; direct HTTP blocked.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 53,
+          "markdown": "| 53 | <https://medium.com/trukhinyuri/byteburst-8-three-agents-three-philosophies-1d88af1882b7> | LIT-429; primary LIT-389 | Web article read; direct HTTP 403. | **partly** |",
+          "supplied_urls": [
+            "https://medium.com/trukhinyuri/byteburst-8-three-agents-three-philosophies-1d88af1882b7"
+          ],
+          "lit_ids": [
+            "LIT-429",
+            "LIT-389"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-429 — ByteBurst #8: Three Agents, Three Philosophies | by Yuri Trukhin\n\n**Citation:** Yuri Trukhin. *ByteBurst #8: Three Agents, Three Philosophies | by Yuri Trukhin*. Medium, 31 March 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://medium.com/trukhinyuri/byteburst-8-three-agents-three-philosophies-1d88af1882b7>. Citation **53**.\n\nThis broad architecture comparison discusses agent loops, tools and security layers. It is secondary and includes inferred internals. It cannot by itself validate a stable Seatbelt API or the report’s minimal profile.\n\n**Report attribution:** Section 2: Scheme profile construction and harness architecture. **Evidence read:** Article metadata and sandbox/security sections via web extraction; direct HTTP blocked.",
+    "summary_markdown": "This broad architecture comparison discusses agent loops, tools and security layers. It is secondary and includes inferred internals. It cannot by itself validate a stable Seatbelt API or the report’s minimal profile.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

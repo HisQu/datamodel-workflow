@@ -1,0 +1,78 @@
+{
+  "key": "gem351-cohere-embedding-model-api-evidence",
+  "area": "retrieval",
+  "title": "Cohere's Embed Models (Details and Application)",
+  "source_type": "mixed_source_cluster",
+  "authors": [
+    "Cohere"
+  ],
+  "venue": "and *Embed API (v2)*",
+  "lit_ids": [
+    "LIT-351"
+  ],
+  "source_urls": [
+    "https://docs.cohere.com/docs/cohere-embed",
+    "https://docs.cohere.com/reference/embed"
+  ],
+  "verified_urls": [
+    "https://docs.cohere.com/docs/cohere-embed",
+    "https://docs.cohere.com/reference/embed"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://docs.cohere.com/docs/cohere-embed",
+  "schema_version": 1,
+  "fullcitation": "Cohere. *Cohere's Embed Models (Details and Application)* and *Embed API (v2)*. Official undated living documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Model guide](https://docs.cohere.com/docs/cohere-embed), [API reference](https://docs.cohere.com/reference/embed).",
+  "summary": "The model table and request parameters document embed-multilingual-v3.0 at 1024 dimensions, input roles and supported numeric/binary output choices. They do not establish a historical-Latin advantage over other encoders or an immutable model output guarantee. The public pricing page yielded no readable rate text in this session; $0.10/M is therefore a conditional report assumption, not a freshly verified Cohere list price. The report's $12.50 arithmetic is correct only if that rate and its 125M-token premise apply.",
+  "claims": "| GEM-CL-VEC-38 | At 125M tokens, small costs $2.50 and large $16.25; Cohere costs $12.50. | partly | The first two follow the checked rates. Cohere uses an unread current price assumption of $0.10/M, not a newly verified rate (LIT-351). |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The model table and request parameters document embed-multilingual-v3.0 at 1024 dimensions, input roles and supported numeric/binary output choices. They do not establish a historical-Latin advantage over other encoders or an immutable model output guarantee. The public pricing page yielded no readable rate text in this session; $0.10/M is therefore a conditional report assumption, not a freshly verified Cohere list price. The report's $12.50 arithmetic is correct only if that rate and its 125M-token premise apply.",
+  "evidence_scope": "The model table and request parameters document embed-multilingual-v3.0 at 1024 dimensions, input roles and supported numeric/binary output choices. They do not establish a historical-Latin advantage over other encoders or an immutable model output guarantee. The public pricing page yielded no readable rate text in this session; $0.10/M is therefore a conditional report assumption, not a freshly verified Cohere list price. The report's $12.50 arithmetic is correct only if that rate and its 125M-token premise apply.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-351",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Cohere. *Cohere's Embed Models (Details and Application)* and *Embed API (v2)*. Official undated living documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Model guide](https://docs.cohere.com/docs/cohere-embed), [API reference](https://docs.cohere.com/reference/embed).",
+      "summary": "The model table and request parameters document embed-multilingual-v3.0 at 1024 dimensions, input roles and supported numeric/binary output choices. They do not establish a historical-Latin advantage over other encoders or an immutable model output guarantee. The public pricing page yielded no readable rate text in this session; $0.10/M is therefore a conditional report assumption, not a freshly verified Cohere list price. The report's $12.50 arithmetic is correct only if that rate and its 125M-token premise apply.",
+      "evidence_scope": "The model table and request parameters document embed-multilingual-v3.0 at 1024 dimensions, input roles and supported numeric/binary output choices. They do not establish a historical-Latin advantage over other encoders or an immutable model output guarantee. The public pricing page yielded no readable rate text in this session; $0.10/M is therefore a conditional report assumption, not a freshly verified Cohere list price. The report's $12.50 arithmetic is correct only if that rate and its 125M-token premise apply.",
+      "source_urls": [
+        "https://docs.cohere.com/docs/cohere-embed",
+        "https://docs.cohere.com/reference/embed"
+      ],
+      "verified_urls": [
+        "https://docs.cohere.com/docs/cohere-embed",
+        "https://docs.cohere.com/reference/embed"
+      ],
+      "source_entry_markdown": "### LIT-351 - Cohere embedding model/API evidence\n\n**Citation:** Cohere. *Cohere's Embed Models (Details and Application)* and *Embed API (v2)*. Official undated living documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Model guide](https://docs.cohere.com/docs/cohere-embed), [API reference](https://docs.cohere.com/reference/embed).\n\nThe model table and request parameters document embed-multilingual-v3.0 at 1024 dimensions, input roles and supported numeric/binary output choices. They do not establish a historical-Latin advantage over other encoders or an immutable model output guarantee. The public pricing page yielded no readable rate text in this session; $0.10/M is therefore a conditional report assumption, not a freshly verified Cohere list price. The report's $12.50 arithmetic is correct only if that rate and its 125M-token premise apply.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-38",
+          "markdown": "| GEM-CL-VEC-38 | At 125M tokens, small costs $2.50 and large $16.25; Cohere costs $12.50. | partly | The first two follow the checked rates. Cohere uses an unread current price assumption of $0.10/M, not a newly verified rate (LIT-351). |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-351 - Cohere embedding model/API evidence\n\n**Citation:** Cohere. *Cohere's Embed Models (Details and Application)* and *Embed API (v2)*. Official undated living documentation, retrieved 2026-10-19. **Identity verified: yes. Support: partly.** [Model guide](https://docs.cohere.com/docs/cohere-embed), [API reference](https://docs.cohere.com/reference/embed).\n\nThe model table and request parameters document embed-multilingual-v3.0 at 1024 dimensions, input roles and supported numeric/binary output choices. They do not establish a historical-Latin advantage over other encoders or an immutable model output guarantee. The public pricing page yielded no readable rate text in this session; $0.10/M is therefore a conditional report assumption, not a freshly verified Cohere list price. The report's $12.50 arithmetic is correct only if that rate and its 125M-token premise apply.",
+    "summary_markdown": "The model table and request parameters document embed-multilingual-v3.0 at 1024 dimensions, input roles and supported numeric/binary output choices. They do not establish a historical-Latin advantage over other encoders or an immutable model output guarantee. The public pricing page yielded no readable rate text in this session; $0.10/M is therefore a conditional report assumption, not a freshly verified Cohere list price. The report's $12.50 arithmetic is correct only if that rate and its 125M-token premise apply.",
+    "claims_markdown": "| GEM-CL-VEC-38 | At 125M tokens, small costs $2.50 and large $16.25; Cohere costs $12.50. | partly | The first two follow the checked rates. Cohere uses an unread current price assumption of $0.10/M, not a newly verified rate (LIT-351). |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

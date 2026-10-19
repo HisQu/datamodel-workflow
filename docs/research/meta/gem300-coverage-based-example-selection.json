@@ -1,0 +1,112 @@
+{
+  "key": "gem300-coverage-based-example-selection",
+  "area": "retrieval",
+  "title": "Coverage-based Example Selection for In-Context Learning",
+  "source_type": "paper",
+  "authors": [
+    "Shivanshu Gupta",
+    "Matt Gardner",
+    "Sameer Singh"
+  ],
+  "venue": "Findings of EMNLP 2023",
+  "year": 2023,
+  "lit_ids": [
+    "LIT-300"
+  ],
+  "source_urls": [
+    "https://aclanthology.org/2023.findings-emnlp.930/",
+    "https://aclanthology.org/2023.findings-emnlp.930.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2023.findings-emnlp.930/",
+    "https://aclanthology.org/2023.findings-emnlp.930.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://aclanthology.org/2023.findings-emnlp.930/",
+  "schema_version": 1,
+  "fullcitation": "Shivanshu Gupta, Matt Gardner and Sameer Singh. *Coverage-based Example Selection for In-Context Learning*. Findings of EMNLP 2023, ACL, pp. 13924-13950, December 2023. DOI 10.18653/v1/2023.findings-emnlp.930. **Identity verified: yes. Support: partly.** [Working primary record](https://aclanthology.org/2023.findings-emnlp.930/) and [paper](https://aclanthology.org/2023.findings-emnlp.930.pdf).",
+  "summary": "The abstract and Set-BSR method test coverage of salient input aspects using token-level similarity. Citations 23/77 and body variants resolve to this same paper; Semantic Scholar fetches failed, while ResearchGate exposed its metadata. Gemini omits Singh and equates Set-BSR with a 64-bit ontology-label bonus. Coverage motivates testing that proposal, but the paper does not guarantee complete label coverage, parent-document uniqueness or a historical extraction gain. This is not Levy et al.'s different paper, LIT-051.",
+  "claims": "| GEM-CL-VEC-61 | Coverage-based selection uses Set-BSR to reduce redundant demonstrations. | yes | LIT-300's primary method supports salient-aspect coverage. It is distinct from raw class-label counting. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The abstract and Set-BSR method test coverage of salient input aspects using token-level similarity. Citations 23/77 and body variants resolve to this same paper; Semantic Scholar fetches failed, while ResearchGate exposed its metadata. Gemini omits Singh and equates Set-BSR with a 64-bit ontology-label bonus. Coverage motivates testing that proposal, but the paper does not guarantee complete label coverage, parent-document uniqueness or a historical extraction gain. This is not Levy et al.'s different paper, LIT-051.",
+  "evidence_scope": "The abstract and Set-BSR method test coverage of salient input aspects using token-level similarity. Citations 23/77 and body variants resolve to this same paper; Semantic Scholar fetches failed, while ResearchGate exposed its metadata. Gemini omits Singh and equates Set-BSR with a 64-bit ontology-label bonus. Coverage motivates testing that proposal, but the paper does not guarantee complete label coverage, parent-document uniqueness or a historical extraction gain. This is not Levy et al.'s different paper, LIT-051.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem300-coverage-based-example-selection",
+      "title": "Coverage-based Example Selection for In-Context Learning",
+      "urls": [
+        "https://aclanthology.org/2023.findings-emnlp.930/",
+        "https://aclanthology.org/2023.findings-emnlp.930.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-300",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Shivanshu Gupta, Matt Gardner and Sameer Singh. *Coverage-based Example Selection for In-Context Learning*. Findings of EMNLP 2023, ACL, pp. 13924-13950, December 2023. DOI 10.18653/v1/2023.findings-emnlp.930. **Identity verified: yes. Support: partly.** [Working primary record](https://aclanthology.org/2023.findings-emnlp.930/) and [paper](https://aclanthology.org/2023.findings-emnlp.930.pdf).",
+      "summary": "The abstract and Set-BSR method test coverage of salient input aspects using token-level similarity. Citations 23/77 and body variants resolve to this same paper; Semantic Scholar fetches failed, while ResearchGate exposed its metadata. Gemini omits Singh and equates Set-BSR with a 64-bit ontology-label bonus. Coverage motivates testing that proposal, but the paper does not guarantee complete label coverage, parent-document uniqueness or a historical extraction gain. This is not Levy et al.'s different paper, LIT-051.",
+      "evidence_scope": "The abstract and Set-BSR method test coverage of salient input aspects using token-level similarity. Citations 23/77 and body variants resolve to this same paper; Semantic Scholar fetches failed, while ResearchGate exposed its metadata. Gemini omits Singh and equates Set-BSR with a 64-bit ontology-label bonus. Coverage motivates testing that proposal, but the paper does not guarantee complete label coverage, parent-document uniqueness or a historical extraction gain. This is not Levy et al.'s different paper, LIT-051.",
+      "source_urls": [
+        "https://aclanthology.org/2023.findings-emnlp.930/",
+        "https://aclanthology.org/2023.findings-emnlp.930.pdf"
+      ],
+      "verified_urls": [
+        "https://aclanthology.org/2023.findings-emnlp.930/",
+        "https://aclanthology.org/2023.findings-emnlp.930.pdf"
+      ],
+      "source_entry_markdown": "### LIT-300 - Coverage-based example selection\n\n**Citation:** Shivanshu Gupta, Matt Gardner and Sameer Singh. *Coverage-based Example Selection for In-Context Learning*. Findings of EMNLP 2023, ACL, pp. 13924-13950, December 2023. DOI 10.18653/v1/2023.findings-emnlp.930. **Identity verified: yes. Support: partly.** [Working primary record](https://aclanthology.org/2023.findings-emnlp.930/) and [paper](https://aclanthology.org/2023.findings-emnlp.930.pdf).\n\nThe abstract and Set-BSR method test coverage of salient input aspects using token-level similarity. Citations 23/77 and body variants resolve to this same paper; Semantic Scholar fetches failed, while ResearchGate exposed its metadata. Gemini omits Singh and equates Set-BSR with a 64-bit ontology-label bonus. Coverage motivates testing that proposal, but the paper does not guarantee complete label coverage, parent-document uniqueness or a historical extraction gain. This is not Levy et al.'s different paper, LIT-051.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-61",
+          "markdown": "| GEM-CL-VEC-61 | Coverage-based selection uses Set-BSR to reduce redundant demonstrations. | yes | LIT-300's primary method supports salient-aspect coverage. It is distinct from raw class-label counting. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 23,
+          "markdown": "| 23 | <https://www.researchgate.net/publication/376405171_Coverage-based_Example_Selection_for_In-Context_Learning> | [LIT-300](https://aclanthology.org/2023.findings-emnlp.930/) | Aggregator read; original ACL paper read. | partly |",
+          "supplied_urls": [
+            "https://www.researchgate.net/publication/376405171_Coverage-based_Example_Selection_for_In-Context_Learning"
+          ],
+          "lit_ids": [
+            "LIT-300"
+          ]
+        },
+        {
+          "citation_id": 77,
+          "markdown": "| 77 | <https://www.semanticscholar.org/paper/Coverage-based-Example-Selection-for-In-Context-Gupta-Gardner/52350cfb03f4cccdbe141727334a5083bd613222> | [LIT-300](https://aclanthology.org/2023.findings-emnlp.930/) | Aggregator failed; exact original ACL paper read. | partly |",
+          "supplied_urls": [
+            "https://www.semanticscholar.org/paper/Coverage-based-Example-Selection-for-In-Context-Gupta-Gardner/52350cfb03f4cccdbe141727334a5083bd613222"
+          ],
+          "lit_ids": [
+            "LIT-300"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-300 - Coverage-based example selection\n\n**Citation:** Shivanshu Gupta, Matt Gardner and Sameer Singh. *Coverage-based Example Selection for In-Context Learning*. Findings of EMNLP 2023, ACL, pp. 13924-13950, December 2023. DOI 10.18653/v1/2023.findings-emnlp.930. **Identity verified: yes. Support: partly.** [Working primary record](https://aclanthology.org/2023.findings-emnlp.930/) and [paper](https://aclanthology.org/2023.findings-emnlp.930.pdf).\n\nThe abstract and Set-BSR method test coverage of salient input aspects using token-level similarity. Citations 23/77 and body variants resolve to this same paper; Semantic Scholar fetches failed, while ResearchGate exposed its metadata. Gemini omits Singh and equates Set-BSR with a 64-bit ontology-label bonus. Coverage motivates testing that proposal, but the paper does not guarantee complete label coverage, parent-document uniqueness or a historical extraction gain. This is not Levy et al.'s different paper, LIT-051.",
+    "summary_markdown": "The abstract and Set-BSR method test coverage of salient input aspects using token-level similarity. Citations 23/77 and body variants resolve to this same paper; Semantic Scholar fetches failed, while ResearchGate exposed its metadata. Gemini omits Singh and equates Set-BSR with a 64-bit ontology-label bonus. Coverage motivates testing that proposal, but the paper does not guarantee complete label coverage, parent-document uniqueness or a historical extraction gain. This is not Levy et al.'s different paper, LIT-051.",
+    "claims_markdown": "| GEM-CL-VEC-61 | Coverage-based selection uses Set-BSR to reduce redundant demonstrations. | yes | LIT-300's primary method supports salient-aspect coverage. It is distinct from raw class-label counting. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

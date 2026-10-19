@@ -1,0 +1,90 @@
+{
+  "key": "gem602-goose-acp-providers",
+  "area": "runtime",
+  "title": "ACP Providers",
+  "source_type": "document",
+  "authors": [
+    "Goose contributors / Block"
+  ],
+  "venue": "Official Goose documentation",
+  "lit_ids": [
+    "LIT-602"
+  ],
+  "source_urls": [
+    "https://goose-docs.ai/docs/guides/acp-providers/"
+  ],
+  "verified_urls": [
+    "https://goose-docs.ai/docs/guides/acp-providers/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://goose-docs.ai/docs/guides/acp-providers/",
+  "schema_version": 1,
+  "fullcitation": "Goose contributors / Block. ACP Providers. Official Goose documentation. Undated living document; retrieved 2026-10-19.",
+  "summary": "The page says Goose ACP-provider sessions do not yet support Goose resume or fork. This is a limitation of that integration. It does not establish that upstream codex-acp universally lacks native fork support.",
+  "claims": "| GEM-CL-SESSION-08 | fork is draft/head-oriented, Claude adapter supports it, dart_acp implements it as an agent, and Goose limitations show codex-acp universally lacks it. | LIT-121/598 support the bounded fork case. LIT-612 is a client. LIT-602/613 are integration-specific. | partly |\n| GEM-CL-SESSION-16 | Codex context management is established by citation 31 and ACP requires external branching/worktree management. | LIT-603 inaccessible; integration limitations in LIT-602 do not define every Codex adapter. Earlier audit verifies richer native App Server lifecycle. | not verifiable |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Limitations and subscription/provider integration sections.",
+  "evidence_scope": "Limitations and subscription/provider integration sections.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-602",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Goose contributors / Block. ACP Providers. Official Goose documentation. Undated living document; retrieved 2026-10-19.",
+      "summary": "The page says Goose ACP-provider sessions do not yet support Goose resume or fork. This is a limitation of that integration. It does not establish that upstream codex-acp universally lacks native fork support.",
+      "evidence_scope": "Limitations and subscription/provider integration sections.",
+      "source_urls": [
+        "https://goose-docs.ai/docs/guides/acp-providers/"
+      ],
+      "verified_urls": [
+        "https://goose-docs.ai/docs/guides/acp-providers/"
+      ],
+      "source_entry_markdown": "### LIT-602 · Goose ACP providers\n\n**Full citation:** Goose contributors / Block. ACP Providers. Official Goose documentation. Undated living document; retrieved 2026-10-19.\n\n**URLs:** [source](https://goose-docs.ai/docs/guides/acp-providers/) **Citation IDs:** 30.\n\nThe page says Goose ACP-provider sessions do not yet support Goose resume or fork. This is a limitation of that integration. It does not establish that upstream codex-acp universally lacks native fork support.\n\n**Attributed report claims:** 08: wrapper limitations. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Limitations and subscription/provider integration sections.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-08",
+          "markdown": "| GEM-CL-SESSION-08 | fork is draft/head-oriented, Claude adapter supports it, dart_acp implements it as an agent, and Goose limitations show codex-acp universally lacks it. | LIT-121/598 support the bounded fork case. LIT-612 is a client. LIT-602/613 are integration-specific. | partly |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-SESSION-16",
+          "markdown": "| GEM-CL-SESSION-16 | Codex context management is established by citation 31 and ACP requires external branching/worktree management. | LIT-603 inaccessible; integration limitations in LIT-602 do not define every Codex adapter. Earlier audit verifies richer native App Server lifecycle. | not verifiable |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 30,
+          "markdown": "| 30 | [supplied 30](https://goose-docs.ai/docs/guides/acp-providers/) | LIT-602 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://goose-docs.ai/docs/guides/acp-providers/"
+          ],
+          "lit_ids": [
+            "LIT-602"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-602 · Goose ACP providers\n\n**Full citation:** Goose contributors / Block. ACP Providers. Official Goose documentation. Undated living document; retrieved 2026-10-19.\n\n**URLs:** [source](https://goose-docs.ai/docs/guides/acp-providers/) **Citation IDs:** 30.\n\nThe page says Goose ACP-provider sessions do not yet support Goose resume or fork. This is a limitation of that integration. It does not establish that upstream codex-acp universally lacks native fork support.\n\n**Attributed report claims:** 08: wrapper limitations. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Limitations and subscription/provider integration sections.",
+    "summary_markdown": "The page says Goose ACP-provider sessions do not yet support Goose resume or fork. This is a limitation of that integration. It does not establish that upstream codex-acp universally lacks native fork support.",
+    "claims_markdown": "| GEM-CL-SESSION-08 | fork is draft/head-oriented, Claude adapter supports it, dart_acp implements it as an agent, and Goose limitations show codex-acp universally lacks it. | LIT-121/598 support the bounded fork case. LIT-612 is a client. LIT-602/613 are integration-specific. | partly |\n| GEM-CL-SESSION-16 | Codex context management is established by citation 31 and ACP requires external branching/worktree management. | LIT-603 inaccessible; integration limitations in LIT-602 do not define every Codex adapter. Earlier audit verifies richer native App Server lifecycle. | not verifiable |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

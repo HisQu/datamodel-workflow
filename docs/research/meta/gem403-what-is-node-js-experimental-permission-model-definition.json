@@ -1,0 +1,80 @@
+{
+  "key": "gem403-what-is-node-js-experimental-permission-model-definition",
+  "area": "security",
+  "title": "What Is Node.js Experimental Permission Model? Definition",
+  "source_type": "document",
+  "authors": [
+    "NHI Management Group; individual byline not established"
+  ],
+  "venue": "nhimg.org glossary, undated living page",
+  "lit_ids": [
+    "LIT-403"
+  ],
+  "source_urls": [
+    "https://nhimg.org/glossary/nodejs-experimental-permission-model/"
+  ],
+  "verified_urls": [
+    "https://nhimg.org/glossary/nodejs-experimental-permission-model/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://nhimg.org/glossary/nodejs-experimental-permission-model/",
+  "schema_version": 1,
+  "fullcitation": "NHI Management Group; individual byline not established. *What Is Node.js Experimental Permission Model? Definition*. nhimg.org glossary, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://nhimg.org/glossary/nodejs-experimental-permission-model/>. Citation **27**.",
+  "summary": "This glossary describes the Node permission model as an API access control. It is tertiary explanatory material. Release-specific security guarantees and CLI syntax come from the official Node documentation.",
+  "claims": "**Citation:** NHI Management Group; individual byline not established. *What Is Node.js Experimental Permission Model? Definition*. nhimg.org glossary, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://nhimg.org/glossary/nodejs-experimental-permission-model/>. Citation **27**.\n\nThis glossary describes the Node permission model as an API access control. It is tertiary explanatory material. Release-specific security guarantees and CLI syntax come from the official Node documentation.\n\n**Report attribution:** Section 2: permission model limitations. **Evidence read:** Definition and runtime-security discussion; no benchmark or security evaluation.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Definition and runtime-security discussion; no benchmark or security evaluation.",
+  "evidence_scope": "Definition and runtime-security discussion; no benchmark or security evaluation.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-403",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "NHI Management Group; individual byline not established. *What Is Node.js Experimental Permission Model? Definition*. nhimg.org glossary, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://nhimg.org/glossary/nodejs-experimental-permission-model/>. Citation **27**.",
+      "summary": "This glossary describes the Node permission model as an API access control. It is tertiary explanatory material. Release-specific security guarantees and CLI syntax come from the official Node documentation.",
+      "evidence_scope": "Definition and runtime-security discussion; no benchmark or security evaluation.",
+      "source_urls": [
+        "https://nhimg.org/glossary/nodejs-experimental-permission-model/"
+      ],
+      "verified_urls": [
+        "https://nhimg.org/glossary/nodejs-experimental-permission-model/"
+      ],
+      "source_entry_markdown": "#### LIT-403 — What Is Node.js Experimental Permission Model? Definition\n\n**Citation:** NHI Management Group; individual byline not established. *What Is Node.js Experimental Permission Model? Definition*. nhimg.org glossary, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://nhimg.org/glossary/nodejs-experimental-permission-model/>. Citation **27**.\n\nThis glossary describes the Node permission model as an API access control. It is tertiary explanatory material. Release-specific security guarantees and CLI syntax come from the official Node documentation.\n\n**Report attribution:** Section 2: permission model limitations. **Evidence read:** Definition and runtime-security discussion; no benchmark or security evaluation.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 27,
+          "markdown": "| 27 | <https://nhimg.org/glossary/nodejs-experimental-permission-model/> | LIT-403; primary LIT-074 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://nhimg.org/glossary/nodejs-experimental-permission-model/"
+          ],
+          "lit_ids": [
+            "LIT-403",
+            "LIT-074"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-403 — What Is Node.js Experimental Permission Model? Definition\n\n**Citation:** NHI Management Group; individual byline not established. *What Is Node.js Experimental Permission Model? Definition*. nhimg.org glossary, undated living page; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://nhimg.org/glossary/nodejs-experimental-permission-model/>. Citation **27**.\n\nThis glossary describes the Node permission model as an API access control. It is tertiary explanatory material. Release-specific security guarantees and CLI syntax come from the official Node documentation.\n\n**Report attribution:** Section 2: permission model limitations. **Evidence read:** Definition and runtime-security discussion; no benchmark or security evaluation.",
+    "summary_markdown": "This glossary describes the Node permission model as an API access control. It is tertiary explanatory material. Release-specific security guarantees and CLI syntax come from the official Node documentation.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

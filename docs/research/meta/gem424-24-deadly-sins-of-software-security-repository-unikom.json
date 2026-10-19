@@ -1,0 +1,81 @@
+{
+  "key": "gem424-24-deadly-sins-of-software-security-repository-unikom",
+  "area": "security",
+  "title": "24 Deadly Sins of Software Security - Repository UNIKOM",
+  "source_type": "document",
+  "authors": [
+    "Michael Howard, David LeBlanc and John Viega"
+  ],
+  "venue": "McGraw-Hill, copyright 2010",
+  "year": 2010,
+  "lit_ids": [
+    "LIT-424"
+  ],
+  "source_urls": [
+    "https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf"
+  ],
+  "verified_urls": [
+    "https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf",
+  "schema_version": 1,
+  "fullcitation": "Michael Howard, David LeBlanc and John Viega. *24 Deadly Sins of Software Security - Repository UNIKOM*. McGraw-Hill, copyright 2010; 24 Deadly Sins of Software Security: Programming Flaws and How to Fix Them. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf>. Citation **48**.",
+  "summary": "The book recommends least privilege and lists restricted tokens, private desktops and jobs as Windows mobile-code controls. It predates current Codex and modern Windows packaging. It corroborates the API ideas, not a current product’s exact flags or startup performance.",
+  "claims": "**Citation:** Michael Howard, David LeBlanc and John Viega. *24 Deadly Sins of Software Security - Repository UNIKOM*. McGraw-Hill, copyright 2010; 24 Deadly Sins of Software Security: Programming Flaws and How to Fix Them. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf>. Citation **48**.\n\nThe book recommends least privilege and lists restricted tokens, private desktops and jobs as Windows mobile-code controls. It predates current Codex and modern Windows packaging. It corroborates the API ideas, not a current product’s exact flags or startup performance.\n\n**Report attribution:** Section 2: CreateRestrictedToken, private desktop and job-object restrictions. **Evidence read:** 433-page PDF metadata/title/copyright read in memory. Relevant printed discussion found on PDF pages 289, 310–311 and 313; not all pages read.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "433-page PDF metadata/title/copyright read in memory. Relevant printed discussion found on PDF pages 289, 310–311 and 313; not all pages read.",
+  "evidence_scope": "433-page PDF metadata/title/copyright read in memory. Relevant printed discussion found on PDF pages 289, 310–311 and 313; not all pages read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-424",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Michael Howard, David LeBlanc and John Viega. *24 Deadly Sins of Software Security - Repository UNIKOM*. McGraw-Hill, copyright 2010; 24 Deadly Sins of Software Security: Programming Flaws and How to Fix Them. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf>. Citation **48**.",
+      "summary": "The book recommends least privilege and lists restricted tokens, private desktops and jobs as Windows mobile-code controls. It predates current Codex and modern Windows packaging. It corroborates the API ideas, not a current product’s exact flags or startup performance.",
+      "evidence_scope": "433-page PDF metadata/title/copyright read in memory. Relevant printed discussion found on PDF pages 289, 310–311 and 313; not all pages read.",
+      "source_urls": [
+        "https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf"
+      ],
+      "verified_urls": [
+        "https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf"
+      ],
+      "source_entry_markdown": "#### LIT-424 — 24 Deadly Sins of Software Security - Repository UNIKOM\n\n**Citation:** Michael Howard, David LeBlanc and John Viega. *24 Deadly Sins of Software Security - Repository UNIKOM*. McGraw-Hill, copyright 2010; 24 Deadly Sins of Software Security: Programming Flaws and How to Fix Them. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf>. Citation **48**.\n\nThe book recommends least privilege and lists restricted tokens, private desktops and jobs as Windows mobile-code controls. It predates current Codex and modern Windows packaging. It corroborates the API ideas, not a current product’s exact flags or startup performance.\n\n**Report attribution:** Section 2: CreateRestrictedToken, private desktop and job-object restrictions. **Evidence read:** 433-page PDF metadata/title/copyright read in memory. Relevant printed discussion found on PDF pages 289, 310–311 and 313; not all pages read.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 48,
+          "markdown": "| 48 | <https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf> | LIT-424; primary LIT-446 | Web follow-up timeout; direct PDF 200, selected pages read in memory. | **partly** |",
+          "supplied_urls": [
+            "https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf"
+          ],
+          "lit_ids": [
+            "LIT-424",
+            "LIT-446"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-424 — 24 Deadly Sins of Software Security - Repository UNIKOM\n\n**Citation:** Michael Howard, David LeBlanc and John Viega. *24 Deadly Sins of Software Security - Repository UNIKOM*. McGraw-Hill, copyright 2010; 24 Deadly Sins of Software Security: Programming Flaws and How to Fix Them. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf>. Citation **48**.\n\nThe book recommends least privilege and lists restricted tokens, private desktops and jobs as Windows mobile-code controls. It predates current Codex and modern Windows packaging. It corroborates the API ideas, not a current product’s exact flags or startup performance.\n\n**Report attribution:** Section 2: CreateRestrictedToken, private desktop and job-object restrictions. **Evidence read:** 433-page PDF metadata/title/copyright read in memory. Relevant printed discussion found on PDF pages 289, 310–311 and 313; not all pages read.",
+    "summary_markdown": "The book recommends least privilege and lists restricted tokens, private desktops and jobs as Windows mobile-code controls. It predates current Codex and modern Windows packaging. It corroborates the API ideas, not a current product’s exact flags or startup performance.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

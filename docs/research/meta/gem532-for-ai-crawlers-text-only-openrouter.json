@@ -1,0 +1,92 @@
+{
+  "key": "gem532-for-ai-crawlers-text-only-openrouter",
+  "area": "providers",
+  "title": "For AI Crawlers (Text-Only) | OpenRouter",
+  "source_type": "document",
+  "authors": [
+    "OpenRouter"
+  ],
+  "venue": "openrouter.ai",
+  "lit_ids": [
+    "LIT-532"
+  ],
+  "source_urls": [
+    "https://openrouter.ai/for-ai"
+  ],
+  "verified_urls": [
+    "https://openrouter.ai/for-ai"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://openrouter.ai/for-ai",
+  "schema_version": 1,
+  "fullcitation": "OpenRouter. *For AI Crawlers (Text-Only) | OpenRouter*. Publisher/platform: openrouter.ai. Undated living crawler-oriented website representation. Retrieved/checked 2026-10-19. Citation IDs: 62.",
+  "summary": "This page exposes site/model descriptions for crawlers. It confirms that multiple modalities and model families exist on the broker. It is not the API schema or a guarantee that a default models call returns all those models. The Models and Decisions guides provide the relevant primary contracts.",
+  "claims": "| GEM-CL-CAP-48 | OpenRouter exposes modalities and parameters through an unauthenticated models API. | partly | LIT-107, LIT-534, LIT-531, LIT-532. Unauthenticated retrieval succeeded. It returns an object containing data, not a bare JSON array. |\n| GEM-CL-CAP-49 | Unqualified /api/v1/models returns the entire all-modality catalog. | no | LIT-107, LIT-534. Default output is text only; other types need filters/all. Optional pagination must also be completed. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Website/model overview; API claims checked in dedicated guides. Primary resolution: LIT-107, LIT-534.",
+  "evidence_scope": "Website/model overview; API claims checked in dedicated guides. Primary resolution: LIT-107, LIT-534.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-532",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "OpenRouter. *For AI Crawlers (Text-Only) | OpenRouter*. Publisher/platform: openrouter.ai. Undated living crawler-oriented website representation. Retrieved/checked 2026-10-19. Citation IDs: 62.",
+      "summary": "This page exposes site/model descriptions for crawlers. It confirms that multiple modalities and model families exist on the broker. It is not the API schema or a guarantee that a default models call returns all those models. The Models and Decisions guides provide the relevant primary contracts.",
+      "evidence_scope": "Website/model overview; API claims checked in dedicated guides. Primary resolution: LIT-107, LIT-534.",
+      "source_urls": [
+        "https://openrouter.ai/for-ai"
+      ],
+      "verified_urls": [
+        "https://openrouter.ai/for-ai"
+      ],
+      "source_entry_markdown": "### LIT-532 — For AI Crawlers (Text-Only) · OpenRouter\n\n**Citation:** OpenRouter. *For AI Crawlers (Text-Only) | OpenRouter*. Publisher/platform: openrouter.ai. Undated living crawler-oriented website representation. Retrieved/checked 2026-10-19. Citation IDs: 62.\n\n**Identity: verified. Working URL(s):** [62](https://openrouter.ai/for-ai).\n\n**Summary:** This page exposes site/model descriptions for crawlers. It confirms that multiple modalities and model families exist on the broker. It is not the API schema or a guarantee that a default models call returns all those models. The Models and Decisions guides provide the relevant primary contracts.\n\n**Attributed claims:** GEM-CL-CAP-48, GEM-CL-CAP-49. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Website/model overview; API claims checked in dedicated guides. Primary resolution: LIT-107, LIT-534.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-48",
+          "markdown": "| GEM-CL-CAP-48 | OpenRouter exposes modalities and parameters through an unauthenticated models API. | partly | LIT-107, LIT-534, LIT-531, LIT-532. Unauthenticated retrieval succeeded. It returns an object containing data, not a bare JSON array. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-49",
+          "markdown": "| GEM-CL-CAP-49 | Unqualified /api/v1/models returns the entire all-modality catalog. | no | LIT-107, LIT-534. Default output is text only; other types need filters/all. Optional pagination must also be completed. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 62,
+          "markdown": "| 62 | <https://openrouter.ai/for-ai> | LIT-532; [primary evidence](https://openrouter.ai/docs/guides/overview/models) LIT-107, LIT-534 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://openrouter.ai/for-ai"
+          ],
+          "lit_ids": [
+            "LIT-532",
+            "LIT-107",
+            "LIT-534"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-532 — For AI Crawlers (Text-Only) · OpenRouter\n\n**Citation:** OpenRouter. *For AI Crawlers (Text-Only) | OpenRouter*. Publisher/platform: openrouter.ai. Undated living crawler-oriented website representation. Retrieved/checked 2026-10-19. Citation IDs: 62.\n\n**Identity: verified. Working URL(s):** [62](https://openrouter.ai/for-ai).\n\n**Summary:** This page exposes site/model descriptions for crawlers. It confirms that multiple modalities and model families exist on the broker. It is not the API schema or a guarantee that a default models call returns all those models. The Models and Decisions guides provide the relevant primary contracts.\n\n**Attributed claims:** GEM-CL-CAP-48, GEM-CL-CAP-49. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Website/model overview; API claims checked in dedicated guides. Primary resolution: LIT-107, LIT-534.",
+    "summary_markdown": "This page exposes site/model descriptions for crawlers. It confirms that multiple modalities and model families exist on the broker. It is not the API schema or a guarantee that a default models call returns all those models. The Models and Decisions guides provide the relevant primary contracts.",
+    "claims_markdown": "| GEM-CL-CAP-48 | OpenRouter exposes modalities and parameters through an unauthenticated models API. | partly | LIT-107, LIT-534, LIT-531, LIT-532. Unauthenticated retrieval succeeded. It returns an object containing data, not a bare JSON array. |\n| GEM-CL-CAP-49 | Unqualified /api/v1/models returns the entire all-modality catalog. | no | LIT-107, LIT-534. Default output is text only; other types need filters/all. Optional pagination must also be completed. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

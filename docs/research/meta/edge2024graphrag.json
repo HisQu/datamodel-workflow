@@ -1,0 +1,114 @@
+{
+  "key": "edge2024graphrag",
+  "area": "ontology",
+  "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+  "year": 2024,
+  "source_type": "paper",
+  "authors": [
+    "Darren Edge",
+    "Ha Trinh",
+    "Newman Cheng",
+    "Joshua Bradley",
+    "Alex Chao",
+    "Apurva Mody",
+    "Steven Truitt",
+    "Dasha Metropolitansky",
+    "Robert Osazuwa Ness",
+    "Jonathan Larson"
+  ],
+  "venue": "arXiv preprint",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-025"
+  ],
+  "url": "https://arxiv.org/abs/2404.16130",
+  "source_urls": [
+    "https://arxiv.org/abs/2404.16130"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2404.16130"
+  ],
+  "fullcitation": "Darren Edge, Ha Trinh, Newman Cheng, Joshua Bradley, Alex Chao, Apurva Mody, Steven Truitt, Dasha Metropolitansky, Robert Osazuwa Ness and Jonathan Larson. *From Local to Global: A Graph RAG Approach to Query-Focused Summarization*. arXiv:2404.16130, first submitted 2024-04-24, v2 dated 2025-02-19. [Primary record and abstract](https://arxiv.org/abs/2404.16130). Identity/URL: verified. Claim-support verdict: **partly**.",
+  "summary": "This Graph RAG approach builds a graph and community summaries from source text to answer questions spanning a corpus. Its primary use case differs from checking a term against a canonical OWL TBox. “Graph-RAG” can also name a broader family. The report should distinguish this paper, LightRAG and the local implementation when defining baselines or discussing infrastructure cost.",
+  "claims": "- CL-ONTO-037 — **partly**: the report's architectural comparison is useful, but does not establish that all graph retrieval eagerly sends a large ontology subgraph or has worse evidence utilization.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-11",
+    "D-9",
+    "D-15",
+    "V-8"
+  ],
+  "read": "Primary record and abstract only",
+  "evidence_scope": "Primary record and abstract only; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "edge2024graphrag",
+      "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+      "urls": [
+        "https://arxiv.org/abs/2404.16130"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/kg-agents-and-ontology-retrieval.md",
+    "literature_heading": "### LIT-025 — Graph RAG",
+    "original_report": "2026-10-20-gpt6-pro/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-025 — Graph RAG\n\n**Citation:** Darren Edge, Ha Trinh, Newman Cheng, Joshua Bradley, Alex Chao, Apurva Mody, Steven Truitt, Dasha Metropolitansky, Robert Osazuwa Ness and Jonathan Larson. *From Local to Global: A Graph RAG Approach to Query-Focused Summarization*. arXiv:2404.16130, first submitted 2024-04-24, v2 dated 2025-02-19. [Primary record and abstract](https://arxiv.org/abs/2404.16130). Identity/URL: verified. Claim-support verdict: **partly**.\n\nThis Graph RAG approach builds a graph and community summaries from source text to answer questions spanning a corpus. Its primary use case differs from checking a term against a canonical OWL TBox. “Graph-RAG” can also name a broader family. The report should distinguish this paper, LightRAG and the local implementation when defining baselines or discussing infrastructure cost.\n\n- CL-ONTO-037 — **partly**: the report's architectural comparison is useful, but does not establish that all graph retrieval eagerly sends a large ontology subgraph or has worse evidence utilization.",
+    "summary_markdown": "This Graph RAG approach builds a graph and community summaries from source text to answer questions spanning a corpus. Its primary use case differs from checking a term against a canonical OWL TBox. “Graph-RAG” can also name a broader family. The report should distinguish this paper, LightRAG and the local implementation when defining baselines or discussing infrastructure cost.",
+    "claims_markdown": "- CL-ONTO-037 — **partly**: the report's architectural comparison is useful, but does not establish that all graph retrieval eagerly sends a large ontology subgraph or has worse evidence utilization.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v2",
+  "version_date": "2025-02-19",
+  "version_date_kind": "preprint revision",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-025",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Reuse LIT-025: Darren Edge, Ha Trinh, Newman Cheng, Joshua Bradley, Alex Chao, Apurva Mody, Steven Truitt, Dasha Metropolitansky, Robert Osazuwa Ness and Jonathan Larson. From Local to Global: A Graph RAG Approach to Query-Focused Summarization. arXiv:2404.16130v2, 2025-02-19.",
+      "summary": "The paper builds entity graphs and community summaries for corpus-wide questions. That differs from authoritative OWL-term lookup. A DMW cost/quality comparison requires a named reproducible baseline, not a blanket GraphRAG label.",
+      "evidence_scope": "Primary abstract reopened.",
+      "source_urls": [
+        "https://arxiv.org/abs/2404.16130"
+      ],
+      "verified_urls": [
+        "https://arxiv.org/abs/2404.16130"
+      ],
+      "source_entry_markdown": "### LIT-025 — Reused GraphRAG identity\n\n**Citation:** Reuse LIT-025: Darren Edge, Ha Trinh, Newman Cheng, Joshua Bradley, Alex Chao, Apurva Mody, Steven Truitt, Dasha Metropolitansky, Robert Osazuwa Ness and Jonathan Larson. From Local to Global: A Graph RAG Approach to Query-Focused Summarization. arXiv:2404.16130v2, 2025-02-19.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://arxiv.org/abs/2404.16130). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe paper builds entity graphs and community summaries for corpus-wide questions. That differs from authoritative OWL-term lookup. A DMW cost/quality comparison requires a named reproducible baseline, not a blanket GraphRAG label.\n\n**Evidence read:** Primary abstract reopened. **Report claims:** [GEM-CL-ONTO-001](#gem-cl-onto-001), [GEM-CL-ONTO-081](#gem-cl-onto-081), [GEM-CL-ONTO-100](#gem-cl-onto-100).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-001",
+          "markdown": "| <a id=\"gem-cl-onto-001\"></a>GEM-CL-ONTO-001 | **not verifiable** | §1’s three-generation, field-wide shift is not established by selected examples. No representative trend study was supplied. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf), [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-002](https://arxiv.org/abs/2305.09645), [LIT-003](https://arxiv.org/abs/2310.01061), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-081",
+          "markdown": "| <a id=\"gem-cl-onto-081\"></a>GEM-CL-ONTO-081 | **no** | Agentic lookup does not itself eliminate index synchronization drift, guarantee proofs for every annotation or remove all hardware constraints. The proposed hybrid still has derived indexes. | [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-ONTO-100",
+          "markdown": "| <a id=\"gem-cl-onto-100\"></a>GEM-CL-ONTO-100 | **not verifiable** | At most 3.5 calls/4,000 tokens per document and 60–80% savings against GraphRAG were not tested on a shared DMW baseline. | [LIT-193](https://arxiv.org/html/2501.14300v1), [LIT-227](https://www.cambridge.org/core/journals/knowledge-engineering-review/article/automating-agentic-collaborative-ontology-engineering-with-roleplaying-simulation-of-llmpowered-agents-and-rag-technology/C4DFC9BD18020226B4CC763BE7056659), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

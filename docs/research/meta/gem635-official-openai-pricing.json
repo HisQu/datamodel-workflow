@@ -1,0 +1,79 @@
+{
+  "key": "gem635-official-openai-pricing",
+  "area": "runtime",
+  "title": "Pricing",
+  "source_type": "document",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official API documentation",
+  "lit_ids": [
+    "LIT-635"
+  ],
+  "source_urls": [
+    "https://developers.openai.com/api/docs/pricing"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/api/docs/pricing"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://developers.openai.com/api/docs/pricing",
+  "schema_version": 1,
+  "fullcitation": "OpenAI. Pricing. Official API documentation. Undated living table; retrieved 2026-10-19.",
+  "summary": "The table verifies dated GPT-6 input and cache rates with short/long context conditions. Earlier model discounts differ. The report's old-model blanket rule cannot replace per-model tariffs.",
+  "claims": "| GEM-CL-SESSION-26 | GPT-6 Astra/Sol/Luna input/read figures apply as current listed tariffs. | LIT-635 matches short-context standard rates; long context and other billing modes differ. | yes |\n| GEM-CL-SESSION-27 | All pre-GPT-5.6 models have a flat 50% cached discount and one universal 1,024–2,048 minimum. | LIT-135/635 show model/settings-dependent minimums and varying older tariffs; LIT-621 is overbroad. | no |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Text-token pricing tables, cache writes and older-model rows.",
+  "evidence_scope": "Text-token pricing tables, cache writes and older-model rows.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-635",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "OpenAI. Pricing. Official API documentation. Undated living table; retrieved 2026-10-19.",
+      "summary": "The table verifies dated GPT-6 input and cache rates with short/long context conditions. Earlier model discounts differ. The report's old-model blanket rule cannot replace per-model tariffs.",
+      "evidence_scope": "Text-token pricing tables, cache writes and older-model rows.",
+      "source_urls": [
+        "https://developers.openai.com/api/docs/pricing"
+      ],
+      "verified_urls": [
+        "https://developers.openai.com/api/docs/pricing"
+      ],
+      "source_entry_markdown": "### LIT-635 · Official OpenAI pricing\n\n**Full citation:** OpenAI. Pricing. Official API documentation. Undated living table; retrieved 2026-10-19.\n\n**URLs:** [source](https://developers.openai.com/api/docs/pricing) **Citation IDs:** supplementary primary check / named method.\n\nThe table verifies dated GPT-6 input and cache rates with short/long context conditions. Earlier model discounts differ. The report's old-model blanket rule cannot replace per-model tariffs.\n\n**Attributed report claims:** 25–27, 65: OpenAI tariff comparison. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Text-token pricing tables, cache writes and older-model rows.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-26",
+          "markdown": "| GEM-CL-SESSION-26 | GPT-6 Astra/Sol/Luna input/read figures apply as current listed tariffs. | LIT-635 matches short-context standard rates; long context and other billing modes differ. | yes |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SESSION-27",
+          "markdown": "| GEM-CL-SESSION-27 | All pre-GPT-5.6 models have a flat 50% cached discount and one universal 1,024–2,048 minimum. | LIT-135/635 show model/settings-dependent minimums and varying older tariffs; LIT-621 is overbroad. | no |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-635 · Official OpenAI pricing\n\n**Full citation:** OpenAI. Pricing. Official API documentation. Undated living table; retrieved 2026-10-19.\n\n**URLs:** [source](https://developers.openai.com/api/docs/pricing) **Citation IDs:** supplementary primary check / named method.\n\nThe table verifies dated GPT-6 input and cache rates with short/long context conditions. Earlier model discounts differ. The report's old-model blanket rule cannot replace per-model tariffs.\n\n**Attributed report claims:** 25–27, 65: OpenAI tariff comparison. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Text-token pricing tables, cache writes and older-model rows.",
+    "summary_markdown": "The table verifies dated GPT-6 input and cache rates with short/long context conditions. Earlier model discounts differ. The report's old-model blanket rule cannot replace per-model tariffs.",
+    "claims_markdown": "| GEM-CL-SESSION-26 | GPT-6 Astra/Sol/Luna input/read figures apply as current listed tariffs. | LIT-635 matches short-context standard rates; long context and other billing modes differ. | yes |\n| GEM-CL-SESSION-27 | All pre-GPT-5.6 models have a flat 50% cached discount and one universal 1,024–2,048 minimum. | LIT-135/635 show model/settings-dependent minimums and varying older tariffs; LIT-621 is overbroad. | no |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

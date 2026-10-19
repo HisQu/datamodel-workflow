@@ -1,0 +1,78 @@
+{
+  "key": "gem592-opencode-persistence-commentary",
+  "area": "runtime",
+  "title": "Agent session persistence in OpenCode",
+  "source_type": "document",
+  "authors": [
+    "j3ffyang (handle; full name not established)"
+  ],
+  "venue": "Dev Genius / Medium, 2026-10-05",
+  "year": 2026,
+  "version": "v1.18.34",
+  "version_date": "2026-10-05",
+  "lit_ids": [
+    "LIT-592"
+  ],
+  "source_urls": [
+    "https://medium.com/@j3ffyang/agent-session-persistence-in-opencode-9c3440448c06"
+  ],
+  "verified_urls": [
+    "https://medium.com/@j3ffyang/agent-session-persistence-in-opencode-9c3440448c06"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://medium.com/@j3ffyang/agent-session-persistence-in-opencode-9c3440448c06",
+  "schema_version": 1,
+  "fullcitation": "j3ffyang (handle; full name not established). Agent session persistence in OpenCode. Dev Genius / Medium, 2026-10-05; article explicitly targets OpenCode v1.18.34. Retrieved 2026-10-19.",
+  "summary": "The article describes SQLite storage, token accounting and mini-interface replay controls. Current documentation and pinned source corroborate parts. It explicitly separates mini flags from the main CLI; the report loses that distinction.",
+  "claims": "| GEM-CL-SESSION-13 | Current OpenCode stores local session state and reports cost plus input/output/reasoning/cache accounting. | LIT-592/638 support storage/accounting; exact SQL-column schema and all platforms' paths were not established as universal. | partly |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Readable web result after redirect to blog.devgenius.io; body on persistence and mini controls. Direct HTTP was blocked.",
+  "evidence_scope": "Readable web result after redirect to blog.devgenius.io; body on persistence and mini controls. Direct HTTP was blocked.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-592",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "j3ffyang (handle; full name not established). Agent session persistence in OpenCode. Dev Genius / Medium, 2026-10-05; article explicitly targets OpenCode v1.18.34. Retrieved 2026-10-19.",
+      "summary": "The article describes SQLite storage, token accounting and mini-interface replay controls. Current documentation and pinned source corroborate parts. It explicitly separates mini flags from the main CLI; the report loses that distinction.",
+      "evidence_scope": "Readable web result after redirect to blog.devgenius.io; body on persistence and mini controls. Direct HTTP was blocked.",
+      "source_urls": [
+        "https://medium.com/@j3ffyang/agent-session-persistence-in-opencode-9c3440448c06"
+      ],
+      "verified_urls": [
+        "https://medium.com/@j3ffyang/agent-session-persistence-in-opencode-9c3440448c06"
+      ],
+      "source_entry_markdown": "### LIT-592 · OpenCode persistence commentary\n\n**Full citation:** j3ffyang (handle; full name not established). Agent session persistence in OpenCode. Dev Genius / Medium, 2026-10-05; article explicitly targets OpenCode v1.18.34. Retrieved 2026-10-19.\n\n**URLs:** [source](https://medium.com/@j3ffyang/agent-session-persistence-in-opencode-9c3440448c06) **Citation IDs:** 17.\n\nThe article describes SQLite storage, token accounting and mini-interface replay controls. Current documentation and pinned source corroborate parts. It explicitly separates mini flags from the main CLI; the report loses that distinction.\n\n**Attributed report claims:** 12–16: storage, replay flags, accounting and pruning. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Readable web result after redirect to blog.devgenius.io; body on persistence and mini controls. Direct HTTP was blocked.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-13",
+          "markdown": "| GEM-CL-SESSION-13 | Current OpenCode stores local session state and reports cost plus input/output/reasoning/cache accounting. | LIT-592/638 support storage/accounting; exact SQL-column schema and all platforms' paths were not established as universal. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-592 · OpenCode persistence commentary\n\n**Full citation:** j3ffyang (handle; full name not established). Agent session persistence in OpenCode. Dev Genius / Medium, 2026-10-05; article explicitly targets OpenCode v1.18.34. Retrieved 2026-10-19.\n\n**URLs:** [source](https://medium.com/@j3ffyang/agent-session-persistence-in-opencode-9c3440448c06) **Citation IDs:** 17.\n\nThe article describes SQLite storage, token accounting and mini-interface replay controls. Current documentation and pinned source corroborate parts. It explicitly separates mini flags from the main CLI; the report loses that distinction.\n\n**Attributed report claims:** 12–16: storage, replay flags, accounting and pruning. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Readable web result after redirect to blog.devgenius.io; body on persistence and mini controls. Direct HTTP was blocked.",
+    "summary_markdown": "The article describes SQLite storage, token accounting and mini-interface replay controls. Current documentation and pinned source corroborate parts. It explicitly separates mini flags from the main CLI; the report loses that distinction.",
+    "claims_markdown": "| GEM-CL-SESSION-13 | Current OpenCode stores local session state and reports cost plus input/output/reasoning/cache accounting. | LIT-592/638 support storage/accounting; exact SQL-column schema and all platforms' paths were not established as universal. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

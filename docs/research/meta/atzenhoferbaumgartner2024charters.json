@@ -1,0 +1,70 @@
+{
+  "key": "atzenhoferbaumgartner2024charters",
+  "area": "historical-text",
+  "title": "Is text normalization relevant for classifying medieval charters?",
+  "year": 2024,
+  "source_type": "paper",
+  "authors": [
+    "Florian Atzenhofer-Baumgartner",
+    "Tamás Kovács"
+  ],
+  "venue": "Author-deposited arXiv preprint; version of record LNCS 15178 not opened",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-057"
+  ],
+  "url": "https://arxiv.org/abs/2408.16446",
+  "oa_url": "https://arxiv.org/html/2408.16446v2",
+  "source_urls": [
+    "https://arxiv.org/abs/2408.16446",
+    "https://arxiv.org/html/2408.16446v2"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2408.16446",
+    "https://arxiv.org/html/2408.16446v2"
+  ],
+  "fullcitation": "Florian Atzenhofer-Baumgartner and Tamás Kovács. “Is text normalization relevant for classifying medieval charters?” arXiv:2408.16446, v1 2024-08-29; v2 2025-07-23. Author-deposited preprint. The record identifies a version of record in LNCS 15178, DOI 10.1007/978-3-031-72440-4_12; publisher text could not be opened here. **Identity/URL:** verified through the preprint. **Checked:** 2026-10-19.",
+  "summary": "The [record](https://arxiv.org/abs/2408.16446) and [v2 full text](https://arxiv.org/html/2408.16446v2) study dating and locating Middle High German charters with traditional and transformer classifiers. The tested normalisation minimally improves locating and reduces dating accuracy. The study illustrates that normalisation can remove useful period/location signals. The arXiv notice distinguishes this deposit from the version of record. This is a classification result, not evidence about Early New High German or medieval Latin retrieval. The report names neither title nor authors at the relevant passage; this is a strong content match, not recovery of its hidden browsing marker.",
+  "claims": "**C-057 — yes:** The report's narrow claim that historical-German downstream classification has been tested with and without normalisation is supported. It gives a reason to measure downstream effects rather than equating normalisation accuracy with retrieval quality.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-3",
+    "D-2",
+    "D-6"
+  ],
+  "read": "v2 preprint classification results; publisher version not opened",
+  "evidence_scope": "v2 preprint classification results; publisher version not opened; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "atzenhoferbaumgartner2024charters",
+      "title": "Is text normalization relevant for classifying medieval charters?",
+      "urls": [
+        "https://arxiv.org/abs/2408.16446",
+        "https://arxiv.org/html/2408.16446v2"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/historical-text-normalisation.md",
+    "literature_heading": "### LIT-057 · Medieval-charter classification and normalisation",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-057 · Medieval-charter classification and normalisation\n\n**Citation:** Florian Atzenhofer-Baumgartner and Tamás Kovács. “Is text normalization relevant for classifying medieval charters?” arXiv:2408.16446, v1 2024-08-29; v2 2025-07-23. Author-deposited preprint. The record identifies a version of record in LNCS 15178, DOI 10.1007/978-3-031-72440-4_12; publisher text could not be opened here. **Identity/URL:** verified through the preprint. **Checked:** 2026-10-19.\n\n**Summary:** The [record](https://arxiv.org/abs/2408.16446) and [v2 full text](https://arxiv.org/html/2408.16446v2) study dating and locating Middle High German charters with traditional and transformer classifiers. The tested normalisation minimally improves locating and reduces dating accuracy. The study illustrates that normalisation can remove useful period/location signals. The arXiv notice distinguishes this deposit from the version of record. This is a classification result, not evidence about Early New High German or medieval Latin retrieval. The report names neither title nor authors at the relevant passage; this is a strong content match, not recovery of its hidden browsing marker.\n\n**C-057 — yes:** The report's narrow claim that historical-German downstream classification has been tested with and without normalisation is supported. It gives a reason to measure downstream effects rather than equating normalisation accuracy with retrieval quality.",
+    "summary_markdown": "The [record](https://arxiv.org/abs/2408.16446) and [v2 full text](https://arxiv.org/html/2408.16446v2) study dating and locating Middle High German charters with traditional and transformer classifiers. The tested normalisation minimally improves locating and reduces dating accuracy. The study illustrates that normalisation can remove useful period/location signals. The arXiv notice distinguishes this deposit from the version of record. This is a classification result, not evidence about Early New High German or medieval Latin retrieval. The report names neither title nor authors at the relevant passage; this is a strong content match, not recovery of its hidden browsing marker.",
+    "claims_markdown": "**C-057 — yes:** The report's narrow claim that historical-German downstream classification has been tested with and without normalisation is supported. It gives a reason to measure downstream effects rather than equating normalisation accuracy with retrieval quality.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "arXiv v2",
+  "version_date": "2025-07-23",
+  "version_date_kind": "preprint revision; publisher text not opened"
+}

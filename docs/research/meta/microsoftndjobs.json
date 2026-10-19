@@ -1,0 +1,89 @@
+{
+  "key": "microsoftndjobs",
+  "area": "skills-tools",
+  "title": "Job Objects / JOBOBJECT_BASIC_LIMIT_INFORMATION / JOBOBJECT_EXTENDED_LIMIT_INFORMATION",
+  "source_type": "documentation_cluster",
+  "authors": [
+    "Microsoft"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-081"
+  ],
+  "url": "https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects",
+  "source_urls": [
+    "https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects",
+    "https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information",
+    "https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information"
+  ],
+  "verified_urls": [
+    "https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects",
+    "https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information",
+    "https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information"
+  ],
+  "fullcitation": "Microsoft. *Job Objects*, *JOBOBJECT_BASIC_LIMIT_INFORMATION* and *JOBOBJECT_EXTENDED_LIMIT_INFORMATION*. Microsoft Learn, Win32 API documentation, living pages; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "Jobs group processes for accounting, limits and termination. `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` terminates associated processes when the last job handle closes. Child association and breakaway have exceptions. Job limits complement access restrictions; they do not replace AppContainer or process security. [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects), [Basic limits](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information)",
+  "claims": "- **C-SKILL-040 — yes:** The report correctly distinguishes resource/process management from file/network access isolation and correctly names kill-on-close.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-081 · Windows Job Objects",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-081 · Windows Job Objects\n\n**Citation:** Microsoft. *Job Objects*, *JOBOBJECT_BASIC_LIMIT_INFORMATION* and *JOBOBJECT_EXTENDED_LIMIT_INFORMATION*. Microsoft Learn, Win32 API documentation, living pages; retrieved 2026-10-19. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects); [Basic limits](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information); [Extended limits](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_extended_limit_information).\n\n**Summary:** Jobs group processes for accounting, limits and termination. `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` terminates associated processes when the last job handle closes. Child association and breakaway have exceptions. Job limits complement access restrictions; they do not replace AppContainer or process security. [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects), [Basic limits](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information)\n\n- **C-SKILL-040 — yes:** The report correctly distinguishes resource/process management from file/network access isolation and correctly names kill-on-close.",
+    "summary_markdown": "Jobs group processes for accounting, limits and termination. `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` terminates associated processes when the last job handle closes. Child association and breakaway have exceptions. Job limits complement access restrictions; they do not replace AppContainer or process security. [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects), [Basic limits](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information)",
+    "claims_markdown": "- **C-SKILL-040 — yes:** The report correctly distinguishes resource/process management from file/network access isolation and correctly names kill-on-close.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-081",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Microsoft. Job Objects. Updated 14 July 2025, retrieved 2026-10-19. [Source](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)",
+      "summary": "Resource/process grouping and kill-on-close; not a filesystem/network boundary.",
+      "evidence_scope": "Resource/process grouping and kill-on-close; not a filesystem/network boundary.",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects"
+      ],
+      "verified_urls": [
+        "https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects"
+      ],
+      "source_entry_markdown": "| LIT-081 | Microsoft. Job Objects. Updated 14 July 2025, retrieved 2026-10-19. [Source](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects) | Resource/process grouping and kill-on-close; not a filesystem/network boundary. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-48",
+          "markdown": "- **GEM-CL-SKILL-48 — yes.** *Section 2: write-restricted token access checks and Job Objects can limit writes and resources; private desktops reduce messaging exposure.* LIT-446 and LIT-081 support these distinct controls. WRITE_RESTRICTED must actually be selected.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

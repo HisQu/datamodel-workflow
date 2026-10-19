@@ -1,0 +1,69 @@
+{
+  "key": "gem620-crazyrouter-sonnet-guide",
+  "area": "runtime",
+  "title": "Claude Sonnet 4.6 Pricing Explained — Caching, Tiers, and How to Save 45% with Crazyrouter",
+  "source_type": "document",
+  "authors": [
+    "Crazyrouter Team"
+  ],
+  "venue": "2026-04-27",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-620"
+  ],
+  "source_urls": [
+    "https://crazyrouter.com/en/blog/claude-sonnet-4-6-pricing"
+  ],
+  "verified_urls": [
+    "https://crazyrouter.com/en/blog/claude-sonnet-4-6-pricing"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://crazyrouter.com/en/blog/claude-sonnet-4-6-pricing",
+  "schema_version": 1,
+  "fullcitation": "Crazyrouter Team. Claude Sonnet 4.6 Pricing Explained — Caching, Tiers, and How to Save 45% with Crazyrouter. 2026-04-27; updated 2026-10-12.",
+  "summary": "The guide restates Sonnet tariffs and promotes a gateway discount. It provides no validation of DMW's 80% hit target, 60% alert band or hybrid simulation. Gateway offers are not first-party tariffs.",
+  "claims": "**Full citation:** Crazyrouter Team. Claude Sonnet 4.6 Pricing Explained — Caching, Tiers, and How to Save 45% with Crazyrouter. 2026-04-27; updated 2026-10-12.\n\n**URLs:** [source](https://crazyrouter.com/en/blog/claude-sonnet-4-6-pricing) **Citation IDs:** 55.\n\nThe guide restates Sonnet tariffs and promotes a gateway discount. It provides no validation of DMW's 80% hit target, 60% alert band or hybrid simulation. Gateway offers are not first-party tariffs.\n\n**Attributed report claims:** 62, 72–77: rates and unsupported telemetry/simulation attribution. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Rates and caching discussion; official table used for arithmetic.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Rates and caching discussion; official table used for arithmetic.",
+  "evidence_scope": "Rates and caching discussion; official table used for arithmetic.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-620",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Crazyrouter Team. Claude Sonnet 4.6 Pricing Explained — Caching, Tiers, and How to Save 45% with Crazyrouter. 2026-04-27; updated 2026-10-12.",
+      "summary": "The guide restates Sonnet tariffs and promotes a gateway discount. It provides no validation of DMW's 80% hit target, 60% alert band or hybrid simulation. Gateway offers are not first-party tariffs.",
+      "evidence_scope": "Rates and caching discussion; official table used for arithmetic.",
+      "source_urls": [
+        "https://crazyrouter.com/en/blog/claude-sonnet-4-6-pricing"
+      ],
+      "verified_urls": [
+        "https://crazyrouter.com/en/blog/claude-sonnet-4-6-pricing"
+      ],
+      "source_entry_markdown": "### LIT-620 · Crazyrouter Sonnet guide\n\n**Full citation:** Crazyrouter Team. Claude Sonnet 4.6 Pricing Explained — Caching, Tiers, and How to Save 45% with Crazyrouter. 2026-04-27; updated 2026-10-12.\n\n**URLs:** [source](https://crazyrouter.com/en/blog/claude-sonnet-4-6-pricing) **Citation IDs:** 55.\n\nThe guide restates Sonnet tariffs and promotes a gateway discount. It provides no validation of DMW's 80% hit target, 60% alert band or hybrid simulation. Gateway offers are not first-party tariffs.\n\n**Attributed report claims:** 62, 72–77: rates and unsupported telemetry/simulation attribution. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Rates and caching discussion; official table used for arithmetic.",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-620 · Crazyrouter Sonnet guide\n\n**Full citation:** Crazyrouter Team. Claude Sonnet 4.6 Pricing Explained — Caching, Tiers, and How to Save 45% with Crazyrouter. 2026-04-27; updated 2026-10-12.\n\n**URLs:** [source](https://crazyrouter.com/en/blog/claude-sonnet-4-6-pricing) **Citation IDs:** 55.\n\nThe guide restates Sonnet tariffs and promotes a gateway discount. It provides no validation of DMW's 80% hit target, 60% alert band or hybrid simulation. Gateway offers are not first-party tariffs.\n\n**Attributed report claims:** 62, 72–77: rates and unsupported telemetry/simulation attribution. **Identity:** verified. **Support:** partly. **Checked:** 2026-10-19. **Evidence read / access:** Rates and caching discussion; official table used for arithmetic.",
+    "summary_markdown": "The guide restates Sonnet tariffs and promotes a gateway discount. It provides no validation of DMW's 80% hit target, 60% alert band or hybrid simulation. Gateway offers are not first-party tariffs.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

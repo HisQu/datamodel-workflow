@@ -1,0 +1,66 @@
+{
+  "key": "malkov2016hnsw",
+  "area": "vectors",
+  "title": "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs",
+  "year": 2016,
+  "source_type": "paper",
+  "authors": [
+    "Yu. A. Malkov",
+    "D. A. Yashunin"
+  ],
+  "venue": "arXiv preprint",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-047"
+  ],
+  "url": "https://arxiv.org/abs/1603.09320",
+  "source_urls": [
+    "https://arxiv.org/abs/1603.09320"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/1603.09320"
+  ],
+  "fullcitation": "Yu. A. Malkov and D. A. Yashunin. “Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs.” arXiv:1603.09320, 2016 preprint. Author initials follow the primary record; no expanded names or later journal metadata are guessed here. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [primary preprint record](https://arxiv.org/abs/1603.09320) describes a multilayer proximity graph for approximate nearest-neighbour search. This establishes the meaning of HNSW in the report. It does not establish hierarchical document semantics: graph levels organise search, whereas DMW's parent/child paths organise documents. They are different hierarchies. Nor does the original method guarantee recall under arbitrary metadata filters or specific laptop memory budgets.",
+  "claims": "**C-047 — yes:** HNSW is an approximate graph-search method, as the report assumes. Supplemental method identity; the report's exact/ANN crossover and filtered-recall predictions remain unverified.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Primary preprint record and abstract only",
+  "evidence_scope": "Primary preprint record and abstract only; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [
+    {
+      "key": "malkov2016hnsw",
+      "title": "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs",
+      "urls": [
+        "https://arxiv.org/abs/1603.09320"
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-047 · Original HNSW method",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-047 · Original HNSW method\n\n**Citation:** Yu. A. Malkov and D. A. Yashunin. “Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs.” arXiv:1603.09320, 2016 preprint. Author initials follow the primary record; no expanded names or later journal metadata are guessed here. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [primary preprint record](https://arxiv.org/abs/1603.09320) describes a multilayer proximity graph for approximate nearest-neighbour search. This establishes the meaning of HNSW in the report. It does not establish hierarchical document semantics: graph levels organise search, whereas DMW's parent/child paths organise documents. They are different hierarchies. Nor does the original method guarantee recall under arbitrary metadata filters or specific laptop memory budgets.\n\n**C-047 — yes:** HNSW is an approximate graph-search method, as the report assumes. Supplemental method identity; the report's exact/ANN crossover and filtered-recall predictions remain unverified.",
+    "summary_markdown": "The [primary preprint record](https://arxiv.org/abs/1603.09320) describes a multilayer proximity graph for approximate nearest-neighbour search. This establishes the meaning of HNSW in the report. It does not establish hierarchical document semantics: graph levels organise search, whereas DMW's parent/child paths organise documents. They are different hierarchies. Nor does the original method guarantee recall under arbitrary metadata filters or specific laptop memory budgets.",
+    "claims_markdown": "**C-047 — yes:** HNSW is an approximate graph-search method, as the report assumes. Supplemental method identity; the report's exact/ANN crossover and filtered-recall predictions remain unverified.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

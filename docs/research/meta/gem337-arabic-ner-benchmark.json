@@ -1,0 +1,99 @@
+{
+  "key": "gem337-arabic-ner-benchmark",
+  "area": "retrieval",
+  "title": "A Benchmark Evaluation of Multilingual Large Language Models for Arabic Cross-Lingual Named-Entity Recognition",
+  "source_type": "paper",
+  "authors": [
+    "Mashael Al-Duwais",
+    "Hend Al-Khalifa",
+    "Abdulmalik Al-Salman"
+  ],
+  "venue": "Electronics 13(17):3574, MDPI, 2024-09-09",
+  "year": 2024,
+  "version_date": "2024-09-09",
+  "lit_ids": [
+    "LIT-337"
+  ],
+  "source_urls": [
+    "https://api.crossref.org/works/10.3390/electronics13173574"
+  ],
+  "verified_urls": [
+    "https://api.crossref.org/works/10.3390/electronics13173574"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://api.crossref.org/works/10.3390/electronics13173574",
+  "schema_version": 1,
+  "fullcitation": "Mashael Al-Duwais, Hend Al-Khalifa and Abdulmalik Al-Salman. *A Benchmark Evaluation of Multilingual Large Language Models for Arabic Cross-Lingual Named-Entity Recognition*. Electronics 13(17):3574, MDPI, 2024-09-09. DOI 10.3390/electronics13173574. **Identity verified: yes via DOI registration; full article inaccessible. Support: no for the proposed historical retrieval protocol's attribution.** [Working deposited metadata/abstract](https://api.crossref.org/works/10.3390/electronics13173574).",
+  "summary": "The publisher returned 403; the DOI fetch also hit a rate limit. The deposited abstract concerns Arabic cross-lingual NER and language-adaptive pretraining. It supplies no basis for Gemini's 300-pair Latin retrieval test or 50-case few-shot sample adequacy. That protocol may be proposed as an experiment, but cannot be described as empirically established by this citation. The paper identity is real; its task was misapplied.",
+  "claims": "| GEM-CL-VEC-66 | A 300-pair retrieval set and 50 held-out extraction cases suffice to decide the policy. | not verifiable | LIT-305/312 motivate domain evaluation; LIT-337 is Arabic NER. Adequacy depends on rare forms, splits, uncertainty and intended loss. |",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The publisher returned 403; the DOI fetch also hit a rate limit. The deposited abstract concerns Arabic cross-lingual NER and language-adaptive pretraining. It supplies no basis for Gemini's 300-pair Latin retrieval test or 50-case few-shot sample adequacy. That protocol may be proposed as an experiment, but cannot be described as empirically established by this citation. The paper identity is real; its task was misapplied.",
+  "evidence_scope": "The publisher returned 403; the DOI fetch also hit a rate limit. The deposited abstract concerns Arabic cross-lingual NER and language-adaptive pretraining. It supplies no basis for Gemini's 300-pair Latin retrieval test or 50-case few-shot sample adequacy. That protocol may be proposed as an experiment, but cannot be described as empirically established by this citation. The paper identity is real; its task was misapplied.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem337-arabic-ner-benchmark",
+      "title": "A Benchmark Evaluation of Multilingual Large Language Models for Arabic Cross-Lingual Named-Entity Recognition",
+      "urls": [
+        "https://api.crossref.org/works/10.3390/electronics13173574"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-337",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "Mashael Al-Duwais, Hend Al-Khalifa and Abdulmalik Al-Salman. *A Benchmark Evaluation of Multilingual Large Language Models for Arabic Cross-Lingual Named-Entity Recognition*. Electronics 13(17):3574, MDPI, 2024-09-09. DOI 10.3390/electronics13173574. **Identity verified: yes via DOI registration; full article inaccessible. Support: no for the proposed historical retrieval protocol's attribution.** [Working deposited metadata/abstract](https://api.crossref.org/works/10.3390/electronics13173574).",
+      "summary": "The publisher returned 403; the DOI fetch also hit a rate limit. The deposited abstract concerns Arabic cross-lingual NER and language-adaptive pretraining. It supplies no basis for Gemini's 300-pair Latin retrieval test or 50-case few-shot sample adequacy. That protocol may be proposed as an experiment, but cannot be described as empirically established by this citation. The paper identity is real; its task was misapplied.",
+      "evidence_scope": "The publisher returned 403; the DOI fetch also hit a rate limit. The deposited abstract concerns Arabic cross-lingual NER and language-adaptive pretraining. It supplies no basis for Gemini's 300-pair Latin retrieval test or 50-case few-shot sample adequacy. That protocol may be proposed as an experiment, but cannot be described as empirically established by this citation. The paper identity is real; its task was misapplied.",
+      "source_urls": [
+        "https://api.crossref.org/works/10.3390/electronics13173574"
+      ],
+      "verified_urls": [
+        "https://api.crossref.org/works/10.3390/electronics13173574"
+      ],
+      "source_entry_markdown": "### LIT-337 - Arabic NER benchmark\n\n**Citation:** Mashael Al-Duwais, Hend Al-Khalifa and Abdulmalik Al-Salman. *A Benchmark Evaluation of Multilingual Large Language Models for Arabic Cross-Lingual Named-Entity Recognition*. Electronics 13(17):3574, MDPI, 2024-09-09. DOI 10.3390/electronics13173574. **Identity verified: yes via DOI registration; full article inaccessible. Support: no for the proposed historical retrieval protocol's attribution.** [Working deposited metadata/abstract](https://api.crossref.org/works/10.3390/electronics13173574).\n\nThe publisher returned 403; the DOI fetch also hit a rate limit. The deposited abstract concerns Arabic cross-lingual NER and language-adaptive pretraining. It supplies no basis for Gemini's 300-pair Latin retrieval test or 50-case few-shot sample adequacy. That protocol may be proposed as an experiment, but cannot be described as empirically established by this citation. The paper identity is real; its task was misapplied.",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-66",
+          "markdown": "| GEM-CL-VEC-66 | A 300-pair retrieval set and 50 held-out extraction cases suffice to decide the policy. | not verifiable | LIT-305/312 motivate domain evaluation; LIT-337 is Arabic NER. Adequacy depends on rare forms, splits, uncertainty and intended loss. |",
+          "verdict": "not verifiable"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 70,
+          "markdown": "| 70 | <https://www.mdpi.com/2079-9292/13/17/3574> | [LIT-337](https://api.crossref.org/works/10.3390/electronics13173574) | Publisher failed; DOI registration abstract read. | not verifiable |",
+          "supplied_urls": [
+            "https://www.mdpi.com/2079-9292/13/17/3574"
+          ],
+          "lit_ids": [
+            "LIT-337"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-337 - Arabic NER benchmark\n\n**Citation:** Mashael Al-Duwais, Hend Al-Khalifa and Abdulmalik Al-Salman. *A Benchmark Evaluation of Multilingual Large Language Models for Arabic Cross-Lingual Named-Entity Recognition*. Electronics 13(17):3574, MDPI, 2024-09-09. DOI 10.3390/electronics13173574. **Identity verified: yes via DOI registration; full article inaccessible. Support: no for the proposed historical retrieval protocol's attribution.** [Working deposited metadata/abstract](https://api.crossref.org/works/10.3390/electronics13173574).\n\nThe publisher returned 403; the DOI fetch also hit a rate limit. The deposited abstract concerns Arabic cross-lingual NER and language-adaptive pretraining. It supplies no basis for Gemini's 300-pair Latin retrieval test or 50-case few-shot sample adequacy. That protocol may be proposed as an experiment, but cannot be described as empirically established by this citation. The paper identity is real; its task was misapplied.",
+    "summary_markdown": "The publisher returned 403; the DOI fetch also hit a rate limit. The deposited abstract concerns Arabic cross-lingual NER and language-adaptive pretraining. It supplies no basis for Gemini's 300-pair Latin retrieval test or 50-case few-shot sample adequacy. That protocol may be proposed as an experiment, but cannot be described as empirically established by this citation. The paper identity is real; its task was misapplied.",
+    "claims_markdown": "| GEM-CL-VEC-66 | A 300-pair retrieval set and 50 held-out extraction cases suffice to decide the policy. | not verifiable | LIT-305/312 motivate domain evaluation; LIT-337 is Arabic NER. Adequacy depends on rare forms, splits, uncertainty and intended loss. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

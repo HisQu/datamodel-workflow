@@ -1,0 +1,82 @@
+{
+  "key": "gem325-duckdb-vss-announcement",
+  "area": "retrieval",
+  "title": "Vector Similarity Search in DuckDB",
+  "source_type": "document",
+  "authors": [
+    "DuckDB Labs"
+  ],
+  "venue": "Official DuckDB blog, 2024-05-03",
+  "year": 2024,
+  "version_date": "2024-05-03",
+  "lit_ids": [
+    "LIT-325"
+  ],
+  "source_urls": [
+    "https://duckdb.org/2024/05/03/vector-similarity-search-vss"
+  ],
+  "verified_urls": [
+    "https://duckdb.org/2024/05/03/vector-similarity-search-vss"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://duckdb.org/2024/05/03/vector-similarity-search-vss",
+  "schema_version": 1,
+  "fullcitation": "DuckDB Labs. *Vector Similarity Search in DuckDB*. Official DuckDB blog, 2024-05-03. Individual byline not relied on. **Identity verified: yes. Support: yes for launch/platform identity.** [Working article](https://duckdb.org/2024/05/03/vector-similarity-search-vss).",
+  "summary": "The launch and usage sections identify the VSS extension, fixed-size arrays and USearch-based HNSW. They support Gemini's implementation-family attribution. Current limitations should be checked against current documentation, reused LIT-044, rather than assumed unchanged from launch. The announcement is not an independent measurement of the report's modern build-time/RAM table or proof that every SQL query shape receives indexed filtering.",
+  "claims": "**Citation:** DuckDB Labs. *Vector Similarity Search in DuckDB*. Official DuckDB blog, 2024-05-03. Individual byline not relied on. **Identity verified: yes. Support: yes for launch/platform identity.** [Working article](https://duckdb.org/2024/05/03/vector-similarity-search-vss).\n\nThe launch and usage sections identify the VSS extension, fixed-size arrays and USearch-based HNSW. They support Gemini's implementation-family attribution. Current limitations should be checked against current documentation, reused LIT-044, rather than assumed unchanged from launch. The announcement is not an independent measurement of the report's modern build-time/RAM table or proof that every SQL query shape receives indexed filtering.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The launch and usage sections identify the VSS extension, fixed-size arrays and USearch-based HNSW. They support Gemini's implementation-family attribution. Current limitations should be checked against current documentation, reused LIT-044, rather than assumed unchanged from launch. The announcement is not an independent measurement of the report's modern build-time/RAM table or proof that every SQL query shape receives indexed filtering.",
+  "evidence_scope": "The launch and usage sections identify the VSS extension, fixed-size arrays and USearch-based HNSW. They support Gemini's implementation-family attribution. Current limitations should be checked against current documentation, reused LIT-044, rather than assumed unchanged from launch. The announcement is not an independent measurement of the report's modern build-time/RAM table or proof that every SQL query shape receives indexed filtering.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-325",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "DuckDB Labs. *Vector Similarity Search in DuckDB*. Official DuckDB blog, 2024-05-03. Individual byline not relied on. **Identity verified: yes. Support: yes for launch/platform identity.** [Working article](https://duckdb.org/2024/05/03/vector-similarity-search-vss).",
+      "summary": "The launch and usage sections identify the VSS extension, fixed-size arrays and USearch-based HNSW. They support Gemini's implementation-family attribution. Current limitations should be checked against current documentation, reused LIT-044, rather than assumed unchanged from launch. The announcement is not an independent measurement of the report's modern build-time/RAM table or proof that every SQL query shape receives indexed filtering.",
+      "evidence_scope": "The launch and usage sections identify the VSS extension, fixed-size arrays and USearch-based HNSW. They support Gemini's implementation-family attribution. Current limitations should be checked against current documentation, reused LIT-044, rather than assumed unchanged from launch. The announcement is not an independent measurement of the report's modern build-time/RAM table or proof that every SQL query shape receives indexed filtering.",
+      "source_urls": [
+        "https://duckdb.org/2024/05/03/vector-similarity-search-vss"
+      ],
+      "verified_urls": [
+        "https://duckdb.org/2024/05/03/vector-similarity-search-vss"
+      ],
+      "source_entry_markdown": "### LIT-325 - DuckDB VSS announcement\n\n**Citation:** DuckDB Labs. *Vector Similarity Search in DuckDB*. Official DuckDB blog, 2024-05-03. Individual byline not relied on. **Identity verified: yes. Support: yes for launch/platform identity.** [Working article](https://duckdb.org/2024/05/03/vector-similarity-search-vss).\n\nThe launch and usage sections identify the VSS extension, fixed-size arrays and USearch-based HNSW. They support Gemini's implementation-family attribution. Current limitations should be checked against current documentation, reused LIT-044, rather than assumed unchanged from launch. The announcement is not an independent measurement of the report's modern build-time/RAM table or proof that every SQL query shape receives indexed filtering.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 63,
+          "markdown": "| 63 | <https://duckdb.org/2024/05/03/vector-similarity-search-vss> | [LIT-325](https://duckdb.org/2024/05/03/vector-similarity-search-vss) | Opened; relevant article, README or reference sections read. | yes |",
+          "supplied_urls": [
+            "https://duckdb.org/2024/05/03/vector-similarity-search-vss"
+          ],
+          "lit_ids": [
+            "LIT-325"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-325 - DuckDB VSS announcement\n\n**Citation:** DuckDB Labs. *Vector Similarity Search in DuckDB*. Official DuckDB blog, 2024-05-03. Individual byline not relied on. **Identity verified: yes. Support: yes for launch/platform identity.** [Working article](https://duckdb.org/2024/05/03/vector-similarity-search-vss).\n\nThe launch and usage sections identify the VSS extension, fixed-size arrays and USearch-based HNSW. They support Gemini's implementation-family attribution. Current limitations should be checked against current documentation, reused LIT-044, rather than assumed unchanged from launch. The announcement is not an independent measurement of the report's modern build-time/RAM table or proof that every SQL query shape receives indexed filtering.",
+    "summary_markdown": "The launch and usage sections identify the VSS extension, fixed-size arrays and USearch-based HNSW. They support Gemini's implementation-family attribution. Current limitations should be checked against current documentation, reused LIT-044, rather than assumed unchanged from launch. The announcement is not an independent measurement of the report's modern build-time/RAM table or proof that every SQL query shape receives indexed filtering.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

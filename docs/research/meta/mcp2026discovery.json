@@ -1,0 +1,95 @@
+{
+  "key": "mcp2026discovery",
+  "area": "capabilities",
+  "title": "Tools / Versioning and Compatibility",
+  "year": 2026,
+  "source_type": "standard_cluster",
+  "authors": [
+    "Model Context Protocol contributors"
+  ],
+  "venue": "Model Context Protocol; exact revision retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-111"
+  ],
+  "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+  "source_urls": [
+    "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning"
+  ],
+  "verified_urls": [
+    "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning"
+  ],
+  "fullcitation": "Model Context Protocol contributors. *Tools*; *Versioning and Compatibility*. Model Context Protocol specification, revision 2026-07-28, retrieved 2026-10-19.",
+  "summary": "Tool listing supplies available external actions and JSON Schemas. It does not report the native function-calling ability of the model behind an agent. In this protocol revision discovery uses `server/discover` and per-request version/capability metadata; the initialize handshake has been removed. Earlier revisions have different lifecycle rules. DMW's supplied MCP component document explicitly uses 2025-11-25.",
+  "claims": "**C-111, attributed report claims:** The official comparison describes MCP discovery as “Initialize/Capabilities” while calling 2026-07-28 current elsewhere. **Support: no for that current-version discovery description. Identity/URL: verified. Checked: 2026-10-19.** `tools/list` and its schemas are real; combining the old handshake with the new revision is the error. This is not a request to upgrade DMW automatically.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "no",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-111 — MCP tool discovery, versioned",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-111 — MCP tool discovery, versioned\n\n**Citation:** Model Context Protocol contributors. *Tools*; *Versioning and Compatibility*. Model Context Protocol specification, revision 2026-07-28, retrieved 2026-10-19.\n\n**Opened URLs:** [Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools); [Versioning and compatibility](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).\n\n**Summary:** Tool listing supplies available external actions and JSON Schemas. It does not report the native function-calling ability of the model behind an agent. In this protocol revision discovery uses `server/discover` and per-request version/capability metadata; the initialize handshake has been removed. Earlier revisions have different lifecycle rules. DMW's supplied MCP component document explicitly uses 2025-11-25.\n\n**C-111, attributed report claims:** The official comparison describes MCP discovery as “Initialize/Capabilities” while calling 2026-07-28 current elsewhere. **Support: no for that current-version discovery description. Identity/URL: verified. Checked: 2026-10-19.** `tools/list` and its schemas are real; combining the old handshake with the new revision is the error. This is not a request to upgrade DMW automatically.",
+    "summary_markdown": "Tool listing supplies available external actions and JSON Schemas. It does not report the native function-calling ability of the model behind an agent. In this protocol revision discovery uses `server/discover` and per-request version/capability metadata; the initialize handshake has been removed. Earlier revisions have different lifecycle rules. DMW's supplied MCP component document explicitly uses 2025-11-25.",
+    "claims_markdown": "**C-111, attributed report claims:** The official comparison describes MCP discovery as “Initialize/Capabilities” while calling 2026-07-28 current elsewhere. **Support: no for that current-version discovery description. Identity/URL: verified. Checked: 2026-10-19.** `tools/list` and its schemas are real; combining the old handshake with the new revision is the error. This is not a request to upgrade DMW automatically.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "MCP 2026-07-28",
+  "version_date": "2026-07-28",
+  "version_date_kind": "protocol revision label",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-111",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Model Context Protocol contributors. *Versioning and Compatibility, MCP 2026-07-28*. Publisher/platform: modelcontextprotocol.io. Versioned specification 2026-07-28; reused original source cluster. Retrieved/checked 2026-10-19.",
+      "summary": "The revision describes modern per-request protocol metadata and server/discover, and separately describes legacy initialization. This is a comparison source. It does not authorize upgrading DMW's pinned 2025-11-25 endpoint.",
+      "evidence_scope": "** Modern/legacy distinction and negotiation.",
+      "source_urls": [
+        "https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning"
+      ],
+      "verified_urls": [
+        "https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning"
+      ],
+      "source_entry_markdown": "### LIT-111 — Versioning and Compatibility, MCP 2026-07-28\n\n**Citation:** Model Context Protocol contributors. *Versioning and Compatibility, MCP 2026-07-28*. Publisher/platform: modelcontextprotocol.io. Versioned specification 2026-07-28; reused original source cluster. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).\n\n**Summary:** The revision describes modern per-request protocol metadata and server/discover, and separately describes legacy initialization. This is a comparison source. It does not authorize upgrading DMW's pinned 2025-11-25 endpoint.\n\n**Attributed claims:** GEM-CL-CAP-30, GEM-CL-CAP-71. **Support: yes. Evidence read:** Modern/legacy distinction and negotiation.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-30",
+          "markdown": "| GEM-CL-CAP-30 | ACP baseline MCP stdio differs from optional HTTP/SSE support, and MCP lifecycle is revision-specific. | yes | LIT-109, LIT-120, LIT-550, LIT-111. Baseline/optional transports confirmed. DMW uses MCP 2025-11-25; modern 2026-07-28 uses different discovery. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-71",
+          "markdown": "| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

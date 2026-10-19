@@ -1,0 +1,89 @@
+{
+  "key": "gem523-anthropic-subscription-ai-connections-expire-after-8h-only-the-ac",
+  "area": "providers",
+  "title": "Anthropic subscription AI connections expire after ~8h: only the access token is stored, env-injected, never refreshed · Issue #14182 · paperclipai/paperclip · GitHub",
+  "source_type": "document",
+  "authors": [
+    "alvarobolanos, public issue author; Paperclip contributors"
+  ],
+  "venue": "github.com",
+  "year": 2026,
+  "version_date": "2026-09-26",
+  "lit_ids": [
+    "LIT-523"
+  ],
+  "source_urls": [
+    "https://github.com/paperclipai/paperclip/issues/14182"
+  ],
+  "verified_urls": [
+    "https://github.com/paperclipai/paperclip/issues/14182"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/paperclipai/paperclip/issues/14182",
+  "schema_version": 1,
+  "fullcitation": "alvarobolanos, public issue author; Paperclip contributors. *Anthropic subscription AI connections expire after ~8h: only the access token is stored, env-injected, never refreshed · Issue #14182 · paperclipai/paperclip · GitHub*. Publisher/platform: github.com. Paperclip issue 14182, opened 2026-09-26; traced application release 2026.916.1. Retrieved/checked 2026-10-19. Citation IDs: 49.",
+  "summary": "The reporter identifies copied access tokens that Paperclip fails to refresh. The report explicitly contrasts normal live Claude login, which self-refreshes. A one-year setup token is an available official option, not a universal prerequisite for ACP. No user's credentials or files were accessed.",
+  "claims": "| GEM-CL-CAP-37 | Claude subscription ACP inevitably fails after eight hours unless a one-year token is configured. | partly | LIT-523, LIT-548. One application's copied-token bug is real; normal login can self-refresh. Official one-year option exists with restrictions. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Root cause, reproduction, normal-login distinction and workaround comments. Primary resolution: LIT-548.",
+  "evidence_scope": "Root cause, reproduction, normal-login distinction and workaround comments. Primary resolution: LIT-548.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-523",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "alvarobolanos, public issue author; Paperclip contributors. *Anthropic subscription AI connections expire after ~8h: only the access token is stored, env-injected, never refreshed · Issue #14182 · paperclipai/paperclip · GitHub*. Publisher/platform: github.com. Paperclip issue 14182, opened 2026-09-26; traced application release 2026.916.1. Retrieved/checked 2026-10-19. Citation IDs: 49.",
+      "summary": "The reporter identifies copied access tokens that Paperclip fails to refresh. The report explicitly contrasts normal live Claude login, which self-refreshes. A one-year setup token is an available official option, not a universal prerequisite for ACP. No user's credentials or files were accessed.",
+      "evidence_scope": "Root cause, reproduction, normal-login distinction and workaround comments. Primary resolution: LIT-548.",
+      "source_urls": [
+        "https://github.com/paperclipai/paperclip/issues/14182"
+      ],
+      "verified_urls": [
+        "https://github.com/paperclipai/paperclip/issues/14182"
+      ],
+      "source_entry_markdown": "### LIT-523 — Anthropic subscription AI connections expire after ~8h: only the access token is stored, env-injected, never refreshed · Issue #14182 · paperclipai/paperclip · GitHub\n\n**Citation:** alvarobolanos, public issue author; Paperclip contributors. *Anthropic subscription AI connections expire after ~8h: only the access token is stored, env-injected, never refreshed · Issue #14182 · paperclipai/paperclip · GitHub*. Publisher/platform: github.com. Paperclip issue 14182, opened 2026-09-26; traced application release 2026.916.1. Retrieved/checked 2026-10-19. Citation IDs: 49.\n\n**Identity: verified. Working URL(s):** [49](https://github.com/paperclipai/paperclip/issues/14182).\n\n**Summary:** The reporter identifies copied access tokens that Paperclip fails to refresh. The report explicitly contrasts normal live Claude login, which self-refreshes. A one-year setup token is an available official option, not a universal prerequisite for ACP. No user's credentials or files were accessed.\n\n**Attributed claims:** GEM-CL-CAP-37. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Root cause, reproduction, normal-login distinction and workaround comments. Primary resolution: LIT-548.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-37",
+          "markdown": "| GEM-CL-CAP-37 | Claude subscription ACP inevitably fails after eight hours unless a one-year token is configured. | partly | LIT-523, LIT-548. One application's copied-token bug is real; normal login can self-refresh. Official one-year option exists with restrictions. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 49,
+          "markdown": "| 49 | <https://github.com/paperclipai/paperclip/issues/14182> | LIT-523; [primary evidence](https://code.claude.com/docs/en/authentication) LIT-548 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://github.com/paperclipai/paperclip/issues/14182"
+          ],
+          "lit_ids": [
+            "LIT-523",
+            "LIT-548"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-523 — Anthropic subscription AI connections expire after ~8h: only the access token is stored, env-injected, never refreshed · Issue #14182 · paperclipai/paperclip · GitHub\n\n**Citation:** alvarobolanos, public issue author; Paperclip contributors. *Anthropic subscription AI connections expire after ~8h: only the access token is stored, env-injected, never refreshed · Issue #14182 · paperclipai/paperclip · GitHub*. Publisher/platform: github.com. Paperclip issue 14182, opened 2026-09-26; traced application release 2026.916.1. Retrieved/checked 2026-10-19. Citation IDs: 49.\n\n**Identity: verified. Working URL(s):** [49](https://github.com/paperclipai/paperclip/issues/14182).\n\n**Summary:** The reporter identifies copied access tokens that Paperclip fails to refresh. The report explicitly contrasts normal live Claude login, which self-refreshes. A one-year setup token is an available official option, not a universal prerequisite for ACP. No user's credentials or files were accessed.\n\n**Attributed claims:** GEM-CL-CAP-37. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Root cause, reproduction, normal-login distinction and workaround comments. Primary resolution: LIT-548.",
+    "summary_markdown": "The reporter identifies copied access tokens that Paperclip fails to refresh. The report explicitly contrasts normal live Claude login, which self-refreshes. A one-year setup token is an available official option, not a universal prerequisite for ACP. No user's credentials or files were accessed.",
+    "claims_markdown": "| GEM-CL-CAP-37 | Claude subscription ACP inevitably fails after eight hours unless a one-year token is configured. | partly | LIT-523, LIT-548. One application's copied-token bug is real; normal login can self-refresh. Official one-year option exists with restrictions. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

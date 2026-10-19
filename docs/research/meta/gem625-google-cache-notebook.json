@@ -1,0 +1,94 @@
+{
+  "key": "gem625-google-cache-notebook",
+  "area": "runtime",
+  "title": "Intro to Context Caching with the Gemini API",
+  "source_type": "document",
+  "authors": [
+    "Eric Dong and Holt Skinner"
+  ],
+  "venue": "GoogleCloudPlatform/generative-ai, public notebook",
+  "lit_ids": [
+    "LIT-625"
+  ],
+  "source_urls": [
+    "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/context-caching/intro_context_caching.ipynb",
+    "https://raw.githubusercontent.com/GoogleCloudPlatform/generative-ai/main/gemini/context-caching/intro_context_caching.ipynb"
+  ],
+  "verified_urls": [
+    "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/context-caching/intro_context_caching.ipynb",
+    "https://raw.githubusercontent.com/GoogleCloudPlatform/generative-ai/main/gemini/context-caching/intro_context_caching.ipynb"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/context-caching/intro_context_caching.ipynb",
+  "schema_version": 1,
+  "fullcitation": "Eric Dong and Holt Skinner. Intro to Context Caching with the Gemini API. GoogleCloudPlatform/generative-ai, public notebook. Copyright 2024; moving main, exact revision date not established; retrieved 2026-10-19.",
+  "summary": "The notebook demonstrates explicit create, use, expiration update and deletion. Its code is first-party example evidence. It does not establish a general cross-model KV-sharing guarantee or the report's economics.",
+  "claims": "| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |\n| GEM-CL-SESSION-32 | An orphaned 1M cache costs $756 over a week because its default TTL has no upper ceiling. | 4.50*168=$756, but the default expires after 60 minutes (LIT-139/625). A week-long charge requires a deliberately longer or renewed resource lifetime. | partly |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Raw notebook markdown and cache lifecycle code; GitHub viewer alone was only a shell.",
+  "evidence_scope": "Raw notebook markdown and cache lifecycle code; GitHub viewer alone was only a shell.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-625",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Eric Dong and Holt Skinner. Intro to Context Caching with the Gemini API. GoogleCloudPlatform/generative-ai, public notebook. Copyright 2024; moving main, exact revision date not established; retrieved 2026-10-19.",
+      "summary": "The notebook demonstrates explicit create, use, expiration update and deletion. Its code is first-party example evidence. It does not establish a general cross-model KV-sharing guarantee or the report's economics.",
+      "evidence_scope": "Raw notebook markdown and cache lifecycle code; GitHub viewer alone was only a shell.",
+      "source_urls": [
+        "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/context-caching/intro_context_caching.ipynb",
+        "https://raw.githubusercontent.com/GoogleCloudPlatform/generative-ai/main/gemini/context-caching/intro_context_caching.ipynb"
+      ],
+      "verified_urls": [
+        "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/context-caching/intro_context_caching.ipynb",
+        "https://raw.githubusercontent.com/GoogleCloudPlatform/generative-ai/main/gemini/context-caching/intro_context_caching.ipynb"
+      ],
+      "source_entry_markdown": "### LIT-625 · Google cache notebook\n\n**Full citation:** Eric Dong and Holt Skinner. Intro to Context Caching with the Gemini API. GoogleCloudPlatform/generative-ai, public notebook. Copyright 2024; moving main, exact revision date not established; retrieved 2026-10-19.\n\n**URLs:** [source](https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/context-caching/intro_context_caching.ipynb); [additional evidence 1](https://raw.githubusercontent.com/GoogleCloudPlatform/generative-ai/main/gemini/context-caching/intro_context_caching.ipynb) **Citation IDs:** 61.\n\nThe notebook demonstrates explicit create, use, expiration update and deletion. Its code is first-party example evidence. It does not establish a general cross-model KV-sharing guarantee or the report's economics.\n\n**Attributed report claims:** 29, 34: resource lifecycle and model-specific context. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Raw notebook markdown and cache lifecycle code; GitHub viewer alone was only a shell.",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-29",
+          "markdown": "| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SESSION-32",
+          "markdown": "| GEM-CL-SESSION-32 | An orphaned 1M cache costs $756 over a week because its default TTL has no upper ceiling. | 4.50*168=$756, but the default expires after 60 minutes (LIT-139/625). A week-long charge requires a deliberately longer or renewed resource lifetime. | partly |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 61,
+          "markdown": "| 61 | [supplied 61](https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/context-caching/intro_context_caching.ipynb) | LIT-625 | GitHub viewer shell; raw notebook read | yes |",
+          "supplied_urls": [
+            "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/context-caching/intro_context_caching.ipynb"
+          ],
+          "lit_ids": [
+            "LIT-625"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-625 · Google cache notebook\n\n**Full citation:** Eric Dong and Holt Skinner. Intro to Context Caching with the Gemini API. GoogleCloudPlatform/generative-ai, public notebook. Copyright 2024; moving main, exact revision date not established; retrieved 2026-10-19.\n\n**URLs:** [source](https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/context-caching/intro_context_caching.ipynb); [additional evidence 1](https://raw.githubusercontent.com/GoogleCloudPlatform/generative-ai/main/gemini/context-caching/intro_context_caching.ipynb) **Citation IDs:** 61.\n\nThe notebook demonstrates explicit create, use, expiration update and deletion. Its code is first-party example evidence. It does not establish a general cross-model KV-sharing guarantee or the report's economics.\n\n**Attributed report claims:** 29, 34: resource lifecycle and model-specific context. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Raw notebook markdown and cache lifecycle code; GitHub viewer alone was only a shell.",
+    "summary_markdown": "The notebook demonstrates explicit create, use, expiration update and deletion. Its code is first-party example evidence. It does not establish a general cross-model KV-sharing guarantee or the report's economics.",
+    "claims_markdown": "| GEM-CL-SESSION-29 | Gemini explicit caching uses manual resources with expiry and deletion; not supported for Argon/Interactions. | LIT-138/139/622–625; supported backend/model combinations remain required. | yes |\n| GEM-CL-SESSION-32 | An orphaned 1M cache costs $756 over a week because its default TTL has no upper ceiling. | 4.50*168=$756, but the default expires after 60 minutes (LIT-139/625). A week-long charge requires a deliberately longer or renewed resource lifetime. | partly |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

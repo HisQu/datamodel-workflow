@@ -1,0 +1,79 @@
+{
+  "key": "gem435-using-agent-skills-addyosmani",
+  "area": "agents",
+  "title": "Using Agent Skills - addyosmani - GitHub",
+  "source_type": "document",
+  "authors": [
+    "Addy Osmani and agent-skills contributors"
+  ],
+  "venue": "GitHub, using-agent-skills/SKILL.md, undated moving main",
+  "lit_ids": [
+    "LIT-435"
+  ],
+  "source_urls": [
+    "https://github.com/addyosmani/agent-skills/blob/main/skills/using-agent-skills/SKILL.md"
+  ],
+  "verified_urls": [
+    "https://github.com/addyosmani/agent-skills/blob/main/skills/using-agent-skills/SKILL.md"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/addyosmani/agent-skills/blob/main/skills/using-agent-skills/SKILL.md",
+  "schema_version": 1,
+  "fullcitation": "Addy Osmani and agent-skills contributors. *Using Agent Skills - addyosmani - GitHub*. GitHub, using-agent-skills/SKILL.md, undated moving main; retrieved 2026-10-19. **Identity: verified. Source support: no. Checked: 2026-10-19.** Working evidence URL: <https://github.com/addyosmani/agent-skills/blob/main/skills/using-agent-skills/SKILL.md>. Citation **59**.",
+  "summary": "The exact file is a meta-skill for choosing engineering workflow skills by phase. It lists discovery and invocation guidance. It is not an empirical study of agents producing 1,000 versus 100 lines or silently changing unrelated code.",
+  "claims": "**Citation:** Addy Osmani and agent-skills contributors. *Using Agent Skills - addyosmani - GitHub*. GitHub, using-agent-skills/SKILL.md, undated moving main; retrieved 2026-10-19. **Identity: verified. Source support: no. Checked: 2026-10-19.** Working evidence URL: <https://github.com/addyosmani/agent-skills/blob/main/skills/using-agent-skills/SKILL.md>. Citation **59**.\n\nThe exact file is a meta-skill for choosing engineering workflow skills by phase. It lists discovery and invocation guidance. It is not an empirical study of agents producing 1,000 versus 100 lines or silently changing unrelated code.\n\n**Report attribution:** Section 4 and checklist: engineering drift, simplicity and verification claims. **Evidence read:** Exact GitHub file text read; it does not contain the report’s empirical attribution.",
+  "support": "no",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Exact GitHub file text read; it does not contain the report’s empirical attribution.",
+  "evidence_scope": "Exact GitHub file text read; it does not contain the report’s empirical attribution.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-435",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "no",
+      "fullcitation": "Addy Osmani and agent-skills contributors. *Using Agent Skills - addyosmani - GitHub*. GitHub, using-agent-skills/SKILL.md, undated moving main; retrieved 2026-10-19. **Identity: verified. Source support: no. Checked: 2026-10-19.** Working evidence URL: <https://github.com/addyosmani/agent-skills/blob/main/skills/using-agent-skills/SKILL.md>. Citation **59**.",
+      "summary": "The exact file is a meta-skill for choosing engineering workflow skills by phase. It lists discovery and invocation guidance. It is not an empirical study of agents producing 1,000 versus 100 lines or silently changing unrelated code.",
+      "evidence_scope": "Exact GitHub file text read; it does not contain the report’s empirical attribution.",
+      "source_urls": [
+        "https://github.com/addyosmani/agent-skills/blob/main/skills/using-agent-skills/SKILL.md"
+      ],
+      "verified_urls": [
+        "https://github.com/addyosmani/agent-skills/blob/main/skills/using-agent-skills/SKILL.md"
+      ],
+      "source_entry_markdown": "#### LIT-435 — Using Agent Skills - addyosmani\n\n**Citation:** Addy Osmani and agent-skills contributors. *Using Agent Skills - addyosmani - GitHub*. GitHub, using-agent-skills/SKILL.md, undated moving main; retrieved 2026-10-19. **Identity: verified. Source support: no. Checked: 2026-10-19.** Working evidence URL: <https://github.com/addyosmani/agent-skills/blob/main/skills/using-agent-skills/SKILL.md>. Citation **59**.\n\nThe exact file is a meta-skill for choosing engineering workflow skills by phase. It lists discovery and invocation guidance. It is not an empirical study of agents producing 1,000 versus 100 lines or silently changing unrelated code.\n\n**Report attribution:** Section 4 and checklist: engineering drift, simplicity and verification claims. **Evidence read:** Exact GitHub file text read; it does not contain the report’s empirical attribution.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 59,
+          "markdown": "| 59 | <https://github.com/addyosmani/agent-skills/blob/main/skills/using-agent-skills/SKILL.md> | LIT-435; primary LIT-435 | Exact supplied page opened; relevant sections read. | **no** |",
+          "supplied_urls": [
+            "https://github.com/addyosmani/agent-skills/blob/main/skills/using-agent-skills/SKILL.md"
+          ],
+          "lit_ids": [
+            "LIT-435"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-435 — Using Agent Skills - addyosmani\n\n**Citation:** Addy Osmani and agent-skills contributors. *Using Agent Skills - addyosmani - GitHub*. GitHub, using-agent-skills/SKILL.md, undated moving main; retrieved 2026-10-19. **Identity: verified. Source support: no. Checked: 2026-10-19.** Working evidence URL: <https://github.com/addyosmani/agent-skills/blob/main/skills/using-agent-skills/SKILL.md>. Citation **59**.\n\nThe exact file is a meta-skill for choosing engineering workflow skills by phase. It lists discovery and invocation guidance. It is not an empirical study of agents producing 1,000 versus 100 lines or silently changing unrelated code.\n\n**Report attribution:** Section 4 and checklist: engineering drift, simplicity and verification claims. **Evidence read:** Exact GitHub file text read; it does not contain the report’s empirical attribution.",
+    "summary_markdown": "The exact file is a meta-skill for choosing engineering workflow skills by phase. It lists discovery and invocation guidance. It is not an empirical study of agents producing 1,000 versus 100 lines or silently changing unrelated code.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

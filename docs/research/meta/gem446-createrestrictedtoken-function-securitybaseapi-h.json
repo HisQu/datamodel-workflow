@@ -1,0 +1,89 @@
+{
+  "key": "gem446-createrestrictedtoken-function-securitybaseapi-h",
+  "area": "agents",
+  "title": "CreateRestrictedToken function (securitybaseapi.h)",
+  "source_type": "document",
+  "authors": [
+    "Microsoft"
+  ],
+  "venue": "Microsoft Learn, updated 13 October 2021",
+  "year": 2021,
+  "version_date": "2021-10-13",
+  "lit_ids": [
+    "LIT-446"
+  ],
+  "source_urls": [
+    "https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-createrestrictedtoken"
+  ],
+  "verified_urls": [
+    "https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-createrestrictedtoken"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-createrestrictedtoken",
+  "schema_version": 1,
+  "fullcitation": "Microsoft. *CreateRestrictedToken function (securitybaseapi.h)*. Microsoft Learn, updated 13 October 2021; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-createrestrictedtoken).",
+  "summary": "The API defines restricted tokens, WRITE_RESTRICTED, privilege removal and dual access checks. It also warns about the default desktop. Merely adding restricting SIDs is not the same as selecting write-only restriction; the flag matters.",
+  "claims": "- **GEM-CL-SKILL-48 — yes.** *Section 2: write-restricted token access checks and Job Objects can limit writes and resources; private desktops reduce messaging exposure.* LIT-446 and LIT-081 support these distinct controls. WRITE_RESTRICTED must actually be selected.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Flags, Remarks and Warning. Public article body was readable despite the page’s generic authorization banner.",
+  "evidence_scope": "Flags, Remarks and Warning. Public article body was readable despite the page’s generic authorization banner.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-446",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Microsoft. *CreateRestrictedToken function (securitybaseapi.h)*. Microsoft Learn, updated 13 October 2021; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-createrestrictedtoken).",
+      "summary": "The API defines restricted tokens, WRITE_RESTRICTED, privilege removal and dual access checks. It also warns about the default desktop. Merely adding restricting SIDs is not the same as selecting write-only restriction; the flag matters.",
+      "evidence_scope": "Flags, Remarks and Warning. Public article body was readable despite the page’s generic authorization banner.",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-createrestrictedtoken"
+      ],
+      "verified_urls": [
+        "https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-createrestrictedtoken"
+      ],
+      "source_entry_markdown": "#### LIT-446 — CreateRestrictedToken function (securitybaseapi.h)\n\n**Citation:** Microsoft. *CreateRestrictedToken function (securitybaseapi.h)*. Microsoft Learn, updated 13 October 2021; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-createrestrictedtoken).\n\nThe API defines restricted tokens, WRITE_RESTRICTED, privilege removal and dual access checks. It also warns about the default desktop. Merely adding restricting SIDs is not the same as selecting write-only restriction; the flag matters.\n\n**Report attribution:** Section 2: Windows token, write checks and private desktop. **Evidence read:** Flags, Remarks and Warning. Public article body was readable despite the page’s generic authorization banner.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-48",
+          "markdown": "- **GEM-CL-SKILL-48 — yes.** *Section 2: write-restricted token access checks and Job Objects can limit writes and resources; private desktops reduce messaging exposure.* LIT-446 and LIT-081 support these distinct controls. WRITE_RESTRICTED must actually be selected.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 48,
+          "markdown": "| 48 | <https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf> | LIT-424; primary LIT-446 | Web follow-up timeout; direct PDF 200, selected pages read in memory. | **partly** |",
+          "supplied_urls": [
+            "https://repository.unikom.ac.id/45962/1/%5BMichael_Howard%2C_David_LeBlanc%2C_John_Viega%5D_24_Dea%28BookFi.org%29.pdf"
+          ],
+          "lit_ids": [
+            "LIT-424",
+            "LIT-446"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-446 — CreateRestrictedToken function (securitybaseapi.h)\n\n**Citation:** Microsoft. *CreateRestrictedToken function (securitybaseapi.h)*. Microsoft Learn, updated 13 October 2021; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-createrestrictedtoken).\n\nThe API defines restricted tokens, WRITE_RESTRICTED, privilege removal and dual access checks. It also warns about the default desktop. Merely adding restricting SIDs is not the same as selecting write-only restriction; the flag matters.\n\n**Report attribution:** Section 2: Windows token, write checks and private desktop. **Evidence read:** Flags, Remarks and Warning. Public article body was readable despite the page’s generic authorization banner.",
+    "summary_markdown": "The API defines restricted tokens, WRITE_RESTRICTED, privilege removal and dual access checks. It also warns about the default desktop. Merely adding restricting SIDs is not the same as selecting write-only restriction; the flag matters.",
+    "claims_markdown": "- **GEM-CL-SKILL-48 — yes.** *Section 2: write-restricted token access checks and Job Objects can limit writes and resources; private desktops reduce messaging exposure.* LIT-446 and LIT-081 support these distinct controls. WRITE_RESTRICTED must actually be selected.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

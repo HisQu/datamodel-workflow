@@ -1,0 +1,105 @@
+{
+  "key": "gem215-ontology-driven-software-engineering",
+  "area": "ontology",
+  "title": "Ontology-driven software engineering using LLMs for knowledge graphs in engineering biology",
+  "source_type": "paper",
+  "authors": [
+    "Ihsan Tolga Medeni",
+    "Metehan Ünal",
+    "Roberto Galizi",
+    "Bryan Bartley",
+    "Jacob Beal",
+    "Chris J. Myers",
+    "Prashant Vaidyanathan",
+    "Göksel Mısırlı"
+  ],
+  "venue": "bioRxiv, DOI 10.64898/2026.05.29.728869, v2 posted 2026-06-01",
+  "year": 2026,
+  "version": "bioRxiv v2",
+  "version_date": "2026-06-01",
+  "lit_ids": [
+    "LIT-215"
+  ],
+  "source_urls": [
+    "https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf"
+  ],
+  "verified_urls": [
+    "https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf",
+  "schema_version": 1,
+  "fullcitation": "Ihsan Tolga Medeni, Metehan Ünal, Roberto Galizi, Bryan Bartley, Jacob Beal, Chris J. Myers, Prashant Vaidyanathan and Göksel Mısırlı. Ontology-driven software engineering using LLMs for knowledge graphs in engineering biology. bioRxiv, DOI 10.64898/2026.05.29.728869, v2 posted 2026-06-01; not peer reviewed.",
+  "summary": "The study builds an SBOL ontology and a software library. It documents ROBOT conversion to Manchester. It does not establish that all listed tools parse Manchester directly or that that syntax is optimal for ontology-lookup cards.",
+  "claims": "| <a id=\"gem-cl-onto-070\"></a>GEM-CL-ONTO-070 | **no** | ROBOT conversion to Manchester is documented; Owlready2’s direct parser list does not include Manchester. The blanket tooling-support claim is wrong. | [LIT-215](https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf), [LIT-216](https://www.scribd.com/document/1059801206/Comparative-Analysis-of-Open-Source-Knowledge-Graph-Systems-for-Military-Reconnaissance), [LIT-244](https://robot.obolibrary.org/convert), [LIT-245](https://owlready2.readthedocs.io/en/latest/onto.html) |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Exact PDF successfully retrieved and parsed in memory; web tool failed. Ontology-generation/conversion method read.",
+  "evidence_scope": "Exact PDF successfully retrieved and parsed in memory; web tool failed. Ontology-generation/conversion method read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem215-ontology-driven-software-engineering",
+      "title": "Ontology-driven software engineering using LLMs for knowledge graphs in engineering biology",
+      "urls": [
+        "https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-215",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Ihsan Tolga Medeni, Metehan Ünal, Roberto Galizi, Bryan Bartley, Jacob Beal, Chris J. Myers, Prashant Vaidyanathan and Göksel Mısırlı. Ontology-driven software engineering using LLMs for knowledge graphs in engineering biology. bioRxiv, DOI 10.64898/2026.05.29.728869, v2 posted 2026-06-01; not peer reviewed.",
+      "summary": "The study builds an SBOL ontology and a software library. It documents ROBOT conversion to Manchester. It does not establish that all listed tools parse Manchester directly or that that syntax is optimal for ontology-lookup cards.",
+      "evidence_scope": "Exact PDF successfully retrieved and parsed in memory; web tool failed. Ontology-generation/conversion method read.",
+      "source_urls": [
+        "https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf"
+      ],
+      "verified_urls": [
+        "https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf"
+      ],
+      "source_entry_markdown": "### LIT-215 — Ontology-driven software engineering\n\n**Citation:** Ihsan Tolga Medeni, Metehan Ünal, Roberto Galizi, Bryan Bartley, Jacob Beal, Chris J. Myers, Prashant Vaidyanathan and Göksel Mısırlı. Ontology-driven software engineering using LLMs for knowledge graphs in engineering biology. bioRxiv, DOI 10.64898/2026.05.29.728869, v2 posted 2026-06-01; not peer reviewed.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe study builds an SBOL ontology and a software library. It documents ROBOT conversion to Manchester. It does not establish that all listed tools parse Manchester directly or that that syntax is optimal for ontology-lookup cards.\n\n**Evidence read:** Exact PDF successfully retrieved and parsed in memory; web tool failed. Ontology-generation/conversion method read. **Report claims:** [GEM-CL-ONTO-070](#gem-cl-onto-070).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-070",
+          "markdown": "| <a id=\"gem-cl-onto-070\"></a>GEM-CL-ONTO-070 | **no** | ROBOT conversion to Manchester is documented; Owlready2’s direct parser list does not include Manchester. The blanket tooling-support claim is wrong. | [LIT-215](https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf), [LIT-216](https://www.scribd.com/document/1059801206/Comparative-Analysis-of-Open-Source-Knowledge-Graph-Systems-for-Military-Reconnaissance), [LIT-244](https://robot.obolibrary.org/convert), [LIT-245](https://owlready2.readthedocs.io/en/latest/onto.html) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 55,
+          "markdown": "| 55 | [supplied](https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf) | [LIT-215](https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf) | Web error; exact v2 PDF successfully retrieved/parsed in memory. | partly |",
+          "supplied_urls": [
+            "https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf"
+          ],
+          "lit_ids": [
+            "LIT-215"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-215 — Ontology-driven software engineering\n\n**Citation:** Ihsan Tolga Medeni, Metehan Ünal, Roberto Galizi, Bryan Bartley, Jacob Beal, Chris J. Myers, Prashant Vaidyanathan and Göksel Mısırlı. Ontology-driven software engineering using LLMs for knowledge graphs in engineering biology. bioRxiv, DOI 10.64898/2026.05.29.728869, v2 posted 2026-06-01; not peer reviewed.\n\n**Identity:** verified. **Confirming URL:** [opened source](https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf). **Checked:** 2026-10-19. **Claim-bundle support:** **partly**.\n\nThe study builds an SBOL ontology and a software library. It documents ROBOT conversion to Manchester. It does not establish that all listed tools parse Manchester directly or that that syntax is optimal for ontology-lookup cards.\n\n**Evidence read:** Exact PDF successfully retrieved and parsed in memory; web tool failed. Ontology-generation/conversion method read. **Report claims:** [GEM-CL-ONTO-070](#gem-cl-onto-070).",
+    "summary_markdown": "The study builds an SBOL ontology and a software library. It documents ROBOT conversion to Manchester. It does not establish that all listed tools parse Manchester directly or that that syntax is optimal for ontology-lookup cards.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-070\"></a>GEM-CL-ONTO-070 | **no** | ROBOT conversion to Manchester is documented; Owlready2’s direct parser list does not include Manchester. The blanket tooling-support claim is wrong. | [LIT-215](https://www.biorxiv.org/content/10.64898/2026.05.29.728869v2.full.pdf), [LIT-216](https://www.scribd.com/document/1059801206/Comparative-Analysis-of-Open-Source-Knowledge-Graph-Systems-for-Military-Reconnaissance), [LIT-244](https://robot.obolibrary.org/convert), [LIT-245](https://owlready2.readthedocs.io/en/latest/onto.html) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "preprint revision",
+  "identity_state": "verified"
+}

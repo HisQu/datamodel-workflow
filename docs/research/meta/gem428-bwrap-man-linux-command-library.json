@@ -1,0 +1,86 @@
+{
+  "key": "gem428-bwrap-man-linux-command-library",
+  "area": "security",
+  "title": "bwrap man - Linux Command Library",
+  "source_type": "document",
+  "authors": [
+    "Linux Command Library contributors"
+  ],
+  "venue": "Linux Command Library, undated living manual summary",
+  "lit_ids": [
+    "LIT-428"
+  ],
+  "source_urls": [
+    "https://linuxcommandlibrary.com/man/bwrap"
+  ],
+  "verified_urls": [
+    "https://linuxcommandlibrary.com/man/bwrap"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://linuxcommandlibrary.com/man/bwrap",
+  "schema_version": 1,
+  "fullcitation": "Linux Command Library contributors. *bwrap man - Linux Command Library*. Linux Command Library, undated living manual summary; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://linuxcommandlibrary.com/man/bwrap>. Citation **52**.",
+  "summary": "The manual summary describes read-only binds, namespaces, process lifetime flags and optional seccomp. It supports the existence and general meanings of bwrap options. A safe executable policy still needs the upstream implementation and actual deployment tests.",
+  "claims": "- **GEM-CL-SKILL-36 — yes.** *Section 2: bubblewrap supplies namespaces, bind mounts and caller-selected seccomp, without a daemon.* LIT-078/LIT-428 document these building blocks and warn that the caller defines the policy.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Synopsis, parameters and caveats; upstream README/release checked independently.",
+  "evidence_scope": "Synopsis, parameters and caveats; upstream README/release checked independently.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-428",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Linux Command Library contributors. *bwrap man - Linux Command Library*. Linux Command Library, undated living manual summary; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://linuxcommandlibrary.com/man/bwrap>. Citation **52**.",
+      "summary": "The manual summary describes read-only binds, namespaces, process lifetime flags and optional seccomp. It supports the existence and general meanings of bwrap options. A safe executable policy still needs the upstream implementation and actual deployment tests.",
+      "evidence_scope": "Synopsis, parameters and caveats; upstream README/release checked independently.",
+      "source_urls": [
+        "https://linuxcommandlibrary.com/man/bwrap"
+      ],
+      "verified_urls": [
+        "https://linuxcommandlibrary.com/man/bwrap"
+      ],
+      "source_entry_markdown": "#### LIT-428 — bwrap man - Linux Command Library\n\n**Citation:** Linux Command Library contributors. *bwrap man - Linux Command Library*. Linux Command Library, undated living manual summary; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://linuxcommandlibrary.com/man/bwrap>. Citation **52**.\n\nThe manual summary describes read-only binds, namespaces, process lifetime flags and optional seccomp. It supports the existence and general meanings of bwrap options. A safe executable policy still needs the upstream implementation and actual deployment tests.\n\n**Report attribution:** Section 2 and Linux example: bwrap options and namespace confinement. **Evidence read:** Synopsis, parameters and caveats; upstream README/release checked independently.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-36",
+          "markdown": "- **GEM-CL-SKILL-36 — yes.** *Section 2: bubblewrap supplies namespaces, bind mounts and caller-selected seccomp, without a daemon.* LIT-078/LIT-428 document these building blocks and warn that the caller defines the policy.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 52,
+          "markdown": "| 52 | <https://linuxcommandlibrary.com/man/bwrap> | LIT-428; primary LIT-078 | Exact supplied page opened; relevant sections read. | **yes** |",
+          "supplied_urls": [
+            "https://linuxcommandlibrary.com/man/bwrap"
+          ],
+          "lit_ids": [
+            "LIT-428",
+            "LIT-078"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-428 — bwrap man - Linux Command Library\n\n**Citation:** Linux Command Library contributors. *bwrap man - Linux Command Library*. Linux Command Library, undated living manual summary; retrieved 2026-10-19. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://linuxcommandlibrary.com/man/bwrap>. Citation **52**.\n\nThe manual summary describes read-only binds, namespaces, process lifetime flags and optional seccomp. It supports the existence and general meanings of bwrap options. A safe executable policy still needs the upstream implementation and actual deployment tests.\n\n**Report attribution:** Section 2 and Linux example: bwrap options and namespace confinement. **Evidence read:** Synopsis, parameters and caveats; upstream README/release checked independently.",
+    "summary_markdown": "The manual summary describes read-only binds, namespaces, process lifetime flags and optional seccomp. It supports the existence and general meanings of bwrap options. A safe executable policy still needs the upstream implementation and actual deployment tests.",
+    "claims_markdown": "- **GEM-CL-SKILL-36 — yes.** *Section 2: bubblewrap supplies namespaces, bind mounts and caller-selected seccomp, without a daemon.* LIT-078/LIT-428 document these building blocks and warn that the caller defines the policy.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,196 @@
+{
+  "key": "gwdgndsaia",
+  "area": "capabilities",
+  "title": "SAIA (API Management) / Available Models / Commercial Models",
+  "source_type": "documentation_cluster",
+  "authors": [
+    "Gesellschaft für wissenschaftliche Datenverarbeitung mbH Göttingen (GWDG)"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-100"
+  ],
+  "url": "https://docs.hpc.gwdg.de/services/ai-services/saia/index.html",
+  "source_urls": [
+    "https://docs.hpc.gwdg.de/services/ai-services/saia/index.html",
+    "https://docs.hpc.gwdg.de/services/ai-services/chat-ai/models/index.html",
+    "https://docs.hpc.gwdg.de/services/ai-services/commercial-models/index.html"
+  ],
+  "verified_urls": [
+    "https://docs.hpc.gwdg.de/services/ai-services/saia/index.html",
+    "https://docs.hpc.gwdg.de/services/ai-services/chat-ai/models/index.html",
+    "https://docs.hpc.gwdg.de/services/ai-services/commercial-models/index.html"
+  ],
+  "fullcitation": "Gesellschaft für wissenschaftliche Datenverarbeitung mbH Göttingen (GWDG). *SAIA (API Management)*; *Available Models*; *Commercial Models*. Documentation for HPC. Undated living documentation, retrieved 2026-10-19. OpenAI-compatible v1 service and separately provisioned commercial access paths.",
+  "summary": "GWDG documents compatibility, model and embedding endpoints, and a changing public model catalogue with context and feature descriptions. It distinguishes access routes: SAIA chat-completion APIs are not the separately provisioned Responses API path. Identity, institutional permissions and quotas affect usable access. Public tables therefore do not certify a particular credential's usable model set or rich `/models` capabilities.",
+  "claims": "**C-100, attributed report claims:** The KISSKI subsection says OpenAI-compatible endpoints plus separate model documentation are available, and recommends `/models` as credential-specific availability evidence. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** Compatibility and separate metadata are supported. A guarantee that every returned model is callable by that key was not established. The present table describes features in columns/prose; its exact old modality-table layout was not recovered. Do not equate institution-hosted service with local execution on the PC.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-100 — GWDG/KISSKI SAIA and Academic Cloud",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-100 — GWDG/KISSKI SAIA and Academic Cloud\n\n**Citation:** Gesellschaft für wissenschaftliche Datenverarbeitung mbH Göttingen (GWDG). *SAIA (API Management)*; *Available Models*; *Commercial Models*. Documentation for HPC. Undated living documentation, retrieved 2026-10-19. OpenAI-compatible v1 service and separately provisioned commercial access paths.\n\n**Opened URLs:** [SAIA API](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html); [Available models](https://docs.hpc.gwdg.de/services/ai-services/chat-ai/models/index.html); [Commercial access](https://docs.hpc.gwdg.de/services/ai-services/commercial-models/index.html).\n\n**Summary:** GWDG documents compatibility, model and embedding endpoints, and a changing public model catalogue with context and feature descriptions. It distinguishes access routes: SAIA chat-completion APIs are not the separately provisioned Responses API path. Identity, institutional permissions and quotas affect usable access. Public tables therefore do not certify a particular credential's usable model set or rich `/models` capabilities.\n\n**C-100, attributed report claims:** The KISSKI subsection says OpenAI-compatible endpoints plus separate model documentation are available, and recommends `/models` as credential-specific availability evidence. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** Compatibility and separate metadata are supported. A guarantee that every returned model is callable by that key was not established. The present table describes features in columns/prose; its exact old modality-table layout was not recovered. Do not equate institution-hosted service with local execution on the PC.",
+    "summary_markdown": "GWDG documents compatibility, model and embedding endpoints, and a changing public model catalogue with context and feature descriptions. It distinguishes access routes: SAIA chat-completion APIs are not the separately provisioned Responses API path. Identity, institutional permissions and quotas affect usable access. Public tables therefore do not certify a particular credential's usable model set or rich `/models` capabilities.",
+    "claims_markdown": "**C-100, attributed report claims:** The KISSKI subsection says OpenAI-compatible endpoints plus separate model documentation are available, and recommends `/models` as credential-specific availability evidence. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** Compatibility and separate metadata are supported. A guarantee that every returned model is callable by that key was not established. The present table describes features in columns/prose; its exact old modality-table layout was not recovered. Do not equate institution-hosted service with local execution on the PC.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-100",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "GWDG. *GWDG SAIA and available models*. Publisher/platform: docs.hpc.gwdg.de. Undated living primary documentation; page metadata 2026-10-15; reused original source cluster. Retrieved/checked 2026-10-19.",
+      "summary": "The documents confirm the endpoint family, OpenAI-compatible operations, dynamic hosted models and external routes. The current public model table differs from parts of the report. Public documentation and account-specific entitlement are separate. Institutional service hosting is remote execution from DMW's PC perspective.",
+      "evidence_scope": "** API Usage endpoint list and entire hosted-model table.",
+      "source_urls": [
+        "https://docs.hpc.gwdg.de/services/ai-services/saia/index.html",
+        "https://docs.hpc.gwdg.de/services/ai-services/chat-ai/models/index.html"
+      ],
+      "verified_urls": [
+        "https://docs.hpc.gwdg.de/services/ai-services/saia/index.html",
+        "https://docs.hpc.gwdg.de/services/ai-services/chat-ai/models/index.html"
+      ],
+      "source_entry_markdown": "### LIT-100 — GWDG SAIA and available models\n\n**Citation:** GWDG. *GWDG SAIA and available models*. Publisher/platform: docs.hpc.gwdg.de. Undated living primary documentation; page metadata 2026-10-15; reused original source cluster. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html); [evidence 2](https://docs.hpc.gwdg.de/services/ai-services/chat-ai/models/index.html).\n\n**Summary:** The documents confirm the endpoint family, OpenAI-compatible operations, dynamic hosted models and external routes. The current public model table differs from parts of the report. Public documentation and account-specific entitlement are separate. Institutional service hosting is remote execution from DMW's PC perspective.\n\n**Attributed claims:** GEM-CL-CAP-22, GEM-CL-CAP-23, GEM-CL-CAP-24, GEM-CL-CAP-80. **Support: partly. Evidence read:** API Usage endpoint list and entire hosted-model table.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-22",
+          "markdown": "| GEM-CL-CAP-22 | Academic endpoints share OpenAI-compatible integration paths. | partly | LIT-100, LIT-503, LIT-504, LIT-505, LIT-508. GWDG compatibility is primary verified. Training setup and blocked forum evidence cannot establish every named gateway's precise API. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-23",
+          "markdown": "| GEM-CL-CAP-23 | The enumerated GWDG model catalog is current and uniformly usable. | partly | LIT-482, LIT-100, LIT-507, LIT-508, LIT-509. The current table verifies many names but differs on entries such as GLM and smaller Qwen variants; institutional access can restrict models. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-24",
+          "markdown": "| GEM-CL-CAP-24 | Academic /v1/models generally returns model_name, hosted_by and zero token prices. | no | LIT-510, LIT-100. The rich example is Goethe's /model/info. It is not evidence for the asserted common /models response. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-80",
+          "markdown": "| GEM-CL-CAP-80 | Local inference or an academic host by itself verifies a zero price. | no | LIT-498, LIT-510, LIT-508. Record route-specific actual metering and terms. Local resource cost, subscription-equivalent prices, fair-use access and commercial routes differ. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 3,
+          "markdown": "| 3 | <https://freeinferencing.com/provider/gwdg_saia/> | LIT-482; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100, LIT-507, LIT-508 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://freeinferencing.com/provider/gwdg_saia/"
+          ],
+          "lit_ids": [
+            "LIT-482",
+            "LIT-100",
+            "LIT-507",
+            "LIT-508"
+          ]
+        },
+        {
+          "citation_id": 28,
+          "markdown": "| 28 | <https://academiccloud.de/services/cocoai/> | LIT-503; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100 | HTTP 200; relevant cited text read; primary evidence checked | yes |",
+          "supplied_urls": [
+            "https://academiccloud.de/services/cocoai/"
+          ],
+          "lit_ids": [
+            "LIT-503",
+            "LIT-100"
+          ]
+        },
+        {
+          "citation_id": 29,
+          "markdown": "| 29 | <https://forum.dokuwiki.org/d/25728-setting-up-aichat-with-academic-cloud-gwdg> | LIT-504; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100 | HTTP 402; Bot Check only; body unread | not verifiable |",
+          "supplied_urls": [
+            "https://forum.dokuwiki.org/d/25728-setting-up-aichat-with-academic-cloud-gwdg"
+          ],
+          "lit_ids": [
+            "LIT-504",
+            "LIT-100"
+          ]
+        },
+        {
+          "citation_id": 30,
+          "markdown": "| 30 | <https://scads.github.io/secai_llm_training/00_setup/readme.html> | LIT-505; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://scads.github.io/secai_llm_training/00_setup/readme.html"
+          ],
+          "lit_ids": [
+            "LIT-505",
+            "LIT-100"
+          ]
+        },
+        {
+          "citation_id": 32,
+          "markdown": "| 32 | <https://docs.hpc.gwdg.de/services/ai-services/chat-ai/index.html> | LIT-507; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://docs.hpc.gwdg.de/services/ai-services/chat-ai/index.html"
+          ],
+          "lit_ids": [
+            "LIT-507",
+            "LIT-100"
+          ]
+        },
+        {
+          "citation_id": 33,
+          "markdown": "| 33 | <https://docs.hpc.gwdg.de/start_here/using_ai_services/contracts_ai/index.html> | LIT-508; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100 | HTTP 200; relevant cited text read; primary evidence checked | yes |",
+          "supplied_urls": [
+            "https://docs.hpc.gwdg.de/start_here/using_ai_services/contracts_ai/index.html"
+          ],
+          "lit_ids": [
+            "LIT-508",
+            "LIT-100"
+          ]
+        },
+        {
+          "citation_id": 34,
+          "markdown": "| 34 | <https://textplus.pages.gwdg.de/collections/mona-pipe/getting_started/component_overview/> | LIT-509; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://textplus.pages.gwdg.de/collections/mona-pipe/getting_started/component_overview/"
+          ],
+          "lit_ids": [
+            "LIT-509",
+            "LIT-100"
+          ]
+        },
+        {
+          "citation_id": 35,
+          "markdown": "| 35 | <https://gki.studiumdigitale.uni-frankfurt.de/ai-toollab-2-0/ai-toollab-llm-api-access/?lang=en> | LIT-510; [primary evidence](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html) LIT-100 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://gki.studiumdigitale.uni-frankfurt.de/ai-toollab-2-0/ai-toollab-llm-api-access/?lang=en"
+          ],
+          "lit_ids": [
+            "LIT-510",
+            "LIT-100"
+          ]
+        }
+      ]
+    }
+  ]
+}

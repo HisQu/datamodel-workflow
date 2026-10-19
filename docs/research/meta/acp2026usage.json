@@ -1,0 +1,78 @@
+{
+  "key": "acp2026usage",
+  "area": "sessions",
+  "title": "Session Context Size and Cost / End-Turn Token Usage",
+  "year": 2026,
+  "source_type": "standard_cluster",
+  "authors": [
+    "@ahmedhesham6, author",
+    "@benbrandt, champion",
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "Agent Client Protocol; exact draft/completed status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-122"
+  ],
+  "url": "https://agentclientprotocol.com/rfds/session-usage",
+  "source_urls": [
+    "https://agentclientprotocol.com/rfds/session-usage",
+    "https://agentclientprotocol.com/rfds/end-turn-token-usage"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/rfds/session-usage",
+    "https://agentclientprotocol.com/rfds/end-turn-token-usage"
+  ],
+  "fullcitation": "@ahmedhesham6, author; @benbrandt, champion; Agent Client Protocol contributors. *Session Context Size and Cost*, completed 2026-06-05; and *End-Turn Token Usage*, Draft, split out 2026-06-02. ACP RFD cluster. **URLs:** [session usage](https://agentclientprotocol.com/rfds/session-usage), [end-turn usage](https://agentclientprotocol.com/rfds/end-turn-token-usage).",
+  "summary": "`usage_update` reports required `used` and `size` values plus optional cumulative cost and explicit currency. Sending this update is optional. The size must be meaningful and non-null. Cached tokens still occupy context. The document suggests display bands below 75%, 75–90%, 90–95% and above 95%. Those are recommended client warnings, not mandatory compaction triggers. The separate turn-accounting draft explicitly leaves token categories and per-turn versus cumulative semantics unresolved.",
+  "claims": "**Report attribution:** SC-21–SC-25. Session-level reporting and warning bands are supported. Interpreting the bands as an automatic DMW governor is an additional proposal. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-122 · ACP session usage and unfinished turn accounting",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-122 · ACP session usage and unfinished turn accounting\n\n**Citation:** @ahmedhesham6, author; @benbrandt, champion; Agent Client Protocol contributors. *Session Context Size and Cost*, completed 2026-06-05; and *End-Turn Token Usage*, Draft, split out 2026-06-02. ACP RFD cluster. **URLs:** [session usage](https://agentclientprotocol.com/rfds/session-usage), [end-turn usage](https://agentclientprotocol.com/rfds/end-turn-token-usage).\n\n**Summary:** `usage_update` reports required `used` and `size` values plus optional cumulative cost and explicit currency. Sending this update is optional. The size must be meaningful and non-null. Cached tokens still occupy context. The document suggests display bands below 75%, 75–90%, 90–95% and above 95%. Those are recommended client warnings, not mandatory compaction triggers. The separate turn-accounting draft explicitly leaves token categories and per-turn versus cumulative semantics unresolved.\n\n**Report attribution:** SC-21–SC-25. Session-level reporting and warning bands are supported. Interpreting the bands as an automatic DMW governor is an additional proposal. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "`usage_update` reports required `used` and `size` values plus optional cumulative cost and explicit currency. Sending this update is optional. The size must be meaningful and non-null. Cached tokens still occupy context. The document suggests display bands below 75%, 75–90%, 90–95% and above 95%. Those are recommended client warnings, not mandatory compaction triggers. The separate turn-accounting draft explicitly leaves token categories and per-turn versus cumulative semantics unresolved.",
+    "claims_markdown": "**Report attribution:** SC-21–SC-25. Session-level reporting and warning bands are supported. Interpreting the bands as an automatic DMW governor is an additional proposal. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-21 | Stable `usage_update` reports used context, context size and optional cumulative currency cost. | LIT-122 | yes |",
+      "| SC-22 | ACP recommends warning bands at 75%, 90% and above 95%. | LIT-122 | yes |",
+      "| SC-23 | Those bands justify preparing/forcing DMW compaction or handoff at the same thresholds. | LIT-122 supports warnings, not this automatic policy | partly |",
+      "| SC-24 | Session usage does not define stable detailed turn-token accounting. | LIT-122 | yes |",
+      "| SC-25 | Cache-hit tokens still count toward context-window occupancy. | LIT-122 | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "source_versions": [
+    {
+      "title": "Session Context Size and Cost",
+      "status": "Completed",
+      "date": "2026-06-05"
+    },
+    {
+      "title": "End-Turn Token Usage",
+      "status": "Draft",
+      "kind": "split from session usage",
+      "date": "2026-06-02"
+    }
+  ]
+}

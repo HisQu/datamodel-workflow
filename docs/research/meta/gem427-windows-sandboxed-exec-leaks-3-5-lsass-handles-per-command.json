@@ -1,0 +1,91 @@
+{
+  "key": "gem427-windows-sandboxed-exec-leaks-3-5-lsass-handles-per-command",
+  "area": "security",
+  "title": "Windows: sandboxed exec leaks 3—5 lsass handles per command",
+  "source_type": "document",
+  "authors": [
+    "Codex issue #33356 participants, including jrf1001; full names not established"
+  ],
+  "venue": "GitHub issue #33356, 2026 discussion",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-427"
+  ],
+  "source_urls": [
+    "https://github.com/openai/codex/issues/33356"
+  ],
+  "verified_urls": [
+    "https://github.com/openai/codex/issues/33356"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/openai/codex/issues/33356",
+  "schema_version": 1,
+  "fullcitation": "Codex issue #33356 participants, including jrf1001; full names not established. *Windows: sandboxed exec leaks 3—5 lsass handles per command*. GitHub issue #33356, 2026 discussion; open when checked. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/openai/codex/issues/33356>. Citation **51**.",
+  "summary": "Participants report LSASS handle accumulation during repeated sandboxed commands. A later analysis explicitly says process/thread handles are closed and limits the suspected cause to a logon/cleanup path. Reports and hypotheses must not become a confirmed root cause.",
+  "claims": "- **GEM-CL-SKILL-54 — yes.** *Section 2: the Codex issue contains reports of LSASS handle growth over repeated commands.* LIT-427 is primary evidence of a reported issue, without an independent DMW reproduction.\n- **GEM-CL-SKILL-55 — no.** *Section 2: the issue establishes forgotten primary-token handles as the cause and deterministic CloseHandle cleanup as the fix.* LIT-427 explicitly notes returned process/thread handles are closed and describes a narrower suspected logon/cleanup path. Root cause and fix were not established.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Issue body and 9 August follow-up; no reproduction or endpoint measurements performed.",
+  "evidence_scope": "Issue body and 9 August follow-up; no reproduction or endpoint measurements performed.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-427",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Codex issue #33356 participants, including jrf1001; full names not established. *Windows: sandboxed exec leaks 3—5 lsass handles per command*. GitHub issue #33356, 2026 discussion; open when checked. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/openai/codex/issues/33356>. Citation **51**.",
+      "summary": "Participants report LSASS handle accumulation during repeated sandboxed commands. A later analysis explicitly says process/thread handles are closed and limits the suspected cause to a logon/cleanup path. Reports and hypotheses must not become a confirmed root cause.",
+      "evidence_scope": "Issue body and 9 August follow-up; no reproduction or endpoint measurements performed.",
+      "source_urls": [
+        "https://github.com/openai/codex/issues/33356"
+      ],
+      "verified_urls": [
+        "https://github.com/openai/codex/issues/33356"
+      ],
+      "source_entry_markdown": "#### LIT-427 — Windows: sandboxed exec leaks 3—5 lsass handles per command\n\n**Citation:** Codex issue #33356 participants, including jrf1001; full names not established. *Windows: sandboxed exec leaks 3—5 lsass handles per command*. GitHub issue #33356, 2026 discussion; open when checked. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/openai/codex/issues/33356>. Citation **51**.\n\nParticipants report LSASS handle accumulation during repeated sandboxed commands. A later analysis explicitly says process/thread handles are closed and limits the suspected cause to a logon/cleanup path. Reports and hypotheses must not become a confirmed root cause.\n\n**Report attribution:** Section 2: 3–5 leaked handles and a claimed deterministic handle-release fix. **Evidence read:** Issue body and 9 August follow-up; no reproduction or endpoint measurements performed.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-54",
+          "markdown": "- **GEM-CL-SKILL-54 — yes.** *Section 2: the Codex issue contains reports of LSASS handle growth over repeated commands.* LIT-427 is primary evidence of a reported issue, without an independent DMW reproduction.",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-SKILL-55",
+          "markdown": "- **GEM-CL-SKILL-55 — no.** *Section 2: the issue establishes forgotten primary-token handles as the cause and deterministic CloseHandle cleanup as the fix.* LIT-427 explicitly notes returned process/thread handles are closed and describes a narrower suspected logon/cleanup path. Root cause and fix were not established.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 51,
+          "markdown": "| 51 | <https://github.com/openai/codex/issues/33356> | LIT-427; primary LIT-427 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://github.com/openai/codex/issues/33356"
+          ],
+          "lit_ids": [
+            "LIT-427"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-427 — Windows: sandboxed exec leaks 3—5 lsass handles per command\n\n**Citation:** Codex issue #33356 participants, including jrf1001; full names not established. *Windows: sandboxed exec leaks 3—5 lsass handles per command*. GitHub issue #33356, 2026 discussion; open when checked. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://github.com/openai/codex/issues/33356>. Citation **51**.\n\nParticipants report LSASS handle accumulation during repeated sandboxed commands. A later analysis explicitly says process/thread handles are closed and limits the suspected cause to a logon/cleanup path. Reports and hypotheses must not become a confirmed root cause.\n\n**Report attribution:** Section 2: 3–5 leaked handles and a claimed deterministic handle-release fix. **Evidence read:** Issue body and 9 August follow-up; no reproduction or endpoint measurements performed.",
+    "summary_markdown": "Participants report LSASS handle accumulation during repeated sandboxed commands. A later analysis explicitly says process/thread handles are closed and limits the suspected cause to a logon/cleanup path. Reports and hypotheses must not become a confirmed root cause.",
+    "claims_markdown": "- **GEM-CL-SKILL-54 — yes.** *Section 2: the Codex issue contains reports of LSASS handle growth over repeated commands.* LIT-427 is primary evidence of a reported issue, without an independent DMW reproduction.\n- **GEM-CL-SKILL-55 — no.** *Section 2: the issue establishes forgotten primary-token handles as the cause and deterministic CloseHandle cleanup as the fix.* LIT-427 explicitly notes returned process/thread handles are closed and describes a narrower suspected logon/cleanup path. Root cause and fix were not established.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

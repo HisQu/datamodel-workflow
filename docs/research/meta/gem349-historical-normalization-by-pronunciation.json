@@ -1,0 +1,85 @@
+{
+  "key": "gem349-historical-normalization-by-pronunciation",
+  "area": "retrieval",
+  "title": "Learning attention for historical text normalization by learning to pronounce",
+  "source_type": "paper",
+  "authors": [
+    "Marcel Bollmann",
+    "Joachim Bingel",
+    "Anders Søgaard"
+  ],
+  "venue": "ACL 2017",
+  "year": 2017,
+  "lit_ids": [
+    "LIT-349"
+  ],
+  "source_urls": [
+    "https://aclanthology.org/P17-1031/",
+    "https://aclanthology.org/P17-1031.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/P17-1031/",
+    "https://aclanthology.org/P17-1031.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://aclanthology.org/P17-1031/",
+  "schema_version": 1,
+  "fullcitation": "Marcel Bollmann, Joachim Bingel and Anders Søgaard. *Learning attention for historical text normalization by learning to pronounce*. ACL 2017, Volume 1: Long Papers, pp. 332-344, July-August 2017. DOI 10.18653/v1/P17-1031. **Identity verified: yes. Support: yes for the bounded word-normalization result.** [Working record](https://aclanthology.org/P17-1031/), [paper](https://aclanthology.org/P17-1031.pdf).",
+  "summary": "Table 1 reports word-normalization accuracy across 43 historical German texts. Values around 82.7% support the report's rounded claim, though different configurations have slightly different results. This is not the later Bollmann 2019 comparison, LIT-055. It does not evaluate abbreviation disambiguation or embedding retrieval. Gemini's proposed normalization default remains a separate hypothesis, even though the cited historical word-level method is real.",
+  "claims": "**Citation:** Marcel Bollmann, Joachim Bingel and Anders Søgaard. *Learning attention for historical text normalization by learning to pronounce*. ACL 2017, Volume 1: Long Papers, pp. 332-344, July-August 2017. DOI 10.18653/v1/P17-1031. **Identity verified: yes. Support: yes for the bounded word-normalization result.** [Working record](https://aclanthology.org/P17-1031/), [paper](https://aclanthology.org/P17-1031.pdf).\n\nTable 1 reports word-normalization accuracy across 43 historical German texts. Values around 82.7% support the report's rounded claim, though different configurations have slightly different results. This is not the later Bollmann 2019 comparison, LIT-055. It does not evaluate abbreviation disambiguation or embedding retrieval. Gemini's proposed normalization default remains a separate hypothesis, even though the cited historical word-level method is real.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Table 1 reports word-normalization accuracy across 43 historical German texts. Values around 82.7% support the report's rounded claim, though different configurations have slightly different results. This is not the later Bollmann 2019 comparison, LIT-055. It does not evaluate abbreviation disambiguation or embedding retrieval. Gemini's proposed normalization default remains a separate hypothesis, even though the cited historical word-level method is real.",
+  "evidence_scope": "Table 1 reports word-normalization accuracy across 43 historical German texts. Values around 82.7% support the report's rounded claim, though different configurations have slightly different results. This is not the later Bollmann 2019 comparison, LIT-055. It does not evaluate abbreviation disambiguation or embedding retrieval. Gemini's proposed normalization default remains a separate hypothesis, even though the cited historical word-level method is real.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem349-historical-normalization-by-pronunciation",
+      "title": "Learning attention for historical text normalization by learning to pronounce",
+      "urls": [
+        "https://aclanthology.org/P17-1031/",
+        "https://aclanthology.org/P17-1031.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-349",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Marcel Bollmann, Joachim Bingel and Anders Søgaard. *Learning attention for historical text normalization by learning to pronounce*. ACL 2017, Volume 1: Long Papers, pp. 332-344, July-August 2017. DOI 10.18653/v1/P17-1031. **Identity verified: yes. Support: yes for the bounded word-normalization result.** [Working record](https://aclanthology.org/P17-1031/), [paper](https://aclanthology.org/P17-1031.pdf).",
+      "summary": "Table 1 reports word-normalization accuracy across 43 historical German texts. Values around 82.7% support the report's rounded claim, though different configurations have slightly different results. This is not the later Bollmann 2019 comparison, LIT-055. It does not evaluate abbreviation disambiguation or embedding retrieval. Gemini's proposed normalization default remains a separate hypothesis, even though the cited historical word-level method is real.",
+      "evidence_scope": "Table 1 reports word-normalization accuracy across 43 historical German texts. Values around 82.7% support the report's rounded claim, though different configurations have slightly different results. This is not the later Bollmann 2019 comparison, LIT-055. It does not evaluate abbreviation disambiguation or embedding retrieval. Gemini's proposed normalization default remains a separate hypothesis, even though the cited historical word-level method is real.",
+      "source_urls": [
+        "https://aclanthology.org/P17-1031/",
+        "https://aclanthology.org/P17-1031.pdf"
+      ],
+      "verified_urls": [
+        "https://aclanthology.org/P17-1031/",
+        "https://aclanthology.org/P17-1031.pdf"
+      ],
+      "source_entry_markdown": "### LIT-349 - Historical normalization by pronunciation\n\n**Citation:** Marcel Bollmann, Joachim Bingel and Anders Søgaard. *Learning attention for historical text normalization by learning to pronounce*. ACL 2017, Volume 1: Long Papers, pp. 332-344, July-August 2017. DOI 10.18653/v1/P17-1031. **Identity verified: yes. Support: yes for the bounded word-normalization result.** [Working record](https://aclanthology.org/P17-1031/), [paper](https://aclanthology.org/P17-1031.pdf).\n\nTable 1 reports word-normalization accuracy across 43 historical German texts. Values around 82.7% support the report's rounded claim, though different configurations have slightly different results. This is not the later Bollmann 2019 comparison, LIT-055. It does not evaluate abbreviation disambiguation or embedding retrieval. Gemini's proposed normalization default remains a separate hypothesis, even though the cited historical word-level method is real.",
+      "claims": [],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-349 - Historical normalization by pronunciation\n\n**Citation:** Marcel Bollmann, Joachim Bingel and Anders Søgaard. *Learning attention for historical text normalization by learning to pronounce*. ACL 2017, Volume 1: Long Papers, pp. 332-344, July-August 2017. DOI 10.18653/v1/P17-1031. **Identity verified: yes. Support: yes for the bounded word-normalization result.** [Working record](https://aclanthology.org/P17-1031/), [paper](https://aclanthology.org/P17-1031.pdf).\n\nTable 1 reports word-normalization accuracy across 43 historical German texts. Values around 82.7% support the report's rounded claim, though different configurations have slightly different results. This is not the later Bollmann 2019 comparison, LIT-055. It does not evaluate abbreviation disambiguation or embedding retrieval. Gemini's proposed normalization default remains a separate hypothesis, even though the cited historical word-level method is real.",
+    "summary_markdown": "Table 1 reports word-normalization accuracy across 43 historical German texts. Values around 82.7% support the report's rounded claim, though different configurations have slightly different results. This is not the later Bollmann 2019 comparison, LIT-055. It does not evaluate abbreviation disambiguation or embedding retrieval. Gemini's proposed normalization default remains a separate hypothesis, even though the cited historical word-level method is real.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

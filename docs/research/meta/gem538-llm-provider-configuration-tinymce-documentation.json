@@ -1,0 +1,92 @@
+{
+  "key": "gem538-llm-provider-configuration-tinymce-documentation",
+  "area": "providers",
+  "title": "LLM provider configuration | TinyMCE Documentation",
+  "source_type": "document",
+  "authors": [
+    "Tiny Technologies / TinyMCE documentation contributors"
+  ],
+  "venue": "www.tiny.cloud",
+  "lit_ids": [
+    "LIT-538"
+  ],
+  "source_urls": [
+    "https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-providers/"
+  ],
+  "verified_urls": [
+    "https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-providers/"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-providers/",
+  "schema_version": 1,
+  "fullcitation": "Tiny Technologies / TinyMCE documentation contributors. *LLM provider configuration | TinyMCE Documentation*. Publisher/platform: www.tiny.cloud. Undated living latest documentation. Retrieved/checked 2026-10-19. Citation IDs: 68.",
+  "summary": "The guide describes provider authentication, an explicit model catalog and UI reasoning flags. It verifies one application's configuration and a Claude reasoning toggle. It does not document the report's proportional budget mapping, all-provider wire equivalence or a mandatory resolver schema.",
+  "claims": "| GEM-CL-CAP-67 | Anthropic effort, manual budgets and context clearing normalize transparently. | partly | LIT-094, LIT-542, LIT-538. Controls exist. Manual-budget exceptions, generation differences and context-editing beta/config rules defeat automatic proportional equivalence. |\n| GEM-CL-CAP-72 | Hosted server tools and /v1/skills can be treated as one uniform model tool-use flag. | partly | LIT-094, LIT-062, LIT-538. Hosted skills are real but require their environment and code-execution surface. Client tools and skills remain separate. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Provider/model architecture and Anthropic reasoning configuration. Primary resolution: LIT-542, LIT-062.",
+  "evidence_scope": "Provider/model architecture and Anthropic reasoning configuration. Primary resolution: LIT-542, LIT-062.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-538",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Tiny Technologies / TinyMCE documentation contributors. *LLM provider configuration | TinyMCE Documentation*. Publisher/platform: www.tiny.cloud. Undated living latest documentation. Retrieved/checked 2026-10-19. Citation IDs: 68.",
+      "summary": "The guide describes provider authentication, an explicit model catalog and UI reasoning flags. It verifies one application's configuration and a Claude reasoning toggle. It does not document the report's proportional budget mapping, all-provider wire equivalence or a mandatory resolver schema.",
+      "evidence_scope": "Provider/model architecture and Anthropic reasoning configuration. Primary resolution: LIT-542, LIT-062.",
+      "source_urls": [
+        "https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-providers/"
+      ],
+      "verified_urls": [
+        "https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-providers/"
+      ],
+      "source_entry_markdown": "### LIT-538 — LLM provider configuration · TinyMCE Documentation\n\n**Citation:** Tiny Technologies / TinyMCE documentation contributors. *LLM provider configuration | TinyMCE Documentation*. Publisher/platform: www.tiny.cloud. Undated living latest documentation. Retrieved/checked 2026-10-19. Citation IDs: 68.\n\n**Identity: verified. Working URL(s):** [68](https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-providers/).\n\n**Summary:** The guide describes provider authentication, an explicit model catalog and UI reasoning flags. It verifies one application's configuration and a Claude reasoning toggle. It does not document the report's proportional budget mapping, all-provider wire equivalence or a mandatory resolver schema.\n\n**Attributed claims:** GEM-CL-CAP-67, GEM-CL-CAP-72. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Provider/model architecture and Anthropic reasoning configuration. Primary resolution: LIT-542, LIT-062.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-67",
+          "markdown": "| GEM-CL-CAP-67 | Anthropic effort, manual budgets and context clearing normalize transparently. | partly | LIT-094, LIT-542, LIT-538. Controls exist. Manual-budget exceptions, generation differences and context-editing beta/config rules defeat automatic proportional equivalence. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-72",
+          "markdown": "| GEM-CL-CAP-72 | Hosted server tools and /v1/skills can be treated as one uniform model tool-use flag. | partly | LIT-094, LIT-062, LIT-538. Hosted skills are real but require their environment and code-execution surface. Client tools and skills remain separate. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 68,
+          "markdown": "| 68 | <https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-providers/> | LIT-538; [primary evidence](https://platform.claude.com/docs/en/build-with-claude/thinking) LIT-542, LIT-062 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-providers/"
+          ],
+          "lit_ids": [
+            "LIT-538",
+            "LIT-542",
+            "LIT-062"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-538 — LLM provider configuration · TinyMCE Documentation\n\n**Citation:** Tiny Technologies / TinyMCE documentation contributors. *LLM provider configuration | TinyMCE Documentation*. Publisher/platform: www.tiny.cloud. Undated living latest documentation. Retrieved/checked 2026-10-19. Citation IDs: 68.\n\n**Identity: verified. Working URL(s):** [68](https://www.tiny.cloud/docs/tinymce/latest/tinymceai-on-premises-providers/).\n\n**Summary:** The guide describes provider authentication, an explicit model catalog and UI reasoning flags. It verifies one application's configuration and a Claude reasoning toggle. It does not document the report's proportional budget mapping, all-provider wire equivalence or a mandatory resolver schema.\n\n**Attributed claims:** GEM-CL-CAP-67, GEM-CL-CAP-72. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Provider/model architecture and Anthropic reasoning configuration. Primary resolution: LIT-542, LIT-062.",
+    "summary_markdown": "The guide describes provider authentication, an explicit model catalog and UI reasoning flags. It verifies one application's configuration and a Claude reasoning toggle. It does not document the report's proportional budget mapping, all-provider wire equivalence or a mandatory resolver schema.",
+    "claims_markdown": "| GEM-CL-CAP-67 | Anthropic effort, manual budgets and context clearing normalize transparently. | partly | LIT-094, LIT-542, LIT-538. Controls exist. Manual-budget exceptions, generation differences and context-editing beta/config rules defeat automatic proportional equivalence. |\n| GEM-CL-CAP-72 | Hosted server tools and /v1/skills can be treated as one uniform model tool-use flag. | partly | LIT-094, LIT-062, LIT-538. Hosted skills are real but require their environment and code-execution surface. Client tools and skills remain separate. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

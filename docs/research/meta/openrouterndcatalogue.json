@@ -1,0 +1,162 @@
+{
+  "key": "openrouterndcatalogue",
+  "area": "capabilities",
+  "title": "Models",
+  "source_type": "documentation",
+  "authors": [
+    "OpenRouter"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-107"
+  ],
+  "url": "https://openrouter.ai/docs/guides/overview/models",
+  "source_urls": [
+    "https://openrouter.ai/docs/guides/overview/models"
+  ],
+  "verified_urls": [
+    "https://openrouter.ai/docs/guides/overview/models"
+  ],
+  "fullcitation": "OpenRouter. *Models*. OpenRouter documentation. Undated living documentation, retrieved 2026-10-19. `/api/v1/models` catalogue contract.",
+  "summary": "The catalogue exposes architecture, parameter support, pricing and top-provider limits. It documents a shared input/output context budget, conditional pricing overrides and skipping unrecognized condition fields. The catalogue is edge-cached. Current defaults return text-output models; discovering embeddings and other output types requires the corresponding modality or `all`. Optional pagination also changes completeness. These are broker records, not intrinsic facts about all hosts.",
+  "claims": "**C-107, attributed report claims:** The report describes `supported_parameters`, provider-specific context/output limits and extensible pricing conditions, and recommends treating OpenRouter as endpoint/broker evidence. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** The fields and scope are supported. The default listing is not a complete all-modality inventory. “Live” needs qualification because the schema is cached. No general open licence for the Models API dataset was established; free access is not itself such a licence.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "partly",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "CAP-1",
+    "CAP-2",
+    "CAP-3",
+    "CAP-4",
+    "CAP-5"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/provider-capability-apis-and-registries.md",
+    "literature_heading": "### LIT-107 — OpenRouter model catalogue and conditional pricing",
+    "original_report": "2026-10-20-gpt6-pro/capability-discovery.md",
+    "source_entry_markdown": "### LIT-107 — OpenRouter model catalogue and conditional pricing\n\n**Citation:** OpenRouter. *Models*. OpenRouter documentation. Undated living documentation, retrieved 2026-10-19. `/api/v1/models` catalogue contract.\n\n**Opened URL:** [Models and API schema](https://openrouter.ai/docs/guides/overview/models).\n\n**Summary:** The catalogue exposes architecture, parameter support, pricing and top-provider limits. It documents a shared input/output context budget, conditional pricing overrides and skipping unrecognized condition fields. The catalogue is edge-cached. Current defaults return text-output models; discovering embeddings and other output types requires the corresponding modality or `all`. Optional pagination also changes completeness. These are broker records, not intrinsic facts about all hosts.\n\n**C-107, attributed report claims:** The report describes `supported_parameters`, provider-specific context/output limits and extensible pricing conditions, and recommends treating OpenRouter as endpoint/broker evidence. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** The fields and scope are supported. The default listing is not a complete all-modality inventory. “Live” needs qualification because the schema is cached. No general open licence for the Models API dataset was established; free access is not itself such a licence.",
+    "summary_markdown": "The catalogue exposes architecture, parameter support, pricing and top-provider limits. It documents a shared input/output context budget, conditional pricing overrides and skipping unrecognized condition fields. The catalogue is edge-cached. Current defaults return text-output models; discovering embeddings and other output types requires the corresponding modality or `all`. Optional pagination also changes completeness. These are broker records, not intrinsic facts about all hosts.",
+    "claims_markdown": "**C-107, attributed report claims:** The report describes `supported_parameters`, provider-specific context/output limits and extensible pricing conditions, and recommends treating OpenRouter as endpoint/broker evidence. **Support: partly. Identity/URL: verified. Checked: 2026-10-19.** The fields and scope are supported. The default listing is not a complete all-modality inventory. “Live” needs qualification because the schema is cached. No general open licence for the Models API dataset was established; free access is not itself such a licence.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-107",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "OpenRouter. *OpenRouter Models - Unified Access to 400+ AI Models*. Publisher/platform: openrouter.ai. Undated living Models guide and API schema. Retrieved/checked 2026-10-19. Citation IDs: 51.",
+      "summary": "The catalog is edge-cached and returns a response object containing data. By default it includes text-output models only. It exposes parameter support, modalities, primary-provider pricing and optional pagination. These qualifications contradict the report's entire live catalog, raw array and undefined union/lowest-common-denominator descriptions.",
+      "evidence_scope": "Query parameters, Root Response, pagination, Model and TopProvider objects.",
+      "source_urls": [
+        "https://openrouter.ai/docs/guides/overview/models"
+      ],
+      "verified_urls": [
+        "https://openrouter.ai/docs/guides/overview/models"
+      ],
+      "source_entry_markdown": "### LIT-107 — OpenRouter Models - Unified Access to 400+ AI Models\n\n**Citation:** OpenRouter. *OpenRouter Models - Unified Access to 400+ AI Models*. Publisher/platform: openrouter.ai. Undated living Models guide and API schema. Retrieved/checked 2026-10-19. Citation IDs: 51.\n\n**Identity: verified. Working URL(s):** [51](https://openrouter.ai/docs/guides/overview/models).\n\n**Summary:** The catalog is edge-cached and returns a response object containing data. By default it includes text-output models only. It exposes parameter support, modalities, primary-provider pricing and optional pagination. These qualifications contradict the report's entire live catalog, raw array and undefined union/lowest-common-denominator descriptions.\n\n**Attributed claims:** GEM-CL-CAP-48, GEM-CL-CAP-49, GEM-CL-CAP-50, GEM-CL-CAP-51. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Query parameters, Root Response, pagination, Model and TopProvider objects.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-48",
+          "markdown": "| GEM-CL-CAP-48 | OpenRouter exposes modalities and parameters through an unauthenticated models API. | partly | LIT-107, LIT-534, LIT-531, LIT-532. Unauthenticated retrieval succeeded. It returns an object containing data, not a bare JSON array. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-49",
+          "markdown": "| GEM-CL-CAP-49 | Unqualified /api/v1/models returns the entire all-modality catalog. | no | LIT-107, LIT-534. Default output is text only; other types need filters/all. Optional pagination must also be completed. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-50",
+          "markdown": "| GEM-CL-CAP-50 | OpenRouter catalog metadata is strictly real-time and uncached. | no | LIT-107. The primary guide explicitly says edge-cached. 'Live' must mean current retrieved broker evidence with a timestamp. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-51",
+          "markdown": "| GEM-CL-CAP-51 | Broker context/parameter metadata is generally a union or lowest-common denominator transferable to direct/local routes. | no | LIT-107, LIT-108, LIT-535. Primary schema names top-provider fields; strict parameter routing is optional. No generic transfer rule follows. |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-CAP-81",
+          "markdown": "| GEM-CL-CAP-81 | The proposed token-only pricing schema preserves every billing meter discussed. | no | LIT-103, LIT-107. Data includes non-token meters and conditions. The proposal loses some of the source information. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 51,
+          "markdown": "| 51 | <https://openrouter.ai/docs/guides/overview/models> | LIT-107; [primary/project source](https://openrouter.ai/docs/guides/overview/models) | HTTP 200; relevant text/schema read | partly |",
+          "supplied_urls": [
+            "https://openrouter.ai/docs/guides/overview/models"
+          ],
+          "lit_ids": [
+            "LIT-107"
+          ]
+        },
+        {
+          "citation_id": 61,
+          "markdown": "| 61 | <https://browsewiz.com/blog/expand-your-ai-assistant-with-custom-ai-chat-models-your-openai-api-compatible-services-guide> | LIT-531; [primary evidence](https://openrouter.ai/docs/guides/overview/models) LIT-107, LIT-108 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://browsewiz.com/blog/expand-your-ai-assistant-with-custom-ai-chat-models-your-openai-api-compatible-services-guide"
+          ],
+          "lit_ids": [
+            "LIT-531",
+            "LIT-107",
+            "LIT-108"
+          ]
+        },
+        {
+          "citation_id": 62,
+          "markdown": "| 62 | <https://openrouter.ai/for-ai> | LIT-532; [primary evidence](https://openrouter.ai/docs/guides/overview/models) LIT-107, LIT-534 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://openrouter.ai/for-ai"
+          ],
+          "lit_ids": [
+            "LIT-532",
+            "LIT-107",
+            "LIT-534"
+          ]
+        },
+        {
+          "citation_id": 63,
+          "markdown": "| 63 | <https://www.dmwasielewski.me/braindump/11-AI-skills/meta-skills/openrouter/SKILL> | LIT-533; [primary evidence](https://openrouter.ai/docs/guides/overview/models) LIT-107, LIT-108 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.dmwasielewski.me/braindump/11-AI-skills/meta-skills/openrouter/SKILL"
+          ],
+          "lit_ids": [
+            "LIT-533",
+            "LIT-107",
+            "LIT-108"
+          ]
+        },
+        {
+          "citation_id": 64,
+          "markdown": "| 64 | <https://openrouter.ai/docs/guides/community/multimodal-decisions> | LIT-534; [primary evidence](https://openrouter.ai/docs/guides/overview/models) LIT-107 | HTTP 200; relevant cited text read; primary evidence checked | yes |",
+          "supplied_urls": [
+            "https://openrouter.ai/docs/guides/community/multimodal-decisions"
+          ],
+          "lit_ids": [
+            "LIT-534",
+            "LIT-107"
+          ]
+        }
+      ]
+    }
+  ]
+}

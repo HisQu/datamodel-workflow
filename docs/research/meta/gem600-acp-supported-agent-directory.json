@@ -1,0 +1,79 @@
+{
+  "key": "gem600-acp-supported-agent-directory",
+  "area": "runtime",
+  "title": "Agents",
+  "source_type": "document",
+  "authors": [
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "Official ACP directory",
+  "lit_ids": [
+    "LIT-600"
+  ],
+  "source_urls": [
+    "https://agentclientprotocol.com/get-started/agents"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/get-started/agents"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://agentclientprotocol.com/get-started/agents",
+  "schema_version": 1,
+  "fullcitation": "Agent Client Protocol contributors. Agents. Official ACP directory. Undated living page; retrieved 2026-10-19.",
+  "summary": "The directory lists Claude Agent and Codex via adapters and native OpenCode support. Listing an integration establishes its identity, not detailed fork or persistence semantics.",
+  "claims": "**Full citation:** Agent Client Protocol contributors. Agents. Official ACP directory. Undated living page; retrieved 2026-10-19.\n\n**URLs:** [source](https://agentclientprotocol.com/get-started/agents) **Citation IDs:** 28.\n\nThe directory lists Claude Agent and Codex via adapters and native OpenCode support. Listing an integration establishes its identity, not detailed fork or persistence semantics.\n\n**Attributed report claims:** 08, 12: integration identity only. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Agent list and linked adapter identities.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Agent list and linked adapter identities.",
+  "evidence_scope": "Agent list and linked adapter identities.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-600",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Agent Client Protocol contributors. Agents. Official ACP directory. Undated living page; retrieved 2026-10-19.",
+      "summary": "The directory lists Claude Agent and Codex via adapters and native OpenCode support. Listing an integration establishes its identity, not detailed fork or persistence semantics.",
+      "evidence_scope": "Agent list and linked adapter identities.",
+      "source_urls": [
+        "https://agentclientprotocol.com/get-started/agents"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/get-started/agents"
+      ],
+      "source_entry_markdown": "### LIT-600 · ACP supported-agent directory\n\n**Full citation:** Agent Client Protocol contributors. Agents. Official ACP directory. Undated living page; retrieved 2026-10-19.\n\n**URLs:** [source](https://agentclientprotocol.com/get-started/agents) **Citation IDs:** 28.\n\nThe directory lists Claude Agent and Codex via adapters and native OpenCode support. Listing an integration establishes its identity, not detailed fork or persistence semantics.\n\n**Attributed report claims:** 08, 12: integration identity only. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Agent list and linked adapter identities.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 28,
+          "markdown": "| 28 | [supplied 28](https://agentclientprotocol.com/get-started/agents) | LIT-600 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/get-started/agents"
+          ],
+          "lit_ids": [
+            "LIT-600"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/session-efficiency.md",
+    "source_entry_markdown": "### LIT-600 · ACP supported-agent directory\n\n**Full citation:** Agent Client Protocol contributors. Agents. Official ACP directory. Undated living page; retrieved 2026-10-19.\n\n**URLs:** [source](https://agentclientprotocol.com/get-started/agents) **Citation IDs:** 28.\n\nThe directory lists Claude Agent and Codex via adapters and native OpenCode support. Listing an integration establishes its identity, not detailed fork or persistence semantics.\n\n**Attributed report claims:** 08, 12: integration identity only. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19. **Evidence read / access:** Agent list and linked adapter identities.",
+    "summary_markdown": "The directory lists Claude Agent and Codex via adapters and native OpenCode support. Listing an integration establishes its identity, not detailed fork or persistence semantics.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

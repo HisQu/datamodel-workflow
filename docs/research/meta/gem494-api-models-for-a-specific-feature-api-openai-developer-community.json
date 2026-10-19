@@ -1,0 +1,94 @@
+{
+  "key": "gem494-api-models-for-a-specific-feature-api-openai-developer-community",
+  "area": "providers",
+  "title": "Api models for a specific feature - API - OpenAI Developer Community",
+  "source_type": "document",
+  "authors": [
+    "iisp; mitchell_d00; _j, public contributor handles"
+  ],
+  "venue": "community.openai.com",
+  "year": 2025,
+  "version_date": "2025-02-24",
+  "lit_ids": [
+    "LIT-494"
+  ],
+  "source_urls": [
+    "https://community.openai.com/t/api-models-for-a-specific-feature/1128474"
+  ],
+  "verified_urls": [
+    "https://community.openai.com/t/api-models-for-a-specific-feature/1128474"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://community.openai.com/t/api-models-for-a-specific-feature/1128474",
+  "schema_version": 1,
+  "fullcitation": "iisp; mitchell_d00; _j, public contributor handles. *Api models for a specific feature - API - OpenAI Developer Community*. Publisher/platform: community.openai.com. OpenAI Developer Community, thread begun 2025-02-24. Retrieved/checked 2026-10-19. Citation IDs: 19.",
+  "summary": "The discussion asks how to filter model lists for chat completions. It evidences a user-facing metadata gap and historical workarounds. It is not an official current contract. The exact inventory schema provides stronger support for the continuing lack of an endpoint-compatibility field.",
+  "claims": "| GEM-CL-CAP-02 | OpenAI models list contains basic identity and optional shutdown_date, without a complete capability or endpoint matrix. | yes | LIT-090. Exact response fields read; no account response requested. |\n| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Question and replies about list filtering. Primary resolution: LIT-090.",
+  "evidence_scope": "Question and replies about list filtering. Primary resolution: LIT-090.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-494",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "iisp; mitchell_d00; _j, public contributor handles. *Api models for a specific feature - API - OpenAI Developer Community*. Publisher/platform: community.openai.com. OpenAI Developer Community, thread begun 2025-02-24. Retrieved/checked 2026-10-19. Citation IDs: 19.",
+      "summary": "The discussion asks how to filter model lists for chat completions. It evidences a user-facing metadata gap and historical workarounds. It is not an official current contract. The exact inventory schema provides stronger support for the continuing lack of an endpoint-compatibility field.",
+      "evidence_scope": "Question and replies about list filtering. Primary resolution: LIT-090.",
+      "source_urls": [
+        "https://community.openai.com/t/api-models-for-a-specific-feature/1128474"
+      ],
+      "verified_urls": [
+        "https://community.openai.com/t/api-models-for-a-specific-feature/1128474"
+      ],
+      "source_entry_markdown": "### LIT-494 — Api models for a specific feature - API - OpenAI Developer Community\n\n**Citation:** iisp; mitchell_d00; _j, public contributor handles. *Api models for a specific feature - API - OpenAI Developer Community*. Publisher/platform: community.openai.com. OpenAI Developer Community, thread begun 2025-02-24. Retrieved/checked 2026-10-19. Citation IDs: 19.\n\n**Identity: verified. Working URL(s):** [19](https://community.openai.com/t/api-models-for-a-specific-feature/1128474).\n\n**Summary:** The discussion asks how to filter model lists for chat completions. It evidences a user-facing metadata gap and historical workarounds. It is not an official current contract. The exact inventory schema provides stronger support for the continuing lack of an endpoint-compatibility field.\n\n**Attributed claims:** GEM-CL-CAP-02, GEM-CL-CAP-04. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Question and replies about list filtering. Primary resolution: LIT-090.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-02",
+          "markdown": "| GEM-CL-CAP-02 | OpenAI models list contains basic identity and optional shutdown_date, without a complete capability or endpoint matrix. | yes | LIT-090. Exact response fields read; no account response requested. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-04",
+          "markdown": "| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 19,
+          "markdown": "| 19 | <https://community.openai.com/t/api-models-for-a-specific-feature/1128474> | LIT-494; [primary evidence](https://developers.openai.com/api/reference/resources/models/methods/list) LIT-090 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://community.openai.com/t/api-models-for-a-specific-feature/1128474"
+          ],
+          "lit_ids": [
+            "LIT-494",
+            "LIT-090"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-494 — Api models for a specific feature - API - OpenAI Developer Community\n\n**Citation:** iisp; mitchell_d00; _j, public contributor handles. *Api models for a specific feature - API - OpenAI Developer Community*. Publisher/platform: community.openai.com. OpenAI Developer Community, thread begun 2025-02-24. Retrieved/checked 2026-10-19. Citation IDs: 19.\n\n**Identity: verified. Working URL(s):** [19](https://community.openai.com/t/api-models-for-a-specific-feature/1128474).\n\n**Summary:** The discussion asks how to filter model lists for chat completions. It evidences a user-facing metadata gap and historical workarounds. It is not an official current contract. The exact inventory schema provides stronger support for the continuing lack of an endpoint-compatibility field.\n\n**Attributed claims:** GEM-CL-CAP-02, GEM-CL-CAP-04. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Question and replies about list filtering. Primary resolution: LIT-090.",
+    "summary_markdown": "The discussion asks how to filter model lists for chat completions. It evidences a user-facing metadata gap and historical workarounds. It is not an official current contract. The exact inventory schema provides stronger support for the continuing lack of an endpoint-compatibility field.",
+    "claims_markdown": "| GEM-CL-CAP-02 | OpenAI models list contains basic identity and optional shutdown_date, without a complete capability or endpoint matrix. | yes | LIT-090. Exact response fields read; no account response requested. |\n| GEM-CL-CAP-04 | Different OpenAI operations require different models and request shapes. | partly | LIT-493, LIT-551. The distinction is real. The report's old path list and all endpoint/model combinations were not verified. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

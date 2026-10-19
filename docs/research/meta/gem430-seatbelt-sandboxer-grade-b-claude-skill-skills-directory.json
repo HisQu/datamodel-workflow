@@ -1,0 +1,81 @@
+{
+  "key": "gem430-seatbelt-sandboxer-grade-b-claude-skill-skills-directory",
+  "area": "security",
+  "title": "Seatbelt Sandboxer (Grade B) - Claude Skill - Skills Directory",
+  "source_type": "document",
+  "authors": [
+    "bg-szy / TOP-SKILLS maintainers; Skills Directory index"
+  ],
+  "venue": "GitHub skill, undated moving master",
+  "version_date": "2026-09-08",
+  "lit_ids": [
+    "LIT-430"
+  ],
+  "source_urls": [
+    "https://www.skillsdirectory.com/skills/bg-szy-seatbelt-sandboxer"
+  ],
+  "verified_urls": [
+    "https://www.skillsdirectory.com/skills/bg-szy-seatbelt-sandboxer"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.skillsdirectory.com/skills/bg-szy-seatbelt-sandboxer",
+  "schema_version": 1,
+  "fullcitation": "bg-szy / TOP-SKILLS maintainers; Skills Directory index. *Seatbelt Sandboxer (Grade B) - Claude Skill - Skills Directory*. GitHub skill, undated moving master; directory scan 8 September 2026; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.skillsdirectory.com/skills/bg-szy-seatbelt-sandboxer>. Citation **54**.",
+  "summary": "The upstream skill advises deny-first profiling and empirical functional checks. It is an instruction artifact, not a verified OS specification. Its directory grade is a scanner label and has no bearing on DMW safety.",
+  "claims": "**Citation:** bg-szy / TOP-SKILLS maintainers; Skills Directory index. *Seatbelt Sandboxer (Grade B) - Claude Skill - Skills Directory*. GitHub skill, undated moving master; directory scan 8 September 2026; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.skillsdirectory.com/skills/bg-szy-seatbelt-sandboxer>. Citation **54**.\n\nThe upstream skill advises deny-first profiling and empirical functional checks. It is an instruction artifact, not a verified OS specification. Its directory grade is a scanner label and has no bearing on DMW safety.\n\n**Report attribution:** Section 2: process-exec/fork, metadata discovery, file-map-executable and least-privilege profile. **Evidence read:** Directory direct HTTP 200 after web failure; exact upstream raw SKILL.md opened and relevant profile instructions read.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Directory direct HTTP 200 after web failure; exact upstream raw SKILL.md opened and relevant profile instructions read.",
+  "evidence_scope": "Directory direct HTTP 200 after web failure; exact upstream raw SKILL.md opened and relevant profile instructions read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-430",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "bg-szy / TOP-SKILLS maintainers; Skills Directory index. *Seatbelt Sandboxer (Grade B) - Claude Skill - Skills Directory*. GitHub skill, undated moving master; directory scan 8 September 2026; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.skillsdirectory.com/skills/bg-szy-seatbelt-sandboxer>. Citation **54**.",
+      "summary": "The upstream skill advises deny-first profiling and empirical functional checks. It is an instruction artifact, not a verified OS specification. Its directory grade is a scanner label and has no bearing on DMW safety.",
+      "evidence_scope": "Directory direct HTTP 200 after web failure; exact upstream raw SKILL.md opened and relevant profile instructions read.",
+      "source_urls": [
+        "https://www.skillsdirectory.com/skills/bg-szy-seatbelt-sandboxer"
+      ],
+      "verified_urls": [
+        "https://www.skillsdirectory.com/skills/bg-szy-seatbelt-sandboxer"
+      ],
+      "source_entry_markdown": "#### LIT-430 — Seatbelt Sandboxer (Grade B) - Claude Skill - Skills Directory\n\n**Citation:** bg-szy / TOP-SKILLS maintainers; Skills Directory index. *Seatbelt Sandboxer (Grade B) - Claude Skill - Skills Directory*. GitHub skill, undated moving master; directory scan 8 September 2026; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.skillsdirectory.com/skills/bg-szy-seatbelt-sandboxer>. Citation **54**.\n\nThe upstream skill advises deny-first profiling and empirical functional checks. It is an instruction artifact, not a verified OS specification. Its directory grade is a scanner label and has no bearing on DMW safety.\n\n**Report attribution:** Section 2: process-exec/fork, metadata discovery, file-map-executable and least-privilege profile. **Evidence read:** Directory direct HTTP 200 after web failure; exact upstream raw SKILL.md opened and relevant profile instructions read.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 54,
+          "markdown": "| 54 | <https://www.skillsdirectory.com/skills/bg-szy-seatbelt-sandboxer> | LIT-430; primary LIT-430 | Web error; direct HTTP 200 and upstream skill read. | **partly** |",
+          "supplied_urls": [
+            "https://www.skillsdirectory.com/skills/bg-szy-seatbelt-sandboxer"
+          ],
+          "lit_ids": [
+            "LIT-430"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-430 — Seatbelt Sandboxer (Grade B) - Claude Skill - Skills Directory\n\n**Citation:** bg-szy / TOP-SKILLS maintainers; Skills Directory index. *Seatbelt Sandboxer (Grade B) - Claude Skill - Skills Directory*. GitHub skill, undated moving master; directory scan 8 September 2026; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://www.skillsdirectory.com/skills/bg-szy-seatbelt-sandboxer>. Citation **54**.\n\nThe upstream skill advises deny-first profiling and empirical functional checks. It is an instruction artifact, not a verified OS specification. Its directory grade is a scanner label and has no bearing on DMW safety.\n\n**Report attribution:** Section 2: process-exec/fork, metadata discovery, file-map-executable and least-privilege profile. **Evidence read:** Directory direct HTTP 200 after web failure; exact upstream raw SKILL.md opened and relevant profile instructions read.",
+    "summary_markdown": "The upstream skill advises deny-first profiling and empirical functional checks. It is an instruction artifact, not a verified OS specification. Its directory grade is a scanner label and has no bearing on DMW safety.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

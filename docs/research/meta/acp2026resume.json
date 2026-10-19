@@ -1,0 +1,239 @@
+{
+  "key": "acp2026resume",
+  "area": "sessions",
+  "title": "Resuming of existing sessions / Session Setup",
+  "year": 2026,
+  "source_type": "standard_cluster",
+  "authors": [
+    "@josevalim, author",
+    "@benbrandt, champion",
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "Agent Client Protocol; exact draft/completed status retained in fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-120"
+  ],
+  "url": "https://agentclientprotocol.com/rfds/session-resume",
+  "source_urls": [
+    "https://agentclientprotocol.com/rfds/session-resume",
+    "https://agentclientprotocol.com/protocol/v1/session-setup"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/rfds/session-resume",
+    "https://agentclientprotocol.com/protocol/v1/session-setup"
+  ],
+  "fullcitation": "@josevalim, author; @benbrandt, champion; Agent Client Protocol contributors. *Resuming of existing sessions*. ACP RFD, completed 2026-04-22; capability revision 2026-04-14. Cluster includes *Session Setup*, ACP v1, undated living specification, retrieved 2026-10-19. **URLs:** [RFD](https://agentclientprotocol.com/rfds/session-resume), [v1 session setup](https://agentclientprotocol.com/protocol/v1/session-setup).",
+  "summary": "The completed RFD separates restoration from history delivery. The current v1 specification requires clients to check `agentCapabilities.sessionCapabilities.resume`. Resume restores context and reconnects requested MCP servers without sending historical `session/update` messages before its response. Load separately requires `loadSession` and replays retained history. Resume is not a promise of persistent storage on every agent, unlimited session lifetime, successful reconstruction, or a warm model cache. These are distinct contracts.",
+  "claims": "**Report attribution:** SC-18 and the v1 part of SC-26: stabilization date and no-replay semantics. The preference for resume is the report's policy inference. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "core",
+  "dmw": [
+    "T-4",
+    "T-5",
+    "CN-5",
+    "P-15"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-sessions-caching-and-compaction.md",
+    "literature_heading": "### LIT-120 · ACP v1 session resume and load",
+    "original_report": "2026-10-20-gpt6-pro/session-efficiency.md",
+    "source_entry_markdown": "### LIT-120 · ACP v1 session resume and load\n\n**Citation:** @josevalim, author; @benbrandt, champion; Agent Client Protocol contributors. *Resuming of existing sessions*. ACP RFD, completed 2026-04-22; capability revision 2026-04-14. Cluster includes *Session Setup*, ACP v1, undated living specification, retrieved 2026-10-19. **URLs:** [RFD](https://agentclientprotocol.com/rfds/session-resume), [v1 session setup](https://agentclientprotocol.com/protocol/v1/session-setup).\n\n**Summary:** The completed RFD separates restoration from history delivery. The current v1 specification requires clients to check `agentCapabilities.sessionCapabilities.resume`. Resume restores context and reconnects requested MCP servers without sending historical `session/update` messages before its response. Load separately requires `loadSession` and replays retained history. Resume is not a promise of persistent storage on every agent, unlimited session lifetime, successful reconstruction, or a warm model cache. These are distinct contracts.\n\n**Report attribution:** SC-18 and the v1 part of SC-26: stabilization date and no-replay semantics. The preference for resume is the report's policy inference. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "summary_markdown": "The completed RFD separates restoration from history delivery. The current v1 specification requires clients to check `agentCapabilities.sessionCapabilities.resume`. Resume restores context and reconnects requested MCP servers without sending historical `session/update` messages before its response. Load separately requires `loadSession` and replays retained history. Resume is not a promise of persistent storage on every agent, unlimited session lifetime, successful reconstruction, or a warm model cache. These are distinct contracts.",
+    "claims_markdown": "**Report attribution:** SC-18 and the v1 part of SC-26: stabilization date and no-replay semantics. The preference for resume is the report's policy inference. **Identity:** verified. **Support:** yes. **Checked:** 2026-10-19.",
+    "related_report_ledger_rows": [
+      "| SC-18 | ACP v1 resume stabilized on 2026-04-22 and restores without history replay. | LIT-120 | yes |",
+      "| SC-26 | Canonical thread state, native sessions and prompt caches have distinct semantics; session reuse alone does not ensure a hit. | LIT-120, 127, 135–137 | yes |"
+    ],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "ACP v1 resume RFD, Completed",
+  "version_date": "2026-04-22",
+  "version_date_kind": "RFD completion; capability revision recorded separately",
+  "source_versions": [
+    {
+      "kind": "resume capability revision",
+      "date": "2026-04-14"
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-120",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "ACP contributors. Session Setup. v1 living spec, retrieved 2026-10-19; same exact page as prior cluster. [Source](https://agentclientprotocol.com/protocol/v1/session-setup)",
+      "summary": "Separate loadSession and sessionCapabilities.resume; load and resume have different replay contracts.",
+      "evidence_scope": "Separate loadSession and sessionCapabilities.resume; load and resume have different replay contracts.",
+      "source_urls": [
+        "https://agentclientprotocol.com/protocol/v1/session-setup"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/protocol/v1/session-setup"
+      ],
+      "source_entry_markdown": "| LIT-120 | ACP contributors. Session Setup. v1 living spec, retrieved 2026-10-19; same exact page as prior cluster. [Source](https://agentclientprotocol.com/protocol/v1/session-setup) | Separate loadSession and sessionCapabilities.resume; load and resume have different replay contracts. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-23",
+          "markdown": "- **GEM-CL-SKILL-23 — no.** *Section 1: session/load and session/resume are both advertised under agentCapabilities.sessionCapabilities.* LIT-397/LIT-120 use top-level loadSession for load; sessionCapabilities.resume for resume.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    },
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-120",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Agent Client Protocol contributors; session-resume RFD authors @josevalim and @benbrandt retained from original record. *agent-client-protocol/docs/protocol/v1/session-setup.mdx at main · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. Session Setup v1, living specification; resume RFD completed 2026-04-22. Retrieved/checked 2026-10-19. Citation IDs: 42.",
+      "summary": "The exact GitHub page is a representation of the already verified Session Setup document. It defines new, load, resume, close and additional roots. Lifecycle support is gated by advertised capabilities. It documents MCP setup but not the report's ephemeral structured-output enforcement system.",
+      "evidence_scope": "Exact session-setup.mdx: lifecycle checks, close, roots and MCP sections.",
+      "source_urls": [
+        "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/protocol/v1/session-setup.mdx"
+      ],
+      "verified_urls": [
+        "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/protocol/v1/session-setup.mdx"
+      ],
+      "source_entry_markdown": "### LIT-120 — agent-client-protocol/docs/protocol/v1/session-setup.mdx at main · agentclientprotocol/agent-client-protocol · GitHub\n\n**Citation:** Agent Client Protocol contributors; session-resume RFD authors @josevalim and @benbrandt retained from original record. *agent-client-protocol/docs/protocol/v1/session-setup.mdx at main · agentclientprotocol/agent-client-protocol · GitHub*. Publisher/platform: github.com. Session Setup v1, living specification; resume RFD completed 2026-04-22. Retrieved/checked 2026-10-19. Citation IDs: 42.\n\n**Identity: verified. Working URL(s):** [42](https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/protocol/v1/session-setup.mdx).\n\n**Summary:** The exact GitHub page is a representation of the already verified Session Setup document. It defines new, load, resume, close and additional roots. Lifecycle support is gated by advertised capabilities. It documents MCP setup but not the report's ephemeral structured-output enforcement system.\n\n**Attributed claims:** GEM-CL-CAP-29, GEM-CL-CAP-30, GEM-CL-CAP-77. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Exact session-setup.mdx: lifecycle checks, close, roots and MCP sections.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-29",
+          "markdown": "| GEM-CL-CAP-29 | ACP v1 load, resume, close and additional roots have distinct capability-gated semantics. | yes | LIT-120, LIT-516. Load replays; resume restores without that replay; close cancels/frees resources. Optional capability objects are not plain booleans. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-30",
+          "markdown": "| GEM-CL-CAP-30 | ACP baseline MCP stdio differs from optional HTTP/SSE support, and MCP lifecycle is revision-specific. | yes | LIT-109, LIT-120, LIT-550, LIT-111. Baseline/optional transports confirmed. DMW uses MCP 2025-11-25; modern 2026-07-28 uses different discovery. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-71",
+          "markdown": "| GEM-CL-CAP-71 | Direct API client tool loops and ACP-agent MCP attachment occupy different layers. | yes | LIT-503, LIT-109, LIT-120, LIT-550, LIT-111. The distinction is supported. Capability discovery does not itself grant tool execution rights. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-77",
+          "markdown": "| GEM-CL-CAP-77 | An attached MCP submit tool can capture schema-validated structured output from an ACP agent. | partly | LIT-120, LIT-524, LIT-520, LIT-550. Feasible design inference. Validation protects accepted payloads, not invocation/completion; missing or repeated submission and authorization require explicit state. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 4,
+          "markdown": "| 4 | <https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/> | LIT-483; [primary evidence](https://agentclientprotocol.com/protocol/v1/initialization) LIT-109, LIT-120, LIT-547 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://agentic-ai.readthedocs.io/en/latest/Standards/agent-client-protocol/"
+          ],
+          "lit_ids": [
+            "LIT-483",
+            "LIT-109",
+            "LIT-120",
+            "LIT-547"
+          ]
+        },
+        {
+          "citation_id": 42,
+          "markdown": "| 42 | <https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/protocol/v1/session-setup.mdx> | LIT-120; [primary/project source](https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/protocol/v1/session-setup.mdx) | HTTP 200; relevant text/schema read | partly |",
+          "supplied_urls": [
+            "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/protocol/v1/session-setup.mdx"
+          ],
+          "lit_ids": [
+            "LIT-120"
+          ]
+        }
+      ]
+    },
+    {
+      "report": "2026-10-20-gemini/efficient-forkable-agent-sessions.md",
+      "audit_file": "literature/gemini/session-efficiency.md",
+      "lit_id": "LIT-120",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "[ACP v1 restore](https://agentclientprotocol.com/protocol/v1/session-setup)",
+      "summary": "Resume avoids client history replay when advertised. Load replays retained history. The setup example returns an object rather than the report's null, and additional roots require their own capability.",
+      "evidence_scope": "Load/resume responses, capability gates and Additional Workspace Roots; resume RFD and April announcement reopened.",
+      "source_urls": [
+        "https://agentclientprotocol.com/protocol/v1/session-setup"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/protocol/v1/session-setup"
+      ],
+      "source_entry_markdown": "| [LIT-120](../agent-sessions-caching-and-compaction.md) | [ACP v1 restore](https://agentclientprotocol.com/protocol/v1/session-setup) | Resume avoids client history replay when advertised. Load replays retained history. The setup example returns an object rather than the report's null, and additional roots require their own capability. | GEM-CL-SESSION-03–04 | Load/resume responses, capability gates and Additional Workspace Roots; resume RFD and April announcement reopened. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-SESSION-03",
+          "markdown": "| GEM-CL-SESSION-03 | load returns null; context compactions use a generic context/compaction update; v2 session lifecycle is an unconditional current baseline. | LIT-120 setup returns an object; LIT-123 is conditional draft v2. Earlier audit LIT-124 defines compaction_update/chunks, not a generic context event. | no |",
+          "verdict": "no"
+        },
+        {
+          "id": "GEM-CL-SESSION-04",
+          "markdown": "| GEM-CL-SESSION-04 | v1 resume stabilized April 22 and omits history replay; load/resume resend intended MCP/roots. | LIT-120, reopened. Additional directories have a separate capability; context restoration need not be instantaneous. | yes |",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 2,
+          "markdown": "| 2 | [supplied 2](https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/protocol/v1/session-setup.mdx) | LIT-120 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://github.com/agentclientprotocol/agent-client-protocol/blob/main/docs/protocol/v1/session-setup.mdx"
+          ],
+          "lit_ids": [
+            "LIT-120"
+          ]
+        },
+        {
+          "citation_id": 10,
+          "markdown": "| 10 | [supplied 10](https://agentclientprotocol.com/announcements/session-resume-stabilized) | LIT-120 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/announcements/session-resume-stabilized"
+          ],
+          "lit_ids": [
+            "LIT-120"
+          ]
+        },
+        {
+          "citation_id": 38,
+          "markdown": "| 38 | [supplied 38](https://agentclientprotocol.com/protocol/v1/session-setup) | LIT-120 | Opened; relevant body read | partly |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/protocol/v1/session-setup"
+          ],
+          "lit_ids": [
+            "LIT-120"
+          ]
+        },
+        {
+          "citation_id": 40,
+          "markdown": "| 40 | [supplied 40](https://agentclientprotocol.com/rfds/session-resume) | LIT-120 | Opened; relevant body read | yes |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/rfds/session-resume"
+          ],
+          "lit_ids": [
+            "LIT-120"
+          ]
+        }
+      ]
+    }
+  ]
+}

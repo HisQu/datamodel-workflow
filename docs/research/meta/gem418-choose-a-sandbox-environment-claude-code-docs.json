@@ -1,0 +1,79 @@
+{
+  "key": "gem418-choose-a-sandbox-environment-claude-code-docs",
+  "area": "security",
+  "title": "Choose a sandbox environment - Claude Code Docs",
+  "source_type": "document",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Claude Code Docs, undated living documentation",
+  "lit_ids": [
+    "LIT-418"
+  ],
+  "source_urls": [
+    "https://code.claude.com/docs/en/sandbox-environments"
+  ],
+  "verified_urls": [
+    "https://code.claude.com/docs/en/sandbox-environments"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://code.claude.com/docs/en/sandbox-environments",
+  "schema_version": 1,
+  "fullcitation": "Anthropic. *Choose a sandbox environment - Claude Code Docs*. Claude Code Docs, undated living documentation; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://code.claude.com/docs/en/sandbox-environments>. Citation **42**.",
+  "summary": "The page compares local and managed sandbox environments. It describes process wrapping and credential-aware networking. Product environment choices do not ensure that every bundled script reaches DMW’s approved MCP path.",
+  "claims": "**Citation:** Anthropic. *Choose a sandbox environment - Claude Code Docs*. Claude Code Docs, undated living documentation; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://code.claude.com/docs/en/sandbox-environments>. Citation **42**.\n\nThe page compares local and managed sandbox environments. It describes process wrapping and credential-aware networking. Product environment choices do not ensure that every bundled script reaches DMW’s approved MCP path.\n\n**Report attribution:** Section 2: integrating sandbox-runtime and network boundary. **Evidence read:** Sandbox environment comparison; primary runtime README independently checked.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Sandbox environment comparison; primary runtime README independently checked.",
+  "evidence_scope": "Sandbox environment comparison; primary runtime README independently checked.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-418",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Anthropic. *Choose a sandbox environment - Claude Code Docs*. Claude Code Docs, undated living documentation; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://code.claude.com/docs/en/sandbox-environments>. Citation **42**.",
+      "summary": "The page compares local and managed sandbox environments. It describes process wrapping and credential-aware networking. Product environment choices do not ensure that every bundled script reaches DMW’s approved MCP path.",
+      "evidence_scope": "Sandbox environment comparison; primary runtime README independently checked.",
+      "source_urls": [
+        "https://code.claude.com/docs/en/sandbox-environments"
+      ],
+      "verified_urls": [
+        "https://code.claude.com/docs/en/sandbox-environments"
+      ],
+      "source_entry_markdown": "#### LIT-418 — Choose a sandbox environment - Claude Code Docs\n\n**Citation:** Anthropic. *Choose a sandbox environment - Claude Code Docs*. Claude Code Docs, undated living documentation; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://code.claude.com/docs/en/sandbox-environments>. Citation **42**.\n\nThe page compares local and managed sandbox environments. It describes process wrapping and credential-aware networking. Product environment choices do not ensure that every bundled script reaches DMW’s approved MCP path.\n\n**Report attribution:** Section 2: integrating sandbox-runtime and network boundary. **Evidence read:** Sandbox environment comparison; primary runtime README independently checked.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 42,
+          "markdown": "| 42 | <https://code.claude.com/docs/en/sandbox-environments> | LIT-418; primary LIT-418 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://code.claude.com/docs/en/sandbox-environments"
+          ],
+          "lit_ids": [
+            "LIT-418"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-418 — Choose a sandbox environment - Claude Code Docs\n\n**Citation:** Anthropic. *Choose a sandbox environment - Claude Code Docs*. Claude Code Docs, undated living documentation; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://code.claude.com/docs/en/sandbox-environments>. Citation **42**.\n\nThe page compares local and managed sandbox environments. It describes process wrapping and credential-aware networking. Product environment choices do not ensure that every bundled script reaches DMW’s approved MCP path.\n\n**Report attribution:** Section 2: integrating sandbox-runtime and network boundary. **Evidence read:** Sandbox environment comparison; primary runtime README independently checked.",
+    "summary_markdown": "The page compares local and managed sandbox environments. It describes process wrapping and credential-aware networking. Product environment choices do not ensure that every bundled script reaches DMW’s approved MCP path.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

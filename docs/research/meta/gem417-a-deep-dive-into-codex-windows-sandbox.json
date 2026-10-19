@@ -1,0 +1,83 @@
+{
+  "key": "gem417-a-deep-dive-into-codex-windows-sandbox",
+  "area": "security",
+  "title": "A Deep Dive into Codex Windows Sandbox - Medium",
+  "source_type": "document",
+  "authors": [
+    "Jonathan Johnson"
+  ],
+  "venue": "Medium, 21 May 2026",
+  "year": 2026,
+  "version_date": "2026-05-21",
+  "lit_ids": [
+    "LIT-417"
+  ],
+  "source_urls": [
+    "https://jonny-johnson.medium.com/a-deep-dive-into-codex-windows-sandbox-a2489bf4ae91"
+  ],
+  "verified_urls": [
+    "https://jonny-johnson.medium.com/a-deep-dive-into-codex-windows-sandbox-a2489bf4ae91"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://jonny-johnson.medium.com/a-deep-dive-into-codex-windows-sandbox-a2489bf4ae91",
+  "schema_version": 1,
+  "fullcitation": "Jonathan Johnson. *A Deep Dive into Codex Windows Sandbox - Medium*. Medium, 21 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://jonny-johnson.medium.com/a-deep-dive-into-codex-windows-sandbox-a2489bf4ae91>. Citation **41**.",
+  "summary": "The author examines the elevated Codex sandbox using users, tokens, ACLs, pipes and firewall auditing. This is a version-sensitive technical investigation. It supports the multi-layer shape, without proving compatibility for DMW’s package set or the report’s startup estimates.",
+  "claims": "**Citation:** Jonathan Johnson. *A Deep Dive into Codex Windows Sandbox - Medium*. Medium, 21 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://jonny-johnson.medium.com/a-deep-dive-into-codex-windows-sandbox-a2489bf4ae91>. Citation **41**.\n\nThe author examines the elevated Codex sandbox using users, tokens, ACLs, pipes and firewall auditing. This is a version-sensitive technical investigation. It supports the multi-layer shape, without proving compatibility for DMW’s package set or the report’s startup estimates.\n\n**Report attribution:** Section 2: Windows identity, WFP and restricted-token helper. **Evidence read:** Setup, Users, Restricted Tokens and Firewall/WFP sections via web extraction; direct HTTP blocked.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Setup, Users, Restricted Tokens and Firewall/WFP sections via web extraction; direct HTTP blocked.",
+  "evidence_scope": "Setup, Users, Restricted Tokens and Firewall/WFP sections via web extraction; direct HTTP blocked.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-417",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Jonathan Johnson. *A Deep Dive into Codex Windows Sandbox - Medium*. Medium, 21 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://jonny-johnson.medium.com/a-deep-dive-into-codex-windows-sandbox-a2489bf4ae91>. Citation **41**.",
+      "summary": "The author examines the elevated Codex sandbox using users, tokens, ACLs, pipes and firewall auditing. This is a version-sensitive technical investigation. It supports the multi-layer shape, without proving compatibility for DMW’s package set or the report’s startup estimates.",
+      "evidence_scope": "Setup, Users, Restricted Tokens and Firewall/WFP sections via web extraction; direct HTTP blocked.",
+      "source_urls": [
+        "https://jonny-johnson.medium.com/a-deep-dive-into-codex-windows-sandbox-a2489bf4ae91"
+      ],
+      "verified_urls": [
+        "https://jonny-johnson.medium.com/a-deep-dive-into-codex-windows-sandbox-a2489bf4ae91"
+      ],
+      "source_entry_markdown": "#### LIT-417 — A Deep Dive into Codex Windows Sandbox\n\n**Citation:** Jonathan Johnson. *A Deep Dive into Codex Windows Sandbox - Medium*. Medium, 21 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://jonny-johnson.medium.com/a-deep-dive-into-codex-windows-sandbox-a2489bf4ae91>. Citation **41**.\n\nThe author examines the elevated Codex sandbox using users, tokens, ACLs, pipes and firewall auditing. This is a version-sensitive technical investigation. It supports the multi-layer shape, without proving compatibility for DMW’s package set or the report’s startup estimates.\n\n**Report attribution:** Section 2: Windows identity, WFP and restricted-token helper. **Evidence read:** Setup, Users, Restricted Tokens and Firewall/WFP sections via web extraction; direct HTTP blocked.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 41,
+          "markdown": "| 41 | <https://jonny-johnson.medium.com/a-deep-dive-into-codex-windows-sandbox-a2489bf4ae91> | LIT-417; primary LIT-439 | Web article read; direct HTTP 403. | **partly** |",
+          "supplied_urls": [
+            "https://jonny-johnson.medium.com/a-deep-dive-into-codex-windows-sandbox-a2489bf4ae91"
+          ],
+          "lit_ids": [
+            "LIT-417",
+            "LIT-439"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-417 — A Deep Dive into Codex Windows Sandbox\n\n**Citation:** Jonathan Johnson. *A Deep Dive into Codex Windows Sandbox - Medium*. Medium, 21 May 2026. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://jonny-johnson.medium.com/a-deep-dive-into-codex-windows-sandbox-a2489bf4ae91>. Citation **41**.\n\nThe author examines the elevated Codex sandbox using users, tokens, ACLs, pipes and firewall auditing. This is a version-sensitive technical investigation. It supports the multi-layer shape, without proving compatibility for DMW’s package set or the report’s startup estimates.\n\n**Report attribution:** Section 2: Windows identity, WFP and restricted-token helper. **Evidence read:** Setup, Users, Restricted Tokens and Firewall/WFP sections via web extraction; direct HTTP blocked.",
+    "summary_markdown": "The author examines the elevated Codex sandbox using users, tokens, ACLs, pipes and firewall auditing. This is a version-sensitive technical investigation. It supports the multi-layer shape, without proving compatibility for DMW’s package set or the report’s startup estimates.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

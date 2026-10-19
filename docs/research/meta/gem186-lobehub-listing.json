@@ -1,0 +1,91 @@
+{
+  "key": "gem186-lobehub-listing",
+  "area": "ontology",
+  "title": "Open Ontologies, MCP Servers listing",
+  "source_type": "document",
+  "authors": [
+    "LobeHub"
+  ],
+  "venue": "Undated directory page",
+  "lit_ids": [
+    "LIT-186"
+  ],
+  "source_urls": [
+    "https://lobehub.com/mcp/fabio-rovai-open-ontologies"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "fullcitation": "LobeHub. Open Ontologies, MCP Servers listing. Undated directory page; retrieved 2026-10-19. Individual author and release not verified.",
+  "summary": "No substantive listing evidence was readable. The directory is not a benchmark or a normative definition of reasoning completeness. The report’s tool counts, gates and correctness claims must be checked against a specific implementation revision.",
+  "claims": "| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |\n| <a id=\"gem-cl-onto-024\"></a>GEM-CL-ONTO-024 | **yes** | OWL inference and SHACL validation are different checks. Concrete candidate graphs need data, shapes, targets and inference configuration. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-189](https://www.knowledgegraphnavigator.com/languages/shacl/), [LIT-238](https://github.com/RDFLib/pySHACL) |\n| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "unread",
+  "read": "Web open failed; direct HTTP 200 returned a short application shell. Canonical implementation is LIT-228.",
+  "evidence_scope": "Web open failed; direct HTTP 200 returned a short application shell. Canonical implementation is LIT-228.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-186",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": false,
+      "support": "not verifiable",
+      "fullcitation": "LobeHub. Open Ontologies, MCP Servers listing. Undated directory page; retrieved 2026-10-19. Individual author and release not verified.",
+      "summary": "No substantive listing evidence was readable. The directory is not a benchmark or a normative definition of reasoning completeness. The report’s tool counts, gates and correctness claims must be checked against a specific implementation revision.",
+      "evidence_scope": "Web open failed; direct HTTP 200 returned a short application shell. Canonical implementation is LIT-228.",
+      "source_urls": [
+        "https://lobehub.com/mcp/fabio-rovai-open-ontologies"
+      ],
+      "verified_urls": [],
+      "source_entry_markdown": "### LIT-186 — LobeHub listing\n\n**Citation:** LobeHub. Open Ontologies, MCP Servers listing. Undated directory page; retrieved 2026-10-19. Individual author and release not verified.\n\n**Identity:** provisional / not independently confirmed. **Attempted URL:** [supplied route](https://lobehub.com/mcp/fabio-rovai-open-ontologies). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nNo substantive listing evidence was readable. The directory is not a benchmark or a normative definition of reasoning completeness. The report’s tool counts, gates and correctness claims must be checked against a specific implementation revision.\n\n**Evidence read:** Web open failed; direct HTTP 200 returned a short application shell. Canonical implementation is LIT-228. **Report claims:** [GEM-CL-ONTO-005](#gem-cl-onto-005), [GEM-CL-ONTO-024](#gem-cl-onto-024), [GEM-CL-ONTO-052](#gem-cl-onto-052).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-005",
+          "markdown": "| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-024",
+          "markdown": "| <a id=\"gem-cl-onto-024\"></a>GEM-CL-ONTO-024 | **yes** | OWL inference and SHACL validation are different checks. Concrete candidate graphs need data, shapes, targets and inference configuration. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-189](https://www.knowledgegraphnavigator.com/languages/shacl/), [LIT-238](https://github.com/RDFLib/pySHACL) |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-ONTO-052",
+          "markdown": "| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 11,
+          "markdown": "| 11 | [supplied](https://lobehub.com/mcp/fabio-rovai-open-ontologies) | [LIT-228](https://github.com/fabio-rovai/open-ontologies); supplied item LIT-186 | Web error; direct 200 application shell only. No usable text. | not verifiable |",
+          "supplied_urls": [
+            "https://lobehub.com/mcp/fabio-rovai-open-ontologies"
+          ],
+          "lit_ids": [
+            "LIT-228",
+            "LIT-186"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-186 — LobeHub listing\n\n**Citation:** LobeHub. Open Ontologies, MCP Servers listing. Undated directory page; retrieved 2026-10-19. Individual author and release not verified.\n\n**Identity:** provisional / not independently confirmed. **Attempted URL:** [supplied route](https://lobehub.com/mcp/fabio-rovai-open-ontologies). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nNo substantive listing evidence was readable. The directory is not a benchmark or a normative definition of reasoning completeness. The report’s tool counts, gates and correctness claims must be checked against a specific implementation revision.\n\n**Evidence read:** Web open failed; direct HTTP 200 returned a short application shell. Canonical implementation is LIT-228. **Report claims:** [GEM-CL-ONTO-005](#gem-cl-onto-005), [GEM-CL-ONTO-024](#gem-cl-onto-024), [GEM-CL-ONTO-052](#gem-cl-onto-052).",
+    "summary_markdown": "No substantive listing evidence was readable. The directory is not a benchmark or a normative definition of reasoning completeness. The report’s tool counts, gates and correctness claims must be checked against a specific implementation revision.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-005\"></a>GEM-CL-ONTO-005 | **partly** | Rust/Oxigraph and the historical tool counts are documented. Current tools depend on revision and optional build features; complete DL support is not established by those counts. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-187](https://news.ycombinator.com/item?id=47356390), [LIT-201](https://skillsllm.com/skill/open-ontologies), [LIT-228](https://github.com/fabio-rovai/open-ontologies) |\n| <a id=\"gem-cl-onto-024\"></a>GEM-CL-ONTO-024 | **yes** | OWL inference and SHACL validation are different checks. Concrete candidate graphs need data, shapes, targets and inference configuration. | [LIT-016](https://www.w3.org/TR/shacl/), [LIT-026](https://www.w3.org/TR/owl2-direct-semantics/), [LIT-189](https://www.knowledgegraphnavigator.com/languages/shacl/), [LIT-238](https://github.com/RDFLib/pySHACL) |\n| <a id=\"gem-cl-onto-052\"></a>GEM-CL-ONTO-052 | **no** | Oxigraph, OWL RL, partial tableaux and full DL reasoners cannot be interchanged as one complete consistency gate. Profile/feature coverage must be explicit. | [LIT-182](https://arxiv.org/html/2605.09184v1), [LIT-228](https://github.com/fabio-rovai/open-ontologies), [LIT-236](https://github.com/oxigraph/oxigraph), [LIT-242](https://www.cs.ox.ac.uk/isg/tools/HermiT/), [LIT-251](https://www.w3.org/TR/owl2-profiles/) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "unresolved"
+}

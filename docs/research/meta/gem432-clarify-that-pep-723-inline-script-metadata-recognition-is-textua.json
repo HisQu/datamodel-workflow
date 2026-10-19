@@ -1,0 +1,89 @@
+{
+  "key": "gem432-clarify-that-pep-723-inline-script-metadata-recognition-is-textua",
+  "area": "agents",
+  "title": "Clarify that PEP 723 inline script metadata recognition is textual",
+  "source_type": "document",
+  "authors": [
+    "Zsolt Dollenstein and Paul Moore"
+  ],
+  "venue": "Discussions on Python.org, 8–12 July 2026",
+  "year": 2026,
+  "version_date": "2026-07-12",
+  "lit_ids": [
+    "LIT-432"
+  ],
+  "source_urls": [
+    "https://discuss.python.org/t/clarify-that-pep-723-inline-script-metadata-recognition-is-textual/108089"
+  ],
+  "verified_urls": [
+    "https://discuss.python.org/t/clarify-that-pep-723-inline-script-metadata-recognition-is-textual/108089"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://discuss.python.org/t/clarify-that-pep-723-inline-script-metadata-recognition-is-textual/108089",
+  "schema_version": 1,
+  "fullcitation": "Zsolt Dollenstein and Paul Moore. *Clarify that PEP 723 inline script metadata recognition is textual*. Discussions on Python.org, 8–12 July 2026. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://discuss.python.org/t/clarify-that-pep-723-inline-script-metadata-recognition-is-textual/108089>. Citation **56**.",
+  "summary": "The discussion identifies a real textual-versus-AST parser difference among uv, pipx and Pex. Moore rejects mandating the regex as the sole definition and proposes leaving embedded-string behavior tool-dependent. The current canonical text includes that qualification.",
+  "claims": "- **GEM-CL-SKILL-63 — yes.** *Section 3: uv/pipx and Pex differed on metadata-like blocks inside multiline strings.* The first-hand discussion LIT-432 identifies the implementations and links examples; current LIT-434 preserves the tool-dependent qualification.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "All three discussion posts read; linked current PyPA specification also read.",
+  "evidence_scope": "All three discussion posts read; linked current PyPA specification also read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-432",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Zsolt Dollenstein and Paul Moore. *Clarify that PEP 723 inline script metadata recognition is textual*. Discussions on Python.org, 8–12 July 2026. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://discuss.python.org/t/clarify-that-pep-723-inline-script-metadata-recognition-is-textual/108089>. Citation **56**.",
+      "summary": "The discussion identifies a real textual-versus-AST parser difference among uv, pipx and Pex. Moore rejects mandating the regex as the sole definition and proposes leaving embedded-string behavior tool-dependent. The current canonical text includes that qualification.",
+      "evidence_scope": "All three discussion posts read; linked current PyPA specification also read.",
+      "source_urls": [
+        "https://discuss.python.org/t/clarify-that-pep-723-inline-script-metadata-recognition-is-textual/108089"
+      ],
+      "verified_urls": [
+        "https://discuss.python.org/t/clarify-that-pep-723-inline-script-metadata-recognition-is-textual/108089"
+      ],
+      "source_entry_markdown": "#### LIT-432 — Clarify that PEP 723 inline script metadata recognition is textual\n\n**Citation:** Zsolt Dollenstein and Paul Moore. *Clarify that PEP 723 inline script metadata recognition is textual*. Discussions on Python.org, 8–12 July 2026. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://discuss.python.org/t/clarify-that-pep-723-inline-script-metadata-recognition-is-textual/108089>. Citation **56**.\n\nThe discussion identifies a real textual-versus-AST parser difference among uv, pipx and Pex. Moore rejects mandating the regex as the sole definition and proposes leaving embedded-string behavior tool-dependent. The current canonical text includes that qualification.\n\n**Report attribution:** Section 3: multiline-string ambiguity and proposed validation. **Evidence read:** All three discussion posts read; linked current PyPA specification also read.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-63",
+          "markdown": "- **GEM-CL-SKILL-63 — yes.** *Section 3: uv/pipx and Pex differed on metadata-like blocks inside multiline strings.* The first-hand discussion LIT-432 identifies the implementations and links examples; current LIT-434 preserves the tool-dependent qualification.",
+          "verdict": "yes"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 56,
+          "markdown": "| 56 | <https://discuss.python.org/t/clarify-that-pep-723-inline-script-metadata-recognition-is-textual/108089> | LIT-432; primary LIT-434 | Exact supplied page opened; relevant sections read. | **yes** |",
+          "supplied_urls": [
+            "https://discuss.python.org/t/clarify-that-pep-723-inline-script-metadata-recognition-is-textual/108089"
+          ],
+          "lit_ids": [
+            "LIT-432",
+            "LIT-434"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-432 — Clarify that PEP 723 inline script metadata recognition is textual\n\n**Citation:** Zsolt Dollenstein and Paul Moore. *Clarify that PEP 723 inline script metadata recognition is textual*. Discussions on Python.org, 8–12 July 2026. **Identity: verified. Source support: yes. Checked: 2026-10-19.** Working evidence URL: <https://discuss.python.org/t/clarify-that-pep-723-inline-script-metadata-recognition-is-textual/108089>. Citation **56**.\n\nThe discussion identifies a real textual-versus-AST parser difference among uv, pipx and Pex. Moore rejects mandating the regex as the sole definition and proposes leaving embedded-string behavior tool-dependent. The current canonical text includes that qualification.\n\n**Report attribution:** Section 3: multiline-string ambiguity and proposed validation. **Evidence read:** All three discussion posts read; linked current PyPA specification also read.",
+    "summary_markdown": "The discussion identifies a real textual-versus-AST parser difference among uv, pipx and Pex. Moore rejects mandating the regex as the sole definition and proposes leaving embedded-string behavior tool-dependent. The current canonical text includes that qualification.",
+    "claims_markdown": "- **GEM-CL-SKILL-63 — yes.** *Section 3: uv/pipx and Pex differed on metadata-like blocks inside multiline strings.* The first-hand discussion LIT-432 identifies the implementations and links examples; current LIT-434 preserves the tool-dependent qualification.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

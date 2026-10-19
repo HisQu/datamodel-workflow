@@ -1,0 +1,105 @@
+{
+  "key": "gem489-catalog-package-github-com-voocel-litellm-catalog-go-packages",
+  "area": "providers",
+  "title": "catalog package - github.com/voocel/litellm/catalog - Go Packages",
+  "source_type": "document",
+  "authors": [
+    "voocel/litellm contributors; individual full names not established"
+  ],
+  "venue": "pkg.go.dev",
+  "year": 2026,
+  "version": "v1.9.6",
+  "version_date": "2026-10-17",
+  "lit_ids": [
+    "LIT-489"
+  ],
+  "source_urls": [
+    "https://pkg.go.dev/github.com/voocel/litellm/catalog"
+  ],
+  "verified_urls": [
+    "https://pkg.go.dev/github.com/voocel/litellm/catalog"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://pkg.go.dev/github.com/voocel/litellm/catalog",
+  "schema_version": 1,
+  "fullcitation": "voocel/litellm contributors; individual full names not established. *catalog package - github.com/voocel/litellm/catalog - Go Packages*. Publisher/platform: pkg.go.dev. Go package documentation, displayed v1.9.6, published 2026-10-17; Apache-2.0. Retrieved/checked 2026-10-19. Citation IDs: 11.",
+  "summary": "This Go package consumes LiteLLM data. It preserves exact vendor-prefixed names, separates absent prices from zero and supports tiered rates. Its atomic load retains the prior table on invalid models. It is not Berri AI's upstream schema authority or evidence of a uniquely largest registry.",
+  "claims": "| GEM-CL-CAP-42 | LiteLLM's raw map contains broad feature, limit and price-meter data. | yes | LIT-103, LIT-489. sample_spec and parsed current data verify the breadth, not every row's completeness. |\n| GEM-CL-CAP-47 | Catalog keys and deployment aliases must be kept distinct. | yes | LIT-489, LIT-529. Exact key semantics verified. The report's later generic prefix stripping conflicts with this evidence. |\n| GEM-CL-CAP-52 | Unknown limits/prices must remain distinct from verified zero values. | yes | LIT-489, LIT-488, LIT-103. Supported as an evidence distinction. It does not imply every source implements it correctly. |\n| GEM-CL-CAP-56 | Stripping vendor prefixes, date suffixes and quantization tags safely resolves canonical model identity. | no | LIT-101, LIT-489, LIT-487. Primary evidence supplies explicit relationships or exact keys, not this lossy heuristic. Deployment/model revisions must remain distinct. |",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Overview, Catalog.Get, LoadFromReader, pricing types and validation. Primary resolution: LIT-103.",
+  "evidence_scope": "Overview, Catalog.Get, LoadFromReader, pricing types and validation. Primary resolution: LIT-103.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-489",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "voocel/litellm contributors; individual full names not established. *catalog package - github.com/voocel/litellm/catalog - Go Packages*. Publisher/platform: pkg.go.dev. Go package documentation, displayed v1.9.6, published 2026-10-17; Apache-2.0. Retrieved/checked 2026-10-19. Citation IDs: 11.",
+      "summary": "This Go package consumes LiteLLM data. It preserves exact vendor-prefixed names, separates absent prices from zero and supports tiered rates. Its atomic load retains the prior table on invalid models. It is not Berri AI's upstream schema authority or evidence of a uniquely largest registry.",
+      "evidence_scope": "Overview, Catalog.Get, LoadFromReader, pricing types and validation. Primary resolution: LIT-103.",
+      "source_urls": [
+        "https://pkg.go.dev/github.com/voocel/litellm/catalog"
+      ],
+      "verified_urls": [
+        "https://pkg.go.dev/github.com/voocel/litellm/catalog"
+      ],
+      "source_entry_markdown": "### LIT-489 — catalog package - github.com/voocel/litellm/catalog - Go Packages\n\n**Citation:** voocel/litellm contributors; individual full names not established. *catalog package - github.com/voocel/litellm/catalog - Go Packages*. Publisher/platform: pkg.go.dev. Go package documentation, displayed v1.9.6, published 2026-10-17; Apache-2.0. Retrieved/checked 2026-10-19. Citation IDs: 11.\n\n**Identity: verified. Working URL(s):** [11](https://pkg.go.dev/github.com/voocel/litellm/catalog).\n\n**Summary:** This Go package consumes LiteLLM data. It preserves exact vendor-prefixed names, separates absent prices from zero and supports tiered rates. Its atomic load retains the prior table on invalid models. It is not Berri AI's upstream schema authority or evidence of a uniquely largest registry.\n\n**Attributed claims:** GEM-CL-CAP-42, GEM-CL-CAP-47, GEM-CL-CAP-52. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Overview, Catalog.Get, LoadFromReader, pricing types and validation. Primary resolution: LIT-103.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-42",
+          "markdown": "| GEM-CL-CAP-42 | LiteLLM's raw map contains broad feature, limit and price-meter data. | yes | LIT-103, LIT-489. sample_spec and parsed current data verify the breadth, not every row's completeness. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-47",
+          "markdown": "| GEM-CL-CAP-47 | Catalog keys and deployment aliases must be kept distinct. | yes | LIT-489, LIT-529. Exact key semantics verified. The report's later generic prefix stripping conflicts with this evidence. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-52",
+          "markdown": "| GEM-CL-CAP-52 | Unknown limits/prices must remain distinct from verified zero values. | yes | LIT-489, LIT-488, LIT-103. Supported as an evidence distinction. It does not imply every source implements it correctly. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-56",
+          "markdown": "| GEM-CL-CAP-56 | Stripping vendor prefixes, date suffixes and quantization tags safely resolves canonical model identity. | no | LIT-101, LIT-489, LIT-487. Primary evidence supplies explicit relationships or exact keys, not this lossy heuristic. Deployment/model revisions must remain distinct. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 11,
+          "markdown": "| 11 | <https://pkg.go.dev/github.com/voocel/litellm/catalog> | LIT-489; [primary evidence](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) LIT-103 | HTTP 200; relevant cited text read; primary evidence checked | yes |",
+          "supplied_urls": [
+            "https://pkg.go.dev/github.com/voocel/litellm/catalog"
+          ],
+          "lit_ids": [
+            "LIT-489",
+            "LIT-103"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-489 — catalog package - github.com/voocel/litellm/catalog - Go Packages\n\n**Citation:** voocel/litellm contributors; individual full names not established. *catalog package - github.com/voocel/litellm/catalog - Go Packages*. Publisher/platform: pkg.go.dev. Go package documentation, displayed v1.9.6, published 2026-10-17; Apache-2.0. Retrieved/checked 2026-10-19. Citation IDs: 11.\n\n**Identity: verified. Working URL(s):** [11](https://pkg.go.dev/github.com/voocel/litellm/catalog).\n\n**Summary:** This Go package consumes LiteLLM data. It preserves exact vendor-prefixed names, separates absent prices from zero and supports tiered rates. Its atomic load retains the prior table on invalid models. It is not Berri AI's upstream schema authority or evidence of a uniquely largest registry.\n\n**Attributed claims:** GEM-CL-CAP-42, GEM-CL-CAP-47, GEM-CL-CAP-52. **Support: yes.** See the ledger for the exact claim and qualification. **Evidence read:** Overview, Catalog.Get, LoadFromReader, pricing types and validation. Primary resolution: LIT-103.",
+    "summary_markdown": "This Go package consumes LiteLLM data. It preserves exact vendor-prefixed names, separates absent prices from zero and supports tiered rates. Its atomic load retains the prior table on invalid models. It is not Berri AI's upstream schema authority or evidence of a uniquely largest registry.",
+    "claims_markdown": "| GEM-CL-CAP-42 | LiteLLM's raw map contains broad feature, limit and price-meter data. | yes | LIT-103, LIT-489. sample_spec and parsed current data verify the breadth, not every row's completeness. |\n| GEM-CL-CAP-47 | Catalog keys and deployment aliases must be kept distinct. | yes | LIT-489, LIT-529. Exact key semantics verified. The report's later generic prefix stripping conflicts with this evidence. |\n| GEM-CL-CAP-52 | Unknown limits/prices must remain distinct from verified zero values. | yes | LIT-489, LIT-488, LIT-103. Supported as an evidence distinction. It does not imply every source implements it correctly. |\n| GEM-CL-CAP-56 | Stripping vendor prefixes, date suffixes and quantization tags safely resolves canonical model identity. | no | LIT-101, LIT-489, LIT-487. Primary evidence supplies explicit relationships or exact keys, not this lossy heuristic. Deployment/model revisions must remain distinct. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,90 @@
+{
+  "key": "gem528-litellm-1-model-prices-and-context-window-json-at-litellm-interna",
+  "area": "providers",
+  "title": "litellm-1/model_prices_and_context_window.json at litellm_internal_staging · h2oai/litellm-1 · GitHub",
+  "source_type": "document",
+  "authors": [
+    "h2oai/litellm-1 fork contributors; upstream Berri AI"
+  ],
+  "venue": "github.com",
+  "lit_ids": [
+    "LIT-528"
+  ],
+  "source_urls": [
+    "https://github.com/h2oai/litellm-1/blob/litellm_internal_staging/model_prices_and_context_window.json",
+    "https://raw.githubusercontent.com/h2oai/litellm-1/litellm_internal_staging/model_prices_and_context_window.json"
+  ],
+  "verified_urls": [
+    "https://github.com/h2oai/litellm-1/blob/litellm_internal_staging/model_prices_and_context_window.json",
+    "https://raw.githubusercontent.com/h2oai/litellm-1/litellm_internal_staging/model_prices_and_context_window.json"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://github.com/h2oai/litellm-1/blob/litellm_internal_staging/model_prices_and_context_window.json",
+  "schema_version": 1,
+  "fullcitation": "h2oai/litellm-1 fork contributors; upstream Berri AI. *litellm-1/model_prices_and_context_window.json at litellm_internal_staging · h2oai/litellm-1 · GitHub*. Publisher/platform: github.com. Moving litellm_internal_staging branch; undated fork. Retrieved/checked 2026-10-19. Citation IDs: 57.",
+  "summary": "The exact fork wrapper and raw data were opened. It is a different revision from upstream main. Its 41180-line count cannot be joined to the current upstream file's roughly 2.79 MiB size as one snapshot. Its schema content is evidence about the fork, not current upstream completeness.",
+  "claims": "| GEM-CL-CAP-43 | The cited LiteLLM map has one coherent 2.78 MB / 41000-line snapshot. | partly | LIT-103, LIT-528, LIT-527. Current upstream is 76086 lines / 2926690 bytes; fork is 41180 / 1471430. Historical essays are separate snapshots. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "File metadata and raw sample_spec. Primary resolution: LIT-103.",
+  "evidence_scope": "File metadata and raw sample_spec. Primary resolution: LIT-103.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-528",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "h2oai/litellm-1 fork contributors; upstream Berri AI. *litellm-1/model_prices_and_context_window.json at litellm_internal_staging · h2oai/litellm-1 · GitHub*. Publisher/platform: github.com. Moving litellm_internal_staging branch; undated fork. Retrieved/checked 2026-10-19. Citation IDs: 57.",
+      "summary": "The exact fork wrapper and raw data were opened. It is a different revision from upstream main. Its 41180-line count cannot be joined to the current upstream file's roughly 2.79 MiB size as one snapshot. Its schema content is evidence about the fork, not current upstream completeness.",
+      "evidence_scope": "File metadata and raw sample_spec. Primary resolution: LIT-103.",
+      "source_urls": [
+        "https://github.com/h2oai/litellm-1/blob/litellm_internal_staging/model_prices_and_context_window.json",
+        "https://raw.githubusercontent.com/h2oai/litellm-1/litellm_internal_staging/model_prices_and_context_window.json"
+      ],
+      "verified_urls": [
+        "https://github.com/h2oai/litellm-1/blob/litellm_internal_staging/model_prices_and_context_window.json",
+        "https://raw.githubusercontent.com/h2oai/litellm-1/litellm_internal_staging/model_prices_and_context_window.json"
+      ],
+      "source_entry_markdown": "### LIT-528 — litellm-1/model_prices_and_context_window.json at litellm_internal_staging · h2oai/litellm-1 · GitHub\n\n**Citation:** h2oai/litellm-1 fork contributors; upstream Berri AI. *litellm-1/model_prices_and_context_window.json at litellm_internal_staging · h2oai/litellm-1 · GitHub*. Publisher/platform: github.com. Moving litellm_internal_staging branch; undated fork. Retrieved/checked 2026-10-19. Citation IDs: 57.\n\n**Identity: verified. Working URL(s):** [57](https://github.com/h2oai/litellm-1/blob/litellm_internal_staging/model_prices_and_context_window.json). Additional opened primary representation(s): [evidence 1](https://raw.githubusercontent.com/h2oai/litellm-1/litellm_internal_staging/model_prices_and_context_window.json).\n\n**Summary:** The exact fork wrapper and raw data were opened. It is a different revision from upstream main. Its 41180-line count cannot be joined to the current upstream file's roughly 2.79 MiB size as one snapshot. Its schema content is evidence about the fork, not current upstream completeness.\n\n**Attributed claims:** GEM-CL-CAP-43. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** File metadata and raw sample_spec. Primary resolution: LIT-103.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-43",
+          "markdown": "| GEM-CL-CAP-43 | The cited LiteLLM map has one coherent 2.78 MB / 41000-line snapshot. | partly | LIT-103, LIT-528, LIT-527. Current upstream is 76086 lines / 2926690 bytes; fork is 41180 / 1471430. Historical essays are separate snapshots. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 57,
+          "markdown": "| 57 | <https://github.com/h2oai/litellm-1/blob/litellm_internal_staging/model_prices_and_context_window.json> | LIT-528; [primary evidence](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) LIT-103 | HTTP 200 wrapper; raw fork recovered | partly |",
+          "supplied_urls": [
+            "https://github.com/h2oai/litellm-1/blob/litellm_internal_staging/model_prices_and_context_window.json"
+          ],
+          "lit_ids": [
+            "LIT-528",
+            "LIT-103"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-528 — litellm-1/model_prices_and_context_window.json at litellm_internal_staging · h2oai/litellm-1 · GitHub\n\n**Citation:** h2oai/litellm-1 fork contributors; upstream Berri AI. *litellm-1/model_prices_and_context_window.json at litellm_internal_staging · h2oai/litellm-1 · GitHub*. Publisher/platform: github.com. Moving litellm_internal_staging branch; undated fork. Retrieved/checked 2026-10-19. Citation IDs: 57.\n\n**Identity: verified. Working URL(s):** [57](https://github.com/h2oai/litellm-1/blob/litellm_internal_staging/model_prices_and_context_window.json). Additional opened primary representation(s): [evidence 1](https://raw.githubusercontent.com/h2oai/litellm-1/litellm_internal_staging/model_prices_and_context_window.json).\n\n**Summary:** The exact fork wrapper and raw data were opened. It is a different revision from upstream main. Its 41180-line count cannot be joined to the current upstream file's roughly 2.79 MiB size as one snapshot. Its schema content is evidence about the fork, not current upstream completeness.\n\n**Attributed claims:** GEM-CL-CAP-43. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** File metadata and raw sample_spec. Primary resolution: LIT-103.",
+    "summary_markdown": "The exact fork wrapper and raw data were opened. It is a different revision from upstream main. Its 41180-line count cannot be joined to the current upstream file's roughly 2.79 MiB size as one snapshot. Its schema content is evidence about the fork, not current upstream completeness.",
+    "claims_markdown": "| GEM-CL-CAP-43 | The cited LiteLLM map has one coherent 2.78 MB / 41000-line snapshot. | partly | LIT-103, LIT-528, LIT-527. Current upstream is 76086 lines / 2926690 bytes; fork is 41180 / 1471430. Historical essays are separate snapshots. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

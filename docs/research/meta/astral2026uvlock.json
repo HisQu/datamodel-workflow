@@ -1,0 +1,59 @@
+{
+  "key": "astral2026uvlock",
+  "area": "skills-tools",
+  "title": "Structure and files / Locking and syncing",
+  "year": 2026,
+  "source_type": "documentation_cluster",
+  "authors": [
+    "Astral"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-083"
+  ],
+  "url": "https://docs.astral.sh/uv/concepts/projects/layout/",
+  "source_urls": [
+    "https://docs.astral.sh/uv/concepts/projects/layout/",
+    "https://docs.astral.sh/uv/concepts/projects/sync/"
+  ],
+  "verified_urls": [
+    "https://docs.astral.sh/uv/concepts/projects/layout/",
+    "https://docs.astral.sh/uv/concepts/projects/sync/"
+  ],
+  "fullcitation": "Astral. *Structure and files* (**21 July 2026** displayed) and *Locking and syncing*. uv documentation, living documentation; retrieved 2026-10-19. No uv binary release pinned. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "`uv.lock` records exact resolved dependencies across Python platform markers and is intended for version control. Lock checking and environment synchronization have distinct modes. A lockfile helps reproduce dependency selection, but it is not a digest of the Python interpreter, built native artifacts, model weights or external responses. The report correctly asks for additional runtime identity. [Lockfile](https://docs.astral.sh/uv/concepts/projects/layout/), [Sync](https://docs.astral.sh/uv/concepts/projects/sync/)",
+  "claims": "- **C-SKILL-043 — yes:** The report's cross-platform resolved-version claim is supported. Its runtime pinning and offline build distribution are additional DMW design proposals, not guarantees supplied by `uv.lock` alone.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-083 · uv lockfiles and synchronization",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-083 · uv lockfiles and synchronization\n\n**Citation:** Astral. *Structure and files* (**21 July 2026** displayed) and *Locking and syncing*. uv documentation, living documentation; retrieved 2026-10-19. No uv binary release pinned. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [Project layout and lockfile](https://docs.astral.sh/uv/concepts/projects/layout/); [Locking and syncing](https://docs.astral.sh/uv/concepts/projects/sync/).\n\n**Summary:** `uv.lock` records exact resolved dependencies across Python platform markers and is intended for version control. Lock checking and environment synchronization have distinct modes. A lockfile helps reproduce dependency selection, but it is not a digest of the Python interpreter, built native artifacts, model weights or external responses. The report correctly asks for additional runtime identity. [Lockfile](https://docs.astral.sh/uv/concepts/projects/layout/), [Sync](https://docs.astral.sh/uv/concepts/projects/sync/)\n\n- **C-SKILL-043 — yes:** The report's cross-platform resolved-version claim is supported. Its runtime pinning and offline build distribution are additional DMW design proposals, not guarantees supplied by `uv.lock` alone.",
+    "summary_markdown": "`uv.lock` records exact resolved dependencies across Python platform markers and is intended for version control. Lock checking and environment synchronization have distinct modes. A lockfile helps reproduce dependency selection, but it is not a digest of the Python interpreter, built native artifacts, model weights or external responses. The report correctly asks for additional runtime identity. [Lockfile](https://docs.astral.sh/uv/concepts/projects/layout/), [Sync](https://docs.astral.sh/uv/concepts/projects/sync/)",
+    "claims_markdown": "- **C-SKILL-043 — yes:** The report's cross-platform resolved-version claim is supported. Its runtime pinning and offline build distribution are additional DMW design proposals, not guarantees supplied by `uv.lock` alone.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation"
+}

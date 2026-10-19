@@ -1,0 +1,91 @@
+{
+  "key": "gem311-intertext-ai",
+  "area": "retrieval",
+  "title": "Augmented Close Reading for Classical Latin using BERT for Intertextual Exploration",
+  "source_type": "paper",
+  "authors": [
+    "Ashley Gong",
+    "Katy Ilonka Gero",
+    "Mark Schiefsky"
+  ],
+  "venue": "NLP4DH 2025, ACL, pp",
+  "year": 2025,
+  "lit_ids": [
+    "LIT-311"
+  ],
+  "source_urls": [
+    "https://aclanthology.org/2025.nlp4dh-1.35.pdf"
+  ],
+  "verified_urls": [
+    "https://aclanthology.org/2025.nlp4dh-1.35.pdf"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://aclanthology.org/2025.nlp4dh-1.35.pdf",
+  "schema_version": 1,
+  "fullcitation": "Ashley Gong, Katy Ilonka Gero and Mark Schiefsky. *Augmented Close Reading for Classical Latin using BERT for Intertextual Exploration*. NLP4DH 2025, ACL, pp. 403-417, May 2025. **Identity verified: yes. Support: yes for tool identity and underlying encoder.** [Working full paper](https://aclanthology.org/2025.nlp4dh-1.35.pdf).",
+  "summary": "The introduction, system method and evaluation describe Intertext.AI using Latin BERT and contextual exploration. The study includes attested allusions and a 19-participant user study. It supports Gemini's example of practical Latin BERT use. It does not compare the report's multilingual sentence shortlist or show that token-level neighbours are interchangeable with a hierarchical document index. Improved scholarly exploration and a controlled DMW extraction improvement are different claims.",
+  "claims": "**Citation:** Ashley Gong, Katy Ilonka Gero and Mark Schiefsky. *Augmented Close Reading for Classical Latin using BERT for Intertextual Exploration*. NLP4DH 2025, ACL, pp. 403-417, May 2025. **Identity verified: yes. Support: yes for tool identity and underlying encoder.** [Working full paper](https://aclanthology.org/2025.nlp4dh-1.35.pdf).\n\nThe introduction, system method and evaluation describe Intertext.AI using Latin BERT and contextual exploration. The study includes attested allusions and a 19-participant user study. It supports Gemini's example of practical Latin BERT use. It does not compare the report's multilingual sentence shortlist or show that token-level neighbours are interchangeable with a hierarchical document index. Improved scholarly exploration and a controlled DMW extraction improvement are different claims.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The introduction, system method and evaluation describe Intertext.AI using Latin BERT and contextual exploration. The study includes attested allusions and a 19-participant user study. It supports Gemini's example of practical Latin BERT use. It does not compare the report's multilingual sentence shortlist or show that token-level neighbours are interchangeable with a hierarchical document index. Improved scholarly exploration and a controlled DMW extraction improvement are different claims.",
+  "evidence_scope": "The introduction, system method and evaluation describe Intertext.AI using Latin BERT and contextual exploration. The study includes attested allusions and a 19-participant user study. It supports Gemini's example of practical Latin BERT use. It does not compare the report's multilingual sentence shortlist or show that token-level neighbours are interchangeable with a hierarchical document index. Improved scholarly exploration and a controlled DMW extraction improvement are different claims.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem311-intertext-ai",
+      "title": "Augmented Close Reading for Classical Latin using BERT for Intertextual Exploration",
+      "urls": [
+        "https://aclanthology.org/2025.nlp4dh-1.35.pdf"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-311",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Ashley Gong, Katy Ilonka Gero and Mark Schiefsky. *Augmented Close Reading for Classical Latin using BERT for Intertextual Exploration*. NLP4DH 2025, ACL, pp. 403-417, May 2025. **Identity verified: yes. Support: yes for tool identity and underlying encoder.** [Working full paper](https://aclanthology.org/2025.nlp4dh-1.35.pdf).",
+      "summary": "The introduction, system method and evaluation describe Intertext.AI using Latin BERT and contextual exploration. The study includes attested allusions and a 19-participant user study. It supports Gemini's example of practical Latin BERT use. It does not compare the report's multilingual sentence shortlist or show that token-level neighbours are interchangeable with a hierarchical document index. Improved scholarly exploration and a controlled DMW extraction improvement are different claims.",
+      "evidence_scope": "The introduction, system method and evaluation describe Intertext.AI using Latin BERT and contextual exploration. The study includes attested allusions and a 19-participant user study. It supports Gemini's example of practical Latin BERT use. It does not compare the report's multilingual sentence shortlist or show that token-level neighbours are interchangeable with a hierarchical document index. Improved scholarly exploration and a controlled DMW extraction improvement are different claims.",
+      "source_urls": [
+        "https://aclanthology.org/2025.nlp4dh-1.35.pdf"
+      ],
+      "verified_urls": [
+        "https://aclanthology.org/2025.nlp4dh-1.35.pdf"
+      ],
+      "source_entry_markdown": "### LIT-311 - Intertext.AI\n\n**Citation:** Ashley Gong, Katy Ilonka Gero and Mark Schiefsky. *Augmented Close Reading for Classical Latin using BERT for Intertextual Exploration*. NLP4DH 2025, ACL, pp. 403-417, May 2025. **Identity verified: yes. Support: yes for tool identity and underlying encoder.** [Working full paper](https://aclanthology.org/2025.nlp4dh-1.35.pdf).\n\nThe introduction, system method and evaluation describe Intertext.AI using Latin BERT and contextual exploration. The study includes attested allusions and a 19-participant user study. It supports Gemini's example of practical Latin BERT use. It does not compare the report's multilingual sentence shortlist or show that token-level neighbours are interchangeable with a hierarchical document index. Improved scholarly exploration and a controlled DMW extraction improvement are different claims.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 33,
+          "markdown": "| 33 | <https://aclanthology.org/2025.nlp4dh-1.35.pdf> | [LIT-311](https://aclanthology.org/2025.nlp4dh-1.35.pdf) | Opened; relevant article, README or reference sections read. | yes |",
+          "supplied_urls": [
+            "https://aclanthology.org/2025.nlp4dh-1.35.pdf"
+          ],
+          "lit_ids": [
+            "LIT-311"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-311 - Intertext.AI\n\n**Citation:** Ashley Gong, Katy Ilonka Gero and Mark Schiefsky. *Augmented Close Reading for Classical Latin using BERT for Intertextual Exploration*. NLP4DH 2025, ACL, pp. 403-417, May 2025. **Identity verified: yes. Support: yes for tool identity and underlying encoder.** [Working full paper](https://aclanthology.org/2025.nlp4dh-1.35.pdf).\n\nThe introduction, system method and evaluation describe Intertext.AI using Latin BERT and contextual exploration. The study includes attested allusions and a 19-participant user study. It supports Gemini's example of practical Latin BERT use. It does not compare the report's multilingual sentence shortlist or show that token-level neighbours are interchangeable with a hierarchical document index. Improved scholarly exploration and a controlled DMW extraction improvement are different claims.",
+    "summary_markdown": "The introduction, system method and evaluation describe Intertext.AI using Latin BERT and contextual exploration. The study includes attested allusions and a 19-participant user study. It supports Gemini's example of practical Latin BERT use. It does not compare the report's multilingual sentence shortlist or show that token-level neighbours are interchangeable with a hierarchical document index. Improved scholarly exploration and a controlled DMW extraction improvement are different claims.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

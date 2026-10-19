@@ -1,0 +1,133 @@
+{
+  "key": "wright2022jsonschema",
+  "area": "skills-tools",
+  "title": "JSON Schema: A Media Type for Describing JSON Documents",
+  "year": 2022,
+  "source_type": "standard_cluster",
+  "authors": [
+    "Austin Wright",
+    "Henry Andrews",
+    "Ben Hutton",
+    "Greg Dennis"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "dated; see fullcitation for version boundaries",
+  "lit_ids": [
+    "LIT-068"
+  ],
+  "url": "https://json-schema.org/draft/2020-12/json-schema-core",
+  "source_urls": [
+    "https://json-schema.org/draft/2020-12/json-schema-core",
+    "https://json-schema.org/draft/2020-12",
+    "https://json-schema.org/specification"
+  ],
+  "verified_urls": [
+    "https://json-schema.org/draft/2020-12/json-schema-core",
+    "https://json-schema.org/draft/2020-12",
+    "https://json-schema.org/specification"
+  ],
+  "fullcitation": "Austin Wright (editor), Henry Andrews (editor), Ben Hutton (editor), and Greg Dennis. *JSON Schema: A Media Type for Describing JSON Documents*, `draft-bhutton-json-schema-01`, **16 June 2022**, intended status Informational, Internet-Draft. JSON Schema / IETF draft publication. Cluster includes the JSON Schema specification index and Draft 2020-12 release page. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**",
+  "summary": "The release name is 2020-12, while the opened editorial publication is dated June 2022. The official index still calls 2020-12 current. JSON Schema describes data structure and validation, with separate Core and Validation documents. It is not an IETF Standards Track RFC and does not enforce file or process capabilities. Generating DMW types, forms and validators from one schema is a proposed implementation strategy. [Core](https://json-schema.org/draft/2020-12/json-schema-core), [Index](https://json-schema.org/specification)",
+  "claims": "- **C-SKILL-019 — yes:** The report's current-dialect claim is supported. The MCP default comes from MCP's own rules, not from JSON Schema imposing itself on every protocol.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "P-2",
+    "P-4",
+    "P-6",
+    "P-8",
+    "P-10",
+    "CN-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/agent-skills-mcp-and-sandboxing.md",
+    "literature_heading": "### LIT-068 · JSON Schema Draft 2020-12",
+    "original_report": "2026-10-20-gpt6-pro/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "### LIT-068 · JSON Schema Draft 2020-12\n\n**Citation:** Austin Wright (editor), Henry Andrews (editor), Ben Hutton (editor), and Greg Dennis. *JSON Schema: A Media Type for Describing JSON Documents*, `draft-bhutton-json-schema-01`, **16 June 2022**, intended status Informational, Internet-Draft. JSON Schema / IETF draft publication. Cluster includes the JSON Schema specification index and Draft 2020-12 release page. **Identity verified: yes. Support verdict: yes. Checked: 2026-10-19.**\n\n**Opened evidence:** [Core document](https://json-schema.org/draft/2020-12/json-schema-core); [Draft metadata](https://json-schema.org/draft/2020-12); [Current-version index](https://json-schema.org/specification).\n\n**Summary:** The release name is 2020-12, while the opened editorial publication is dated June 2022. The official index still calls 2020-12 current. JSON Schema describes data structure and validation, with separate Core and Validation documents. It is not an IETF Standards Track RFC and does not enforce file or process capabilities. Generating DMW types, forms and validators from one schema is a proposed implementation strategy. [Core](https://json-schema.org/draft/2020-12/json-schema-core), [Index](https://json-schema.org/specification)\n\n- **C-SKILL-019 — yes:** The report's current-dialect claim is supported. The MCP default comes from MCP's own rules, not from JSON Schema imposing itself on every protocol.",
+    "summary_markdown": "The release name is 2020-12, while the opened editorial publication is dated June 2022. The official index still calls 2020-12 current. JSON Schema describes data structure and validation, with separate Core and Validation documents. It is not an IETF Standards Track RFC and does not enforce file or process capabilities. Generating DMW types, forms and validators from one schema is a proposed implementation strategy. [Core](https://json-schema.org/draft/2020-12/json-schema-core), [Index](https://json-schema.org/specification)",
+    "claims_markdown": "- **C-SKILL-019 — yes:** The report's current-dialect claim is supported. The MCP default comes from MCP's own rules, not from JSON Schema imposing itself on every protocol.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "version": "Draft 2020-12; draft-bhutton-json-schema-01",
+  "version_date": "2022-06-16",
+  "version_date_kind": "editorial Internet-Draft publication",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-068",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Austin Wright, Henry Andrews, Ben Hutton and Greg Dennis. JSON Schema Core, draft-bhutton-json-schema-01, 16 June 2022. [Source](https://json-schema.org/draft/2020-12/json-schema-core)",
+      "summary": "Schema composition does not prevent an envelope containing separate contracts.",
+      "evidence_scope": "Schema composition does not prevent an envelope containing separate contracts.",
+      "source_urls": [
+        "https://json-schema.org/draft/2020-12/json-schema-core"
+      ],
+      "verified_urls": [
+        "https://json-schema.org/draft/2020-12/json-schema-core"
+      ],
+      "source_entry_markdown": "| LIT-068 | Austin Wright, Henry Andrews, Ben Hutton and Greg Dennis. JSON Schema Core, draft-bhutton-json-schema-01, 16 June 2022. [Source](https://json-schema.org/draft/2020-12/json-schema-core) | Schema composition does not prevent an envelope containing separate contracts. | yes |",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-57",
+          "markdown": "- **GEM-CL-SKILL-57 — no.** *Section 3: plain JSON Schema cannot express separate input/output contracts in one envelope.* JSON Schema can describe an object containing both schemas; LIT-068 does not impose that limitation. It simply supplies no process sandbox.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    },
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-068",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Austin Wright; Henry Andrews; Ben Hutton, editors; Greg Dennis. *JSON Schema Draft 2020-12*. Publisher/platform: json-schema.org. JSON Schema Core, editorial publication 2022-06-16; dialect 2020-12; reused original source identity. Retrieved/checked 2026-10-19.",
+      "summary": "The actual meta-schema is reachable. The report's JSON schema parses and passes Draft202012Validator.check_schema. A fictional minimal instance with empty limits, modalities, capabilities and pricing also passes. Syntax and dialect compliance do not establish the report's promised mandatory evidence or hash semantics.",
+      "evidence_scope": "** Official meta-schema and local in-memory validation of the captured schema; no code/report edits.",
+      "source_urls": [
+        "https://json-schema.org/draft/2020-12/schema"
+      ],
+      "verified_urls": [
+        "https://json-schema.org/draft/2020-12/schema"
+      ],
+      "source_entry_markdown": "### LIT-068 — JSON Schema Draft 2020-12\n\n**Citation:** Austin Wright; Henry Andrews; Ben Hutton, editors; Greg Dennis. *JSON Schema Draft 2020-12*. Publisher/platform: json-schema.org. JSON Schema Core, editorial publication 2022-06-16; dialect 2020-12; reused original source identity. Retrieved/checked 2026-10-19.\n\n**Identity: verified. Working URL(s):** [evidence 1](https://json-schema.org/draft/2020-12/schema).\n\n**Summary:** The actual meta-schema is reachable. The report's JSON schema parses and passes Draft202012Validator.check_schema. A fictional minimal instance with empty limits, modalities, capabilities and pricing also passes. Syntax and dialect compliance do not establish the report's promised mandatory evidence or hash semantics.\n\n**Attributed claims:** GEM-CL-CAP-64, GEM-CL-CAP-65. **Support: partly. Evidence read:** Official meta-schema and local in-memory validation of the captured schema; no code/report edits.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-62",
+          "markdown": "| GEM-CL-CAP-62 | RFC 8785 plus SHA-256 defines the proposed deduplicated manifest. | partly | LIT-113, LIT-068. Canonicalization is real. Exclusion of manifest_hash, timestamp handling, semantic identity and storage envelope remain unspecified. |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-CAP-64",
+          "markdown": "| GEM-CL-CAP-64 | The provided manifest schema is syntactically valid Draft 2020-12. | yes | LIT-068. Parsed and checked in memory with Draft202012Validator.check_schema. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-65",
+          "markdown": "| GEM-CL-CAP-65 | The schema enforces complete first-class evidence for every resolved capability and limit. | no | LIT-068. A fictional minimal instance with empty limits/modalities/capabilities/pricing validates. Most nested facts are optional; some quirk booleans lack provenance. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

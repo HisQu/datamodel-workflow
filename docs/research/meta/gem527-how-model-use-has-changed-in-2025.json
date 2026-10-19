@@ -1,0 +1,99 @@
+{
+  "key": "gem527-how-model-use-has-changed-in-2025",
+  "area": "providers",
+  "title": "How Model Use Has Changed in 2025",
+  "source_type": "document",
+  "authors": [
+    "Drew Breunig"
+  ],
+  "venue": "www.dbreunig.com",
+  "year": 2025,
+  "version_date": "2025-12-19",
+  "lit_ids": [
+    "LIT-527"
+  ],
+  "source_urls": [
+    "https://www.dbreunig.com/2025/12/19/how-model-use-has-changed-in-2025.html"
+  ],
+  "verified_urls": [
+    "https://www.dbreunig.com/2025/12/19/how-model-use-has-changed-in-2025.html"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://www.dbreunig.com/2025/12/19/how-model-use-has-changed-in-2025.html",
+  "schema_version": 1,
+  "fullcitation": "Drew Breunig. *How Model Use Has Changed in 2025*. Publisher/platform: www.dbreunig.com. How Model Use Has Changed in 2025, personal technical blog, 2025-12-19. Retrieved/checked 2026-10-19. Citation IDs: 55.",
+  "summary": "The essay compares LiteLLM sample schemas across 2025 and describes growing tool/environment metadata. It reports over 30000 lines and 2000 combinations at that time. It cannot verify the report's later file size or counts, and does not turn model metadata into runtime proof.",
+  "claims": "| GEM-CL-CAP-41 | Models.dev is architecturally cleanest and LiteLLM uniquely largest. | not verifiable | LIT-488, LIT-526, LIT-527, LIT-103. No comparative coverage, accuracy, independence or architecture study establishes the superlatives. |\n| GEM-CL-CAP-42 | LiteLLM's raw map contains broad feature, limit and price-meter data. | yes | LIT-103, LIT-489. sample_spec and parsed current data verify the breadth, not every row's completeness. |\n| GEM-CL-CAP-43 | The cited LiteLLM map has one coherent 2.78 MB / 41000-line snapshot. | partly | LIT-103, LIT-528, LIT-527. Current upstream is 76086 lines / 2926690 bytes; fork is 41180 / 1471430. Historical essays are separate snapshots. |",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Essay and historical sample_spec comparison. Primary resolution: LIT-103.",
+  "evidence_scope": "Essay and historical sample_spec comparison. Primary resolution: LIT-103.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/multi-provider-capability-discovery.md",
+      "audit_file": "literature/gemini/capability-discovery.md",
+      "lit_id": "LIT-527",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Drew Breunig. *How Model Use Has Changed in 2025*. Publisher/platform: www.dbreunig.com. How Model Use Has Changed in 2025, personal technical blog, 2025-12-19. Retrieved/checked 2026-10-19. Citation IDs: 55.",
+      "summary": "The essay compares LiteLLM sample schemas across 2025 and describes growing tool/environment metadata. It reports over 30000 lines and 2000 combinations at that time. It cannot verify the report's later file size or counts, and does not turn model metadata into runtime proof.",
+      "evidence_scope": "Essay and historical sample_spec comparison. Primary resolution: LIT-103.",
+      "source_urls": [
+        "https://www.dbreunig.com/2025/12/19/how-model-use-has-changed-in-2025.html"
+      ],
+      "verified_urls": [
+        "https://www.dbreunig.com/2025/12/19/how-model-use-has-changed-in-2025.html"
+      ],
+      "source_entry_markdown": "### LIT-527 — How Model Use Has Changed in 2025\n\n**Citation:** Drew Breunig. *How Model Use Has Changed in 2025*. Publisher/platform: www.dbreunig.com. How Model Use Has Changed in 2025, personal technical blog, 2025-12-19. Retrieved/checked 2026-10-19. Citation IDs: 55.\n\n**Identity: verified. Working URL(s):** [55](https://www.dbreunig.com/2025/12/19/how-model-use-has-changed-in-2025.html).\n\n**Summary:** The essay compares LiteLLM sample schemas across 2025 and describes growing tool/environment metadata. It reports over 30000 lines and 2000 combinations at that time. It cannot verify the report's later file size or counts, and does not turn model metadata into runtime proof.\n\n**Attributed claims:** GEM-CL-CAP-42, GEM-CL-CAP-43. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Essay and historical sample_spec comparison. Primary resolution: LIT-103.",
+      "claims": [
+        {
+          "id": "GEM-CL-CAP-41",
+          "markdown": "| GEM-CL-CAP-41 | Models.dev is architecturally cleanest and LiteLLM uniquely largest. | not verifiable | LIT-488, LIT-526, LIT-527, LIT-103. No comparative coverage, accuracy, independence or architecture study establishes the superlatives. |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-CAP-42",
+          "markdown": "| GEM-CL-CAP-42 | LiteLLM's raw map contains broad feature, limit and price-meter data. | yes | LIT-103, LIT-489. sample_spec and parsed current data verify the breadth, not every row's completeness. |",
+          "verdict": "yes"
+        },
+        {
+          "id": "GEM-CL-CAP-43",
+          "markdown": "| GEM-CL-CAP-43 | The cited LiteLLM map has one coherent 2.78 MB / 41000-line snapshot. | partly | LIT-103, LIT-528, LIT-527. Current upstream is 76086 lines / 2926690 bytes; fork is 41180 / 1471430. Historical essays are separate snapshots. |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 55,
+          "markdown": "| 55 | <https://www.dbreunig.com/2025/12/19/how-model-use-has-changed-in-2025.html> | LIT-527; [primary evidence](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) LIT-103 | HTTP 200; relevant cited text read; primary evidence checked | partly |",
+          "supplied_urls": [
+            "https://www.dbreunig.com/2025/12/19/how-model-use-has-changed-in-2025.html"
+          ],
+          "lit_ids": [
+            "LIT-527",
+            "LIT-103"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/capability-discovery.md",
+    "source_entry_markdown": "### LIT-527 — How Model Use Has Changed in 2025\n\n**Citation:** Drew Breunig. *How Model Use Has Changed in 2025*. Publisher/platform: www.dbreunig.com. How Model Use Has Changed in 2025, personal technical blog, 2025-12-19. Retrieved/checked 2026-10-19. Citation IDs: 55.\n\n**Identity: verified. Working URL(s):** [55](https://www.dbreunig.com/2025/12/19/how-model-use-has-changed-in-2025.html).\n\n**Summary:** The essay compares LiteLLM sample schemas across 2025 and describes growing tool/environment metadata. It reports over 30000 lines and 2000 combinations at that time. It cannot verify the report's later file size or counts, and does not turn model metadata into runtime proof.\n\n**Attributed claims:** GEM-CL-CAP-42, GEM-CL-CAP-43. **Support: partly.** See the ledger for the exact claim and qualification. **Evidence read:** Essay and historical sample_spec comparison. Primary resolution: LIT-103.",
+    "summary_markdown": "The essay compares LiteLLM sample schemas across 2025 and describes growing tool/environment metadata. It reports over 30000 lines and 2000 combinations at that time. It cannot verify the report's later file size or counts, and does not turn model metadata into runtime proof.",
+    "claims_markdown": "| GEM-CL-CAP-41 | Models.dev is architecturally cleanest and LiteLLM uniquely largest. | not verifiable | LIT-488, LIT-526, LIT-527, LIT-103. No comparative coverage, accuracy, independence or architecture study establishes the superlatives. |\n| GEM-CL-CAP-42 | LiteLLM's raw map contains broad feature, limit and price-meter data. | yes | LIT-103, LIT-489. sample_spec and parsed current data verify the breadth, not every row's completeness. |\n| GEM-CL-CAP-43 | The cited LiteLLM map has one coherent 2.78 MB / 41000-line snapshot. | partly | LIT-103, LIT-528, LIT-527. Current upstream is 76086 lines / 2926690 bytes; fork is 41180 / 1471430. Historical essays are separate snapshots. |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "version_date_kind": "source publication, update or protocol label; see fullcitation",
+  "identity_state": "verified"
+}

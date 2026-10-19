@@ -1,0 +1,86 @@
+{
+  "key": "gem399-extensibility-agent-client-protocol",
+  "area": "agents",
+  "title": "Extensibility - Agent Client Protocol",
+  "source_type": "document",
+  "authors": [
+    "Agent Client Protocol contributors"
+  ],
+  "venue": "Agent Client Protocol, v1 living specification",
+  "version": "ACP v1",
+  "lit_ids": [
+    "LIT-399"
+  ],
+  "source_urls": [
+    "https://agentclientprotocol.com/protocol/v1/extensibility"
+  ],
+  "verified_urls": [
+    "https://agentclientprotocol.com/protocol/v1/extensibility"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://agentclientprotocol.com/protocol/v1/extensibility",
+  "schema_version": 1,
+  "fullcitation": "Agent Client Protocol contributors. *Extensibility - Agent Client Protocol*. Agent Client Protocol, v1 living specification; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://agentclientprotocol.com/protocol/v1/extensibility>. Citation **23**.",
+  "summary": "The extension mechanism allows metadata on types that define _meta and underscore-prefixed custom methods. Unknown custom requests receive method-not-found behavior. It does not require arbitrary metadata to survive storage, compaction or every adapter.",
+  "claims": "- **GEM-CL-SKILL-27 — partly.** *Section 1: _meta and custom methods safely preserve trace context and hashes across standard harnesses.* LIT-399 permits metadata only on defined _meta-bearing types and supports unknown-method errors. Durable preservation through adapters/storage is not guaranteed.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The _meta Field and Custom Requests sections.",
+  "evidence_scope": "The _meta Field and Custom Requests sections.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-399",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Agent Client Protocol contributors. *Extensibility - Agent Client Protocol*. Agent Client Protocol, v1 living specification; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://agentclientprotocol.com/protocol/v1/extensibility>. Citation **23**.",
+      "summary": "The extension mechanism allows metadata on types that define _meta and underscore-prefixed custom methods. Unknown custom requests receive method-not-found behavior. It does not require arbitrary metadata to survive storage, compaction or every adapter.",
+      "evidence_scope": "The _meta Field and Custom Requests sections.",
+      "source_urls": [
+        "https://agentclientprotocol.com/protocol/v1/extensibility"
+      ],
+      "verified_urls": [
+        "https://agentclientprotocol.com/protocol/v1/extensibility"
+      ],
+      "source_entry_markdown": "#### LIT-399 — Extensibility - Agent Client Protocol\n\n**Citation:** Agent Client Protocol contributors. *Extensibility - Agent Client Protocol*. Agent Client Protocol, v1 living specification; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://agentclientprotocol.com/protocol/v1/extensibility>. Citation **23**.\n\nThe extension mechanism allows metadata on types that define _meta and underscore-prefixed custom methods. Unknown custom requests receive method-not-found behavior. It does not require arbitrary metadata to survive storage, compaction or every adapter.\n\n**Report attribution:** Section 1: traceparent, hashes, _research/tool_audit and -32601. **Evidence read:** The _meta Field and Custom Requests sections.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-27",
+          "markdown": "- **GEM-CL-SKILL-27 — partly.** *Section 1: _meta and custom methods safely preserve trace context and hashes across standard harnesses.* LIT-399 permits metadata only on defined _meta-bearing types and supports unknown-method errors. Durable preservation through adapters/storage is not guaranteed.",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 23,
+          "markdown": "| 23 | <https://agentclientprotocol.com/protocol/v1/extensibility> | LIT-399; primary LIT-399 | Exact supplied page opened; relevant sections read. | **partly** |",
+          "supplied_urls": [
+            "https://agentclientprotocol.com/protocol/v1/extensibility"
+          ],
+          "lit_ids": [
+            "LIT-399"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-399 — Extensibility - Agent Client Protocol\n\n**Citation:** Agent Client Protocol contributors. *Extensibility - Agent Client Protocol*. Agent Client Protocol, v1 living specification; retrieved 2026-10-19. **Identity: verified. Source support: partly. Checked: 2026-10-19.** Working evidence URL: <https://agentclientprotocol.com/protocol/v1/extensibility>. Citation **23**.\n\nThe extension mechanism allows metadata on types that define _meta and underscore-prefixed custom methods. Unknown custom requests receive method-not-found behavior. It does not require arbitrary metadata to survive storage, compaction or every adapter.\n\n**Report attribution:** Section 1: traceparent, hashes, _research/tool_audit and -32601. **Evidence read:** The _meta Field and Custom Requests sections.",
+    "summary_markdown": "The extension mechanism allows metadata on types that define _meta and underscore-prefixed custom methods. Unknown custom requests receive method-not-found behavior. It does not require arbitrary metadata to survive storage, compaction or every adapter.",
+    "claims_markdown": "- **GEM-CL-SKILL-27 — partly.** *Section 1: _meta and custom methods safely preserve trace context and hashes across standard harnesses.* LIT-399 permits metadata only on defined _meta-bearing types and supports unknown-method errors. Durable preservation through adapters/storage is not guaranteed.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

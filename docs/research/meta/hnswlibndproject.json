@@ -1,0 +1,92 @@
+{
+  "key": "hnswlibndproject",
+  "area": "vectors",
+  "title": "hnswlib",
+  "source_type": "software_documentation_cluster",
+  "authors": [
+    "hnswlib contributors"
+  ],
+  "venue": "Official publisher material; see fullcitation",
+  "date_status": "undated",
+  "lit_ids": [
+    "LIT-042"
+  ],
+  "url": "https://github.com/nmslib/hnswlib",
+  "source_urls": [
+    "https://github.com/nmslib/hnswlib",
+    "https://raw.githubusercontent.com/nmslib/hnswlib/master/LICENSE"
+  ],
+  "verified_urls": [
+    "https://github.com/nmslib/hnswlib",
+    "https://raw.githubusercontent.com/nmslib/hnswlib/master/LICENSE"
+  ],
+  "fullcitation": "hnswlib contributors. “hnswlib.” Official nmslib repository and LICENSE, undated living source, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.",
+  "summary": "The [README](https://github.com/nmslib/hnswlib) documents add/update, mark_deleted, replacement of deleted elements, save/load and a label filter in knn_query. It warns that Python filters are slow with multithreading and recommends one thread for that mode. The [licence text](https://raw.githubusercontent.com/nmslib/hnswlib/master/LICENSE) is Apache-2.0. Its ordinary loading API provides no documented memory-mapped serving equivalent to USearch's view path. That difference is a feature comparison, not a measured DMW RAM comparison.",
+  "claims": "**C-042 — yes:** The report's HNSW, Python, persistence, updates, filtering and licence claims are supported. Low-RAM suitability still needs measurements.",
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "support": "yes",
+  "schema_version": 1,
+  "status": "skimmed",
+  "relevance": "useful",
+  "dmw": [
+    "V-1",
+    "V-3",
+    "V-4",
+    "V-5",
+    "V-7",
+    "V-8"
+  ],
+  "read": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied",
+  "evidence_scope": "Relevant official documentation sections described in the source summary; no exhaustive section inventory supplied; imported from the completed DMW audit, not a new primary-source reading",
+  "primary_papers": [],
+  "audit": {
+    "evidence_origin": "completed DMW literature audit; no new retrieval",
+    "checked_date": "2026-10-19",
+    "report_label": "2026-10-20",
+    "literature_file": "literature/embeddings-and-vector-indexes.md",
+    "literature_heading": "### LIT-042 · hnswlib repository and licence cluster",
+    "original_report": "2026-10-20-gpt6-pro/vector-search.md",
+    "source_entry_markdown": "### LIT-042 · hnswlib repository and licence cluster\n\n**Citation:** hnswlib contributors. “hnswlib.” Official nmslib repository and LICENSE, undated living source, retrieved 2026-10-19. **Identity/URL:** verified. **Checked:** 2026-10-19.\n\n**Summary:** The [README](https://github.com/nmslib/hnswlib) documents add/update, mark_deleted, replacement of deleted elements, save/load and a label filter in knn_query. It warns that Python filters are slow with multithreading and recommends one thread for that mode. The [licence text](https://raw.githubusercontent.com/nmslib/hnswlib/master/LICENSE) is Apache-2.0. Its ordinary loading API provides no documented memory-mapped serving equivalent to USearch's view path. That difference is a feature comparison, not a measured DMW RAM comparison.\n\n**C-042 — yes:** The report's HNSW, Python, persistence, updates, filtering and licence claims are supported. Low-RAM suitability still needs measurements.",
+    "summary_markdown": "The [README](https://github.com/nmslib/hnswlib) documents add/update, mark_deleted, replacement of deleted elements, save/load and a label filter in knn_query. It warns that Python filters are slow with multithreading and recommends one thread for that mode. The [licence text](https://raw.githubusercontent.com/nmslib/hnswlib/master/LICENSE) is Apache-2.0. Its ordinary loading API provides no documented memory-mapped serving equivalent to USearch's view path. That difference is a feature comparison, not a measured DMW RAM comparison.",
+    "claims_markdown": "**C-042 — yes:** The report's HNSW, Python, persistence, updates, filtering and licence claims are supported. Low-RAM suitability still needs measurements.",
+    "related_report_ledger_rows": [],
+    "scope": "Source identity and bounded attributed claims only; no independent replication or DMW benchmark."
+  },
+  "enrichment": {},
+  "version_evidence": "fullcitation",
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-042",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "LIT-042, hnswlib contributors, [README](https://github.com/nmslib/hnswlib)",
+      "summary": "`knn_query` supports a label-filter callable; blanket \"no filtering\" is wrong, while no metadata database is provided.",
+      "evidence_scope": "`knn_query` supports a label-filter callable; blanket \"no filtering\" is wrong, while no metadata database is provided.",
+      "source_urls": [
+        "https://github.com/nmslib/hnswlib"
+      ],
+      "verified_urls": [
+        "https://github.com/nmslib/hnswlib"
+      ],
+      "source_entry_markdown": "| LIT-042, hnswlib contributors, [README](https://github.com/nmslib/hnswlib) | `knn_query` supports a label-filter callable; blanket \"no filtering\" is wrong, while no metadata database is provided. | partly |",
+      "claims": [
+        {
+          "id": "GEM-CL-VEC-02",
+          "markdown": "| GEM-CL-VEC-02 | All one-million-vector HNSW configurations inevitably OOM small laptops. | not verifiable | Raw float32 storage is large; connectivity, precision, available RAM and paging differ. Inevitability is not measured (LIT-042/043/044/328). |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-VEC-26",
+          "markdown": "| GEM-CL-VEC-26 | hnswlib has no native filtering capability. | no | LIT-042 documents a label filter callable in knn_query. Absence of a metadata database is a different limitation. |",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ]
+}

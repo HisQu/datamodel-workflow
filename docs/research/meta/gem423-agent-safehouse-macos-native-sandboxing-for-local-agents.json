@@ -1,0 +1,75 @@
+{
+  "key": "gem423-agent-safehouse-macos-native-sandboxing-for-local-agents",
+  "area": "security",
+  "title": "Agent Safehouse — macOS-native sandboxing for local agents",
+  "source_type": "document",
+  "authors": [
+    "HN mirror participants; exact thread identity not recovered"
+  ],
+  "venue": "hn.nuxt.dev item 47301085, date not verified",
+  "lit_ids": [
+    "LIT-423"
+  ],
+  "source_urls": [
+    "https://hn.nuxt.dev/item/47301085"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "fullcitation": "HN mirror participants; exact thread identity not recovered. *Agent Safehouse — macOS-native sandboxing for local agents*. hn.nuxt.dev item 47301085, date not verified. **Identity: unresolved exact thread. Source support: not verifiable. Checked: 2026-10-19.** Attempted URL: <https://hn.nuxt.dev/item/47301085>. Citation **47**.",
+  "summary": "The supplied mirror timed out in both web and direct HTTP retrieval. The linked title suggests Agent Safehouse, whose original product page is real, but that does not recover this discussion or its precise claims.",
+  "claims": "**Citation:** HN mirror participants; exact thread identity not recovered. *Agent Safehouse — macOS-native sandboxing for local agents*. hn.nuxt.dev item 47301085, date not verified. **Identity: unresolved exact thread. Source support: not verifiable. Checked: 2026-10-19.** Attempted URL: <https://hn.nuxt.dev/item/47301085>. Citation **47**.\n\nThe supplied mirror timed out in both web and direct HTTP retrieval. The linked title suggests Agent Safehouse, whose original product page is real, but that does not recover this discussion or its precise claims.\n\n**Report attribution:** Section 2: App Sandbox limits, Seatbelt survival, tmpfs and environment guidance. **Evidence read:** Exact cited URL unavailable. LIT-450 identifies the likely product only; it is not a recovered thread.",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "unread",
+  "read": "Exact cited URL unavailable. LIT-450 identifies the likely product only; it is not a recovered thread.",
+  "evidence_scope": "Exact cited URL unavailable. LIT-450 identifies the likely product only; it is not a recovered thread.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-423",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": false,
+      "support": "not verifiable",
+      "fullcitation": "HN mirror participants; exact thread identity not recovered. *Agent Safehouse — macOS-native sandboxing for local agents*. hn.nuxt.dev item 47301085, date not verified. **Identity: unresolved exact thread. Source support: not verifiable. Checked: 2026-10-19.** Attempted URL: <https://hn.nuxt.dev/item/47301085>. Citation **47**.",
+      "summary": "The supplied mirror timed out in both web and direct HTTP retrieval. The linked title suggests Agent Safehouse, whose original product page is real, but that does not recover this discussion or its precise claims.",
+      "evidence_scope": "Exact cited URL unavailable. LIT-450 identifies the likely product only; it is not a recovered thread.",
+      "source_urls": [
+        "https://hn.nuxt.dev/item/47301085"
+      ],
+      "verified_urls": [],
+      "source_entry_markdown": "#### LIT-423 — Agent Safehouse — macOS-native sandboxing for local agents\n\n**Citation:** HN mirror participants; exact thread identity not recovered. *Agent Safehouse — macOS-native sandboxing for local agents*. hn.nuxt.dev item 47301085, date not verified. **Identity: unresolved exact thread. Source support: not verifiable. Checked: 2026-10-19.** Attempted URL: <https://hn.nuxt.dev/item/47301085>. Citation **47**.\n\nThe supplied mirror timed out in both web and direct HTTP retrieval. The linked title suggests Agent Safehouse, whose original product page is real, but that does not recover this discussion or its precise claims.\n\n**Report attribution:** Section 2: App Sandbox limits, Seatbelt survival, tmpfs and environment guidance. **Evidence read:** Exact cited URL unavailable. LIT-450 identifies the likely product only; it is not a recovered thread.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 47,
+          "markdown": "| 47 | <https://hn.nuxt.dev/item/47301085> | LIT-423; primary LIT-450 | Web and direct HTTP timeout; thread not read. | **not verifiable** |",
+          "supplied_urls": [
+            "https://hn.nuxt.dev/item/47301085"
+          ],
+          "lit_ids": [
+            "LIT-423",
+            "LIT-450"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-423 — Agent Safehouse — macOS-native sandboxing for local agents\n\n**Citation:** HN mirror participants; exact thread identity not recovered. *Agent Safehouse — macOS-native sandboxing for local agents*. hn.nuxt.dev item 47301085, date not verified. **Identity: unresolved exact thread. Source support: not verifiable. Checked: 2026-10-19.** Attempted URL: <https://hn.nuxt.dev/item/47301085>. Citation **47**.\n\nThe supplied mirror timed out in both web and direct HTTP retrieval. The linked title suggests Agent Safehouse, whose original product page is real, but that does not recover this discussion or its precise claims.\n\n**Report attribution:** Section 2: App Sandbox limits, Seatbelt survival, tmpfs and environment guidance. **Evidence read:** Exact cited URL unavailable. LIT-450 identifies the likely product only; it is not a recovered thread.",
+    "summary_markdown": "The supplied mirror timed out in both web and direct HTTP retrieval. The linked title suggests Agent Safehouse, whose original product page is real, but that does not recover this discussion or its precise claims.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "unresolved"
+}

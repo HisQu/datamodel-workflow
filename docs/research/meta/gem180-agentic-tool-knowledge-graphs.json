@@ -1,0 +1,98 @@
+{
+  "key": "gem180-agentic-tool-knowledge-graphs",
+  "area": "ontology",
+  "title": "Representing Agentic Tools in Knowledge Graphs for Structure-Aware Tool Discovery Under Tool Overload",
+  "source_type": "document",
+  "authors": [],
+  "venue": "GENAIK-NORA, IJCAI-ECAI workshops, 2026",
+  "lit_ids": [
+    "LIT-180"
+  ],
+  "source_urls": [
+    "https://openreview.net/pdf?id=7MVoH9Y3mi"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-19",
+  "identity_verified": false,
+  "schema_version": 1,
+  "fullcitation": "Provisional discovery metadata: Isaiah Onando Mulang’, Johannes Thaller, Tushar Trivedi, Lars Heling and Felix Sasaki. Representing Agentic Tools in Knowledge Graphs for Structure-Aware Tool Discovery Under Tool Overload. GENAIK-NORA, IJCAI-ECAI workshops, 2026. Author/venue metadata was visible in search results but not verified in an opened primary document.",
+  "summary": "The named work is discoverable, but the available opened responses contain no research evidence. Its identity remains provisional here. The report uses it to support a field-wide transition, tool overload, granularity and stopping diagnostics. Those attributions cannot be accepted from search excerpts.",
+  "claims": "| <a id=\"gem-cl-onto-001\"></a>GEM-CL-ONTO-001 | **not verifiable** | §1’s three-generation, field-wide shift is not established by selected examples. No representative trend study was supplied. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf), [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-002](https://arxiv.org/abs/2305.09645), [LIT-003](https://arxiv.org/abs/2310.01061), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |\n| <a id=\"gem-cl-onto-018\"></a>GEM-CL-ONTO-018 | **not verifiable** | The cited works do not establish tool granularity as the primary determinant of all agent stability, or prove overload from every multi-tool design. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-190](https://arxiv.org/html/2407.11417v2), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/) |\n| <a id=\"gem-cl-onto-031\"></a>GEM-CL-ONTO-031 | **partly** | SPINACH supports identifier search, entry inspection, examples and execution. It does not implement the report’s mandatory OWL/SHACL validation or mapped_terms state header. | [LIT-190](https://arxiv.org/html/2407.11417v2) |\n| <a id=\"gem-cl-onto-057\"></a>GEM-CL-ONTO-057 | **not verifiable** | Seven tools, an onto_ namespace and every listed field/default/cap are design proposals, not an empirically optimal suite. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/), [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) |\n| <a id=\"gem-cl-onto-102\"></a>GEM-CL-ONTO-102 | **partly** | Splitting search misses from selection drops is a useful proposed diagnostic. It is not by itself proof of a single cause; gold ambiguity and validator/configuration errors also matter. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2) |",
+  "support": "not verifiable",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "unread",
+  "read": "Exact PDF and attachment routes returned verification pages/403. SAP publication catalogue timed out/403. No full text read.",
+  "evidence_scope": "Exact PDF and attachment routes returned verification pages/403. SAP publication catalogue timed out/403. No full text read.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/agentic-ontology-lookup.md",
+      "audit_file": "literature/gemini/ontology-lookup.md",
+      "lit_id": "LIT-180",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": false,
+      "support": "not verifiable",
+      "fullcitation": "Provisional discovery metadata: Isaiah Onando Mulang’, Johannes Thaller, Tushar Trivedi, Lars Heling and Felix Sasaki. Representing Agentic Tools in Knowledge Graphs for Structure-Aware Tool Discovery Under Tool Overload. GENAIK-NORA, IJCAI-ECAI workshops, 2026. Author/venue metadata was visible in search results but not verified in an opened primary document.",
+      "summary": "The named work is discoverable, but the available opened responses contain no research evidence. Its identity remains provisional here. The report uses it to support a field-wide transition, tool overload, granularity and stopping diagnostics. Those attributions cannot be accepted from search excerpts.",
+      "evidence_scope": "Exact PDF and attachment routes returned verification pages/403. SAP publication catalogue timed out/403. No full text read.",
+      "source_urls": [
+        "https://openreview.net/pdf?id=7MVoH9Y3mi"
+      ],
+      "verified_urls": [],
+      "source_entry_markdown": "### LIT-180 — Agentic tool knowledge graphs\n\n**Citation:** Provisional discovery metadata: Isaiah Onando Mulang’, Johannes Thaller, Tushar Trivedi, Lars Heling and Felix Sasaki. Representing Agentic Tools in Knowledge Graphs for Structure-Aware Tool Discovery Under Tool Overload. GENAIK-NORA, IJCAI-ECAI workshops, 2026. Author/venue metadata was visible in search results but not verified in an opened primary document.\n\n**Identity:** provisional / not independently confirmed. **Attempted URL:** [supplied route](https://openreview.net/pdf?id=7MVoH9Y3mi). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nThe named work is discoverable, but the available opened responses contain no research evidence. Its identity remains provisional here. The report uses it to support a field-wide transition, tool overload, granularity and stopping diagnostics. Those attributions cannot be accepted from search excerpts.\n\n**Evidence read:** Exact PDF and attachment routes returned verification pages/403. SAP publication catalogue timed out/403. No full text read. **Report claims:** [GEM-CL-ONTO-001](#gem-cl-onto-001), [GEM-CL-ONTO-018](#gem-cl-onto-018), [GEM-CL-ONTO-031](#gem-cl-onto-031).",
+      "claims": [
+        {
+          "id": "GEM-CL-ONTO-001",
+          "markdown": "| <a id=\"gem-cl-onto-001\"></a>GEM-CL-ONTO-001 | **not verifiable** | §1’s three-generation, field-wide shift is not established by selected examples. No representative trend study was supplied. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf), [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-002](https://arxiv.org/abs/2305.09645), [LIT-003](https://arxiv.org/abs/2310.01061), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-018",
+          "markdown": "| <a id=\"gem-cl-onto-018\"></a>GEM-CL-ONTO-018 | **not verifiable** | The cited works do not establish tool granularity as the primary determinant of all agent stability, or prove overload from every multi-tool design. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-190](https://arxiv.org/html/2407.11417v2), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-031",
+          "markdown": "| <a id=\"gem-cl-onto-031\"></a>GEM-CL-ONTO-031 | **partly** | SPINACH supports identifier search, entry inspection, examples and execution. It does not implement the report’s mandatory OWL/SHACL validation or mapped_terms state header. | [LIT-190](https://arxiv.org/html/2407.11417v2) |",
+          "verdict": "partly"
+        },
+        {
+          "id": "GEM-CL-ONTO-057",
+          "markdown": "| <a id=\"gem-cl-onto-057\"></a>GEM-CL-ONTO-057 | **not verifiable** | Seven tools, an onto_ namespace and every listed field/default/cap are design proposals, not an empirically optimal suite. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/), [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) |",
+          "verdict": "not verifiable"
+        },
+        {
+          "id": "GEM-CL-ONTO-102",
+          "markdown": "| <a id=\"gem-cl-onto-102\"></a>GEM-CL-ONTO-102 | **partly** | Splitting search misses from selection drops is a useful proposed diagnostic. It is not by itself proof of a single cause; gold ambiguity and validator/configuration errors also matter. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2) |",
+          "verdict": "partly"
+        }
+      ],
+      "citation_coverage": [
+        {
+          "citation_id": 1,
+          "markdown": "| 1 | [supplied](https://openreview.net/pdf?id=7MVoH9Y3mi) | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi) | Blocked: verification/403; no full text. Provisional identity only. | not verifiable |",
+          "supplied_urls": [
+            "https://openreview.net/pdf?id=7MVoH9Y3mi"
+          ],
+          "lit_ids": [
+            "LIT-180"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/ontology-lookup.md",
+    "source_entry_markdown": "### LIT-180 — Agentic tool knowledge graphs\n\n**Citation:** Provisional discovery metadata: Isaiah Onando Mulang’, Johannes Thaller, Tushar Trivedi, Lars Heling and Felix Sasaki. Representing Agentic Tools in Knowledge Graphs for Structure-Aware Tool Discovery Under Tool Overload. GENAIK-NORA, IJCAI-ECAI workshops, 2026. Author/venue metadata was visible in search results but not verified in an opened primary document.\n\n**Identity:** provisional / not independently confirmed. **Attempted URL:** [supplied route](https://openreview.net/pdf?id=7MVoH9Y3mi). **Checked:** 2026-10-19. **Claim-bundle support:** **not verifiable**.\n\nThe named work is discoverable, but the available opened responses contain no research evidence. Its identity remains provisional here. The report uses it to support a field-wide transition, tool overload, granularity and stopping diagnostics. Those attributions cannot be accepted from search excerpts.\n\n**Evidence read:** Exact PDF and attachment routes returned verification pages/403. SAP publication catalogue timed out/403. No full text read. **Report claims:** [GEM-CL-ONTO-001](#gem-cl-onto-001), [GEM-CL-ONTO-018](#gem-cl-onto-018), [GEM-CL-ONTO-031](#gem-cl-onto-031).",
+    "summary_markdown": "The named work is discoverable, but the available opened responses contain no research evidence. Its identity remains provisional here. The report uses it to support a field-wide transition, tool overload, granularity and stopping diagnostics. Those attributions cannot be accepted from search excerpts.",
+    "claims_markdown": "| <a id=\"gem-cl-onto-001\"></a>GEM-CL-ONTO-001 | **not verifiable** | §1’s three-generation, field-wide shift is not established by selected examples. No representative trend study was supplied. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-199](https://proceedings.neurips.cc/paper_files/paper/2025/file/b33ad9d46ab2a23b6783d954121d26e3-Paper-Conference.pdf), [LIT-249](https://jshun.csail.mit.edu/Reknos.pdf), [LIT-002](https://arxiv.org/abs/2305.09645), [LIT-003](https://arxiv.org/abs/2310.01061), [LIT-024](https://arxiv.org/abs/2410.05779), [LIT-025](https://arxiv.org/abs/2404.16130) |\n| <a id=\"gem-cl-onto-018\"></a>GEM-CL-ONTO-018 | **not verifiable** | The cited works do not establish tool granularity as the primary determinant of all agent stability, or prove overload from every multi-tool design. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-181](https://aclanthology.org/2025.acl-long.468.pdf), [LIT-190](https://arxiv.org/html/2407.11417v2), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/) |\n| <a id=\"gem-cl-onto-031\"></a>GEM-CL-ONTO-031 | **partly** | SPINACH supports identifier search, entry inspection, examples and execution. It does not implement the report’s mandatory OWL/SHACL validation or mapped_terms state header. | [LIT-190](https://arxiv.org/html/2407.11417v2) |\n| <a id=\"gem-cl-onto-057\"></a>GEM-CL-ONTO-057 | **not verifiable** | Seven tools, an onto_ namespace and every listed field/default/cap are design proposals, not an empirically optimal suite. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-205](https://www.reddit.com/r/mcp/comments/1ooqeqy/mcp_tool_descriptions_best_practices/), [LIT-066](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) |\n| <a id=\"gem-cl-onto-102\"></a>GEM-CL-ONTO-102 | **partly** | Splitting search misses from selection drops is a useful proposed diagnostic. It is not by itself proof of a single cause; gold ambiguity and validator/configuration errors also matter. | [LIT-180](https://openreview.net/pdf?id=7MVoH9Y3mi), [LIT-223](https://github.com/bio-ontology-research-group/aberowl2) |",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "provisional_discovery_only"
+}

@@ -1,0 +1,75 @@
+{
+  "key": "gem443-ai-risk-and-resilience-a-mandiant-special-report-2026",
+  "area": "agents",
+  "title": "AI risk and resilience: A Mandiant special report 2026",
+  "source_type": "document",
+  "authors": [
+    "Mandiant"
+  ],
+  "venue": "Google Cloud, September 2026",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-443"
+  ],
+  "source_urls": [
+    "https://cloud.google.com/security/resources/ai-risk-and-resilience-2026"
+  ],
+  "verified_urls": [
+    "https://cloud.google.com/security/resources/ai-risk-and-resilience-2026"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://cloud.google.com/security/resources/ai-risk-and-resilience-2026",
+  "schema_version": 1,
+  "fullcitation": "Mandiant. *AI risk and resilience: A Mandiant special report 2026*. Google Cloud, September 2026. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://cloud.google.com/security/resources/ai-risk-and-resilience-2026).",
+  "summary": "Case study 1 describes an investigation in which a hijacked assistant session led to malicious dependency installation and Shai-Hulud spread across about 100 internal repositories. The public case does not date the intrusion or equate it with September 2025.",
+  "claims": "- **GEM-CL-SKILL-04 — no.** *Introduction: September 2025 Shai-Hulud persistence hooks and approximately 100 internal repositories describe one evidenced campaign.* LIT-442 separates later variants; LIT-443 describes a separate undated intrusion reported in September 2026. The report merges events.",
+  "support": "yes",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "Case study 1, read on the official report page. The secondary discovery article was opened but is not substituted for this evidence.",
+  "evidence_scope": "Case study 1, read on the official report page. The secondary discovery article was opened but is not substituted for this evidence.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/safe-versioned-agent-skills.md",
+      "audit_file": "literature/gemini/skills-and-tool-sandboxing.md",
+      "lit_id": "LIT-443",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "yes",
+      "fullcitation": "Mandiant. *AI risk and resilience: A Mandiant special report 2026*. Google Cloud, September 2026. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://cloud.google.com/security/resources/ai-risk-and-resilience-2026).",
+      "summary": "Case study 1 describes an investigation in which a hijacked assistant session led to malicious dependency installation and Shai-Hulud spread across about 100 internal repositories. The public case does not date the intrusion or equate it with September 2025.",
+      "evidence_scope": "Case study 1, read on the official report page. The secondary discovery article was opened but is not substituted for this evidence.",
+      "source_urls": [
+        "https://cloud.google.com/security/resources/ai-risk-and-resilience-2026"
+      ],
+      "verified_urls": [
+        "https://cloud.google.com/security/resources/ai-risk-and-resilience-2026"
+      ],
+      "source_entry_markdown": "#### LIT-443 — AI risk and resilience: A Mandiant special report 2026\n\n**Citation:** Mandiant. *AI risk and resilience: A Mandiant special report 2026*. Google Cloud, September 2026. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://cloud.google.com/security/resources/ai-risk-and-resilience-2026).\n\nCase study 1 describes an investigation in which a hijacked assistant session led to malicious dependency installation and Shai-Hulud spread across about 100 internal repositories. The public case does not date the intrusion or equate it with September 2025.\n\n**Report attribution:** Introduction: approximately 100 repositories. **Evidence read:** Case study 1, read on the official report page. The secondary discovery article was opened but is not substituted for this evidence.",
+      "claims": [
+        {
+          "id": "GEM-CL-SKILL-04",
+          "markdown": "- **GEM-CL-SKILL-04 — no.** *Introduction: September 2025 Shai-Hulud persistence hooks and approximately 100 internal repositories describe one evidenced campaign.* LIT-442 separates later variants; LIT-443 describes a separate undated intrusion reported in September 2026. The report merges events.",
+          "verdict": "no"
+        }
+      ],
+      "citation_coverage": []
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/skills-and-tool-sandboxing.md",
+    "source_entry_markdown": "#### LIT-443 — AI risk and resilience: A Mandiant special report 2026\n\n**Citation:** Mandiant. *AI risk and resilience: A Mandiant special report 2026*. Google Cloud, September 2026. **Identity: verified. Source support: yes. Checked: 2026-10-19.** [Working evidence URL](https://cloud.google.com/security/resources/ai-risk-and-resilience-2026).\n\nCase study 1 describes an investigation in which a hijacked assistant session led to malicious dependency installation and Shai-Hulud spread across about 100 internal repositories. The public case does not date the intrusion or equate it with September 2025.\n\n**Report attribution:** Introduction: approximately 100 repositories. **Evidence read:** Case study 1, read on the official report page. The secondary discovery article was opened but is not substituted for this evidence.",
+    "summary_markdown": "Case study 1 describes an investigation in which a hijacked assistant session led to malicious dependency installation and Shai-Hulud spread across about 100 internal repositories. The public case does not date the intrusion or equate it with September 2025.",
+    "claims_markdown": "- **GEM-CL-SKILL-04 — no.** *Introduction: September 2025 Shai-Hulud persistence hooks and approximately 100 internal repositories describe one evidenced campaign.* LIT-442 separates later variants; LIT-443 describes a separate undated intrusion reported in September 2026. The report merges events.",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}

@@ -1,0 +1,90 @@
+{
+  "key": "gem306-old-english-character-level-processing",
+  "area": "retrieval",
+  "title": "Outperforming Multilingual Models: Character-level Processing and Custom Word Embeddings for Old English",
+  "source_type": "paper",
+  "authors": [
+    "Javier Martín Arista",
+    "Darío Metola Rodríguez"
+  ],
+  "venue": "International Journal of Humanities and Arts Computing 20(1):18-35, Edinburgh University Press, March 2026",
+  "year": 2026,
+  "lit_ids": [
+    "LIT-306"
+  ],
+  "source_urls": [
+    "https://api.crossref.org/works/10.3366/ijhac.2026.0362"
+  ],
+  "verified_urls": [
+    "https://api.crossref.org/works/10.3366/ijhac.2026.0362"
+  ],
+  "checked_date": "2026-10-19",
+  "identity_verified": true,
+  "url": "https://api.crossref.org/works/10.3366/ijhac.2026.0362",
+  "schema_version": 1,
+  "fullcitation": "Javier Martín Arista and Darío Metola Rodríguez. *Outperforming Multilingual Models: Character-level Processing and Custom Word Embeddings for Old English*. International Journal of Humanities and Arts Computing 20(1):18-35, Edinburgh University Press, March 2026. DOI 10.3366/ijhac.2026.0362. **Identity verified: yes via DOI metadata; full text not read. Support: partly.** [Working deposited metadata/abstract](https://api.crossref.org/works/10.3366/ijhac.2026.0362).",
+  "summary": "The exact publisher and DOI URLs failed. The publisher-deposited abstract describes Stanza, a 25k-word Old English dependency dataset and language-specific character/word modelling. It supports the narrow concern that general multilingual transfer can underperform domain-specific processing. It does not test ENHG, Latin sentence embeddings or Gemini's fixed orthographic preprocessing chain. The study's parsing scores are not retrieval scores. Search results identified the paper; only the opened registration record was used as evidence.",
+  "claims": "**Citation:** Javier Martín Arista and Darío Metola Rodríguez. *Outperforming Multilingual Models: Character-level Processing and Custom Word Embeddings for Old English*. International Journal of Humanities and Arts Computing 20(1):18-35, Edinburgh University Press, March 2026. DOI 10.3366/ijhac.2026.0362. **Identity verified: yes via DOI metadata; full text not read. Support: partly.** [Working deposited metadata/abstract](https://api.crossref.org/works/10.3366/ijhac.2026.0362).\n\nThe exact publisher and DOI URLs failed. The publisher-deposited abstract describes Stanza, a 25k-word Old English dependency dataset and language-specific character/word modelling. It supports the narrow concern that general multilingual transfer can underperform domain-specific processing. It does not test ENHG, Latin sentence embeddings or Gemini's fixed orthographic preprocessing chain. The study's parsing scores are not retrieval scores. Search results identified the paper; only the opened registration record was used as evidence.",
+  "support": "partly",
+  "date_status": "Source dates and missing metadata remain exactly bounded by fullcitation; checked_date is retrieval/audit date, never publication date.",
+  "status": "skimmed",
+  "read": "The exact publisher and DOI URLs failed. The publisher-deposited abstract describes Stanza, a 25k-word Old English dependency dataset and language-specific character/word modelling. It supports the narrow concern that general multilingual transfer can underperform domain-specific processing. It does not test ENHG, Latin sentence embeddings or Gemini's fixed orthographic preprocessing chain. The study's parsing scores are not retrieval scores. Search results identified the paper; only the opened registration record was used as evidence.",
+  "evidence_scope": "The exact publisher and DOI URLs failed. The publisher-deposited abstract describes Stanza, a 25k-word Old English dependency dataset and language-specific character/word modelling. It supports the narrow concern that general multilingual transfer can underperform domain-specific processing. It does not test ENHG, Latin sentence embeddings or Gemini's fixed orthographic preprocessing chain. The study's parsing scores are not retrieval scores. Search results identified the paper; only the opened registration record was used as evidence.; imported from the completed Gemini audit; no new primary reading by this integration.",
+  "relevance": "useful",
+  "dmw": [],
+  "primary_papers": [
+    {
+      "key": "gem306-old-english-character-level-processing",
+      "title": "Outperforming Multilingual Models: Character-level Processing and Custom Word Embeddings for Old English",
+      "urls": [
+        "https://api.crossref.org/works/10.3366/ijhac.2026.0362"
+      ],
+      "scope": "Identified scholarly component; versions remain distinct source records. Imported audit evidence only."
+    }
+  ],
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "2026-10-20-gemini/local-first-vector-search.md",
+      "audit_file": "literature/gemini/vector-search.md",
+      "lit_id": "LIT-306",
+      "checked_date": "2026-10-19",
+      "report_label": "2026-10-20",
+      "identity_verified": true,
+      "support": "partly",
+      "fullcitation": "Javier Martín Arista and Darío Metola Rodríguez. *Outperforming Multilingual Models: Character-level Processing and Custom Word Embeddings for Old English*. International Journal of Humanities and Arts Computing 20(1):18-35, Edinburgh University Press, March 2026. DOI 10.3366/ijhac.2026.0362. **Identity verified: yes via DOI metadata; full text not read. Support: partly.** [Working deposited metadata/abstract](https://api.crossref.org/works/10.3366/ijhac.2026.0362).",
+      "summary": "The exact publisher and DOI URLs failed. The publisher-deposited abstract describes Stanza, a 25k-word Old English dependency dataset and language-specific character/word modelling. It supports the narrow concern that general multilingual transfer can underperform domain-specific processing. It does not test ENHG, Latin sentence embeddings or Gemini's fixed orthographic preprocessing chain. The study's parsing scores are not retrieval scores. Search results identified the paper; only the opened registration record was used as evidence.",
+      "evidence_scope": "The exact publisher and DOI URLs failed. The publisher-deposited abstract describes Stanza, a 25k-word Old English dependency dataset and language-specific character/word modelling. It supports the narrow concern that general multilingual transfer can underperform domain-specific processing. It does not test ENHG, Latin sentence embeddings or Gemini's fixed orthographic preprocessing chain. The study's parsing scores are not retrieval scores. Search results identified the paper; only the opened registration record was used as evidence.",
+      "source_urls": [
+        "https://api.crossref.org/works/10.3366/ijhac.2026.0362"
+      ],
+      "verified_urls": [
+        "https://api.crossref.org/works/10.3366/ijhac.2026.0362"
+      ],
+      "source_entry_markdown": "### LIT-306 - Old English character-level processing\n\n**Citation:** Javier Martín Arista and Darío Metola Rodríguez. *Outperforming Multilingual Models: Character-level Processing and Custom Word Embeddings for Old English*. International Journal of Humanities and Arts Computing 20(1):18-35, Edinburgh University Press, March 2026. DOI 10.3366/ijhac.2026.0362. **Identity verified: yes via DOI metadata; full text not read. Support: partly.** [Working deposited metadata/abstract](https://api.crossref.org/works/10.3366/ijhac.2026.0362).\n\nThe exact publisher and DOI URLs failed. The publisher-deposited abstract describes Stanza, a 25k-word Old English dependency dataset and language-specific character/word modelling. It supports the narrow concern that general multilingual transfer can underperform domain-specific processing. It does not test ENHG, Latin sentence embeddings or Gemini's fixed orthographic preprocessing chain. The study's parsing scores are not retrieval scores. Search results identified the paper; only the opened registration record was used as evidence.",
+      "claims": [],
+      "citation_coverage": [
+        {
+          "citation_id": 28,
+          "markdown": "| 28 | <https://www.euppublishing.com/doi/10.3366/ijhac.2026.0362> | [LIT-306](https://api.crossref.org/works/10.3366/ijhac.2026.0362) | Publisher failed; DOI registration abstract read; full text unavailable. | partly |",
+          "supplied_urls": [
+            "https://www.euppublishing.com/doi/10.3366/ijhac.2026.0362"
+          ],
+          "lit_ids": [
+            "LIT-306"
+          ]
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "evidence_origin": "completed Gemini literature audit; no new retrieval",
+    "literature_file": "literature/gemini/vector-search.md",
+    "source_entry_markdown": "### LIT-306 - Old English character-level processing\n\n**Citation:** Javier Martín Arista and Darío Metola Rodríguez. *Outperforming Multilingual Models: Character-level Processing and Custom Word Embeddings for Old English*. International Journal of Humanities and Arts Computing 20(1):18-35, Edinburgh University Press, March 2026. DOI 10.3366/ijhac.2026.0362. **Identity verified: yes via DOI metadata; full text not read. Support: partly.** [Working deposited metadata/abstract](https://api.crossref.org/works/10.3366/ijhac.2026.0362).\n\nThe exact publisher and DOI URLs failed. The publisher-deposited abstract describes Stanza, a 25k-word Old English dependency dataset and language-specific character/word modelling. It supports the narrow concern that general multilingual transfer can underperform domain-specific processing. It does not test ENHG, Latin sentence embeddings or Gemini's fixed orthographic preprocessing chain. The study's parsing scores are not retrieval scores. Search results identified the paper; only the opened registration record was used as evidence.",
+    "summary_markdown": "The exact publisher and DOI URLs failed. The publisher-deposited abstract describes Stanza, a 25k-word Old English dependency dataset and language-specific character/word modelling. It supports the narrow concern that general multilingual transfer can underperform domain-specific processing. It does not test ENHG, Latin sentence embeddings or Gemini's fixed orthographic preprocessing chain. The study's parsing scores are not retrieval scores. Search results identified the paper; only the opened registration record was used as evidence.",
+    "claims_markdown": "",
+    "checked_date": "2026-10-19"
+  },
+  "version_evidence": "fullcitation",
+  "identity_state": "verified"
+}
