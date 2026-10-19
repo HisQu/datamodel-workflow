@@ -70,3 +70,7 @@ Yes thats good!
 I believe we can get the mvp working today even :)
 So i can even iterate and improve it a bit to get something i can show patrick without blushing
 Keep grinding!
+
+## On the v1 workflow as the shipped example, same morning, verbatim
+
+The workflow modtly exists in v1 so we can confidently say we ll be able to ship that as the working example to test everything is working out for our own mvp i am confident in guiding there where questions arise and condensing to the core of whats useful, throwing out old weight where we can omit it
