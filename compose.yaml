@@ -34,6 +34,11 @@ services:
       # DMW_ACCOUNTS__EMAIL__SENDER: resend
       # DMW_ACCOUNTS__EMAIL__FROM_ADDRESS: DMW <dmw@example.invalid>
       # DMW_ACCOUNTS__EMAIL__RESEND_API_KEY: ${DMW_RESEND_API_KEY}
+    # The first administrator's setup token, which `just configure-local docker` generates
+    # (README.md, Path B). Without the file, setup stays closed.
+    env_file:
+      - path: .local/dmw/compose.env
+        required: false
     expose:
       - "8000"
     volumes:

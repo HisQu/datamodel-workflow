@@ -1,0 +1,163 @@
+# DMW v2: named shortcuts for the steps in README.md ("Set up" and after).
+# `just` lists them in README order. Each recipe runs the commands its README step names.
+#
+# Ports and the app's address come from .local/dmw/settings.env, which
+# `just configure-local` writes. To use other ports, pass them once to that step:
+#   just web_port=5191 server_port=8091 mongo_port=27091 configure-local
+#
+# Only the recipe that starts a program sets its DMW_* variables: the server stops on any
+# DMW_* variable it does not know, so none is exported to every recipe.
+
+set dotenv-path := ".local/dmw/settings.env"
+set shell := ["sh", "-euc"]
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"]
+
+web_port := env("LOCAL_WEB_PORT", "5173")
+server_port := env("LOCAL_SERVER_PORT", "8000")
+mongo_port := env("LOCAL_MONGO_PORT", "27017")
+origin := env("LOCAL_ORIGIN", "http://127.0.0.1:" + web_port)
+
+local := justfile_directory() / ".local" / "dmw"
+setup := "uv run --no-project --python 3.13 scripts/local_setup.py"
+connector := "node connector/dist/cli/main.js"
+connector_config := local / "connector.toml"
+
+# List the recipes.
+default:
+    @just --list --unsorted
+
+# ---------------------------------------------------------------- set up
+
+# Check that the tools for your path are installed (`just check-prerequisites docker` for Path B).
+check-prerequisites path="native":
+    {{setup}} check-prerequisites --mode {{path}} --mongo-port {{mongo_port}}
+
+# Install the dependencies of the server, the web app and the connector.
+install:
+    uv sync --directory server --locked
+    npm --prefix frontend ci --no-audit --no-fund
+    npm --prefix connector ci --no-audit --no-fund
+
+# Write the git-ignored local configuration with a new setup token (`just configure-local docker` for Path B).
+configure-local path="native":
+    {{setup}} configure-local --mode {{path}} --web-port {{web_port}} --server-port {{server_port}} --mongo-port {{mongo_port}}
+
+# Print the setup token for the first administrator again.
+setup-token:
+    {{setup}} setup-token
+
+# ---------------------------------------------------------------- Path A: run without Docker
+
+# Start MongoDB: use a running service, or start the container dmw-mongo.
+db-start:
+    {{setup}} db-start --mongo-port {{mongo_port}}
+
+# Stop the MongoDB container dmw-mongo (its data stays).
+db-stop:
+    {{setup}} db-stop
+
+# Run the DMW server in this terminal (Ctrl+C stops it).
+server: _server
+
+# Run the web app's dev server in this terminal (Ctrl+C stops it).
+web: _web
+
+# ---------------------------------------------------------------- Path B: run with Docker Compose
+
+# Build and start web app, server and MongoDB in containers, and wait until they are healthy.
+up:
+    docker compose up --build --detach --wait
+
+# Stop the containers (the data volumes stay).
+down:
+    docker compose down
+
+# ---------------------------------------------------------------- use it
+
+# Open the app in the browser.
+open:
+    uv run --no-project --python 3.13 python -m webbrowser {{origin}}
+
+# Load the MVP 1 example (the v1 workflow as processes) into a project; asks for the password.
+seed-mvp1 email project="demo" *flags:
+    uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} {{flags}}
+
+# Load the MVP 2 example (annual reports) with its prepared layer into a project; asks for the password.
+seed-mvp2 email project="reports" *flags:
+    uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/annual-reports --with-prepared {{flags}}
+
+# Build the connector.
+connector-build:
+    npm --prefix connector run build
+
+# Show the connector's pairings and whether its agents are ready.
+connector-status: connector-build (_connector "status")
+
+# Pair this PC's connector with the app; approve it in the browser.
+connector-pair: connector-build (_connector "pair " + origin + " --label dmw-local")
+
+# Run the connector in this terminal so Threads can use your agents (Ctrl+C stops it).
+connector-run: connector-build (_connector "run --server " + origin)
+
+# Delete this PC's connector key for the app from the OS keychain.
+connector-forget: (_connector "forget --server " + origin)
+
+# ---------------------------------------------------------------- maintain
+
+# Run every test and check, as CI does.
+check: check-server check-web check-connector check-tools
+
+# Lint, format check, types, import rules and tests of the server.
+check-server:
+    uv run --directory server ruff check
+    uv run --directory server ruff format --check
+    uv run --directory server mypy
+    uv run --directory server lint-imports
+    uv run --directory server pytest
+
+# Type check, lint, tests, size checks and build of the web app.
+check-web:
+    npm --prefix frontend run check
+
+# Type check, lint, tests, size checks and build of the connector.
+check-connector:
+    npm --prefix connector run check
+
+# Lint, types and tests of the corpus converters in tools/.
+check-tools:
+    uv run --directory tools/rg --project ../../server ruff check
+    uv run --directory tools/rg --project ../../server mypy
+    uv run --directory tools/rg --project ../../server pytest
+    uv run --directory tools/annual-reports ruff check
+    uv run --directory tools/annual-reports mypy
+    uv run --directory tools/annual-reports pytest
+
+# Delete the local database and data; keeps configuration, images and caches.
+[confirm("Delete DMW's local database, content repositories and connector data? [y/N]")]
+reset-local-data:
+    uv run --project server python scripts/local_setup.py reset-local-data
+
+# ---------------------------------------------------------------- corpora (tools/)
+
+# Convert v1's RG JSON into a corpus for import (tools/rg/README.md).
+rg-convert source_directory output_directory=(justfile_directory() / ".local" / "rg-import"):
+    uv run --directory tools/rg --project ../../server python -m dmw_rg.convert --source-directory "{{join(invocation_directory_native(), source_directory)}}" --output-directory "{{join(invocation_directory_native(), output_directory)}}"
+
+# Download the pinned annual reports and convert them into a corpus (tools/annual-reports/README.md).
+reports-convert output_directory=(justfile_directory() / ".local" / "annual-reports"):
+    uv run --directory tools/annual-reports python -m dmw_ar.fetch --output-directory "{{join(invocation_directory_native(), output_directory)}}/pdf"
+    uv run --directory tools/annual-reports python -m dmw_ar.convert --pdf-directory "{{join(invocation_directory_native(), output_directory)}}/pdf" --output-directory "{{join(invocation_directory_native(), output_directory)}}/converted"
+
+# ---------------------------------------------------------------- helpers: the variables each program needs
+
+[private]
+_server $DMW_LOCAL_CONFIGURATION_FILE=(local / "dmw.local.toml"):
+    uv run --directory server dmw-server
+
+[private]
+_web $DMW_DEV_SERVER_URL=("http://127.0.0.1:" + server_port):
+    cd frontend; npx vite --port {{web_port}}
+
+[private]
+_connector command $DMW_CONNECTOR_DATA_DIRECTORY=(local / "connector-data"):
+    {{connector}} {{command}} --config "{{connector_config}}"

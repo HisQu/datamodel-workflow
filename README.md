@@ -1,10 +1,389 @@
 # Datamodel Workflow v2
 
-DMW develops a datamodel alongside a document corpus with domain experts in the loop,
-then applies the reviewed datamodel to extract data from many documents, with full
-provenance.
+DMW develops a datamodel alongside a document corpus, with domain experts in the loop.
+It then applies the reviewed datamodel to extract data from many documents, with full
+provenance. Teams model their own processes as data, and agents run them.
 
-This branch (`v2`) is a clean-room redesign. It starts with no history from v1. It is
-currently in the **design phase**: see [docs/](docs/README.md).
+This branch (`v2`) is a clean-room redesign. The MVP is being built; the design is in
+[docs/](docs/README.md).
 
-Feature work will happen on `v2/<feature>` branches merged into `v2` by pull request.
+| Folder | What it holds |
+|---|---|
+| [server/](server/README.md) | The Python backend: one FastAPI process on MongoDB |
+| [frontend/](frontend/README.md) | The web app: React and TypeScript |
+| [connector/](connector/README.md) | A command-line program on your PC that runs agent turns with your own Claude Code login or API keys |
+| `server/seed/` | The fictional examples: [MVP 1](server/seed/processes/README.md) and [MVP 2](server/seed/annual-reports/README.md) |
+| `tools/` | Corpus converters: [RG](tools/rg/README.md) and [annual reports](tools/annual-reports/README.md) |
+| `scripts/`, `justfile` | The setup steps below, as `just` recipes |
+
+## Set up
+
+There are two ways to run DMW on your PC. Both need the same few tools; Path B adds Docker.
+
+- **Path A, no Docker.** The server and the web app run directly on your PC. MongoDB runs
+  as an installed service, or in one container if you have Docker anyway. Best for
+  working on the code.
+- **Path B, Docker Compose.** The web app, the server and MongoDB run in containers. You
+  install no database. Best for trying DMW out.
+
+Each step names its `just` recipe in brackets. A recipe only runs the commands the step
+describes; `just` with no arguments lists them all. Commands are the same on Windows
+(PowerShell), macOS and Linux unless a step says otherwise.
+
+### Path A, no Docker
+
+#### A1. Install the tools [`just check-prerequisites`]
+
+| Tool | Why | Official page |
+|---|---|---|
+| Git | gets the code | <https://git-scm.com/downloads> |
+| uv | runs Python 3.13 and the server's packages; installs Python itself | <https://docs.astral.sh/uv/getting-started/installation/> |
+| Node.js 24 LTS (with npm) | the web app and the connector | <https://nodejs.org/en/download> |
+| just | runs the recipes in this README | <https://just.systems/man/en/packages.html> |
+| MongoDB Community Server 8.0 | the database | <https://www.mongodb.com/docs/manual/administration/install-community/> |
+
+**Windows** (PowerShell; `winget` comes with Windows 11):
+
+```powershell
+winget install --id Git.Git --exact
+winget install --id astral-sh.uv --exact
+winget install --id OpenJS.NodeJS.LTS --exact
+winget install --id Casey.Just --exact
+winget install --id MongoDB.Server --exact --version 8.0.23
+```
+
+MongoDB installs as the Windows service "MongoDB" and starts with Windows. Close the
+terminal and open a new one, so it finds the new programs.
+
+**macOS** (with [Homebrew](https://brew.sh)):
+
+```sh
+brew install git uv node just
+brew tap mongodb/brew
+brew install mongodb-community@8.0
+brew services start mongodb-community@8.0
+```
+
+**Linux** (Debian or Ubuntu):
+
+```sh
+sudo apt install git curl
+curl -LsSf https://astral.sh/uv/install.sh | sh          # uv; open a new terminal after it
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+nvm install 24                                            # Node.js 24, in a new terminal
+uv tool install rust-just                                 # just, from its official PyPI package
+```
+
+For MongoDB on Linux, follow the official guide for your distribution
+([Ubuntu](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-ubuntu/),
+[Debian](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-debian/)), then
+`sudo systemctl start mongod`. Or skip it: with Docker installed, step A5 starts MongoDB
+in a container.
+
+Check that everything is there:
+
+```sh
+just check-prerequisites
+```
+
+Each tool shows its version and `ok`. On a fresh PC the first run of a recipe also lets uv
+download Python 3.13; that is expected. You can check a single tool by hand with
+`git --version`, `uv --version`, `node --version` (24 or newer), `just --version`.
+
+#### A2. Get the code
+
+The repository is private. You need access to the HisQu organisation on GitHub; Git
+asks you to sign in in the browser the first time.
+
+```sh
+git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2
+cd dmw-v2
+```
+
+Run every later command in this folder.
+
+#### A3. Install the dependencies [`just install`]
+
+```sh
+just install
+```
+
+This installs the server's Python packages (`uv sync`) and the npm packages of the web
+app and the connector. The connector brings the Claude Code and Codex adapters, which take
+several hundred MB.
+
+#### A4. Write the local configuration [`just configure-local`]
+
+```sh
+just configure-local
+```
+
+This writes `.local/dmw/`, which Git ignores: the server's settings, the connector's
+settings and a new random **setup token** for the first administrator. It prints the
+token. Running it again keeps the token.
+
+It uses the ports 5173 (web app), 8000 (server) and 27017 (MongoDB). If one is taken,
+choose others once here, for example
+`just web_port=5191 server_port=8091 mongo_port=27091 configure-local`. Every later
+recipe uses them.
+
+#### A5. Start MongoDB [`just db-start`]
+
+```sh
+just db-start
+```
+
+If MongoDB already runs (the installed service), this only says so. Otherwise, if Docker
+is installed, it starts MongoDB in the container `dmw-mongo`, with its data in the volume
+`dmw-mongo-data`. `just db-stop` stops that container.
+
+#### A6. Start the server [`just server`]
+
+In a new terminal, in the same folder:
+
+```sh
+just server
+```
+
+It is ready when it logs `Application startup complete`. Leave it running.
+
+#### A7. Start the web app [`just web`]
+
+In another terminal:
+
+```sh
+just web
+```
+
+The app is at <http://127.0.0.1:5173> (or your `web_port`). Continue with
+[First steps](#first-steps).
+
+### Path B, Docker Compose
+
+#### B1. Install the tools [`just check-prerequisites docker`]
+
+Install Git, uv, Node.js 24 and just as in [step A1](#a1-install-the-tools-just-check-prerequisites),
+without MongoDB. They load the examples and run the connector on your PC. Then install
+Docker:
+
+**Windows.** Docker Desktop needs WSL 2 (the Windows Subsystem for Linux). In a
+PowerShell window opened with "Run as administrator":
+
+```powershell
+wsl --install
+```
+
+Restart Windows when it asks. Microsoft's guide: <https://learn.microsoft.com/windows/wsl/install>.
+Then install Docker Desktop (guide:
+<https://docs.docker.com/desktop/setup/install/windows-install/>):
+
+```powershell
+winget install --id Docker.DockerDesktop --exact
+```
+
+Start Docker Desktop once from the Start menu and accept its terms. It must be running
+whenever you use DMW this way; the whale icon in the taskbar shows it.
+
+**macOS.** Install Docker Desktop (guide:
+<https://docs.docker.com/desktop/setup/install/mac-install/>) and start it once:
+
+```sh
+brew install --cask docker-desktop
+```
+
+**Linux.** Install Docker Engine for your distribution
+(<https://docs.docker.com/engine/install/>), then let your user run it and log in again:
+
+```sh
+sudo usermod -aG docker $USER
+```
+
+Check:
+
+```sh
+just check-prerequisites docker
+```
+
+#### B2. Get the code
+
+As in [step A2](#a2-get-the-code).
+
+#### B3. Install the dependencies [`just install`]
+
+As in [step A3](#a3-install-the-dependencies-just-install). The containers do not need
+them, but loading the examples and the connector do.
+
+#### B4. Write the local configuration [`just configure-local docker`]
+
+```sh
+just configure-local docker
+```
+
+Like step A4, but the app's address is <http://127.0.0.1:8080>, and the setup token goes to
+`.local/dmw/compose.env`, which `compose.yaml` hands to the server container.
+
+#### B5. Start the containers [`just up`]
+
+```sh
+just up
+```
+
+The first run builds the images, which takes a few minutes. It returns when all three
+containers are healthy. The app is at <http://127.0.0.1:8080>. `just down` stops them and
+keeps the data. `docker compose logs -f server` shows the server's log.
+
+## First steps
+
+These are the same on both paths. Keep the server and web app (Path A) or the containers
+(Path B) running.
+
+### 1. Create the first administrator [`just setup-token`, `just open`]
+
+```sh
+just setup-token
+just open
+```
+
+The first prints the setup token, the second opens the app. On the sign-in page choose
+**Set up the first administrator**. Paste the token, enter your email and name, and a
+password of at least 12 characters twice. Use an invented address such as
+`ada.curator@example.invalid` if the installation is only for trying out: no mail is
+sent locally. The app follows your browser's language; switch between DE and EN in the
+top bar.
+
+This works once per database. Further people register on the sign-in page or are
+invited.
+
+### 2. Load the MVP 1 example [`just seed-mvp1`]
+
+```sh
+just seed-mvp1 ada.curator@example.invalid
+```
+
+Use the email of step 1; it asks for the password. It creates the project **demo** with
+the fictional register of Valdoria and the v1 workflow as six Workflows. It prints
+`Items: 41 added`. Running it again changes nothing. Another project name goes second:
+`just seed-mvp1 ada.curator@example.invalid my-project`. What is in it:
+[server/seed/processes/README.md](server/seed/processes/README.md).
+
+### 3. Load the MVP 2 example [`just seed-mvp2`]
+
+```sh
+just seed-mvp2 ada.curator@example.invalid
+```
+
+It creates the project **reports** with the annual-report example: the starter items and
+its prepared layer (the model, glossary and Workflows the demo builds live), as two
+change sets. For the starter alone, run the command without `--with-prepared`, from
+`server/`: see [server/seed/annual-reports/README.md](server/seed/annual-reports/README.md#loading-it).
+
+### 4. Pair and run the connector [`just connector-status`, `just connector-pair`, `just connector-run`]
+
+The connector runs agent turns on your PC, with your own login. Install
+[Claude Code](https://docs.anthropic.com/en/docs/claude-code/setup) and log in to it once
+(`claude`, then follow the prompts). The connector uses that login.
+
+```sh
+just connector-status
+```
+
+It must show `claude-code (user profile): ready`. Then pair this PC with the app:
+
+```sh
+just connector-pair
+```
+
+It prints a code and opens a page in the app. Sign in if asked, check that the page
+shows the same key fingerprint, and choose **Approve pairing**. Then, in a third
+terminal (Path A) or the second (Path B):
+
+```sh
+just connector-run
+```
+
+Leave it running. The app's top bar shows "Server connected", and **Go live…** in a Thread
+lists your connector as online.
+
+Other agents and API keys: the connector settings are in `.local/dmw/connector.toml`
+([connector/README.md](connector/README.md)). Codex is prepared there but commented out:
+the server's model list (`server/src/dmw/kernel/model-capabilities.toml`) does not name it
+yet, so a Thread cannot go live on it. API keys go into the OS keychain with
+`node connector/dist/cli/main.js keys set <name>`, never into a file.
+
+### 5. Run a first Thread
+
+In the app, choose the project **demo**. Then **Threads → New Thread**, pick **Build the
+annotation guideline**, give it a title, **Start**, then **Go live…**, choose your
+connector and **Claude Agent (claude-code)**, **Put live**. A reviewed tool runs on your
+PC within a second, with no model, and proposes the guideline as a change set. The full
+demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/README.md).
+
+## Where the data lives
+
+| What | Path A | Path B |
+|---|---|---|
+| Configuration and setup token | `.local/dmw/` | `.local/dmw/` |
+| Database | the MongoDB service, or the volume `dmw-mongo-data` | the volume `dmw-v2_mongo-data` |
+| Content (Git repositories), search indexes, knowledge store | `.local/dmw/data/` | the volume `dmw-v2_server-data` |
+| Connector journal and logs | `.local/dmw/connector-data/` | `.local/dmw/connector-data/` |
+| Connector key | the OS keychain (Windows Credential Manager, macOS Keychain, Secret Service) | the same |
+
+`.local/` is ignored by Git. Nothing in it belongs in a commit.
+
+## Stop, reset, remove
+
+- **Stop:** Ctrl+C in each terminal. Path A: `just db-stop` stops the MongoDB container.
+  Path B: `just down`.
+- **Reset to empty** [`just reset-local-data`]: stop the server and connector first. This
+  drops the database `dmw`, deletes `.local/dmw/data/` and the connector's data (Path B:
+  `docker compose down --volumes`). The configuration and the setup token stay. Start
+  again, create the first administrator, load the examples and pair again.
+- **Remove everything:** `just connector-forget` (deletes the connector key), then
+  `docker rm -f dmw-mongo` and `docker volume rm dmw-mongo-data` (Path A with a
+  container) or `docker compose down --volumes --rmi local` (Path B), then delete the
+  folder.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `just check-prerequisites` says a tool is missing right after installing it | The terminal still has the old `PATH`. Open a new terminal. |
+| `npm` or `npx` in your own PowerShell says "running scripts is disabled" | Windows blocks `npm.ps1`. Recipes are not affected. For your own terminal: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. |
+| A port is taken (`Port 5173 is already in use`, `address already in use`) | Choose other ports in step A4: `just web_port=5191 server_port=8091 mongo_port=27091 configure-local`, then restart the server and web app. Path B uses 8080 and 27017; stop whatever uses them, such as a native MongoDB service. |
+| Signing in works, but the next page is signed out again | The browser dropped the session cookie, which is `Secure` by default, on plain HTTP. `just configure-local` sets `secure = false` for local use; if you wrote your own configuration, set it ([server/README.md](server/README.md#local-development-over-plain-http)). |
+| "Server connected" stays grey, Thread pages do not update | The browser's address is not in `threads.live_updates.allowed_origins`. Open the app at exactly the address `just configure-local` printed (`127.0.0.1`, not `localhost`), or run `just configure-local` again after changing ports. |
+| The server stops with `ServerSelectionTimeoutError` or `/api/health/ready` says not ready | MongoDB is not running. Run `just db-start`; with the Windows service, `Start-Service MongoDB` in an administrator PowerShell. |
+| The server stops with `Unknown environment variables: DMW_…` | A `DMW_` variable in your terminal names no setting. Remove it (`Remove-Item Env:DMW_…` or `unset DMW_…`). |
+| "Set up the first administrator" says setup is closed | Path B without step B4, or the administrator exists already. Run `just configure-local docker` and `just up` again; or sign in. |
+| `just connector-pair` fails with an origin error | Pair with the app's address (5173 or 8080), never the server's port 8000. Run `just configure-local` (or `just configure-local docker`) so the recipes use the right one. |
+| `just connector-status` shows Claude Code not ready | Claude Code is not installed or not logged in. Run `claude` once and log in. |
+| **Put live** is disabled with "text unknown" | The chosen agent is not in the server's model list. Use Claude Code. |
+| The connector says it is not paired, after a reset | The server forgot it. Run `just connector-pair` again. |
+
+## Check your changes [`just check`]
+
+```sh
+just check
+```
+
+Runs what CI runs: the server's lint, format, type, import-rule and test checks, the web
+app's and the connector's checks, and the tests of `tools/`. `just check-server`,
+`just check-web`, `just check-connector` and `just check-tools` run one part. The server's
+MongoDB integration tests run only with `DMW_TEST_MONGO_URL` set to a disposable database
+([server/README.md](server/README.md#test-and-check)).
+
+## Corpora [`just rg-convert`, `just reports-convert`]
+
+- `just rg-convert <folder with rg1.json … rg10.json>` converts v1's Repertorium Germanicum
+  JSON into `.local/rg-import/`. Dry run and upload: [tools/rg/README.md](tools/rg/README.md).
+- `just reports-convert` downloads the pinned annual reports and converts them into
+  `.local/annual-reports/`. Details: [tools/annual-reports/README.md](tools/annual-reports/README.md).
+
+## Read further
+
+- [docs/README.md](docs/README.md): requirements, architecture, component specs, decisions.
+- [server/README.md](server/README.md): configuration, running behind TLS, mail, health checks.
+- [frontend/README.md](frontend/README.md) and [connector/README.md](connector/README.md).
+- [docs/demo/2026-10-21/](docs/demo/2026-10-21/README.md): the MVP 1 demo script and its runbook.
+
+Feature work happens on `v2/<feature>` branches merged into `v2` by pull request.
