@@ -145,16 +145,20 @@ def create_regests_router(
                 detail=_tr(http_request, "common.internal_server_error"),
             )
 
-    async def _search_fulltext_regests(
+    @router.get("/api/regests/fulltext/{query}")
+    @router.get("/api/regests/fulltext-with-annotation/{query}")
+    async def get_fulltext_regests(
         query: str,
         http_request: Request,
-        page: int,
-        page_size: int,
-        known_total: Optional[int],
-        regest_type: Optional[str],
-        branch: str,
-        annotation_labels: Optional[tuple[list[str], list[str]]] = None,
+        page: int = 1,
+        page_size: int = 50,
+        known_total: Optional[int] = None,
+        regest_type: Optional[str] = None,
+        header_annotation_labels: list[str] = Query(default=[]),
+        subentry_annotation_labels: list[str] = Query(default=[]),
+        branch: str = branch_storage.MAIN_BRANCH,
     ):
+        """Search regests by full-text query, optionally filtering annotation labels."""
         try:
             normalized_regest_type = (
                 regest_type.lower() if regest_type and regest_type != "all" else None
@@ -176,14 +180,13 @@ def create_regests_router(
 
             total = 0
 
-            if annotation_labels is None:
+            if not header_annotation_labels and not subentry_annotation_labels:
                 if page > 1 and known_total is not None and known_total >= 0:
                     total = known_total
                 else:
                     total = await rg_raw.count_regests_by_fulltext(parsed_query)
                 data = await rg_raw.get_regests_by_fulltext(parsed_query, page, page_size)
             else:
-                header_annotation_labels, subentry_annotation_labels = annotation_labels
                 data, total = await branch_storage.get_regests_with_annotations(
                     branch_context,
                     parsed_query,
@@ -279,51 +282,6 @@ def create_regests_router(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
             )
-
-    @router.get("/api/regests/fulltext/{query}")
-    async def get_fulltext_regests(
-        query: str,
-        http_request: Request,
-        page: int = 1,
-        page_size: int = 50,
-        known_total: Optional[int] = None,
-        regest_type: Optional[str] = None,
-        branch: str = branch_storage.MAIN_BRANCH,
-    ):
-        """Search regests by full-text query and return paginated matches."""
-        return await _search_fulltext_regests(
-            query=query,
-            http_request=http_request,
-            page=page,
-            page_size=page_size,
-            known_total=known_total,
-            regest_type=regest_type,
-            branch=branch,
-        )
-
-    @router.get("/api/regests/fulltext-with-annotation/{query}")
-    async def get_fulltext_regest_with_annotation(
-        query: str,
-        http_request: Request,
-        header_annotation_labels: list[str] = Query(default=[]),
-        subentry_annotation_labels: list[str] = Query(default=[]),
-        page: int = 1,
-        page_size: int = 50,
-        known_total: Optional[int] = None,
-        regest_type: Optional[str] = None,
-        branch: str = branch_storage.MAIN_BRANCH,
-    ):
-        """Search regests by full-text query and selected annotation labels."""
-        return await _search_fulltext_regests(
-            query=query,
-            http_request=http_request,
-            page=page,
-            page_size=page_size,
-            known_total=known_total,
-            regest_type=regest_type,
-            branch=branch,
-            annotation_labels=(header_annotation_labels, subentry_annotation_labels),
-        )
 
     @router.get("/api/get/fulltextontology/{query}")
     async def get_fulltext_ontology(

@@ -150,7 +150,7 @@ def test_fulltext_search_returns_total_and_has_next_for_paginated_results(monkey
     assert len(payload["results"]) == 2
 
 
-def test_plain_fulltext_search_does_not_expose_annotation_label_parameters(monkeypatch):
+def test_fulltext_routes_share_annotation_label_parameters(monkeypatch):
     _configure_branch_collections(monkeypatch)
 
     async def _fake_count_regests_by_fulltext(_parsed_query):
@@ -174,13 +174,19 @@ def test_plain_fulltext_search_does_not_expose_annotation_label_parameters(monke
     response = client.get("/api/regests/fulltext/person")
 
     assert response.status_code == 200
-    parameters = client.get("/openapi.json").json()["paths"][
-        "/api/regests/fulltext/{query}"
-    ]["get"]["parameters"]
-    assert not {parameter["name"] for parameter in parameters} & {
+    paths = client.get("/openapi.json").json()["paths"]
+    expected_parameters = {
         "header_annotation_labels",
         "subentry_annotation_labels",
     }
+    for path in (
+        "/api/regests/fulltext/{query}",
+        "/api/regests/fulltext-with-annotation/{query}",
+    ):
+        parameters = paths[path]["get"]["parameters"]
+        assert expected_parameters <= {
+            parameter["name"] for parameter in parameters
+        }
 
 
 def test_fulltext_search_with_annotation_uses_selected_label_endpoint(monkeypatch):
