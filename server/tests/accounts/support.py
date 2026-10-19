@@ -16,6 +16,7 @@ from dmw.accounts import (
     EmailAddress,
     InvitationTerms,
     InvitedMembership,
+    ItemKindName,
     Password,
     PasswordCredentials,
     Principal,
@@ -25,6 +26,7 @@ from dmw.accounts import (
     SessionTransport,
     build_accounts_module,
 )
+from dmw.content import CURATABLE_ITEM_KINDS
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.support import settings_with_local_configuration
@@ -46,11 +48,21 @@ SETUP_TOKEN: Final = "fictional-setup-token-0123456789abcdef"  # noqa: S105 - fi
 PASSWORD: Final = Password("correct horse battery staple")
 """A fictional password that meets the default policy."""
 
+TEST_CURATABLE_ITEM_KINDS: Final = frozenset(ItemKindName(kind) for kind in CURATABLE_ITEM_KINDS)
+"""The kinds the server gives module A: a project's creator curates them by default."""
+
 PROJECT_CREATION_OFF: Final = """
 [accounts.member_permissions]
 create_projects = false
 """
 """Configuration in which only administrators create projects (J-1)."""
+
+CREATOR_CURATES_NOTHING: Final = """
+[accounts.member_permissions]
+creator_curates = false
+"""
+"""Configuration in which a project's creator gets no curator assignment: for tests of the
+review rules, whose curators are all assigned explicitly."""
 
 FAST_HASHING_CONFIGURATION: Final = """
 [accounts.password_hashing]
@@ -135,6 +147,7 @@ async def open_test_accounts(
                 connector_hub=settings.threads.connector_hub,
                 clock=clock,
                 events=EventBus(),
+                curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
             )
             await module.ensure_storage_ready()
             yield module

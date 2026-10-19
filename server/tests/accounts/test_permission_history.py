@@ -23,6 +23,7 @@ from dmw.accounts.domain.permission_history import permissions_at
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from tests.accounts.signup_support import signup_accounts
 from tests.accounts.support import (
+    TEST_CURATABLE_ITEM_KINDS,
     create_project,
     invite_and_accept,
     principal_of,
@@ -115,20 +116,24 @@ async def test_services_record_every_grant_and_revocation(
         await accounts.members.remove(admin, project.id, bo.id)
 
         history = await accounts.permission_history.history(admin, project.id, limit=50)
+        creator_curations = [(PermissionChange.CURATION_GRANTED, administrator.id)] * len(
+            TEST_CURATABLE_ITEM_KINDS
+        )
         assert [(event.change, event.user_id) for event in history] == [
             (PermissionChange.MEMBERSHIP_GRANTED, administrator.id),
+            *creator_curations,  # the creator curates every kind (creator_curates)
             (PermissionChange.MEMBERSHIP_GRANTED, bo.id),
             (PermissionChange.CURATION_GRANTED, bo.id),
             (PermissionChange.PROJECT_ROLE_CHANGED, bo.id),
             (PermissionChange.CURATION_REVOKED, bo.id),
             (PermissionChange.MEMBERSHIP_REVOKED, bo.id),
         ]
-        assert history[1].actor == administrator.id  # the inviter
+        assert history[1 + len(creator_curations)].actor == administrator.id  # the inviter
         assert all(not event.reconstructed for event in history)
 
         then = await accounts.permission_history.permissions_at(admin, project.id, curated_at)
         assert then.roles[bo.id] is ProjectRole.CONTRIBUTOR
-        assert then.curators_of(QUESTIONS, ItemId.generate()) == {bo.id}
+        assert then.curators_of(QUESTIONS, ItemId.generate()) == {bo.id, administrator.id}
         now = await accounts.permission_history.permissions_at(admin, project.id, clock.now())
         assert bo.id not in now.roles
-        assert now.curations == ()
+        assert now.curators_of(QUESTIONS, ItemId.generate()) == {administrator.id}

@@ -59,12 +59,19 @@ class CuratorService:
             raise not_found(
                 ResourceKindName.MEMBERSHIP, "Only members of the project can be its curators."
             )
+        return await self.grant(project_id, user_id, scope, actor=principal.user_id)
+
+    async def grant(
+        self, project_id: ProjectId, user_id: UserId, scope: CurationScope, *, actor: UserId
+    ) -> CuratorAssignment:
+        """Store the assignment and its history event, without checks: for callers that
+        checked that `actor` may and that `user_id` is a member."""
         assignment = CuratorAssignment(
             id=CuratorAssignmentId.generate(),
             project_id=project_id,
             user_id=user_id,
             scope=scope,
-            assigned_by=principal.user_id,
+            assigned_by=actor,
             assigned_at=self._clock.now(),
         )
         if (
@@ -74,7 +81,7 @@ class CuratorService:
             raise already_exists(
                 ResourceKindName.CURATOR_ASSIGNMENT, "This member curates this scope already."
             )
-        await self._history.curation_granted(assignment, actor=principal.user_id)
+        await self._history.curation_granted(assignment, actor=actor)
         return assignment
 
     async def remove(

@@ -93,6 +93,9 @@ requests_per_client_address = 20
 create_projects = true
 # How many projects one member may create: a number of at least 1, or "unlimited".
 project_limit = "unlimited"
+# The creator of a project, administrator or member, also curates every item kind in it,
+# so they can approve their own changes, as a repository owner merges on GitHub.
+creator_curates = true
 
 # Project content (module B). See docs/components/content.md.
 [content]

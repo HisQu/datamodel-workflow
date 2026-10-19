@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Final
 
 from fastapi import FastAPI
 
-from dmw.accounts import SystemClock, build_accounts_module
+from dmw.accounts import ItemKindName, SystemClock, build_accounts_module
 from dmw.api.health import health_router
 from dmw.api.mcp.endpoint import mcp_router
 from dmw.api.paths import API_PATH_PREFIX, api_path
@@ -35,7 +35,7 @@ from dmw.api.threads_ports import (
     AccountsSessionTokens,
     AccountsToolUploadTokens,
 )
-from dmw.content import build_content_module
+from dmw.content import CURATABLE_ITEM_KINDS, build_content_module
 from dmw.data import KnowledgeIris, open_data_module
 from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
@@ -113,6 +113,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 connector_hub=settings.threads.connector_hub,
                 clock=clock,
                 events=events,
+                curatable_item_kinds=frozenset(ItemKindName(kind) for kind in CURATABLE_ITEM_KINDS),
             )
             # Module D's check engine reaches B through the kernel's check contract (§4.3).
             content = build_content_module(

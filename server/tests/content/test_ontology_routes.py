@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.content.mongo_support import (
     ONTOLOGY_TEST_DATABASE_PREFIX,
     drop_test_database,
@@ -39,7 +40,12 @@ ITEM_KINDS: Final = ("ontology_module", "shapes", "competency_question")
 
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
-    settings = mongo_test_settings(tmp_path, database_prefix=ONTOLOGY_TEST_DATABASE_PREFIX)
+    # Curators are assigned explicitly here: the review rules are the subject.
+    settings = mongo_test_settings(
+        tmp_path,
+        database_prefix=ONTOLOGY_TEST_DATABASE_PREFIX,
+        extra_configuration=CREATOR_CURATES_NOTHING,
+    )
     try:
         with TestClient(create_app(settings)) as test_client:
             yield test_client

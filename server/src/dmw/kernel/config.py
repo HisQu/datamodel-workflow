@@ -186,6 +186,8 @@ class MemberPermissionSettings(SettingsSection):
     create_projects: bool
     project_limit: PositiveInt | None
     """How many projects one member may create; `"unlimited"` in TOML, None here."""
+    creator_curates: bool
+    """Whoever creates a project, administrator or member, curates every item kind in it."""
 
     @field_validator("project_limit", mode="before")
     @classmethod

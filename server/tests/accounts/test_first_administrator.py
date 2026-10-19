@@ -12,7 +12,13 @@ from dmw.accounts import AccountRole, DisplayName, SecretToken, build_accounts_m
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from tests.accounts.support import PASSWORD, SETUP_TOKEN, email, set_up_administrator
+from tests.accounts.support import (
+    PASSWORD,
+    SETUP_TOKEN,
+    TEST_CURATABLE_ITEM_KINDS,
+    email,
+    set_up_administrator,
+)
 
 if TYPE_CHECKING:
     from dmw.accounts import AccountsModule
@@ -82,6 +88,7 @@ async def test_setup_is_closed_without_a_configured_token(
             connector_hub=mongo_accounts_settings.threads.connector_hub,
             clock=clock,
             events=EventBus(),
+            curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
         )
         await accounts.ensure_storage_ready()
 

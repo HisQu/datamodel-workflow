@@ -101,7 +101,7 @@ tag `accounts`.
 | List / revoke invitations | project or installation | `permission_denied`, `illegal_state_transition` | revoke: no |
 | Accept invitation | token, password, name → user (and membership) | `resource_not_found`, `illegal_state_transition`, `invalid_value` | no; exactly once |
 | List / disable / enable users | administrator only | `permission_denied`, `illegal_state_transition` | no |
-| Create, list, read projects | name → project (creator becomes project administrator) | create: `project_creation_not_allowed`, `project_limit_reached`; read: `permission_denied`, `resource_not_found` | no |
+| Create, list, read projects | name → project (creator becomes project administrator and, by default, curator of every item kind) | create: `project_creation_not_allowed`, `project_limit_reached`; read: `permission_denied`, `resource_not_found` | no |
 | Add, change, remove member | email or user, role | `resource_already_exists`, `last_project_administrator` | no |
 | Assign, list, remove curators | user, scope | `resource_already_exists`, `resource_not_found` | no |
 | `can`, `require`, permitted actions | principal, action, resource | `permission_denied` | yes |
@@ -271,6 +271,7 @@ Section `[accounts]` in `kernel/configuration_defaults.toml`; all values from th
 | `request_throttling.window_minutes` · `requests_per_email` · `requests_per_client_address` | 15 · 3 · 20 | per email and per client address, over every mail-sending request |
 | `member_permissions.create_projects` | `true` | members may create projects (J-1); administrators always may |
 | `member_permissions.project_limit` | `"unlimited"` | `"unlimited"` or ≥ 1: how many projects one member may create; administrators have no limit |
+| `member_permissions.creator_curates` | `true` | a project's creator, administrator or member, also curates every item kind in it |
 
 Connector pairing and authentication read `[threads.connector_hub]` (`public_origin`,
 `device_authorization_lifetime_seconds`, `device_authorization_poll_interval_seconds`,
@@ -343,14 +344,23 @@ existing permission check, not beside it:
   connector pairing holds its connector limit: it counts the projects the member created
   (`created_by`, indexed) and refuses with `project_limit_reached` (409) at the limit. The count is check-then-write:
   two creations at once can pass the limit by one, as with the last project administrator.
-- **Creator:** as for an administrator: `created_by` is the creator, who becomes the
-  project's only member with the role `project_administrator` and a recorded
-  `membership_granted` event. No curator assignment is made; the creator can assign one.
+- **Creator:** for administrators and members alike, `created_by` is the creator, who
+  becomes the project's only member with the role `project_administrator` (a recorded
+  `membership_granted` event). With `creator_curates` (default `true`), the creator also
+  gets a kind-wide curator assignment for every curatable item kind, so they approve
+  their own changes, as a repository owner merges on GitHub (skills.md SK-1, "the owner;
+  self-merge"). Each goes through `CuratorService.grant`, the step `assign` uses after
+  its checks, and is recorded as `curation_granted` (Q-67). These are ordinary
+  assignments: a project administrator can remove them, and administrators stay no
+  implicit curators (Q-29). Module B owns the kinds (`CURATABLE_ITEM_KINDS`: every
+  project item kind and `corpus`); the server hands them to A when it builds it, so A
+  still imports only the kernel.
 - **Web app:** the session (`GET /accounts/sessions/current` and the login response)
   lists the user's installation actions as `permitted_actions`. "New project" shows when
   it contains `create_project`.
 - **Tests:** `tests/accounts/test_project_creation.py` (several projects, switched off,
-  limit, the creator's roles), the `can` table, and `tests/api/test_accounts_routes.py`.
+  limit, the creator's roles and curations, `creator_curates = false`), the `can` table,
+  and `tests/api/test_accounts_routes.py`.
 
 J-2 (`use_personal_skills_in_shared_threads`) is not built; it is defined when SK-4 is.
 

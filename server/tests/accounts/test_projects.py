@@ -60,6 +60,12 @@ async def test_curators_review_only_their_scope_and_lose_it_when_removed(
 ) -> None:
     administrator = await set_up_administrator(accounts)
     project = await create_project(accounts, administrator, "Fictional sermons")
+    # The creator curates every kind (creator_curates); without those ordinary assignments,
+    # an administrator reviews nothing.
+    for creator_curation in await accounts.curators.list_assignments(
+        principal_of(administrator), project.id
+    ):
+        await accounts.curators.remove(principal_of(administrator), project.id, creator_curation.id)
     curator = await invite_and_accept(accounts, administrator, "max.curator", project=project)
     workflow_kind = ItemKindName("workflow")
     curated_workflow = ItemResource(project.id, workflow_kind, ItemId.generate())

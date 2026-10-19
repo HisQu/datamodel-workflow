@@ -172,8 +172,9 @@ def test_a_seed_with_an_empty_corpus_loads_its_prepared_layer_as_a_second_change
     client: TestClient,
 ) -> None:
     """Build plan M2-B4: the annual-reports seed creates its corpus empty (its documents
-    come through "Ingest a report") and makes the user its curator; `prepared/` comes after
-    `items/` and gives the starter's placeholders their prepared versions."""
+    come through "Ingest a report"); the user curates it as the project's creator
+    (`creator_curates`), so the seed adds no curation. `prepared/` comes after `items/` and
+    gives the starter's placeholders their prepared versions."""
     seed = read_process_seed(ANNUAL_REPORTS_DIRECTORY, with_prepared=True)
     starter, prepared = seed.layers
     api = DmwApiClient(_TestClientTransport(client))
@@ -184,7 +185,7 @@ def test_a_seed_with_an_empty_corpus_loads_its_prepared_layer_as_a_second_change
 
     assert first.corpus is not None
     assert first.corpus.corpus_changed
-    assert "corpus" in first.curated_kinds_added
+    assert first.curated_kinds_added == ()
     assert second.corpus is not None
     assert (second.corpus.corpus_id, second.corpus.corpus_changed) == (
         first.corpus.corpus_id,

@@ -1,5 +1,6 @@
 """Who may create projects (J-1): members by default, without a limit, unless the
-installation's `[accounts.member_permissions]` says otherwise."""
+installation's `[accounts.member_permissions]` says otherwise. The creator administers the
+project and, by default, curates every item kind in it (`creator_curates`)."""
 
 from __future__ import annotations
 
@@ -9,15 +10,21 @@ import pytest
 
 from dmw.accounts import (
     Action,
+    CurationScope,
     InstallationResource,
+    ItemKindName,
+    ItemResource,
     MembershipGrant,
     PermissionChange,
     ProjectName,
     ProjectRole,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
 from tests.accounts.support import (
+    CREATOR_CURATES_NOTHING,
     PROJECT_CREATION_OFF,
+    TEST_CURATABLE_ITEM_KINDS,
     ControlledClock,
     invite_and_accept,
     open_test_accounts,
@@ -28,7 +35,7 @@ from tests.accounts.support import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule, User
+    from dmw.accounts import AccountsModule, Project, User
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -38,8 +45,8 @@ project_limit = 2
 """
 
 
-async def create_as(accounts: AccountsModule, user: User, name: str) -> None:
-    await accounts.projects.create(principal_of(user), ProjectName(name))
+async def create_as(accounts: AccountsModule, user: User, name: str) -> Project:
+    return await accounts.projects.create(principal_of(user), ProjectName(name))
 
 
 async def refusal_of(accounts: AccountsModule, user: User, name: str) -> ErrorCode:
@@ -70,15 +77,48 @@ async def test_a_member_creates_several_projects_and_administers_them(
         assert [(entry.user.id, entry.role) for entry in members] == [
             (member.id, ProjectRole.PROJECT_ADMINISTRATOR)
         ], "the creator is the project's only member and its project administrator"
-        assert await accounts.curators.list_assignments(member_principal, project.id) == []
-        history = await accounts.permission_history.history(member_principal, project.id, limit=10)
-        assert [(event.change, event.user_id, event.membership) for event in history] == [
-            (
-                PermissionChange.MEMBERSHIP_GRANTED,
-                member.id,
-                MembershipGrant(role=ProjectRole.PROJECT_ADMINISTRATOR),
-            )
-        ]
+
+
+async def test_the_creator_curates_every_item_kind_and_approves_own_changes(
+    accounts: AccountsModule,
+) -> None:
+    """As a repository owner merges on GitHub; administrators' projects alike."""
+    administrator = await set_up_administrator(accounts)
+    member = await invite_and_accept(accounts, administrator, "mia.member")
+
+    for creator in (member, administrator):
+        project = await create_as(accounts, creator, f"Fictional notebook of {creator.id}")
+        acting = principal_of(creator)
+
+        assignments = await accounts.curators.list_assignments(acting, project.id)
+        assert {
+            (assignment.user_id, assignment.scope, assignment.assigned_by)
+            for assignment in assignments
+        } == {
+            (creator.id, CurationScope(kind, None), creator.id)
+            for kind in TEST_CURATABLE_ITEM_KINDS
+        }
+        history = await accounts.permission_history.history(acting, project.id, limit=100)
+        assert [(event.change, event.user_id) for event in history] == [
+            (PermissionChange.MEMBERSHIP_GRANTED, creator.id),
+            *[(PermissionChange.CURATION_GRANTED, creator.id)] * len(TEST_CURATABLE_ITEM_KINDS),
+        ], "each grant is in the permission history (Q-67)"
+        assert history[0].membership == MembershipGrant(role=ProjectRole.PROJECT_ADMINISTRATOR)
+        own_workflow = ItemResource(project.id, ItemKindName("workflow"), ItemId.generate())
+        assert await accounts.access.can(acting, Action.REVIEW_CHANGE, own_workflow)
+
+
+async def test_without_creator_curates_the_creator_curates_nothing(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    async with open_test_accounts(
+        tmp_path, clock, extra_configuration=CREATOR_CURATES_NOTHING
+    ) as accounts:
+        administrator = await set_up_administrator(accounts)
+        project = await create_as(accounts, administrator, "Fictional archive")
+
+        acting = principal_of(administrator)
+        assert await accounts.curators.list_assignments(acting, project.id) == []
 
 
 async def test_an_installation_can_switch_member_project_creation_off(

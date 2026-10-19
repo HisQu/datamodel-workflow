@@ -12,6 +12,7 @@ from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.support import (
     CONNECTOR_TEST_DATABASE_PREFIX,
+    TEST_CURATABLE_ITEM_KINDS,
     ControlledClock,
     accounts_test_settings,
     disposable_test_database,
@@ -53,6 +54,7 @@ async def accounts(
             connector_hub=mongo_accounts_settings.threads.connector_hub,
             clock=clock,
             events=EventBus(),
+            curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
         )
         await module.ensure_storage_ready()
         yield module

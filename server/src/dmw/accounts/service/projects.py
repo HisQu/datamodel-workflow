@@ -1,4 +1,5 @@
-"""Projects: create, list and read. The creator becomes the first project administrator.
+"""Projects: create, list and read. The creator becomes the first project administrator
+and, where the installation says so, curator of every item kind (`creator_curates`).
 
 Administrators create projects without a limit; members as `[accounts.member_permissions]`
 allows (J-1).
@@ -10,7 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
-from dmw.accounts.domain.projects import Membership, Project, ProjectRole
+from dmw.accounts.domain.projects import CurationScope, Membership, Project, ProjectRole
 from dmw.accounts.domain.users import AccountRole
 from dmw.accounts.service.failures import existing_project
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -19,10 +20,11 @@ from dmw.kernel.persistence.documents import InsertOutcome
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal
-    from dmw.accounts.domain.values import ProjectName
+    from dmw.accounts.domain.values import ItemKindName, ProjectName
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock
     from dmw.accounts.service.access_control import AccessControl
+    from dmw.accounts.service.curators import CuratorService
     from dmw.accounts.service.permission_history import PermissionHistoryService
 
 
@@ -34,26 +36,36 @@ class ProjectOverview:
     permitted_actions: frozenset[Action]
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ProjectCreationPolicy:
+    """What creating a project allows and grants, from `[accounts.member_permissions]`."""
+
+    member_project_limit: int | None
+    """How many projects one member may create; None: no limit. Administrators have none."""
+    creator_curated_kinds: frozenset[ItemKindName]
+    """The item kinds whose kind-wide curator the creator becomes; empty to grant none."""
+
+
 @final
 class ProjectService:
-    __slots__ = ("_access", "_clock", "_history", "_member_project_limit", "_storage")
+    __slots__ = ("_access", "_clock", "_curators", "_history", "_policy", "_storage")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
         *,
         storage: AccountsStorage,
         access: AccessControl,
         clock: Clock,
         history: PermissionHistoryService,
-        member_project_limit: int | None,
+        curators: CuratorService,
+        policy: ProjectCreationPolicy,
     ) -> None:
-        """`member_project_limit`: how many projects one member may create; None: no
-        limit. Administrators have none."""
         self._storage = storage
         self._access = access
         self._clock = clock
         self._history = history
-        self._member_project_limit = member_project_limit
+        self._curators = curators
+        self._policy = policy
 
     async def create(self, principal: Principal, name: ProjectName) -> Project:
         await self._require_project_creation(principal)
@@ -80,6 +92,14 @@ class ProjectService:
             ProjectRole.PROJECT_ADMINISTRATOR,
             actor=principal.user_id,
         )
+        # As a repository owner merges on GitHub: the creator approves their own changes.
+        for item_kind in sorted(self._policy.creator_curated_kinds, key=lambda kind: kind.name):
+            await self._curators.grant(
+                project.id,
+                principal.user_id,
+                CurationScope(item_kind, None),
+                actor=principal.user_id,
+            )
         return project
 
     async def _require_project_creation(self, principal: Principal) -> None:
@@ -91,7 +111,7 @@ class ProjectService:
                 "This installation does not let members create projects.",
                 details={"setting": "accounts.member_permissions.create_projects"},
             )
-        limit = self._member_project_limit
+        limit = self._policy.member_project_limit
         if limit is None or principal.account_role is AccountRole.ADMINISTRATOR:
             return
         if await self._storage.projects.count_created_by(principal.user_id) >= limit:

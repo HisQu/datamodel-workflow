@@ -23,6 +23,7 @@ from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from tests.accounts.support import (
     PASSWORD,
+    TEST_CURATABLE_ITEM_KINDS,
     email,
     invite_and_accept,
     log_in,
@@ -140,6 +141,7 @@ async def test_login_rehashes_a_password_after_the_parameters_change(
                 connector_hub=mongo_accounts_settings.threads.connector_hub,
                 clock=clock,
                 events=EventBus(),
+                curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
             ),
             administrator,
         )

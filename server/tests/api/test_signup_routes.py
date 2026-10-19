@@ -17,7 +17,12 @@ from dmw.accounts import (
     build_accounts_module,
 )
 from dmw.api import application
-from tests.accounts.support import PASSWORD, SETUP_TOKEN, accounts_test_settings
+from tests.accounts.support import (
+    CREATOR_CURATES_NOTHING,
+    PASSWORD,
+    SETUP_TOKEN,
+    accounts_test_settings,
+)
 from tests.accounts.support import disposable_test_database as disposable_accounts_database
 from tests.content.mongo_support import (
     SIGNUP_TEST_DATABASE_PREFIX,
@@ -178,7 +183,12 @@ def test_request_routes_answer_alike_and_a_reset_ends_every_session(app: _App) -
 
 
 def test_a_past_approval_counts_after_its_curator_assignment_is_removed(tmp_path: Path) -> None:
-    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    # Curators are assigned explicitly here: the review rules are the subject.
+    settings = mongo_test_settings(
+        tmp_path,
+        database_prefix=SIGNUP_TEST_DATABASE_PREFIX,
+        extra_configuration=CREATOR_CURATES_NOTHING,
+    )
     try:
         with TestClient(application.create_app(settings)) as client:
             _past_approval_counts(client)

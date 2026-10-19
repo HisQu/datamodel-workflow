@@ -63,12 +63,18 @@ def test_corpus_change_sets_are_read_in_the_project_and_unknown_ones_are_not_fou
         headers=administrator,
     )
     assert missing.status_code == 404
-    curator = client.post(
-        f"/api/projects/{corpus['project_id']}/curators",
+    curators_path = f"/api/projects/{corpus['project_id']}/curators"
+    administrator_id = _user_id(client, administrator)
+    curations = client.get(curators_path, headers=administrator).json()
+    assert {"user_id": administrator_id, "item_kind": "corpus", "item_id": None}.items() <= next(
+        curation for curation in curations if curation["item_kind"] == "corpus"
+    ).items(), "the project's creator curates its corpora (creator_curates)"
+    again = client.post(
+        curators_path,
         headers=administrator,
-        json={"user_id": _user_id(client, administrator), "item_kind": "corpus", "item_id": None},
+        json={"user_id": administrator_id, "item_kind": "corpus", "item_id": None},
     )
-    assert curator.status_code == 201, curator.text
+    assert again.status_code == 409, again.text
 
 
 def _user_id(client: TestClient, headers: dict[str, str]) -> str:

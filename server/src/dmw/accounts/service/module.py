@@ -25,7 +25,7 @@ from dmw.accounts.service.invitations import InvitationService
 from dmw.accounts.service.members import MemberService
 from dmw.accounts.service.password_resets import PasswordResetService
 from dmw.accounts.service.permission_history import PermissionHistoryService
-from dmw.accounts.service.projects import ProjectService
+from dmw.accounts.service.projects import ProjectCreationPolicy, ProjectService
 from dmw.accounts.service.registration import RegistrationService
 from dmw.accounts.service.request_throttle import RequestThrottle
 from dmw.accounts.service.scoped_tokens import ScopedTokenService
@@ -36,6 +36,7 @@ from dmw.kernel.config import EmailSenderKind
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
+    from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.ports import Clock, EmailSender
     from dmw.kernel.config import AccountsSettings, ConnectorHubSettings, EmailSettings
     from dmw.kernel.events import EventBus
@@ -83,11 +84,14 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     clock: Clock,
     events: EventBus,
     email_sender: EmailSender | None = None,
+    curatable_item_kinds: frozenset[ItemKindName],
 ) -> AccountsModule:
     """The module over MongoDB. `connector_hub` holds the pairing and connector
     authentication settings (`[threads.connector_hub]`), which module A enforces; its
     public origin is also where mailed links point. Revoked connectors are announced on
-    `events`. `email_sender` replaces the configured adapter (tests)."""
+    `events`. `email_sender` replaces the configured adapter (tests).
+    `curatable_item_kinds` are the kinds module B's items have (A never interprets them);
+    a project's creator curates them where `creator_curates` is set."""
     storage = AccountsStorage(connection)
     signatures = Ed25519SignatureVerifier()
     connector_policy = ConnectorPolicy(
@@ -107,6 +111,8 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         MemberPermissions.from_settings(settings.member_permissions),
     )
     history = PermissionHistoryService(storage=storage, access=access, clock=clock)
+    curators = CuratorService(storage=storage, access=access, clock=clock, history=history)
+    member_permissions = settings.member_permissions
     sender = email_sender if email_sender is not None else _configured_sender(settings.email)
     outbox = EmailOutbox(
         sender,
@@ -177,10 +183,16 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             access=access,
             clock=clock,
             history=history,
-            member_project_limit=settings.member_permissions.project_limit,
+            curators=curators,
+            policy=ProjectCreationPolicy(
+                member_project_limit=member_permissions.project_limit,
+                creator_curated_kinds=(
+                    curatable_item_kinds if member_permissions.creator_curates else frozenset()
+                ),
+            ),
         ),
         members=MemberService(storage=storage, access=access, clock=clock, history=history),
-        curators=CuratorService(storage=storage, access=access, clock=clock, history=history),
+        curators=curators,
         permission_history=history,
         registration=registration,
         password_resets=PasswordResetService(

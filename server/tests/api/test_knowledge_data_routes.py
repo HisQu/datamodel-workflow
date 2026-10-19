@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.api.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
     SERVER_ORIGIN,
@@ -62,6 +63,8 @@ def api_world(tmp_path: Path, stand_in: GraphStoreStandIn) -> Iterator[ApiWorld]
             "[[data.exports.targets]]\n"
             'id = "nrese-stand-in"\ntitle = "NRESE stand-in"\nkind = "graph_store"\n'
             f'endpoint = "{stand_in.endpoint}"\nbearer_token = ""\n'
+            # Curators are assigned explicitly here: who may accept is the subject.
+            f"{CREATOR_CURATES_NOTHING}"
         ),
     )
     try:

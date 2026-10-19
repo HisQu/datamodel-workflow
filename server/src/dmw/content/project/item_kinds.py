@@ -24,6 +24,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.model.corpus_imports import CORPUS_CURATION_KIND
 from dmw.content.versioning.ports import RepositoryPath
 from dmw.content.versioning.sharded_paths import item_id_of_sharded_path, sharded_item_path
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -62,6 +63,10 @@ class ProjectItemKind(StrEnum):
 
 
 _RDF_GRAPH_KINDS: Final = frozenset({ProjectItemKind.ONTOLOGY_MODULE, ProjectItemKind.SHAPES})
+
+CURATABLE_ITEM_KINDS: Final = (*(kind.value for kind in ProjectItemKind), CORPUS_CURATION_KIND)
+"""Every item kind name a curator assignment can name: the project item kinds and corpora.
+A project's creator curates them all where `[accounts.member_permissions] creator_curates`."""
 _PROCESS_DEFINITION_KINDS: Final = frozenset(
     {
         ProjectItemKind.PROMPT,

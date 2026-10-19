@@ -243,7 +243,7 @@ from dmw.content.project.item_contents import (
     SolutionsExpectedResult,
 )
 from dmw.content.project.item_files import ItemFile, read_item_file
-from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
+from dmw.content.project.item_kinds import CURATABLE_ITEM_KINDS, ItemLocation, ProjectItemKind
 from dmw.content.reviews.model import (
     AcknowledgementRequest,
     ItemCoverage,
@@ -301,6 +301,7 @@ from dmw.content.versioning.ports import (
 __all__ = [
     "CHANGE_SET_STATE_MACHINE",
     "CORPUS_CURATION_KIND",
+    "CURATABLE_ITEM_KINDS",
     "KEY_SEPARATOR",
     "OUTPUT_DESTINATIONS",
     "PROPOSED_CHANGE_SET_PART",
