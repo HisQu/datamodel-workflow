@@ -137,3 +137,13 @@ I am unsure what you mean by no ACP adapter strictly, it must support Kisski and
 we probably will integrate whats necessary on top, like grok, muse and so on, but we ll jsut need a design that is flexible enough to have those accepted and be scaleable whiel staying mainatainable
 
 We will push the T3 integration off to later and we don't need to decide now if and when and how that happens, jsut that it should be considered for our setup so its modualr enough to be replaced if we find its better goign forward
+
+## On the MVP 2 sources and ingestion as a process, same day, verbatim
+
+Quoting the question whether report copies from the Bundestag lobby register are acceptable sources (Q-89):
+
+Yes acceptable!
+
+Quoting the questions on Bayer's note 34 and on sharing one import client with the RG tool:
+
+Well we can buidl the dataset but the idea was, that we can make the demo about how to use the plattform to then put a dataset in it too, so maybe we can even build a small workflow / process there to do that for us

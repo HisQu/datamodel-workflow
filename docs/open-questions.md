@@ -707,7 +707,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** v1 delivered documents already split into sections. The v2 import splits documents with declarative rules (content spec, P-2). Should pre-split input also be accepted?
 - **Options:** (a) only rule-based splitting; (b) also accept input that already carries its segments.
 - **Proposal:** (b), because some corpora arrive segmented and re-splitting them risks errors.
-- **Status:** decided 2026-10-20 by v1 evidence: accept documents that arrive already split. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **Status:** decided 2026-10-20 by v1 evidence: accept documents that arrive already split. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim)) Built in MVP 2 (build plan M2-B1): a segmentation with `"source": "input"` takes each document's own tree, checked against its text ([content D-6, D-7](components/content.md#d-7--import-input)).
 - **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-31](carry-over/v1-decisions-for-open-questions.md#q-31)
 
 ### Q-32 · Safe split patterns
@@ -782,8 +782,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** Checks run on every change-set head and the report is shown to the reviewer ([content spec D-13](components/content.md#d-13--checks-on-change-sets)). In M2 a failing, missing or stale check run does not block a merge. FR-MODEL-2 asks only that violations show before review.
 - **Options:** (a) never block; the reviewer decides; (b) block on any `fail`, allow `cannot_run`; (c) block on `fail` and `cannot_run`, with an override reason recorded by the reviewer; (d) per item kind or per project, by configuration.
 - **Proposal:** (c) from M5, when review decisions carry reasons: nothing broken is merged silently, and a reviewer can still accept a known gap.
-- **Input (M5):** built as the least committal option that still merges nothing silently ([reviews.md R-3](components/reviews.md#r-3--failing-checks-and-open-conflicts-need-an-acknowledgement-not-a-block-q-40)): a merge with failing, not-runnable or missing checks, a missing conflict check, or `conflict`-level findings needs an acknowledgement naming the exact runs and a note, which is recorded with the merge; nothing blocks. Switching to (b) or (c) changes only `open_findings` and the acknowledgement check.
-- **Status:** decided 2026-10-20: logical inconsistency blocks a merge; other failing checks and conflicts need the explicit acknowledgement as built. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
+- **Input (M5):** built as the least committal option that still merges nothing silently ([reviews.md R-3](components/reviews.md#r-3--inconsistency-blocks-a-merge-other-open-findings-need-an-acknowledgement-q-40)): a merge with failing, not-runnable or missing checks, a missing conflict check, or `conflict`-level findings needs an acknowledgement naming the exact runs and a note, which is recorded with the merge; nothing blocks. Switching to (b) or (c) changes only `open_findings` and the acknowledgement check.
+- **Status:** decided 2026-10-20: logical inconsistency blocks a merge; other failing checks and conflicts need the explicit acknowledgement as built. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim)) Built: a failing consistency check refuses the merge with `merge_blocked_by_inconsistency` (R-3, D-13).
 
 ### Q-41 · Merging two changes to one RDF item
 
@@ -1181,7 +1181,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) Bayer AG, Mercedes-Benz Group AG and SAP SE, fiscal years 2024 and 2025, German editions, local only; (b) the companies and years the researcher actually studies, if Johannes can name them; (c) English editions; (d) fictional reports only, as MVP 1's seed.
 - **Input:** (a) gives three intangible profiles (acquired rights and goodwill impairment; capitalised development costs; human capital) and a ready cross-part link (Bayer 2025's management report section "Immaterielle Ressourcen" and its note 14). Text and data mining for research is allowed (§ 60d UrhG), short quotations too (§ 51 UrhG). (b) makes the demo more convincing for the researcher and changes only `reports.toml`. (d) is safe but does not show the scale problem the researcher has.
 - **Proposal:** (a), switching to (b) if the researcher names companies before the build.
-- **Status:** open
+- **Status:** decided 2026-10-20: Bayer, Mercedes-Benz and SAP, 2024 and 2025, German editions; copies the companies filed in the Bundestag lobby register are acceptable sources, with the companies' own URLs recorded ([verbatim](sources/johannes-intent-2026-10-20.md#on-the-mvp-2-sources-and-ingestion-as-a-process-same-day-verbatim)). Ingestion itself is to be shown as a DMW process, not only as an external script.
 
 ### Q-90 · IFRS taxonomy for research use
 
