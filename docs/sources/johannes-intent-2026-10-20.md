@@ -83,3 +83,23 @@ If you want you can give me a couple of research prompts that stand for themselv
 ## On GTA's capability work, same day, verbatim
 
 capabilities discovered from providers might be already in some shape implemented in a GTA branch maybe you won'T need to do that from scaratch or can at least checlk if that makes sense
+
+## Answers to Q-80 (condensing the v1 workflow) and Q-81, same day, verbatim
+
+sorry, the information is too sparse for me to decide on these points, can you elaborate some more on the ones i am unsure about
+
+a) I believe we should just use the embedding flow from before, we already have the embedding no need to redo it all, just make sure the transition is smooth
+b) i am not sure if we even had a webprotege export?!
+c) Label list needs to be adjusted for the new core ontology, we might need some form of contract where we can generate label lists if we find it is an overhead that is unbearable to make sure we might be able to properly do this. We failed so far to do this rule based, we have had the rules for the current label list for the main ontology still there but the new label list for core is just exemplary, there needs to be ways to adjust it with the adjustment of the ontology itself
+d) not sure what triggers by what what do you mean
+e) retrieval evaluation? What do you mean here, we definitely need a robust setup where it does error out less, so we need to be able to let the llm correct but maybe make the process overall smarter, we definitely need to make sure that text actually exists that is annotated. maybe you are speaking of something completely different?
+f) no?! why? why we don't reuse what we have? or did you evaluate that as insufficient?
+g) drop it, we already have rebuilt all that functionality that we needed in our workflows and annotation pipeline steps previously so we can just reuse that instead also for the frontend
+h) well we basically need just the split into the modelling mode and the extraction mode. The STRICT and SUGGEST are not far enough of a differentiator, the prompts are too similar, it was a fast solution for a deeper design problem, having those two phases split for the overall idea, would just be two different versions of the workflows, so we have in the end both workflows instatiate for the example that we have in the MVP
+i) yes, also though thee reference how we can show and interact with the abox view should come from Daniels issue that was referenced earlier for the v2 design decisions
+j) We should have the merge dialog condensed and made easier to navigate currently its too many cards but the functionality still needs to be there, please come up with a good design for the curation and merge steps and proposal of candidates, thats new anyways for the collaborative aspect
+k) AI Review, which part, where, whats it about, having an example process step where you can talk about and reference all kinds of things from workflows to versioned artifacts to instantiate process steps and threads would be nice to have to see how that works exemplary 
+l) Yes we should setup the whole RG store ofc locally to show how the whole system works server and client and connector work etc and then we should make sure we can also set it up instead of the current v1 on the server later, but don'T replace that just yet
+
+> **Q-81:** may reviewed tools run on PCs by default, in their own empty folder with no access to your files? I propose asking once at pairing, with "allow" preselected.
+Yes we should be able to have that workspace set up and have the user opt in for access to their folder structure but a good backup for how it can still work if we don'T grant it. If access is necessary to actually work with the software we should ask for opt in at the start. Or we need to find a good workaround how to manage it all in private workspaces on server
