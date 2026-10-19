@@ -77,6 +77,8 @@ humans (answer to Q-13):
   subscription and local workspace.
 - While the host is online, the Thread is **live**: others write in it and see the
   agent's answers as they come.
+- By default the agent answers only when addressed (for example `@agent`) or when a
+  Workflow step is due. The host can change this per Thread (Q-19).
 - When the host goes offline, the Thread is saved on the server and stops. Others can
   pick it up only from that saved copy, and doing so is a **fork**: a new Thread with
   themselves as host, not a continuation of the shared one.
@@ -258,7 +260,7 @@ New questions are in [open-questions.md](open-questions.md), Q-12 to Q-25:
 - **Q-16** Which parts belong in the first build?
 - **Q-17** How are per-user API keys stored safely?
 - **Q-18** What do the vetting runs have to show before the orchestrated run?
-- **Q-19** When does the agent answer in a shared Thread, and how are simultaneous messages handled?
+- **Q-19** Shared Threads: answered, host runs it; agent answers when addressed by default.
 - **Q-20** What becomes a memory, and who can see it?
 - **Q-21** What a review covers: answered, see §2 (Versioned item).
 - **Q-22** Linked changes: answered, see §5.

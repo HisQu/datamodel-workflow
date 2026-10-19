@@ -154,3 +154,7 @@ shared threads need to be shared by a host, so the host runs it, and it becomes 
 ## Answer to Q-26 (hand-off and the host role), same day, verbatim
 
 Both possible!
+
+## Answer to Q-19 (when the agent answers), same day, verbatim
+
+yes (c) with (b) as default

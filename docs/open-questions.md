@@ -429,9 +429,12 @@ Format: context · options · input (evidence from v1 or practice) · status.
   shared Thread is shared by a host, and the host runs it. When the host is offline,
   the Thread is saved, and others can pick it up only from the server copy. That is a
   fork, not a live shared Thread. Routing must prevent data desyncs.
-- **Still open:** when the agent answers: every message, or only when addressed.
-  Hand-off is answered in Q-26.
-- **Status:** partly answered; see [overview §3](overview.md#shared-threads).
+- **Answer on when the agent answers (Johannes, 2026-10-19,
+  [verbatim](sources/johannes-intent-2026-10-19.md#answer-to-q-19-when-the-agent-answers-same-day-verbatim)):**
+  a setting per Thread, chosen by the host. The default is that the agent answers only
+  when addressed or when a Workflow step is due. Messages that arrive while it works are
+  queued and handed over on its next turn.
+- **Status:** answered; see [overview §3](overview.md#shared-threads).
 
 ### Q-20 · What becomes a memory
 
