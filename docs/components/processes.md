@@ -685,6 +685,9 @@ Three generic parts make that possible; the annual-reports seed uses them
   ([connector.md, As built](connector.md#as-built-the-python-tool-runtime-workspace-files-and-uploads)).
   The SDK is `dmw_tool_sdk` (`read_request`, `write_result`, `input_folder`, `input_file`,
   `output_folder`, `file_reference`), the names `upcoming/` already uses.
+  **The launcher's guard is defence in depth, not the boundary.** Its audit hook refuses
+  what the run was not granted (connector.md, Honest limits), but native code and crafted
+  bytecode can go around it. What protects the PC is review of the exact tool version (P-5).
 - **Workspace files (P-6, Q-81).** Value kind `workspace_file`, `{path}` relative to the
   host's workspace. A human step asks for one with the response `{kind: "workspace_file",
   suffixes}`; its part `result` binds to a tool input that accepts the kind. The file never

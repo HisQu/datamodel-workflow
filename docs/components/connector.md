@@ -567,15 +567,26 @@ Node. A runtime now has a `prepare` step before the tool's time starts; Node's d
 | Environment of the process | empty except `DMW_RUN_FOLDER` | the same, plus the run's memory limit and granted paths (no secrets) |
 | Reads | run folder, opted-in workspace | the same, plus Python's own folders; by audit hook |
 | Writes | `out/`, a `read_write` workspace | the same; by audit hook |
-| Child processes | refused by the permission model | refused by the audit hook; on Windows also by a job object (one process) |
-| Network | not governed (review is the boundary) | sockets refused by the audit hook |
+| Child processes | refused by the permission model | refused by the audit hook; on Windows also by a job object (one process), on macOS by `RLIMIT_NPROC` 0 |
+| Network | not governed (review is the boundary) | sockets and DNS lookups refused by the audit hook |
 | Memory | `--max-old-space-size` | Windows job object (committed memory); `RLIMIT_AS` elsewhere |
 | Time, output size, process-tree kill, stderr cap | the `ToolRunner`'s, the same for both | |
 
-**Honest limits.** Python has no permission model. The launcher's audit hook (PEP 578) is a
-guard for reviewed code, not a sandbox: native code and `ctypes` can go around it, and
-links are not resolved. Review stays the boundary (ADR-0015). `RLIMIT_AS` is not enforced
-on macOS.
+**Honest limits.** Python has no permission model. The launcher's audit hook (PEP 578) is
+defence in depth for reviewed code, not a sandbox. After the security review of 2026-10-20
+(H-1) it keeps nothing a tool can change: it is a method bound to an exact tuple of frozen
+rules and captured C functions, and reads no module global, builtin or closure cell, so
+patching `builtins` or `os.path`, or reaching the hook through a traceback, changes nothing
+it checks. It also refuses DNS lookups, SQLite files outside the granted writes, SQLite
+extensions, `gc` walks, tracing and profiling hooks, other threads' frames, and swapping a
+function's `__code__` (test: `pythonToolGuard.test.ts`). What still goes around it: native
+code (extension modules and `ctypes`, which wheels such as pypdfium2 and torch need, so it
+stays allowed), crafted bytecode (`marshal`), links (not resolved), and checking whether a
+path exists (no audit event). At OS level, Windows allows one process per job, macOS none
+(`RLIMIT_NPROC` 0); Linux counts threads against `RLIMIT_NPROC`, so it is not set there and
+only the hook refuses child processes (seccomp, Landlock or the WASM runtime of Q-82 would
+add an OS boundary). `RLIMIT_AS` is not enforced on macOS. Review stays the boundary
+(ADR-0015).
 
 **Environments.** `PythonEnvironments` keys an environment by the script block and the
 installer settings (platform, `python_preference`, the wheels in `find_links`), under
