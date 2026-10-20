@@ -9,14 +9,17 @@ import type {
 } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import CopyReference from "../../../ui/content/CopyReference";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { classNames } from "../../../ui/styles/classNames";
+import { useThreadContext } from "../page/threadPageContext";
 import AnnotationOutput from "./AnnotationOutput";
 import { recordedProblemError } from "./recordedProblems";
 import { ToolValueBody } from "./ToolTurnEntries";
 import { routeLabel } from "./routeLabels";
-import VersionsUsedList, { UsageLine } from "./VersionsUsedList";
+import { hasUsage } from "./toolValues";
+import VersionsUsedList, { CostLine, UsageLine } from "./VersionsUsedList";
 
 /**
  * Entries of agent turns (threads.md T-2, T-4, T-12): the request with its frozen input and
@@ -26,17 +29,19 @@ import VersionsUsedList, { UsageLine } from "./VersionsUsedList";
 
 export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }) {
   const { t } = useTranslation();
-  const what = payload.turn_kind === "step" ? t("threads.turn.step", { step: payload.step_key ?? payload.step ?? "" }) : t("threads.turn.reply");
+  const { stepName } = useThreadContext();
+  const what = payload.turn_kind === "step" ? stepName(payload.step_key, payload.step) : t("threads.turn.reply");
   return (
     <>
       <span>
-        {t("threads.turn.requested", { what, route: routeLabel(payload.route, t) })}
+        {t("threads.turn.askedAgent", { what })}
         {payload.covers.length === 0 ? null : ` ${t("threads.turn.covers", { entries: payload.covers.map((number) => `#${String(number)}`).join(", ") })}`}
       </span>
       <details className="mt-1">
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         <div className="mt-2 space-y-3">
           <dl className="space-y-1 text-xs">
+            <DefinitionListItem term={t("threads.turn.route")}>{routeLabel(payload.route, t)}</DefinitionListItem>
             <DefinitionListItem term={t("threads.turn.permissionProfile")}>{payload.permission_profile}</DefinitionListItem>
             <DefinitionListItem term={t("threads.turn.session")}>{t(`threads.turn.sessionModes.${payload.session.mode}`)}</DefinitionListItem>
             <DefinitionListItem term={t("threads.turn.tools")} valueClassName="font-mono">
@@ -70,17 +75,21 @@ export function TurnFinishedBody({ entry, payload }: { entry: ThreadEntry; paylo
         <p className="app-status-text-warning text-xs">{t("threads.turn.redacted", { patterns: payload.redacted_patterns.join(", ") })}</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <span className={classNames("app-chip px-2 py-0.5 text-[11px]", OUTCOME_CHIP[payload.outcome])}>{t(`threads.turn.outcomes.${payload.outcome}`)}</span>
-        {payload.agent === null ? null : (
-          <span className="app-text-muted text-[11px]">
-            {[payload.agent.name, payload.agent.version, payload.agent.model_id].filter((part) => part !== null).join(" · ")}
-          </span>
+        {payload.outcome === "completed" ? null : (
+          <span className={classNames("app-chip px-2 py-0.5 text-[11px]", OUTCOME_CHIP[payload.outcome])}>{t(`threads.turn.outcomes.${payload.outcome}`)}</span>
         )}
-        <UsageLine usage={payload.usage} />
+        {hasUsage(payload.usage) ? <CostLine usage={payload.usage} /> : null}
       </div>
       <details>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         <dl className="mt-2 space-y-1 text-xs">
+          <DefinitionListItem term={t("threads.turn.outcome")}>{t(`threads.turn.outcomes.${payload.outcome}`)}</DefinitionListItem>
+          {payload.agent === null ? null : (
+            <DefinitionListItem term={t("threads.turn.agent")}>
+              {[payload.agent.name, payload.agent.version, payload.agent.model_id].filter((part) => part !== null).join(", ")}
+            </DefinitionListItem>
+          )}
+          <DefinitionListItem term={t("threads.usage.title")}><UsageLine usage={payload.usage} /></DefinitionListItem>
           <DefinitionListItem term={t("threads.turn.answers")} valueClassName="font-mono">#{payload.request_entry}</DefinitionListItem>
           {payload.output_entry === null ? null : (
             <DefinitionListItem term={t("threads.turn.output")} valueClassName="font-mono">#{payload.output_entry}</DefinitionListItem>
@@ -135,11 +144,12 @@ export function StepOutputBody({ payload }: { payload: StepOutputPayload }) {
   }
   if (output.output_kind === "change_set") {
     return (
-      <p className="text-sm">
-        {t("threads.output.changeSet", { changeSet: output.change_set_id, head: output.head })}{" "}
+      <p className="flex flex-wrap items-center gap-x-2 text-sm">
+        <span>{t("threads.output.changeSetProposed")}</span>
         <Link to={output.collection === "corpus" ? appPaths.importProposal(output.change_set_id) : appPaths.review(output.change_set_id)} className="app-link underline">
           {t("threads.output.openReview")}
         </Link>
+        <CopyReference value={`${output.change_set_id}@${output.head}`} />
       </p>
     );
   }

@@ -1,7 +1,7 @@
 import { enumMembers } from "../../../api/apiSchema";
-import { readCheckRun, type CheckRun } from "../../../api/content/reviewDecoders";
+import { readCheckRun, type CheckResult, type CheckRun, type CheckStatus } from "../../../api/content/reviewDecoders";
 import { isJsonObject, JsonContractError } from "../../../api/http/jsonDecoding";
-import type { ToolValueOutput } from "../../../api/threads/liveMessages";
+import type { ToolValueOutput, TurnUsage } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../app/appPaths";
 import { parseContentAddress, SEGMENT_SEPARATOR } from "../../../shared/references/contentReferences";
 
@@ -132,6 +132,11 @@ function checksPreview(value: unknown): ValuePreview {
   }
 }
 
+/** Whether a turn has usage to show: it called a model, or its cost is known. */
+export function hasUsage(usage: TurnUsage): boolean {
+  return usage.records.length > 0 || usage.total.cost !== null;
+}
+
 /** Milliseconds between two ISO 8601 times, or `null` if either is missing or unreadable. */
 export function runDurationMilliseconds(startedAt: string | null, finishedAt: string | null): number | null {
   if (startedAt === null || finishedAt === null) {
@@ -153,4 +158,12 @@ export function formatDuration(milliseconds: number, language: string | undefine
   const seconds = Math.round((milliseconds % 60_000) / 1000);
   const unit = (value: number, name: "minute" | "second") => new Intl.NumberFormat(language, { style: "unit", unit: name, unitDisplay: "short" }).format(value);
   return seconds === 0 ? unit(minutes, "minute") : `${unit(minutes, "minute")} ${unit(seconds, "second")}`;
+}
+
+/** How many checks failed, could not run and passed, in that order; kinds with none are left out. */
+export function checkCounts(results: readonly CheckResult[]): { readonly status: CheckStatus; readonly count: number }[] {
+  const order: readonly CheckStatus[] = ["fail", "cannot_run", "pass"];
+  return order
+    .map((status) => ({ status, count: results.filter((result) => result.status === status).length }))
+    .filter(({ count }) => count > 0);
 }

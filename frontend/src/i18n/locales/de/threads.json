@@ -57,7 +57,6 @@
   },
   "events": {
     "acceptForkOffer": "Hier abzweigen",
-    "bindings": "Modell {{content}} · Korpus {{corpus}} · Dokument {{subject}}",
     "continuesWith": "Weiter mit Schritt {{step}}.",
     "forkOffered": "Abzweigung bei #{{entry}} an {{user}} angeboten.",
     "forkedBy": "Abgezweigt von {{user}} aus",
@@ -70,6 +69,7 @@
       "saved": "Gespeichert",
       "went_live": "Live"
     },
+    "hostingLine": "{{change}}: {{reason}}",
     "hostingReasons": {
       "attached": "der Host hat einen Connector verbunden",
       "closed_by_participant": "geschlossen",
@@ -303,8 +303,9 @@
   "output": {
     "annotations_one": "{{count}} Annotation von {{document}} mit Labels {{labels}}",
     "annotations_other": "{{count}} Annotationen von {{document}} mit Labels {{labels}}",
-    "changeSet": "Vorgeschlagener Änderungssatz {{changeSet}} bei {{head}}",
+    "changeSetProposed": "Proposed a change set.",
     "openReview": "Review öffnen",
+    "stepResult": "{{step}}: result",
     "title": "Ergebnis des Schritts"
   },
   "page": {
@@ -394,12 +395,21 @@
     "read": "Gelesen: {{references}}",
     "summary": "Werkzeug {{tool}}: {{outcome}}, {{milliseconds}} ms"
   },
+  "toolStep": {
+    "checks": {
+      "cannotRun": "{{count}} could not run",
+      "failed": "{{count}} failed",
+      "passed": "{{count}} passed"
+    },
+    "running": "running…"
+  },
   "toolTurn": {
     "builtInRuntime": "Eingebaut, Server {{version}}",
     "documents_one": "{{count}} Dokument für das Korpus des Threads, hochgeladen",
     "documents_other": "{{count}} Dokumente für das Korpus des Threads, hochgeladen",
-    "environment": "Umgebung {{digest}}",
-    "inputFile": "{{path}} aus dem Arbeitsordner für {{input}} gelesen: {{sha256}}",
+    "duration": "Duration",
+    "environmentLabel": "Environment",
+    "inputFileLabel": "Workspace file for {{input}}",
     "memoized": "Gespeicherte Ergebnisse wiederverwendet",
     "modelUse": "Modellnutzung",
     "more_one": "und {{count}} weiteres",
@@ -411,7 +421,7 @@
     "outputs": "Ergebnisse:",
     "parameters": "Parameter",
     "proposes": "Schlägt vor",
-    "ran": "Ausgeführt",
+    "ranOn": "Ran on",
     "reportedBy": "Gemeldet von",
     "reporters": {
       "connector": "Connector",
@@ -441,10 +451,12 @@
     }
   },
   "turn": {
+    "agent": "Agent",
     "agentOnly": "agent {{agent}}",
     "agentRoute": "Agent {{agent}}, {{model}}",
     "answers": "Antwortet auf Anforderung",
     "apiRoute": "API {{route}}, {{model}}",
+    "askedAgent": "Asked the agent: {{what}}",
     "basedOn": "Eingabe berücksichtigt bis",
     "connector": "Connector",
     "covers": "Übergibt {{entries}}.",
@@ -459,6 +471,7 @@
       "turn_note": "Hinweis"
     },
     "localToolCall": "{{title}} ({{kind}}, {{status}})",
+    "outcome": "Outcome",
     "outcomes": {
       "cancelled": "Abgebrochen",
       "completed": "Abgeschlossen",
@@ -474,14 +487,13 @@
     },
     "redacted": "Aus dem Ergebnis wurden Geheimnisse entfernt: {{patterns}}.",
     "reply": "eine Antwort",
-    "requested": "Agentenzug angefordert: {{what}}, über {{route}}.",
+    "route": "Runs on",
     "session": "Sitzung",
     "sessionModes": {
       "continue": "fortgesetzt",
       "fresh": "neu",
       "isolated": "isoliert"
     },
-    "step": "Schritt {{step}}",
     "tools": "Werkzeuge"
   },
   "turnStates": {
@@ -494,7 +506,10 @@
     "running": "Agent arbeitet"
   },
   "usage": {
+    "cost": "Cost {{cost}}",
     "summary": "Tokens rein {{input}}, raus {{output}}, zwischengespeichert {{cached}} · Kosten {{cost}}",
+    "title": "Usage",
+    "tokens": "Tokens in {{input}}, out {{output}}, cached {{cached}}",
     "unknown": "unbekannt"
   },
   "versions": {

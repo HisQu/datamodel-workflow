@@ -27,11 +27,42 @@ interface EntryFrameProps {
  * The entry's own Thread is named, so an inherited entry of a fork cites its parent.
  */
 export default function EntryFrame({ entry, authorLabel, layout, tone = "system", children }: EntryFrameProps) {
+  const { highlightedEntry } = useThreadContext();
+  const highlighted = highlightedEntry === entry.number;
+
+  if (layout === "line") {
+    return (
+      <li id={entryAnchor(entry.number)} className={classNames("group flex items-center gap-2 px-2 py-1 text-xs", highlighted && "app-warning-highlight")}>
+        <div className="app-text-muted min-w-0 flex-1">{children}</div>
+        <EntryTools entry={entry} />
+      </li>
+    );
+  }
+  return (
+    <li
+      id={entryAnchor(entry.number)}
+      className={classNames(
+        "group app-card space-y-2 p-3",
+        tone === "agent" && "border-l-4 border-l-[var(--app-accent)]",
+        tone === "system" && "app-card-muted",
+        highlighted && "app-warning-highlight",
+      )}
+    >
+      <div className="flex items-center gap-2">
+        <span className="app-title min-w-0 flex-1 truncate text-sm font-semibold">{authorLabel}</span>
+        <EntryTools entry={entry} />
+      </div>
+      {children}
+    </li>
+  );
+}
+
+/** An entry's copy and fork buttons (shown on hover or focus), its time and number. */
+export function EntryTools({ entry }: { entry: ThreadEntry }) {
   const { t, i18n } = useTranslation();
-  const { highlightedEntry, onForkAt } = useThreadContext();
+  const { onForkAt } = useThreadContext();
   const [copied, setCopied] = useState(false);
   const reference = formatThreadEntryRef({ threadId: entry.thread_id, number: entry.number });
-  const highlighted = highlightedEntry === entry.number;
 
   const copyReference = () => {
     void navigator.clipboard.writeText(reference).then(() => {
@@ -59,32 +90,10 @@ export default function EntryFrame({ entry, authorLabel, layout, tone = "system"
       {copied ? <span role="status">{t("threads.entry.copied")}</span> : null}
     </span>
   );
-
-  if (layout === "line") {
-    return (
-      <li id={entryAnchor(entry.number)} className={classNames("group flex items-center gap-2 px-2 py-1 text-xs", highlighted && "app-warning-highlight")}>
-        <span className="app-text-muted min-w-0 flex-1">{children}</span>
-        {actions}
-        {meta}
-      </li>
-    );
-  }
   return (
-    <li
-      id={entryAnchor(entry.number)}
-      className={classNames(
-        "group app-card space-y-2 p-3",
-        tone === "agent" && "border-l-4 border-l-[var(--app-accent)]",
-        tone === "system" && "app-card-muted",
-        highlighted && "app-warning-highlight",
-      )}
-    >
-      <div className="flex items-center gap-2">
-        <span className="app-title min-w-0 flex-1 truncate text-sm font-semibold">{authorLabel}</span>
-        {actions}
-        {meta}
-      </div>
-      {children}
-    </li>
+    <>
+      {actions}
+      {meta}
+    </>
   );
 }

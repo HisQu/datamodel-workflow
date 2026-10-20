@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
@@ -11,7 +12,9 @@ import { lastNumberOf } from "../live/threadLog";
 import type { LiveThreadSnapshot } from "../live/threadLiveClient";
 import type { TurnProgressView } from "../live/turnProgress";
 import { entryAnchor } from "./entryAnchors";
+import { logView, type TurnStep } from "./logBlocks";
 import ThreadEntryView from "./ThreadEntryView";
+import ToolStepBlockView from "./ToolStepBlockView";
 
 interface EntryLogProps {
   threadId: string;
@@ -32,6 +35,8 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
   const followingEnd = useRef(true);
   const scrolledToHighlight = useRef<number | null>(null);
   const lastNumber = live === undefined ? 0 : lastNumberOf(live.log);
+  const entries = live?.log.entries;
+  const view = useMemo(() => logView(entries ?? []), [entries]);
 
   useEffect(() => {
     const end = endRef.current;
@@ -87,9 +92,13 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
       ) : null}
       {live.error === null ? null : <ErrorNotice error={live.error} />}
       <ol className="space-y-2" aria-label={t("threads.log.label")}>
-        {live.log.entries.map((entry) => (
-          <ThreadEntryView key={entry.number} entry={entry} />
-        ))}
+        {view.blocks.map((block) =>
+          block.kind === "toolStep" ? (
+            <ToolStepBlockView key={block.request.number} block={block} />
+          ) : (
+            <ThreadEntryView key={block.entry.number} entry={block.entry} turnStep={turnStepOf(block.entry, view.turnSteps)} />
+          ),
+        )}
       </ol>
       {live.progress === null ? null : <LiveTurnProgress progress={live.progress} />}
       {live.delivery === "refilling" ? <LoadingIndicator label={t("threads.log.refilling")} /> : null}
@@ -97,6 +106,11 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
       <div ref={endRef} aria-hidden="true" className="h-px scroll-mb-[100vh]" />
     </div>
   );
+}
+
+/** The step whose turn wrote an output, for its title. */
+function turnStepOf(entry: ThreadEntry, turnSteps: ReadonlyMap<string, TurnStep>): TurnStep | null {
+  return entry.payload.kind === "step_output" ? (turnSteps.get(entry.payload.turn_id) ?? null) : null;
 }
 
 /** What the running turn has written and called so far; replaced by its result. */

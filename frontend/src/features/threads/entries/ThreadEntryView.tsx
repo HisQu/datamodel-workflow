@@ -3,6 +3,7 @@ import type { Author, ThreadEntry } from "../../../api/threads/liveMessages";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import { useThreadContext } from "../page/threadPageContext";
 import EntryFrame from "./EntryFrame";
+import type { TurnStep } from "./logBlocks";
 import { HumanInputBody, HumanStepRequestedBody } from "./HumanStepEntries";
 import {
   ForkOfferedBody,
@@ -22,9 +23,9 @@ import { StepOutputBody, ToolCallBody, TurnFinishedBody, TurnRequestedBody } fro
  * records of what happened to the Thread are single lines; agent text is Markdown without
  * raw HTML (`MarkdownRenderer`).
  */
-export default function ThreadEntryView({ entry }: { entry: ThreadEntry }) {
+export default function ThreadEntryView({ entry, turnStep }: { entry: ThreadEntry; turnStep: TurnStep | null }) {
   const { t } = useTranslation();
-  const { nameOf } = useThreadContext();
+  const { nameOf, stepName } = useThreadContext();
   const author = authorLabel(entry.author, nameOf, t("threads.entry.agent"), t("threads.entry.system"));
   const payload = entry.payload;
 
@@ -43,7 +44,7 @@ export default function ThreadEntryView({ entry }: { entry: ThreadEntry }) {
       );
     case "human_step_requested":
       return (
-        <EntryFrame entry={entry} authorLabel={t("threads.humanStep.title", { step: payload.step_key })} layout="card" tone="system">
+        <EntryFrame entry={entry} authorLabel={t("threads.humanStep.title", { step: stepName(payload.step_key, payload.step) })} layout="card" tone="system">
           <HumanStepRequestedBody entry={entry} payload={payload} />
         </EntryFrame>
       );
@@ -55,7 +56,12 @@ export default function ThreadEntryView({ entry }: { entry: ThreadEntry }) {
       );
     case "step_output":
       return (
-        <EntryFrame entry={entry} authorLabel={t("threads.output.title")} layout="card" tone="agent">
+        <EntryFrame
+          entry={entry}
+          authorLabel={turnStep === null ? t("threads.output.title") : t("threads.output.stepResult", { step: stepName(turnStep.stepKey, turnStep.step) })}
+          layout="card"
+          tone="agent"
+        >
           <StepOutputBody payload={payload} />
         </EntryFrame>
       );

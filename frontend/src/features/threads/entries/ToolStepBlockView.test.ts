@@ -1,0 +1,128 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ThreadEntry, TurnFinishedPayload } from "../../../api/threads/liveMessages";
+import i18n from "../../../i18n";
+import { changeSetOutput, checkOutput, entry, NO_USAGE, toolFinished, toolRequested } from "./logFixtures";
+import { logView, type ToolStepBlock } from "./logBlocks";
+import ToolStepBlockView from "./ToolStepBlockView";
+import { TurnFinishedBody } from "./TurnEntries";
+
+const STEP_NAMES: Record<string, string> = { check: "Run the checks" };
+const context = vi.hoisted(() => ({ highlightedEntry: null as number | null }));
+vi.mock("../page/threadPageContext", () => ({
+  useThreadContext: () => ({
+    highlightedEntry: context.highlightedEntry,
+    onForkAt: null,
+    stepName: (stepKey: string | null) => (stepKey === null ? "" : (STEP_NAMES[stepKey] ?? stepKey)),
+  }),
+}));
+
+const render = (entries: readonly ThreadEntry[]) => {
+  const block = logView(entries).blocks[0] as ToolStepBlock;
+  return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ToolStepBlockView, { block })));
+};
+const text = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+  context.highlightedEntry = null;
+});
+
+describe("a tool step's block", () => {
+  it("reads as the step's name, its checks' counts and the review link", () => {
+    const markup = render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass", "pass", "pass"]), toolFinished(46, "t1", "completed", [45])]);
+    expect(text(markup)).toContain("Run the checks");
+    expect(text(markup)).toContain("3 passed Open the review");
+    expect(markup).toContain('href="/reviews/change-set-1"');
+    // The bookkeeping stays one click away, not in view.
+    expect(markup).not.toContain("Completed");
+    expect(markup).not.toContain("Fictional check 0");
+    expect(markup).not.toContain("Built in");
+    expect(markup).toContain("Details");
+  });
+
+  it("names the checks that didn't pass", () => {
+    const markup = text(render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass", "fail", "cannot_run"]), toolFinished(46, "t1")]));
+    expect(markup).toContain("1 failed, 1 could not run, 1 passed");
+    expect(markup).toContain("Fictional check 1 fail");
+    expect(markup).toContain("Fictional check 2 cannot_run");
+    expect(markup).not.toContain("Fictional check 0 pass");
+  });
+
+  it("shows a proposal's review link", () => {
+    const markup = render([toolRequested(10, "t1", "render"), changeSetOutput(11, "t1"), toolFinished(12, "t1")]);
+    expect(text(markup)).toContain("render");
+    expect(text(markup)).toContain("Proposed a change set. Open the review");
+  });
+
+  it("says the step is running until its result arrives", () => {
+    expect(text(render([toolRequested(44, "t1")]))).toContain("Run the checks running…");
+  });
+
+  it("shows an outcome that isn't the expected one", () => {
+    expect(text(render([toolRequested(44, "t1"), toolFinished(45, "t1", "failed")]))).toContain("Failed");
+  });
+
+  it("opens Details on a cited entry of the step, with each entry's number", () => {
+    context.highlightedEntry = 46;
+    const markup = render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass"]), toolFinished(46, "t1", "completed", [45])]);
+    expect(markup).toContain("<details open");
+    expect(markup).toContain('id="entry-44"');
+    expect(markup).toContain('id="entry-46"');
+    expect(text(markup)).toContain("Run the checks: result");
+  });
+});
+
+describe("an agent turn's result", () => {
+  const finished = (outcome: TurnFinishedPayload["outcome"]) =>
+    ({
+      kind: "turn_finished",
+      turn_id: "a1",
+      request_entry: 1,
+      outcome,
+      stop_reason: null,
+      agent_messages: ["Fictional answer."],
+      local_tool_calls: [],
+      output_entry: null,
+      usage: { ...NO_USAGE, total: { ...NO_USAGE.total, input_tokens: 30, output_tokens: 25685, cost: { amount: 1.7657, currency: "USD" } } },
+      agent: { name: "@agentclientprotocol/claude-agent-acp", version: "0.93.0", model_id: "default" },
+      session_use: null,
+      agent_compacted_context: false,
+      provider_contact: "confirmed",
+      problem: null,
+      connector_id: null,
+      permission_profile: "dmw_tools_only",
+      started_at: null,
+      finished_at: null,
+      redacted_patterns: [],
+      reported_by: "connector",
+    }) as TurnFinishedPayload;
+  const renderTurn = (outcome: TurnFinishedPayload["outcome"]) => {
+    const payload = finished(outcome);
+    return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TurnFinishedBody, { entry: entry(2, payload), payload })));
+  };
+  const visible = (markup: string) => text(markup.slice(0, markup.indexOf("<details")));
+
+  it("shows the answer and its cost; the agent package and tokens wait in Details", () => {
+    const markup = renderTurn("completed");
+    expect(visible(markup)).toContain("Fictional answer.");
+    expect(visible(markup)).toContain("Cost $1.77");
+    expect(visible(markup)).not.toContain("Completed");
+    expect(visible(markup)).not.toContain("claude-agent-acp");
+    expect(visible(markup)).not.toContain("25,685");
+    expect(text(markup)).toContain("claude-agent-acp");
+  });
+
+  it("shows a failure", () => {
+    expect(visible(renderTurn("failed"))).toContain("Failed");
+  });
+
+  it("doesn't round a cost under a cent to nothing", () => {
+    const payload = finished("completed");
+    const cheap = { ...payload, usage: { ...payload.usage, total: { ...payload.usage.total, cost: { amount: 0.0042, currency: "USD" } } } };
+    const markup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TurnFinishedBody, { entry: entry(2, cheap), payload: cheap })));
+    expect(visible(markup)).toContain("Cost $0.0042");
+  });
+});

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { builtInToolName } from "../../../api/content/processDefinitions";
+import type { CheckRun, CheckStatus } from "../../../api/content/reviewDecoders";
 import type { ToolTurnFinishedPayload, ToolTurnRequestedPayload, ToolValueOutput } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -11,8 +12,8 @@ import { classNames } from "../../../ui/styles/classNames";
 import CheckResultList from "../../reviews/checks/CheckResultList";
 import { useThreadContext } from "../page/threadPageContext";
 import { recordedProblemError } from "./recordedProblems";
-import { formatDuration, runDurationMilliseconds, valuePreview, type RankedResult } from "./toolValues";
-import { UsageLine } from "./VersionsUsedList";
+import { checkCounts, formatDuration, hasUsage, runDurationMilliseconds, valuePreview, type RankedResult } from "./toolValues";
+import { CostLine, UsageLine } from "./VersionsUsedList";
 
 /**
  * Entries of tool turns (processes.md P-1, P-6, P-7): the frozen run (tool, runtime,
@@ -38,12 +39,13 @@ function ToolName({ tool, name }: { tool: string; name: string }) {
 
 export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedPayload }) {
   const { t } = useTranslation();
+  const { stepName } = useThreadContext();
   const route = payload.route.kind === "built_in" ? t("threads.toolTurn.onServer") : t("threads.toolTurn.onRuntime", { runtime: payload.route.runtime });
   const inputUses = new Map(payload.versions_used.inputs.map((use) => [use.input, use]));
   return (
     <>
       <span>
-        {t("threads.toolTurn.requested", { step: payload.step_key, route })} <ToolName tool={payload.run.tool} name={payload.run.tool_name} />
+        {t("threads.toolTurn.requested", { step: stepName(payload.step_key, payload.step), route })} <ToolName tool={payload.run.tool} name={payload.run.tool_name} />
       </span>
       <details className="mt-1">
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
@@ -96,29 +98,7 @@ export function ToolTurnFinishedBody({ payload }: { payload: ToolTurnFinishedPay
   return (
     <div className="space-y-2">
       {payload.problem === null ? null : <ErrorNotice error={recordedProblemError(payload.problem)} />}
-      <div className="flex flex-wrap items-center gap-2 text-[11px]">
-        <span className={classNames("app-chip px-2 py-0.5", OUTCOME_CHIP[payload.outcome])}>{t(`threads.turn.outcomes.${payload.outcome}`)}</span>
-        {runtime === null ? null : (
-          <span className="app-text-muted">
-            {runtime.runtime === "built_in"
-              ? t("threads.toolTurn.builtInRuntime", { version: runtime.version })
-              : t("threads.toolTurn.runtime", { runtime: runtime.runtime, version: runtime.version })}
-            {runtime.sdk_version === null ? null : ` · ${t("threads.toolTurn.sdk", { version: runtime.sdk_version })}`}
-          </span>
-        )}
-        {duration === null ? null : <span className="app-text-muted">{formatDuration(duration, i18n.resolvedLanguage)}</span>}
-        <span className="app-chip px-2 py-0.5">{payload.memoized ? t("threads.toolTurn.memoized") : t("threads.toolTurn.ran")}</span>
-        {/* A tool that called no model has nothing to count. */}
-        {payload.usage.records.length === 0 ? null : <UsageLine usage={payload.usage} />}
-      </div>
-      {runtime?.environment_digest === undefined || runtime.environment_digest === null ? null : (
-        <p className="app-text-muted break-all text-[11px]">{t("threads.toolTurn.environment", { digest: runtime.environment_digest })}</p>
-      )}
-      {Object.entries(payload.input_files ?? {}).map(([input, file]) => (
-        <p key={input} className="app-text-muted break-all text-[11px]">
-          {t("threads.toolTurn.inputFile", { input, path: file.path, sha256: file.sha256 })}
-        </p>
-      ))}
+      <ToolTurnOutcome payload={payload} />
       {payload.output_entries.length === 0 ? null : (
         <p className="text-xs">
           {t("threads.toolTurn.outputs")}{" "}
@@ -133,6 +113,27 @@ export function ToolTurnFinishedBody({ payload }: { payload: ToolTurnFinishedPay
       <details>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         <dl className="mt-2 space-y-1 text-xs">
+          <DefinitionListItem term={t("threads.turn.outcome")}>{t(`threads.turn.outcomes.${payload.outcome}`)}</DefinitionListItem>
+          {runtime === null ? null : (
+            <DefinitionListItem term={t("threads.toolTurn.ranOn")}>
+              {runtime.runtime === "built_in"
+                ? t("threads.toolTurn.builtInRuntime", { version: runtime.version })
+                : t("threads.toolTurn.runtime", { runtime: runtime.runtime, version: runtime.version })}
+              {runtime.sdk_version === null ? null : `, ${t("threads.toolTurn.sdk", { version: runtime.sdk_version })}`}
+            </DefinitionListItem>
+          )}
+          {duration === null ? null : <DefinitionListItem term={t("threads.toolTurn.duration")}>{formatDuration(duration, i18n.resolvedLanguage)}</DefinitionListItem>}
+          {hasUsage(payload.usage) ? (
+            <DefinitionListItem term={t("threads.usage.title")}><UsageLine usage={payload.usage} /></DefinitionListItem>
+          ) : null}
+          {runtime?.environment_digest === undefined || runtime.environment_digest === null ? null : (
+            <DefinitionListItem term={t("threads.toolTurn.environmentLabel")} valueClassName="break-all font-mono">{runtime.environment_digest}</DefinitionListItem>
+          )}
+          {Object.entries(payload.input_files ?? {}).map(([input, file]) => (
+            <DefinitionListItem key={input} term={t("threads.toolTurn.inputFileLabel", { input })} valueClassName="break-all">
+              {file.path} <span className="font-mono">{file.sha256}</span>
+            </DefinitionListItem>
+          ))}
           <DefinitionListItem term={t("threads.turn.answers")} valueClassName="font-mono">#{payload.request_entry}</DefinitionListItem>
           <DefinitionListItem term={t("threads.turn.providerContact")}>{t(`threads.turn.providerContacts.${payload.provider_contact}`)}</DefinitionListItem>
           <DefinitionListItem term={t("threads.toolTurn.reportedBy")}>{t(`threads.toolTurn.reporters.${payload.reported_by}`)}</DefinitionListItem>
@@ -141,6 +142,28 @@ export function ToolTurnFinishedBody({ payload }: { payload: ToolTurnFinishedPay
           )}
         </dl>
       </details>
+    </div>
+  );
+}
+
+/**
+ * What the reader needs of a finished tool run: the outcome when it isn't the expected one,
+ * whether recorded outputs were reused, and what model calls cost.
+ */
+export function ToolTurnOutcome({ payload }: { payload: ToolTurnFinishedPayload }) {
+  const { t } = useTranslation();
+  // A tool that called no model has nothing to count.
+  const cost = hasUsage(payload.usage) ? <CostLine usage={payload.usage} /> : null;
+  if (payload.outcome === "completed" && !payload.memoized && cost === null) {
+    return null;
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+      {payload.outcome === "completed" ? null : (
+        <span className={classNames("app-chip px-2 py-0.5", OUTCOME_CHIP[payload.outcome])}>{t(`threads.turn.outcomes.${payload.outcome}`)}</span>
+      )}
+      {payload.memoized ? <span className="app-chip px-2 py-0.5">{t("threads.toolTurn.memoized")}</span> : null}
+      {cost}
     </div>
   );
 }
@@ -174,13 +197,31 @@ function RankedResultList({ results, more }: { results: readonly RankedResult[];
 /** One output of a tool run: its name and kind, a short view, and the value as JSON. */
 export function ToolValueBody({ part, output }: { part: string; output: ToolValueOutput }) {
   const { t } = useTranslation();
-  const preview = valuePreview(output.value_kind, output.value);
   return (
     <div className="space-y-1 text-sm">
       <p>
         {t("threads.toolTurn.output", { part })}{" "}
         <span className="app-chip px-1.5 py-0 text-[10px]">{t(`threads.toolTurn.valueKinds.${output.value_kind}`)}</span>
       </p>
+      <ToolValuePreview output={output} />
+      <details>
+        <summary className="app-link cursor-pointer text-[11px]">{t("threads.toolTurn.value")}</summary>
+        <pre className="app-code-panel mt-1 max-h-64 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{JSON.stringify(output.value, null, 2)}</pre>
+        <p className="app-text-muted mt-1 break-all font-mono text-[10px]">{output.digest}</p>
+      </details>
+    </div>
+  );
+}
+
+/**
+ * A value at a glance. In a step's summary (`summary`), a check report reads as counts and
+ * the checks that didn't pass; the output entry lists every check.
+ */
+export function ToolValuePreview({ output, summary = false }: { output: ToolValueOutput; summary?: boolean }) {
+  const { t } = useTranslation();
+  const preview = valuePreview(output.value_kind, output.value);
+  return (
+    <>
       {preview.kind === "text" && output.value_kind === "text" ? <MarkdownRenderer content={preview.text} className="app-markdown text-xs" /> : null}
       {preview.kind === "text" && output.value_kind !== "text" ? <p className="whitespace-pre-wrap text-xs">{preview.text}</p> : null}
       {preview.kind === "documents" ? <p className="text-xs">{t("threads.toolTurn.documents", { count: preview.count })}</p> : null}
@@ -204,7 +245,8 @@ export function ToolValueBody({ part, output }: { part: string; output: ToolValu
           )}
         </p>
       ) : null}
-      {preview.kind === "checks" ? (
+      {preview.kind === "checks" && summary ? <CheckSummary run={preview.run} changeSetId={preview.changeSetId} /> : null}
+      {preview.kind === "checks" && !summary ? (
         <div className="space-y-1">
           <CheckResultList results={preview.run.results} />
           {preview.run.processResults ? (
@@ -213,18 +255,41 @@ export function ToolValueBody({ part, output }: { part: string; output: ToolValu
               <CheckResultList results={preview.run.processResults} />
             </>
           ) : null}
-          {preview.changeSetId === null ? null : (
-            <p className="text-xs">
-              <Link to={appPaths.review(preview.changeSetId)} className="app-link underline">{t("threads.output.openReview")}</Link>
-            </p>
-          )}
+          {preview.changeSetId === null ? null : <p className="text-xs"><OpenReviewLink changeSetId={preview.changeSetId} /></p>}
         </div>
       ) : null}
-      <details>
-        <summary className="app-link cursor-pointer text-[11px]">{t("threads.toolTurn.value")}</summary>
-        <pre className="app-code-panel mt-1 max-h-64 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{JSON.stringify(output.value, null, 2)}</pre>
-        <p className="app-text-muted mt-1 break-all font-mono text-[10px]">{output.digest}</p>
-      </details>
+    </>
+  );
+}
+
+/** "3 passed", or "1 failed, 2 passed" with the checks that didn't pass listed. */
+function CheckSummary({ run, changeSetId }: { run: CheckRun; changeSetId: string | null }) {
+  const { t } = useTranslation();
+  const results = [...run.results, ...(run.processResults ?? [])];
+  const notPassed = results.filter((result) => result.status !== "pass");
+  return (
+    <div className="space-y-1">
+      <p className="text-sm">
+        {checkCounts(results).map(({ status, count }) => t(CHECK_COUNT_KEYS[status], { count })).join(", ")}
+        {changeSetId === null ? null : (
+          <>
+            {" "}
+            <OpenReviewLink changeSetId={changeSetId} />
+          </>
+        )}
+      </p>
+      {notPassed.length === 0 ? null : <CheckResultList results={notPassed} />}
     </div>
   );
+}
+
+const CHECK_COUNT_KEYS: Record<CheckStatus, string> = {
+  fail: "threads.toolStep.checks.failed",
+  cannot_run: "threads.toolStep.checks.cannotRun",
+  pass: "threads.toolStep.checks.passed",
+};
+
+function OpenReviewLink({ changeSetId }: { changeSetId: string }) {
+  const { t } = useTranslation();
+  return <Link to={appPaths.review(changeSetId)} className="app-link underline">{t("threads.output.openReview")}</Link>;
 }

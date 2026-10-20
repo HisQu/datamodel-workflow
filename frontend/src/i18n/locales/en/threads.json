@@ -57,11 +57,10 @@
   },
   "events": {
     "acceptForkOffer": "Fork here",
-    "bindings": "Model {{content}} · corpus {{corpus}} · document {{subject}}",
     "continuesWith": "Continues with step {{step}}.",
     "forkOffered": "Fork offered to {{user}} at #{{entry}}.",
     "forkedBy": "Forked by {{user}} from",
-    "free": "No Workflow.",
+    "free": "without a Workflow.",
     "fromOffer": "as offered in #{{entry}}",
     "hostChanged": "Host role passed from {{from}} to {{to}}.",
     "hosting": {
@@ -70,13 +69,14 @@
       "saved": "Saved",
       "went_live": "Live"
     },
+    "hostingLine": "{{change}}: {{reason}}",
     "hostingReasons": {
       "attached": "the host attached a connector",
       "closed_by_participant": "closed",
       "connector_offline": "the host's connector went offline",
       "connector_returned": "the host's connector is back",
       "connector_revoked": "the connector was revoked",
-      "detached": "the host detached the connector",
+      "detached": "the host went offline",
       "hand_off": "hand-off",
       "reopened_by_host": "reopened by the host"
     },
@@ -84,8 +84,8 @@
     "problem": "Problem",
     "problemConcerns": "Concerns {{concern}}",
     "settingsChanged": "settings changed: answers {{policy}}, runs on {{route}}, profile {{profile}}.",
-    "started": "Started “{{title}}”. Host: {{host}}.",
-    "withWorkflow": "Workflow {{workflow}}.",
+    "started": "Started “{{title}}”",
+    "withWorkflow": "with Workflow “{{workflow}}”.",
     "workflow": {
       "completed": "Workflow completed.",
       "left": "Left the Workflow; the conversation goes on freely.",
@@ -303,8 +303,9 @@
   "output": {
     "annotations_one": "{{count}} annotation of {{document}} with labels {{labels}}",
     "annotations_other": "{{count}} annotations of {{document}} with labels {{labels}}",
-    "changeSet": "Proposed change set {{changeSet}} at {{head}}",
+    "changeSetProposed": "Proposed a change set.",
     "openReview": "Open the review",
+    "stepResult": "{{step}}: result",
     "title": "Step output"
   },
   "page": {
@@ -394,12 +395,21 @@
     "read": "Read: {{references}}",
     "summary": "Tool {{tool}}: {{outcome}}, {{milliseconds}} ms"
   },
+  "toolStep": {
+    "checks": {
+      "cannotRun": "{{count}} could not run",
+      "failed": "{{count}} failed",
+      "passed": "{{count}} passed"
+    },
+    "running": "running…"
+  },
   "toolTurn": {
     "builtInRuntime": "Built in, server {{version}}",
     "documents_one": "{{count}} document for the Thread's corpus, uploaded",
     "documents_other": "{{count}} documents for the Thread's corpus, uploaded",
-    "environment": "Environment {{digest}}",
-    "inputFile": "Read {{path}} from the workspace for {{input}}: {{sha256}}",
+    "duration": "Duration",
+    "environmentLabel": "Environment",
+    "inputFileLabel": "Workspace file for {{input}}",
     "memoized": "Recorded outputs reused",
     "modelUse": "Model use",
     "more_one": "and {{count}} more",
@@ -411,13 +421,13 @@
     "outputs": "Outputs:",
     "parameters": "Parameters",
     "proposes": "Proposes",
-    "ran": "Ran",
+    "ranOn": "Ran on",
     "reportedBy": "Reported by",
     "reporters": {
       "connector": "Connector",
       "server": "Server"
     },
-    "requested": "Tool step {{step}} requested, {{route}}:",
+    "requested": "{{step}} requested, {{route}}:",
     "runDigest": "Run digest",
     "runtime": "{{runtime}} {{version}}",
     "score": "score {{score}}",
@@ -441,10 +451,12 @@
     }
   },
   "turn": {
+    "agent": "Agent",
     "agentOnly": "agent {{agent}}",
     "agentRoute": "agent {{agent}}, {{model}}",
     "answers": "Answers request",
     "apiRoute": "API {{route}}, {{model}}",
+    "askedAgent": "Asked the agent: {{what}}",
     "basedOn": "Input reflects up to",
     "connector": "Connector",
     "covers": "Hands over {{entries}}.",
@@ -459,6 +471,7 @@
       "turn_note": "Note"
     },
     "localToolCall": "{{title}} ({{kind}}, {{status}})",
+    "outcome": "Outcome",
     "outcomes": {
       "cancelled": "Cancelled",
       "completed": "Completed",
@@ -474,14 +487,13 @@
     },
     "redacted": "Secrets were removed from the result: {{patterns}}.",
     "reply": "a reply",
-    "requested": "Agent turn requested: {{what}}, on {{route}}.",
+    "route": "Runs on",
     "session": "Session",
     "sessionModes": {
       "continue": "continued",
       "fresh": "fresh",
       "isolated": "isolated"
     },
-    "step": "step {{step}}",
     "tools": "Tools"
   },
   "turnStates": {
@@ -494,7 +506,10 @@
     "running": "Agent working"
   },
   "usage": {
-    "summary": "Tokens in {{input}}, out {{output}}, cached {{cached}} · cost {{cost}}",
+    "cost": "Cost {{cost}}",
+    "summary": "Tokens in {{input}}, out {{output}}, cached {{cached}}, cost {{cost}}",
+    "title": "Usage",
+    "tokens": "Tokens in {{input}}, out {{output}}, cached {{cached}}",
     "unknown": "unknown"
   },
   "versions": {

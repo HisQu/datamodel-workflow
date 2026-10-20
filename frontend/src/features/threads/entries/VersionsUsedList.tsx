@@ -54,21 +54,44 @@ export default function VersionsUsedList({ versions }: { versions: VersionsUsed 
 
 /** Tokens and cost of a turn (T-12). Unknown values are said to be unknown, never 0. */
 export function UsageLine({ usage }: { usage: TurnUsage }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { total } = usage;
-  const count = (value: number | null) => (value === null ? t("threads.usage.unknown") : new Intl.NumberFormat(i18n.resolvedLanguage).format(value));
-  const cost =
-    total.cost === null
-      ? t("threads.usage.unknown")
-      : new Intl.NumberFormat(i18n.resolvedLanguage, { style: "currency", currency: total.cost.currency, maximumFractionDigits: 4 }).format(total.cost.amount);
+  const { count, cost } = useUsageFormat(usage);
   return (
     <span className="app-text-muted text-[11px]">
       {t("threads.usage.summary", {
         input: count(total.input_tokens),
         output: count(total.output_tokens),
         cached: count(total.cached_input_tokens),
-        cost,
+        cost: cost(4),
       })}
     </span>
   );
+}
+
+/** What a turn cost, the one usage figure a reader acts on; the tokens are in its tooltip and Details. */
+export function CostLine({ usage }: { usage: TurnUsage }) {
+  const { t } = useTranslation();
+  const { total } = usage;
+  const { count, cost } = useUsageFormat(usage);
+  // Cents, unless the turn cost less than one: then enough digits that it doesn't read as free.
+  const digits = total.cost !== null && total.cost.amount > 0 && total.cost.amount < 0.01 ? 4 : 2;
+  return (
+    <span className="app-text-muted text-[11px]" title={t("threads.usage.tokens", { input: count(total.input_tokens), output: count(total.output_tokens), cached: count(total.cached_input_tokens) })}>
+      {t("threads.usage.cost", { cost: cost(digits) })}
+    </span>
+  );
+}
+
+/** Token counts and the cost in the user's language; unknown values are said to be unknown. */
+function useUsageFormat(usage: TurnUsage) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage;
+  return {
+    count: (value: number | null) => (value === null ? t("threads.usage.unknown") : new Intl.NumberFormat(language).format(value)),
+    cost: (fractionDigits: number) =>
+      usage.total.cost === null
+        ? t("threads.usage.unknown")
+        : new Intl.NumberFormat(language, { style: "currency", currency: usage.total.cost.currency, maximumFractionDigits: fractionDigits }).format(usage.total.cost.amount),
+  };
 }

@@ -8,6 +8,7 @@ import type {
   HostingChangedPayload,
   ProblemPayload,
   SettingsChangedPayload,
+  ThreadBindings,
   ThreadEntry,
   ThreadStartedPayload,
   WorkflowEventPayload,
@@ -19,6 +20,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { useThreadContext } from "../page/threadPageContext";
 import { recordedProblemError } from "./recordedProblems";
@@ -28,12 +30,14 @@ import { routeLabel } from "./routeLabels";
 
 export function ThreadStartedBody({ payload }: { payload: ThreadStartedPayload }) {
   const { t } = useTranslation();
-  const { nameOf } = useThreadContext();
+  const { nameOf, overview, workflowName } = useThreadContext();
+  // The Thread's own Workflow by name; another (a fork's origin) by its reference.
+  const workflow = payload.workflow !== null && payload.workflow === overview.workflow && workflowName !== null ? workflowName : payload.workflow;
   return (
     <>
       {t("threads.events.started", { title: payload.title, host: nameOf(payload.host) })}
-      {payload.workflow === null ? ` ${t("threads.events.free")}` : ` ${t("threads.events.withWorkflow", { workflow: payload.workflow })}`}
-      <BindingsLine bindings={payload.bindings} />
+      {workflow === null ? ` ${t("threads.events.free")}` : ` ${t("threads.events.withWorkflow", { workflow })}`}
+      <BindingsDetails bindings={payload.bindings} workflow={payload.workflow} />
     </>
   );
 }
@@ -68,7 +72,7 @@ export function SettingsChangedBody({ payload }: { payload: SettingsChangedPaylo
         route: route === null ? t("threads.events.noRoute") : routeLabel(route, t),
         profile: payload.settings.permission_profile,
       })}
-      <BindingsLine bindings={payload.bindings} />
+      <BindingsDetails bindings={payload.bindings} workflow={null} />
     </>
   );
 }
@@ -86,11 +90,7 @@ export function HostChangedBody({ payload }: { payload: HostChangedPayload }) {
 
 export function HostingChangedBody({ payload }: { payload: HostingChangedPayload }) {
   const { t } = useTranslation();
-  return (
-    <>
-      {t(`threads.events.hosting.${payload.change}`)} · {t(`threads.events.hostingReasons.${payload.reason}`)}
-    </>
-  );
+  return <>{t("threads.events.hostingLine", { change: t(`threads.events.hosting.${payload.change}`), reason: t(`threads.events.hostingReasons.${payload.reason}`) })}</>;
 }
 
 export function ProblemBody({ payload }: { payload: ProblemPayload }) {
@@ -134,15 +134,20 @@ export function ForkOfferedBody({ entry, payload }: { entry: ThreadEntry; payloa
   );
 }
 
-function BindingsLine({ bindings }: { bindings: { content_version: string; corpus_version: string | null; subject: string | null } }) {
+/** The exact versions the Thread works on (threads.md T-3), one click away. */
+function BindingsDetails({ bindings, workflow }: { bindings: ThreadBindings; workflow: string | null }) {
   const { t } = useTranslation();
   return (
-    <span className="mt-0.5 block break-all font-mono text-[10px]">
-      {t("threads.events.bindings", {
-        content: bindings.content_version,
-        corpus: bindings.corpus_version ?? "–",
-        subject: bindings.subject ?? "–",
-      })}
-    </span>
+    <details className="mt-0.5">
+      <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
+      <dl className="mt-1 space-y-1">
+        {workflow === null ? null : <DefinitionListItem term={t("threads.versions.workflow")} valueClassName="break-all font-mono">{workflow}</DefinitionListItem>}
+        <DefinitionListItem term={t("threads.versions.contentVersion")} valueClassName="break-all font-mono">{bindings.content_version}</DefinitionListItem>
+        {bindings.corpus_version === null ? null : (
+          <DefinitionListItem term={t("threads.versions.corpusVersion")} valueClassName="break-all font-mono">{bindings.corpus_version}</DefinitionListItem>
+        )}
+        {bindings.subject === null ? null : <DefinitionListItem term={t("threads.versions.subject")} valueClassName="break-all font-mono">{bindings.subject}</DefinitionListItem>}
+      </dl>
+    </details>
   );
 }

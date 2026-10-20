@@ -11,7 +11,7 @@ import { useThreadContext } from "../page/threadPageContext";
 /** The agent's open turn: what state it is in, and cancelling it (T-4 turn machine). */
 export default function TurnControls() {
   const { t } = useTranslation();
-  const { threadId, openTurn } = useThreadContext();
+  const { threadId, openTurn, stepName } = useThreadContext();
   const { state, submit } = useSubmission();
   if (openTurn === null) {
     return null;
@@ -34,7 +34,7 @@ export default function TurnControls() {
       <SpinnerIcon className="h-3.5 w-3.5" />
       <span className="app-text min-w-0 flex-1">
         {t(`threads.turnStates.${openTurn.state ?? "queued"}`)}
-        {openTurn.stepKey === null ? null : ` · ${t("threads.turn.step", { step: openTurn.stepKey })}`}
+        {openTurn.stepKey === null ? null : `: ${stepName(openTurn.stepKey)}`}
       </span>
       <AppButton variant="danger" size="xs" onClick={cancel} disabled={cancelling}>
         <StopIcon className="h-3.5 w-3.5" aria-hidden="true" />
