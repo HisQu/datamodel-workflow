@@ -15,6 +15,28 @@ Plan about 25 minutes. Agent turns take 15 to 90 seconds each; the demo needs fi
 
 Signed in as Ada Curator, project **demo** chosen, connector running, language EN.
 
+## Push to QLever and query back
+
+Start `just qlever-up`. Configure a `graph_store` export target at
+`http://127.0.0.1:7019`, bearer token `fictional-exchange-token`, in the local
+configuration's `[data.exports]` targets; restart the DMW server. In **Data**, accept
+a fictional extraction, create a dataset version, and push it to that target.
+At QLever's endpoint, run:
+
+```sparql
+PREFIX oa: <http://www.w3.org/ns/oa#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?segment ?turn WHERE {
+  GRAPH ?data { ?annotation oa:hasTarget/oa:hasSource ?segment }
+  GRAPH ?provenance { ?data prov:wasGeneratedBy ?turn }
+}
+```
+
+Restart with `docker compose -f compose.exchange.yml restart qlever` and run the
+query again: the push persists. Repeat the push to show idempotency. Finish with
+`just qlever-down` to delete this disposable index. The [acceptance guide](exchange.md)
+has the exact image, automated release/replacement test and NRESE exchange.
+
 ## 1. The process is data (2 min)
 
 Click **Workflows** ([02](02-workflow-library.png)).

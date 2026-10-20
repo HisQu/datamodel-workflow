@@ -1,0 +1,29 @@
+# Disposable, fictional-data acceptance targets. Never attach production data here.
+name: dmw-exchange
+services:
+  qlever:
+    user: "0:0"
+    image: adfreiburg/qlever@sha256:3ee963c632eca979f708e5e93aa8fc6ca3c7f3dfcc0078774c4f78f3ad620e56
+    entrypoint: [bash, -euc]
+    command:
+      - |
+        cd /data
+        if [ ! -f ready ]; then
+          printf '<urn:dmw:bootstrap> <urn:dmw:fixture> <urn:dmw:fictional> .\n' > seed.nt
+          qlever-index -i acceptance -f seed.nt -F nt -m 256M -j 2
+          touch ready
+        fi
+        exec qlever-server -i acceptance -p 7001 --access-token fictional-exchange-token --persist-updates -m 512M
+    ports: ["127.0.0.1:7019:7001"]
+    volumes: [qlever-data:/data]
+  nrese:
+    image: dmw-nrese:q79-fcd5122
+    # Build from the upstream checkout: just nrese-build. No assumed registry tag.
+    environment:
+      NRESE_REASONING_MODE: owl2-rl
+      NRESE_DEFAULT_GRAPH: union
+    ports: ["127.0.0.1:7020:8080"]
+    volumes: [nrese-data:/var/lib/nrese/data]
+volumes:
+  qlever-data:
+  nrese-data:

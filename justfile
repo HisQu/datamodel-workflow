@@ -160,6 +160,25 @@ connector-approve-tool: connector-build (_connector "tools approve --server " + 
 
 # ---------------------------------------------------------------- maintain
 
+# Disposable real export targets (not part of check). Down removes their data.
+qlever-up:
+    docker compose -f compose.exchange.yml up --detach qlever
+
+qlever-down:
+    docker compose -f compose.exchange.yml rm --stop --force --volumes qlever
+    docker volume rm dmw-exchange_qlever-data
+
+# Build the official NRESE Dockerfile from the upstream OWL-RS checkout.
+nrese-build source="https://github.com/Krarilotus/OWL-RS.git#fcd512258ecbc43f50c0fed91e95220a3c83d6e1":
+    docker build --build-arg CARGO_BUILD_JOBS=4 -t dmw-nrese:q79-fcd5122 "{{source}}"
+
+nrese-up:
+    docker compose -f compose.exchange.yml up --detach nrese
+
+nrese-down:
+    docker compose -f compose.exchange.yml rm --stop --force --volumes nrese
+    docker volume rm dmw-exchange_nrese-data
+
 # Run every test and check, as CI does.
 check: check-core-boundary check-server check-web check-connector check-tools
 

@@ -178,6 +178,14 @@ engine that is not running refuses work.
 
 ## Open points
 
+Q-79's [real-engine acceptance](../demo/2026-10-21/exchange.md) verified NRESE's
+isolated `dmw-store-check/1` reasoning endpoint: build and semantics negotiation,
+pinned inputs, consistency and unsatisfiable-class results. This is evidence for
+a later `CheckEngine` adapter, not a configured replacement of the embedded engine.
+The upstream draft API's narrower query and SHACL support still needs explicit
+mapping to `cannot_run`; full DL draft checking must not be inferred from its
+separate DL classification and realisation services.
+
 Q-39 (bounded worker process), Q-40 (merging with failing checks); NRESE as the engine
 (Q-4).
 

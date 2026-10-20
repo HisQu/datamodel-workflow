@@ -1112,9 +1112,18 @@ Format: context · options · input (evidence from v1 or practice) · status.
 ### Q-79 · Running the exchange against real QLever and NRESE
 
 - **Context:** the M6 end-to-end run pushed a dataset version through the Graph Store Protocol to a local pyoxigraph stand-in and wrote the QLever file hand-off, because neither QLever nor NRESE was installed. QLever's documentation describes `PUT ?graph=` with an access token and `PERSIST_UPDATES`; NRESE serves `/dataset/data` ([ADR-0014](adr/0014-exchange-through-graph-store-and-files.md)).
-- **Open:** which QLever and NRESE instances the team uses for the acceptance run of FR-DATA-4, and whether ResearchSpace reads from QLever with named graphs as exported or needs them merged into the default graph.
-- **Proposal:** run the same end-to-end script against a local NRESE (Docker) and a QLever with `PERSIST_UPDATES` as part of Q-27's acceptance scenarios.
-- **Status:** open
+- **Answered (2026-10-20):** disposable real Docker targets pass FR-DATA-4's forward
+  exchange through the production exporter port: QLever `8317448` (official image
+  pinned by digest) and NRESE 0.1.0 from OWL-RS `fcd5122` (official Dockerfile).
+  Three opt-in tests pass: accepted fictional release, three named graphs,
+  SPARQL provenance query, unchanged re-push, restart persistence and replacement
+  of a changed graph; NRESE also answers an isolated `dmw-store-check/1` reasoning
+  request with the expected unsatisfiable class. No exporter mismatch was found.
+  [Exact builds, commands, API limits and evidence](demo/2026-10-21/exchange.md).
+- **Still open, separate deployment question:** whether ResearchSpace reads the named
+  graphs directly or needs a union default graph. This run uses explicit `GRAPH`
+  joins and does not claim ResearchSpace acceptance.
+- **Status:** answered for QLever/NRESE forward exchange; ResearchSpace deployment remains open.
 
 ### Q-80 · Condensing the v1 workflow for the MVP example
 

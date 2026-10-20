@@ -359,6 +359,13 @@ against real QLever and NRESE).
 
 ## As built in M6
 
+- **Real targets (Q-79, 2026-10-20):** opt-in acceptance in
+  `server/tests/data/knowledge/test_real_exchange.py`, using the production release
+  builder and exporter port. Disposable QLever and NRESE setup, exact builds,
+  restart/replacement checks and protocol limits are in the
+  [exchange evidence](../demo/2026-10-21/exchange.md). `just qlever-up` / `qlever-down`
+  and `just nrese-build`, `nrese-up` / `nrese-down` run outside `just check`.
+
 - **Server:** `dmw.data.knowledge` with `model/` (facts, curation, datasets, exports, IDs),
   `graphs/` (RDF values and the canonical writer, vocabulary, the mapping and its shipped
   `provenance-mapping.toml`, IRIs, the assertion, provenance and package builders),
