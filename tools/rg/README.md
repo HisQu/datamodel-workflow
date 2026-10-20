@@ -13,7 +13,16 @@ the dry run imports server code, to check the output with the server's own funct
 
 ## What it reads
 
-v1's RG JSON, the files v1 imported into its `RG_raw` collection:
+Current source: `HisQu/RG_data` at `335bd2dcead037e54e0636458c79221afe72f275`,
+`rg_xml/rg1.xml` to `rg10.xml`. Pass the clone root or its `rg_xml` folder.
+The XML's `petentenvita/head/regest` boundaries supply the existing output format.
+Inline text and brackets are retained, XML layout whitespace is collapsed, and
+`personenindex`/`ortsindex` are excluded from document prose. No extra splitting is
+inferred from punctuation. The upstream `rgdata` 0.1.0 reader returns zero rows for
+this schema and has no JSON exporter; the small fallback and an unapplied upstream
+patch are explained in [the source review](../../docs/research/rg-source-update.md).
+
+Legacy JSON remains supported. These are the files v1 imported into `RG_raw`:
 `legacy/corpus/RG_data/rg_json/rg1.json` … `rg10.json` (read by
 `legacy/corpus/RG_data/scripts/json_to_mongo.py`). Each file is one object, RG ID → entry:
 
@@ -60,7 +69,7 @@ use the server's environment (`uv sync` in `server/` first). From `tools/rg/`:
 
 ```sh
 # 1. Convert (the output directory must be new or empty; .local/ is git-ignored)
-python -m dmw_rg.convert --source-directory ../../../legacy/corpus/RG_data/rg_json \
+python -m dmw_rg.convert --source-directory ../../../components/RG_data/rg_xml \
     --output-directory ../../.local/rg-import
 
 # 2. Dry run against the server's import code: a sample, then everything
@@ -91,9 +100,19 @@ python -m dmw_rg.sample --conversion-directory ../../.local/rg-import \
 
 `--all` writes every entry of every volume, for `just seed-rg-full`.
 
-`just seed-rg` runs `python -m dmw_rg.prepare`, which converts `<RG_data>/rg_json` once
+`just seed-rg` runs `python -m dmw_rg.prepare`, which prefers current
+`<RG_data>/rg_xml` (older clones: `rg_json`) and converts once
 into `.local/dmw/rg-import/conversion-<digest of the source files>` and then writes the
-sample; a changed RG_data converts again by itself.
+sample; a changed RG_data converts again by itself. The cache includes the converter
+version, source commit and volume digests. `manifest.json` records `source_commit`
+(the clone revision; null outside a clone) and the digests of the actual input bytes.
+
+Set `RG_DATA_DIRECTORY` to the clone root, for example
+`$env:RG_DATA_DIRECTORY = (Resolve-Path ..\components\RG_data).Path` from `v2/`.
+The new 361-document sample was regenerated locally; do not commit it. The existing
+modelling saved run names old text and cannot be imported against this source: see
+[the exact affected version](../../docs/research/rg-source-update.md#saved-runs).
+Changing a clone does not regenerate saved runs.
 
 ## Import into a local stack
 

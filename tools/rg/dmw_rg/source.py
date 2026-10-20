@@ -1,6 +1,9 @@
 """RG volume files as a stream of entries.
 
-The source is the JSON that v1 imported into its `RG_raw` collection
+The current source is `RG_data/rg_xml/rg<N>.xml` (2026 unified structure).
+Only direct head/regest prose is read; embedded indexes remain in the source. XML
+layout whitespace is collapsed, as in upstream rgdata. Older clones use the JSON
+that v1 imported into its `RG_raw` collection
 (`legacy/corpus/RG_data/rg_json/rg<N>.json`, read by
 `legacy/corpus/RG_data/scripts/json_to_mongo.py`): one object per volume, RG ID → entry,
 each entry a header and numbered subentries:
@@ -9,7 +12,7 @@ each entry a header and numbered subentries:
 
 RG 10 adds `entities` (v1's recognised names) to headers and subentries, and often has no
 subentries. Entities are annotations, not source text, so they are counted, not carried.
-Unlike v1, nothing is stripped or deduplicated here: texts stay exactly as given.
+The legacy JSON path keeps text exactly as given, without stripping or deduplicating.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from __future__ import annotations
 import codecs
 import hashlib
 import re
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -27,7 +31,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-VOLUME_FILE_NAME_PATTERN: Final = re.compile(r"rg(?P<number>[1-9][0-9]?)\.json")
+VOLUME_FILE_NAME_PATTERN: Final = re.compile(r"rg(?P<number>[1-9][0-9]?)\.(json|xml)")
 READ_CHUNK_BYTES: Final = 64 * 1024
 
 _TEXT_FIELD: Final = "text"
@@ -40,7 +44,7 @@ _ENTRY_FIELDS: Final = frozenset({_HEADER_FIELD, _SUBENTRIES_FIELD})
 
 @dataclass(frozen=True, slots=True)
 class RgVolume:
-    """One volume file, `rg<N>.json`."""
+    """One volume file, `rg<N>.xml` or legacy `rg<N>.json`."""
 
     path: Path
     number: int
@@ -57,18 +61,23 @@ class RgVolume:
 
 class SourceError(Exception):
     """The source cannot be read at all: no volumes, a bad file name, or a file that is not
-    UTF-8 JSON. Anomalies inside readable entries are findings instead."""
+    UTF-8 JSON or current XML. Anomalies inside readable entries are findings instead."""
 
 
 def find_volumes(source_directory: Path) -> tuple[RgVolume, ...]:
     """The volume files in the directory, by volume number. Other files are ignored."""
+    if (source_directory / "rg_xml").is_dir():
+        source_directory = source_directory / "rg_xml"
     volumes = [
         RgVolume(path=path, number=int(match["number"]))
         for path in source_directory.iterdir()
         if path.is_file() and (match := VOLUME_FILE_NAME_PATTERN.fullmatch(path.name))
     ]
     if not volumes:
-        message = f"No RG volume files (rg<N>.json) in {source_directory}."
+        message = f"No RG volume files (rg<N>.json or rg<N>.xml) in {source_directory}."
+        raise SourceError(message)
+    if len({volume.number for volume in volumes}) != len(volumes):
+        message = "Choose a directory with only XML or only JSON volumes."
         raise SourceError(message)
     return tuple(sorted(volumes, key=lambda volume: volume.number))
 
@@ -112,12 +121,61 @@ class VolumeReader:
 
     def entries(self) -> Iterator[ReadEntry]:
         try:
-            for rg_id, value in iterate_object_members(self._text_chunks()):
-                yield read_entry(rg_id, value)
-        except ValueError as error:
+            if self.volume.path.suffix == ".xml":
+                yield from self._xml_entries()
+            else:
+                for rg_id, value in iterate_object_members(self._text_chunks()):
+                    yield read_entry(rg_id, value)
+        except (ValueError, ET.ParseError) as error:
             message = f"{self.volume.path.name}: {error}"
             raise SourceError(message) from error
         self._finished = True
+
+    def _xml_entries(self) -> Iterator[ReadEntry]:
+        """Read the upstream 2026 structure; never infer or invent regest splits.
+
+        Only head/regest text belongs to the document. Embedded indexes are reference
+        data, not prose. Collapse XML layout whitespace, retaining inline punctuation.
+        Upstream rgdata 0.1.0 cannot read petentenvita yet (research/rg-source-update.md).
+        """
+        parser: ET.XMLPullParser[ET.Element] = ET.XMLPullParser(events=("start", "end"))
+        root: ET.Element | None = None
+        entry_count = 0
+        for chunk in self._text_chunks():
+            parser.feed(chunk)
+            for record in parser.read_events():
+                if len(record) != 2 or not isinstance(record[1], ET.Element):
+                    message = "Unexpected XML parser event."
+                    raise SourceError(message)
+                event, element = record
+                if root is None:
+                    if element.tag != "rg":
+                        message = "Expected the 2026 RG XML root <rg>."
+                        raise SourceError(message)
+                    root = element
+                if event != "end" or element.tag != "petentenvita":
+                    continue
+                rg_id = element.get("id", "")
+                head = element.find("head")
+                entry = RgEntry(
+                    rg_id=rg_id,
+                    head=_xml_text(head) if head is not None else None,
+                    subentries=tuple(
+                        RgSubentry(
+                            number=regest.get("id", "").rsplit("-", 1)[-1],
+                            text=_xml_text(regest),
+                        )
+                        for regest in element.findall("regest")
+                    ),
+                    entity_annotation_count=0,
+                )
+                yield ReadEntry(rg_id=rg_id, entry=entry, findings=())
+                entry_count += 1
+                root.remove(element)
+        parser.close()
+        if not entry_count:
+            message = "No petentenvita entries in the XML volume."
+            raise SourceError(message)
 
     @property
     def sha256(self) -> str:
@@ -178,6 +236,10 @@ def read_entry(rg_id: str, value: object) -> ReadEntry:
         entity_annotation_count=entity_count,
     )
     return ReadEntry(rg_id=rg_id, entry=entry, findings=tuple(findings))
+
+
+def _xml_text(element: ET.Element) -> str:
+    return " ".join("".join(element.itertext()).split())
 
 
 def _read_part(

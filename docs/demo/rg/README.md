@@ -32,16 +32,28 @@ or web app code knows the RG.
 
 ## Set up
 
-1. **Get RG_data.** By default the seed reads v1's read-only copy,
-   `../legacy/corpus/RG_data`. On a PC without `legacy/`, clone the HisQu repository and
-   name its folder:
+1. **Choose the source.** The seed's default remains the read-only historical clone,
+   `../legacy/corpus/RG_data` at `19056a1`, because the saved modelling run needs that
+   text. The current source is a separate clone at `335bd2dcead037e54e0636458c79221afe72f275`.
+   From `v2/`, prepare the current XML and deterministic sample with:
 
    ```powershell
-   git clone git@github.com:HisQu/RG_data.git D:\data\RG_data
-   $env:RG_DATA_DIRECTORY = "D:\data\RG_data"
+   git clone git@github.com:HisQu/RG_data.git ..\components\RG_data  # once
+   $env:RG_DATA_DIRECTORY = (Resolve-Path ..\components\RG_data).Path
+   uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare `
+       --rg-data "$env:RG_DATA_DIRECTORY" --work-directory ../../.local/rg-source-update `
+       --include-keys-from ../../server/seed/rg/rg-derived/saved-runs
    ```
 
-   The seed was made from `main` at `19056a1`; another commit converts again by itself.
+   A fresh clone elsewhere works the same way: set `RG_DATA_DIRECTORY` to its root.
+   Both `just seed-rg` and `just seed-rg-full` read that variable. `prepare` now prefers
+   unified XML, while old clones use JSON; changed source digests/revisions invalidate
+   the conversion cache. Current output is 72,696 documents, with 361 in the sample.
+   **The saved modelling run for `10600302` cannot import against the new text.**
+   Do not run the complete seed against this source until the parent resolves that
+   historical run; [the source review](../../research/rg-source-update.md#saved-runs)
+   records its exact version and old/new hashes. No saved run or process item was changed.
+   Remove the variable to use the historical seed: `Remove-Item Env:RG_DATA_DIRECTORY`.
 2. **Start a stack** and set up the first administrator (the repository README, "Set up"
    and "Run"), or use the runbook in [../2026-10-21/RUNBOOK.md](../2026-10-21/RUNBOOK.md).
    That administrator is the curator account the seed and the campaign use.
@@ -169,11 +181,63 @@ at import, not the recording's (the item versions are exact). Check-run IDs insi
 report keep the recording's values. A replayed change set does not name the imported
 Thread as its origin.
 
-## Open RG questions for Johannes
+## Reviewed source update (FR-CORPUS-3)
 
-- **RG 10's split.** 5,610 of RG 10's entries have no subentries: the whole regest is in
-  the head. They are carried as given; the sample leaves RG 10 out. Split them by a rule,
-  or keep them as one segment?
-- **The `_AM_` entries.** 568 entries of RG 2 have keys like `10208693_AM_336` and come
-  out of order. They are separate documents now. Keep them so, or attach them to the entry
-  their number names?
+On 20 October 2026, a disposable **corpus-only RG project** loaded the old JSON
+and proposed all current XML documents as a `replace_all` update. It used the
+application's `CorpusChangeSetService.propose_import`, the same proposal flow
+called by Workflow tool output. A fictional curator read the authenticated API
+review and merged its exact `reviewed_head`. This exercised the API/service flow;
+it was not a connector run or browser campaign. No seed items or saved runs were
+loaded, edited or replayed.
+
+Result: **72,070 → 72,696 documents**, **626 added, 57,326 modified, none removed**.
+All **14,744 unchanged document blob hashes** stayed identical. History has four
+reachable versions: creation, old import, proposal and curator merge. The old
+import `ce405ac9` remains readable; proposal `45556be1` was merged as `f44b9e81`,
+with the old version and proposal as its two parents. Provenance carries all ten
+XML digests and the RG_data revision. Repeating the same proposal is a no-op.
+Hashes and parents were independently checked directly in the corpus Git store.
+
+**Observed full-corpus times, Windows on this PC:** old import **538.8 s**;
+proposal creation **442.0 s**; old-import commit to reviewed-merge commit
+**508 s (8 min 28 s)**. The last figure is a Git timestamp interval, including
+preparation/review/merge after the old load, not the merge API response latency.
+Windows read-only Git objects interrupted cleanup before the precise monotonic
+merge timing report was saved; history and successful assertions were recovered
+and independently verified. The run used one full import/proposal, limits of
+100,000 documents / 128 MiB, disk synchronisation **off**, and concurrent checks.
+It does not replace the default seed's 37-minute measurement. The test database
+and disposable Git/knowledge stores were removed; source clones and conversions
+remain available for reuse.
+
+**See what changed:**
+
+- **Reviews** lists import proposals with added/modified/removed keys, character
+  and segment counts, source digests, and the exact head to merge or scrap. Merged
+  proposals link to current documents. This is an unpaginated change list without
+  an inline old/new text diff.
+- `GET /api/projects/{project}/corpus-change-sets` lists proposals;
+  `GET /api/content/corpus-change-sets/{id}` shows changes and provenance;
+  `POST .../{id}/merge` requires a corpus curator, reviewed head and reason.
+- `GET /api/corpora/{corpus}/versions` shows history and parents;
+  `GET /api/corpora/{corpus}/versions/{commit}/documents` lists exact references.
+  Read both versions through `GET /api/content/documents/{reference}` or the MCP
+  `read_source_text` tool. A read-only Git diff also compares stored document files.
+
+To repeat: convert the historical clone's `rg_json` and current clone's `rg_xml`
+separately; create a disposable corpus with the converter's segmentation; import
+the old documents; propose the complete new records and XML provenance through
+`propose_import`; review and merge its head; compare references at both commits.
+The ordinary `dmw_rg.upload` imports directly and does **not** exercise review.
+
+## Source questions for Johannes
+
+- The [source review](../../research/rg-source-update.md) settles the old RG 10 question:
+  all 5,610 old head-only entries now have regests; the final October correction fixed
+  11 residual cases. All 568 RG 2 `_AM_` IDs still exist as separate entries.
+- Upstream must confirm the distinct-text duplicate IDs `10600077` and `10700081`.
+  Relative to the GS export, `10600677` and `10700681` are missing. The converter reports
+  these collisions and retains the first occurrence; it does not rename source data.
+- The parent decides how to preserve or replace the modelling saved run's old document
+  version before making the updated source the default for the complete seed.

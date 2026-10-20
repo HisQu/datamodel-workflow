@@ -32,6 +32,7 @@ from dmw_rg.output import (
     LineFileWriter,
     write_json_file,
 )
+from dmw_rg.provenance import source_commit
 from dmw_rg.source import RgVolume, VolumeReader, find_volumes
 
 if TYPE_CHECKING:
@@ -112,6 +113,7 @@ def convert_corpus(source_directory: Path, output_directory: Path) -> dict[str, 
         "expected_segments_format": EXPECTED_SEGMENTS_FORMAT,
         "findings": findings_file.as_json_value(),
         "format": MANIFEST_FORMAT,
+        "source_commit": source_commit(volumes[0].path.parent),
         "segmentation": segmentation_file.as_json_value(),
         "volumes": volume_values,
     }

@@ -1,0 +1,110 @@
+--- a/src/rgdata/read_rg_xml.py
++++ b/src/rgdata/read_rg_xml.py
+@@ -105,6 +105,16 @@
+         source_xml.name,
+     )
+ 
++    # The 2026 DHI overhaul makes all volumes use this structure.
++    for vita in root.findall(".//petentenvita"):
++        _append_entry_rows(
++            rows=rows,
++            source_xml_name=source_xml.name,
++            entry_id_full=vita.get("id", ""),
++            head_elem=vita.find("head"),
++            sublemmas=vita.findall("regest"),
++        )
++
+     for eintrag in entries:
+         _append_entry_rows(
+             rows=rows,
+--- /dev/null
++++ b/src/rgdata/export/json_lines.py
+@@ -0,0 +1,42 @@
++"""Export 2026 XML with its upstream head/regest boundaries.
++
++One record per XML occurrence preserves duplicate IDs for callers to review.
++Only direct head/regest children supply prose; embedded indexes are not prose.
++"""
++from __future__ import annotations
++
++import json
++from pathlib import Path
++
++import typer
++
++from rgdata.read_rg_xml import discover_xml_files, normalize_text, parse_xml_file
++
++
++def export_json_lines(input_path: Path, output_path: Path) -> None:
++    with output_path.open("x", encoding="utf-8", newline="\n") as output:
++        for path in discover_xml_files(input_path):
++            root = parse_xml_file(path)
++            if root.tag != "rg":
++                raise ValueError(f"Expected unified 2026 XML: {path}")
++            for vita in root.findall("petentenvita"):
++                head = vita.find("head")
++                record = {
++                    "id": vita.get("id", ""),
++                    "header": {"text": normalize_text("".join(head.itertext()))
++                               if head is not None else ""},
++                    "subentries": {
++                        regest.get("id", "").rsplit("-", 1)[-1]: {
++                            "text": normalize_text("".join(regest.itertext()))
++                        }
++                        for regest in vita.findall("regest")
++                    },
++                }
++                output.write(json.dumps(record, ensure_ascii=False) + "\n")
++
++
++def export_json_lines_command(
++    input_path: Path = typer.Argument(..., help="Unified RG XML file or directory"),
++    output_path: Path = typer.Argument(..., help="New JSON Lines file"),
++) -> None:
++    export_json_lines(input_path, output_path)
+--- a/src/rgdata/cli.py
++++ b/src/rgdata/cli.py
+@@ -2,6 +2,7 @@
+ 
+ import typer
+ 
++from rgdata.export.json_lines import export_json_lines_command
+ from rgdata.export.tsv import export_tsv_command
+ from rgdata.export.tsv_gs import export_tsv_gs_command
+ 
+@@ -14,6 +15,7 @@
+     no_args_is_help=True,
+ )
+ app.add_typer(export_app, name="export")
++export_app.command("json-lines")(export_json_lines_command)
+ export_app.command("tsv")(export_tsv_command)
+ export_app.command("tsv_gs")(export_tsv_gs_command)
+ 
+--- /dev/null
++++ b/tests/test_unified_xml.py
+@@ -0,0 +1,25 @@
++import json
++from pathlib import Path
++
++from rgdata.export.json_lines import export_json_lines
++from rgdata.read_rg_xml import read_rg_xml
++
++
++def test_unified_xml_and_duplicate_ids(tmp_path: Path):
++    source = tmp_path / "rg1.xml"
++    source.write_text(
++        '<rg><petentenvita id="10100001"><head id="10100001-0">Ada.</head>'
++        '<regest id="10100001-1">First [uncertain].</regest>'
++        '<personenindex><name>Index only</name></personenindex></petentenvita>'
++        '<petentenvita id="10100001"><head>Bo.</head>'
++        '<regest id="10100001-1">Second.</regest></petentenvita></rg>',
++        encoding="utf-8",
++    )
++    assert len(read_rg_xml(source)) == 2
++    output = tmp_path / "entries.jsonl"
++    export_json_lines(source, output)
++    rows = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
++    assert len(rows) == 2
++    assert [row["id"] for row in rows] == ["10100001", "10100001"]
++    assert rows[0]["header"]["text"] == "Ada."
++    assert rows[0]["subentries"] == {"1": {"text": "First [uncertain]."}}
