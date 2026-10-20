@@ -110,6 +110,13 @@ elif behaviour == "derived_data":
             "bad_digest": refused(lambda: derived_data("../escape")),
         }
     )
+elif behaviour == "temporary_file":
+    import tempfile
+
+    with tempfile.NamedTemporaryFile() as handle:
+        handle.write(b"fictional")
+        handle.flush()
+        write_result({"written": True, "folder": tempfile.gettempdir()})
 elif behaviour == "exit_code":
     sys.exit(3)
 elif behaviour == "wait_for_connector":

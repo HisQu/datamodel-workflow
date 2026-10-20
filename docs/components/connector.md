@@ -694,7 +694,10 @@ which admission accepts only as `local`; the run's runtime identity reports it a
 provider contact stays `none` ([processes.md, As built: local embedding
 tools](processes.md#as-built-local-embedding-tools-2026-10-20)). Every run is
 granted both: Node through `--allow-fs-read`/`--allow-fs-write`, Python through the
-launcher's paths. Not built yet: a size bound with eviction (W2-2), and a store shared
+launcher's paths, each as configured and, when the PC owner linked the folder elsewhere,
+where the link points (campaign RGC-29). Every run folder also has its own writable `tmp/`,
+deleted with it; the Python runtime names it in `TMP`, `TEMP` and `TMPDIR`, since the empty
+environment names no temporary folder and libraries need one (RGC-28). Not built yet: a size bound with eviction (W2-2), and a store shared
 across PCs (Q-83).
 
 ## As built: consent to each tool version

@@ -14,6 +14,11 @@ export interface RunFolder {
   /** Where the tool writes; besides it, only an opted-in workspace (Q-81). */
   readonly outputDirectory: string;
   readonly resultFile: string;
+  /**
+   * The run's own temporary folder, writable and deleted with the run folder; runtimes name
+   * it as the process's temporary directory, since the empty environment names none.
+   */
+  readonly temporaryDirectory: string;
 }
 
 export function runFoldersDirectory(dataDirectory: string): string {
@@ -34,7 +39,7 @@ export interface RunFolderContents {
 
 /**
  * A new, empty folder holding the tool file and the runtime's support files (its SDK),
- * with an empty `out/` and `inputs/`; `request.json` follows once the inputs are in place
+ * with an empty `out/`, `inputs/` and `tmp/`; `request.json` follows once the inputs are in place
  * (`writeRunRequest`). Its name is the run ID, so one run never shares a folder with
  * another. The same layout for every runtime.
  */
@@ -55,8 +60,10 @@ export function prepareRunFolder(dataDirectory: string, runId: string, contents:
     inputDirectory: path.join(folderPath, "inputs"),
     outputDirectory: path.join(folderPath, "out"),
     resultFile: path.join(folderPath, "out", "result.json"),
+    temporaryDirectory: path.join(folderPath, "tmp"),
   };
   fs.mkdirSync(folder.outputDirectory);
+  fs.mkdirSync(folder.temporaryDirectory);
   fs.mkdirSync(folder.inputDirectory);
   fs.writeFileSync(folder.toolFile, contents.toolSource, "utf8");
   for (const file of contents.supportFiles) fs.copyFileSync(file.sourcePath, path.join(folderPath, file.name));

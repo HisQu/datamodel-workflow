@@ -161,6 +161,10 @@ this campaign), **worked around**, or **roadmap** ([roadmap-inputs.md](../../roa
 | RGC-25 | **No step could propose shapes once modelling change sets kept them out**, as the conventions now say. | low | worked around in the app: the process engineer authored a "Draft shapes" Workflow (reusing "Describe the request" and "Run the checks"). |
 | RGC-26 | **A reference vocabulary keeps its trigger forms in its own namespace.** The historians' taxonomy writes `stringInRG` and `stringInRGX` under `http://hisqu.de/rg_ontology/ontology/`, so the matcher, reading triggers through the core's Term properties, never saw its 796 word forms. | low | **fixed in the app:** "Reference vocabularies" names each vocabulary's `trigger_properties`; the taxonomy's categories now rank by trigger ("vac." → `Vakanzgrund_*`, "litig." → `Gerichtsprozess`, "nova prov." → `Neue_Provision`). |
 | RGC-27 | **No selector gives a tool the whole corpus.** `check_trigger_coverage` takes the corpus as `text_units`, but the selectors read only the Thread's subject (`subject_text`), so no step can run it over the bound corpus; the process engineer stopped and said so. | medium | roadmap: source scopes (vector-search V-1; another lane's work in progress). Until then the coverage check has no Workflow. |
+| RGC-28 | **Python tools had no temporary folder.** A tool process starts with an empty environment and may write only under `out/`, so `tempfile` found no usable directory and the Embedding package's index update failed in `embed_units` ("No usable temporary directory found"). | high (blocked every embedding tool) | **fixed:** every run folder gets its own `tmp/`, writable and deleted with the run; the Python runtime names it in `TMP`, `TEMP` and `TMPDIR` (`runFolder.ts`, `pythonToolRuntime.ts`; test "gives the tool a temporary folder of its own"). |
+| RGC-29 | **A linked model folder was refused.** This PC's campaign connector links `connector-data/models` to the folder `just embedding-model-fetch` filled; the package resolves the link, and the launcher refused the resolved path (`DMW_ACCESS_DENIED … snapshots/4328cf26…/config_sentence_transformers.json`). | medium | **fixed:** the run's grants name the derived-data and model folders both as configured and where a link points (`toolRunner.ts`; test "reads models from a model folder the PC owner linked elsewhere"). |
+| RGC-30 | **The consent prompt does not name an embedding tool's model.** `tools approve` shows the tool, version, reviewers, runtime and dependencies, but not the `[model]` the version will load. | low | roadmap: show model ID and revision in the consent prompt and on the review page. |
+| RGC-31 | **`maximum_examples` also caps the candidates.** When `few_shot_examples@1` feeds a tool (tags or items), the same 1 to 20 bound limits how many examples are ranked; the process engineer flagged it. Five candidates exist today. | low | roadmap: the `items` form of source scopes (V-1) for candidate sets, keeping `few_shot_examples@1` for what a prompt shows. |
 
 ## Results (2026-10-20)
 
@@ -184,3 +188,76 @@ owner's consent. The saved runs are in
 - **Data:** four reviewed annotation sets, the starter example set "Starter examples:
   modelling", 21 labels for the merged classes, and the guideline rebuilt with their
   trigger forms; one general competency question; one extraction run.
+
+## Few-shot examples by similarity (2026-10-20, evening)
+
+Beyond-the-bar item 1, after RGC-11 was fixed (commit `e16d5348`): local embedding tools run,
+and `few_shot_examples@1` renders ranked examples. Johannes's choice: multilingual MPNet
+(`paraphrase-multilingual-mpnet-base-v2`, revision `4328cf26…`, 768 dimensions) on the raw
+text, fused with a lexical ranking by RRF `k = 60`
+([embedding evaluation, Phase 2](../../research/embedding-evaluation.md#phase-2)).
+
+**Authoring (process engineer Codex `gpt-6.1-sol`, Thread "Few-shot examples by similarity:
+embed, rank, fuse", no non-DMW calls).** Two change sets:
+
+- **Tools** (`01a159ea…`): `embed_units` and `vector_query` (`model_use = "embedding"`, the
+  `[model]` table above; both call the pinned Embedding 0.5.0 CLI in-process),
+  `lexical_match` (BM25, k1 = 1.2, b = 0.75, no dependencies) and `merge_rankings` (RRF,
+  equal weights, depth 100). Sent back twice: the `derived` manifest copied the package's
+  build report, with an absolute path on the PC and per-run counts (so the same index got a
+  new digest each run, and a local path would reach the server's log); dead helper code;
+  segment markers (`[head]`, `[subentry.1]`) counted as BM25 tokens; then a wrong key into
+  the report, which nests the summary under `index` (the brief had not said so). Approved by
+  the curator and by Ben Reviewer, merged, and consented to by the PC owner per version
+  (four prompts).
+- **Steps and Workflows** (`01a159eb…`): sub-Workflow "Select similar examples" (embed the
+  `modelling`-tagged examples, rank densely and lexically against the subject, fuse, export
+  `examples`), new versions of the modelling Workflow, the propose step (`{examples}`:
+  `few_shot_examples@1`, ranking from input `similar`, at most 3, reduced before
+  `questions`) and its prompt. Sent back once: it pinned tool versions that never reached
+  `main`, and the query was rendered `plain` while the candidates carry segment markers, so
+  the exact-match exclusion could not fire. Merged after the fix.
+
+**Run** on RG 6 10605564 (Ulricus de Bickenbach: *nova provisio* of a provostship vacant by
+death, acceptance, dispensations for incompatible benefices, a bull reading and an
+extension), a new entry outside the starter set, CPU only (AMD Ryzen 7 7800X3D). The first
+runs found RGC-28 and RGC-29, fixed on the spot:
+
+| Step | Tool | Time | Note |
+|---|---|---|---|
+| Embed the candidates | `embed_units` | 14.1 s | 5 examples; Python start, torch import and model load dominate; the tool environment was installed once before (38 s) |
+| Dense ranking | `vector_query` | 11.1 s | almost all model load; the search itself is milliseconds |
+| Lexical ranking | `lexical_match` | 0.6 s | |
+| Fusion | `merge_rankings` | 0.2 s | |
+
+The index (FAISS Flat with vectors, mapping and manifest) is **36.7 KB** for 5 documents, in
+the PC's derived data under its digest. Every run recorded `provider_contact: none` and the
+model identity in the run and in the reported runtime.
+
+| Example (all tagged `modelling`) | Dense (cosine) | BM25 | Fused (RRF) | In the prompt |
+|---|---:|---:|---:|---|
+| RG 7 441: litigation, **renewed provision**, vacancies | **0.737** (1) | 12.92 (2) | 0.0325 (1) | 1st |
+| RG 5 240: granted **dispensations**, qualifications, benefice holdings | 0.703 (3) | **13.13** (1) | 0.0323 (2) | 2nd |
+| RG 3 58: mandate to provide, retention **dispensation**, vacancy | 0.721 (2) | 11.78 (3) | 0.0320 (3) | 3rd |
+| RG 9 5046: acceptance under an expectative grace, conditional provision | 0.645 (4) | 8.52 (4) | 0.0313 (4) | no |
+| RG 1 377: plenary remission for a married couple (seeded, 83 characters) | 0.562 (5) | 2.45 (5) | 0.0308 (5) | no |
+
+**Are the examples sensible?** Yes, for this entry. The three chosen are the three starter
+examples that share its matters: RG 7 441 has the same *de nova prov.* … *vac. p. o.* pattern,
+RG 5 240 the dispensation to hold incompatible benefices, RG 3 58 a dispensation with a
+vacancy. RG 9 5046 (expectative grace) is the starter example with least in common, and the
+seeded remission is last on both rankings. Dense and lexical agree on the top three and on
+the order of the last two. Tagging alone would have given the proposal all five in creation
+order, the seeded remission first. **Compared with the four starter examples:** the
+similarity selection is three of them, minus the least related one. Limits: five candidates
+show the mechanism, not retrieval quality; the dense scores of the top three lie within
+0.034; texts are cut at 128 tokens (the evaluation's chunk means need a package change).
+
+**Proposal.** The propose step (Codex) read the three examples (`references_read` names the
+exact versions and the ranking's entry; the prompt was 125,000 characters, no compaction
+needed) and proposed change set `01a15a07…`: `BullReading` and `GraceExtension` as
+subclasses of `Event` (each backed by two entries), the entry's few-shot example and one
+competency question; checks pass with 62 warnings. **Left open** for Johannes and the
+historians: new ontology classes need their judgement, and this run's purpose was the
+selection. A setup slip, not a finding: the Thread first ran under `dmw_tools_only`, so the
+term matcher had no workspace; the earlier modelling Threads used `annual-reports`.

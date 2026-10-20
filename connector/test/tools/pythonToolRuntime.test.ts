@@ -43,6 +43,7 @@ function specification(behaviour: string, changes: Partial<ToolRunSpecification>
 /** One data folder for the file, so the tool environment is installed once. */
 const dataDirectory = temporaryDirectory("python-tools");
 let runner: ToolRunner;
+let pythonRuntime: PythonToolRuntime;
 
 function outputsOf(result: ToolRunResult): Readonly<Record<string, JsonValue>> {
   if (result.outcome.kind !== "completed") throw new Error(`Expected a completed run, got ${JSON.stringify(result.outcome)}.`);
@@ -71,6 +72,7 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
     });
     const runtime = await PythonToolRuntime.detect("uv", environments);
     if (runtime === null) throw new Error("uv was found but did not start.");
+    pythonRuntime = runtime;
     runner = new ToolRunner({ dataDirectory, runtimes: [runtime], stderrLogBytes: 4096, logger: silentLogger, outputCheckMilliseconds: 50 });
   }, 300_000);
 
@@ -100,11 +102,17 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
       const names = Object.entries(environment).filter(([, value]) => value !== "").map(([name]) => name.toUpperCase());
       expect(names).not.toContain("DMW_TEST_FICTIONAL_API_KEY");
       expect(names).toContain(runFolderVariable);
-      const allowed = new Set([runFolderVariable, "DMW_MEMORY_LIMIT_MEGABYTES", "DMW_READ_PATHS", "DMW_WRITE_PATHS", "SYSTEMROOT"]);
+      const allowed = new Set([runFolderVariable, "DMW_MEMORY_LIMIT_MEGABYTES", "DMW_READ_PATHS", "DMW_WRITE_PATHS", "SYSTEMROOT", "TMP", "TEMP", "TMPDIR"]);
       expect(names.filter((name) => !allowed.has(name))).toEqual([]);
     } finally {
       Reflect.deleteProperty(process.env, "DMW_TEST_FICTIONAL_API_KEY");
     }
+  });
+
+  it("gives the tool a temporary folder of its own, inside the run folder", async () => {
+    const outputs = outputsOf(await run(specification("temporary_file")));
+    expect(outputs["written"]).toBe(true);
+    expect(outputs["folder"]).toMatch(/[\\/]tmp$/);
   });
 
   it("refuses, by declaration, reads and listings outside the run, writes outside out/, processes and the network", async () => {
@@ -140,6 +148,18 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
     expect((await run(specification("sleep", { limits: { ...limits, timeoutMilliseconds: 1500 } }))).outcome).toEqual({ kind: "timed_out" });
     expect(Date.now() - started).toBeLessThan(15_000);
   }, 60_000);
+
+  it("reads models from a model folder the PC owner linked elsewhere", async () => {
+    const shared = temporaryDirectory("python-shared-models");
+    fs.writeFileSync(path.join(shared, "fictional-model.txt"), "shared fictional weights", "utf8");
+    const linkedData = temporaryDirectory("python-linked-models");
+    fs.symlinkSync(shared, toolLocalData(linkedData).modelDirectory, "junction");
+    const linked = new ToolRunner({ dataDirectory: linkedData, runtimes: [pythonRuntime], stderrLogBytes: 4096, logger: silentLogger });
+    const digest = `sha256:${"ef".repeat(32)}`;
+    const outputs = outputsOf(await linked.run(specification("derived_data", {}, { digest, text: "an index" }), new AbortController().signal));
+    expect(outputs["model"]).toBe("shared fictional weights");
+    expect(outputs["write_models"]).toBe("denied");
+  });
 
   it("keeps derived data by digest across runs and lets tools only read the models", async () => {
     const local = toolLocalData(dataDirectory);

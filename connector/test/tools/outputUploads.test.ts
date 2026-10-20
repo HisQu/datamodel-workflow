@@ -16,7 +16,7 @@ function setUp(): { folder: RunFolder; note: string; uploaded: string[]; uploade
   fs.mkdirSync(outputDirectory);
   const note = path.join(temporaryDirectory("upload-user"), "notes.txt");
   fs.writeFileSync(note, "A fictional private note.", "utf8");
-  const folder: RunFolder = { path: root, requestFile: "", toolFile: "", inputDirectory: "", outputDirectory, resultFile: "" };
+  const folder: RunFolder = { path: root, requestFile: "", toolFile: "", inputDirectory: "", outputDirectory, resultFile: "", temporaryDirectory: "" };
   const uploaded: string[] = [];
   const uploader: ToolOutputUploader = (_output, file) => {
     const bytes = fs.readFileSync(file);

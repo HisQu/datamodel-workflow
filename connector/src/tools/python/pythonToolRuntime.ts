@@ -85,6 +85,10 @@ function preparedRuntime(environment: PythonEnvironment): PreparedRuntime {
           DMW_MEMORY_LIMIT_MEGABYTES: String(limits.memoryMegabytes),
           DMW_READ_PATHS: JSON.stringify(access.readPaths),
           DMW_WRITE_PATHS: JSON.stringify(access.writePaths),
+          // Python's `tempfile` and the libraries a tool uses need a temporary folder.
+          TMP: folder.temporaryDirectory,
+          TEMP: folder.temporaryDirectory,
+          TMPDIR: folder.temporaryDirectory,
         }),
       };
     },

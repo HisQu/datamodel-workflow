@@ -143,16 +143,26 @@ function failed(reason: Extract<ToolRunOutcome, { kind: "failed" }>["reason"], e
 }
 
 /**
- * The run folder to read, `out/` to write, the PC's derived data to read and write, its
+ * A local data folder as configured and, if the PC owner linked it elsewhere (one model
+ * folder for several connectors), where the link points: a tool may open it either way.
+ */
+function bothForms(folder: string): string[] {
+  const resolved = fs.realpathSync.native(folder);
+  return resolved === folder ? [folder] : [folder, resolved];
+}
+
+/**
+ * The run folder to read, `out/` and `tmp/` to write, the PC's derived data to read and write, its
  * models to read, and the workspace only as far as granted (Q-81). Workspace files given
  * as inputs are copies inside the run folder, so they need no grant.
  */
 function runAccess(folder: RunFolder, specification: ToolRunSpecification, localData: ToolLocalData): RunAccess {
   const workspace = specification.workspace;
-  const local = [localData.derivedDataDirectory, localData.modelDirectory];
+  const derivedData = bothForms(localData.derivedDataDirectory);
+  const models = bothForms(localData.modelDirectory);
   return {
-    readPaths: [folder.path, ...local, ...(workspace === null ? [] : [workspace.path])],
-    writePaths: [folder.outputDirectory, localData.derivedDataDirectory, ...(workspace?.access === "read_write" ? [workspace.path] : [])],
+    readPaths: [folder.path, ...derivedData, ...models, ...(workspace === null ? [] : [workspace.path])],
+    writePaths: [folder.outputDirectory, folder.temporaryDirectory, ...derivedData, ...(workspace?.access === "read_write" ? [workspace.path] : [])],
   };
 }
 
