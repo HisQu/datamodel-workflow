@@ -311,3 +311,7 @@ We don't want to carry the main ontology/taxonomy over it is just used for refer
 ## The process engineer and the bar for the RG campaign, same day, verbatim
 
 Those skills and improvements to the workflow overall you can also propose with the process engineer creating the mirrored v1 process to add and we can ofc also exceed/improve the v1 process where necessary, cut down steps that are convoluting it or create better skills or overall improve the guidance on when to create new ontology modules etc, so feel free to upgrade that. The least i d expect is the two step process with annotations and modelling the ontology part to work in the end proven on a few examples extending the modules by a few added general classes and properties audited by you. I ll check on it and also be able to change/correct things after
+
+## Reuse first when building processes in DMW, same day, verbatim
+
+one thing we need to make sure is, that wehn building processes in the DMW itself, it euses and builds on stuff already there

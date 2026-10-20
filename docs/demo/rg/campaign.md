@@ -53,6 +53,17 @@ modelling step has something real to add.
 5. Simplifications: v1 steps that add little, merged or dropped, each with its reason.
 6. Trigger coverage, the guideline-lookup skill, and "Find similar entries".
 
+## Task 0: teach the process engineer to reuse first
+
+Johannes: "when building processes in the DMW itself, it uses and builds on stuff already
+there" ([verbatim](../../sources/johannes-intent-2026-10-20.md#reuse-first-when-building-processes-in-dmw-same-day-verbatim)).
+The engine gives the agent `find_process_items` and `item_usages`, and reviews show a
+"possible duplicate" check (being built). In the app, the process engineer proposes an
+improved `dmw-authoring` skill: before creating anything, search for existing steps,
+sub-Workflows, tools, skills and artifacts; prefer composing or binding them; extend an item
+through a new version or a parameter rather than copy it; reuse pinned HisQu packages in
+tools; say in the change set's description what was reused and why anything new was needed.
+
 ## First task: make the generic items binding-driven
 
 The engine supports it (commit `ea716599`; [processes.md, Bindings](../../components/processes.md)):
@@ -95,6 +106,7 @@ roadmap.
 - **Everything recorded.** Each authoring Thread, its change sets and the runs become saved
   example runs in the RG project (Thread import), so anyone can see how the processes came
   about.
+- **Reuse first.** Every new item says what it reuses; a new item that duplicates an existing one is sent back. The "possible duplicate" check runs on every change set.
 - **Reusable output.** Merged generic items are exported with `dmw-seed-export` into
   `server/seed/library/`; RG keeps only its bindings.
 
@@ -106,6 +118,7 @@ roadmap.
   Does it fit the core's existing hierarchy and naming conventions? Is a near-equivalent
   already in the core? Does the historians' taxonomy say something that changes the choice?
   Is each one supported by at least two entries?
+- Does it reuse what exists? Is any new item really needed, or would a new version, a parameter or a binding of an existing item do? Does the "possible duplicate" check flag anything?
 - Is the change the smallest one that does the job?
 
 ## Findings
