@@ -83,3 +83,11 @@ Each changed passage carries an `<!-- DMW adaptation: … -->` comment. In summa
    `DMW adaptation` passage. Check `NOTICE.md` and `LICENSE` for provenance changes.
 4. Update the commits in this file, rerun the frontmatter and grep checks, delete the
    scratch clone, and propose the commit.
+
+## `frontend-design` (Anthropic)
+
+`frontend-design/SKILL.md` and `frontend-design/LICENSE.txt` are unchanged copies from
+[anthropics/skills@41bbe19](https://github.com/anthropics/skills/tree/41bbe19d1a1a7eaab5e7bb9050a417e5c6cffc8f/skills/frontend-design),
+copied 2026-10-20. They are licensed under the Apache License 2.0, whose full text is in
+`frontend-design/LICENSE.txt`. To update, diff the upstream folder against this commit and
+copy both files again.
