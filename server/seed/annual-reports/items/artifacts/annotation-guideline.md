@@ -1,6 +1,7 @@
 <!-- dmw-artifact/1 -->
 <!-- item_id: 01a155ea-395a-7d83-a736-ae61f0575f4c -->
 <!-- name: Annotation guideline -->
+<!-- description: The annotation guideline, a placeholder until the guideline Workflow renders it from the label list and the ontology. -->
 <!-- media_type: text/markdown -->
 <!-- schema: markdown -->
 

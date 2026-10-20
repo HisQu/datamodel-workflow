@@ -1,0 +1,216 @@
+# dmw-ontology-module/1
+# item_id: 01a15806-d722-75c5-a78e-28cbd3a18305
+# name: RG core: events, states, participations, roles
+
+@prefix : <https://hisqu.de/ontology#> .
+@prefix bibo: <http://purl.org/ontology/bibo/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix doap: <http://usefulinc.com/ns/doap#> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rg: <https://hisqu.de/ontology#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+:AcademicQualification a owl:Class ;
+    rdfs:label "Academic qualification"@en , "Akademische Qualifikation"@de ;
+    rdfs:subClassOf :State ;
+    skos:definition "A source-stated academic degree or qualification held by a person, distinct from an institutional office."@en ;
+    skos:example "10500240, head: mag. in theol.; 10603158, head: bac. in theol. mag. in art.; 10901735, head: lic. in decr."@en ;
+    :stringInRG "bac."@la , "lic."@la , "mag."@la .
+
+:ActorRole a owl:Class ;
+    obo:IAO_0000112 "Das Amt eines Kanonikers an St. Severus in Erfurt; eine Anwartschaft auf eine vakante\nPfarrei (Pfründe); die Funktion eines päpstlichen Familiars; der Beruf eines Arztes."@de , "The office of a canon at St Severus in Erfurt; an expectancy of a vacant parish (benefice);\nthe function of a papal familiar; the occupation of a physician."@en ;
+    obo:IAO_0000115 "An abstract, socially or institutionally constituted position which an actor can occupy and\nto which rights, duties, activities, or revenues are typically attached. A role is distinct from\nits incumbent and from the act of taking it on: it persists as a stable entity regardless of\nwhether it is currently held, vacant, or held only as an expectancy. Within the Repertorium\nGermanicum the class subsumes ecclesiastical and secular offices, benefices, institutionalised\nfunctions, and occupations."@en , "Eine abstrakte, sozial oder institutionell konstituierte Position, die ein Akteur einnehmen\nkann und an die typischerweise Rechte, Pflichten, Tätigkeiten oder Einkünfte geknüpft sind. Eine\nRolle ist von ihrem Träger und vom Akt ihrer Übernahme zu unterscheiden: sie besteht als stabile\nEntität fort, unabhängig davon, ob sie aktuell besetzt, vakant oder anwartschaftlich erwartet\nwird. Im Repertorium Germanicum subsumiert die Klasse kirchliche und weltliche Ämter, Pfründen,\ninstitutionalisierte Funktionen sowie Berufe."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/ontology> ;
+    rdfs:label "Actor Role"@en , "Akteur-Rolle"@de ;
+    skos:scopeNote "Oberklasse für die in der erweiterten RG-Ontologie geführten Klassen :Amt, :Pfruende,\n:Funktion und :Beruf. Begrifflich zu unterscheiden von Status-Klassen wie :Pfruendenstatus, die\nden Zustand einer Rolle beschreiben (vakant, besetzt, expectativ), nicht die Rolle selbst, und\nvon :Aktivitaet, die die zeitlich gebundene Ausübung einer Rolle bezeichnet.\nGeplantes Alignment (zukünftige Version): in der CIDOC-CRM-Kernspezifikation existiert kein\ndirektes Äquivalent; eine Modellierung über crm:E55_Type oder als eigenständige Klasse in einer\nCRM-Erweiterung ist zu prüfen."@de .
+
+:BeneficeAcceptance a owl:Class ;
+    rdfs:label "Benefice acceptance"@en , "Pfründenannahme"@de ;
+    rdfs:subClassOf :Event ;
+    skos:definition "An act of accepting an offered or available benefice, distinct from its grant, installation or subsequent possession."@en ;
+    skos:example "10905046, head: vig. gr. expect. can. et preb. eccl. Wladislav. vac. p.o. Pauli Rath acc.; 10508135, head: qui canonn. et prebb. eccl. s. Stephani ac eccl. s. Johannis Constant. vig. gr. expect. s.d. 25. apr. 31 acc."@en ;
+    :stringInRG "acc."@la .
+
+:BeneficeHolding a owl:Class ;
+    rdfs:label "Benefice holding"@en , "Pfründenbesitz"@de ;
+    rdfs:subClassOf :State ;
+    skos:definition "A source-stated possession of one or more benefices by an actor, distinct from a request, grant or future entitlement to acquire them."@en ;
+    skos:example "10500240, subentry.1: quam obtin.; quos obtin.; 10504307, subentry.1, notice dated 3. aug. 34: insimul 100 l. T. p., quos obtin.; notice dated 3. iul. 36: quem p. 1 an. possidet"@en ;
+    :stringInRG "obtin."@la , "possidet"@la .
+
+:BeneficeIncompatibility a owl:Class ;
+    rdfs:label "Benefice incompatibility"@en , "Pfründeninkompatibilität"@de ;
+    rdfs:subClassOf :State ;
+    skos:definition "A canonical incompatibility of benefices that can be described as a legal subject without asserting that an actor actually holds incompatible benefices."@en ;
+    skos:example "10500240, subentry.1: de disp. ad incompat.; conc. de omn. et de incompat. ad vitam; 10504307, subentry.1, notice dated 19. ian. 36: unac. benef. incompat. retin. val. ad vitam"@en ;
+    :stringInRG "incompat."@la .
+
+:BirthImpediment a owl:Class ;
+    rdfs:label "Birth impediment"@en , "Geburtsbedingtes Weihe- oder Pfründenhindernis"@de ;
+    rdfs:subClassOf :State ;
+    skos:definition "A source-stated canonical impediment arising from the circumstances of a person's birth, without implying that a dispensation alters the person's parentage."@en ;
+    skos:example "10500240, subentry.1: def. nat. (p., s.); 10603158, subentry.1, final notice: disp. sup. def. nat. (p. s.)"@en ;
+    :stringInRG "def. nat."@la .
+
+:Concession a owl:Class ;
+    rdfs:label "Bewilligung"@de , "Concession"@en ;
+    rdfs:subClassOf :Event ;
+    skos:definition "An event granting a requested favour or permission, without by itself asserting that the beneficiary exercised it."@en ;
+    skos:example "10500240, subentry.1: conc. de omn. et de incompat. ad vitam; 10504307, subentry.1, notice dated 19. ian. 36: conc. ad 3 an."@en ;
+    :stringInRG "conc."@la .
+
+:Death a owl:Class ;
+    rdfs:label "Death"@en , "Tod"@de ;
+    rdfs:subClassOf :Event ;
+    skos:definition "An event in which a person dies, without implying that the date of the register notice is the date of death."@en ;
+    skos:example "10300058: vac. per ob. Mensonis; 10300230: vac. per ob. Nicolai Straszburg"@en ;
+    :stringInRG "ob."@la .
+
+:DeceasedStatus a owl:Class ;
+    rdfs:label "Deceased status"@en , "Verstorbenenstatus"@de ;
+    rdfs:subClassOf :State ;
+    skos:definition "A source-stated status of a person as deceased, without asserting a separately dated death event."@en ;
+    skos:example "10700441, head: quond. Jacobum Sunenkremer; subentry.1: quond. Johannis Middelman; 10702866, head: quond. Henricum Buck"@en ;
+    :stringInRG "quond."@la .
+
+:Dispensation a owl:Class ;
+    rdfs:label "Dispens"@de , "Dispensation"@en ;
+    rdfs:subClassOf :Event ;
+    skos:definition "An event granting an exemption from an otherwise applicable canonical rule, without asserting that the permitted conduct occurred."@en ;
+    skos:example "10300058: cum disp. retin. decan. cum prepos. ad 4 an.; 10300862: disp. retin. dign. cum prepos. ad vitam"@en ;
+    :stringInRG "disp."@la .
+
+:Event a owl:Class ;
+    obo:IAO_0000112 "Die Provision eines Benefiziums durch Papst Martin V. im Jahr 1423 als zentrales Ereignis\neines Registereintrags."@de , "The provision of a benefice by Pope Martin V. in 1423 as the central event of a register\nentry."@en ;
+    obo:IAO_0000115 "An occurrence asserted by or related to a factoid. Events may be legal (e.g.\nprovision, resignation, dispensation), administrative (e.g. expedition, registration), or\nbiographical (e.g. death, ordination) in nature. The source-near claim about an event is\ndocumented on the factoid; the event itself may be used for consolidated or inferred\nhistorical modelling."@en , "Ein Geschehen, das durch ein Faktoid behauptet oder auf dieses bezogen ist.\nEreignisse können rechtlicher (z. B. Provision, Resignation, Dispens), administrativer\n(z. B. Expedition, Registrierung) oder biographischer Natur (z. B. Tod, Weihe) sein. Die\nquellennahe Aussage über ein Ereignis wird am Faktoid dokumentiert; das Ereignis selbst kann\nfür konsolidierte oder erschlossene historische Modellierung verwendet werden."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/ontology> ;
+    rdfs:label "Ereignis"@de , "Event"@en ;
+    skos:scopeNote "Diese Klasse verbindet Faktoide mit Akteuren. Ein Ereignis verweist mit \n:hasParticipation auf eine Beteiligung; die Beteiligung verweist mit :participatingActor \nauf den Akteur und mit :inRole auf die Rolle, die in diesem konkreten Ereignis \nbehauptet wird."@de , "This class connects factoids to actors. An event points to a participation \nwith :hasParticipation; the participation points to the actor with :participatingActor and to the \nrole asserted in this specific event with :inRole."@en .
+
+:ExpectativeEntitlement a owl:Class ;
+    rdfs:label "Expectative entitlement"@en , "Expektanzberechtigung"@de ;
+    rdfs:subClassOf :State ;
+    skos:definition "A source-stated legal entitlement under an expectative grace to seek or accept a benefice, without asserting actual possession."@en ;
+    skos:example "10905046, head: qui vig. gr. expect. can. et preb. eccl. Wladislav. vac. p.o. Pauli Rath acc.; 10508135, head: qui canonn. et prebb. eccl. s. Stephani ac eccl. s. Johannis Constant. vig. gr. expect. s.d. 25. apr. 31 acc."@en ;
+    :stringInRG "gr. expect."@la .
+
+:LetterExpedition a owl:Class ;
+    rdfs:label "Briefexpedition"@de , "Letter expedition"@en ;
+    rdfs:subClassOf :Event ;
+    skos:definition "An administrative act of expediting a letter, distinct from granting its underlying favour or specifying an expedition modality."@en ;
+    skos:example "10905046, subentry.1: m. (exped. 21. mai. 68) L 667 135v-137v.; 10301724, subentry.1: exped. litt. super par. eccl. s. Nicolai e. m. Wratislav. 13 nov. 1411 R 331 35v."@en ;
+    :stringInRG "exped."@la , "exped. litt."@la .
+
+:Litigation a owl:Class ;
+    rdfs:label "Litigation"@en , "Rechtsstreit"@de ;
+    rdfs:subClassOf :Event ;
+    skos:definition "A legal dispute described by a source, without implying an adjudication or outcome."@en ;
+    skos:example "10700441, head: litig. contra quond. Jacobum Sunenkremer tunc intrusum; 10702866, head: litig. contra quond. Henricum Buck asad."@en ;
+    :stringInRG "litig."@la .
+
+:NobleOrigin a owl:Class ;
+    rdfs:label "Adlige Herkunft"@de , "Noble origin"@en ;
+    rdfs:subClassOf :State ;
+    skos:definition "A source-asserted state of noble descent, without identifying unnamed ancestors or specifying a rank of nobility."@en ;
+    skos:example "10300058: de nob. gen.; 10406019: ex utr. de nob. gen."@en ;
+    :stringInRG "de nob. gen."@la .
+
+:Participation a owl:Class ;
+    obo:IAO_0000112 ":Partic_A bezeichnet die Beteiligung von :Joannes_XYZ als :Recipient an\n:Conferral_001; :Partic_B bezeichnet die Beteiligung von :PopeClementV als :Grantor an\ndemselben Ereignis."@de , ":Partic_A denotes the participation of :Joannes_XYZ as :Recipient in :Conferral_001;\n:Partic_B denotes the participation of :PopeClementV as :Grantor in the same event."@en ;
+    obo:IAO_0000115 "An event-specific participation of an actor in a particular role. Participations mediate\nbetween events and actors so that roles are modelled in context of a particular event."@en , "Eine ereignisbezogene Beteiligung eines Akteurs in einer bestimmten Rolle. Beteiligungen\nvermitteln zwischen Ereignissen und Akteuren."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/ontology> ;
+    rdfs:label "Beteiligung"@de , "Participation"@en ;
+    rdfs:subClassOf [
+        a owl:Class ;
+        owl:intersectionOf ( [
+            a owl:Restriction ;
+            owl:onProperty :inRole ;
+            owl:someValuesFrom :ActorRole
+        ] [
+            a owl:Restriction ;
+            owl:onProperty :participatingActor ;
+            owl:someValuesFrom :Actor
+        ] )
+    ] ;
+    skos:scopeNote "Die Klasse erlaubt die Modellierung eines Akteurs mit einer bestimmten Rolle."@de , "This class allows to model an actor as participant in a specific role."@en .
+
+:Petition a owl:Class ;
+    rdfs:label "Bittgesuch"@de , "Petition"@en ;
+    rdfs:subClassOf :Event ;
+    skos:definition "An event in which an actor requests a favour or decision, including a request made on another actor's behalf."@en ;
+    skos:example "10300058: supplic. capit. eccl. Monast.; 10300230: supplic. Wladislao rege Polon."@en ;
+    :stringInRG "supplic."@la .
+
+:ProspectiveVacancy a owl:Class ;
+    rdfs:label "Künftige Vakanz"@de , "Prospective vacancy"@en ;
+    rdfs:subClassOf :Vacancy ;
+    skos:definition "A vacancy described by the source as still to occur, with absence of an incumbent applying at the prospective time rather than being asserted for the notice date."@en ;
+    skos:example "10700441, subentry.1: vacat. p. resign. Johannis Wedel; 10301494, subentry.1: vacat. per resign. Arnoldi Terhouen"@en ;
+    :stringInRG "vacat."@la .
+
+:ProvisionMandate a owl:Class ;
+    rdfs:label "Mandate to provide"@en , "Provisionsmandat"@de ;
+    rdfs:subClassOf :Event ;
+    skos:definition "An event in which an authority orders provision to an office or benefice, without asserting that the commanded provision or installation was executed."@en ;
+    skos:example "10300058: m. (supplic. capit. eccl. Monast.) prov. super decan.; 10300230: m. prov. supplic. Wladislao rege Polon. super prepos."@en ;
+    :stringInRG "m. prov."@la .
+
+:ProvisionSiNeutri a owl:Class ;
+    rdfs:label "Provision si neutri"@de , "Provision si neutri"@en ;
+    rdfs:subClassOf :Event ;
+    skos:definition "A provision conditional on neither opposing litigant having a right to the disputed benefice, without asserting that the condition was met or provision executed."@en ;
+    skos:example "10905046, subentry.1: de prov. si neutri de eisdem (6 m. arg.); 10409028, subentry.1: de prov. si neutri de can. et preb. Herbip. vac. p. o. Tiderici Czobel sup. quib. litig. contra Wilhelmum de Nassaw"@en ;
+    :stringInRG "prov. si neutri"@la , "si neutri"@la .
+
+:RenewedProvision a owl:Class ;
+    rdfs:label "Erneute Provision"@de , "Renewed provision"@en ;
+    rdfs:subClassOf :Event ;
+    skos:definition "A renewed provision to a benefice, without by itself asserting a petition, mandate, grant or installation."@en ;
+    skos:example "10700441, subentry.1: de nova prov. de perp. vicar.; 10702058, subentry.1: de nova prov. de prepos. eccl. s. Stephani Bamberg."@en ;
+    :stringInRG "nova prov."@la .
+
+:Resignation a owl:Class ;
+    rdfs:label "Resignation"@de , "Resignation"@en ;
+    rdfs:subClassOf :Event ;
+    skos:definition "A renunciation of an office, benefice or associated right, which a source may describe as completed or prospective without establishing its execution date."@en ;
+    skos:example "10700441, subentry.1: vac. p. resign. quond. Johannis Middelman; vacat. p. resign. Johannis Wedel; 10702058, subentry.1: vac. p. resign. Alberti de Wirthem; 10301494, subentry.1: vacat. per resign. Arnoldi Terhouen"@en ;
+    :stringInRG "resign."@la .
+
+:State a owl:Class ;
+    obo:IAO_0000112 "Der Besitz eines Benefiziums durch einen Akteur; die Registrierung eines Kanonikers in einem Domkapitel."@de , "The possession of a benefice by an actor; the registration of a canon in a cathedral chapter."@en ;
+    obo:IAO_0000115 "A state asserted by a factoid. States may be legal (e.g. possession, benefice status), administrative (e.g. registration, \nexpedition), or biographical (e.g. status as canon) in nature. The source-near claim about a state is documented on the factoid."@en , "Ein Zustand, der durch eine behauptet wird. Zustände können rechtlicher (z. B. Besitz, Pfründenstatus), administrativer\n(z. B. Registrierung, Expedition) oder biographischer Natur (z. B. Status als Kanoniker) sein. Die quellennahe Aussage über einen \nZustand wird am Faktoid dokumentiert."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/ontology> ;
+    rdfs:label "State"@en , "Zustand"@de ;
+    skos:scopeNote "Diese Klasse verbindet Faktoide mit Akteuren. Ein Zustand verweist mit :hasParticipation auf eine Beteiligung; die Beteiligung verweist mit :participatingActor auf den Akteur und mit :inRole auf die Rolle, die in diesem konkreten Zustand behauptet wird."@de , "This class connects factoids to actors. A state points to a participation with :hasParticipation; the participation points to the actor with :participatingActor and to the role asserted in this specific state with :inRole."@en .
+
+:UnlawfulBeneficeHolding a owl:Class ;
+    rdfs:label "Unlawful benefice holding"@en , "Unrechtmäßiger Pfründenbesitz"@de ;
+    rdfs:subClassOf :BeneficeHolding ;
+    skos:definition "A source-stated possession of a benefice without lawful entitlement, including an intruder's occupation."@en ;
+    skos:example "10700441, head: tunc intrusum; subentry.1: Bernardus Schutte indebite occup.; 10605113, subentry.1: Mathias de Czanotil cler. Poznan. presentatus p. Johannem de Popowo can. Poznan. eam indebite obtin."@en ;
+    :stringInRG "indebite obtin."@la , "indebite occup."@la , "intrusum"@la .
+
+:Vacancy a owl:Class ;
+    rdfs:label "Vacancy"@en , "Vakanz"@de ;
+    rdfs:subClassOf :State ;
+    skos:definition "A state in which an office or benefice lacks an incumbent."@en ;
+    skos:example "10300058: decan. eiusdem eccl. vac. per ob. Mensonis; 10300230: prepos. eccl. Gneznen. vac. per ob. Nicolai Straszburg"@en ;
+    :stringInRG "vac."@la , "vacat."@la .
+
+:inRole a owl:ObjectProperty ;
+    obo:IAO_0000112 ":Partic_A :inRole :Recipient .\n:Partic_B :inRole :Grantor ."@de , ":Partic_A :inRole :Recipient .\n:Partic_B :inRole :Grantor ."@en ;
+    obo:IAO_0000115 "Links a participation to the role in which the actor appears in this specific event.\nThe role is therefore contextual and is not modelled as a global attribute of the actor."@en , "Verknüpft eine Beteiligung mit der Rolle, in der der Akteur in diesem konkreten\nEreignis auftritt. Die Rolle ist damit kontextuell und nicht als globale Eigenschaft des\nAkteurs modelliert."@de ;
+    rdfs:domain :Participation ;
+    rdfs:isDefinedBy <https://hisqu.de/ontology> ;
+    rdfs:label "in Rolle"@de , "in role"@en ;
+    rdfs:range :ActorRole .
+
+:stringInRG a owl:AnnotationProperty ;
+    rdfs:label "Register form as lexical cue"@en , "Registerform als Erkennungshinweis"@de ;
+    skos:definition "A general register word form or abbreviation used as a curated lexical cue for a term, rather than an entry-specific quotation."@en .

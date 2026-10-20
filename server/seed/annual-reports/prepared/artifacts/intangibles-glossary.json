@@ -119,6 +119,7 @@
     ]
   },
   "derived_from": [],
+  "description": "The terms annual reports use for intangibles, with their meaning, so agents and annotators read them the same way.",
   "format": "dmw-artifact/1",
   "item_id": "01a15428-d278-795b-8020-c1140e7302ca",
   "media_type": "application/json",

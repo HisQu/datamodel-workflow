@@ -1,0 +1,17 @@
+{
+  "example_answer": "Yes: separate Factoids assert an acceptance Event and an expectative entitlement State; their co-occurrence alone does not encode the legal-basis relation or assert possession.",
+  "expected_result": {
+    "kind": "boolean",
+    "value": true
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a1592a-fc1a-760f-ae03-84aeded54c2f",
+  "question": "Can the same structural element preserve benefice acceptance and expectative entitlement in separate source-supported claims?",
+  "sparql": "PREFIX rg: <https://hisqu.de/ontology#>\nASK WHERE {\n ?element rg:hasAssertion ?acceptanceClaim, ?entitlementClaim .\n ?acceptanceClaim a rg:Factoid ; rg:assertsEvent ?acceptance ; rg:hasSource ?acceptanceQuote .\n ?acceptance a rg:BeneficeAcceptance .\n ?entitlementClaim a rg:Factoid ; rg:assertsState ?entitlement ; rg:hasSource ?entitlementQuote .\n ?entitlement a rg:ExpectativeEntitlement .\n FILTER (?acceptanceClaim != ?entitlementClaim)\n}",
+  "tags": [
+    "benefice",
+    "expectancy",
+    "modelling"
+  ]
+}

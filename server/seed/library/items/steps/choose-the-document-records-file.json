@@ -1,0 +1,12 @@
+{
+  "description": "Ask for the path of a document records file inside the workspace.",
+  "format": "dmw-step/2",
+  "inputs": {},
+  "instructions": "Enter the path of the UTF-8 JSON Lines file relative to the workspace opened by this Thread's permission profile. Each line must be an object with a non-empty string key, a string text, and a metadata object. Keys must be unique. The next step proposes a complete replacement of the bound corpus. Review its findings and document count under Reviews before merging; correct any rejected lines and rerun. Previous document versions remain readable in corpus history.",
+  "item_id": "01a158ba-27e8-718f-8590-4ccc7df3637c",
+  "kind": "human",
+  "name": "Choose the document records file",
+  "response": {
+    "kind": "text"
+  }
+}

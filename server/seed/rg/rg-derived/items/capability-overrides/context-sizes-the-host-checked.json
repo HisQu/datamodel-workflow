@@ -1,0 +1,24 @@
+{
+  "description": "Claude Code and Codex do not report their models' context size, and DMW does not guess (capabilities.md CAP-3). The host asserts it for this project from the vendor's documentation.",
+  "entries": [
+    {
+      "key": "context_tokens",
+      "model_match": "*",
+      "note": "Anthropic documents a 200,000-token context window for the models Claude Code runs; checked by the host on 2026-10-20.",
+      "route_kind": "agent",
+      "route_match": "@agentclientprotocol/claude-agent-acp",
+      "value": 200000
+    },
+    {
+      "key": "context_tokens",
+      "model_match": "*",
+      "note": "Codex's own model catalogue on this PC (models_cache.json, 2026-10-20) gives a 272,000-token context window for its smallest current model (gpt-6-sol) and 500,000 for gpt-6.1-sol; the lower value is asserted for every Codex model. Checked by the host on 2026-10-20.",
+      "route_kind": "agent",
+      "route_match": "@agentclientprotocol/codex-acp",
+      "value": 272000
+    }
+  ],
+  "format": "dmw-capability-overrides/1",
+  "item_id": "01a1581a-fef2-7434-b873-cca1acb8c276",
+  "name": "Context sizes the host checked"
+}

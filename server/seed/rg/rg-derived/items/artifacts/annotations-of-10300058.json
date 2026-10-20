@@ -1,0 +1,203 @@
+{
+  "content": {
+    "annotations": [
+      {
+        "end": 18,
+        "label": "person",
+        "note": "",
+        "quote": "Henricus van Buren",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#head",
+        "start": 0
+      },
+      {
+        "end": 31,
+        "label": "state",
+        "note": "",
+        "quote": "de nob. gen.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#head",
+        "start": 19
+      },
+      {
+        "end": 34,
+        "label": "event",
+        "note": "Interpreted as a mandate in the provision formula; the abbreviation is not expanded in the supplied reading.",
+        "quote": "m.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 32
+      },
+      {
+        "end": 44,
+        "label": "event",
+        "note": "",
+        "quote": "supplic.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 36
+      },
+      {
+        "end": 65,
+        "label": "institution",
+        "note": "The chapter as an ecclesiastical institution.",
+        "quote": "capit. eccl. Monast.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 45
+      },
+      {
+        "end": 72,
+        "label": "event",
+        "note": "",
+        "quote": "prov.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 67
+      },
+      {
+        "end": 85,
+        "label": "actor_role",
+        "note": "",
+        "quote": "decan.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 79
+      },
+      {
+        "end": 99,
+        "label": "institution",
+        "note": "",
+        "quote": "eiusdem eccl.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 86
+      },
+      {
+        "end": 104,
+        "label": "state",
+        "note": "",
+        "quote": "vac.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 100
+      },
+      {
+        "end": 112,
+        "label": "event",
+        "note": "",
+        "quote": "ob.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 109
+      },
+      {
+        "end": 121,
+        "label": "person",
+        "note": "",
+        "quote": "Mensonis",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 113
+      },
+      {
+        "end": 133,
+        "label": "actor_role",
+        "note": "",
+        "quote": "can.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 129
+      },
+      {
+        "end": 142,
+        "label": "actor_role",
+        "note": "",
+        "quote": "preb.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 137
+      },
+      {
+        "end": 159,
+        "label": "institution",
+        "note": "",
+        "quote": "eccl. Paderburn.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 143
+      },
+      {
+        "end": 170,
+        "label": "actor_role",
+        "note": "",
+        "quote": "prepos.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 163
+      },
+      {
+        "end": 176,
+        "label": "actor_role",
+        "note": "",
+        "quote": "can.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 172
+      },
+      {
+        "end": 185,
+        "label": "actor_role",
+        "note": "",
+        "quote": "preb.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 180
+      },
+      {
+        "end": 199,
+        "label": "institution",
+        "note": "",
+        "quote": "eccl. Monast.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 186
+      },
+      {
+        "end": 241,
+        "label": "institution",
+        "note": "",
+        "quote": "d. eccl.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 233
+      },
+      {
+        "end": 259,
+        "label": "event",
+        "note": "Dispensation to retain the roles together; this does not assert that retention actually occurred.",
+        "quote": "disp. retin.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 247
+      },
+      {
+        "end": 266,
+        "label": "actor_role",
+        "note": "",
+        "quote": "decan.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 260
+      },
+      {
+        "end": 278,
+        "label": "actor_role",
+        "note": "",
+        "quote": "prepos.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 271
+      },
+      {
+        "end": 312,
+        "label": "curial_unit_of_transmission",
+        "note": "",
+        "quote": "L 138 69v.",
+        "segment": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1",
+        "start": 302
+      }
+    ],
+    "document": "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a",
+    "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+  },
+  "derived_from": [
+    "01a15888-b3a3-7388-8a8c-ce93a1eb5169@b2e4da199233ff955d7719bb994fa83b7cc16604",
+    "01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a",
+    "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+  ],
+  "description": "The reviewed annotations of RG entry 10300058 from its modelling run, kept as the evidence its model was built from.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a158c8-088b-739e-9a96-da7135ceabc4",
+  "media_type": "application/json",
+  "name": "Annotations of 10300058",
+  "schema": "dmw-annotation-set/1"
+}

@@ -1,0 +1,360 @@
+{
+  "description": "Die neun übernommenen Kernlabels (CO-8), ergänzt um spezifische Klassen mit RG-Triggern aus der geprüften Ontologie, für die Annotation ausdrücklich genannter Sachverhalte.",
+  "format": "dmw-label-list/1",
+  "item_id": "01a15806-d722-75c5-a78e-28c64e2dc86f",
+  "labels": [
+    {
+      "description": "Diese Klasse umfasst Personen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
+      "examples": [],
+      "guidelines": "",
+      "key": "person",
+      "name": "Person",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Person"
+      ]
+    },
+    {
+      "description": "Diese Klasse umfasst Gruppen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
+      "examples": [],
+      "guidelines": "",
+      "key": "group",
+      "name": "Gruppe",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Group"
+      ]
+    },
+    {
+      "description": "Diese Klasse umfasst Institutionen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
+      "examples": [],
+      "guidelines": "",
+      "key": "institution",
+      "name": "Institution",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Institution"
+      ]
+    },
+    {
+      "description": "Eine abstrakte, sozial oder institutionell konstituierte Position, die ein Akteur einnehmen kann und an die typischerweise Rechte, Pflichten, Tätigkeiten oder Einkünfte geknüpft sind. Im Repertorium Germanicum subsumiert die Klasse kirchliche und weltliche Ämter, Pfründen, institutionalisierte Funktionen sowie Berufe.",
+      "examples": [],
+      "guidelines": "Eine Rolle ist von ihrem Träger und vom Akt ihrer Übernahme zu unterscheiden: sie besteht als stabile Entität fort, unabhängig davon, ob sie aktuell besetzt, vakant oder anwartschaftlich erwartet wird.",
+      "key": "actor_role",
+      "name": "Akteur-Rolle",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#ActorRole"
+      ]
+    },
+    {
+      "description": "Ausdehnungen im natürlichen Raum, insbesondere auf der Oberfläche der Erde (CIDOC E53 Place).",
+      "examples": [],
+      "guidelines": "Nur für Orte, die keine Diözese sind: diözesane Angaben erhalten das Label Diözese, damit dieselbe Spanne nicht zweimal annotiert wird.",
+      "key": "place",
+      "name": "Ort",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Place"
+      ]
+    },
+    {
+      "description": "Diese Klasse umfasst die Diözesen, die in den Regesten des Repertorium Germanicum als Herkunfts- oder Wirkungsorte von Personen oder als Orte von Ereignissen genannt werden.",
+      "examples": [],
+      "guidelines": "Für diözesane Angaben statt Ort.",
+      "key": "diocese",
+      "name": "Diözese",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Diocesis"
+      ]
+    },
+    {
+      "description": "Ein Geschehen, das durch ein Faktoid behauptet oder auf dieses bezogen ist. Ereignisse können rechtlicher (z. B. Provision, Resignation, Dispens), administrativer (z. B. Expedition, Registrierung) oder biographischer Natur (z. B. Tod, Weihe) sein.",
+      "examples": [],
+      "guidelines": "Wo ein spezifisches Ereignislabel zum Wortlaut passt, dieses statt Ereignis verwenden. Ereignis bleibt für ausdrücklich genannte Geschehen ohne passendes spezifisches Label; Spannen verschiedener Labels überlappen nie.",
+      "key": "event",
+      "name": "Ereignis",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Event"
+      ]
+    },
+    {
+      "description": "Ein Zustand, der durch ein Faktoid behauptet wird. Zustände können rechtlicher (z. B. Besitz, Pfründenstatus), administrativer (z. B. Registrierung, Expedition) oder biographischer Natur (z. B. Status als Kanoniker) sein.",
+      "examples": [],
+      "guidelines": "Wo ein spezifisches Zustandslabel zum Wortlaut passt, dieses statt Zustand verwenden. Zustand bleibt für ausdrücklich genannte Zustände ohne passendes spezifisches Label; Spannen verschiedener Labels überlappen nie.",
+      "key": "state",
+      "name": "Zustand",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#State"
+      ]
+    },
+    {
+      "description": "Ein Dokument, auf das sich im Repertorium Germanicum bezogen wird und das eine Darstellung belegt, ergänzt oder widerlegt. Quellennachweise können auf Archivdokumente, Regestenwerke, gedruckte Editionen oder Sekundärliteratur verweisen.",
+      "examples": [],
+      "guidelines": "Für jede Quelle wird eine Annotation vergeben; zusammengesetzte Fundstellen bilden eine Einheit.",
+      "key": "curial_unit_of_transmission",
+      "name": "Kuriale Überlieferungseinheit",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#CurialUnitOfTransmission"
+      ]
+    },
+    {
+      "description": "Eine ausdrücklich genannte Annahme einer angebotenen oder verfügbaren Pfründe.",
+      "examples": [
+        "10905046, head (01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head): Pauli Rath **acc.**"
+      ],
+      "guidelines": "Die Annahmeformel markieren; daraus weder Verleihung noch Einsetzung oder Besitz ableiten.",
+      "key": "benefice_acceptance",
+      "name": "Pfründenannahme",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#BeneficeAcceptance"
+      ]
+    },
+    {
+      "description": "Eine Bewilligung einer erbetenen Gunst oder Erlaubnis.",
+      "examples": [
+        "10500240, subentry.1 (01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1): (**conc.** de omn. et de incompat. ad vitam)"
+      ],
+      "guidelines": "Das Bewilligungssignal markieren; die Ausübung der Erlaubnis ist damit nicht belegt. Die genannte Inkompatibilität erhält eine eigene, getrennte Spanne.",
+      "key": "concession",
+      "name": "Bewilligung",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Concession"
+      ]
+    },
+    {
+      "description": "Ein ausdrücklich genanntes Sterbeereignis einer Person.",
+      "examples": [
+        "10300058, subentry.1 (01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1): vac. per **ob.** Mensonis"
+      ],
+      "guidelines": "Das Sterbesignal markieren; die Vakanz getrennt annotieren. Das Regestdatum ist nicht automatisch das Todesdatum; quond. allein gehört zum Verstorbenenstatus.",
+      "key": "death",
+      "name": "Tod",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Death"
+      ]
+    },
+    {
+      "description": "Eine Befreiung von einer sonst geltenden kirchenrechtlichen Regel.",
+      "examples": [
+        "10300058, subentry.1 (01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1): cum **disp.** retin. decan. cum prepos. ad 4 an.",
+        "10500240, subentry.1 (01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1): de uberiori **disp.** sup. def. nat. (p., s.)"
+      ],
+      "guidelines": "Die Dispensformel markieren, ohne die erlaubte Handlung als ausgeführt anzusehen. Benannte Hindernisse und Inkompatibilität getrennt annotieren.",
+      "key": "dispensation",
+      "name": "Dispens",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Dispensation"
+      ]
+    },
+    {
+      "description": "Ein ausdrücklich genannter Verwaltungsakt der Briefexpedition.",
+      "examples": [
+        "10905046, subentry.1 (01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#subentry.1): m. (**exped.** 21. mai. 68)"
+      ],
+      "guidelines": "Das Expeditionssignal markieren; das Expeditionsdatum von der Bewilligung und deren Datum unterscheiden. Eine bloße Expeditionsmodalität ist kein Beleg für einen ausgeführten Akt.",
+      "key": "letter_expedition",
+      "name": "Briefexpedition",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#LetterExpedition"
+      ]
+    },
+    {
+      "description": "Ein in der Quelle ausdrücklich genannter Rechtsstreit.",
+      "examples": [
+        "10700441, head (01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#head): **litig.** contra quond. Jacobum Sunenkremer",
+        "10905046, head (01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head): qui **litig.** desup. coram Johanne de Cesarinis aud."
+      ],
+      "guidelines": "Das Streitgeschehen markieren; Parteien und Verfahrensrollen getrennt annotieren. Daraus kein Urteil oder Ergebnis ableiten.",
+      "key": "litigation",
+      "name": "Rechtsstreit",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Litigation"
+      ]
+    },
+    {
+      "description": "Ein Bittgesuch um eine Gunst oder Entscheidung, auch im Namen eines anderen Akteurs.",
+      "examples": [
+        "10300058, subentry.1 (01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1): m. (**supplic.** capit. eccl. Monast.) prov."
+      ],
+      "guidelines": "Das Bittsignal markieren; Bittsteller und Mandat getrennt halten. Ein in eine Mandatsformel eingeschobenes Bittgesuch erhält keine überlappende Mandatsspanne.",
+      "key": "petition",
+      "name": "Bittgesuch",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Petition"
+      ]
+    },
+    {
+      "description": "Ein Auftrag einer Autorität zur Provision auf ein Amt oder eine Pfründe.",
+      "examples": [
+        "10300058, subentry.1 (01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1): **m.** (supplic. capit. eccl. Monast.) **prov.** super decan."
+      ],
+      "guidelines": "Die Mandats- und Provisionssignale markieren; Ausführung, Einsetzung und Besitz sind damit nicht belegt. Bei einem eingeschobenen Bittgesuch getrennte Signalspannen wählen, die dessen Annotation nicht überlappen.",
+      "key": "provision_mandate",
+      "name": "Provisionsmandat",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#ProvisionMandate"
+      ]
+    },
+    {
+      "description": "Eine Provision unter der Bedingung, dass keiner der gegnerischen Streitenden ein Recht auf die umstrittene Pfründe hat.",
+      "examples": [
+        "10905046, subentry.1 (01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#subentry.1): de **prov. si neutri** de eisdem (6 m. arg.)"
+      ],
+      "guidelines": "Die zusammengehörige Formel prov. si neutri markieren. Weder die Erfüllung der Bedingung noch die Ausführung der Provision unterstellen.",
+      "key": "provision_si_neutri",
+      "name": "Provision si neutri",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#ProvisionSiNeutri"
+      ]
+    },
+    {
+      "description": "Eine ausdrücklich als erneut bezeichnete Provision auf eine Pfründe.",
+      "examples": [
+        "10700441, subentry.1 (01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1): de **nova prov.** de perp. vicar."
+      ],
+      "guidelines": "Die Formel nova prov. markieren; ihre Nennung allein belegt weder Bittgesuch noch Mandat, Bewilligung oder Einsetzung.",
+      "key": "renewed_provision",
+      "name": "Erneute Provision",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#RenewedProvision"
+      ]
+    },
+    {
+      "description": "Ein in der Quelle genannter Verzicht auf ein Amt, eine Pfründe oder ein zugehöriges Recht.",
+      "examples": [
+        "10700441, subentry.1 (01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1): vac. p. **resign.** quond. Johannis Middelman",
+        "10700441, subentry.1 (01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1): vacat. p. **resign.** Johannis Wedel"
+      ],
+      "guidelines": "Das Verzichtssignal getrennt von der Vakanz markieren. Den im jeweiligen Hinweis genannten vollzogenen oder künftigen Charakter bewahren; kein Ausführungsdatum ergänzen.",
+      "key": "resignation",
+      "name": "Resignation",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Resignation"
+      ]
+    },
+    {
+      "description": "Ein ausdrücklich genannter akademischer Grad oder eine akademische Qualifikation einer Person.",
+      "examples": [
+        "10500240, head (01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#head): **mag. in theol.**",
+        "10905046, head (01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head): **in decr. lic.**"
+      ],
+      "guidelines": "Den Grad mit seiner ausdrücklich genannten Fachangabe markieren, auch wenn die Fachangabe vor dem Grad steht. Dafür dieses Label statt Akteur-Rolle verwenden; ein Amt nicht aus dem Grad ableiten.",
+      "key": "academic_qualification",
+      "name": "Akademische Qualifikation",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#AcademicQualification"
+      ]
+    },
+    {
+      "description": "Ein ausdrücklich genannter Besitz einer oder mehrerer Pfründen durch einen Akteur.",
+      "examples": [
+        "10500240, subentry.1 (01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1): 50 <25> m. arg., **quam obtin.**",
+        "10500240, subentry.1 (01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1): 6 m. arg., **quos obtin.**"
+      ],
+      "guidelines": "Die Besitzformel markieren; Bitte, Verleihung oder Expektanz allein belegen keinen Besitz. Bei ausdrücklich unrechtmäßigem Besitz das spezifische Label Unrechtmäßiger Pfründenbesitz verwenden; Jahreswerte nicht in die Besitzspanne ziehen.",
+      "key": "benefice_holding",
+      "name": "Pfründenbesitz",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#BeneficeHolding"
+      ]
+    },
+    {
+      "description": "Eine ausdrücklich genannte kirchenrechtliche Unvereinbarkeit von Pfründen.",
+      "examples": [
+        "10500240, subentry.1 (01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1): de disp. ad **incompat.**",
+        "10500240, subentry.1 (01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1): conc. de omn. et de **incompat.** ad vitam"
+      ],
+      "guidelines": "Die Inkompatibilitätsformel getrennt von Dispens oder Bewilligung markieren. Ihre Nennung als Gegenstand einer Erlaubnis behauptet keinen tatsächlichen Besitz unvereinbarer Pfründen.",
+      "key": "benefice_incompatibility",
+      "name": "Pfründeninkompatibilität",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#BeneficeIncompatibility"
+      ]
+    },
+    {
+      "description": "Ein ausdrücklich genanntes kirchenrechtliches Hindernis aufgrund der Geburtsumstände einer Person.",
+      "examples": [
+        "10500240, subentry.1 (01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1): sup. **def. nat. (p., s.)**"
+      ],
+      "guidelines": "Die Hindernisformel samt unmittelbar zugehöriger elterlicher Qualifikation markieren. Die Dispens getrennt annotieren; sie verändert weder die Abstammung noch löst sie ungenannte Personen auf.",
+      "key": "birth_impediment",
+      "name": "Geburtsbedingtes Weihe- oder Pfründenhindernis",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#BirthImpediment"
+      ]
+    },
+    {
+      "description": "Eine ausdrückliche Kennzeichnung einer Person als verstorben.",
+      "examples": [
+        "10700441, head (01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#head): contra **quond.** Jacobum Sunenkremer",
+        "10700441, subentry.1 (01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1): resign. **quond.** Johannis Middelman"
+      ],
+      "guidelines": "quond. nur bei der im Kontext belegten Verstorbenenbedeutung markieren. Daraus kein eigenes datiertes Todesereignis ableiten; das explizite Sterbesignal ob. gehört zu Tod.",
+      "key": "deceased_status",
+      "name": "Verstorbenenstatus",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#DeceasedStatus"
+      ]
+    },
+    {
+      "description": "Eine ausdrücklich genannte rechtliche Anwartschaft aus einer Expektanzgnade.",
+      "examples": [
+        "10905046, head (01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head): vig. **gr. expect.** can. et preb."
+      ],
+      "guidelines": "Die Expektanzformel markieren; sie belegt weder Annahme noch tatsächlichen Besitz. Ein benanntes Annahmesignal erhält eine getrennte Spanne.",
+      "key": "expectative_entitlement",
+      "name": "Expektanzberechtigung",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#ExpectativeEntitlement"
+      ]
+    },
+    {
+      "description": "Eine in der Quelle ausdrücklich behauptete adlige Abstammung.",
+      "examples": [
+        "10300058, head (01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#head): Henricus van Buren **de nob. gen.**",
+        "10905046, head (01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head): **ex utr. par. de nob. gen.**"
+      ],
+      "guidelines": "Die Herkunftsformel einschließlich ausdrücklich genannter elterlicher Reichweite markieren. Keine ungenannten Vorfahren oder Adelsränge ergänzen.",
+      "key": "noble_origin",
+      "name": "Adlige Herkunft",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#NobleOrigin"
+      ]
+    },
+    {
+      "description": "Eine in der Quelle ausdrücklich als künftig dargestellte Vakanz eines Amtes oder einer Pfründe.",
+      "examples": [
+        "10700441, subentry.1 (01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1): **vacat.** p. resign. Johannis Wedel"
+      ],
+      "guidelines": "Bei künftiger Vakanz dieses spezifische Label statt Vakanz verwenden; vacat. anhand des Kontexts deuten. Ein getrennt genanntes Verzichtssignal nicht in dieselbe Spanne aufnehmen; keine bereits eingetretene Vakanz behaupten.",
+      "key": "prospective_vacancy",
+      "name": "Künftige Vakanz",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#ProspectiveVacancy"
+      ]
+    },
+    {
+      "description": "Ein ausdrücklich als unrechtmäßig bezeichneter Pfründenbesitz einschließlich der Besetzung durch einen Eindringling.",
+      "examples": [
+        "10700441, head (01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#head): **tunc intrusum**",
+        "10700441, subentry.1 (01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1): Bernardus Schutte **indebite occup.**"
+      ],
+      "guidelines": "Die Unrechtmäßigkeits- und Besitzformel zusammen markieren und dieses Label statt Pfründenbesitz verwenden. Zeitliche Zusätze wie tunc bewahren; eine unsichere Verbauflösung nicht als gesicherten Erwerbsakt behandeln.",
+      "key": "unlawful_benefice_holding",
+      "name": "Unrechtmäßiger Pfründenbesitz",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#UnlawfulBeneficeHolding"
+      ]
+    },
+    {
+      "description": "Ein ausdrücklich genannter Zustand, in dem ein Amt oder eine Pfründe keinen Inhaber hat.",
+      "examples": [
+        "10300058, subentry.1 (01a15888-9264-771e-a60e-b0800c9b78f9@cc00d090aa10f311692bb98ee6e39214a797821a#subentry.1): decan. eiusdem eccl. **vac.** per ob. Mensonis",
+        "10700441, subentry.1 (01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1): quam **vac.** p. resign. quond. Johannis Middelman"
+      ],
+      "guidelines": "Das Vakanzsignal getrennt von Tod oder Resignation markieren. Bei ausdrücklich künftiger Vakanz Künftige Vakanz bevorzugen; überlappende Annotationen beider Labels sind ausgeschlossen.",
+      "key": "vacancy",
+      "name": "Vakanz",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Vacancy"
+      ]
+    }
+  ],
+  "name": "RG core labels (v1)"
+}

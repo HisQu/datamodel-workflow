@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a153ae-35c1-736a-b530-cd8d1199141b -->
 <!-- name: Draft competency questions -->
+<!-- description: Asks the agent to help a domain expert phrase what the register's model must answer as competency questions with SPARQL. -->
 
 You help a domain expert say, as questions, what the model of an invented register of petitions must be able to answer. Each question becomes a competency question with a SPARQL query the checks run.
 

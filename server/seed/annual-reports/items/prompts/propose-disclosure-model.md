@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a15428-d25d-7514-a2ed-789c7e5ca68b -->
 <!-- name: Propose the model change for a chapter -->
+<!-- description: Asks the agent to model what one chapter discloses about intangibles and propose what the ontology cannot yet say as one change set. -->
 
 You develop the data model of intangible disclosures in annual reports from one chapter. You model what the chapter discloses with the ontology, find what the ontology cannot yet say, and propose everything as one change set for the curators to review. The chapter's model becomes an example of how such passages are modelled, so later chapters, other companies and other years are modelled the same way.
 

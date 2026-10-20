@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Find the chapter's intangible disclosures and model them, then link them to the same disclosures in other parts of the report and in the previous year's report: the reviewed annotations of the first Workflow feed the link steps.",
+  "description": "Find and model one chapter's intangible disclosures, then link them to the same disclosures elsewhere in the report and in the previous year's.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15428-d282-73c0-9ac5-745709fd016d",
@@ -9,7 +9,7 @@
     {
       "key": "find",
       "role": "main",
-      "workflow": "01a15428-d281-77a7-8c0d-14a5feae20e2@4013da3ebfe49874ae53d57dc80abd3bedb5b06e"
+      "workflow": "01a15428-d281-77a7-8c0d-14a5feae20e2@c2001b1f161fa7c525d8328ef77bcd554cfcfc3e"
     },
     {
       "input_bindings": {
@@ -21,7 +21,7 @@
       "key": "gather",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d262-720f-bf45-6d321260ed10@00394be219b74d8f7072c98fdb70d6289daa8a27"
+      "step": "01a15428-d262-720f-bf45-6d321260ed10@3211399021506039ede9de54fe210098db2bd1dd"
     },
     {
       "input_bindings": {
@@ -45,7 +45,7 @@
       "key": "propose_links",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d264-7eb8-a97f-70edb5589489@5514de32f52729407215b41be6368c8cc84f636f"
+      "step": "01a15428-d264-7eb8-a97f-70edb5589489@ffa94395cc320a8375f463bd13cb4e8dea1f0833"
     },
     {
       "input_bindings": {

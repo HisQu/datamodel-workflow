@@ -1,0 +1,27 @@
+{
+  "example_answer": "On the RG 3 58 example: petition https://hisqu.de/data/10300058-petition; petitioner https://hisqu.de/data/10300058-capit-eccl-monast (the chapter); beneficiary https://hisqu.de/data/10300058-henricus-van-buren. The chapter petitions on Henricus's behalf.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://hisqu.de/data/10300058-petition>",
+        "<https://hisqu.de/data/10300058-capit-eccl-monast>",
+        "<https://hisqu.de/data/10300058-henricus-van-buren>"
+      ]
+    ],
+    "variables": [
+      "petition",
+      "petitioner",
+      "beneficiary"
+    ]
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a158f0-2f76-7784-a947-d46c3eccb8e2",
+  "question": "Which petitions were made on behalf of someone other than the petitioner, and by whom?",
+  "sparql": "PREFIX rg: <https://hisqu.de/ontology#>\nPREFIX rgd: <https://hisqu.de/data/>\nSELECT DISTINCT ?petition ?petitioner ?beneficiary\nWHERE {\n ?petition a rg:Petition ;\n   rg:hasParticipation ?petitionerParticipation, ?beneficiaryParticipation .\n ?petitionerParticipation rg:participatingActor ?petitioner ;\n   rg:inRole rgd:petitioner .\n ?beneficiaryParticipation rg:participatingActor ?beneficiary ;\n   rg:inRole rgd:beneficiary .\n FILTER (?petitioner != ?beneficiary)\n}\nORDER BY ?petition ?petitioner ?beneficiary",
+  "tags": [
+    "modelling",
+    "petition"
+  ]
+}

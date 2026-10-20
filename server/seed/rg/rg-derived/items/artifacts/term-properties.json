@@ -1,0 +1,23 @@
+{
+  "content": {
+    "roles": {
+      "example": [
+        "http://www.w3.org/2004/02/skos/core#example"
+      ],
+      "note": [
+        "http://www.w3.org/2004/02/skos/core#editorialNote"
+      ],
+      "trigger": [
+        "https://hisqu.de/ontology#stringInRG",
+        "https://hisqu.de/ontology#stringInRGX"
+      ]
+    }
+  },
+  "derived_from": [],
+  "description": "Which annotation properties play the trigger, example and note roles for the RG's ontology terms.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a158b0-3cd3-70b5-975c-0f5b1c20c838",
+  "media_type": "application/json",
+  "name": "Term properties",
+  "schema": "dmw-term-properties/1"
+}

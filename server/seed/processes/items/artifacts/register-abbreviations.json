@@ -134,6 +134,7 @@
     "source": "Invented for the DMW demo; no real register was used. Like v1's table, it leaves out abbreviations with more than one solution: 'can.' (canonicus or canonicatus) and 's.' (sanctus, sancti or sancte) stay as written."
   },
   "derived_from": [],
+  "description": "The fictional register's abbreviations with their expansions, which the abbreviation tool writes out.",
   "format": "dmw-artifact/1",
   "item_id": "01a153ae-35c1-736a-b530-cd848cb298b5",
   "media_type": "application/json",

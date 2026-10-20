@@ -1,0 +1,334 @@
+# /// dmw-tool
+# format = "dmw-tool/1"
+# item_id = "01a158e4-8b47-72f1-84eb-f0010f55c401"
+# name = "match_term_candidates"
+# description = "Rank core and verified reference terms against reviewed quotes using labels and curated trigger forms."
+# runtime = "python"
+# model_use = "none"
+#
+# [inputs.annotations]
+# accepts = ["annotations"]
+# required = true
+# description = "Reviewed annotations with quote, label and note."
+#
+# [inputs.properties]
+# accepts = ["item"]
+# required = true
+# description = "Term property roles: trigger, example and note."
+#
+# [inputs.references]
+# accepts = ["item"]
+# required = true
+# description = "Reference vocabulary paths, names, artifact IDs and LF-normalised SHA-256 digests."
+#
+# [inputs.terms]
+# accepts = ["term_cards"]
+# required = true
+# description = "Core classes and properties with trigger-role annotations."
+#
+# [outputs.candidates]
+# kind = "text"
+# description = "Bounded Markdown lexical candidates and verified reference provenance."
+#
+# [limits]
+# timeout_seconds = 120
+# memory_megabytes = 512
+# output_megabytes = 1
+# ///
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = ["rapidfuzz==3.14.1", "rdflib==7.2.1"]
+# [tool.uv]
+# exclude-newer = "2026-10-20T00:00:00Z"
+# ///
+
+"""Rank labels and curated trigger forms; never infer semantic equivalence."""
+import hashlib
+import re
+import unicodedata
+from pathlib import Path, PureWindowsPath
+from rapidfuzz.fuzz import WRatio
+from rdflib import Graph, Literal, URIRef
+from rdflib.namespace import RDF, RDFS, OWL, SKOS
+from dmw_tool_sdk import read_request, write_result
+
+MAX_FILE_BYTES = 8 * 1024 * 1024
+MAX_TERMS = 20000
+
+
+def fail(message):
+    raise ValueError(message)
+
+
+def item_data(value):
+    content = value["content"]
+    if content.get("kind") != "artifact":
+        fail("Expected an artifact item.")
+    return content["content"]
+
+
+def literal_text(value):
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict) and isinstance(value.get("text"), str):
+        return value["text"]
+    fail("Expected a literal text value.")
+
+
+def texts(value):
+    if value is None:
+        return []
+    values = value if isinstance(value, list) else [value]
+    return sorted({literal_text(v) for v in values if literal_text(v).strip()})
+
+
+def normalise(value):
+    return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
+
+
+def sentence(value):
+    return re.split(r"(?<=[.!?])\s+", " ".join(value.split()), maxsplit=1)[0]
+
+
+def cell(value, maximum=500):
+    value = " ".join(str(value).split())
+    value = value[:maximum] + ("…" if len(value) > maximum else "")
+    for character in "&<>|\\" + chr(96) + "[]*_":
+        value = value.replace(character, "&#" + str(ord(character)) + ";")
+    return value
+
+
+def roles_from(item):
+    roles = item_data(item).get("roles", {})
+    for name in ("trigger", "example", "note"):
+        values = roles.get(name)
+        if not isinstance(values, list) or not all(
+            isinstance(v, str) and ":" in v for v in values
+        ):
+            fail("Term properties must supply trigger, example and note IRI lists.")
+    if not roles["trigger"]:
+        fail("At least one trigger property is required.")
+    return roles
+
+
+def core_records(cards, roles):
+    if not isinstance(cards, list) or len(cards) > MAX_TERMS:
+        fail("Core term cards exceed the supported limit.")
+    records = []
+    for card in cards:
+        iri = card["iri"]
+        if not isinstance(iri, str) or len(iri) > 2048:
+            fail("Invalid core term IRI.")
+        labels = texts(card.get("labels"))
+        annotations = card.get("annotations", {})
+        triggers = sorted({
+            form for prop in roles["trigger"]
+            for form in texts(annotations.get(prop))
+        })
+        forms = labels + triggers
+        definitions = texts(card.get("definition"))
+        records.append({
+            "iri": iri, "label": labels[0] if labels else iri,
+            "forms": sorted(set(forms)), "triggers": triggers,
+            "parents": sorted(set(card.get("parents", []))),
+            "definition": sentence(definitions[0]) if definitions else "",
+        })
+    return records
+
+
+def read_references(request, roles):
+    workspace = request.get("workspace")
+    if not workspace or not workspace.get("path"):
+        fail("The permission profile must open a workspace to this tool.")
+    root = Path(workspace["path"]).resolve(strict=True)
+    vocabularies = item_data(request["inputs"]["references"]).get("vocabularies")
+    if not isinstance(vocabularies, list) or not 1 <= len(vocabularies) <= 4:
+        fail("Reference settings must contain one to four vocabularies.")
+    records, provenance, seen = [], [], set()
+    for vocabulary in vocabularies:
+        if not isinstance(vocabulary, dict):
+            fail("Invalid reference vocabulary settings.")
+        for key in ("name", "path", "sha256", "artifact"):
+            if not isinstance(vocabulary.get(key), str) or not vocabulary[key]:
+                fail("Each reference needs name, path, sha256 and artifact.")
+        trigger_properties = vocabulary.get("trigger_properties", roles["trigger"])
+        if not isinstance(trigger_properties, list) or not all(
+            isinstance(prop, str)
+            and re.fullmatch(r"[A-Za-z][A-Za-z0-9+.-]*:[^\s<>\"{}|^`\\\x00-\x20\x7f]+", prop)
+            and not re.search(r"%(?![0-9A-Fa-f]{2})", prop)
+            for prop in trigger_properties
+        ):
+            fail("Reference trigger_properties must be a list of absolute IRIs.")
+        path = vocabulary["path"]
+        windows, relative = PureWindowsPath(path), Path(path)
+        if (relative.is_absolute() or windows.drive or windows.root
+                or "\\" in path or ":" in path or ".." in relative.parts):
+            fail("Reference path must be a relative path inside the workspace.")
+        digest = vocabulary["sha256"]
+        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+            fail("Reference SHA-256 must contain 64 lowercase hexadecimal digits.")
+        source = (root / relative).resolve(strict=True)
+        if not source.is_relative_to(root) or not source.is_file():
+            fail("Reference path must resolve to a file inside the workspace.")
+        if source in seen:
+            fail("Duplicate reference path.")
+        seen.add(source)
+        with source.open("rb") as handle:
+            raw = handle.read(MAX_FILE_BYTES + 1)
+        if len(raw) > MAX_FILE_BYTES:
+            fail("Reference vocabulary exceeds the eight MiB limit.")
+        normalised = raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        actual = hashlib.sha256(normalised).hexdigest()
+        if actual != digest:
+            fail("Reference SHA-256 mismatch; no candidates were produced.")
+        graph = Graph()
+        # Parse only checked bytes; Turtle does not dereference owl:imports.
+        graph.parse(data=normalised.decode("utf-8"), format="turtle",
+                    publicID="urn:reference:")
+        if len(graph) > 100000:
+            fail("Reference vocabulary exceeds the triple limit.")
+        term_types = (OWL.Class, RDFS.Class, RDF.Property, OWL.ObjectProperty,
+                      OWL.DatatypeProperty, OWL.AnnotationProperty, SKOS.Concept)
+        subjects = sorted({
+            subject for kind in term_types
+            for subject in graph.subjects(RDF.type, kind)
+            if isinstance(subject, URIRef)
+        }, key=str)
+        if len(subjects) + len(records) > MAX_TERMS:
+            fail("Reference terms exceed the supported limit.")
+        for subject in subjects:
+            labels = sorted({
+                str(value) for prop in (RDFS.label, SKOS.prefLabel, SKOS.altLabel)
+                for value in graph.objects(subject, prop)
+                if isinstance(value, Literal) and str(value).strip()
+            })
+            triggers = sorted({
+                str(value) for prop in trigger_properties
+                for value in graph.objects(subject, URIRef(prop))
+                if isinstance(value, Literal) and str(value).strip()
+            })
+            definitions = sorted({
+                str(value) for value in graph.objects(subject, SKOS.definition)
+                if isinstance(value, Literal) and str(value).strip()
+            })
+            if not definitions:
+                definitions = sorted({
+                    str(value) for value in graph.objects(subject, RDFS.comment)
+                    if isinstance(value, Literal) and str(value).strip()
+                })
+            parents = sorted({
+                str(value) for prop in (RDFS.subClassOf, RDFS.subPropertyOf, SKOS.broader)
+                for value in graph.objects(subject, prop)
+                if isinstance(value, URIRef)
+            })
+            records.append({
+                "iri": str(subject), "label": labels[0] if labels else str(subject),
+                "forms": sorted(set(labels + triggers)), "triggers": triggers,
+                "parents": parents,
+                "definition": sentence(definitions[0]) if definitions else "",
+                "reference": vocabulary["name"],
+            })
+        provenance.append((vocabulary, actual))
+    return records, provenance
+
+
+def edge_match(text, form):
+    if text == form:
+        return True
+    return bool(
+        re.match(re.escape(form) + r"(?!\w)", text)
+        or re.search(r"(?<!\w)" + re.escape(form) + r"$", text)
+    )
+
+
+def rank(quote, records):
+    query, ranked = normalise(quote), []
+    priorities = {"trigger": 0, "trigger prefix": 1, "fuzzy": 2}
+    for record in records:
+        if not record["forms"]:
+            continue
+        matches = []
+        for form in record["triggers"]:
+            trigger = normalise(form)
+            if edge_match(query, trigger) or edge_match(trigger, query):
+                matches.append((100, form, "trigger"))
+            elif query.rstrip(".") and trigger.startswith(query.rstrip(".")):
+                matches.append((95, form, "trigger prefix"))
+        if not matches:
+            matches = [(WRatio(query, normalise(form)), form, "fuzzy")
+                       for form in record["forms"]]
+        score, form, reason = sorted(
+            matches, key=lambda value: (priorities[value[2]], -value[0], value[1])
+        )[0]
+        ranked.append((score, record["iri"], form, record, reason))
+    return sorted(ranked, key=lambda row: (priorities[row[4]], -row[0], row[1],
+                                          row[2], row[3].get("reference", "")))[:3]
+
+
+def render(value, core, references, provenance):
+    if not isinstance(value, dict) or not isinstance(value.get("annotations"), list):
+        fail("Expected a reviewed annotations object with an annotations list.")
+    annotations = value["annotations"]
+    quotes = []
+    for annotation in annotations:
+        if not isinstance(annotation, dict) or not all(
+            isinstance(annotation.get(key), str) for key in ("quote", "label", "note")
+        ):
+            fail("Every reviewed annotation needs quote, label and note strings.")
+        quote = annotation["quote"]
+        if not quote.strip() or len(quote) > 1024:
+            fail("Quotes must be nonempty and at most 1024 characters.")
+        if quote not in quotes:
+            quotes.append(quote)
+    if len(quotes) > 40:
+        fail("At most forty distinct quotes are supported; split the reviewed batch.")
+    lines = [
+        "# Term candidates", "",
+        "Lexical suggestions only; scores are not probabilities or semantic equivalence.",
+        "NFKC, case folding and collapsed whitespace; triggers first (100), trigger prefixes (95), then RapidFuzz WRatio (0–100).",
+        "Top three core and top three reference terms per distinct exact quote.",
+        "Labels and configured trigger literals only; notes and examples are not matching forms.",
+        "Display fields are limited to 500 characters; IRIs and quotes to 2048 and 1024.", "",
+        "## Verified reference files", "",
+    ]
+    for vocabulary, digest in provenance:
+        lines.append(
+            f'- {cell(vocabulary["name"])} — path: {cell(vocabulary["path"])}; '
+            f'SHA-256 (LF): {digest}; artifact: {cell(vocabulary["artifact"])}.'
+        )
+    for quote in quotes:
+        lines.extend(["", f"## Quote: {cell(quote, 1024)}", ""])
+        for title, records in (
+            ("Core terms", core),
+            ("Reference terms — reference only, not in the model", references)
+        ):
+            lines.extend([f"### {title}", "",
+                          "| IRI | Label | Matched form | Score | Reason | Superclass / superproperty / broader | Definition (first sentence) | Reference |",
+                          "|---|---|---|---:|---|---|---|---|"])
+            rows = rank(quote, records)
+            for score, iri, form, record, reason in rows:
+                values = [cell(iri, 2048), cell(record["label"]), cell(form),
+                          f"{score:.2f}", reason,
+                          cell("; ".join(record["parents"]) or "—"),
+                          cell(record["definition"] or "—"),
+                          cell(record.get("reference", "core"))]
+                lines.append("| " + " | ".join(values) + " |")
+            if not rows:
+                lines.append("| — | No labelled or triggered terms available | — | — | — | — | — | — |")
+    result = "\n".join(lines) + "\n"
+    if len(result.encode("utf-8")) > 192 * 1024:
+        fail("Candidate output exceeds 192 KiB; split the reviewed annotation batch.")
+    return result
+
+
+def main():
+    request = read_request()
+    roles = roles_from(request["inputs"]["properties"])
+    core = core_records(request["inputs"]["terms"], roles)
+    references, provenance = read_references(request, roles)
+    write_result({"candidates": render(
+        request["inputs"]["annotations"], core, references, provenance)})
+
+
+if __name__ == "__main__":
+    main()

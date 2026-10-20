@@ -1,5 +1,5 @@
 {
-  "description": "Labels for annotating the invented register of petitions. Each label stands for one class of the fictional petitions ontology. Offices (canonries, rectorships, notary offices) are not labelled yet.",
+  "description": "Labels for annotating the invented register of petitions, one per class of its ontology; offices are not labelled yet.",
   "format": "dmw-label-list/1",
   "item_id": "01a153ae-35c1-736a-b530-cd9e258c6670",
   "labels": [

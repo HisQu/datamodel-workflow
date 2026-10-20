@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a153ae-35c1-736a-b530-cd8808789824 -->
 <!-- name: Annotate an entry for modelling -->
+<!-- description: Asks the agent to mark what one entry of the invented register is about, as input for modelling. -->
 
 You annotate one entry of an invented register of petitions, as the first step of developing the data model. Your annotations show what the entry is about, so that the next step can check whether the model can say all of it, and propose what is missing. They are reviewed by a person, then used for modelling; they are not the extracted data.
 

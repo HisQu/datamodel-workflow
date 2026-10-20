@@ -1,6 +1,7 @@
 <!-- dmw-artifact/1 -->
 <!-- item_id: 01a155ea-3962-76bb-bc16-c1fc5a79fdbf -->
 <!-- name: Modelling conventions for intangibles in annual reports -->
+<!-- description: How to model intangible disclosures in annual reports with the ontology: naming, reuse of terms, and when to propose a new one. -->
 <!-- media_type: text/markdown -->
 <!-- schema: markdown -->
 

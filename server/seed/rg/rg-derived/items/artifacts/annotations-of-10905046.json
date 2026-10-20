@@ -1,0 +1,211 @@
+{
+  "content": {
+    "annotations": [
+      {
+        "end": 23,
+        "label": "person",
+        "note": "",
+        "quote": "Paulus Puczek (Puczoli)",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 0
+      },
+      {
+        "end": 29,
+        "label": "actor_role",
+        "note": "",
+        "quote": "cler.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 24
+      },
+      {
+        "end": 44,
+        "label": "diocese",
+        "note": "",
+        "quote": "Gneznen. dioc.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 30
+      },
+      {
+        "end": 59,
+        "label": "state",
+        "note": "Academic qualification stated for the person.",
+        "quote": "in decr. lic.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 46
+      },
+      {
+        "end": 86,
+        "label": "state",
+        "note": "Noble descent on both parental sides.",
+        "quote": "ex utr. par. de nob. gen.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 61
+      },
+      {
+        "end": 107,
+        "label": "state",
+        "note": "Expectative grace invoked as the legal basis for acceptance.",
+        "quote": "gr. expect.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 96
+      },
+      {
+        "end": 112,
+        "label": "actor_role",
+        "note": "",
+        "quote": "can.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 108
+      },
+      {
+        "end": 121,
+        "label": "actor_role",
+        "note": "",
+        "quote": "preb.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 116
+      },
+      {
+        "end": 138,
+        "label": "institution",
+        "note": "",
+        "quote": "eccl. Wladislav.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 122
+      },
+      {
+        "end": 143,
+        "label": "state",
+        "note": "",
+        "quote": "vac.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 139
+      },
+      {
+        "end": 148,
+        "label": "event",
+        "note": "Death causing the vacancy.",
+        "quote": "p.o.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 144
+      },
+      {
+        "end": 159,
+        "label": "person",
+        "note": "",
+        "quote": "Pauli Rath",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 149
+      },
+      {
+        "end": 164,
+        "label": "event",
+        "note": "",
+        "quote": "acc.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 160
+      },
+      {
+        "end": 178,
+        "label": "event",
+        "note": "",
+        "quote": "litig.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 172
+      },
+      {
+        "end": 212,
+        "label": "person",
+        "note": "",
+        "quote": "Johanne de Cesarinis",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 192
+      },
+      {
+        "end": 217,
+        "label": "actor_role",
+        "note": "",
+        "quote": "aud.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 213
+      },
+      {
+        "end": 245,
+        "label": "person",
+        "note": "",
+        "quote": "Sigismundum de Senno",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 225
+      },
+      {
+        "end": 251,
+        "label": "actor_role",
+        "note": "",
+        "quote": "cler.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 246
+      },
+      {
+        "end": 263,
+        "label": "actor_role",
+        "note": "Procedural role of the opposing party in the litigation.",
+        "quote": "adversarium",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#head",
+        "start": 252
+      },
+      {
+        "end": 272,
+        "label": "event",
+        "note": "",
+        "quote": "prov.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#subentry.1",
+        "start": 267
+      },
+      {
+        "end": 331,
+        "label": "curial_unit_of_transmission",
+        "note": "",
+        "quote": "S 624 175rss",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#subentry.1",
+        "start": 319
+      },
+      {
+        "end": 335,
+        "label": "event",
+        "note": "Mandate (mandatum) issued on the petition; its expedition is dated 21 May 1468.",
+        "quote": "m.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#subentry.1",
+        "start": 333
+      },
+      {
+        "end": 343,
+        "label": "event",
+        "note": "",
+        "quote": "exped.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#subentry.1",
+        "start": 337
+      },
+      {
+        "end": 373,
+        "label": "curial_unit_of_transmission",
+        "note": "",
+        "quote": "L 667 135v-137v.",
+        "segment": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd#subentry.1",
+        "start": 357
+      }
+    ],
+    "document": "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd",
+    "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+  },
+  "derived_from": [
+    "01a15888-b3a3-7388-8a8c-ce93a1eb5169@b2e4da199233ff955d7719bb994fa83b7cc16604",
+    "01a15888-9274-72e0-9df6-2605114f564d@746d292db2c2c3910845638456ffdc30d6ee13fd",
+    "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+  ],
+  "description": "The reviewed annotations of RG entry 10905046 from its modelling run, kept as the evidence its model was built from.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a158e4-3391-71e0-b25f-7bdf4acfe89b",
+  "media_type": "application/json",
+  "name": "Annotations of 10905046",
+  "schema": "dmw-annotation-set/1"
+}

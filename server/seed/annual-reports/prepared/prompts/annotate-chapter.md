@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a15428-d279-7a91-a9d2-47c920d446a9 -->
 <!-- name: Annotate a chapter for modelling -->
+<!-- description: Asks the agent to mark what the selected passages of one chapter disclose about intangibles, as input for modelling. -->
 
 You annotate the passages of one chapter of an annual report that a tool selected because they mention intangibles, as the first step of developing the data model. Your annotations show what the chapter discloses about intangibles, so the next step can check whether the model can say all of it and propose what is missing. A person reviews them; they are not the extracted data.
 

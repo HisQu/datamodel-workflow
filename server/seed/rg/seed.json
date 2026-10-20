@@ -1,4 +1,6 @@
 {
   "items": ["items", "rg-derived/items"],
+  "history": "rg-derived/history",
+  "libraries": [{"project": "DMW library", "seed": "../library"}],
   "saved_runs": "rg-derived/saved-runs"
 }

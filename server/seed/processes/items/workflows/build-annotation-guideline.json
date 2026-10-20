@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Render the annotation guideline from the label list and the ontology, with no prompt, and propose it for review. Run it again whenever the label list or the ontology changes.",
+  "description": "Render the annotation guideline from the label list and the ontology, with no prompt, and propose it for review whenever either changes.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a153ae-35c1-736a-b530-cd99155e8b5a",

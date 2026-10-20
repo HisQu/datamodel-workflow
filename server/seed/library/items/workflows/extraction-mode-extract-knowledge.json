@@ -1,0 +1,49 @@
+{
+  "derived_from": null,
+  "description": "Apply a released data model to one entry: extract every fact it can express, review the extraction, and record it as knowledge data with provenance.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a15806-d722-75c5-a78e-28bd1345ea08",
+  "name": "Extraction mode: extract knowledge",
+  "steps": [
+    {
+      "key": "prepare_subject",
+      "role": "input",
+      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@b265c030d4e8bfd5c270b26e1973608a775472d5"
+    },
+    {
+      "input_bindings": {
+        "expanded": {
+          "from_step": "prepare_subject",
+          "part": "expanded"
+        }
+      },
+      "key": "extract",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b4ef1a68ff@72d5c3c48208234e87cc6daf50e516dfaa7e169f"
+    },
+    {
+      "input_bindings": {
+        "annotations": {
+          "from_step": "extract",
+          "part": "result"
+        }
+      },
+      "key": "review_extraction",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b8376ba706@642b01690c8312aea338fdac108b4de789adb83c"
+    },
+    {
+      "input_bindings": {},
+      "key": "assistant",
+      "role": "main",
+      "start": "on_request",
+      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@68ba9ddf5a3714a5ff05d2519ef44841de0d4f94"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

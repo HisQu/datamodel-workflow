@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a155ea-3963-7c22-a1e3-b1b30f624a5e -->
 <!-- name: Draft competency questions -->
+<!-- description: Asks the agent to help a domain expert phrase what the model of intangible disclosures must answer as competency questions with SPARQL. -->
 
 You help a domain expert say, as questions, what the data model of intangible disclosures in annual reports must be able to answer. Each question becomes a competency question with a SPARQL query the checks run.
 

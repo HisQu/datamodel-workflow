@@ -1,5 +1,5 @@
 {
-  "description": "Write the annotation guideline from the intangibles label list and the ontology's term cards, by code and with no prompt, and propose it for review. The tool is MVP 1's, unchanged; only the label list and the annotation properties are this project's.",
+  "description": "Write the annotation guideline from the intangibles label list and the ontology's term cards, by code and with no prompt, and propose it for review.",
   "format": "dmw-step/2",
   "input_slots": {},
   "inputs": {

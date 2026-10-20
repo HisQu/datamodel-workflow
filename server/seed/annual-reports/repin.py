@@ -71,6 +71,11 @@ LIMITS: Final = DefinitionLimits(
 MAXIMUM_ROUNDS: Final = 10
 REPORTS_FILE: Final = SEED_DIRECTORY.parents[2] / "tools" / "annual-reports" / "reports.toml"
 SOURCE_LIST_ARTIFACT: Final = STARTER_DIRECTORY / "artifacts" / "annual-report-sources.json"
+SOURCE_LIST_DESCRIPTION: Final = (
+    "The corpus's annual reports and how the converter cuts each into chapter documents, "
+    "generated from reports.toml."
+)
+"""One sentence of at most 200 characters (process shape PS-1)."""
 SOURCE_LIST_ITEM_ID: Final = "01a154bc-e3a7-75d5-ab6d-330955333a46"
 
 
@@ -132,6 +137,7 @@ def source_list_artifact() -> bytes:
     draft = {
         "content": value,
         "derived_from": [],
+        "description": SOURCE_LIST_DESCRIPTION,
         "format": "dmw-artifact/1",
         "item_id": SOURCE_LIST_ITEM_ID,
         "media_type": "application/json",

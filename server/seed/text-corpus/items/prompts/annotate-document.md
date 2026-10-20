@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a157fb-c0b2-7d1e-b568-e43cdcdeeb61 -->
 <!-- name: Annotate a document -->
+<!-- description: Asks the agent to mark what one document of the corpus is about with the project's labels, as a first step towards its data model. -->
 
 You annotate one document of the project's corpus with the project's labels, as a first step of developing its data model. Your annotations show what the document is about, so the team can see what a model of these documents must be able to say. They are reviewed by a person; they are not yet extracted data.
 

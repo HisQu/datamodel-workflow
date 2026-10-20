@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a15428-d27a-7e7e-9666-14c3801bc4f8 -->
 <!-- name: Extract disclosures from a chapter -->
+<!-- description: Asks the agent to extract every disclosure one chapter makes that a released data model can express, without changing the model. -->
 
 You apply a released version of the data model of intangible disclosures to one chapter of an annual report. The model is fixed: you do not change it, and you do not suggest changes to it. Your annotations become knowledge data with full provenance: each one says that this exact span states a disclosure the model can express, and through the segment it leads back to the page of the report.
 

@@ -1,6 +1,7 @@
 <!-- dmw-artifact/1 -->
 <!-- item_id: 01a15428-d256-7550-8880-fc5dbf9416ab -->
 <!-- name: Standards excerpts on intangibles -->
+<!-- description: Excerpts of the accounting standards on intangibles, paraphrased and cited by standard and paragraph, for the checklist and the agents. -->
 <!-- media_type: text/markdown -->
 <!-- schema: markdown -->
 

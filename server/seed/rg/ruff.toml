@@ -1,7 +1,0 @@
-# The server's rules, plus one exemption: a Python tool item carries its interface as TOML
-# in comments (dmw-tool/1, and PEP 723 for its dependencies), which ERA001 would read as
-# commented-out code.
-extend = "../../pyproject.toml"
-
-[lint.extend-per-file-ignores]
-"*/tools/*.py" = ["ERA001"]

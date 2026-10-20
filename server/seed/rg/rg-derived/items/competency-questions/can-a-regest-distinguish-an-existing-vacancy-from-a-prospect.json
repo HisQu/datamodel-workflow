@@ -1,0 +1,17 @@
+{
+  "example_answer": "Yes. An existing vacancy claim and a prospective vacancy claim in different notices retain distinct quoted notice dates and archival witnesses; this does not assign those dates to deaths or resignations.",
+  "expected_result": {
+    "kind": "boolean",
+    "value": true
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a1591f-6210-7059-a644-888df8cd248a",
+  "question": "Can a regest distinguish an existing vacancy from a prospective vacancy while preserving each notice's exact wording, dating evidence and separate archival witness?",
+  "sparql": "PREFIX rg: <https://hisqu.de/ontology#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nASK WHERE {\n ?regest a rg:Regesta ; rg:hasAssertion ?currentClaim, ?futureClaim .\n ?currentClaim a rg:Factoid ; rg:assertsState ?current ; rg:hasDatingEvidence ?currentDate ; rg:hasSource ?currentWitness, ?currentQuote .\n ?futureClaim a rg:Factoid ; rg:assertsState ?future ; rg:hasDatingEvidence ?futureDate ; rg:hasSource ?futureWitness, ?futureQuote .\n ?current a rg:Vacancy .\n FILTER NOT EXISTS { ?current a rg:ProspectiveVacancy }\n ?future a rg:ProspectiveVacancy .\n ?currentWitness a rg:CurialUnitOfTransmission .\n ?futureWitness a rg:CurialUnitOfTransmission .\n ?currentQuote a rg:Fragment ; rdfs:label ?currentText .\n ?futureQuote a rg:Fragment ; rdfs:label ?futureText .\n ?currentDate rdfs:label ?date1 .\n ?futureDate rdfs:label ?date2 .\n FILTER (?currentClaim != ?futureClaim && ?currentWitness != ?futureWitness && ?currentDate != ?futureDate)\n FILTER (LANG(?currentText) = \"la\" && LANG(?futureText) = \"la\")\n FILTER (CONTAINS(STR(?currentText), \"vac.\") && CONTAINS(STR(?futureText), \"vacat.\"))\n}",
+  "tags": [
+    "modelling",
+    "source",
+    "vacancy"
+  ]
+}

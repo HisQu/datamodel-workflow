@@ -1,0 +1,20 @@
+{
+  "derived_from": null,
+  "description": "Render the annotation guideline from the label list and the ontology, with no prompt, and propose it for review whenever either changes.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a15806-d722-75c5-a78e-28bb2699dcbe",
+  "name": "Build the annotation guideline",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "render",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b6426228b0@437401d16371e60171f203034623509e6f3922c6"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

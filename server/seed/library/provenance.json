@@ -1,0 +1,668 @@
+{
+  "format": "dmw-seed-provenance/1",
+  "items": {
+    "01a15806-d722-75c5-a78e-28a90c7b1536": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/prompts/annotate-an-entry-for-modelling.md",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@8cc5b2bb48aff6e26c13e1604665415e04cb0152",
+      "kind": "prompt",
+      "made_by": {
+        "change_set_id": "01a158b0-3cd7-73f6-a7f1-a7fce1edfa87",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Annotate an entry for modelling",
+      "reference": "01a15806-d722-75c5-a78e-28a90c7b1536@8564491167e118226780b93d0b30ecc26c852f2d"
+    },
+    "01a15806-d722-75c5-a78e-28aa704d2c39": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/prompts/process-assistant.md",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "kind": "prompt",
+      "made_by": {
+        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Process assistant",
+      "reference": "01a15806-d722-75c5-a78e-28aa704d2c39@64fe7af171801ce60a8b113695cb59f8911e5d10"
+    },
+    "01a15806-d722-75c5-a78e-28ab6e4cccd7": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/prompts/draft-competency-questions.md",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@8cc5b2bb48aff6e26c13e1604665415e04cb0152",
+      "kind": "prompt",
+      "made_by": {
+        "change_set_id": "01a158b0-3cd7-73f6-a7f1-a7fce1edfa87",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Draft competency questions",
+      "reference": "01a15806-d722-75c5-a78e-28ab6e4cccd7@3482cf7c4d2cb8414f1000aa18d5250fe8ee4f1a"
+    },
+    "01a15806-d722-75c5-a78e-28ac0ec3267b": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/prompts/extract-knowledge-from-an-entry.md",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@8cc5b2bb48aff6e26c13e1604665415e04cb0152",
+      "kind": "prompt",
+      "made_by": {
+        "change_set_id": "01a158b0-3cd7-73f6-a7f1-a7fce1edfa87",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Extract knowledge from an entry",
+      "reference": "01a15806-d722-75c5-a78e-28ac0ec3267b@29f6066e5d41b510c62bb3a4570a27a855a5b549"
+    },
+    "01a15806-d722-75c5-a78e-28aded45cfe9": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/prompts/propose-the-model-change.md",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@07786166a895ea41d7417e472d6bbc3d1da94e03",
+      "kind": "prompt",
+      "made_by": {
+        "change_set_id": "01a158e4-8b4f-72ba-bf04-85f49da29fba",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Propose the model change",
+      "reference": "01a15806-d722-75c5-a78e-28aded45cfe9@1260831b2a8dc0e4bc8ac79b209fde58c573ea3d"
+    },
+    "01a15806-d722-75c5-a78e-28aec30ac3ed": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/annotate-the-entry-for-modelling.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@8cc5b2bb48aff6e26c13e1604665415e04cb0152",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a158b0-3cd7-73f6-a7f1-a7fce1edfa87",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Annotate the entry for modelling",
+      "reference": "01a15806-d722-75c5-a78e-28aec30ac3ed@8ce8a32b8823495a6b45ef886cf302b42801e506"
+    },
+    "01a15806-d722-75c5-a78e-28afd277b3d7": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/talk-to-the-process-assistant.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@f1845f45d8fa164e17c9f769a2741dc69db3e46d",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a15896-7256-77d4-a1be-7d341870a7cf",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Talk to the process assistant",
+      "reference": "01a15806-d722-75c5-a78e-28afd277b3d7@803d376eeb73379ad1a1c8fada1c710a49b4af5e"
+    },
+    "01a15806-d722-75c5-a78e-28b0f1c030ac": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/decide-on-the-questions.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Decide on the questions",
+      "reference": "01a15806-d722-75c5-a78e-28b0f1c030ac@fe149200e6b4387b2c15ef691e36d47a0baada69"
+    },
+    "01a15806-d722-75c5-a78e-28b12a22ea7a": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/describe-the-request.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Describe the request",
+      "reference": "01a15806-d722-75c5-a78e-28b12a22ea7a@49469fd33ce06315ee7e169679520973b62f5ecb"
+    },
+    "01a15806-d722-75c5-a78e-28b2e4fc8035": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/draft-competency-questions.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@8cc5b2bb48aff6e26c13e1604665415e04cb0152",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a158b0-3cd7-73f6-a7f1-a7fce1edfa87",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Draft competency questions",
+      "reference": "01a15806-d722-75c5-a78e-28b2e4fc8035@3dc003f91052bf4e6b45966c0b9a206f0b577293"
+    },
+    "01a15806-d722-75c5-a78e-28b3f0fa14a8": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/expand-abbreviations.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Expand abbreviations",
+      "reference": "01a15806-d722-75c5-a78e-28b3f0fa14a8@0ae72b3b67bbdb18e11d649a54725b11061b336c"
+    },
+    "01a15806-d722-75c5-a78e-28b4ef1a68ff": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/extract-knowledge-from-the-entry.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@8cc5b2bb48aff6e26c13e1604665415e04cb0152",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a158b0-3cd7-73f6-a7f1-a7fce1edfa87",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Extract knowledge from the entry",
+      "reference": "01a15806-d722-75c5-a78e-28b4ef1a68ff@db059c66bbeb1b0eb47a4821d374e3fd81268c52"
+    },
+    "01a15806-d722-75c5-a78e-28b5c3d2a8e7": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/propose-the-model-change.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@07786166a895ea41d7417e472d6bbc3d1da94e03",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a158e4-8b4f-72ba-bf04-85f49da29fba",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Propose the model change",
+      "reference": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@95a1b713db31dbae093ebf81ec7b626382ee2aff"
+    },
+    "01a15806-d722-75c5-a78e-28b6426228b0": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/render-the-annotation-guideline.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@743b747ebe7be0e3b87e6bb39780cfe18a7a37dc",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a158b3-a08a-7237-8c3f-48faf02023b6",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Render the annotation guideline",
+      "reference": "01a15806-d722-75c5-a78e-28b6426228b0@75cf1171c9e705923be6784bf8681446508ba0f1"
+    },
+    "01a15806-d722-75c5-a78e-28b7e115c966": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/review-the-annotations.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Review the annotations",
+      "reference": "01a15806-d722-75c5-a78e-28b7e115c966@e8c411cb937c23ae1af44454ee726762553b3e92"
+    },
+    "01a15806-d722-75c5-a78e-28b8376ba706": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/review-the-extraction.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Review the extraction",
+      "reference": "01a15806-d722-75c5-a78e-28b8376ba706@642b01690c8312aea338fdac108b4de789adb83c"
+    },
+    "01a15806-d722-75c5-a78e-28b99d10f224": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/run-the-checks.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Run the checks",
+      "reference": "01a15806-d722-75c5-a78e-28b99d10f224@08ca54ad9ad2330ef8997e319741ea0c7bf64b72"
+    },
+    "01a15806-d722-75c5-a78e-28ba8305c95a": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/workflows/modelling-mode-annotate-and-model.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+      "kind": "workflow",
+      "made_by": {
+        "change_set_id": "01a1599f-b9b2-73ec-aa88-6ae6a025f846",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Modelling mode: annotate and model",
+      "reference": "01a15806-d722-75c5-a78e-28ba8305c95a@d34cdbe68e0e8b63cc21bc633a2f97ce0fa3f1c5"
+    },
+    "01a15806-d722-75c5-a78e-28bb2699dcbe": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/workflows/build-the-annotation-guideline.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@743b747ebe7be0e3b87e6bb39780cfe18a7a37dc",
+      "kind": "workflow",
+      "made_by": {
+        "change_set_id": "01a158b3-a08a-7237-8c3f-48faf02023b6",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Build the annotation guideline",
+      "reference": "01a15806-d722-75c5-a78e-28bb2699dcbe@694d30b4cada405991b950da65a9202c65c42b48"
+    },
+    "01a15806-d722-75c5-a78e-28bcd4532639": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/workflows/draft-competency-questions.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@8cc5b2bb48aff6e26c13e1604665415e04cb0152",
+      "kind": "workflow",
+      "made_by": {
+        "change_set_id": "01a158b0-3cd7-73f6-a7f1-a7fce1edfa87",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Draft competency questions",
+      "reference": "01a15806-d722-75c5-a78e-28bcd4532639@1048e6d564297afd8193ab200f92bd9ef6fcb8df"
+    },
+    "01a15806-d722-75c5-a78e-28bd1345ea08": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/workflows/extraction-mode-extract-knowledge.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@8cc5b2bb48aff6e26c13e1604665415e04cb0152",
+      "kind": "workflow",
+      "made_by": {
+        "change_set_id": "01a158b0-3cd7-73f6-a7f1-a7fce1edfa87",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Extraction mode: extract knowledge",
+      "reference": "01a15806-d722-75c5-a78e-28bd1345ea08@af44b0edee70c61dfa604c162164b0e4f5d7c016"
+    },
+    "01a15806-d722-75c5-a78e-28bea5f6905b": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/workflows/improve-this-process.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@f1845f45d8fa164e17c9f769a2741dc69db3e46d",
+      "kind": "workflow",
+      "made_by": {
+        "change_set_id": "01a15896-7256-77d4-a1be-7d341870a7cf",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Improve this process",
+      "reference": "01a15806-d722-75c5-a78e-28bea5f6905b@fd33b6e73f658b0dbcd39faa9149c2a0fbf0d75c"
+    },
+    "01a15806-d722-75c5-a78e-28bfc594d292": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/workflows/prepare-the-entry.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "kind": "workflow",
+      "made_by": {
+        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Prepare the entry",
+      "reference": "01a15806-d722-75c5-a78e-28bfc594d292@604f0f7ad098a19ce04cc135fd31a41a098a594a"
+    },
+    "01a15806-d722-75c5-a78e-28c0aa64b7bf": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/tools/check-trigger-coverage.mjs",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@743b747ebe7be0e3b87e6bb39780cfe18a7a37dc",
+      "kind": "tool",
+      "made_by": {
+        "change_set_id": "01a158b3-a08a-7237-8c3f-48faf02023b6",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "check_trigger_coverage",
+      "reference": "01a15806-d722-75c5-a78e-28c0aa64b7bf@e8a880af6acf33648bb5e49cdfaaf6cfc83e0a88"
+    },
+    "01a15806-d722-75c5-a78e-28c1322e487b": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/tools/expand-abbreviations.mjs",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "kind": "tool",
+      "made_by": {
+        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "expand_abbreviations",
+      "reference": "01a15806-d722-75c5-a78e-28c1322e487b@7099b7a0df9a8e294f77fe395cda63ef20cc8585"
+    },
+    "01a15806-d722-75c5-a78e-28c21211b044": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/tools/render-annotation-guideline.mjs",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@743b747ebe7be0e3b87e6bb39780cfe18a7a37dc",
+      "kind": "tool",
+      "made_by": {
+        "change_set_id": "01a158b3-a08a-7237-8c3f-48faf02023b6",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "render_annotation_guideline",
+      "reference": "01a15806-d722-75c5-a78e-28c21211b044@d26b6c871a96ee3ee344db46cc093286249e1bea"
+    },
+    "01a15806-d722-75c5-a78e-28c3d76da4f4": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/skills/dmw-authoring.md",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@f1845f45d8fa164e17c9f769a2741dc69db3e46d",
+      "kind": "skill",
+      "made_by": {
+        "change_set_id": "01a15896-7256-77d4-a1be-7d341870a7cf",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "dmw-authoring",
+      "reference": "01a15806-d722-75c5-a78e-28c3d76da4f4@6753a5bb9c4796205dd22df14ce768c3aa2abb0a"
+    },
+    "01a15806-d722-75c5-a78e-28c4184a6f2b": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/skills/ontology-lookup.md",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "kind": "skill",
+      "made_by": {
+        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "ontology-lookup",
+      "reference": "01a15806-d722-75c5-a78e-28c4184a6f2b@847df7d4b996632653c411f115240c5c7a8cd35e"
+    },
+    "01a15806-d722-75c5-a78e-28c59ae9f530": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/artifacts/process-item-formats.md",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@8cc5b2bb48aff6e26c13e1604665415e04cb0152",
+      "kind": "artifact",
+      "made_by": {
+        "change_set_id": "01a158b0-3cd7-73f6-a7f1-a7fce1edfa87",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Process item formats",
+      "reference": "01a15806-d722-75c5-a78e-28c59ae9f530@8421fd72dcc33b42e9b6e91811353b95b2e43e0c"
+    },
+    "01a158a5-a008-7435-93ec-bfd724a218dd": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/artifacts/process-modelling-conventions.md",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@f1845f45d8fa164e17c9f769a2741dc69db3e46d",
+      "kind": "artifact",
+      "made_by": {
+        "change_set_id": "01a15896-7256-77d4-a1be-7d341870a7cf",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Process modelling conventions",
+      "reference": "01a158a5-a008-7435-93ec-bfd724a218dd@0f2a386ed3e7038d3317cc1992ba92b403c94d87"
+    },
+    "01a158ba-27e7-7550-a673-1d9c481bb1fd": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/tools/import-document-records.py",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@086bc40b8a86d69c9dc325030d95ab45cac1ea32",
+      "kind": "tool",
+      "made_by": {
+        "change_set_id": "01a158ba-27ee-72aa-aa4f-c91c13977c86",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "import_document_records",
+      "reference": "01a158ba-27e7-7550-a673-1d9c481bb1fd@7dca171cfa84c9d6d442b8dcd3cc8ebbdc1c00da"
+    },
+    "01a158ba-27e8-718f-8590-4ccc7df3637c": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/choose-the-document-records-file.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@086bc40b8a86d69c9dc325030d95ab45cac1ea32",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a158ba-27ee-72aa-aa4f-c91c13977c86",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Choose the document records file",
+      "reference": "01a158ba-27e8-718f-8590-4ccc7df3637c@66f9128c142c4207acb523e111ffd96748139624"
+    },
+    "01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/import-the-document-records.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@086bc40b8a86d69c9dc325030d95ab45cac1ea32",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a158ba-27ee-72aa-aa4f-c91c13977c86",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Import the document records",
+      "reference": "01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0@f308bf848aa3bea4ca91f321ab6382c71fe46569"
+    },
+    "01a158ba-bbf0-767c-a4e1-ec33b3e319bf": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/workflows/update-the-corpus-from-document-records.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@086bc40b8a86d69c9dc325030d95ab45cac1ea32",
+      "kind": "workflow",
+      "made_by": {
+        "change_set_id": "01a158ba-27ee-72aa-aa4f-c91c13977c86",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Update the corpus from document records",
+      "reference": "01a158ba-bbf0-767c-a4e1-ec33b3e319bf@30c9c2ea61bcbc5e8144b6c0ad550d768dcd2e44"
+    },
+    "01a158e4-8b47-72f1-84eb-f0010f55c401": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/tools/match-term-candidates.py",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+      "kind": "tool",
+      "made_by": {
+        "change_set_id": "01a1599f-b9b2-73ec-aa88-6ae6a025f846",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "match_term_candidates",
+      "reference": "01a158e4-8b47-72f1-84eb-f0010f55c401@8551f44395fb4a7b498f9b6355efdae11d48fd19"
+    },
+    "01a158e5-0777-7672-b51f-9bf8131510f3": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/find-term-candidates.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a1599f-b9b2-73ec-aa88-6ae6a025f846",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Find term candidates",
+      "reference": "01a158e5-0777-7672-b51f-9bf8131510f3@2bb72b750e2ebcdbddc9c3387c386ea6cdd112bb"
+    },
+    "01a15988-8571-7757-a5d5-d75fe150439c": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/prompts/draft-shapes.md",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@82b09fa0866464a4fcc9e4a9d150fe7326905ab9",
+      "kind": "prompt",
+      "made_by": {
+        "change_set_id": "01a15988-8574-73ca-953e-b668325bdebb",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Draft shapes",
+      "reference": "01a15988-8571-7757-a5d5-d75fe150439c@b44a7f16ead85b809a0e58cc6a66ab49f28dd9f0"
+    },
+    "01a15988-d1f1-74a0-a9f7-a09f9b74a848": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/steps/draft-shapes.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@82b09fa0866464a4fcc9e4a9d150fe7326905ab9",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a15988-8574-73ca-953e-b668325bdebb",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Draft shapes",
+      "reference": "01a15988-d1f1-74a0-a9f7-a09f9b74a848@58e1f365b63e05d9357c8e909d17eb3a0909a5ce"
+    },
+    "01a15989-1bda-77a6-93be-234f644fb1e9": {
+      "exported_from": {
+        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "project": "RG"
+      },
+      "file": "items/workflows/draft-shapes.json",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@82b09fa0866464a4fcc9e4a9d150fe7326905ab9",
+      "kind": "workflow",
+      "made_by": {
+        "change_set_id": "01a15988-8574-73ca-953e-b668325bdebb",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Draft shapes",
+      "reference": "01a15989-1bda-77a6-93be-234f644fb1e9@04d4c9ac729e7becc7d7bce6a8d86c7c75acc3c4"
+    }
+  }
+}

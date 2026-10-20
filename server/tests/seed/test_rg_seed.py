@@ -1,23 +1,25 @@
-"""The RG project seed (`server/seed/rg`): MVP 1's generic process items with RG IDs, bound
-to v1's real artifacts. No RG text is in this file.
+"""The RG project seed (`server/seed/rg`): RG's own data and its bindings, pinning the DMW
+library (`server/seed/library`) for every generic process item (ADR-0021, PG-5). No RG text
+is in this file.
 
-The copies are MVP 1's files apart from item IDs and pins (derive.py --check); every item
-parses as the kind of its folder; the definitions pass W-12's cross-item checks; every
-label names a class of the core ontology modules; the historians' taxonomy is a reference
-nothing binds; seed.json names the folders the loader reads.
+The seed holds no generic item; every item parses as the kind of its folder; the
+definitions pass W-12's cross-item checks; every label names a class of the ontology
+modules; the historians' taxonomy is read only as a reference vocabulary; the saved runs
+are whole recordings, and every item version they name is in the library seed or in RG's
+own items, history or recorded revisions, so they import on a fresh server.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
-import subprocess
-import sys
-import tomllib
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
 
+from dmw.content import BINDINGS_SCHEMA, ArtifactContent
 from dmw.content.model.project_items import ProcessItemVersion
 from dmw.content.process.definition_checks import (
     DefinitionContext,
@@ -28,7 +30,7 @@ from dmw.content.process.definition_checks import (
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.seeding import read_process_seed
-from dmw.seeding.saved_runs import read_saved_run
+from dmw.seeding.saved_runs import SavedRun
 from dmw.threads import RecordedThread
 from dmw.threads.domain.recording_mapping import entries_as_recorded, require_recorded_digests
 from dmw.threads.preparation.catalogue import ThreadsStepCatalogue
@@ -37,28 +39,58 @@ from tests.seed.seed_files import content_defaults
 
 if TYPE_CHECKING:
     from dmw.kernel.refs import VersionRef
+    from dmw.seeding.change_set_history import ChangeSetHistory
 
 SEED_DIRECTORY: Final = Path(__file__).resolve().parents[2] / "seed" / "rg"
+LIBRARY_DIRECTORY: Final = SEED_DIRECTORY.parent / "library"
 ITEMS: Final = SEED_DIRECTORY / "items"
 RG_DERIVED_ITEMS: Final = SEED_DIRECTORY / "rg-derived" / "items"
 TAXONOMY_ITEM_ID: Final = "01a15813-fcfe-71bb-91fa-90466cbea31c"
+REFERENCE_VOCABULARIES_ITEM_ID: Final = "01a158e4-8b48-7344-8c09-037d18764b34"
+DATA_KINDS: Final = frozenset(
+    {
+        ProjectItemKind.ONTOLOGY_MODULE,
+        ProjectItemKind.SHAPES,
+        ProjectItemKind.COMPETENCY_QUESTION,
+        ProjectItemKind.FEW_SHOT_EXAMPLE,
+        ProjectItemKind.LABEL_LIST,
+        ProjectItemKind.ARTIFACT,
+        ProjectItemKind.CAPABILITY_OVERRIDES,
+    }
+)
+"""What a project holds besides its bindings: data, never Workflows, steps, prompts, tools
+or skills, which come from the library."""
 OWL_CLASS: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#Class")
 RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
+VERSION_REFERENCE: Final = re.compile(
+    r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})@([0-9a-f]{40})"
+)
 
 
-def test_copies_are_mvp_1_items_with_rg_ids_and_every_definition_is_pinned() -> None:
-    completed = subprocess.run(  # noqa: S603 - the interpreter running the tests, a checked-in script
-        [sys.executable, str(SEED_DIRECTORY / "derive.py"), "--check"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+def _blob(text: str) -> str:
+    content = text.encode()
+    return hashlib.sha1(b"blob %d\0" % len(content) + content, usedforsecurity=False).hexdigest()
 
-    assert completed.returncode == 0, completed.stdout
-    provenance = json.loads((SEED_DIRECTORY / "derived-items.json").read_bytes())
-    derived = {entry["file"] for entry in provenance["items"]}
-    copied = set(_toml_list(SEED_DIRECTORY / "derivation.toml", "copied"))
-    assert derived == {f"items/{path}" for path in copied}
+
+def test_the_seed_holds_rg_data_and_bindings_and_pins_the_library() -> None:
+    seed = read_process_seed(SEED_DIRECTORY)
+    library = read_process_seed(LIBRARY_DIRECTORY)
+
+    assert {item.kind for item in seed.items} <= DATA_KINDS
+    assert not {item.file.item_id for item in seed.items} & {
+        item.file.item_id for item in library.items
+    }
+    assert [(library.project, library.seed) for library in seed.libraries] == [
+        ("DMW library", "../library")
+    ]
+    bindings = [
+        item.file.content
+        for item in seed.items
+        if isinstance(item.file.content, ArtifactContent)
+        and item.file.content.schema_name == BINDINGS_SCHEMA
+    ]
+    assert len(bindings) == 1
+    assert bindings[0].content["libraries"] == {}, "the loader pins the library"  # type: ignore[index, call-overload]
 
 
 def test_the_loader_reads_both_folders_as_one_layer_and_every_item_parses() -> None:
@@ -98,10 +130,11 @@ def test_definitions_pass_the_cross_item_checks() -> None:
     )
 
 
-def test_every_label_names_a_class_of_the_core_modules() -> None:
+def test_every_label_names_a_class_of_the_ontology_modules() -> None:
     store = pyoxigraph.Store()
-    for module in sorted((ITEMS / "ontology-modules").glob("*.ttl")):
-        store.load(module.read_bytes(), format=pyoxigraph.RdfFormat.TURTLE)
+    for folder in (ITEMS, RG_DERIVED_ITEMS):
+        for module in sorted((folder / "ontology-modules").glob("*.ttl")):
+            store.load(module.read_bytes(), format=pyoxigraph.RdfFormat.TURTLE)
     classes = {
         quad.subject.value
         for quad in store.quads_for_pattern(None, RDF_TYPE, OWL_CLASS)
@@ -116,35 +149,30 @@ def test_every_label_names_a_class_of_the_core_modules() -> None:
     assert len(label_lists) == 1
     label_list = label_lists[0]
     assert isinstance(label_list, LabelListContent)
-    assert len(label_list.labels) == 9
+    assert len(label_list.labels) >= 9, "v1's nine core labels and the campaign's"
     for label in label_list.labels:
         assert set(label.ontology_terms) <= classes, label.key
 
 
-def test_the_historians_taxonomy_is_a_reference_nothing_binds() -> None:
-    files = [
-        path
+def test_the_historians_taxonomy_is_read_only_as_a_reference_vocabulary() -> None:
+    naming = {
+        path.name
         for folder in (ITEMS, RG_DERIVED_ITEMS)
         for path in folder.rglob("*")
-        if path.is_file() and path.name != "historians-taxonomy.md"
-    ]
+        if path.is_file()
+        and path.name != "historians-taxonomy.md"
+        and TAXONOMY_ITEM_ID in path.read_text(encoding="utf-8")
+    }
 
-    assert all(TAXONOMY_ITEM_ID not in path.read_text(encoding="utf-8") for path in files)
-
-
-def _toml_list(path: Path, key: str) -> list[str]:
-    value = tomllib.loads(path.read_text(encoding="utf-8"))[key]
-    assert isinstance(value, list)
-    return [str(member) for member in value]
+    assert naming == {"reference-vocabularies.json"}
 
 
 def test_the_saved_runs_are_whole_recordings_with_their_change_sets() -> None:
     seed = read_process_seed(SEED_DIRECTORY)
+    runs = [run for run in seed.saved_runs if isinstance(run, SavedRun)]
 
-    assert [run.thread["title"] for run in seed.saved_runs] == [
-        "Build the annotation guideline (RG core labels)",
-    ]
-    for run in seed.saved_runs:
+    assert len(runs) == len(seed.saved_runs) == 7
+    for run in runs:
         recording = RecordedThread.model_validate(run.thread)
         require_recorded_digests(entries_as_recorded(recording))
         replayed = {change_set.recorded_change_set_id for change_set in run.change_sets}
@@ -152,21 +180,37 @@ def test_the_saved_runs_are_whole_recordings_with_their_change_sets() -> None:
         assert {document.key for document in recording.documents} == set(run.corpus_keys)
 
 
-def test_the_campaign_runs_waiting_for_the_library_carry_no_generic_items() -> None:
-    """The RG seed holds no copies of generic items (ADR-0021): the campaign's runs carry
-    only RG data (ontology modules, few-shot examples, competency questions), and the seed
-    does not load them until the library brings the generic versions they ran on."""
-    folder = SEED_DIRECTORY / "rg-derived" / "saved-runs-after-library"
-    runs = [
-        read_saved_run(path.read_bytes(), shown_as=path.name)
-        for path in sorted(folder.glob("*.json"))
-    ]
-    assert len(runs) == 6
-    kinds = {
-        item.kind for run in runs for change_set in run.change_sets for item in change_set.items
+def test_every_item_version_a_saved_run_names_is_in_a_seed() -> None:
+    """The versions a run read resolve on a fresh server: generic ones in the library seed,
+    RG's in its items, its history or a change set's recorded revisions (PG-5)."""
+    seed = read_process_seed(SEED_DIRECTORY)
+    library = read_process_seed(LIBRARY_DIRECTORY)
+    seeded = {
+        (str(item.file.item_id), item.blob) for item in (*seed.items, *library.items)
+    } | _history_versions((*seed.history, *library.history))
+    replayed: set[tuple[str, str]] = set()
+    named: set[tuple[str, str]] = set()
+    item_ids = {item_id for item_id, _blob in seeded}
+    for run in seed.saved_runs:
+        assert isinstance(run, SavedRun)
+        for change_set in run.change_sets:
+            for items in (*(revision.items for revision in change_set.revisions), change_set.items):
+                replayed |= {(item.item_id, _blob(item.file)) for item in items if item.file}
+        named |= {
+            (item_id, version)
+            for item_id, version in VERSION_REFERENCE.findall(json.dumps(run.thread))
+            if item_id in item_ids
+        }
+
+    assert named - seeded - replayed == set()
+
+
+def _history_versions(histories: tuple[ChangeSetHistory, ...]) -> set[tuple[str, str]]:
+    return {
+        (item.item_id, _blob(item.file))
+        for history in histories
+        for change_set in history.change_sets
+        for items in (*(revision.items for revision in change_set.revisions), change_set.items)
+        for item in items
+        if item.file is not None
     }
-    assert kinds <= {"ontology_module", "few_shot_example", "competency_question"}
-    assert (
-        json.loads((SEED_DIRECTORY / "seed.json").read_bytes())["saved_runs"]
-        == "rg-derived/saved-runs"
-    )

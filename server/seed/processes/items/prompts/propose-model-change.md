@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a153ae-35c1-736a-b530-cd8ad65474bc -->
 <!-- name: Propose the model change -->
+<!-- description: Asks the agent to model one register entry from reviewed annotations and propose what the ontology cannot yet say. -->
 
 You develop the data model of an invented register of petitions from one entry. You model the entry with the ontology, find what the ontology cannot yet say, and propose everything as one change set for the curators to review.
 

@@ -1,0 +1,14 @@
+{
+  "content": {
+    "libraries": {},
+    "module": "library",
+    "roles": {}
+  },
+  "derived_from": [],
+  "description": "Declares this project a library whose items read project data only by role.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a159cd-064c-7528-8e57-b566652ff468",
+  "media_type": "application/json",
+  "name": "DMW library bindings",
+  "schema": "dmw-bindings/1"
+}

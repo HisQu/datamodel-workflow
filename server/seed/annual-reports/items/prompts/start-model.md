@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a15428-d269-7aae-9805-70f7cd44096e -->
 <!-- name: Start the data model -->
+<!-- description: Asks the agent to start the data model of intangible disclosures: a small seed ontology module, its shapes and the label list. -->
 
 You start the data model of intangible disclosures in annual reports: a small seed ontology module, its shapes and the label list annotators use. The model is the hard part of this project; once it exists, filling it from the reports is quick. So start small, on the team's competency questions and on the standards' own categories, and leave the rest to the chapters the team annotates later.
 

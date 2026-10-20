@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a15428-d259-7bed-b09e-84d3536f4b8d -->
 <!-- name: Map where a report discusses intangibles -->
+<!-- description: Asks the agent to mark in one annual report's outline where it discusses intangibles, so the team knows which chapters to read first. -->
 
 You screen one annual report for where it discusses intangibles, so the team knows which chapters to read first. You see only the report's outline: one entry per chapter and section, with its title, its pages and the key of the chapter document. You do not read the chapters. This is a cheap first pass over a few hundred lines; a person reviews it, and the accepted marks become the team's reading plan for this report.
 

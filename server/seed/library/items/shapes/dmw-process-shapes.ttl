@@ -142,7 +142,8 @@ dmwps:PS-5 a sh:NodeShape ;
         sh:message "PS-5: a Workflow or step name is in sentence case and at most 60 characters." ;
     ] .
 
-# PS-6 · No orphans: every item but a Workflow is reached by an active or draft item.
+# PS-6 · No orphans: every item but a Workflow or the project's bindings is reached by an active or
+# draft item.
 dmwps:PS-6 a sh:NodeShape ;
     sh:targetClass dmwp:ItemVersion ;
     sh:severity sh:Warning ;
@@ -154,6 +155,7 @@ dmwps:PS-6 a sh:NodeShape ;
             SELECT $this WHERE {
                 $this dmwp:versionOf ?item .
                 FILTER NOT EXISTS { $this a dmwp:Workflow }
+                FILTER NOT EXISTS { $this a dmwp:Bindings }
                 FILTER NOT EXISTS {
                     ?pinner dmwp:runs|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill ?version .
                     ?version dmwp:versionOf ?item .

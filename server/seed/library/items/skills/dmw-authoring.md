@@ -1,0 +1,33 @@
+<!-- dmw-skill/1 -->
+<!-- item_id: 01a15806-d722-75c5-a78e-28c3d76da4f4 -->
+<!-- name: dmw-authoring -->
+<!-- description: Search and reuse process items first, then validate and propose changes for curator review. -->
+<!-- file: references/process-formats.md = artifact 01a15806-d722-75c5-a78e-28c59ae9f530@560f2f98ce914122b9a7f37325b9e8ea1dd73a8c -->
+<!-- file: references/process-modelling-conventions.md = artifact 01a158a5-a008-7435-93ec-bfd724a218dd@4b44d5cc032fc94e7cadfd45019a6978d0f060c4 -->
+
+# DMW authoring
+
+Use this skill to change process items through one reviewed change set. Only a merged version runs.
+
+Read `references/process-formats.md` for formats and `references/process-modelling-conventions.md` for modelling, reuse, naming and lifecycle rules before writing.
+
+## Tools
+
+| Tool | Use it to |
+|---|---|
+| `find_process_items` | search steps, sub-Workflows, tools, skills and artifacts by purpose and interface before creating anything |
+| `list_process_items` | list process items and their current versions |
+| `read_process_item` | read promising matches and affected definitions exactly as stored |
+| `item_usages` | identify consumers, bound or pinned versions and fields before changing an item |
+| `validate_definition` | check each candidate and fix reported problems |
+| `propose_change_set` | propose all changes together for curator review |
+
+## Steps
+
+1. Understand the requested result. If ambiguous, ask one question and stop.
+2. Search before creating anything. Read promising matches. Prefer unchanged reuse, then a different data binding, then a parameter or new version, and only then a new item. Never copy an item to change it slightly. Tools reuse pinned HisQu packages, including Embedding and the others, rather than reimplementing them.
+3. Before changing an item, call `item_usages` on its bare ID; read affected consumers and their pinned versions. Read the running Workflow and affected dependencies. Preserve the item's purpose and change only what is needed.
+4. Follow pins up through consuming steps, Workflows and parent Workflows in the same change set. Floating artifact references remain bound per Thread.
+5. Validate every changed item; fix problems and validate again. Stop after 15 item reads if the change or its consumers remain unclear, report what is known and ask.
+6. Propose one change set. Its description names what was reused and why anything new was needed. Address a review's **possible duplicate** finding by comparing the suggested match and reusing or extending it, or explaining the distinct need before merge.
+7. Answer in plain words: list changed and reused items, what curators should check and any tool limitations. Say it runs only after a curator merges it, in a new Thread or a fork of this one.

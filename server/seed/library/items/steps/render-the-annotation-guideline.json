@@ -1,0 +1,64 @@
+{
+  "description": "Write the annotation guideline from the label list and the ontology's term cards, by code and with no prompt, and propose it for review.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {
+    "label_list": {
+      "selector": {
+        "include_examples": "all",
+        "include_guidelines": true,
+        "kind": "label_list",
+        "label_list": {
+          "role": "label_list"
+        },
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "properties": {
+      "selector": {
+        "item": {
+          "role": "term_properties"
+        },
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "terms": {
+      "selector": {
+        "annotation_properties": [],
+        "annotation_properties_from": {
+          "role": "term_properties"
+        },
+        "filter": "all",
+        "kind": "ontology_terms",
+        "modules": [],
+        "render": "term_cards",
+        "term_kinds": [
+          "class"
+        ],
+        "version": 3
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a15806-d722-75c5-a78e-28b6426228b0",
+  "kind": "tool",
+  "limits": null,
+  "name": "Render the annotation guideline",
+  "parameters": {},
+  "propose": {
+    "as": {
+      "item": {
+        "role": "annotation_guideline"
+      },
+      "kind": "artifact",
+      "name": "Annotation guideline"
+    },
+    "output": "guideline",
+    "title": "Annotation guideline from the current label list and ontology"
+  },
+  "requirements": [],
+  "tool": "01a15806-d722-75c5-a78e-28c21211b044@d26b6c871a96ee3ee344db46cc093286249e1bea"
+}

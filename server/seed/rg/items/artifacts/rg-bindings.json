@@ -1,0 +1,22 @@
+{
+  "content": {
+    "libraries": {},
+    "module": "project",
+    "roles": {
+      "abbreviation_table": "01a15806-d722-75c5-a78e-28c9948827b1",
+      "annotation_guideline": "01a15806-d722-75c5-a78e-28c778ca98ac",
+      "corpus_description": "01a158b2-20e4-71fc-bd55-4139207cdec3",
+      "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f",
+      "ontology_conventions": "01a15806-d722-75c5-a78e-28c8d9a4f8ba",
+      "reference_vocabularies": "01a158e4-8b48-7344-8c09-037d18764b34",
+      "term_properties": "01a158b0-3cd3-70b5-975c-0f5b1c20c838"
+    }
+  },
+  "derived_from": [],
+  "description": "Binds the roles the DMW library's items read to the RG project's own data items.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a159cd-064d-702c-94da-f28cd0a4cc88",
+  "media_type": "application/json",
+  "name": "RG bindings",
+  "schema": "dmw-bindings/1"
+}

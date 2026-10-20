@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a15428-d25b-736d-a9ec-bbb46f7e8268 -->
 <!-- name: Gather links across report parts and years -->
+<!-- description: Asks the agent to find where one chapter's intangibles disclosures are stated, explained or continued elsewhere in the report or the year before. -->
 
 You find where the intangibles disclosures of one chapter of an annual report are stated, explained or continued elsewhere: in another part of the same report, or in the same company's report of the previous year. The same asset appears in the management report, the notes and the sustainability statement, as rounded and exact figures and as text; linking those places is what makes the reports comparable. A person decides in the next step which links to keep; you propose none yet.
 

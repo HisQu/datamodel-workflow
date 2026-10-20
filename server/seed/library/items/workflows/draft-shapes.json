@@ -1,0 +1,44 @@
+{
+  "derived_from": null,
+  "description": "Describe the requested constraints, draft separately reviewed SHACL Core shapes with demonstrated failing cases, and run the checks.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a15989-1bda-77a6-93be-234f644fb1e9",
+  "name": "Draft shapes",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "describe",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b12a22ea7a@49469fd33ce06315ee7e169679520973b62f5ecb"
+    },
+    {
+      "input_bindings": {
+        "request": {
+          "from_step": "describe",
+          "part": "comment"
+        }
+      },
+      "key": "draft",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15988-d1f1-74a0-a9f7-a09f9b74a848@25f02e1ead6f49b22fdca5ff72baf50d48cc3497"
+    },
+    {
+      "input_bindings": {
+        "change_set": {
+          "from_step": "draft",
+          "part": "result"
+        }
+      },
+      "key": "check",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@08ca54ad9ad2330ef8997e319741ea0c7bf64b72"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Plan the reading of one imported annual report: the agent marks in the report's outline where intangibles are discussed, and a participant reviews the marks, which become the report's reading plan. Run it with the report's outline document as the subject, once its import is merged.",
+  "description": "Plan the reading of one imported annual report: the agent marks where its outline discusses intangibles, and a participant reviews the reading plan.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a154bc-eef5-72db-ba24-61ae0bbd0ae2",
@@ -11,7 +11,7 @@
       "key": "map_report",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d25f-7431-bee3-9513992bf581@33bab9ba1a10fb578a819e5a83ad256fe4b244af"
+      "step": "01a15428-d25f-7431-bee3-9513992bf581@d13a74c0484e136cda380aa3c91e2b1d7d3375a2"
     },
     {
       "input_bindings": {

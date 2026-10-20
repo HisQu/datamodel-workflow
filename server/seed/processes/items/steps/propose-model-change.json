@@ -9,7 +9,7 @@
     },
     "version": 1
   },
-  "description": "Model the entry from its reviewed annotations, add what the ontology cannot yet say, and propose it with the entry's ABox as a few-shot example in one change set (v1 OPA and the refactor's TBox, ABox and shape steps).",
+  "description": "Model the entry from its reviewed annotations, add what the ontology cannot yet say, and propose it with the entry's ABox as a few-shot example in one change set.",
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
@@ -71,7 +71,7 @@
       "source": "input"
     }
   },
-  "prompt": "01a153ae-35c1-736a-b530-cd8ad65474bc@60fcbae9320779a8e5f7f6f7f3d1bf002ff9a384",
+  "prompt": "01a153ae-35c1-736a-b530-cd8ad65474bc@685c175afbb8ace62b78af1ed1e66e94e001ae63",
   "requirements": [
     {
       "capability": "text",

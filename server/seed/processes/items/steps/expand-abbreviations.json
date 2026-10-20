@@ -1,5 +1,5 @@
 {
-  "description": "Write out the register's abbreviations in the entry being worked on, with a map back to the original, so later steps can read it. The entry itself does not change.",
+  "description": "Write out the register's abbreviations in the entry being worked on, with a map back to the original text, for the later steps.",
   "format": "dmw-step/2",
   "input_slots": {},
   "inputs": {

@@ -1,5 +1,5 @@
 {
-  "example_answer": "None: every role a Workflow's steps read is bound by the project's bindings item.",
+  "example_answer": "None: every role the Workflows the project runs read, its own and its libraries', is bound by the project's bindings artifact; a library binds none.",
   "expected_result": {
     "kind": "solutions",
     "rows": [],
@@ -12,8 +12,8 @@
   "graph": "process",
   "inference": "none",
   "item_id": "01a158ff-b22d-7758-b3a3-0caf8b575066",
-  "question": "PCQ-5: Which roles do the project's Workflows need that no binding fills?",
-  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT DISTINCT ?workflow ?role WHERE {\n  ?workflow a dmwp:Workflow ;\n    (^p-plan:isStepOfPlan/dmwp:runs)+ ?step .\n  ?step (dmwp:binds|dmwp:usesSkill/dmwp:binds)/dmwp:bindsRole ?role .\n  FILTER NOT EXISTS {\n    ?bindings a dmwp:Bindings ;\n      dmwp:binds/dmwp:bindsRole ?role .\n  }\n}\n",
+  "question": "PCQ-5: Which roles do the Workflows a project runs need that its bindings do not fill?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nSELECT DISTINCT ?workflow ?role WHERE {\n  ?project a dmwp:Project .\n  ?workflow a dmwp:Workflow ;\n    (^p-plan:isStepOfPlan/dmwp:runs)+ ?step .\n  ?step (dmwp:binds|dmwp:usesSkill/dmwp:binds)/dmwp:bindsRole ?role .\n  FILTER NOT EXISTS {\n    ?bindings a dmwp:Bindings ;\n      dmwp:versionOf/dmwp:inModule ?project ;\n      dmwp:binds/dmwp:bindsRole ?role .\n  }\n}\n",
   "tags": [
     "process",
     "reuse"

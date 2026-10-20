@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "For one chapter: gather where its disclosures are stated, explained or continued in the same report and the previous year's, decide which links to keep, propose them as model statements with evidence, and run the checks.",
+  "description": "Link one chapter's disclosures to where they are stated or continued in the report and the year before, and propose the kept links with evidence.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15428-d268-7601-8ba8-c5f13c7c3d29",
@@ -11,7 +11,7 @@
       "key": "gather",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d262-720f-bf45-6d321260ed10@00394be219b74d8f7072c98fdb70d6289daa8a27"
+      "step": "01a15428-d262-720f-bf45-6d321260ed10@3211399021506039ede9de54fe210098db2bd1dd"
     },
     {
       "input_bindings": {
@@ -35,7 +35,7 @@
       "key": "propose_links",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d264-7eb8-a97f-70edb5589489@5514de32f52729407215b41be6368c8cc84f636f"
+      "step": "01a15428-d264-7eb8-a97f-70edb5589489@ffa94395cc320a8375f463bd13cb4e8dea1f0833"
     },
     {
       "input_bindings": {

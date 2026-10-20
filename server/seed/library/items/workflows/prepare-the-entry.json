@@ -1,0 +1,25 @@
+{
+  "derived_from": null,
+  "description": "Write out the abbreviations of the entry being worked on, for the steps that read it.",
+  "exports": {
+    "expanded": {
+      "from_step": "expand",
+      "part": "expanded"
+    }
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a15806-d722-75c5-a78e-28bfc594d292",
+  "name": "Prepare the entry",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "expand",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b3f0fa14a8@22a3e00fba27662dfd6bb32a758e0a5459579127"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

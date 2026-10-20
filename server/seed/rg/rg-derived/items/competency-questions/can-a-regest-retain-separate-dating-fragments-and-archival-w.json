@@ -1,0 +1,17 @@
+{
+  "example_answer": "Yes: conditional-provision and expedition claims have distinct quoted dating fragments and archival witnesses; those fragments do not date every contextual event or separately date mandate issuance.",
+  "expected_result": {
+    "kind": "boolean",
+    "value": true
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a1592a-fc1b-721f-a2f1-2193fdafac63",
+  "question": "Can a regest retain separate dating fragments and archival witnesses for a conditional provision and a letter expedition?",
+  "sparql": "PREFIX rg: <https://hisqu.de/ontology#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nASK WHERE {\n ?regest a rg:Regesta ; rg:hasAssertion ?provisionClaim, ?expeditionClaim .\n ?provisionClaim a rg:Factoid ; rg:assertsEvent ?provision ; rg:hasDatingEvidence ?provisionDate ; rg:hasSource ?provisionWitness .\n ?provision a rg:ProvisionSiNeutri .\n ?expeditionClaim a rg:Factoid ; rg:assertsEvent ?expedition ; rg:hasDatingEvidence ?expeditionDate ; rg:hasSource ?expeditionWitness .\n ?expedition a rg:LetterExpedition .\n ?provisionWitness a rg:CurialUnitOfTransmission .\n ?expeditionWitness a rg:CurialUnitOfTransmission .\n ?provisionDate a rg:Fragment ; rdfs:label ?provisionWording .\n ?expeditionDate a rg:Fragment ; rdfs:label ?expeditionWording .\n FILTER (?provisionClaim != ?expeditionClaim && ?provisionWitness != ?expeditionWitness && ?provisionDate != ?expeditionDate)\n FILTER (LANG(?provisionWording) = \"la\" && LANG(?expeditionWording) = \"la\")\n}",
+  "tags": [
+    "dating",
+    "modelling",
+    "provenance"
+  ]
+}

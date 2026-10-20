@@ -1,0 +1,16 @@
+{
+  "example_answer": "Illustrative answer from RG 3 58: the dating fragment quotes '15 mart. 1410', accompanied by events asserted by its source-near claim. Current check: six solution rows for this query across the current examples; counts do not mean six distinct notices. The query returns dating evidence on the claim and does not assign that date to every event, particularly a mentioned death. OPTIONAL preserves dated claims even when no event is recorded. Notice-level use requires each Factoid to be sourced to a single notice.",
+  "expected_result": {
+    "kind": "at_least_one_solution"
+  },
+  "format": "dmw-competency-question/1",
+  "inference": "owl_2_rl",
+  "item_id": "01a15914-ff9f-767a-9573-ea8f8976952c",
+  "question": "Which notice claims carry a dating fragment, and which events do those claims assert?",
+  "sparql": "PREFIX rg: <https://hisqu.de/ontology#>\nPREFIX rgd: <https://hisqu.de/data/>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nSELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\nWHERE {\n ?element rg:hasAssertion ?notice .\n ?notice a rg:Factoid ;\n   rg:hasDatingEvidence ?datingFragment .\n OPTIONAL { ?datingFragment rdfs:label ?datingWording }\n OPTIONAL { ?notice rg:assertsEvent ?event }\n}\nORDER BY ?element ?notice ?datingFragment ?event",
+  "tags": [
+    "dating",
+    "modelling",
+    "provenance"
+  ]
+}

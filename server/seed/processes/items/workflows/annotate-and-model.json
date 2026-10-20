@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Develop the data model from one entry: annotate what it is about, review the annotations, propose the model change with the entry's ABox as one change set, and run the checks; curators then review the change set. The assistant answers questions about the run on request.",
+  "description": "Develop the data model from one entry: annotate it, review the annotations, propose the model change with the entry's ABox, and run the checks.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a153ae-35c1-736a-b530-cd9b75a3865e",
@@ -9,7 +9,7 @@
     {
       "key": "prepare_subject",
       "role": "input",
-      "workflow": "01a153ae-35c1-736a-b530-cd9ab777fe90@f98033ee7d34c769eceacfe3b9c9c9e4c1e72b15"
+      "workflow": "01a153ae-35c1-736a-b530-cd9ab777fe90@abd05cf5fcd9a3b2e1b2563de8b178c7635f282b"
     },
     {
       "input_bindings": {
@@ -21,7 +21,7 @@
       "key": "annotate",
       "role": "main",
       "start": "automatic",
-      "step": "01a153ae-35c1-736a-b530-cd909e4d4621@6685aa098e5b5e7cd0a0d975a1423296d468da23"
+      "step": "01a153ae-35c1-736a-b530-cd909e4d4621@a0da368877414d32720210fe650048501a6c61c4"
     },
     {
       "input_bindings": {
@@ -49,7 +49,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a153ae-35c1-736a-b530-cd938d9a4980@60b2ba5611b1d9a210ee0a8e400fcaf2f9e53c57"
+      "step": "01a153ae-35c1-736a-b530-cd938d9a4980@cbc5946f30da828a32f60ff43714449620541de2"
     },
     {
       "input_bindings": {
@@ -68,7 +68,7 @@
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a153bc-62c0-7702-84d4-97cbf97aed31@2eae9b91f69d6a11dfd2b2f5617581be1692878b"
+      "step": "01a153bc-62c0-7702-84d4-97cbf97aed31@5b28d6232a32256c438e15ee01c8899678af7958"
     }
   ],
   "structure": {

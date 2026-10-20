@@ -1,0 +1,34 @@
+{
+  "description": "Validate the chosen file and propose its document records as a complete replacement for review.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "path": {
+      "accepts": [
+        "text"
+      ],
+      "required": true
+    }
+  },
+  "inputs": {
+    "path": {
+      "input": "path",
+      "source": "input"
+    }
+  },
+  "item_id": "01a158ba-5ad4-74a5-a67b-aa95ee2ef0f0",
+  "kind": "tool",
+  "limits": null,
+  "name": "Import the document records",
+  "parameters": {},
+  "propose": {
+    "as": {
+      "corpus": "bound",
+      "kind": "corpus",
+      "mode": "replace_all"
+    },
+    "output": "corpus",
+    "title": "Replace the corpus with document records"
+  },
+  "requirements": [],
+  "tool": "01a158ba-27e7-7550-a673-1d9c481bb1fd@7dca171cfa84c9d6d442b8dcd3cc8ebbdc1c00da"
+}

@@ -1,0 +1,160 @@
+{
+  "content": {
+    "content_version": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@1dc9e391d0b76fa405f0287b7fc1017bcb123b52",
+    "description": "A starter set of four reviewed modelling examples for Johannes's later audit with the historians. The dmw-starter-examples/1 JSON schema records content_version (assembly version), label_list (exact annotation label-list reference), and examples: each has an exact few_shot_example reference, entry_key, volume, review_merged_content_version (the ontology it assumes), new_terms (names and class parents where supplied), why_good_example, and known_limits. The seed's RG 1 377 example is excluded: it uses old text and the placeholder rg:hasDate, which is not a core term. When the ontology changes, examples are updated or dropped through review; that process will be designed later.",
+    "examples": [
+      {
+        "entry_key": "10300058",
+        "few_shot_example": "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a",
+        "known_limits": [
+          "The mandate does not establish execution or actual possession."
+        ],
+        "new_terms": [
+          {
+            "name": "ProvisionMandate",
+            "parent": "Event"
+          },
+          {
+            "name": "Petition",
+            "parent": "Event"
+          },
+          {
+            "name": "Death",
+            "parent": "Event"
+          },
+          {
+            "name": "Dispensation",
+            "parent": "Event"
+          },
+          {
+            "name": "NobleOrigin",
+            "parent": "State"
+          },
+          {
+            "name": "Vacancy",
+            "parent": "State"
+          },
+          {
+            "name": "stringInRG"
+          },
+          {
+            "name": "hasDatingEvidence"
+          }
+        ],
+        "review_merged_content_version": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+        "volume": 3,
+        "why_good_example": "A mandate to provide on a chapter's petition links a vacancy by death with a dispensation to retain. It shows how the mandate and dispensation are kept apart from execution and actual possession."
+      },
+      {
+        "entry_key": "10500240",
+        "few_shot_example": "01a15917-81a4-73b2-ba75-276cb2e12d28@8288e76cded10214152dd7e0caccdf3bb6310508",
+        "known_limits": [
+          "Holdings with yearly values are kept in prose, including the edition's uncertain <25>."
+        ],
+        "new_terms": [
+          {
+            "name": "Concession",
+            "parent": "Event"
+          },
+          {
+            "name": "AcademicQualification",
+            "parent": "State"
+          },
+          {
+            "name": "BeneficeHolding",
+            "parent": "State"
+          },
+          {
+            "name": "BeneficeIncompatibility",
+            "parent": "State"
+          },
+          {
+            "name": "BirthImpediment",
+            "parent": "State"
+          }
+        ],
+        "review_merged_content_version": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@c45b4a47a45971845821d9f44028053a9e9b9eb1",
+        "volume": 5,
+        "why_good_example": "An entry with dispensations for illegitimate birth and benefice incompatibility shows a degree as a state. Holdings and their yearly values remain in prose, preserving the edition's uncertain <25>."
+      },
+      {
+        "entry_key": "10700441",
+        "few_shot_example": "01a1591f-620b-7698-a2d2-bfce17696d4e@827eff679d6071615a07ed20a1a5c7d510c80b24",
+        "known_limits": [
+          "The class this example introduced was renamed by the curator in change set 01a1597f-765e-73a1-9b0e-563eb99c05b0 (no 'Matter' suffix); the example was updated with it."
+        ],
+        "new_terms": [
+          {
+            "name": "Litigation",
+            "parent": "Event"
+          },
+          {
+            "name": "Resignation",
+            "parent": "Event"
+          },
+          {
+            "name": "RenewedProvision",
+            "parent": "Event"
+          },
+          {
+            "name": "DeceasedStatus",
+            "parent": "State"
+          },
+          {
+            "name": "ProspectiveVacancy",
+            "parent": "State"
+          },
+          {
+            "name": "UnlawfulBeneficeHolding",
+            "parent": "State"
+          }
+        ],
+        "review_merged_content_version": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@3601ad77a7baac6d52b3bd1efad845667d022490",
+        "volume": 7,
+        "why_good_example": "One consolidated regest contains three dated notices, each treated as its own matter within the unsplit segment. It distinguishes vacancy by death and resignation, prospective vacancy, and an intruder's unlawful holding."
+      },
+      {
+        "entry_key": "10905046",
+        "few_shot_example": "01a1592a-fc14-7183-8c77-ae3544061e49@b69ed37f48a82bb6969ab542445798dabd82e301",
+        "known_limits": [
+          "The class this example introduced was renamed by the curator in change set 01a1597f-765e-73a1-9b0e-563eb99c05b0 (no 'Matter' suffix); the example was updated with it."
+        ],
+        "new_terms": [
+          {
+            "name": "BeneficeAcceptance",
+            "parent": "Event"
+          },
+          {
+            "name": "LetterExpedition",
+            "parent": "Event"
+          },
+          {
+            "name": "ProvisionSiNeutri",
+            "parent": "Event"
+          },
+          {
+            "name": "ExpectativeEntitlement",
+            "parent": "State"
+          }
+        ],
+        "review_merged_content_version": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@1dc9e391d0b76fa405f0287b7fc1017bcb123b52",
+        "volume": 9,
+        "why_good_example": "An entry combines acceptance under an expectative grace, litigation before an auditor, a conditional provision, and a mandate's expedition. It shows these as distinct modelling matters."
+      }
+    ],
+    "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+  },
+  "derived_from": [
+    "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010",
+    "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a",
+    "01a15917-81a4-73b2-ba75-276cb2e12d28@8288e76cded10214152dd7e0caccdf3bb6310508",
+    "01a1591f-620b-7698-a2d2-bfce17696d4e@827eff679d6071615a07ed20a1a5c7d510c80b24",
+    "01a1592a-fc14-7183-8c77-ae3544061e49@b69ed37f48a82bb6969ab542445798dabd82e301"
+  ],
+  "description": "The four reviewed RG modelling examples that new modelling runs start from, each pinned to its few-shot example version.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a15930-b46f-7598-9c3c-80bea99ea2aa",
+  "media_type": "application/json",
+  "name": "Starter examples: modelling",
+  "schema": "dmw-starter-examples/1"
+}

@@ -1,6 +1,7 @@
 <!-- dmw-artifact/1 -->
 <!-- item_id: 01a153ae-35c1-736a-b530-cd860fff2c32 -->
 <!-- name: Modelling conventions for the fictional register -->
+<!-- description: How to model the fictional register of petitions with its ontology: naming, reuse of terms, and when to propose a new one. -->
 <!-- media_type: text/markdown -->
 <!-- schema: markdown -->
 

@@ -1,6 +1,6 @@
 # C-B4b · Process governance: the process library as a governed data model
 
-Status: accepted 2026-10-20 ([ADR-0021](../adr/0021-the-process-library-is-a-governed-data-model.md)); lane A built 2026-10-20, see [As built](#as-built-lane-a-2026-10-20) · Owners: module B (vocabulary, process graph, lifecycle,
+Status: accepted 2026-10-20 ([ADR-0021](../adr/0021-the-process-library-is-a-governed-data-model.md)); lanes A and B built 2026-10-20, see [As built, lane A](#as-built-lane-a-2026-10-20) and [lane B](#as-built-lane-b-2026-10-20) · Owners: module B (vocabulary, process graph, lifecycle,
 bindings, libraries), module D (check engine, unchanged; RO-Crate packaging later),
 module A (curation rules, library access) · Decision record:
 [ADR-0021](../adr/0021-the-process-library-is-a-governed-data-model.md) · Extends
@@ -517,12 +517,12 @@ packages land as engine changes beside it, in two lanes with separate files.
 |---|---|---|---|---|
 | GW-0 | The process engineer proposes the "Process modelling conventions" artifact (PG-7) and links it from `dmw-authoring`; the curator audits against the PS list by hand until GW-4 | campaign | nothing; day 0 | campaign |
 | GW-1 | `dmw-process.ttl` with loader and coverage test; N-Triples writer and K-4 IRIs move to the kernel | A | — | built |
-| GW-2 | `process_graph` exporter, cache, route and MCP read | A | GW-1 | built, but for the MCP read |
+| GW-2 | `process_graph` exporter, cache, route and MCP read | A | GW-1 | built; the MCP read by lane B |
 | GW-3 | `graph` field on shapes and questions; second check request; check-run sections; `description` on prompts and artifacts | A | GW-2 | built |
 | GW-4 | First shapes (PS-1 to PS-12) and questions (PCQ-1 to PCQ-7), **authored in the app by the campaign**, exported into `server/seed/library/` | campaign | GW-3 | base items written by lane A in `server/seed/library/`; the campaign revises them through review |
-| GW-5 | Role selector and `bindings` item within one project; campaign task 1's steps bind by role | B | — | lane B |
+| GW-5 | Role selector and `bindings` item within one project; campaign task 1's steps bind by role | B | — | built (an artifact schema, see lane B) |
 | GW-6 | Lifecycle field, transitions, `item_retired`, badges | A | GW-3 | built; the badge is on the item page only |
-| GW-7 | Library projects: pins, M-3 guard, P-5, bump review; `derivation.toml` removed | B | GW-5, Q-98 | lane B |
+| GW-7 | Library projects: pins, M-3 guard, P-5, bump review; `derivation.toml` removed | B | GW-5, Q-98 | built, Q-98 provisionally; the bump review's library diff is open |
 | GW-8 | Migration proposals | A | GW-6 | open |
 | GW-9 | Authoring provenance in the process graph (item version `prov:wasGeneratedBy` its merge, origin Thread) | A | GW-2 | open |
 | GW-10 | Process health page; curation rules | A | GW-4, Q-29 | open |
@@ -638,6 +638,122 @@ section with the existing check list.
 
 **Not built in lane A:** migration proposals (GW-8), the MCP read, authoring provenance,
 the health page, RO-Crates.
+
+## As built (lane B, 2026-10-20)
+
+GW-5 and GW-7, with the campaign audit's A2, A3, A4 and proposal 7
+([campaign-audit-2026-10-20.md](../demo/rg/campaign-audit-2026-10-20.md)).
+
+**Roles (PG-5, GW-5).** `ItemSelector` has a third variant, `RoleItemSelector`
+(`{"role": "<name>"}`, `[a-z][a-z0-9_]{0,62}`), in `content/process/definition_values.py`.
+It works wherever an item selector does: a step's selectors, a skill's bundled artifact
+(header `= artifact role:<name>`), and a tool step's `propose.as.item`. Resolution is in
+module B (`content/services/item_resolution.py`, the base of `ProcessItemService`): a role
+resolves through the project's bindings at the Thread's bound content version, then like a
+floating ID. Step preparation calls the same `resolve_item` and `item_value` as before, so
+module C is unchanged. An unbound role is `resource_not_found` with
+`details.resource_kind: "role"`; a code of its own (`role_unbound`) would regenerate the
+connector protocol and the web app's types, so it waits for the next protocol change.
+The process graph writes `dmwp:bindsRole` to `{base}/roles/{name}`: one IRI per role name
+across libraries, not per library as PG-2 says, because an item version's triples may not
+depend on its module.
+
+**Bindings.** Not a new item kind but a JSON artifact of schema `dmw-bindings/1`
+(`content/process/bindings.py`), at most one per project:
+`{"module": "project" | "library", "libraries": {"<project id>": "<collection id>@<commit>"},
+"roles": {"<role>": "<item id>"}}`. Reasons: a new kind changes the OpenAPI enum, the web
+app's generated types and curator assignments, while an artifact schema needs none of
+them, the same way `dmw-term-properties/1` came in; artifact curators review it. `module`
+is new: a library declares itself, so PS-4 and PS-11 apply to it, and its definition checks
+know that a floating item ID in it names project data (below). The graph types the artifact
+`dmwp:Bindings` (now a subclass of `dmwp:Artifact`), each role binding a `dmwp:Binding`
+with `bindsRole` and `bindsItem`; PS-6 no longer reports bindings as orphans.
+
+- **Definition checks:** each role names an item of the project. In a project, a skill's
+  floating bundled artifact and a tool step's floating proposal target must exist, as
+  before; in a library they are not looked up, and PS-4 reports them instead
+  (`DefinitionContext.module`). This is what lets a library hold the history of generic
+  items that once named a project's data by ID.
+- **Library pins** are checked when proposed (`ProjectLibraryService.require_valid_pins`):
+  another project's content, a commit it has, a project whose bindings say `library`, and
+  no cycle back. Refusals are `definition_invalid` problems at
+  `…content.libraries.<project id>`.
+
+**Libraries (PG-5, GW-7).** `content/services/project_libraries.py`: the pinned closure of
+a content version (libraries may pin libraries, nearest pin wins, depth 8), cached per
+content version beside the process graph cache.
+
+| Where | As built |
+|---|---|
+| Reference scope (M-3) | `require_in_project` accepts an item, document or version of the project's own collections or of a library its `main` pins, transitively; everything else stays `resource_not_found`. Thread starts, forks, MCP references and the Thread import (`threads/service/imports.py`) all use it. |
+| Selector resolution | Floating IDs and roles resolve in the project's content first, then in the pinned library versions, nearest first. Pinned references resolve wherever their blob is. |
+| Workflow listing | `/projects/{id}/content/workflows` lists the pinned libraries' Workflows after the project's own; the service marks each with its library (`WorkflowListingEntry.library`), the API body does not yet. |
+| Process graph and checks (A3) | The graph of a project version holds the pinned closure's items, `inModule` their library, typed `dmwp:Library`, and the project `dmwp:dependsOn` each pinned version; curators come from each module. The second check request runs the project's own process shapes and questions **and every pinned library's**, so a project that pins the DMW library is checked against PS-1 to PS-12 and PCQ-1 to PCQ-9 without copies. PCQ-5 asks only about a project's unbound roles: a library binds none. |
+| P-5, reviewed only | Unchanged: `is_reviewed` reads the item's own collection, the library's. |
+| MCP | `read_process_graph` (catalogue and registry): the Thread's bound version, the library closure included; whole up to 120,000 characters, or `about` one item ID. Steps that list process items get it, as they get `find_process_items`. |
+
+**Q-98, built provisionally, awaiting acceptance.** The narrowest default that still lets
+members of a pinning project run the library:
+
+1. A library is a project; reading it directly (its pages, `/content/items/{ref}`) takes
+   membership of the library project, as for any project.
+2. Pinning a library takes reading it: the HTTP routes that propose or commit edits refuse
+   bindings that pin a library the caller may not read (`permission_denied`). The MCP
+   `propose_change_set` does not check it yet.
+3. A member of the pinning project reaches the pinned versions only through the project:
+   Workflow listing, Thread starts and runs, the process graph, imports. Opening a library
+   item's own page still needs membership (follow-up: a read through the pinning project).
+
+**Seeds.**
+
+- **`server/seed/library/`** holds the generic items the RG campaign authored, exported with
+  `dmw-seed-export` from a read-only copy of the campaign stack's data (A2, A4): every
+  Workflow, step, prompt, tool and skill, and the artifacts "Process item formats" and
+  "Process modelling conventions". Their data reads are roles (`corpus_description`,
+  `annotation_guideline`, `label_list`, `abbreviation_table`, `term_properties`,
+  `reference_vocabularies`, `ontology_conventions`); `ontology-lookup` bundles the
+  project's ontology conventions by role, and the "Propose the model change" prompt no
+  longer names the RG's. Library-internal references are exact pins. The conventions
+  artifact has proposal 7 (descriptions in the field, a library candidate runs unchanged
+  with another project's bindings). `seed.json` names `history/`.
+- **History** (`dmw-change-set-history/1`, `seeding/change_set_history.py`): `dmw-seed-export
+  --with-history` writes every merged change set that brought an earlier version of the
+  exported items, restricted to the exported kinds and IDs, oldest merge first. A seed
+  replays it before `items/`, whose definitions then replace what the history left. A
+  library declares its module first (`Seed library: module`), so its history is checked as
+  a library's. Change sets carry **revisions**: the heads the seed's saved runs read before
+  the final one, listed through the existing item listing at each head, so the versions a
+  run read mid-review exist on replay (the saved run exporter records them too).
+- **`server/seed/rg/`** keeps only RG data and its bindings: `derivation.toml`, `derive.py`
+  and the copies are gone. Its data is the campaign's final state, exported the same way,
+  with RG's history in `rg-derived/history/`. `seed.json` names
+  `libraries: [{"project": "DMW library", "seed": "../library"}]`: `dmw-seed-processes`
+  loads the library first in the same session, then RG, then pins the library's latest
+  version in RG's bindings (a library bump on later runs, and nothing when unchanged).
+- **The six campaign runs** moved into `rg-derived/saved-runs/` and load with
+  `just seed-rg` (the acceptance test): on a fresh server the library loads (9 history
+  change sets), then RG (28), the pin, and all seven saved runs import, the three
+  scrapped first proposals replayed as scrapped. `seed-rg` reads the component clone
+  `../components/RG_data` by default now, the reviewed update the runs were recorded on.
+- **PS-1 tidy:** every process item of every seed has a one-sentence description of at most
+  200 characters, meaning kept: prompts and artifacts gained one, long Workflow and step
+  descriptions were cut to their first claim. The repin scripts that generate artifacts
+  write theirs. `tests/seed/test_library_seed.py` runs the library's shapes on every seed's
+  process graph, a project's with the library it pins: no violations.
+
+**Tests.** `tests/content/test_project_libraries.py` (role resolution, an unbound role, M-3
+with and without a pin, pin validation, the bindings check, floating IDs in a library and a
+project, the Workflow listing), the vocabulary coverage test with a library and bindings,
+`tests/seed/test_rg_seed.py` (no generic item in RG; every version a saved run names is in
+a seed), `tests/seed/test_library_seed.py`, and `read_process_graph`. Proposal 7's
+acceptance test (a library Workflow run unchanged in a second, fictional project with its
+own bindings) is the first test above at the content level; a run through a connector is a
+follow-up.
+
+**Not built in lane B:** the bump review's library diff and four eyes for tools a bump
+brings (R-2); a library marker in the web app's Workflow picker and item pages; pins from a
+project's own items into a library (its definition checks resolve pins in its own
+repository only); migration proposals (GW-8); `role_unbound` as an error code of its own.
 
 ## Carry-over
 

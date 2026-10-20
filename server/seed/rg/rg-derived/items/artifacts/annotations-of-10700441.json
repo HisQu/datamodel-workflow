@@ -1,0 +1,347 @@
+{
+  "content": {
+    "annotations": [
+      {
+        "end": 17,
+        "label": "person",
+        "note": "",
+        "quote": "Cristianus Brugge",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#head",
+        "start": 0
+      },
+      {
+        "end": 23,
+        "label": "actor_role",
+        "note": "",
+        "quote": "cler.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#head",
+        "start": 18
+      },
+      {
+        "end": 37,
+        "label": "diocese",
+        "note": "",
+        "quote": "Bremen. dioc.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#head",
+        "start": 24
+      },
+      {
+        "end": 44,
+        "label": "event",
+        "note": "Litigation against the named opponent; the head supplies context for the notices.",
+        "quote": "litig.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#head",
+        "start": 38
+      },
+      {
+        "end": 58,
+        "label": "state",
+        "note": "The source's late/former qualification of Jacobum; no separate death event is inferred.",
+        "quote": "quond.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#head",
+        "start": 52
+      },
+      {
+        "end": 78,
+        "label": "person",
+        "note": "",
+        "quote": "Jacobum Sunenkremer",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#head",
+        "start": 59
+      },
+      {
+        "end": 92,
+        "label": "state",
+        "note": "Intruder status explicitly qualified as applying then.",
+        "quote": "tunc intrusum",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#head",
+        "start": 79
+      },
+      {
+        "end": 106,
+        "label": "event",
+        "note": "First notice: renewed provision is the matter stated; this does not establish that it was granted.",
+        "quote": "nova prov.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 96
+      },
+      {
+        "end": 122,
+        "label": "actor_role",
+        "note": "",
+        "quote": "perp. vicar.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 110
+      },
+      {
+        "end": 154,
+        "label": "institution",
+        "note": "",
+        "quote": "par. eccl. s. Johannis bapt.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 126
+      },
+      {
+        "end": 170,
+        "label": "place",
+        "note": "",
+        "quote": "op. Luneburg",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 158
+      },
+      {
+        "end": 184,
+        "label": "diocese",
+        "note": "",
+        "quote": "Verden. dioc.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 171
+      },
+      {
+        "end": 201,
+        "label": "state",
+        "note": "",
+        "quote": "vac.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 197
+      },
+      {
+        "end": 207,
+        "label": "event",
+        "note": "Death, explicitly given as the cause of vacancy.",
+        "quote": "o.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 205
+      },
+      {
+        "end": 223,
+        "label": "person",
+        "note": "",
+        "quote": "Johannis Kuster",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 208
+      },
+      {
+        "end": 244,
+        "label": "event",
+        "note": "Dispensation concerning non-promotion; no accomplished promotion or actual non-promotion state is inferred.",
+        "quote": "disp. de n. prom.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 227
+      },
+      {
+        "end": 268,
+        "label": "curial_unit_of_transmission",
+        "note": "Source reference for the first notice.",
+        "quote": "S 484 184vs.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 256
+      },
+      {
+        "end": 292,
+        "label": "actor_role",
+        "note": "",
+        "quote": "perp. s. c. vicar.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 274
+      },
+      {
+        "end": 309,
+        "label": "institution",
+        "note": "Church identified by its geographical adjective; the span refers to the institution.",
+        "quote": "eccl. Verden.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 296
+      },
+      {
+        "end": 329,
+        "label": "person",
+        "note": "Saint named in an altar dedication, not an acting participant in the matter.",
+        "quote": "s. Dyonisii",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 318
+      },
+      {
+        "end": 351,
+        "label": "state",
+        "note": "",
+        "quote": "vac.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 347
+      },
+      {
+        "end": 362,
+        "label": "event",
+        "note": "",
+        "quote": "resign.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 355
+      },
+      {
+        "end": 369,
+        "label": "state",
+        "note": "The source's late/former qualification of Johannis Middelman; no separate death event is inferred.",
+        "quote": "quond.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 363
+      },
+      {
+        "end": 388,
+        "label": "person",
+        "note": "",
+        "quote": "Johannis Middelman",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 370
+      },
+      {
+        "end": 406,
+        "label": "person",
+        "note": "",
+        "quote": "Bernardus Schutte",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 389
+      },
+      {
+        "end": 422,
+        "label": "state",
+        "note": "Read as unlawful occupation or possession of the vicarage. The unexpanded verb ending leaves some uncertainty between continuing possession and an act of occupation.",
+        "quote": "indebite occup.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 407
+      },
+      {
+        "end": 464,
+        "label": "actor_role",
+        "note": "Second notice's additional vicarage, including its explicit designation.",
+        "quote": "perp. s. c. vicar. summa nunc.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 434
+      },
+      {
+        "end": 491,
+        "label": "institution",
+        "note": "Church name with geographical qualification.",
+        "quote": "eccl. b. Marie Hamburg.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 468
+      },
+      {
+        "end": 504,
+        "label": "diocese",
+        "note": "",
+        "quote": "Bremen dioc.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 492
+      },
+      {
+        "end": 521,
+        "label": "state",
+        "note": "",
+        "quote": "vac.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 517
+      },
+      {
+        "end": 532,
+        "label": "event",
+        "note": "",
+        "quote": "resign.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 525
+      },
+      {
+        "end": 547,
+        "label": "person",
+        "note": "",
+        "quote": "Johannis Wedel",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 533
+      },
+      {
+        "end": 556,
+        "label": "actor_role",
+        "note": "",
+        "quote": "fam. ap.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 548
+      },
+      {
+        "end": 578,
+        "label": "curial_unit_of_transmission",
+        "note": "Source reference for the second notice, covering both vicarages mentioned there.",
+        "quote": "S 508 226v",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 568
+      },
+      {
+        "end": 595,
+        "label": "actor_role",
+        "note": "",
+        "quote": "mai. vicar.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 584
+      },
+      {
+        "end": 627,
+        "label": "institution",
+        "note": "",
+        "quote": "eccl. colleg. b. Marie Hamburg.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 596
+      },
+      {
+        "end": 641,
+        "label": "diocese",
+        "note": "",
+        "quote": "Bremen. dioc.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 628
+      },
+      {
+        "end": 660,
+        "label": "state",
+        "note": "Third notice: prospective vacancy, not an assertion that the benefice is already vacant.",
+        "quote": "vacat.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 654
+      },
+      {
+        "end": 671,
+        "label": "event",
+        "note": "",
+        "quote": "resign.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 664
+      },
+      {
+        "end": 686,
+        "label": "person",
+        "note": "",
+        "quote": "Johannis Wedel",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 672
+      },
+      {
+        "end": 712,
+        "label": "curial_unit_of_transmission",
+        "note": "Source reference for the third notice.",
+        "quote": "S 509 157vs.",
+        "segment": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d#subentry.1",
+        "start": 700
+      }
+    ],
+    "document": "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d",
+    "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+  },
+  "derived_from": [
+    "01a15888-b3a3-7388-8a8c-ce93a1eb5169@b2e4da199233ff955d7719bb994fa83b7cc16604",
+    "01a15888-926e-7208-97c0-3fd4a08d3e6d@a5b06bcc9f94abe75cc772131a464104a0accc1d",
+    "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+  ],
+  "description": "The reviewed annotations of RG entry 10700441 from its modelling run, kept as the evidence its model was built from.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a158e3-7313-7135-acd1-afebea5ce84e",
+  "media_type": "application/json",
+  "name": "Annotations of 10700441",
+  "schema": "dmw-annotation-set/1"
+}

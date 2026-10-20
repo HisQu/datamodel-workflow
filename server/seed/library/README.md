@@ -1,36 +1,47 @@
-# The DMW library: the base rules of the process graph
+# The DMW library: generic process items, and the rules of the process graph
 
-This seed holds what every project's process items are checked against
-([process-governance.md](../../../docs/components/process-governance.md) PG-3, PG-4): one
-shapes item and eight competency questions, all with `graph: process`. They run on the
-process graph, the description of a project's Workflows, steps, prompts, tools, skills,
-artifacts and label lists in the DMW process vocabulary `dmw-process@1`
-(`server/src/dmw/content/process/graph/dmw-process.ttl`).
+A **library** is a project whose process items other projects pin and run unchanged, each
+with its own data ([process-governance.md](../../../docs/components/process-governance.md)
+PG-5, ADR-0021). Its items read project data only by **role**; a project's bindings
+artifact (`dmw-bindings/1`) pins a library version and binds each role to one of its own
+items. Nothing is copied.
 
-| Item | What it says |
+| Items | What they are |
 |---|---|
+| `workflows/`, `steps/`, `prompts/`, `tools/`, `skills/` | The generic processes the RG campaign authored in the app ([campaign](../../../docs/demo/rg/campaign.md)): modelling mode (annotate, review, term candidates, propose, check), extraction mode, draft competency questions, draft shapes, the annotation guideline, the corpus update from document records, improve this process |
+| `artifacts/process-item-formats.md`, `artifacts/process-modelling-conventions.md` | What `dmw-authoring` bundles: the formats, and the conventions for building process items |
+| `artifacts/library-bindings.json` | Declares this project a library (`"module": "library"`); it binds no roles |
 | `shapes/dmw-process-shapes.ttl` | PS-1 to PS-12: names and descriptions, what a Workflow gives, library bindings, naming, orphans, pins and the lifecycle, deprecation reasons, exact copies, dependency direction, curators |
-| `competency-questions/pcq-1-…` to `pcq-7-…`, `pcq-9-…` | Impact of a tool change, steps that change the ontology, items without a curator, pins of deprecated items, unbound roles, readers of an artifact, tools that call a model, results of a withdrawn item for re-review (PCQ-8 is reserved for skills per model) |
+| `competency-questions/pcq-1-…` to `pcq-7-…`, `pcq-9-…` | Impact of a tool change, steps that change the ontology, items without a curator, pins of deprecated items, a project's unbound roles, readers of an artifact, tools that call a model, results of a withdrawn item for re-review (PCQ-8 is reserved for skills per model) |
+| `history/` | Every merged change set that made an earlier version of these items, restricted to them (`dmw-change-set-history/1`), replayed before `items/`, so saved runs that ran on earlier versions import |
+| `provenance.json` | Where each exported version came from |
 
-PS-3 (pins resolve, no cycles) and PS-9 (a tool's runtime, pinned dependencies and limits)
-are definition checks in code: the runner needs them, so a commit is refused without them.
+**Roles a project binds** for these items: `corpus_description`, `annotation_guideline`,
+`label_list`, `abbreviation_table`, `term_properties`, `reference_vocabularies` and
+`ontology_conventions`. The RG seed's `items/artifacts/rg-bindings.json` is an example;
+PCQ-5 lists any a project leaves unbound.
 
-## How they run
+## How the rules run
 
 Any change set that touches a process item, a shapes item or a question gets a second
-check request on the process graph of its head, if the project holds process shapes or
-questions. Its report is the check run's process section. A violation, or a question whose
-expected result does not hold, is an open finding the merging curator acknowledges
-(reviews.md R-3, Q-40). Warnings never block.
+check request on the process graph of its head, if the project or a library it pins holds
+process shapes or questions. A project that pins this library is checked against them
+without holding a copy. Its report is the check run's process section. A violation, or a
+question whose expected result does not hold, is an open finding the merging curator
+acknowledges (reviews.md R-3, Q-40). Warnings never block. PS-3 and PS-9 are definition
+checks in code: the runner needs them, so a commit is refused without them.
 
-## Loading
+## Loading and changing it
 
-Until library projects exist (lane B, GW-7), load this seed as a project of its own, or
-copy its items into a project to try them there:
+`just seed-library <email>` loads it as the project "DMW library"; `just seed-rg` loads it
+first. To bring changes made in the app back into the seed, export them with their history
+(from `server/`), then repin:
 
 ```sh
-uv run --no-sync python -m dmw.seeding.command --project "DMW library" \
-    --email <curator> --seed-directory seed/library
+uv run --no-sync dmw-seed-export --project "DMW library" --email <curator> \
+    --items "kind:workflow,kind:step,kind:prompt,kind:tool,kind:skill,kind:artifact,kind:shapes,kind:competency_question" \
+    --to seed/library --with-history
+uv run --no-sync python seed/library/repin.py --check
 ```
 
 Teams extend the rules with their own `graph: process` shapes and questions. They change

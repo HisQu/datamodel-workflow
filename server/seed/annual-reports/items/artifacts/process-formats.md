@@ -1,6 +1,7 @@
 <!-- dmw-artifact/1 -->
 <!-- item_id: 01a155ea-395b-7b46-9765-84527cc8a6bf -->
 <!-- name: Process item formats -->
+<!-- description: The exact formats of DMW's process items, for agents and people who read, validate and propose them. -->
 <!-- media_type: text/markdown -->
 <!-- schema: markdown -->
 

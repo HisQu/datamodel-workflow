@@ -1,6 +1,7 @@
 <!-- dmw-artifact/1 -->
 <!-- item_id: 01a15813-fcfe-71bb-91fa-90466cbea31c -->
 <!-- name: Historians' taxonomy (reference, v1 main 1390cd8) -->
+<!-- description: The historians' RG taxonomy from v1, a reference vocabulary that agents and the term matcher consult and never import. -->
 <!-- media_type: text/markdown -->
 <!-- schema: markdown -->
 

@@ -1,0 +1,32 @@
+{
+  "derived_from": null,
+  "description": "Say what should change in the team's process; the assistant reads the process items, validates its edits and proposes them as one change set for the curators.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a15806-d722-75c5-a78e-28bea5f6905b",
+  "name": "Improve this process",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "describe",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28b12a22ea7a@49469fd33ce06315ee7e169679520973b62f5ecb"
+    },
+    {
+      "input_bindings": {
+        "request": {
+          "from_step": "describe",
+          "part": "comment"
+        }
+      },
+      "key": "assistant",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@68ba9ddf5a3714a5ff05d2519ef44841de0d4f94"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

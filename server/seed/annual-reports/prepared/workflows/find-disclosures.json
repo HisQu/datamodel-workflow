@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Develop the data model from one chapter: select the candidate passages, annotate what they disclose about intangibles, review the annotations, propose the model change with the chapter's ABox and its evidence as one change set, and run the checks. The assistant answers questions about the run on request.",
+  "description": "Develop the data model from one chapter: select candidate passages, annotate them, review the annotations, propose the model change, and run the checks.",
   "exports": {
     "annotations": {
       "from_step": "review_annotations",
@@ -30,7 +30,7 @@
       "key": "annotate",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d27c-746d-90d5-937cdbe5b239@ebe18d590bde51b831874b948a6646daef892014"
+      "step": "01a15428-d27c-746d-90d5-937cdbe5b239@6e267bcf09d9930b5790f8e21636a7dbb997321e"
     },
     {
       "input_bindings": {
@@ -58,7 +58,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d265-7e68-8baa-61a518216a6f@d2cc809f3f5e7760bbe082aa3b0eed2325c313b5"
+      "step": "01a15428-d265-7e68-8baa-61a518216a6f@7a6dd0582b1fdd2475dea4396231d28584b239ac"
     },
     {
       "input_bindings": {
@@ -77,7 +77,7 @@
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a155ea-395d-7b15-ad81-4dac6a78b959@1b9228fde5eb60f4a8f0c73ae8c897a9fc05ddf2"
+      "step": "01a155ea-395d-7b15-ad81-4dac6a78b959@ea31c89e8151b397686880eee4643b8cf9b98b83"
     }
   ],
   "structure": {

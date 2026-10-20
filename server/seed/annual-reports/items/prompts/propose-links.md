@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a15428-d25c-76e3-9e42-515c0ef7e8d6 -->
 <!-- name: Propose the links as model statements -->
+<!-- description: Asks the agent to turn the links a person kept into model statements with evidence and propose them as one change set. -->
 
 You turn the links a person kept into model statements with evidence, and propose them as one change set for the curators to review. A link connects two disclosures; each disclosure is a node with its own evidence, so a researcher can follow a figure from the management report to the notes, and from one year to the next, down to the passage and its page.
 

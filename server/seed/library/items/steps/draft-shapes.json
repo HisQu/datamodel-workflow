@@ -1,0 +1,82 @@
+{
+  "context_compaction": {
+    "method": "none",
+    "parameters": {},
+    "version": 1
+  },
+  "description": "Draft SHACL Core shapes with evidence and fictional failing cases, then propose a separately reviewed change set with passing final checks.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "request": {
+      "accepts": [
+        "text"
+      ],
+      "required": true
+    }
+  },
+  "item_id": "01a15988-d1f1-74a0-a9f7-a09f9b74a848",
+  "kind": "agent",
+  "limits": {
+    "maximum_tool_rounds": 40,
+    "maximum_tool_runs": 0,
+    "timeout_seconds": 1200
+  },
+  "name": "Draft shapes",
+  "output": {
+    "allowed_item_kinds": [
+      "shapes",
+      "few_shot_example"
+    ],
+    "kind": "change_set",
+    "required": true
+  },
+  "placeholders": {
+    "request": {
+      "input": "request",
+      "source": "input"
+    }
+  },
+  "prompt": "01a15988-8571-7757-a5d5-d75fe150439c@fa8286c2f224b8544871fc6cb666e2576b16ff4f",
+  "requirements": [
+    {
+      "capability": "text",
+      "equals": true
+    },
+    {
+      "capability": "reasoning",
+      "equals": true
+    },
+    {
+      "capability": "tools",
+      "equals": true
+    },
+    {
+      "at_least": 64000,
+      "capability": "context_tokens"
+    }
+  ],
+  "session": {
+    "mode": "thread"
+  },
+  "skills": [
+    {
+      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@8101e810a6530ae7e0634711dd571690817c893b",
+      "use": "requested"
+    }
+  ],
+  "tools": {
+    "dmw": [
+      "read_ontology_slice",
+      "search_ontology_terms",
+      "read_term_cards",
+      "find_term_usage",
+      "read_competency_questions",
+      "search_corpus",
+      "read_source_text",
+      "propose_change_set",
+      "run_checks"
+    ],
+    "item_tools": [],
+    "skill_servers": []
+  }
+}

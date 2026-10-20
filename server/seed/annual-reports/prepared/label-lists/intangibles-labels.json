@@ -1,5 +1,5 @@
 {
-  "description": "Labels for annotating what annual reports disclose about intangibles (datamodel DM-6). One list for screening in modelling mode and thorough annotation in extraction mode; the prompts differ. A span may carry a category label and `figure` at once.",
+  "description": "Labels for what annual reports disclose about intangibles, for screening in modelling mode and thorough annotation in extraction mode.",
   "format": "dmw-label-list/1",
   "item_id": "01a15428-d258-7f1f-82d9-fe68c25c7312",
   "labels": [

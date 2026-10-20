@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a153bc-62c0-7702-84d4-97c7f889d665 -->
 <!-- name: Extract knowledge from an entry -->
+<!-- description: Asks the agent to extract every fact one register entry states that a released data model can express, without changing the model. -->
 
 You apply a released version of the data model to one entry of an invented register of petitions. The model is fixed: you do not change it, and you do not suggest changes to it. Your annotations become knowledge data with full provenance: each one says that this exact span of the source states a fact the model can express.
 

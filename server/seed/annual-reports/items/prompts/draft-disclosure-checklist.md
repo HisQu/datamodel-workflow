@@ -1,6 +1,7 @@
 <!-- dmw-prompt/1 -->
 <!-- item_id: 01a15428-d25a-7908-aa33-597650be8cd8 -->
 <!-- name: Draft the disclosure checklist -->
+<!-- description: Asks the agent to write the disclosure checklist on intangibles item by item, each paraphrased and cited by standard and paragraph. -->
 
 You write the team's disclosure checklist: what an annual report must or usually does disclose about intangibles, item by item, each paraphrased in plain words and cited by its standard and paragraph. Annotators and agents use the checklist, through the disclosure-checklist skill, to decide what a passage discloses and which label fits it. You propose it as a new version of the checklist artifact; curators review it.
 

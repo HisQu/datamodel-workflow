@@ -1,0 +1,26 @@
+{
+  "content": {
+    "description": "Schema dmw-reference-vocabularies/1: vocabularies is an array of 1–4 objects with nonempty string name, workspace-relative forward-slash path, lowercase 64-hex sha256 of UTF-8 bytes with CRLF/CR normalised to LF, and artifact item ID. Each object may also supply trigger_properties, a list of absolute property IRIs used for reference trigger forms and trigger-first ranking; when omitted, the Term properties trigger role is used. An empty list disables reference triggers. Files are Turtle, at most 8 MiB each; references are never imported. The Thread permission profile must open the workspace (annual-reports for this project).",
+    "vocabularies": [
+      {
+        "artifact": "01a15813-fcfe-71bb-91fa-90466cbea31c",
+        "name": "Historians' taxonomy (v1 main 1390cd8)",
+        "path": "rg/historians-taxonomy-1390cd8.ttl",
+        "sha256": "1c3af2f8d30f97cfc6d76bbb6bd470485dfb8c53fb26a0a02584a19b2e33a6bf",
+        "trigger_properties": [
+          "http://hisqu.de/rg_ontology/ontology/stringInRG",
+          "http://hisqu.de/rg_ontology/ontology/stringInRGX"
+        ]
+      }
+    ]
+  },
+  "derived_from": [
+    "01a15813-fcfe-71bb-91fa-90466cbea31c@9c70c5e7db8ffcc5b1985293f011b2a795c31499"
+  ],
+  "description": "The reference vocabularies the term matcher reads for the RG: the historians' taxonomy file, its digest and its trigger properties.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a158e4-8b48-7344-8c09-037d18764b34",
+  "media_type": "application/json",
+  "name": "Reference vocabularies",
+  "schema": "dmw-reference-vocabularies/1"
+}

@@ -124,6 +124,7 @@
     ]
   },
   "derived_from": [],
+  "description": "The corpus's annual reports and how the converter cuts each into chapter documents, generated from reports.toml.",
   "format": "dmw-artifact/1",
   "item_id": "01a154bc-e3a7-75d5-ab6d-330955333a46",
   "media_type": "application/json",

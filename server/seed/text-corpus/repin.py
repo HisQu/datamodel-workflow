@@ -39,6 +39,11 @@ RULES_FILE: Final = (
 )
 RULES_ARTIFACT: Final = ITEMS_DIRECTORY / "artifacts" / "segmentation-rules.json"
 RULES_ITEM_ID: Final = "01a157fb-c0ac-7c30-995f-0ec72669a809"
+RULES_DESCRIPTION: Final = (
+    "The reviewed rules by which the converter cuts text documents into segments, starting "
+    "from its defaults."
+)
+"""One sentence of at most 200 characters (process shape PS-1)."""
 MAXIMUM_ROUNDS: Final = 10
 
 
@@ -66,6 +71,7 @@ def rules_artifact() -> bytes:
             {
                 "content": content,
                 "derived_from": [],
+                "description": RULES_DESCRIPTION,
                 "format": "dmw-artifact/1",
                 "item_id": RULES_ITEM_ID,
                 "media_type": "application/json",

@@ -51,6 +51,7 @@
     }
   },
   "derived_from": [],
+  "description": "The reviewed rules by which the converter cuts text documents into segments, starting from its defaults.",
   "format": "dmw-artifact/1",
   "item_id": "01a157fb-c0ac-7c30-995f-0ec72669a809",
   "media_type": "application/json",

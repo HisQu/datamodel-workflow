@@ -1,0 +1,179 @@
+{
+  "content": {
+    "annotations": [
+      {
+        "end": 30,
+        "label": "person",
+        "note": "",
+        "quote": "Andreas (Horenbort) de Capella",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#head",
+        "start": 0
+      },
+      {
+        "end": 45,
+        "label": "actor_role",
+        "note": "Academic title treated as an institutionalised position.",
+        "quote": "mag. in theol.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#head",
+        "start": 31
+      },
+      {
+        "end": 63,
+        "label": "event",
+        "note": "",
+        "quote": "uberiori disp.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 49
+      },
+      {
+        "end": 87,
+        "label": "state",
+        "note": "The parenthetical qualifications remain part of the stated birth status; their abbreviations are preserved.",
+        "quote": "def. nat. (p., s.)",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 69
+      },
+      {
+        "end": 99,
+        "label": "event",
+        "note": "",
+        "quote": "disp.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 94
+      },
+      {
+        "end": 112,
+        "label": "state",
+        "note": "Incompatibility is the subject of the dispensation; this does not independently assert that incompatible benefices are already held.",
+        "quote": "incompat.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 103
+      },
+      {
+        "end": 129,
+        "label": "actor_role",
+        "note": "Read as the parish benefice because it is valued and explicitly held. The wording also names a parish church, so the boundary with institution needs review.",
+        "quote": "par. eccl.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 119
+      },
+      {
+        "end": 145,
+        "label": "place",
+        "note": "",
+        "quote": "Oeykenskerke",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 133
+      },
+      {
+        "end": 160,
+        "label": "diocese",
+        "note": "",
+        "quote": "Traiect. dioc.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 146
+      },
+      {
+        "end": 190,
+        "label": "state",
+        "note": "Holding of the parish benefice.",
+        "quote": "quam obtin.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 179
+      },
+      {
+        "end": 199,
+        "label": "actor_role",
+        "note": "",
+        "quote": "can.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 195
+      },
+      {
+        "end": 208,
+        "label": "actor_role",
+        "note": "",
+        "quote": "preb.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 203
+      },
+      {
+        "end": 214,
+        "label": "institution",
+        "note": "",
+        "quote": "eccl.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 209
+      },
+      {
+        "end": 235,
+        "label": "place",
+        "note": "",
+        "quote": "Briolis (Brielis)",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 218
+      },
+      {
+        "end": 244,
+        "label": "diocese",
+        "note": "Explicit anaphoric diocesan reference.",
+        "quote": "d. dioc.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 236
+      },
+      {
+        "end": 268,
+        "label": "state",
+        "note": "Holding of the canonry and prebend.",
+        "quote": "quos obtin.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 257
+      },
+      {
+        "end": 276,
+        "label": "event",
+        "note": "Concession concerning the preceding requests.",
+        "quote": "conc.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 271
+      },
+      {
+        "end": 300,
+        "label": "state",
+        "note": "Incompatibility mentioned in the concession; the lifetime qualification is outside this span.",
+        "quote": "incompat.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 291
+      },
+      {
+        "end": 336,
+        "label": "curial_unit_of_transmission",
+        "note": "",
+        "quote": "S 383 125rs",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 325
+      },
+      {
+        "end": 350,
+        "label": "curial_unit_of_transmission",
+        "note": "",
+        "quote": "L 392 306rs.",
+        "segment": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a#subentry.1",
+        "start": 338
+      }
+    ],
+    "document": "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a",
+    "label_list": "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+  },
+  "derived_from": [
+    "01a15888-b3a3-7388-8a8c-ce93a1eb5169@b2e4da199233ff955d7719bb994fa83b7cc16604",
+    "01a15888-9268-76bb-9c7d-e0e5fe9f6ca3@1f2967a0b70a29154970c259c35026de4c2cff8a",
+    "01a15806-d722-75c5-a78e-28c64e2dc86f@5dd336c7c6ed50036fa3c85df7d65a2d1d546010"
+  ],
+  "description": "The reviewed annotations of RG entry 10500240 from its modelling run, kept as the evidence its model was built from.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a158e2-12df-7654-a0b9-a8537f281223",
+  "media_type": "application/json",
+  "name": "Annotations of 10500240",
+  "schema": "dmw-annotation-set/1"
+}

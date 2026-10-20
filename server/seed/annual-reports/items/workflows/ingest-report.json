@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Put one annual report into the corpus: the host names its PDF in the workspace on their PC, a reviewed converter turns it into chapter documents there and proposes them as an import, a participant checks the findings, and a curator of the corpus merges it. Start it on the corpus the report belongs to.",
+  "description": "Put one annual report into the corpus: a reviewed converter turns its PDF into chapter documents, a participant checks the findings, and a curator merges the import.",
   "exports": {
     "import": {
       "from_step": "convert_report",

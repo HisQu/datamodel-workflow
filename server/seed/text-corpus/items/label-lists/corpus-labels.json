@@ -1,5 +1,5 @@
 {
-  "description": "What annotators mark in this corpus. A starting point with one label: replace and extend it in a change set with the labels your question needs; the step \"Annotate the document\" reads the newest version.",
+  "description": "What annotators mark in this corpus: a starting point with one label, to replace and extend with the labels your question needs.",
   "format": "dmw-label-list/1",
   "item_id": "01a157fb-c0b1-77e6-bc24-6a3cf2dabd05",
   "labels": [

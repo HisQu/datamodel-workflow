@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Put a folder of text documents into the corpus: the host names the folder in the workspace on their PC, a reviewed converter turns its files into documents and segments there, following the reviewed segmentation rules, and proposes them as an import; a participant checks the findings, and a curator of the corpus merges it. Start it on the corpus the documents belong to.",
+  "description": "Put a folder of text documents into the corpus: a reviewed converter segments them by the reviewed rules, a participant checks the findings, and a curator merges it.",
   "exports": {
     "import": {
       "from_step": "convert_documents",

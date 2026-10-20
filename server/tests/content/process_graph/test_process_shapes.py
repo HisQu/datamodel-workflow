@@ -187,7 +187,7 @@ def _findings(
 
 
 @pytest.mark.asyncio
-async def test_the_seed_example_breaks_only_its_description_conventions(
+async def test_the_seed_example_breaks_no_process_shape(
     settings: DmwSettings,
 ) -> None:
     report = await _report(settings, _graph(_seed()))
@@ -197,7 +197,7 @@ async def test_the_seed_example_breaks_only_its_description_conventions(
         for finding in shapes.findings
         if finding.severity.value == "violation"
     }
-    assert violated == {"PS-1"}
+    assert violated == set(), "every seed item has a one-sentence description (PS-1)"
     for question in ("pcq-2", "pcq-3", "pcq-5"):
         assert _result(report, question).status is CheckStatus.PASSED, question
     assert _result(report, "pcq-2").solution_count

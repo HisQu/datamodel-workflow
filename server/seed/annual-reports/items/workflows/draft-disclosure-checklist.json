@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "The agent writes the disclosure checklist from the standards excerpts and the label list and proposes it as a new version of the checklist artifact; curators review it. The artifact version records that this Workflow made it.",
+  "description": "The agent drafts the disclosure checklist from the standards excerpts and the label list as a new version of the checklist artifact, for curators to review.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15428-d267-7a14-8026-d67471bbbfdf",
@@ -11,7 +11,7 @@
       "key": "draft",
       "role": "main",
       "start": "automatic",
-      "step": "01a15428-d261-7f8d-85c6-ab366a461d17@d87d8cda6989322bba6e9216ccb39972e0df419c"
+      "step": "01a15428-d261-7f8d-85c6-ab366a461d17@9e1942667d92df3a610a405c00d7db4e2a43eeb4"
     }
   ],
   "structure": {

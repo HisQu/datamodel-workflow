@@ -116,9 +116,10 @@
     ]
   },
   "derived_from": [
-    "01a15428-d256-7550-8880-fc5dbf9416ab@f262a705a15e126827bcecc07236150f6ac398d1",
-    "01a15428-d258-7f1f-82d9-fe68c25c7312@b150bb1d700fc4269033fe50f46a005d02e58306"
+    "01a15428-d256-7550-8880-fc5dbf9416ab@ed7dee87953120d5047ae561e1f748d5a3d44d6b",
+    "01a15428-d258-7f1f-82d9-fe68c25c7312@fba64bb60aed786375d7971a74b0efd8b6064c3f"
   ],
+  "description": "What an annual report must or usually does disclose about intangibles, item by item, each paraphrased and cited by standard and paragraph.",
   "format": "dmw-artifact/1",
   "item_id": "01a15428-d257-739f-944b-bcee91b8b672",
   "media_type": "application/json",

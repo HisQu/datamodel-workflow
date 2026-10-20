@@ -2250,6 +2250,7 @@
     "source": "v1's table of unambiguous RG abbreviations (eindeutigeAbk.json), as the Embedding package ships it: HisQu/Embedding branch dev, commit 581d76294180452bab7be72ddaf920168abc6746 (version 0.4.0), src/embedding/abbreviations/data/eindeutigeAbk.json, read by embedding.abbreviations.load_packaged_table() (table digest PACKAGED_TABLE_SHA256 = c9dbf88f92ee47729982ffeeee8ecfb8ca5bfc4fd4efc4448b0090f404ea6737; file SHA-256 784e7a54adfeeb2aa720e8d4b066815d4fd91296f2beb8d04bfe78383933975f). Entries in the file's order; v1 built it from the RG's abbreviation index (abk_finden). Carry-over CO-3."
   },
   "derived_from": [],
+  "description": "The 561 unambiguous Repertorium Germanicum abbreviations with their expansions, from v1's abbreviation index.",
   "format": "dmw-artifact/1",
   "item_id": "01a15806-d722-75c5-a78e-28c9948827b1",
   "media_type": "application/json",

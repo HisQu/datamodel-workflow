@@ -1,0 +1,2930 @@
+{
+ "format": "dmw-saved-run/1",
+ "provenance": {
+  "recorded_at": "2026-10-20T11:29:21.840000Z",
+  "model": "@agentclientprotocol/codex-acp 2.2.2, model gpt-6.1-sol",
+  "connector_version": "0.1.0"
+ },
+ "corpus_keys": [],
+ "change_sets": [
+  {
+   "recorded_change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+   "title": "Three competency questions on notice-level evidence",
+   "merged": true,
+   "merge_reason": "Competency-question run (held back until the prompts were binding-driven): one general question merged.",
+   "items": [
+    {
+     "kind": "competency_question",
+     "item_id": "01a15914-ff9f-767a-9573-ea8f8976952c",
+     "operation": "create",
+     "file": "{\n  \"example_answer\": \"Illustrative answer from RG 3 58: the dating fragment quotes '15 mart. 1410', accompanied by events asserted by its source-near claim. Current check: six solution rows for this query across the current examples; counts do not mean six distinct notices. The query returns dating evidence on the claim and does not assign that date to every event, particularly a mentioned death. OPTIONAL preserves dated claims even when no event is recorded. Notice-level use requires each Factoid to be sourced to a single notice.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8f8976952c\",\n  \"question\": \"Which notice claims carry a dating fragment, and which events do those claims assert?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:hasDatingEvidence ?datingFragment .\\n OPTIONAL { ?datingFragment rdfs:label ?datingWording }\\n OPTIONAL { ?notice rg:assertsEvent ?event }\\n}\\nORDER BY ?element ?notice ?datingFragment ?event\",\n  \"tags\": [\n    \"dating\",\n    \"modelling\",\n    \"provenance\"\n  ]\n}\n"
+    }
+   ],
+   "scrapped": false,
+   "scrap_reason": null,
+   "revisions": [
+    {
+     "items": [
+      {
+       "kind": "competency_question",
+       "item_id": "01a15914-ff9e-71c7-a337-0b7fea8c8589",
+       "operation": "create",
+       "file": "{\n  \"example_answer\": \"Candidate from RG 3 58: a mandate to provide is accompanied by a vacancy described as 'decan. eiusdem eccl. vac. per ob. Mensonis' and a death concerning Menso. This retrieves co-asserted evidence only: the current model has no explicit mandate-to-office or vacancy-caused-by-death relation, so neither the office identity nor the causal link is established by this query. A notice is represented here by its source-near Factoid; this must be one notice, not a whole subentry containing several notices.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9e-71c7-a337-0b7fea8c8589\",\n  \"question\": \"Which notice claims assert a mandate to provide together with a vacancy and a death?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?mandate ?vacancy ?vacancyWording ?death ?deathActor ?deathRole\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?mandate, ?death ;\\n   rg:assertsState ?vacancy .\\n ?mandate a rg:ProvisionMandate .\\n ?vacancy a rg:Vacancy .\\n ?death a rg:Death .\\n OPTIONAL { ?vacancy rdfs:label ?vacancyWording }\\n OPTIONAL {\\n   ?death rg:hasParticipation ?participation .\\n   ?participation rg:participatingActor ?deathActor ;\\n     rg:inRole ?deathRole .\\n }\\n}\\nORDER BY ?element ?notice ?mandate ?vacancy ?death\",\n  \"tags\": [\n    \"death\",\n    \"modelling\",\n    \"provision\",\n    \"vacancy\"\n  ]\n}\n"
+      },
+      {
+       "kind": "competency_question",
+       "item_id": "01a15914-ff9f-767a-9573-ea8e36a12fc7",
+       "operation": "create",
+       "file": "{\n  \"example_answer\": \"RG 3 58: Henricus van Buren is the beneficiary of the four-year retention dispensation and of the mandate to provide or petition in the same notice. The join uses the same actor IRI and the same source-near Factoid, rather than merely the same entry or subentry. This tests the available notice-level representation; distinct notices must have distinct factoids.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8e36a12fc7\",\n  \"question\": \"Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nSELECT DISTINCT ?element ?notice ?dispensation ?relatedEvent ?relatedKind ?beneficiary\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?dispensation, ?relatedEvent .\\n ?dispensation a rg:Dispensation ;\\n   rg:hasParticipation ?dispensationParticipation .\\n ?dispensationParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n VALUES ?relatedKind { rg:ProvisionMandate rg:Petition }\\n ?relatedEvent a ?relatedKind ;\\n   rg:hasParticipation ?relatedParticipation .\\n ?relatedParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n}\\nORDER BY ?element ?notice ?dispensation ?relatedEvent ?beneficiary\",\n  \"tags\": [\n    \"beneficiary\",\n    \"dispensation\",\n    \"modelling\"\n  ]\n}\n"
+      },
+      {
+       "kind": "competency_question",
+       "item_id": "01a15914-ff9f-767a-9573-ea8f8976952c",
+       "operation": "create",
+       "file": "{\n  \"example_answer\": \"RG 3 58: a notice claim carries the dating fragment '15 mart. 1410' and asserts its recorded events, including the mandate to provide and retention dispensation. The query returns the dating fragment and each asserted event; it does not assert that the death mentioned in the claim happened on that date. OPTIONAL preserves dated claims even if no event is recorded. Each notice must have its own Factoid.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8f8976952c\",\n  \"question\": \"Which notice claims carry a dating fragment, and which events do those claims assert?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:hasDatingEvidence ?datingFragment .\\n OPTIONAL { ?datingFragment rdfs:label ?datingWording }\\n OPTIONAL { ?notice rg:assertsEvent ?event }\\n}\\nORDER BY ?element ?notice ?datingFragment ?event\",\n  \"tags\": [\n    \"dating\",\n    \"modelling\",\n    \"provenance\"\n  ]\n}\n"
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "kind": "competency_question",
+       "item_id": "01a15914-ff9e-71c7-a337-0b7fea8c8589",
+       "operation": "replace",
+       "file": "{\n  \"example_answer\": \"Illustrative target from RG 3 58: the mandate, the vacancy wording 'decan. eiusdem eccl. vac. per ob. Mensonis', and the death concerning Menso would be returned together only if the same notice claim asserts them. This query does not establish an explicit office target or cause of vacancy: those relations are missing from the current model. Co-occurrence through a whole Regesta is insufficient where it contains multiple notices.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9e-71c7-a337-0b7fea8c8589\",\n  \"question\": \"Which notice claims assert a mandate to provide together with a vacancy and a death?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?mandate ?vacancy ?vacancyWording ?death ?deathActor ?deathRole\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?mandate, ?death ;\\n   rg:assertsState ?vacancy .\\n ?mandate a rg:ProvisionMandate .\\n ?vacancy a rg:Vacancy .\\n ?death a rg:Death .\\n OPTIONAL { ?vacancy rdfs:label ?vacancyWording }\\n OPTIONAL {\\n   ?death rg:hasParticipation ?participation .\\n   ?participation rg:participatingActor ?deathActor ;\\n     rg:inRole ?deathRole .\\n }\\n}\\nORDER BY ?element ?notice ?mandate ?vacancy ?death\",\n  \"tags\": [\n    \"death\",\n    \"modelling\",\n    \"provision\",\n    \"vacancy\"\n  ]\n}\n"
+      },
+      {
+       "kind": "competency_question",
+       "item_id": "01a15914-ff9f-767a-9573-ea8e36a12fc7",
+       "operation": "replace",
+       "file": "{\n  \"example_answer\": \"Illustrative target from RG 3 58: Henricus van Buren would be returned as the beneficiary shared by the four-year retention dispensation and the mandate or petition, provided their assertions are grouped in the same notice claim. The query joins the same actor IRI in the beneficiary role and the same Factoid. A shared entry or multi-notice Regesta alone does not prove this.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8e36a12fc7\",\n  \"question\": \"Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nSELECT DISTINCT ?element ?notice ?dispensation ?relatedEvent ?relatedKind ?beneficiary\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?dispensation, ?relatedEvent .\\n ?dispensation a rg:Dispensation ;\\n   rg:hasParticipation ?dispensationParticipation .\\n ?dispensationParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n VALUES ?relatedKind { rg:ProvisionMandate rg:Petition }\\n ?relatedEvent a ?relatedKind ;\\n   rg:hasParticipation ?relatedParticipation .\\n ?relatedParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n}\\nORDER BY ?element ?notice ?dispensation ?relatedEvent ?beneficiary\",\n  \"tags\": [\n    \"beneficiary\",\n    \"dispensation\",\n    \"modelling\"\n  ]\n}\n"
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "kind": "competency_question",
+       "item_id": "01a15914-ff9e-71c7-a337-0b7fea8c8589",
+       "operation": "replace",
+       "file": "{\n  \"example_answer\": \"Intended historical answer from RG 3 58: the mandate concerns the deanery named in 'decan. eiusdem eccl. vac. per ob. Mensonis'. Current check: zero results for co-assertion in one Factoid. This is an evidence-retrieval question narrower than the expert's full request: the model has no explicit mandate-to-office or vacancy-to-causal-death relation. Co-occurrence of a vacancy and death does not itself prove causation. Returned death actors must be read together with their roles. A Factoid must be scoped to one notice for this query to operate at notice level.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9e-71c7-a337-0b7fea8c8589\",\n  \"question\": \"Which notice claims assert a mandate to provide together with a vacancy and a death?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?mandate ?vacancy ?vacancyWording ?death ?deathActor ?deathRole\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?mandate, ?death ;\\n   rg:assertsState ?vacancy .\\n ?mandate a rg:ProvisionMandate .\\n ?vacancy a rg:Vacancy .\\n ?death a rg:Death .\\n OPTIONAL { ?vacancy rdfs:label ?vacancyWording }\\n OPTIONAL {\\n   ?death rg:hasParticipation ?participation .\\n   ?participation rg:participatingActor ?deathActor ;\\n     rg:inRole ?deathRole .\\n }\\n}\\nORDER BY ?element ?notice ?mandate ?vacancy ?death\",\n  \"tags\": [\n    \"death\",\n    \"modelling\",\n    \"provision\",\n    \"vacancy\"\n  ]\n}\n"
+      },
+      {
+       "kind": "competency_question",
+       "item_id": "01a15914-ff9f-767a-9573-ea8e36a12fc7",
+       "operation": "replace",
+       "file": "{\n  \"example_answer\": \"Intended historical answer from RG 3 58: Henricus van Buren is the person receiving the four-year retention dispensation and benefiting from the associated mandate or petition. Current check: zero results. This query requires the same actor IRI in the beneficiary role for both events and the same Factoid. This is a conservative operationalisation, not a general equivalence between a Factoid and a notice: several claims can describe one notice, and a claim must not span multiple notices. The checks do not establish why the expected join is absent.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8e36a12fc7\",\n  \"question\": \"Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nSELECT DISTINCT ?element ?notice ?dispensation ?relatedEvent ?relatedKind ?beneficiary\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:assertsEvent ?dispensation, ?relatedEvent .\\n ?dispensation a rg:Dispensation ;\\n   rg:hasParticipation ?dispensationParticipation .\\n ?dispensationParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n VALUES ?relatedKind { rg:ProvisionMandate rg:Petition }\\n ?relatedEvent a ?relatedKind ;\\n   rg:hasParticipation ?relatedParticipation .\\n ?relatedParticipation rg:participatingActor ?beneficiary ;\\n   rg:inRole rgd:beneficiary .\\n}\\nORDER BY ?element ?notice ?dispensation ?relatedEvent ?beneficiary\",\n  \"tags\": [\n    \"beneficiary\",\n    \"dispensation\",\n    \"modelling\"\n  ]\n}\n"
+      },
+      {
+       "kind": "competency_question",
+       "item_id": "01a15914-ff9f-767a-9573-ea8f8976952c",
+       "operation": "replace",
+       "file": "{\n  \"example_answer\": \"Illustrative answer from RG 3 58: the dating fragment quotes '15 mart. 1410', accompanied by events asserted by its source-near claim. Current check: six solution rows for this query across the current examples; counts do not mean six distinct notices. The query returns dating evidence on the claim and does not assign that date to every event, particularly a mentioned death. OPTIONAL preserves dated claims even when no event is recorded. Notice-level use requires each Factoid to be sourced to a single notice.\",\n  \"expected_result\": {\n    \"kind\": \"at_least_one_solution\"\n  },\n  \"format\": \"dmw-competency-question/1\",\n  \"inference\": \"owl_2_rl\",\n  \"item_id\": \"01a15914-ff9f-767a-9573-ea8f8976952c\",\n  \"question\": \"Which notice claims carry a dating fragment, and which events do those claims assert?\",\n  \"sparql\": \"PREFIX rg: <https://hisqu.de/ontology#>\\nPREFIX rgd: <https://hisqu.de/data/>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nSELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\\nWHERE {\\n ?element rg:hasAssertion ?notice .\\n ?notice a rg:Factoid ;\\n   rg:hasDatingEvidence ?datingFragment .\\n OPTIONAL { ?datingFragment rdfs:label ?datingWording }\\n OPTIONAL { ?notice rg:assertsEvent ?event }\\n}\\nORDER BY ?element ?notice ?datingFragment ?event\",\n  \"tags\": [\n    \"dating\",\n    \"modelling\",\n    \"provenance\"\n  ]\n}\n"
+      }
+     ]
+    },
+    {
+     "items": [
+      {
+       "kind": "competency_question",
+       "item_id": "01a15914-ff9e-71c7-a337-0b7fea8c8589",
+       "operation": "remove",
+       "file": null
+      },
+      {
+       "kind": "competency_question",
+       "item_id": "01a15914-ff9f-767a-9573-ea8e36a12fc7",
+       "operation": "remove",
+       "file": null
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "thread": {
+  "format": "dmw-thread-recording/1",
+  "title": "Draft competency questions: petitions, mandates and dispensations",
+  "recorded": {
+   "project_id": "01a15888-9076-7119-be43-c49b2f89495f",
+   "thread_id": "01a15912-b9a3-70b6-bc1b-c327d12b67bb",
+   "user_ids": [
+    "01a15888-6248-7106-9dc6-9143d4652a81"
+   ],
+   "content_collection_id": "01a15888-b3a3-7388-8a8c-ce93a1eb5169",
+   "corpus_collection_id": "01a15888-91db-71df-b609-aee93d0961fc"
+  },
+  "documents": [],
+  "change_set_ids": [
+   "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4"
+  ],
+  "entries": [
+   {
+    "number": 1,
+    "at": "2026-10-20T11:29:21.840000Z",
+    "author": {
+     "kind": "user",
+     "user_id": "01a15888-6248-7106-9dc6-9143d4652a81"
+    },
+    "payload": {
+     "kind": "thread_started",
+     "project_id": "01a15888-9076-7119-be43-c49b2f89495f",
+     "title": "Draft competency questions: petitions, mandates and dispensations",
+     "host": "01a15888-6248-7106-9dc6-9143d4652a81",
+     "bindings": {
+      "content_version": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "corpus_version": "01a15888-91db-71df-b609-aee93d0961fc@de5d01c41b4849ee19b2ca237185f41a729fdfab",
+      "subject": null
+     },
+     "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@1048e6d564297afd8193ab200f92bd9ef6fcb8df",
+     "settings": {
+      "answering_policy": "addressed_or_step_due",
+      "route": {
+       "kind": "agent",
+       "agent_id": "codex",
+       "model_id": "gpt-6.1-sol"
+      },
+      "step_routes": {},
+      "fallback_routes": [],
+      "permission_profile": "dmw_tools_only",
+      "reply_tools": {
+       "dmw": [],
+       "skill_servers": [],
+       "agent_skills": []
+      },
+      "reply_item_kinds": [],
+      "agent_instructions": null,
+      "history_preamble": "full_history@1"
+     }
+    }
+   },
+   {
+    "number": 2,
+    "at": "2026-10-20T11:29:21.871000Z",
+    "author": {
+     "kind": "system"
+    },
+    "payload": {
+     "kind": "human_step_requested",
+     "step_key": "describe",
+     "step": "01a15806-d722-75c5-a78e-28b12a22ea7a@49469fd33ce06315ee7e169679520973b62f5ecb",
+     "instructions": "Write what you need, in your own words. Be specific: name the step, label, term or question you mean, and say what should be different afterwards.",
+     "inputs": [],
+     "response": {
+      "kind": "text"
+     }
+    }
+   },
+   {
+    "number": 3,
+    "at": "2026-10-20T11:29:21.943000Z",
+    "author": {
+     "kind": "user",
+     "user_id": "01a15888-6248-7106-9dc6-9143d4652a81"
+    },
+    "payload": {
+     "kind": "hosting_changed",
+     "change": "went_live",
+     "connector_id": "01a15889-e3e3-73e4-9f7a-0a63d9540615",
+     "reason": "attached"
+    }
+   },
+   {
+    "number": 4,
+    "at": "2026-10-20T11:29:22.026000Z",
+    "author": {
+     "kind": "user",
+     "user_id": "01a15888-6248-7106-9dc6-9143d4652a81"
+    },
+    "payload": {
+     "kind": "human_input",
+     "answers_entry": 2,
+     "comment": "As historians working with the register we want the model to answer, over all modelled entries: (1) Which mandates to provide name a benefice or office that the entry states was vacant, and through whose death? (2) Which dispensations were granted to the same person who is the beneficiary of a mandate or petition in the same notice? (3) For each petition made on someone else's behalf, who petitioned and for whom? (4) Which notices carry a dating fragment, and which events do they assert? Please write each as a competency question with SPARQL over the current model (the core plus the merged extensions; use only terms that exist), with an example answer, and say which of them the current few-shot examples can already answer. Use only DMW's MCP tools.",
+     "choice": null,
+     "result": null
+    }
+   },
+   {
+    "number": 5,
+    "at": "2026-10-20T11:29:22.248000Z",
+    "author": {
+     "kind": "system"
+    },
+    "payload": {
+     "kind": "turn_requested",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "turn_kind": "step",
+     "step_key": "draft",
+     "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@3dc003f91052bf4e6b45966c0b9a206f0b577293",
+     "covers": [],
+     "based_on_entry": 4,
+     "input": [
+      {
+       "purpose": "history_preamble",
+       "text": "The Thread so far, one entry per paragraph:\n\n#2 Step 'describe' asks: Write what you need, in your own words. Be specific: name the step, label, term or question you mean, and say what should be different afterwards.\n\n#4 Ada Curator answered: As historians working with the register we want the model to answer, over all modelled entries: (1) Which mandates to provide name a benefice or office that the entry states was vacant, and through whose death? (2) Which dispensations were granted to the same person who is the beneficiary of a mandate or petition in the same notice? (3) For each petition made on someone else's behalf, who petitioned and for whom? (4) Which notices carry a dating fragment, and which events do they assert? Please write each as a competency question with SPARQL over the current model (the core plus the merged extensions; use only terms that exist), with an example answer, and say which of them the current few-shot examples can already answer. Use only DMW's MCP tools."
+      },
+      {
+       "purpose": "step_prompt",
+       "text": "You help a domain expert say, as questions, what the data model must be able to answer. Each question becomes a competency question with a SPARQL query the checks run.\n\n## The corpus\n\n# Corpus description\n\nThe Repertorium Germanicum (RG) corpus contains volumes RG 1 to RG 10. It holds one document per entry, keyed by the entry's register number. Each document's metadata identifies its volume.\n\nThe entries are concise register summaries concerning people, ecclesiastical affairs and curial business. Their language is primarily heavily abbreviated Latin. The bound RG abbreviations table supplies known expansions. An expanded reading aids understanding but does not replace the original text for quotes or annotations.\n\nAn entry has a head giving its principal subject and context, followed by subentries. The head can provide context for several subentries. The project's modelling conventions call the whole entry a Petentenvita and each subentry a regest. Since the publisher's revision, one regest (`subentry.N`) can contain several notices of the same entry, separated by \" - \", each with its own date and register reference. Treat each notice as its own matter for annotation and modelling; the segment is not split at the dashes.\n\nSegment paths are `head`, followed by `subentry.1`, `subentry.2` and so on as needed. In the supplied document reading, each line starts with its actual segment path. Use those paths exactly. Inline brackets and uncertainty marks of the edition, such as `<25>` and `[...]`, are part of the text. Preserve the source text when quoting or annotating.\n\n\n## What the expert wants\n\nAs historians working with the register we want the model to answer, over all modelled entries: (1) Which mandates to provide name a benefice or office that the entry states was vacant, and through whose death? (2) Which dispensations were granted to the same person who is the beneficiary of a mandate or petition in the same notice? (3) For each petition made on someone else's behalf, who petitioned and for whom? (4) Which notices carry a dating fragment, and which events do they assert? Please write each as a competency question with SPARQL over the current model (the core plus the merged extensions; use only terms that exist), with an example answer, and say which of them the current few-shot examples can already answer. Use only DMW's MCP tools.\n\n## The questions the model has now\n\n1. Which petitions were made on behalf of someone other than the petitioner, and by whom? (tags: modelling, petition)\n   SPARQL: PREFIX rg: <https://hisqu.de/ontology#>\nPREFIX rgd: <https://hisqu.de/data/>\nSELECT DISTINCT ?petition ?petitioner ?beneficiary\nWHERE {\n ?petition a rg:Petition ;\n   rg:hasParticipation ?petitionerParticipation, ?beneficiaryParticipation .\n ?petitionerParticipation rg:participatingActor ?petitioner ;\n   rg:inRole rgd:petitioner .\n ?beneficiaryParticipation rg:participatingActor ?beneficiary ;\n   rg:inRole rgd:beneficiary .\n FILTER (?petitioner != ?beneficiary)\n}\nORDER BY ?petition ?petitioner ?beneficiary\n\n## How to work\n\n1. Use the ontology-lookup skill to find the terms each question needs. Use only IRIs you have read.\n2. Draft three to five new questions that the expert's message asks for and the list above does not cover. One question asks one thing.\n3. For each question write a SPARQL 1.1 query over the ontology's terms, an answer in words, and the expected result: `at_least_one_solution` for a question the examples should answer, `boolean` for a yes or no question.\n4. Propose them as one change set with `propose_change_set`, one competency question per edit, then run `run_checks` on it.\n5. Answer with the questions as a numbered list, each with one sentence on why it matters. A participant decides in the next step which to keep.\n"
+      },
+      {
+       "purpose": "turn_note",
+       "text": "DMW tools in this turn: find_term_usage, propose_change_set, read_competency_questions, read_ontology_slice, read_term_cards, run_checks, search_ontology_terms, list_skills, read_skill, read_skill_file.\nSkills in this turn (read one with the DMW tool read_skill before you use it): ontology-lookup: Find the ontology classes and properties a text needs by looking them up step by step until you have enough context.\nUse the skill ontology-lookup for this step."
+      }
+     ],
+     "input_digest": "sha256:306b817fc966a9a41feeba42e138bb8459ecca07780ac4aceb460a78c1d8c719",
+     "versions_used": {
+      "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@1048e6d564297afd8193ab200f92bd9ef6fcb8df",
+      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@3dc003f91052bf4e6b45966c0b9a206f0b577293",
+      "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@3482cf7c4d2cb8414f1000aa18d5250fe8ee4f1a",
+      "content_version": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "corpus_version": "01a15888-91db-71df-b609-aee93d0961fc@de5d01c41b4849ee19b2ca237185f41a729fdfab",
+      "subject": null,
+      "placeholders": [
+       {
+        "placeholder": "corpus",
+        "source": "selector",
+        "selector_kind": "item",
+        "selector_version": 1,
+        "references_read": [
+         "01a158b2-20e4-71fc-bd55-4139207cdec3@42c004f797501604dfa138b4951d8f6bdf9b26bd"
+        ],
+        "input_entry": null,
+        "reduction_level": 0
+       },
+       {
+        "placeholder": "questions",
+        "source": "selector",
+        "selector_kind": "competency_questions",
+        "selector_version": 1,
+        "references_read": [
+         "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103"
+        ],
+        "input_entry": null,
+        "reduction_level": 0
+       },
+       {
+        "placeholder": "request",
+        "source": "input",
+        "selector_kind": null,
+        "selector_version": null,
+        "references_read": [],
+        "input_entry": 4,
+        "reduction_level": 0
+       }
+      ],
+      "input_entries": [
+       4
+      ],
+      "agent_instructions": null,
+      "history_preamble": "full_history@1",
+      "compaction": {
+       "method": "fit_to_budget",
+       "version": 1,
+       "estimated_tokens_before": 950,
+       "estimated_tokens_after": 950,
+       "reductions": {}
+      },
+      "server_version": "0.1.0"
+     },
+     "route": {
+      "kind": "agent",
+      "agent_id": "codex",
+      "model_id": "gpt-6.1-sol"
+     },
+     "permission_profile": "dmw_tools_only",
+     "tools": {
+      "dmw": [
+       "find_term_usage",
+       "propose_change_set",
+       "read_competency_questions",
+       "read_ontology_slice",
+       "read_term_cards",
+       "run_checks",
+       "search_ontology_terms",
+       "list_skills",
+       "read_skill",
+       "read_skill_file"
+      ],
+      "skill_servers": [],
+      "agent_skills": []
+     },
+     "session": {
+      "mode": "fresh",
+      "key": "01a15912-bb46-72f4-aef5-f9915a7f91bb"
+     },
+     "limits": {
+      "timeout_seconds": 1200,
+      "maximum_tool_rounds": 24
+     },
+     "expected_output": {
+      "kind": "change_set",
+      "required": true,
+      "label_list": null,
+      "document": null,
+      "allowed_item_kinds": [
+       "competency_question"
+      ],
+      "destination": null
+     },
+     "requested_by": null,
+     "skills": [
+      {
+       "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@847df7d4b996632653c411f115240c5c7a8cd35e",
+       "name": "ontology-lookup",
+       "description": "Find the ontology classes and properties a text needs by looking them up step by step until you have enough context.",
+       "use": "requested"
+      }
+     ],
+     "next_route": null,
+     "capabilities": {
+      "report_received_at": "2026-10-20T11:25:44.453000Z",
+      "overrides_used": [
+       "01a1581a-fef2-7434-b873-cca1acb8c276@8b748423a0456888eb360789a647f1851e6cad13"
+      ],
+      "installation_overrides_file": false,
+      "requirements": [
+       {
+        "capability": "text",
+        "equals": true,
+        "at_least": null,
+        "outcome": "met",
+        "matched_key": "text",
+        "value": true,
+        "source": "reported",
+        "observed_at": "2026-10-20T11:25:34.328000Z",
+        "evidence": "acp: every agent takes text prompts",
+        "override": null
+       },
+       {
+        "capability": "reasoning",
+        "equals": true,
+        "at_least": null,
+        "outcome": "met",
+        "matched_key": "reasoning",
+        "value": true,
+        "source": "reported",
+        "observed_at": "2026-10-20T11:25:39.701000Z",
+        "evidence": "acp session: a thought_level config option",
+        "override": null
+       },
+       {
+        "capability": "tools",
+        "equals": true,
+        "at_least": null,
+        "outcome": "met",
+        "matched_key": "tools",
+        "value": true,
+        "source": "reported",
+        "observed_at": "2026-10-20T11:25:34.328000Z",
+        "evidence": "acp: every agent takes stdio MCP servers",
+        "override": null
+       },
+       {
+        "capability": "context_tokens",
+        "equals": null,
+        "at_least": 64000,
+        "outcome": "met",
+        "matched_key": "context_tokens",
+        "value": 272000,
+        "source": "override_project",
+        "observed_at": null,
+        "evidence": "project override: Codex's own model catalogue on this PC (models_cache.json, 2026-10-20) gives a 272,000-token context window for its smallest current model (gpt-6-sol) and 500,000 for gpt-6.1-sol; the lower value is asserted for every Codex model. Checked by the host on 2026-10-20.",
+        "override": "01a1581a-fef2-7434-b873-cca1acb8c276@8b748423a0456888eb360789a647f1851e6cad13"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "number": 6,
+    "at": "2026-10-20T11:29:37.272000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "read_skill",
+     "arguments": {
+      "name": "ontology-lookup"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "digest": "sha256:f150fe6ffa7b141e6a3f5727c1f7417dc72ad1afdaddb9afa36c1044742579ae",
+      "files": 2
+     },
+     "references_read": [
+      "01a15806-d722-75c5-a78e-28c4184a6f2b@847df7d4b996632653c411f115240c5c7a8cd35e",
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3"
+     ],
+     "started_at": "2026-10-20T11:29:37.020+00:00",
+     "duration_milliseconds": 240
+    }
+   },
+   {
+    "number": 7,
+    "at": "2026-10-20T11:29:43.491000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "read_skill_file",
+     "arguments": {
+      "name": "ontology-lookup",
+      "path": "references/modelling-conventions.md"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "characters": 5411
+     },
+     "references_read": [
+      "01a15806-d722-75c5-a78e-28c4184a6f2b@847df7d4b996632653c411f115240c5c7a8cd35e",
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3"
+     ],
+     "started_at": "2026-10-20T11:29:43.426+00:00",
+     "duration_milliseconds": 34
+    }
+   },
+   {
+    "number": 8,
+    "at": "2026-10-20T11:29:43.836000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "read_competency_questions",
+     "arguments": {
+      "tags": [],
+      "query": null
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "questions": 1
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103"
+     ],
+     "started_at": "2026-10-20T11:29:43.578+00:00",
+     "duration_milliseconds": 242
+    }
+   },
+   {
+    "number": 9,
+    "at": "2026-10-20T11:29:43.910000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "search_ontology_terms",
+     "arguments": {
+      "query": "mandate"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "terms": 1
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a15806-d722-75c5-a78e-28cbd3a18305@5e74b1fc75aca76708dd8dcf098eecedeb3dd6f4"
+     ],
+     "started_at": "2026-10-20T11:29:43.888+00:00",
+     "duration_milliseconds": 18
+    }
+   },
+   {
+    "number": 10,
+    "at": "2026-10-20T11:29:44.069000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "search_ontology_terms",
+     "arguments": {
+      "query": "notice"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "terms": 0
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3"
+     ],
+     "started_at": "2026-10-20T11:29:44.031+00:00",
+     "duration_milliseconds": 33
+    }
+   },
+   {
+    "number": 11,
+    "at": "2026-10-20T11:29:44.247000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "search_ontology_terms",
+     "arguments": {
+      "query": "vacan"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "terms": 1
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a15806-d722-75c5-a78e-28cbd3a18305@5e74b1fc75aca76708dd8dcf098eecedeb3dd6f4"
+     ],
+     "started_at": "2026-10-20T11:29:44.223+00:00",
+     "duration_milliseconds": 19
+    }
+   },
+   {
+    "number": 12,
+    "at": "2026-10-20T11:29:51.804000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "read_ontology_slice",
+     "arguments": {
+      "iris": [
+       "https://hisqu.de/ontology#ProvisionMandate",
+       "https://hisqu.de/ontology#Vacancy",
+       "https://hisqu.de/ontology#Factoid",
+       "https://hisqu.de/ontology#Regesta"
+      ],
+      "depth": 1,
+      "format": "term_cards"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "triples": 78,
+      "truncated": false
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a15806-d722-75c5-a78e-28ca80ecc384@62c12b44472dba89d3a44914689d2ef43857c6bf",
+      "01a15806-d722-75c5-a78e-28cbd3a18305@5e74b1fc75aca76708dd8dcf098eecedeb3dd6f4",
+      "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+      "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
+      "01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3",
+      "01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc"
+     ],
+     "started_at": "2026-10-20T11:29:51.778+00:00",
+     "duration_milliseconds": 21
+    }
+   },
+   {
+    "number": 13,
+    "at": "2026-10-20T11:29:59.844000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "read_ontology_slice",
+     "arguments": {
+      "iris": [
+       "https://hisqu.de/ontology#Event"
+      ],
+      "depth": 2,
+      "format": "turtle"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "triples": 69,
+      "truncated": false
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a15806-d722-75c5-a78e-28ca80ecc384@62c12b44472dba89d3a44914689d2ef43857c6bf",
+      "01a15806-d722-75c5-a78e-28cbd3a18305@5e74b1fc75aca76708dd8dcf098eecedeb3dd6f4",
+      "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+      "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
+      "01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3",
+      "01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc"
+     ],
+     "started_at": "2026-10-20T11:29:58.874+00:00",
+     "duration_milliseconds": 803
+    }
+   },
+   {
+    "number": 14,
+    "at": "2026-10-20T11:30:05.660000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "search_ontology_terms",
+     "arguments": {
+      "query": "office"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "terms": 0
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3"
+     ],
+     "started_at": "2026-10-20T11:30:05.392+00:00",
+     "duration_milliseconds": 238
+    }
+   },
+   {
+    "number": 15,
+    "at": "2026-10-20T11:30:05.816000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "search_ontology_terms",
+     "arguments": {
+      "query": "dating"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "terms": 1
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a15806-d722-75c5-a78e-28ca80ecc384@62c12b44472dba89d3a44914689d2ef43857c6bf"
+     ],
+     "started_at": "2026-10-20T11:30:05.719+00:00",
+     "duration_milliseconds": 91
+    }
+   },
+   {
+    "number": 16,
+    "at": "2026-10-20T11:30:06.193000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "read_term_cards",
+     "arguments": {
+      "iris": [
+       "https://hisqu.de/ontology#hasAssertion",
+       "https://hisqu.de/ontology#assertsState",
+       "https://hisqu.de/ontology#participatingActor",
+       "https://hisqu.de/ontology#inRole",
+       "https://hisqu.de/data/beneficiary",
+       "https://hisqu.de/ontology#ProvisionMandate",
+       "https://hisqu.de/ontology#Vacancy",
+       "https://hisqu.de/ontology#Dispensation",
+       "https://hisqu.de/ontology#Petition"
+      ],
+      "annotation_properties": []
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "cards": 8,
+      "unknown": 1
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a15806-d722-75c5-a78e-28ca80ecc384@62c12b44472dba89d3a44914689d2ef43857c6bf",
+      "01a15806-d722-75c5-a78e-28cbd3a18305@5e74b1fc75aca76708dd8dcf098eecedeb3dd6f4",
+      "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+      "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
+      "01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3",
+      "01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc"
+     ],
+     "started_at": "2026-10-20T11:30:06.052+00:00",
+     "duration_milliseconds": 133
+    }
+   },
+   {
+    "number": 17,
+    "at": "2026-10-20T11:30:11.990000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "search_ontology_terms",
+     "arguments": {
+      "query": "concerns"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "terms": 0
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3"
+     ],
+     "started_at": "2026-10-20T11:30:11.965+00:00",
+     "duration_milliseconds": 20
+    }
+   },
+   {
+    "number": 18,
+    "at": "2026-10-20T11:30:12.037000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "search_ontology_terms",
+     "arguments": {
+      "query": "death"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "terms": 1
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a15806-d722-75c5-a78e-28cbd3a18305@5e74b1fc75aca76708dd8dcf098eecedeb3dd6f4"
+     ],
+     "started_at": "2026-10-20T11:30:12.019+00:00",
+     "duration_milliseconds": 14
+    }
+   },
+   {
+    "number": 19,
+    "at": "2026-10-20T11:30:12.239000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "find_term_usage",
+     "arguments": {
+      "iri": "https://hisqu.de/ontology#hasDatingEvidence"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "properties": 0,
+      "subclasses": 0,
+      "items": 1
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a"
+     ],
+     "started_at": "2026-10-20T11:30:12.064+00:00",
+     "duration_milliseconds": 168
+    }
+   },
+   {
+    "number": 20,
+    "at": "2026-10-20T11:30:12.348000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "read_ontology_slice",
+     "arguments": {
+      "iris": [
+       "https://hisqu.de/ontology#Assertion",
+       "https://hisqu.de/ontology#State",
+       "https://hisqu.de/ontology#Participation"
+      ],
+      "depth": 1,
+      "format": "turtle"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "triples": 164,
+      "truncated": false
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a15806-d722-75c5-a78e-28ca80ecc384@62c12b44472dba89d3a44914689d2ef43857c6bf",
+      "01a15806-d722-75c5-a78e-28cbd3a18305@5e74b1fc75aca76708dd8dcf098eecedeb3dd6f4",
+      "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+      "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
+      "01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3",
+      "01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc"
+     ],
+     "started_at": "2026-10-20T11:30:12.268+00:00",
+     "duration_milliseconds": 58
+    }
+   },
+   {
+    "number": 21,
+    "at": "2026-10-20T11:30:41.341000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "search_ontology_terms",
+     "arguments": {
+      "query": "benefice"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "terms": 0
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3"
+     ],
+     "started_at": "2026-10-20T11:30:41.326+00:00",
+     "duration_milliseconds": 12
+    }
+   },
+   {
+    "number": 22,
+    "at": "2026-10-20T11:30:41.384000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "search_ontology_terms",
+     "arguments": {
+      "query": "cause"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "terms": 0
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3"
+     ],
+     "started_at": "2026-10-20T11:30:41.368+00:00",
+     "duration_milliseconds": 13
+    }
+   },
+   {
+    "number": 23,
+    "at": "2026-10-20T11:30:41.430000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "read_ontology_slice",
+     "arguments": {
+      "iris": [
+       "https://hisqu.de/ontology#Fragment"
+      ],
+      "depth": 1,
+      "format": "turtle"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "triples": 42,
+      "truncated": false
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a15806-d722-75c5-a78e-28ca80ecc384@62c12b44472dba89d3a44914689d2ef43857c6bf",
+      "01a15806-d722-75c5-a78e-28cbd3a18305@5e74b1fc75aca76708dd8dcf098eecedeb3dd6f4",
+      "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+      "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
+      "01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3",
+      "01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc"
+     ],
+     "started_at": "2026-10-20T11:30:41.410+00:00",
+     "duration_milliseconds": 18
+    }
+   },
+   {
+    "number": 24,
+    "at": "2026-10-20T11:30:41.598000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "find_term_usage",
+     "arguments": {
+      "iri": "https://hisqu.de/ontology#hasAssertion"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "properties": 0,
+      "subclasses": 0,
+      "items": 2
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a15806-d722-75c5-a78e-28d02b543784@eae363ed820812e3b7781d8faa2b7cf6b90d469f",
+      "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a"
+     ],
+     "started_at": "2026-10-20T11:30:41.467+00:00",
+     "duration_milliseconds": 123
+    }
+   },
+   {
+    "number": 25,
+    "at": "2026-10-20T11:30:41.761000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "find_term_usage",
+     "arguments": {
+      "iri": "https://hisqu.de/ontology#assertsState"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "properties": 0,
+      "subclasses": 0,
+      "items": 1
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a"
+     ],
+     "started_at": "2026-10-20T11:30:41.624+00:00",
+     "duration_milliseconds": 131
+    }
+   },
+   {
+    "number": 26,
+    "at": "2026-10-20T11:30:41.995000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "find_term_usage",
+     "arguments": {
+      "iri": "https://hisqu.de/ontology#hasParticipation"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "properties": 0,
+      "subclasses": 0,
+      "items": 3
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
+      "01a15806-d722-75c5-a78e-28d02b543784@eae363ed820812e3b7781d8faa2b7cf6b90d469f",
+      "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a"
+     ],
+     "started_at": "2026-10-20T11:30:41.791+00:00",
+     "duration_milliseconds": 166
+    }
+   },
+   {
+    "number": 27,
+    "at": "2026-10-20T11:30:42.151000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "find_term_usage",
+     "arguments": {
+      "iri": "https://hisqu.de/ontology#participatingActor"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "properties": 0,
+      "subclasses": 0,
+      "items": 4
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a15806-d722-75c5-a78e-28cbd3a18305@5e74b1fc75aca76708dd8dcf098eecedeb3dd6f4",
+      "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
+      "01a15806-d722-75c5-a78e-28d02b543784@eae363ed820812e3b7781d8faa2b7cf6b90d469f",
+      "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a"
+     ],
+     "started_at": "2026-10-20T11:30:42.034+00:00",
+     "duration_milliseconds": 114
+    }
+   },
+   {
+    "number": 28,
+    "at": "2026-10-20T11:30:42.337000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "find_term_usage",
+     "arguments": {
+      "iri": "https://hisqu.de/ontology#assertsEvent"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "properties": 0,
+      "subclasses": 0,
+      "items": 2
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a15806-d722-75c5-a78e-28d02b543784@eae363ed820812e3b7781d8faa2b7cf6b90d469f",
+      "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a"
+     ],
+     "started_at": "2026-10-20T11:30:42.177+00:00",
+     "duration_milliseconds": 129
+    }
+   },
+   {
+    "number": 29,
+    "at": "2026-10-20T11:30:42.495000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "find_term_usage",
+     "arguments": {
+      "iri": "https://hisqu.de/ontology#inRole"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "properties": 0,
+      "subclasses": 0,
+      "items": 3
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
+      "01a15806-d722-75c5-a78e-28d02b543784@eae363ed820812e3b7781d8faa2b7cf6b90d469f",
+      "01a158ef-6628-7016-b3fd-5cf8da07f8e6@24148669d5776ac49148b89cec61ead930938c0a"
+     ],
+     "started_at": "2026-10-20T11:30:42.374+00:00",
+     "duration_milliseconds": 115
+    }
+   },
+   {
+    "number": 30,
+    "at": "2026-10-20T11:30:56.389000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "search_ontology_terms",
+     "arguments": {
+      "query": "https://hisqu.de/ontology#"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "terms": 15
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a15806-d722-75c5-a78e-28ca80ecc384@62c12b44472dba89d3a44914689d2ef43857c6bf",
+      "01a15806-d722-75c5-a78e-28cbd3a18305@5e74b1fc75aca76708dd8dcf098eecedeb3dd6f4",
+      "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+      "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab"
+     ],
+     "started_at": "2026-10-20T11:30:56.375+00:00",
+     "duration_milliseconds": 12
+    }
+   },
+   {
+    "number": 31,
+    "at": "2026-10-20T11:31:51.459000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "step_output",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "part": "result",
+     "output": {
+      "output_kind": "change_set",
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+      "head": "a1bbebcc838f8d2ec3359f932171897add6e6e84",
+      "collection": "project_content"
+     }
+    }
+   },
+   {
+    "number": 32,
+    "at": "2026-10-20T11:31:51.467000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "propose_change_set",
+     "arguments": {
+      "title": "Three competency questions on notice-level evidence",
+      "change_set_id": null,
+      "expected_head": null,
+      "edits": [
+       {
+        "kind": "competency_question",
+        "operation": "create",
+        "item_id": null,
+        "based_on": null
+       },
+       {
+        "kind": "competency_question",
+        "operation": "create",
+        "item_id": null,
+        "based_on": null
+       },
+       {
+        "kind": "competency_question",
+        "operation": "create",
+        "item_id": null,
+        "based_on": null
+       }
+      ]
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+      "head": "a1bbebcc838f8d2ec3359f932171897add6e6e84",
+      "items": 3
+     },
+     "references_read": [],
+     "started_at": "2026-10-20T11:31:50.794+00:00",
+     "duration_milliseconds": 670
+    }
+   },
+   {
+    "number": 33,
+    "at": "2026-10-20T11:32:48.678000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "propose_change_set",
+     "arguments": {},
+     "outcome": "invalid_identifier",
+     "result_summary": {},
+     "references_read": [],
+     "started_at": "2026-10-20T11:32:48.643+00:00",
+     "duration_milliseconds": 26
+    }
+   },
+   {
+    "number": 34,
+    "at": "2026-10-20T11:32:55.278000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "step_output",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "part": "result",
+     "output": {
+      "output_kind": "change_set",
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+      "head": "c9fe181e9262c5befa86828d35d5cd3c47e71e9e",
+      "collection": "project_content"
+     }
+    }
+   },
+   {
+    "number": 35,
+    "at": "2026-10-20T11:32:55.306000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "propose_change_set",
+     "arguments": {
+      "title": "Three competency questions on notice-level evidence",
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+      "expected_head": "a1bbebcc838f8d2ec3359f932171897add6e6e84",
+      "edits": [
+       {
+        "kind": "competency_question",
+        "operation": "replace",
+        "item_id": "01a15914-ff9e-71c7-a337-0b7fea8c8589",
+        "based_on": null
+       },
+       {
+        "kind": "competency_question",
+        "operation": "replace",
+        "item_id": "01a15914-ff9f-767a-9573-ea8e36a12fc7",
+        "based_on": null
+       },
+       {
+        "kind": "competency_question",
+        "operation": "replace",
+        "item_id": "01a15914-ff9f-767a-9573-ea8f8976952c",
+        "based_on": null
+       }
+      ]
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+      "head": "c9fe181e9262c5befa86828d35d5cd3c47e71e9e",
+      "items": 3
+     },
+     "references_read": [],
+     "started_at": "2026-10-20T11:32:54.565+00:00",
+     "duration_milliseconds": 735
+    }
+   },
+   {
+    "number": 36,
+    "at": "2026-10-20T11:32:58.544000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "tool": "run_checks",
+     "arguments": {
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "status": "fail"
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@c9fe181e9262c5befa86828d35d5cd3c47e71e9e"
+     ],
+     "started_at": "2026-10-20T11:32:58.267+00:00",
+     "duration_milliseconds": 274
+    }
+   },
+   {
+    "number": 37,
+    "at": "2026-10-20T11:33:30.482000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273"
+    },
+    "payload": {
+     "kind": "turn_finished",
+     "turn_id": "01a15912-ba7a-7615-9ea6-7ee5d054d273",
+     "request_entry": 5,
+     "outcome": "completed",
+     "stop_reason": "end_turn",
+     "agent_messages": [
+      "I’ll use the ontology-lookup skill to check the current terms and examples, then propose and check the missing competency questions together.",
+      "The petition-on-behalf question is already present, so I’ll retain it and add three questions. I also confirmed that dating evidence belongs to the source claim; it does not automatically date every event the notice mentions.",
+      "The current terms expose a gap in the first request: they describe mandates, vacancies and deaths, but provide no explicit links tying a mandate to an office or a vacancy to its cause. I’ll make that limitation explicit and propose a question that retrieves their co-occurrence for review. The beneficiary and dating questions can use the existing relations directly.",
+      "The first check run returned results for one new question and none for two; the existing petition question still passes. I’m keeping the `at_least_one_solution` expectations so missing example coverage remains visible, then running the requested check explicitly.",
+      "Proposed three additions in change set `01a15914-ffa7-729d-b67d-b0cdd2b5f3c4`, each with SPARQL and expected result `at_least_one_solution`.\n\n1. **Which notice claims assert a mandate to provide together with a vacancy and a death?**  \n   This helps historians locate relevant evidence, but cannot establish which office the mandate targets or which death caused its vacancy: those explicit relations are missing.\n\n   Illustrative answer: RG 3 58 mentions a mandate and “decan. eiusdem eccl. vac. per ob. Mensonis”. **Current examples: zero query results.**\n\n   ```sparql\n   PREFIX rg: <https://hisqu.de/ontology#>\n   SELECT DISTINCT ?notice ?mandate ?vacancy ?death\n   WHERE {\n     ?notice a rg:Factoid ;\n       rg:assertsEvent ?mandate, ?death ;\n       rg:assertsState ?vacancy .\n     ?mandate a rg:ProvisionMandate .\n     ?vacancy a rg:Vacancy .\n     ?death a rg:Death .\n   }\n   ```\n\n   The submitted query also returns the structural element, optional vacancy wording and death participants with their roles.\n\n2. **Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?**  \n   This connects related favours while requiring both the same person and the same notice claim.\n\n   Illustrative target answer: Henricus van Buren’s four-year retention dispensation and associated mandate or petition in RG 3 58. **Current examples: zero results; this answer is not yet demonstrated by the query.**\n\n   ```sparql\n   PREFIX rg: <https://hisqu.de/ontology#>\n   PREFIX rgd: <https://hisqu.de/data/>\n   SELECT DISTINCT ?notice ?dispensation ?relatedEvent ?beneficiary\n   WHERE {\n     ?notice a rg:Factoid ;\n       rg:assertsEvent ?dispensation, ?relatedEvent .\n     ?dispensation a rg:Dispensation ;\n       rg:hasParticipation ?dispParticipation .\n     ?dispParticipation rg:participatingActor ?beneficiary ;\n       rg:inRole rgd:beneficiary .\n     VALUES ?kind { rg:ProvisionMandate rg:Petition }\n     ?relatedEvent a ?kind ;\n       rg:hasParticipation ?relatedParticipation .\n     ?relatedParticipation rg:participatingActor ?beneficiary ;\n       rg:inRole rgd:beneficiary .\n   }\n   ```\n\n3. **Which notice claims carry a dating fragment, and which events do those claims assert?**  \n   This preserves dating evidence without treating the notice’s date as the date of every mentioned event.\n\n   Example: RG 3 58 carries “15 mart. 1410”; its claim’s asserted events are returned alongside that fragment. **Current examples: passes, with six results.**\n\n   ```sparql\n   PREFIX rg: <https://hisqu.de/ontology#>\n   PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n   SELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\n   WHERE {\n     ?element rg:hasAssertion ?notice .\n     ?notice a rg:Factoid ;\n       rg:hasDatingEvidence ?datingFragment .\n     OPTIONAL { ?datingFragment rdfs:label ?datingWording }\n     OPTIONAL { ?notice rg:assertsEvent ?event }\n   }\n   ORDER BY ?element ?notice ?datingFragment ?event\n   ```\n\nThe **petition-on-behalf question already exists**, so I did not duplicate it. It passes with one result: the chapter petitions for Henricus van Buren in RG 3 58.\n\n`run_checks` reports **two failed competency questions**, with consistency and class satisfiability passing. Sharing a `Factoid` is the proposed notice scope; sharing an entire multi-notice `Regesta` would not establish “same notice”.\n\nRead version: `01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3`. The prefixes above give the IRIs of all query terms. No ontology terms were added."
+     ],
+     "local_tool_calls": [
+      {
+       "tool_call_id": "exec-ebee8289-cadf-4a95-a8e0-f9b7b6c6e2b0",
+       "title": "mcp.dmw.read_skill",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-ae937b0a-63e2-4275-80e0-56ed8a10119a",
+       "title": "mcp.dmw.read_skill_file",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-5f65626a-9e24-4fcd-8ed8-b6e24e780533",
+       "title": "mcp.dmw.read_competency_questions",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-47bf3c9a-d50d-4d3c-abd2-a0fb8eae7459",
+       "title": "mcp.dmw.search_ontology_terms",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-e9a63d4a-a250-44f8-81a1-40b841a8751a",
+       "title": "mcp.dmw.search_ontology_terms",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-3c6c9f4b-a3d7-41ca-927d-ce6350086c4b",
+       "title": "mcp.dmw.search_ontology_terms",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-651d1660-ac11-40d5-80d3-009ea41fbef5",
+       "title": "mcp.dmw.read_ontology_slice",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-8a4c02f9-383b-4ff8-87e2-ace3b6807e14",
+       "title": "mcp.dmw.read_ontology_slice",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-ff075cc3-a530-46d8-b72d-8d6c87fb5cca",
+       "title": "mcp.dmw.search_ontology_terms",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-ccde3ae1-5166-4412-b02e-5715426cbd3b",
+       "title": "mcp.dmw.search_ontology_terms",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-6a6b8a93-0e24-41d5-a767-7ca644eb4588",
+       "title": "mcp.dmw.read_term_cards",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-e84143db-e2fb-4c08-b35e-9b07b4976fa1",
+       "title": "mcp.dmw.search_ontology_terms",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-c635ea4b-b34d-4e17-b649-776d84713929",
+       "title": "mcp.dmw.search_ontology_terms",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-3bfe920a-f8b3-4a9e-8271-0d5f58d320bb",
+       "title": "mcp.dmw.find_term_usage",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-a4a9118f-cae2-4b62-89f8-c16268bc06c8",
+       "title": "mcp.dmw.read_ontology_slice",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-fec12e31-d033-459e-b93d-b84efefef266",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "failed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-e262107a-ba8e-496e-98aa-4e82e57c2ce2",
+       "title": "mcp.dmw.search_ontology_terms",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-e1a2ba4c-7910-478b-a938-5d88770dd052",
+       "title": "mcp.dmw.search_ontology_terms",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-366a2f51-a3d8-4219-b55a-17c26558f7c6",
+       "title": "mcp.dmw.read_ontology_slice",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-5a87d816-b885-4e79-b638-8cd022e918d7",
+       "title": "mcp.dmw.find_term_usage",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-1c200c6b-df35-4093-bc69-73bf92a6f4af",
+       "title": "mcp.dmw.find_term_usage",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-84866236-f3b1-4ea1-ac0f-94e98f3b0144",
+       "title": "mcp.dmw.find_term_usage",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-f6f3788b-6d78-484f-8d06-927a18d55fe4",
+       "title": "mcp.dmw.find_term_usage",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-9d9b6fee-a498-4f00-9ce3-b299c83e0ef1",
+       "title": "mcp.dmw.find_term_usage",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-8388fab5-191a-46aa-8285-3cc89e288f51",
+       "title": "mcp.dmw.find_term_usage",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-dae9cdf5-5de2-4bd3-aab8-18089ddafdcc",
+       "title": "mcp.dmw.search_ontology_terms",
+       "tool_kind": "execute",
+       "status": "failed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-5e0d95f5-1bab-48e6-8e28-6571fc34ef67",
+       "title": "mcp.dmw.search_ontology_terms",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-8ce4938a-4128-4d51-a1f7-24a27c68a867",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "failed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-838e1b92-6e5a-4327-b739-faa23b43d711",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "failed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-d4290ebd-b232-4895-a423-e747d5952680",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "failed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-954feba6-3e2b-4617-b65b-3b9b10179e36",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-ba828411-4e1c-4c05-9a2d-b3c337a38c15",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "failed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-3e8e9bed-6bd5-4307-ae3f-4639f949331f",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "failed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-d96f0520-ad2b-4fe4-a4ce-92b6c2d77fba",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "failed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-2baa9a7f-6259-4a01-8e12-0f0b19f44c3a",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "failed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-dad1bea8-c0d0-4c48-92ad-7e6a9bd2634f",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-ec99a879-6661-4b97-b955-45580c1cffd3",
+       "title": "mcp.dmw.run_checks",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      }
+     ],
+     "output_entry": 34,
+     "usage": {
+      "records": [
+       {
+        "route_kind": "agent",
+        "agent_name": "@agentclientprotocol/codex-acp",
+        "agent_version": "2.2.2",
+        "provider": null,
+        "model_id": "gpt-6.1-sol",
+        "input_tokens": 65946,
+        "output_tokens": 8258,
+        "cached_input_tokens": 1026816,
+        "reasoning_tokens": 2958,
+        "cost": null,
+        "source": "agent_reported",
+        "cache_write_input_tokens": null
+       }
+      ],
+      "total": {
+       "input_tokens": 65946,
+       "output_tokens": 8258,
+       "cached_input_tokens": 1026816,
+       "reasoning_tokens": 2958,
+       "cost": null,
+       "cache_write_input_tokens": null
+      }
+     },
+     "agent": {
+      "name": "@agentclientprotocol/codex-acp",
+      "version": "2.2.2",
+      "model_id": "gpt-6.1-sol",
+      "gta": null
+     },
+     "session_use": "fresh",
+     "agent_compacted_context": false,
+     "provider_contact": "confirmed",
+     "problem": null,
+     "connector_id": "01a15889-e3e3-73e4-9f7a-0a63d9540615",
+     "permission_profile": "dmw_tools_only",
+     "started_at": "2026-10-20T11:29:22.534Z",
+     "finished_at": "2026-10-20T11:33:30.460Z",
+     "redacted_patterns": [],
+     "reported_by": "connector"
+    }
+   },
+   {
+    "number": 38,
+    "at": "2026-10-20T11:33:30.509000Z",
+    "author": {
+     "kind": "system"
+    },
+    "payload": {
+     "kind": "human_step_requested",
+     "step_key": "decide",
+     "step": "01a15806-d722-75c5-a78e-28b0f1c030ac@fe149200e6b4387b2c15ef691e36d47a0baada69",
+     "instructions": "Read the drafted questions in the change set. Keep them if they ask what you need, or ask for a revision and say what to change in your comment.",
+     "inputs": [
+      {
+       "slot": "change_set",
+       "from_entry": 34,
+       "part": "result",
+       "text": "Change set 01a15914-ffa7-729d-b67d-b0cdd2b5f3c4 at commit c9fe181e9262c5befa86828d35d5cd3c47e71e9e.",
+       "value": {
+        "output_kind": "change_set",
+        "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+        "head": "c9fe181e9262c5befa86828d35d5cd3c47e71e9e",
+        "collection": "project_content"
+       }
+      }
+     ],
+     "response": {
+      "kind": "choice",
+      "options": [
+       {
+        "key": "keep",
+        "label": "Keep them for review"
+       },
+       {
+        "key": "revise",
+        "label": "Revise them first"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "number": 39,
+    "at": "2026-10-20T11:36:36.025000Z",
+    "author": {
+     "kind": "user",
+     "user_id": "01a15888-6248-7106-9dc6-9143d4652a81"
+    },
+    "payload": {
+     "kind": "human_input",
+     "answers_entry": 38,
+     "comment": "Revise. Keep the two questions that pass (petitions on someone else's behalf; dating fragments). For the two that fail (mandate with vacancy and death; dispensation with the same beneficiary), find out whether the query or the model is the cause: if the merged model cannot state the link yet (the examples keep vacancy-to-office and death-to-vacancy in prose), drop them from this change set and say in your answer which relation the model would need, so a later modelling run can add it. A merged question that fails would make every later change set fail its checks. Use only DMW's MCP tools.",
+     "choice": "revise",
+     "result": null
+    }
+   },
+   {
+    "number": 40,
+    "at": "2026-10-20T11:36:36.046000Z",
+    "author": {
+     "kind": "system"
+    },
+    "payload": {
+     "kind": "tool_turn_requested",
+     "turn_id": "01a15919-59c7-7687-8d84-b4fb17f800ef",
+     "step_key": "check",
+     "step": "01a15806-d722-75c5-a78e-28b99d10f224@08ca54ad9ad2330ef8997e319741ea0c7bf64b72",
+     "based_on_entry": 39,
+     "route": {
+      "kind": "built_in"
+     },
+     "permission_profile": null,
+     "run": {
+      "tool": "builtin:run_checks@1",
+      "tool_name": "run_checks",
+      "model_use": "none",
+      "parameters": {},
+      "inputs": {
+       "change_set": {
+        "kind": "change_set",
+        "value": {
+         "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+         "head": "c9fe181e9262c5befa86828d35d5cd3c47e71e9e",
+         "collection": "project_content"
+        },
+        "digest": "sha256:f24d750e8f2d27e040862cd476cbc509d5223760ac709da785883963bade40ce"
+       }
+      },
+      "outputs": {
+       "report": "check_report"
+      },
+      "limits": null,
+      "run_digest": "sha256:bbeb40d91011e670935d37ff2cd6dc29db468f274afa05ac64455001551714af"
+     },
+     "versions_used": {
+      "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@1048e6d564297afd8193ab200f92bd9ef6fcb8df",
+      "step": "01a15806-d722-75c5-a78e-28b99d10f224@08ca54ad9ad2330ef8997e319741ea0c7bf64b72",
+      "tool": "builtin:run_checks@1",
+      "content_version": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "corpus_version": "01a15888-91db-71df-b609-aee93d0961fc@de5d01c41b4849ee19b2ca237185f41a729fdfab",
+      "subject": null,
+      "inputs": [
+       {
+        "input": "change_set",
+        "source": "input",
+        "selector_kind": null,
+        "selector_version": null,
+        "references_read": [],
+        "input_entry": 34
+       }
+      ],
+      "server_version": "0.1.0"
+     },
+     "proposes": null,
+     "requested_by": null
+    }
+   },
+   {
+    "number": 41,
+    "at": "2026-10-20T11:36:36.284000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15919-59c7-7687-8d84-b4fb17f800ef"
+    },
+    "payload": {
+     "kind": "step_output",
+     "turn_id": "01a15919-59c7-7687-8d84-b4fb17f800ef",
+     "part": "report",
+     "output": {
+      "output_kind": "value",
+      "value_kind": "check_report",
+      "value": {
+       "status": "fail",
+       "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+       "check_run_id": "01a15919-5a53-7496-961c-f1e9a191ddef",
+       "version": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@c9fe181e9262c5befa86828d35d5cd3c47e71e9e",
+       "engine": "dmw-embedded-checks/1 (pyshacl 0.40.1, reasonable 0.4.4, pyoxigraph 0.5.12, rdflib 7.6.0)",
+       "asserted_triple_count": 639,
+       "inferred_triple_count": 742,
+       "results": [
+        {
+         "check_id": "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
+         "kind": "competency_question",
+         "status": "pass",
+         "summary": "Gave exactly the 1 expected solution.",
+         "cannot_run_reason": null,
+         "finding_count": 0,
+         "findings": []
+        },
+        {
+         "check_id": "01a15914-ff9e-71c7-a337-0b7fea8c8589@0ab447532010bed6042b44f5696a8ed7130f3e63",
+         "kind": "competency_question",
+         "status": "fail",
+         "summary": "Expected at least one result, got none.",
+         "cannot_run_reason": null,
+         "finding_count": 1,
+         "findings": [
+          {
+           "message": "Expected at least one result, got none.",
+           "severity": "violation",
+           "focus": null,
+           "rule": null
+          }
+         ]
+        },
+        {
+         "check_id": "01a15914-ff9f-767a-9573-ea8e36a12fc7@0e6bb25da1aab786408f10d6c602f72b5958a9c9",
+         "kind": "competency_question",
+         "status": "fail",
+         "summary": "Expected at least one result, got none.",
+         "cannot_run_reason": null,
+         "finding_count": 1,
+         "findings": [
+          {
+           "message": "Expected at least one result, got none.",
+           "severity": "violation",
+           "focus": null,
+           "rule": null
+          }
+         ]
+        },
+        {
+         "check_id": "01a15914-ff9f-767a-9573-ea8f8976952c@13b67327930b00ea6049615bc81a25e91b648c5b",
+         "kind": "competency_question",
+         "status": "pass",
+         "summary": "Gave 6 results.",
+         "cannot_run_reason": null,
+         "finding_count": 0,
+         "findings": []
+        },
+        {
+         "check_id": "consistency",
+         "kind": "consistency",
+         "status": "pass",
+         "summary": "No contradiction found by OWL 2 RL.",
+         "cannot_run_reason": null,
+         "finding_count": 0,
+         "findings": []
+        },
+        {
+         "check_id": "unsatisfiable_classes",
+         "kind": "unsatisfiable_classes",
+         "status": "pass",
+         "summary": "No unsatisfiable class found by OWL 2 RL.",
+         "cannot_run_reason": null,
+         "finding_count": 0,
+         "findings": []
+        }
+       ]
+      },
+      "digest": "sha256:d181b8b9043244fc221a6105aa41068c33b558065011557340f047e71ef05613"
+     }
+    }
+   },
+   {
+    "number": 42,
+    "at": "2026-10-20T11:36:36.290000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15919-59c7-7687-8d84-b4fb17f800ef"
+    },
+    "payload": {
+     "kind": "tool_turn_finished",
+     "turn_id": "01a15919-59c7-7687-8d84-b4fb17f800ef",
+     "request_entry": 40,
+     "outcome": "completed",
+     "output_entries": [
+      41
+     ],
+     "runtime": {
+      "runtime": "built_in",
+      "version": "0.1.0",
+      "sdk_version": null,
+      "environment_digest": null
+     },
+     "memoized": false,
+     "usage": {
+      "records": [],
+      "total": {
+       "input_tokens": null,
+       "output_tokens": null,
+       "cached_input_tokens": null,
+       "reasoning_tokens": null,
+       "cost": null,
+       "cache_write_input_tokens": null
+      }
+     },
+     "provider_contact": "none",
+     "problem": null,
+     "connector_id": null,
+     "started_at": "2026-10-20T11:36:36.073Z",
+     "finished_at": "2026-10-20T11:36:36.280Z",
+     "reported_by": "server",
+     "input_files": {}
+    }
+   },
+   {
+    "number": 43,
+    "at": "2026-10-20T11:36:36.305000Z",
+    "author": {
+     "kind": "system"
+    },
+    "payload": {
+     "kind": "workflow_event",
+     "event": "completed",
+     "step_key": null,
+     "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@1048e6d564297afd8193ab200f92bd9ef6fcb8df"
+    }
+   },
+   {
+    "number": 44,
+    "at": "2026-10-20T11:37:16.322000Z",
+    "author": {
+     "kind": "user",
+     "user_id": "01a15888-6248-7106-9dc6-9143d4652a81"
+    },
+    "payload": {
+     "kind": "turn_requested",
+     "turn_id": "01a15919-f6cb-71f6-bcd5-6e042e1c9c7c",
+     "turn_kind": "step",
+     "step_key": "draft",
+     "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@3dc003f91052bf4e6b45966c0b9a206f0b577293",
+     "covers": [],
+     "based_on_entry": 43,
+     "input": [
+      {
+       "purpose": "step_prompt",
+       "text": "You help a domain expert say, as questions, what the data model must be able to answer. Each question becomes a competency question with a SPARQL query the checks run.\n\n## The corpus\n\n# Corpus description\n\nThe Repertorium Germanicum (RG) corpus contains volumes RG 1 to RG 10. It holds one document per entry, keyed by the entry's register number. Each document's metadata identifies its volume.\n\nThe entries are concise register summaries concerning people, ecclesiastical affairs and curial business. Their language is primarily heavily abbreviated Latin. The bound RG abbreviations table supplies known expansions. An expanded reading aids understanding but does not replace the original text for quotes or annotations.\n\nAn entry has a head giving its principal subject and context, followed by subentries. The head can provide context for several subentries. The project's modelling conventions call the whole entry a Petentenvita and each subentry a regest. Since the publisher's revision, one regest (`subentry.N`) can contain several notices of the same entry, separated by \" - \", each with its own date and register reference. Treat each notice as its own matter for annotation and modelling; the segment is not split at the dashes.\n\nSegment paths are `head`, followed by `subentry.1`, `subentry.2` and so on as needed. In the supplied document reading, each line starts with its actual segment path. Use those paths exactly. Inline brackets and uncertainty marks of the edition, such as `<25>` and `[...]`, are part of the text. Preserve the source text when quoting or annotating.\n\n\n## What the expert wants\n\nAs historians working with the register we want the model to answer, over all modelled entries: (1) Which mandates to provide name a benefice or office that the entry states was vacant, and through whose death? (2) Which dispensations were granted to the same person who is the beneficiary of a mandate or petition in the same notice? (3) For each petition made on someone else's behalf, who petitioned and for whom? (4) Which notices carry a dating fragment, and which events do they assert? Please write each as a competency question with SPARQL over the current model (the core plus the merged extensions; use only terms that exist), with an example answer, and say which of them the current few-shot examples can already answer. Use only DMW's MCP tools.\n\n## The questions the model has now\n\n1. Which petitions were made on behalf of someone other than the petitioner, and by whom? (tags: modelling, petition)\n   SPARQL: PREFIX rg: <https://hisqu.de/ontology#>\nPREFIX rgd: <https://hisqu.de/data/>\nSELECT DISTINCT ?petition ?petitioner ?beneficiary\nWHERE {\n ?petition a rg:Petition ;\n   rg:hasParticipation ?petitionerParticipation, ?beneficiaryParticipation .\n ?petitionerParticipation rg:participatingActor ?petitioner ;\n   rg:inRole rgd:petitioner .\n ?beneficiaryParticipation rg:participatingActor ?beneficiary ;\n   rg:inRole rgd:beneficiary .\n FILTER (?petitioner != ?beneficiary)\n}\nORDER BY ?petition ?petitioner ?beneficiary\n\n## How to work\n\n1. Use the ontology-lookup skill to find the terms each question needs. Use only IRIs you have read.\n2. Draft three to five new questions that the expert's message asks for and the list above does not cover. One question asks one thing.\n3. For each question write a SPARQL 1.1 query over the ontology's terms, an answer in words, and the expected result: `at_least_one_solution` for a question the examples should answer, `boolean` for a yes or no question.\n4. Propose them as one change set with `propose_change_set`, one competency question per edit, then run `run_checks` on it.\n5. Answer with the questions as a numbered list, each with one sentence on why it matters. A participant decides in the next step which to keep.\n"
+      },
+      {
+       "purpose": "turn_note",
+       "text": "DMW tools in this turn: find_term_usage, propose_change_set, read_competency_questions, read_ontology_slice, read_term_cards, run_checks, search_ontology_terms, list_skills, read_skill, read_skill_file.\nSkills in this turn (read one with the DMW tool read_skill before you use it): ontology-lookup: Find the ontology classes and properties a text needs by looking them up step by step until you have enough context.\nUse the skill ontology-lookup for this step."
+      }
+     ],
+     "input_digest": "sha256:0e31df7f08e34aee0a543d737a1cc8d6e7e8ca8172cd19ff34315e0f9a2e022b",
+     "versions_used": {
+      "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@1048e6d564297afd8193ab200f92bd9ef6fcb8df",
+      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@3dc003f91052bf4e6b45966c0b9a206f0b577293",
+      "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@3482cf7c4d2cb8414f1000aa18d5250fe8ee4f1a",
+      "content_version": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "corpus_version": "01a15888-91db-71df-b609-aee93d0961fc@de5d01c41b4849ee19b2ca237185f41a729fdfab",
+      "subject": null,
+      "placeholders": [
+       {
+        "placeholder": "corpus",
+        "source": "selector",
+        "selector_kind": "item",
+        "selector_version": 1,
+        "references_read": [
+         "01a158b2-20e4-71fc-bd55-4139207cdec3@42c004f797501604dfa138b4951d8f6bdf9b26bd"
+        ],
+        "input_entry": null,
+        "reduction_level": 0
+       },
+       {
+        "placeholder": "questions",
+        "source": "selector",
+        "selector_kind": "competency_questions",
+        "selector_version": 1,
+        "references_read": [
+         "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103"
+        ],
+        "input_entry": null,
+        "reduction_level": 0
+       },
+       {
+        "placeholder": "request",
+        "source": "input",
+        "selector_kind": null,
+        "selector_version": null,
+        "references_read": [],
+        "input_entry": 4,
+        "reduction_level": 0
+       }
+      ],
+      "input_entries": [
+       4
+      ],
+      "agent_instructions": null,
+      "history_preamble": null,
+      "compaction": {
+       "method": "fit_to_budget",
+       "version": 1,
+       "estimated_tokens_before": 950,
+       "estimated_tokens_after": 950,
+       "reductions": {}
+      },
+      "server_version": "0.1.0"
+     },
+     "route": {
+      "kind": "agent",
+      "agent_id": "codex",
+      "model_id": "gpt-6.1-sol"
+     },
+     "permission_profile": "dmw_tools_only",
+     "tools": {
+      "dmw": [
+       "find_term_usage",
+       "propose_change_set",
+       "read_competency_questions",
+       "read_ontology_slice",
+       "read_term_cards",
+       "run_checks",
+       "search_ontology_terms",
+       "list_skills",
+       "read_skill",
+       "read_skill_file"
+      ],
+      "skill_servers": [],
+      "agent_skills": []
+     },
+     "session": {
+      "mode": "continue",
+      "key": "01a15912-bb46-72f4-aef5-f9915a7f91bb"
+     },
+     "limits": {
+      "timeout_seconds": 1200,
+      "maximum_tool_rounds": 24
+     },
+     "expected_output": {
+      "kind": "change_set",
+      "required": true,
+      "label_list": null,
+      "document": null,
+      "allowed_item_kinds": [
+       "competency_question"
+      ],
+      "destination": null
+     },
+     "requested_by": "01a15888-6248-7106-9dc6-9143d4652a81",
+     "skills": [
+      {
+       "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@847df7d4b996632653c411f115240c5c7a8cd35e",
+       "name": "ontology-lookup",
+       "description": "Find the ontology classes and properties a text needs by looking them up step by step until you have enough context.",
+       "use": "requested"
+      }
+     ],
+     "next_route": null,
+     "capabilities": {
+      "report_received_at": "2026-10-20T11:25:44.453000Z",
+      "overrides_used": [
+       "01a1581a-fef2-7434-b873-cca1acb8c276@8b748423a0456888eb360789a647f1851e6cad13"
+      ],
+      "installation_overrides_file": false,
+      "requirements": [
+       {
+        "capability": "text",
+        "equals": true,
+        "at_least": null,
+        "outcome": "met",
+        "matched_key": "text",
+        "value": true,
+        "source": "reported",
+        "observed_at": "2026-10-20T11:25:34.328000Z",
+        "evidence": "acp: every agent takes text prompts",
+        "override": null
+       },
+       {
+        "capability": "reasoning",
+        "equals": true,
+        "at_least": null,
+        "outcome": "met",
+        "matched_key": "reasoning",
+        "value": true,
+        "source": "reported",
+        "observed_at": "2026-10-20T11:25:39.701000Z",
+        "evidence": "acp session: a thought_level config option",
+        "override": null
+       },
+       {
+        "capability": "tools",
+        "equals": true,
+        "at_least": null,
+        "outcome": "met",
+        "matched_key": "tools",
+        "value": true,
+        "source": "reported",
+        "observed_at": "2026-10-20T11:25:34.328000Z",
+        "evidence": "acp: every agent takes stdio MCP servers",
+        "override": null
+       },
+       {
+        "capability": "context_tokens",
+        "equals": null,
+        "at_least": 64000,
+        "outcome": "met",
+        "matched_key": "context_tokens",
+        "value": 272000,
+        "source": "override_project",
+        "observed_at": null,
+        "evidence": "project override: Codex's own model catalogue on this PC (models_cache.json, 2026-10-20) gives a 272,000-token context window for its smallest current model (gpt-6-sol) and 500,000 for gpt-6.1-sol; the lower value is asserted for every Codex model. Checked by the host on 2026-10-20.",
+        "override": "01a1581a-fef2-7434-b873-cca1acb8c276@8b748423a0456888eb360789a647f1851e6cad13"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "number": 45,
+    "at": "2026-10-20T11:37:23.711000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15919-f6cb-71f6-bcd5-6e042e1c9c7c"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15919-f6cb-71f6-bcd5-6e042e1c9c7c",
+     "tool": "read_skill",
+     "arguments": {
+      "name": "ontology-lookup"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "digest": "sha256:f150fe6ffa7b141e6a3f5727c1f7417dc72ad1afdaddb9afa36c1044742579ae",
+      "files": 2
+     },
+     "references_read": [
+      "01a15806-d722-75c5-a78e-28c4184a6f2b@847df7d4b996632653c411f115240c5c7a8cd35e",
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3"
+     ],
+     "started_at": "2026-10-20T11:37:23.678+00:00",
+     "duration_milliseconds": 26
+    }
+   },
+   {
+    "number": 46,
+    "at": "2026-10-20T11:37:23.939000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15919-f6cb-71f6-bcd5-6e042e1c9c7c"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15919-f6cb-71f6-bcd5-6e042e1c9c7c",
+     "tool": "read_competency_questions",
+     "arguments": {
+      "tags": [],
+      "query": null
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "questions": 1
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103"
+     ],
+     "started_at": "2026-10-20T11:37:23.847+00:00",
+     "duration_milliseconds": 86
+    }
+   },
+   {
+    "number": 47,
+    "at": "2026-10-20T11:38:23.256000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15919-f6cb-71f6-bcd5-6e042e1c9c7c"
+    },
+    "payload": {
+     "kind": "step_output",
+     "turn_id": "01a15919-f6cb-71f6-bcd5-6e042e1c9c7c",
+     "part": "result",
+     "output": {
+      "output_kind": "change_set",
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+      "head": "ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e",
+      "collection": "project_content"
+     }
+    }
+   },
+   {
+    "number": 48,
+    "at": "2026-10-20T11:38:23.263000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15919-f6cb-71f6-bcd5-6e042e1c9c7c"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15919-f6cb-71f6-bcd5-6e042e1c9c7c",
+     "tool": "propose_change_set",
+     "arguments": {
+      "title": "Three competency questions on notice-level evidence",
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+      "expected_head": "c9fe181e9262c5befa86828d35d5cd3c47e71e9e",
+      "edits": [
+       {
+        "kind": "competency_question",
+        "operation": "replace",
+        "item_id": "01a15914-ff9e-71c7-a337-0b7fea8c8589",
+        "based_on": null
+       },
+       {
+        "kind": "competency_question",
+        "operation": "replace",
+        "item_id": "01a15914-ff9f-767a-9573-ea8e36a12fc7",
+        "based_on": null
+       },
+       {
+        "kind": "competency_question",
+        "operation": "replace",
+        "item_id": "01a15914-ff9f-767a-9573-ea8f8976952c",
+        "based_on": null
+       }
+      ]
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+      "head": "ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e",
+      "items": 3
+     },
+     "references_read": [],
+     "started_at": "2026-10-20T11:38:22.731+00:00",
+     "duration_milliseconds": 530
+    }
+   },
+   {
+    "number": 49,
+    "at": "2026-10-20T11:38:26.510000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15919-f6cb-71f6-bcd5-6e042e1c9c7c"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a15919-f6cb-71f6-bcd5-6e042e1c9c7c",
+     "tool": "run_checks",
+     "arguments": {
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "status": "fail"
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e"
+     ],
+     "started_at": "2026-10-20T11:38:26.243+00:00",
+     "duration_milliseconds": 263
+    }
+   },
+   {
+    "number": 50,
+    "at": "2026-10-20T11:38:46.228000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a15919-f6cb-71f6-bcd5-6e042e1c9c7c"
+    },
+    "payload": {
+     "kind": "turn_finished",
+     "turn_id": "01a15919-f6cb-71f6-bcd5-6e042e1c9c7c",
+     "request_entry": 44,
+     "outcome": "completed",
+     "stop_reason": "end_turn",
+     "agent_messages": [
+      "I’ll use ontology-lookup to check the current terms and questions, then propose the missing questions and test their coverage in the few-shot examples.",
+      "The existing petition question covers who petitioned for whom. The three pending additions cover the remaining areas, with two limits: the model has no explicit mandate-to-office or vacancy-to-causal-death links, and “same notice” needs a reliable boundary within a regest that contains several notices. I’ll keep those limits visible in the proposal and checks.",
+      "Updated change set `01a15914-ffa7-729d-b67d-b0cdd2b5f3c4` with three questions, each containing SPARQL, an example answer and expectation `at_least_one_solution`.\n\n1. **Which notice claims assert a mandate to provide together with a vacancy and a death?**  \n   This locates evidence relevant to vacant appointments. Illustrative target: RG 3 58’s deanery, described as “vac. per ob. Mensonis”. **Checks: zero results.** This question is narrower than the full request: the current model lacks explicit links identifying the mandate’s office and the death causing its vacancy.\n\n2. **Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?**  \n   This connects favours concerning the same person within one notice. Illustrative target: Henricus van Buren’s retention dispensation and associated mandate or petition in RG 3 58. **Checks: zero results.** The query requires a shared beneficiary and Factoid; that does not cover separate claims about the same notice.\n\n3. **Which notice claims carry a dating fragment, and which events do those claims assert?**  \n   This retrieves dating evidence without assigning the notice’s date to every mentioned event. Example: RG 3 58’s “15 mart. 1410” fragment alongside its claim’s asserted events. **Checks: passes, six solution rows**, which need not represent six distinct notices.\n\nThe existing **petition-on-behalf** question remains unchanged and **passes with one result**: the chapter petitions for Henricus van Buren.\n\n`run_checks` reports **two failed competency questions**; consistency and class satisfiability pass. Notice-level interpretation requires claims scoped to individual notices, rather than a whole regest containing several notices.\n\nOntology terms use `https://hisqu.de/ontology#`; the beneficiary role is `https://hisqu.de/data/beneficiary`. Read version: `01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3`."
+     ],
+     "local_tool_calls": [
+      {
+       "tool_call_id": "exec-7bbf98d4-8e2a-430d-a522-6b67ba3f13b1",
+       "title": "mcp.dmw.read_skill",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-bc1b5a3c-1361-440f-bf80-e4c5451d876a",
+       "title": "mcp.dmw.read_competency_questions",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-717d0ee9-07a2-4a5d-9d77-a8c3ac167558",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-9bb490fb-3e7f-40a6-a6fb-fe7cddf322a5",
+       "title": "mcp.dmw.run_checks",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      }
+     ],
+     "output_entry": 47,
+     "usage": {
+      "records": [
+       {
+        "route_kind": "agent",
+        "agent_name": "@agentclientprotocol/codex-acp",
+        "agent_version": "2.2.2",
+        "provider": null,
+        "model_id": "gpt-6.1-sol",
+        "input_tokens": 13219,
+        "output_tokens": 3066,
+        "cached_input_tokens": 375296,
+        "reasoning_tokens": 1619,
+        "cost": null,
+        "source": "agent_reported",
+        "cache_write_input_tokens": null
+       }
+      ],
+      "total": {
+       "input_tokens": 13219,
+       "output_tokens": 3066,
+       "cached_input_tokens": 375296,
+       "reasoning_tokens": 1619,
+       "cost": null,
+       "cache_write_input_tokens": null
+      }
+     },
+     "agent": {
+      "name": "@agentclientprotocol/codex-acp",
+      "version": "2.2.2",
+      "model_id": "gpt-6.1-sol",
+      "gta": null
+     },
+     "session_use": "continued",
+     "agent_compacted_context": false,
+     "provider_contact": "confirmed",
+     "problem": null,
+     "connector_id": "01a15889-e3e3-73e4-9f7a-0a63d9540615",
+     "permission_profile": "dmw_tools_only",
+     "started_at": "2026-10-20T11:37:16.374Z",
+     "finished_at": "2026-10-20T11:38:46.195Z",
+     "redacted_patterns": [],
+     "reported_by": "connector"
+    }
+   },
+   {
+    "number": 51,
+    "at": "2026-10-20T11:39:06.481000Z",
+    "author": {
+     "kind": "user",
+     "user_id": "01a15888-6248-7106-9dc6-9143d4652a81"
+    },
+    "payload": {
+     "kind": "settings_changed",
+     "settings": {
+      "answering_policy": "addressed_or_step_due",
+      "route": {
+       "kind": "agent",
+       "agent_id": "codex",
+       "model_id": "gpt-6.1-sol"
+      },
+      "step_routes": {},
+      "fallback_routes": [],
+      "permission_profile": "dmw_tools_only",
+      "reply_tools": {
+       "dmw": [],
+       "skill_servers": [],
+       "agent_skills": []
+      },
+      "reply_item_kinds": [],
+      "agent_instructions": null,
+      "history_preamble": "full_history@1"
+     },
+     "bindings": {
+      "content_version": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e",
+      "corpus_version": "01a15888-91db-71df-b609-aee93d0961fc@de5d01c41b4849ee19b2ca237185f41a729fdfab",
+      "subject": null
+     },
+     "previous_entry": 50
+    }
+   },
+   {
+    "number": 52,
+    "at": "2026-10-20T11:39:07.130000Z",
+    "author": {
+     "kind": "user",
+     "user_id": "01a15888-6248-7106-9dc6-9143d4652a81"
+    },
+    "payload": {
+     "kind": "message",
+     "text": "Thank you for the diagnosis: the two failing questions need claims scoped to single notices, which the model does not have yet. Please remove those two questions from this change set now (the remaining one passes), and keep your diagnosis in the answer so a later modelling run can add notice-level claims. Use only DMW tools; the Thread is bound to the change set head.",
+     "mentions": [],
+     "addresses_agent": false
+    }
+   },
+   {
+    "number": 53,
+    "at": "2026-10-20T11:39:07.396000Z",
+    "author": {
+     "kind": "user",
+     "user_id": "01a15888-6248-7106-9dc6-9143d4652a81"
+    },
+    "payload": {
+     "kind": "turn_requested",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67",
+     "turn_kind": "step",
+     "step_key": "draft",
+     "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@3dc003f91052bf4e6b45966c0b9a206f0b577293",
+     "covers": [],
+     "based_on_entry": 52,
+     "input": [
+      {
+       "purpose": "history_preamble",
+       "text": "The Thread so far, one entry per paragraph:\n\n#2 Step 'describe' asks: Write what you need, in your own words. Be specific: name the step, label, term or question you mean, and say what should be different afterwards.\n\n#4 Ada Curator answered: As historians working with the register we want the model to answer, over all modelled entries: (1) Which mandates to provide name a benefice or office that the entry states was vacant, and through whose death? (2) Which dispensations were granted to the same person who is the beneficiary of a mandate or petition in the same notice? (3) For each petition made on someone else's behalf, who petitioned and for whom? (4) Which notices carry a dating fragment, and which events do they assert? Please write each as a competency question with SPARQL over the current model (the core plus the merged extensions; use only terms that exist), with an example answer, and say which of them the current few-shot examples can already answer. Use only DMW's MCP tools.\n\n#31 Agent submitted: Change set 01a15914-ffa7-729d-b67d-b0cdd2b5f3c4 at commit a1bbebcc838f8d2ec3359f932171897add6e6e84.\n\n#34 Agent submitted: Change set 01a15914-ffa7-729d-b67d-b0cdd2b5f3c4 at commit c9fe181e9262c5befa86828d35d5cd3c47e71e9e.\n\n#37 Agent: Proposed three additions in change set `01a15914-ffa7-729d-b67d-b0cdd2b5f3c4`, each with SPARQL and expected result `at_least_one_solution`.\n\n1. **Which notice claims assert a mandate to provide together with a vacancy and a death?**  \n   This helps historians locate relevant evidence, but cannot establish which office the mandate targets or which death caused its vacancy: those explicit relations are missing.\n\n   Illustrative answer: RG 3 58 mentions a mandate and “decan. eiusdem eccl. vac. per ob. Mensonis”. **Current examples: zero query results.**\n\n   ```sparql\n   PREFIX rg: <https://hisqu.de/ontology#>\n   SELECT DISTINCT ?notice ?mandate ?vacancy ?death\n   WHERE {\n     ?notice a rg:Factoid ;\n       rg:assertsEvent ?mandate, ?death ;\n       rg:assertsState ?vacancy .\n     ?mandate a rg:ProvisionMandate .\n     ?vacancy a rg:Vacancy .\n     ?death a rg:Death .\n   }\n   ```\n\n   The submitted query also returns the structural element, optional vacancy wording and death participants with their roles.\n\n2. **Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?**  \n   This connects related favours while requiring both the same person and the same notice claim.\n\n   Illustrative target answer: Henricus van Buren’s four-year retention dispensation and associated mandate or petition in RG 3 58. **Current examples: zero results; this answer is not yet demonstrated by the query.**\n\n   ```sparql\n   PREFIX rg: <https://hisqu.de/ontology#>\n   PREFIX rgd: <https://hisqu.de/data/>\n   SELECT DISTINCT ?notice ?dispensation ?relatedEvent ?beneficiary\n   WHERE {\n     ?notice a rg:Factoid ;\n       rg:assertsEvent ?dispensation, ?relatedEvent .\n     ?dispensation a rg:Dispensation ;\n       rg:hasParticipation ?dispParticipation .\n     ?dispParticipation rg:participatingActor ?beneficiary ;\n       rg:inRole rgd:beneficiary .\n     VALUES ?kind { rg:ProvisionMandate rg:Petition }\n     ?relatedEvent a ?kind ;\n       rg:hasParticipation ?relatedParticipation .\n     ?relatedParticipation rg:participatingActor ?beneficiary ;\n       rg:inRole rgd:beneficiary .\n   }\n   ```\n\n3. **Which notice claims carry a dating fragment, and which events do those claims assert?**  \n   This preserves dating evidence without treating the notice’s date as the date of every mentioned event.\n\n   Example: RG 3 58 carries “15 mart. 1410”; its claim’s asserted events are returned alongside that fragment. **Current examples: passes, with six results.**\n\n   ```sparql\n   PREFIX rg: <https://hisqu.de/ontology#>\n   PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n   SELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\n   WHERE {\n     ?element rg:hasAssertion ?notice .\n     ?notice a rg:Factoid ;\n       rg:hasDatingEvidence ?datingFragment .\n     OPTIONAL { ?datingFragment rdfs:label ?datingWording }\n     OPTIONAL { ?notice rg:assertsEvent ?event }\n   }\n   ORDER BY ?element ?notice ?datingFragment ?event\n   ```\n\nThe **petition-on-behalf question already exists**, so I did not duplicate it. It passes with one result: the chapter petitions for Henricus van Buren in RG 3 58.\n\n`run_checks` reports **two failed competency questions**, with consistency and class satisfiability passing. Sharing a `Factoid` is the proposed notice scope; sharing an entire multi-notice `Regesta` would not establish “same notice”.\n\nRead version: `01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3`. The prefixes above give the IRIs of all query terms. No ontology terms were added.\n\n#38 Step 'decide' asks: Read the drafted questions in the change set. Keep them if they ask what you need, or ask for a revision and say what to change in your comment.\n\n#39 Ada Curator answered: revise Revise. Keep the two questions that pass (petitions on someone else's behalf; dating fragments). For the two that fail (mandate with vacancy and death; dispensation with the same beneficiary), find out whether the query or the model is the cause: if the merged model cannot state the link yet (the examples keep vacancy-to-office and death-to-vacancy in prose), drop them from this change set and say in your answer which relation the model would need, so a later modelling run can add it. A merged question that fails would make every later change set fail its checks. Use only DMW's MCP tools.\n\n#41 Agent submitted: {\n  \"asserted_triple_count\": 639,\n  \"change_set_id\": \"01a15914-ffa7-729d-b67d-b0cdd2b5f3c4\",\n  \"check_run_id\": \"01a15919-5a53-7496-961c-f1e9a191ddef\",\n  \"engine\": \"dmw-embedded-checks/1 (pyshacl 0.40.1, reasonable 0.4.4, pyoxigraph 0.5.12, rdflib 7.6.0)\",\n  \"inferred_triple_count\": 742,\n  \"results\": [\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103\",\n      \"finding_count\": 0,\n      \"findings\": [],\n      \"kind\": \"competency_question\",\n      \"status\": \"pass\",\n      \"summary\": \"Gave exactly the 1 expected solution.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"01a15914-ff9e-71c7-a337-0b7fea8c8589@0ab447532010bed6042b44f5696a8ed7130f3e63\",\n      \"finding_count\": 1,\n      \"findings\": [\n        {\n          \"focus\": null,\n          \"message\": \"Expected at least one result, got none.\",\n          \"rule\": null,\n          \"severity\": \"violation\"\n        }\n      ],\n      \"kind\": \"competency_question\",\n      \"status\": \"fail\",\n      \"summary\": \"Expected at least one result, got none.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"01a15914-ff9f-767a-9573-ea8e36a12fc7@0e6bb25da1aab786408f10d6c602f72b5958a9c9\",\n      \"finding_count\": 1,\n      \"findings\": [\n        {\n          \"focus\": null,\n          \"message\": \"Expected at least one result, got none.\",\n          \"rule\": null,\n          \"severity\": \"violation\"\n        }\n      ],\n      \"kind\": \"competency_question\",\n      \"status\": \"fail\",\n      \"summary\": \"Expected at least one result, got none.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"01a15914-ff9f-767a-9573-ea8f8976952c@13b67327930b00ea6049615bc81a25e91b648c5b\",\n      \"finding_count\": 0,\n      \"findings\": [],\n      \"kind\": \"competency_question\",\n      \"status\": \"pass\",\n      \"summary\": \"Gave 6 results.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"consistency\",\n      \"finding_count\": 0,\n      \"findings\": [],\n      \"kind\": \"consistency\",\n      \"status\": \"pass\",\n      \"summary\": \"No contradiction found by OWL 2 RL.\"\n    },\n    {\n      \"cannot_run_reason\": null,\n      \"check_id\": \"unsatisfiable_classes\",\n      \"finding_count\": 0,\n      \"findings\": [],\n      \"kind\": \"unsatisfiable_classes\",\n      \"status\": \"pass\",\n      \"summary\": \"No unsatisfiable class found by OWL 2 RL.\"\n    }\n  ],\n  \"status\": \"fail\",\n  \"version\": \"01a15888-b3a3-7388-8a8c-ce93a1eb5169@c9fe181e9262c5befa86828d35d5cd3c47e71e9e\"\n}\n\n#43 Workflow: completed.\n\n#47 Agent submitted: Change set 01a15914-ffa7-729d-b67d-b0cdd2b5f3c4 at commit ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e.\n\n#50 Agent: Updated change set `01a15914-ffa7-729d-b67d-b0cdd2b5f3c4` with three questions, each containing SPARQL, an example answer and expectation `at_least_one_solution`.\n\n1. **Which notice claims assert a mandate to provide together with a vacancy and a death?**  \n   This locates evidence relevant to vacant appointments. Illustrative target: RG 3 58’s deanery, described as “vac. per ob. Mensonis”. **Checks: zero results.** This question is narrower than the full request: the current model lacks explicit links identifying the mandate’s office and the death causing its vacancy.\n\n2. **Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim?**  \n   This connects favours concerning the same person within one notice. Illustrative target: Henricus van Buren’s retention dispensation and associated mandate or petition in RG 3 58. **Checks: zero results.** The query requires a shared beneficiary and Factoid; that does not cover separate claims about the same notice.\n\n3. **Which notice claims carry a dating fragment, and which events do those claims assert?**  \n   This retrieves dating evidence without assigning the notice’s date to every mentioned event. Example: RG 3 58’s “15 mart. 1410” fragment alongside its claim’s asserted events. **Checks: passes, six solution rows**, which need not represent six distinct notices.\n\nThe existing **petition-on-behalf** question remains unchanged and **passes with one result**: the chapter petitions for Henricus van Buren.\n\n`run_checks` reports **two failed competency questions**; consistency and class satisfiability pass. Notice-level interpretation requires claims scoped to individual notices, rather than a whole regest containing several notices.\n\nOntology terms use `https://hisqu.de/ontology#`; the beneficiary role is `https://hisqu.de/data/beneficiary`. Read version: `01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3`.\n\n#52 Ada Curator: Thank you for the diagnosis: the two failing questions need claims scoped to single notices, which the model does not have yet. Please remove those two questions from this change set now (the remaining one passes), and keep your diagnosis in the answer so a later modelling run can add notice-level claims. Use only DMW tools; the Thread is bound to the change set head."
+      },
+      {
+       "purpose": "step_prompt",
+       "text": "You help a domain expert say, as questions, what the data model must be able to answer. Each question becomes a competency question with a SPARQL query the checks run.\n\n## The corpus\n\n# Corpus description\n\nThe Repertorium Germanicum (RG) corpus contains volumes RG 1 to RG 10. It holds one document per entry, keyed by the entry's register number. Each document's metadata identifies its volume.\n\nThe entries are concise register summaries concerning people, ecclesiastical affairs and curial business. Their language is primarily heavily abbreviated Latin. The bound RG abbreviations table supplies known expansions. An expanded reading aids understanding but does not replace the original text for quotes or annotations.\n\nAn entry has a head giving its principal subject and context, followed by subentries. The head can provide context for several subentries. The project's modelling conventions call the whole entry a Petentenvita and each subentry a regest. Since the publisher's revision, one regest (`subentry.N`) can contain several notices of the same entry, separated by \" - \", each with its own date and register reference. Treat each notice as its own matter for annotation and modelling; the segment is not split at the dashes.\n\nSegment paths are `head`, followed by `subentry.1`, `subentry.2` and so on as needed. In the supplied document reading, each line starts with its actual segment path. Use those paths exactly. Inline brackets and uncertainty marks of the edition, such as `<25>` and `[...]`, are part of the text. Preserve the source text when quoting or annotating.\n\n\n## What the expert wants\n\nAs historians working with the register we want the model to answer, over all modelled entries: (1) Which mandates to provide name a benefice or office that the entry states was vacant, and through whose death? (2) Which dispensations were granted to the same person who is the beneficiary of a mandate or petition in the same notice? (3) For each petition made on someone else's behalf, who petitioned and for whom? (4) Which notices carry a dating fragment, and which events do they assert? Please write each as a competency question with SPARQL over the current model (the core plus the merged extensions; use only terms that exist), with an example answer, and say which of them the current few-shot examples can already answer. Use only DMW's MCP tools.\n\n## The questions the model has now\n\n1. Which petitions were made on behalf of someone other than the petitioner, and by whom? (tags: modelling, petition)\n   SPARQL: PREFIX rg: <https://hisqu.de/ontology#>\nPREFIX rgd: <https://hisqu.de/data/>\nSELECT DISTINCT ?petition ?petitioner ?beneficiary\nWHERE {\n ?petition a rg:Petition ;\n   rg:hasParticipation ?petitionerParticipation, ?beneficiaryParticipation .\n ?petitionerParticipation rg:participatingActor ?petitioner ;\n   rg:inRole rgd:petitioner .\n ?beneficiaryParticipation rg:participatingActor ?beneficiary ;\n   rg:inRole rgd:beneficiary .\n FILTER (?petitioner != ?beneficiary)\n}\nORDER BY ?petition ?petitioner ?beneficiary\n2. Which notice claims assert a mandate to provide together with a vacancy and a death? (tags: death, modelling, provision, vacancy)\n   SPARQL: PREFIX rg: <https://hisqu.de/ontology#>\nPREFIX rgd: <https://hisqu.de/data/>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nSELECT DISTINCT ?element ?notice ?mandate ?vacancy ?vacancyWording ?death ?deathActor ?deathRole\nWHERE {\n ?element rg:hasAssertion ?notice .\n ?notice a rg:Factoid ;\n   rg:assertsEvent ?mandate, ?death ;\n   rg:assertsState ?vacancy .\n ?mandate a rg:ProvisionMandate .\n ?vacancy a rg:Vacancy .\n ?death a rg:Death .\n OPTIONAL { ?vacancy rdfs:label ?vacancyWording }\n OPTIONAL {\n   ?death rg:hasParticipation ?participation .\n   ?participation rg:participatingActor ?deathActor ;\n     rg:inRole ?deathRole .\n }\n}\nORDER BY ?element ?notice ?mandate ?vacancy ?death\n3. Which dispensations have the same beneficiary as a mandate to provide or petition asserted in the same notice claim? (tags: beneficiary, dispensation, modelling)\n   SPARQL: PREFIX rg: <https://hisqu.de/ontology#>\nPREFIX rgd: <https://hisqu.de/data/>\nSELECT DISTINCT ?element ?notice ?dispensation ?relatedEvent ?relatedKind ?beneficiary\nWHERE {\n ?element rg:hasAssertion ?notice .\n ?notice a rg:Factoid ;\n   rg:assertsEvent ?dispensation, ?relatedEvent .\n ?dispensation a rg:Dispensation ;\n   rg:hasParticipation ?dispensationParticipation .\n ?dispensationParticipation rg:participatingActor ?beneficiary ;\n   rg:inRole rgd:beneficiary .\n VALUES ?relatedKind { rg:ProvisionMandate rg:Petition }\n ?relatedEvent a ?relatedKind ;\n   rg:hasParticipation ?relatedParticipation .\n ?relatedParticipation rg:participatingActor ?beneficiary ;\n   rg:inRole rgd:beneficiary .\n}\nORDER BY ?element ?notice ?dispensation ?relatedEvent ?beneficiary\n4. Which notice claims carry a dating fragment, and which events do those claims assert? (tags: dating, modelling, provenance)\n   SPARQL: PREFIX rg: <https://hisqu.de/ontology#>\nPREFIX rgd: <https://hisqu.de/data/>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nSELECT DISTINCT ?element ?notice ?datingFragment ?datingWording ?event\nWHERE {\n ?element rg:hasAssertion ?notice .\n ?notice a rg:Factoid ;\n   rg:hasDatingEvidence ?datingFragment .\n OPTIONAL { ?datingFragment rdfs:label ?datingWording }\n OPTIONAL { ?notice rg:assertsEvent ?event }\n}\nORDER BY ?element ?notice ?datingFragment ?event\n\n## How to work\n\n1. Use the ontology-lookup skill to find the terms each question needs. Use only IRIs you have read.\n2. Draft three to five new questions that the expert's message asks for and the list above does not cover. One question asks one thing.\n3. For each question write a SPARQL 1.1 query over the ontology's terms, an answer in words, and the expected result: `at_least_one_solution` for a question the examples should answer, `boolean` for a yes or no question.\n4. Propose them as one change set with `propose_change_set`, one competency question per edit, then run `run_checks` on it.\n5. Answer with the questions as a numbered list, each with one sentence on why it matters. A participant decides in the next step which to keep.\n"
+      },
+      {
+       "purpose": "turn_note",
+       "text": "DMW tools in this turn: find_term_usage, propose_change_set, read_competency_questions, read_ontology_slice, read_term_cards, run_checks, search_ontology_terms, list_skills, read_skill, read_skill_file.\nSkills in this turn (read one with the DMW tool read_skill before you use it): ontology-lookup: Find the ontology classes and properties a text needs by looking them up step by step until you have enough context.\nUse the skill ontology-lookup for this step."
+      }
+     ],
+     "input_digest": "sha256:87897b6803568339f32d7cfcf9ff1eb2355ee39fbec7d4425c64ed03aa3a4ee0",
+     "versions_used": {
+      "workflow": "01a15806-d722-75c5-a78e-28bcd4532639@1048e6d564297afd8193ab200f92bd9ef6fcb8df",
+      "step": "01a15806-d722-75c5-a78e-28b2e4fc8035@3dc003f91052bf4e6b45966c0b9a206f0b577293",
+      "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@3482cf7c4d2cb8414f1000aa18d5250fe8ee4f1a",
+      "content_version": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e",
+      "corpus_version": "01a15888-91db-71df-b609-aee93d0961fc@de5d01c41b4849ee19b2ca237185f41a729fdfab",
+      "subject": null,
+      "placeholders": [
+       {
+        "placeholder": "corpus",
+        "source": "selector",
+        "selector_kind": "item",
+        "selector_version": 1,
+        "references_read": [
+         "01a158b2-20e4-71fc-bd55-4139207cdec3@42c004f797501604dfa138b4951d8f6bdf9b26bd"
+        ],
+        "input_entry": null,
+        "reduction_level": 0
+       },
+       {
+        "placeholder": "questions",
+        "source": "selector",
+        "selector_kind": "competency_questions",
+        "selector_version": 1,
+        "references_read": [
+         "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
+         "01a15914-ff9e-71c7-a337-0b7fea8c8589@c112547e96f356ad13204f9d98445a20cf57956e",
+         "01a15914-ff9f-767a-9573-ea8e36a12fc7@0acc74b79b31e7a96809ccf50b5099b0b64734a2",
+         "01a15914-ff9f-767a-9573-ea8f8976952c@321d70f40f52af40b938d2f4fdd7ed280028c143"
+        ],
+        "input_entry": null,
+        "reduction_level": 0
+       },
+       {
+        "placeholder": "request",
+        "source": "input",
+        "selector_kind": null,
+        "selector_version": null,
+        "references_read": [],
+        "input_entry": 4,
+        "reduction_level": 0
+       }
+      ],
+      "input_entries": [
+       4
+      ],
+      "agent_instructions": null,
+      "history_preamble": "full_history@1",
+      "compaction": {
+       "method": "fit_to_budget",
+       "version": 1,
+       "estimated_tokens_before": 1543,
+       "estimated_tokens_after": 1543,
+       "reductions": {}
+      },
+      "server_version": "0.1.0"
+     },
+     "route": {
+      "kind": "agent",
+      "agent_id": "codex",
+      "model_id": "gpt-6.1-sol"
+     },
+     "permission_profile": "dmw_tools_only",
+     "tools": {
+      "dmw": [
+       "find_term_usage",
+       "propose_change_set",
+       "read_competency_questions",
+       "read_ontology_slice",
+       "read_term_cards",
+       "run_checks",
+       "search_ontology_terms",
+       "list_skills",
+       "read_skill",
+       "read_skill_file"
+      ],
+      "skill_servers": [],
+      "agent_skills": []
+     },
+     "session": {
+      "mode": "fresh",
+      "key": "01a1591b-a8f2-7671-ad63-27f2c2a4bbbf"
+     },
+     "limits": {
+      "timeout_seconds": 1200,
+      "maximum_tool_rounds": 24
+     },
+     "expected_output": {
+      "kind": "change_set",
+      "required": true,
+      "label_list": null,
+      "document": null,
+      "allowed_item_kinds": [
+       "competency_question"
+      ],
+      "destination": null
+     },
+     "requested_by": "01a15888-6248-7106-9dc6-9143d4652a81",
+     "skills": [
+      {
+       "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@847df7d4b996632653c411f115240c5c7a8cd35e",
+       "name": "ontology-lookup",
+       "description": "Find the ontology classes and properties a text needs by looking them up step by step until you have enough context.",
+       "use": "requested"
+      }
+     ],
+     "next_route": null,
+     "capabilities": {
+      "report_received_at": "2026-10-20T11:25:44.453000Z",
+      "overrides_used": [
+       "01a1581a-fef2-7434-b873-cca1acb8c276@8b748423a0456888eb360789a647f1851e6cad13"
+      ],
+      "installation_overrides_file": false,
+      "requirements": [
+       {
+        "capability": "text",
+        "equals": true,
+        "at_least": null,
+        "outcome": "met",
+        "matched_key": "text",
+        "value": true,
+        "source": "reported",
+        "observed_at": "2026-10-20T11:25:34.328000Z",
+        "evidence": "acp: every agent takes text prompts",
+        "override": null
+       },
+       {
+        "capability": "reasoning",
+        "equals": true,
+        "at_least": null,
+        "outcome": "met",
+        "matched_key": "reasoning",
+        "value": true,
+        "source": "reported",
+        "observed_at": "2026-10-20T11:25:39.701000Z",
+        "evidence": "acp session: a thought_level config option",
+        "override": null
+       },
+       {
+        "capability": "tools",
+        "equals": true,
+        "at_least": null,
+        "outcome": "met",
+        "matched_key": "tools",
+        "value": true,
+        "source": "reported",
+        "observed_at": "2026-10-20T11:25:34.328000Z",
+        "evidence": "acp: every agent takes stdio MCP servers",
+        "override": null
+       },
+       {
+        "capability": "context_tokens",
+        "equals": null,
+        "at_least": 64000,
+        "outcome": "met",
+        "matched_key": "context_tokens",
+        "value": 272000,
+        "source": "override_project",
+        "observed_at": null,
+        "evidence": "project override: Codex's own model catalogue on this PC (models_cache.json, 2026-10-20) gives a 272,000-token context window for its smallest current model (gpt-6-sol) and 500,000 for gpt-6.1-sol; the lower value is asserted for every Codex model. Checked by the host on 2026-10-20.",
+        "override": "01a1581a-fef2-7434-b873-cca1acb8c276@8b748423a0456888eb360789a647f1851e6cad13"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "number": 54,
+    "at": "2026-10-20T11:39:18.927000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67",
+     "tool": "read_skill",
+     "arguments": {
+      "name": "ontology-lookup"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "digest": "sha256:f150fe6ffa7b141e6a3f5727c1f7417dc72ad1afdaddb9afa36c1044742579ae",
+      "files": 2
+     },
+     "references_read": [
+      "01a15806-d722-75c5-a78e-28c4184a6f2b@847df7d4b996632653c411f115240c5c7a8cd35e",
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e"
+     ],
+     "started_at": "2026-10-20T11:39:18.903+00:00",
+     "duration_milliseconds": 22
+    }
+   },
+   {
+    "number": 55,
+    "at": "2026-10-20T11:39:19.025000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67",
+     "tool": "read_competency_questions",
+     "arguments": {
+      "tags": [],
+      "query": null
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "questions": 4
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e",
+      "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
+      "01a15914-ff9e-71c7-a337-0b7fea8c8589@c112547e96f356ad13204f9d98445a20cf57956e",
+      "01a15914-ff9f-767a-9573-ea8e36a12fc7@0acc74b79b31e7a96809ccf50b5099b0b64734a2",
+      "01a15914-ff9f-767a-9573-ea8f8976952c@321d70f40f52af40b938d2f4fdd7ed280028c143"
+     ],
+     "started_at": "2026-10-20T11:39:18.948+00:00",
+     "duration_milliseconds": 74
+    }
+   },
+   {
+    "number": 56,
+    "at": "2026-10-20T11:39:24.966000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67",
+     "tool": "read_ontology_slice",
+     "arguments": {
+      "iris": [
+       "https://hisqu.de/ontology#Factoid"
+      ],
+      "depth": 1,
+      "format": "term_cards"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "triples": 21,
+      "truncated": false
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e",
+      "01a15806-d722-75c5-a78e-28ca80ecc384@62c12b44472dba89d3a44914689d2ef43857c6bf",
+      "01a15806-d722-75c5-a78e-28cbd3a18305@5e74b1fc75aca76708dd8dcf098eecedeb3dd6f4",
+      "01a15806-d722-75c5-a78e-28cc6ab1ba44@a5915c25818bb2cd8cbe5774456291d32a8a43bb",
+      "01a15806-d722-75c5-a78e-28cd84a22a13@6551d7706aa2d74ec375bb170f0c358db20060ab",
+      "01a15806-d722-75c5-a78e-28ce36204c2f@1ae985a442483a81d47b72938e503e60e9c1abb3",
+      "01a15806-d722-75c5-a78e-28cfd6581ca4@9909872a738d6174a36b5a8747d81adffdedbebc"
+     ],
+     "started_at": "2026-10-20T11:39:24.948+00:00",
+     "duration_milliseconds": 15
+    }
+   },
+   {
+    "number": 57,
+    "at": "2026-10-20T11:39:54.393000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67"
+    },
+    "payload": {
+     "kind": "step_output",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67",
+     "part": "result",
+     "output": {
+      "output_kind": "change_set",
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+      "head": "f288059d719007e8aee8925c2a4b67af46937c33",
+      "collection": "project_content"
+     }
+    }
+   },
+   {
+    "number": 58,
+    "at": "2026-10-20T11:39:54.400000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67",
+     "tool": "propose_change_set",
+     "arguments": {
+      "title": "Retain passing competency questions; remove two unsupported notice joins",
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+      "expected_head": "ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e",
+      "edits": [
+       {
+        "kind": "competency_question",
+        "operation": "remove",
+        "item_id": "01a15914-ff9e-71c7-a337-0b7fea8c8589",
+        "based_on": null
+       },
+       {
+        "kind": "competency_question",
+        "operation": "remove",
+        "item_id": "01a15914-ff9f-767a-9573-ea8e36a12fc7",
+        "based_on": null
+       }
+      ]
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+      "head": "f288059d719007e8aee8925c2a4b67af46937c33",
+      "items": 1
+     },
+     "references_read": [],
+     "started_at": "2026-10-20T11:39:53.963+00:00",
+     "duration_milliseconds": 434
+    }
+   },
+   {
+    "number": 59,
+    "at": "2026-10-20T11:39:58.265000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67",
+     "tool": "run_checks",
+     "arguments": {
+      "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4"
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "status": "pass"
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@f288059d719007e8aee8925c2a4b67af46937c33"
+     ],
+     "started_at": "2026-10-20T11:39:58.001+00:00",
+     "duration_milliseconds": 261
+    }
+   },
+   {
+    "number": 60,
+    "at": "2026-10-20T11:39:58.398000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67"
+    },
+    "payload": {
+     "kind": "tool_call",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67",
+     "tool": "read_competency_questions",
+     "arguments": {
+      "tags": [],
+      "query": null
+     },
+     "outcome": "ok",
+     "result_summary": {
+      "questions": 4
+     },
+     "references_read": [
+      "01a15888-b3a3-7388-8a8c-ce93a1eb5169@ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e",
+      "01a158f0-2f76-7784-a947-d46c3eccb8e2@b5be81633fc509fcadee4aa8eb36982c47841103",
+      "01a15914-ff9e-71c7-a337-0b7fea8c8589@c112547e96f356ad13204f9d98445a20cf57956e",
+      "01a15914-ff9f-767a-9573-ea8e36a12fc7@0acc74b79b31e7a96809ccf50b5099b0b64734a2",
+      "01a15914-ff9f-767a-9573-ea8f8976952c@321d70f40f52af40b938d2f4fdd7ed280028c143"
+     ],
+     "started_at": "2026-10-20T11:39:58.304+00:00",
+     "duration_milliseconds": 90
+    }
+   },
+   {
+    "number": 61,
+    "at": "2026-10-20T11:40:09.080000Z",
+    "author": {
+     "kind": "agent",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67"
+    },
+    "payload": {
+     "kind": "turn_finished",
+     "turn_id": "01a1591b-a849-7333-9560-b1a9ea6e4d67",
+     "request_entry": 53,
+     "outcome": "completed",
+     "stop_reason": "end_turn",
+     "agent_messages": [
+      "I’ll remove the two failing questions from the bound change set, keep the passing questions, and rerun the checks. I’ll preserve the diagnosis for a later modelling run.",
+      "I’m using the ontology-lookup skill to check the claim-scoping terms behind the diagnosis. The bound head still contains all four questions, including the two you asked to remove.",
+      "Removed both failing questions from change set `01a15914-ffa7-729d-b67d-b0cdd2b5f3c4`. The dating question is its only remaining addition; the existing petition question stays unchanged.\n\n1. **Petitions on someone else’s behalf:** passes with one solution—the chapter petitions for Henricus van Buren. This identifies who acted for whom.\n2. **Dating fragments and asserted events:** passes with six solution rows. This retrieves dating evidence without assigning that date to every mentioned event.\n\n**All checks pass**, including consistency and class satisfiability.\n\nFor the later modelling run, preserve these gaps:\n\n- Claims need explicit scope to individual notices, allowing several claims to belong to one notice. `Factoid` (`https://hisqu.de/ontology#Factoid`) alone does not establish that scope.\n- The mandate question also needs explicit links from mandate to benefice or office, vacancy to that benefice or office, and vacancy to the death causing it.\n- The dispensation question needs events linked to the same notice, with their shared beneficiary recorded explicitly.\n\nRead version: `01a15888-b3a3-7388-8a8c-ce93a1eb5169@ff5b13b1a1d3cf4054777b1ebb7a0372e3fd449e`.  \nUpdated and checked head: `f288059d719007e8aee8925c2a4b67af46937c33`."
+     ],
+     "local_tool_calls": [
+      {
+       "tool_call_id": "exec-5951fe03-0742-42ac-85de-bf6c112b14e1",
+       "title": "mcp.dmw.read_skill",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-a4969ec5-a704-462d-ad5c-1c862f787ccb",
+       "title": "mcp.dmw.read_competency_questions",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-17e8af63-0130-4377-8bee-951f1ea52e8b",
+       "title": "mcp.dmw.read_ontology_slice",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-ff81a61d-9166-4f04-a4bd-5797aed59fba",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "failed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-2a241bfa-1d94-40ea-84af-ab073fc52614",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "failed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-1814b379-05f2-40fa-982f-d64cdf504018",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "failed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-b6376f42-6273-40f8-a198-256bcf8412f6",
+       "title": "mcp.dmw.propose_change_set",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-140154a8-0f41-4088-a5e2-54d3b9da87f6",
+       "title": "mcp.dmw.run_checks",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      },
+      {
+       "tool_call_id": "exec-530d46bf-b2c8-4615-80c0-197c9051cb39",
+       "title": "mcp.dmw.read_competency_questions",
+       "tool_kind": "execute",
+       "status": "completed",
+       "locations": []
+      }
+     ],
+     "output_entry": 57,
+     "usage": {
+      "records": [
+       {
+        "route_kind": "agent",
+        "agent_name": "@agentclientprotocol/codex-acp",
+        "agent_version": "2.2.2",
+        "provider": null,
+        "model_id": "gpt-6.1-sol",
+        "input_tokens": 22724,
+        "output_tokens": 2221,
+        "cached_input_tokens": 235648,
+        "reasoning_tokens": 275,
+        "cost": null,
+        "source": "agent_reported",
+        "cache_write_input_tokens": null
+       }
+      ],
+      "total": {
+       "input_tokens": 22724,
+       "output_tokens": 2221,
+       "cached_input_tokens": 235648,
+       "reasoning_tokens": 275,
+       "cost": null,
+       "cache_write_input_tokens": null
+      }
+     },
+     "agent": {
+      "name": "@agentclientprotocol/codex-acp",
+      "version": "2.2.2",
+      "model_id": "gpt-6.1-sol",
+      "gta": null
+     },
+     "session_use": "fresh",
+     "agent_compacted_context": false,
+     "provider_contact": "confirmed",
+     "problem": null,
+     "connector_id": "01a15889-e3e3-73e4-9f7a-0a63d9540615",
+     "permission_profile": "dmw_tools_only",
+     "started_at": "2026-10-20T11:39:07.542Z",
+     "finished_at": "2026-10-20T11:40:09.061Z",
+     "redacted_patterns": [],
+     "reported_by": "connector"
+    }
+   },
+   {
+    "number": 62,
+    "at": "2026-10-20T13:30:12.762000Z",
+    "author": {
+     "kind": "user",
+     "user_id": "01a15888-6248-7106-9dc6-9143d4652a81"
+    },
+    "payload": {
+     "kind": "hosting_changed",
+     "change": "saved",
+     "connector_id": null,
+     "reason": "detached"
+    }
+   }
+  ]
+ }
+}
