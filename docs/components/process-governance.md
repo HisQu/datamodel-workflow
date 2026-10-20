@@ -1,6 +1,6 @@
 # C-B4b · Process governance: the process library as a governed data model
 
-Status: proposed, 2026-10-20 · Owners: module B (vocabulary, process graph, lifecycle,
+Status: accepted 2026-10-20 ([ADR-0021](../adr/0021-the-process-library-is-a-governed-data-model.md)); lane A built 2026-10-20, see [As built](#as-built-lane-a-2026-10-20) · Owners: module B (vocabulary, process graph, lifecycle,
 bindings, libraries), module D (check engine, unchanged; RO-Crate packaging later),
 module A (curation rules, library access) · Decision record:
 [ADR-0021](../adr/0021-the-process-library-is-a-governed-data-model.md) · Extends
@@ -492,23 +492,113 @@ once).
 The campaign does not wait. It authors its items under the conventions now, and the work
 packages land as engine changes beside it, in two lanes with separate files.
 
-| WP | What | Lane | Needs |
-|---|---|---|---|
-| GW-0 | The process engineer proposes the "Process modelling conventions" artifact (PG-7) and links it from `dmw-authoring`; the curator audits against the PS list by hand until GW-4 | campaign | nothing; day 0 |
-| GW-1 | `dmw-process.ttl` with loader and coverage test; N-Triples writer and K-4 IRIs move to the kernel | A | — |
-| GW-2 | `process_graph` exporter, cache, route and MCP read | A | GW-1 |
-| GW-3 | `graph` field on shapes and questions; second check request; check-run sections; `description` on prompts and artifacts | A | GW-2 |
-| GW-4 | First shapes (PS-1 to PS-12) and questions (PCQ-1 to PCQ-7), **authored in the app by the campaign**, exported into `server/seed/library/` | campaign | GW-3 |
-| GW-5 | Role selector and `bindings` item within one project; campaign task 1's steps bind by role | B | — |
-| GW-6 | Lifecycle field, transitions, `item_retired`, badges | A | GW-3 |
-| GW-7 | Library projects: pins, M-3 guard, P-5, bump review; `derivation.toml` removed | B | GW-5, Q-98 |
-| GW-8 | Migration proposals | A | GW-6 |
-| GW-9 | Authoring provenance in the process graph (item version `prov:wasGeneratedBy` its merge, origin Thread) | A | GW-2 |
-| GW-10 | Process health page; curation rules | A | GW-4, Q-29 |
-| GW-11 | Workflow RO-Crate and Provenance Run Crate exports; `dmw-provenance@2` | A | GW-2 |
+| WP | What | Lane | Needs | Status (2026-10-20) |
+|---|---|---|---|---|
+| GW-0 | The process engineer proposes the "Process modelling conventions" artifact (PG-7) and links it from `dmw-authoring`; the curator audits against the PS list by hand until GW-4 | campaign | nothing; day 0 | campaign |
+| GW-1 | `dmw-process.ttl` with loader and coverage test; N-Triples writer and K-4 IRIs move to the kernel | A | — | built |
+| GW-2 | `process_graph` exporter, cache, route and MCP read | A | GW-1 | built, but for the MCP read |
+| GW-3 | `graph` field on shapes and questions; second check request; check-run sections; `description` on prompts and artifacts | A | GW-2 | built |
+| GW-4 | First shapes (PS-1 to PS-12) and questions (PCQ-1 to PCQ-7), **authored in the app by the campaign**, exported into `server/seed/library/` | campaign | GW-3 | base items written by lane A in `server/seed/library/`; the campaign revises them through review |
+| GW-5 | Role selector and `bindings` item within one project; campaign task 1's steps bind by role | B | — | lane B |
+| GW-6 | Lifecycle field, transitions, `item_retired`, badges | A | GW-3 | built; the badge is on the item page only |
+| GW-7 | Library projects: pins, M-3 guard, P-5, bump review; `derivation.toml` removed | B | GW-5, Q-98 | lane B |
+| GW-8 | Migration proposals | A | GW-6 | open |
+| GW-9 | Authoring provenance in the process graph (item version `prov:wasGeneratedBy` its merge, origin Thread) | A | GW-2 | open |
+| GW-10 | Process health page; curation rules | A | GW-4, Q-29 | open |
+| GW-11 | Workflow RO-Crate and Provenance Run Crate exports; `dmw-provenance@2` | A | GW-2 | open |
 
 If GW-5 lands before the campaign's first task merges, its steps use roles. Otherwise
 they use floating IDs, and one later change set per step switches them.
+
+## As built (lane A, 2026-10-20)
+
+Built after Johannes accepted ADR-0021 (2026-10-20, [verbatim](../sources/johannes-intent-2026-10-20.md#decisions-on-the-audit-and-the-docket-same-day-verbatim)):
+Pydantic and the definition checks are the syntactic layer; the process vocabulary, shapes
+and questions are the semantic gate, like SHACL for ABox acceptance and TBox shape changes.
+
+**Vocabulary (PG-1, GW-1).** `server/src/dmw/content/process/graph/dmw-process.ttl`,
+loaded by `vocabulary.py`.
+
+- The namespace is one fixed constant, `https://w3id.org/hisqu/dmw/process#`, owned by
+  `vocabulary.py`; loading fails if the file's `dmwp:` prefix differs (decided with the
+  orchestrator, Q-77 answered "w3id"). A vocabulary is global like `prov:`;
+  `data.identifiers.iri_base` names instances only.
+- `DMWP.term(name)` refuses undeclared names when the importing module loads. Terms whose
+  format is not built carry `dmwp:reservedFor` (bindings, roles, libraries, cookbooks,
+  `mentionsIri`); superclasses carry `dmwp:abstract`. The coverage test checks both
+  directions over the seed's graph and fictional items in every lifecycle state.
+- Added beyond the table: `dmwp:ItemVersion` (the class shapes target), `versionOf`
+  (version → item, so questions ask about any version), `key`, `required`,
+  `proposesOutput`, `selectorKind`, `selectorVersion`, the proposable kinds
+  `FewShotExample`, `CapabilityOverrides`, `CorpusImport` and `ExtractionResult` (annotations
+  handed to knowledge data), `LifecycleState` with its four states, `lifecycleReason`,
+  `noReplacement`. `lifecycle`, `inModule` and `curatedBy` are on the `dmwp:Item`, the item's
+  state at the content version. Not written: `dependenciesPinned`, `limitsDeclared` (PS-9
+  stays in code), `schema:version` (the version is in the IRI).
+- The canonical N-Triples writer moved to `dmw.kernel.rdf` and the instance IRIs both
+  modules write to `dmw.kernel.instance_iris.InstanceIris`; `KnowledgeIris` extends it.
+
+**Process graph (PG-2, GW-2).** `content/process/graph/item_triples.py` (per version, in
+the version's own named graph, so cached per blob), `process_graph.py` (module, curators,
+change context), `cache.py` (bounded in-memory tables: 20,000 item versions, 64 graphs by
+content version and curators). Read: `GET /api/projects/{project_id}/content/process-graph`
+with `?version=<commit>`, latest if none, `read_project`, canonical N-Triples (also
+`text/turtle`), the vocabulary not repeated in it. The project-scoped path follows the
+other content reads instead of `/content/collection-versions/{ref}/…`. The MCP tool
+`read_process_graph` is not built. Curators come from module A through B's port
+`ProjectCurators` (`AccountsProjectCurators` over `CuratorService.kind_curators`): kind-wide
+assignments only.
+
+**Checks (PG-3, PG-4, GW-3).** Shapes items carry `# graph: process` and questions
+`"graph": "process"`; both are omitted for the model, so existing files keep their bytes.
+A change set touching a process item, a shapes item or a question gets the second request
+when the project holds process checks: model = the vocabulary, data = the process graph and
+the change context, no consistency checks (`content/project/check_requests.py`). The check
+run stores it as `process_report` (MongoDB: nested, absent on older runs); the API shows it
+as `checks.process`, a check step's `check_report` value as `process_results`. Open findings
+count both reports; only the model's inconsistency blocks a merge.
+
+**Split with definition checks.** No rule is in both layers. PS-3 and PS-9 (a tool's
+runtime, pinned dependencies with `exclude-newer`, limits) stay in code: the runner needs
+them and a commit is refused without them. Of PS-5, the snake_case of keys and tool names
+and the Agent Skills name rule are format rules in code; the shapes hold sentence case and
+length. No duplicate was found the other way. There is no `[content.process_graph]`
+configuration: the vocabulary version is code, and the 200 characters live in the shapes
+item, so each has one source.
+
+**Base shapes and questions (GW-4).** `server/seed/library/` holds "DMW process shapes"
+(PS-1, 2, 4 to 8, 10 to 12) and PCQ-1 to PCQ-7 as reviewed items. A SPARQL constraint takes
+its severity from its shape, so each warning has a shape of its own. PS-4 and PS-11 wait
+for library modules (lane B) and hold no finding until then; PS-5's library-words list
+waits for the conventions artifact. Until GW-7 the library seed loads as a project of its
+own: adding its items to the other seeds would stop their seeding (their items break PS-1),
+and generic item IDs are unique per server.
+
+**Lifecycle (PG-6, GW-6).** `content/process/lifecycle.py`: the state machine and
+`ItemLifecycle {state, reason, replaced_by}` (`replaced_by` an item ID or `"none"`). Stored
+as `lifecycle` in JSON items, a `[lifecycle]` table in tool headers, and the header lines
+`lifecycle`, `lifecycle_reason`, `replaced_by` in prompts, skills and text artifacts; prompts
+and artifacts gain an optional `description` line. Unset fields are left out of every dump
+(Pydantic `exclude_if`), so every seed file keeps its bytes. An edit that is no transition
+is refused at commit as a `definition_invalid` problem at `…lifecycle`, not as a code of
+its own. Whether a deprecated item names its reason and replacement is PS-8.
+
+- **Retired items never run.** Before every step turn, agent, tool or human, the runner
+  checks the step, its prompt, skills, item tools or tool, and the Workflow at the project's
+  current `main` (`content/services/process_lifecycles.py`), not at the Thread's bound
+  version. A retired one refuses the turn with `item_retired` (422), recorded as the
+  Thread's problem entry with the reason. **Q-99: built provisionally as option (a)**, a
+  running Thread that pins a retired item stops before its next turn; a turn already
+  running finishes. Awaiting Johannes's answer.
+- **Deprecated items run.** No new pins is PS-7. The web app shows the state, reason and
+  replacement on the item page; the Thread view's badge is not built.
+
+**Web app (GW-6).** A lifecycle chip on the item page (`features/items/ItemLifecycleBadge.tsx`);
+the review page's checks panel and a check step's report in the Thread show the process
+section with the existing check list.
+
+**Not built in lane A:** migration proposals (GW-8), the MCP read, authoring provenance,
+the health page, RO-Crates.
 
 ## Carry-over
 

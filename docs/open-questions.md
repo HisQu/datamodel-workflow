@@ -1345,7 +1345,10 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) no new turns with a retired item anywhere, including running Threads; (b) running Threads may finish, only new Threads are refused.
 - **Input:** (a) makes retirement an effective stop; (b) is gentler but leaves a known bad tool running.
 - **Proposal:** (a). A Thread then forks onto the migrated Workflow.
-- **Status:** open.
+- **Status:** open. Built provisionally as (a), awaiting Johannes's answer (2026-10-20,
+  [process-governance.md, As built](components/process-governance.md#as-built-lane-a-2026-10-20)):
+  before every step turn the runner checks what the step runs at the project's current
+  `main`, and a retired item stops the Thread with an `item_retired` problem entry.
 
 ### Q-100 · A data namespace per research project
 
