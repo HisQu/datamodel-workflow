@@ -31,6 +31,7 @@ from dmw.content.services.process_lifecycles import ProcessLifecycleService
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
 from dmw.content.services.reviews import ReviewService
+from dmw.content.services.source_scopes import SourceScopeService
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.instance_iris import InstanceIris
@@ -56,6 +57,8 @@ class ContentModule:
     """The services of project content. Build it with `build_content_module`."""
 
     corpora: CorpusService
+    source_scopes: SourceScopeService
+    """Which documents or segments of a corpus version a source scope names (V-1)."""
     collection_versions: CollectionVersionService
     change_sets: ChangeSetService
     corpus_change_sets: CorpusChangeSetService
@@ -185,6 +188,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     process_items = ProcessItemService(context, project_content)
     return ContentModule(
         corpora=CorpusService(context),
+        source_scopes=SourceScopeService(context),
         collection_versions=CollectionVersionService(context),
         change_sets=change_sets,
         corpus_change_sets=CorpusChangeSetService(context, change_sets),
