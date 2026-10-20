@@ -51,7 +51,9 @@ them from a browser, or leave SAP out: the walkthrough needs only Bayer 2025 liv
 **Who can do what.** The project's creator curates every item kind and the corpus
 (`creator_curates`, on by default), so you approve and merge your own change sets. People
 you invite as contributors can propose and comment; approving and merging stays with
-curators.
+curators. Once a project has a second member, a change to a **tool** needs a curator other
+than its author (`[content.reviews]`), and only a corpus curator re-imports a corpus
+directly.
 
 ## 2. Check before the demo
 
@@ -90,6 +92,34 @@ provider and the real, pinned GTA; **no real key was used**. To check one:
    stay.
 4. Remove everything: `docker rm -f dmw-mongo`, `docker volume rm dmw-mongo-data`, then
    delete the folder.
+
+## Hosting checklist
+
+For DMW on a shared server, not a demo PC. Details: [frontend/README.md](../../../frontend/README.md)
+(Serving) and [server/README.md](../../../server/README.md).
+
+1. **Secrets.** `just configure-local docker` writes the setup token and the MongoDB
+   passwords to `.local/dmw/compose.env` and `mongo.env`. Keep them outside the
+   repository, readable by the deploy user only. Put the Resend key there too. Remove the
+   setup token once the first administrator exists.
+2. **API docs off.** Delete `DMW_SERVER__API_DOCUMENTATION=true` from `compose.env`
+   (the default is off).
+3. **TLS proxy** in front of `web` on `127.0.0.1:8080`: forward everything, WebSockets
+   included, append the client to `X-Forwarded-For`, and send `X-Forwarded-Proto: https`
+   (then `web` adds HSTS). Don't publish 8080 beyond loopback.
+4. **Origins.** Set `DMW_THREADS__CONNECTOR_HUB__PUBLIC_ORIGIN` and
+   `DMW_DATA__IDENTIFIERS__IRI_BASE` in `compose.yaml` to the public `https://` origin, and
+   remove `DMW_ACCOUNTS__SESSION_COOKIE__SECURE`. Give DMW its own host name; set no
+   cookie `Domain`.
+5. **Client addresses.** Keep `trusted_proxy_addresses` at the `web` container's address,
+   never `"*"`. If the subnet `172.28.71.0/24` clashes with another network, change it in
+   `compose.yaml` and `set_real_ip_from` in `frontend/nginx.conf` together.
+6. **MongoDB** stays without a host port and with its login (compose does both). Back up
+   the volumes `mongo-data` and `server-data`.
+7. **Before inviting anyone,** decide `self_registration`, `create_projects`,
+   `project_limit` and `creator_curates`. Keep
+   `executable_items_require_second_reviewer = "when_shared"` or make it `"always"`.
+8. **Isolate** the stack from other apps: its own compose network, no shared volumes.
 
 ## If something goes wrong
 

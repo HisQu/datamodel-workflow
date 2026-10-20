@@ -516,6 +516,25 @@ uv run dmw-seed-export --project <name> --email <you> --items with-dependencies:
 `--items` takes `all`, `kind:<kind>`, `id:<item id>` or `with-dependencies:<item id>`, joined
 by commas; `--version <commit>` exports an older model version.
 
+## Security
+
+What a hosted DMW relies on (security review of 2026-10-20). The hosting checklist is in
+[docs/demo/mvp2/RUNBOOK.md](docs/demo/mvp2/RUNBOOK.md#hosting-checklist).
+
+- **Reviewed tools only, with four eyes.** Tools run on members' PCs. In a project with
+  more than one member, a change to a tool needs a curator other than its author
+  ([reviews.md R-2](docs/components/reviews.md)).
+- **Logins back off** per email and per client address, and mail requests are throttled
+  ([accounts.md](docs/components/accounts.md)). The client address comes only from the
+  proxy DMW trusts.
+- **MongoDB** in compose has a login and no host port. The server connects as its own
+  user with `readWrite` on the DMW database only.
+- **Projects stay apart.** A version reference from another project reads as not found,
+  in the API and in the MCP tools. A corpus with documents is replaced directly only by
+  its curator.
+- **Headers.** The app sends a content policy, `nosniff`, no referrer and no framing; HSTS
+  behind TLS. The API docs are off unless configured.
+
 ## Read further
 
 - [docs/README.md](docs/README.md): requirements, architecture, component specs, decisions.
