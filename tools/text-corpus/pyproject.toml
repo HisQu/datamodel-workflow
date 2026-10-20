@@ -1,0 +1,101 @@
+# Text corpus converter (see README.md): any folder of text documents (TXT, Markdown, HTML,
+# DOCX, PDF) into DMW corpus import input, cut by segmentation rules kept as data. Its own
+# small project, not the server's, like tools/annual-reports: the server never reads these
+# formats. The dev group adds the server package (editable): the tests check the output
+# with the server's own import parser and segment-tree check. The readers are established open-source libraries, pinned, and uv.lock pins
+# what lies beneath them, because the output bytes depend on how they read a file:
+# markdownify on Beautiful Soup for HTML, mammoth for DOCX, pdfminer.six for PDF,
+# charset-normalizer for plain text in an unknown encoding (README.md, "Choices").
+#
+#   uv run pytest
+#   uv run ruff check
+#   uv run ruff format --check
+#   uv run mypy
+#
+# DMW's "Ingest text documents" Workflow runs the converter as a reviewed Python tool, which
+# pins this package by version. Build its wheel into the folder the connector's
+# [tool_runtimes.python] find_links names:
+#   uv build --wheel --out-dir <that folder>
+
+[project]
+name = "dmw-text-corpus"
+version = "0.1.0"
+description = "Converts a folder of text documents into DMW corpus import input."
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "beautifulsoup4==4.15.0",
+    "charset-normalizer==3.5.2",
+    "mammoth==1.13.0",
+    "markdownify==1.2.3",
+    "pdfminer.six==20260107",
+]
+
+[dependency-groups]
+dev = [
+    "dmw",
+    "jsonschema>=4.25,<5",
+    "mypy>=2.4,<3",
+    "pytest>=9.1,<10",
+    "python-docx>=1.2,<2",
+    "reportlab>=4.4,<5",
+    "ruff>=0.17,<0.18",
+    "types-jsonschema>=4.25",
+    "types-reportlab>=5.0.0.20261008",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.10"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+dmw = { path = "../../server", editable = true }
+
+[tool.uv.build-backend]
+module-name = "dmw_text_corpus"
+module-root = ""
+
+# ---------------------------------------------------------------- ruff
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = [".", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "A", "ANN", "ARG", "B", "BLE", "C4", "DTZ", "E", "EM", "ERA", "F", "FBT", "FURB", "I",
+    "N", "PERF", "PIE", "PL", "PT", "PTH", "RET", "RSE", "RUF", "S", "SIM", "SLF", "T20",
+    "TC", "TRY", "UP", "W",
+]
+ignore = [
+    "PLR2004", # magic values in comparisons: tests compare against literal counts
+    "TRY003",  # long messages in exceptions: messages are written at the raise site
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"] # assert is how pytest checks
+
+# ---------------------------------------------------------------- mypy
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["dmw_text_corpus", "tests"]
+# The tests check the output with the server's own import code; its stubs live there.
+mypy_path = "../../server/typings"
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+disallow_any_explicit = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool", "explicit-override"]
+
+[[tool.mypy.overrides]]
+# Neither ships type hints; dmw_text_corpus/reading/markup.py wraps the two calls it makes.
+module = ["mammoth", "markdownify", "docx", "docx.*"]
+ignore_missing_imports = true
+
+# ---------------------------------------------------------------- pytest
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "-ra"]
+filterwarnings = ["error"]

@@ -1,0 +1,37 @@
+{
+  "body": {
+    "ends_before": "^\\*\\*\\* END OF TH(?:E|IS) PROJECT GUTENBERG EBOOK",
+    "starts_after": "^\\*\\*\\* START OF TH(?:E|IS) PROJECT GUTENBERG EBOOK.*$"
+  },
+  "document_segment_type": "play",
+  "documents": {
+    "split": "file"
+  },
+  "file_suffixes": [
+    ".html",
+    ".txt"
+  ],
+  "format": "dmw-text-segmentation/1",
+  "levels": [
+    {
+      "leading_segment_type": "front_matter",
+      "pattern": "^(?:#+ +)?ACT [IVX]+\\.?\\n\\n",
+      "segment_type": "act",
+      "split": "pattern"
+    },
+    {
+      "leading_segment_type": null,
+      "pattern": "^[ \\t]*(?:#+ +)?SCENE [IVXL]+\\.",
+      "segment_type": "scene",
+      "split": "pattern"
+    },
+    {
+      "segment_type": "speech",
+      "split": "paragraphs"
+    }
+  ],
+  "sizes": {
+    "large_segment_characters": 6000,
+    "small_segment_characters": 2
+  }
+}

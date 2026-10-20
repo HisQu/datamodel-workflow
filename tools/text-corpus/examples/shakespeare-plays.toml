@@ -1,0 +1,41 @@
+# Six plays by William Shakespeare from Project Gutenberg, the proof that DMW takes any
+# corpus of text documents (docs/demo/mvp2/own-corpus.md). Public domain in the USA and the
+# EU. Project Gutenberg's own header and licence text around each play are cut off by the
+# body bounds of `shakespeare-plays.rules.json`, as its licence asks for a copy without
+# its trademark. Files are never committed: `python -m dmw_text_corpus.fetch` downloads
+# them into .local/ and checks each against its pinned SHA-256.
+#
+# Four as plain text, two as HTML: one set of rules cuts both into act, scene and speech.
+
+format = "dmw-text-corpus-example/1"
+licence = "Public domain (Project Gutenberg eBooks; the Project Gutenberg License covers the header and footer, which the rules cut off)"
+
+[[files]]
+name = "hamlet.txt"
+url = "https://www.gutenberg.org/cache/epub/1524/pg1524.txt"
+sha256 = "31584c19795779431b5933499a45b9cecb03e8c246b6ea7e245a2b6d65e8e784"
+
+[[files]]
+name = "macbeth.txt"
+url = "https://www.gutenberg.org/cache/epub/1533/pg1533.txt"
+sha256 = "1371a47e68246197f7f57017a83386fed75dbfebfd0ff51b4524921a3b38ff5e"
+
+[[files]]
+name = "julius-caesar.txt"
+url = "https://www.gutenberg.org/cache/epub/1522/pg1522.txt"
+sha256 = "795e5480b3ce816a78657aefddad4cfb624882c5b7034de26ea65db02a2766cf"
+
+[[files]]
+name = "the-tempest.txt"
+url = "https://www.gutenberg.org/cache/epub/23042/pg23042.txt"
+sha256 = "d511c4b7ba963b316705b4b097415f59b4fcb03c9964bb65673fbaae4d730219"
+
+[[files]]
+name = "romeo-and-juliet.html"
+url = "https://www.gutenberg.org/cache/epub/1513/pg1513-images.html"
+sha256 = "a5bbc6c37a4a81015d103d1517ca51a99c6336d70dfe291f2a75328eea89198f"
+
+[[files]]
+name = "a-midsummer-nights-dream.html"
+url = "https://www.gutenberg.org/cache/epub/1514/pg1514-images.html"
+sha256 = "7be3201bedad55f3cd1d310809c71de73607ae4663f494c820cced0141db7c36"
