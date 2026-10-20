@@ -176,6 +176,144 @@ engine thread; repeated runs (passing, failing, over the closure limit, with a l
 engine failure) leave no native object for the garbage collector on another thread; an
 engine that is not running refuses work.
 
+## Term alignment against reference vocabularies (TA)
+
+Status: **accepted by Johannes 2026-10-20** ("then do that and upgrade the workflow step
+that way", [verbatim](../sources/johannes-intent-2026-10-20.md#term-alignment-enforced-by-dmw-same-day-verbatim)).
+Owners: the contract and the engine here (module D); the requests, the reference graph and
+the review read in module B; the shapes, conventions and Workflow items are reviewed
+content in the DMW library and the project.
+
+**Why.** The RG modelling run on 10605564 proposed `BullReading` and `GraceExtension`
+(change set `01a15a07…`). The historians' taxonomy has both: *Gnadenerweiterung* (triggers
+`exten.`, `extensio`, `amplificatio`; parent `Nachbesserung` → `Gnadenerweis`) and „(Korrektur-)
+Lesung einer Bulle" (*lectio bulle*, `l. b.`; the reading of the bull **or the payment of the
+seal tax**, in the tax registers). The proposal put the first under `Event` with one trigger
+and defined the second so that it excludes correction. Johannes: that judgement must not be
+made in chat; DMW must model and enforce it, encodable in the Workflow. The campaign audit's
+proposals 2 and 3 ([campaign-audit-2026-10-20.md](../demo/rg/campaign-audit-2026-10-20.md#2-single-entry-terms-wrong-modules-and-accidental-core-repairs))
+asked for the same: recorded candidates, and triggers with original-text evidence.
+
+### TA-1 · Reference vocabularies are bound by role
+
+A project binds the role `reference_vocabularies` (process-governance.md PG-5) to an
+artifact of schema `dmw-reference-vocabularies/1`, which names one or more vocabularies:
+each an artifact holding the vocabulary as Turtle, with the properties that hold its
+trigger forms. For the RG it names the historians' taxonomy; later Daniel's FCO. Library
+items know only the role. A reference vocabulary is **bound, never imported**: it never
+becomes an ontology module, and its triples never enter the model or its closure.
+
+### TA-2 · Context graphs in the check contract
+
+`CheckRequest` gains `context_graphs`: named graphs that checks may read but never check.
+
+| Field | Meaning |
+|---|---|
+| `context_graphs` | `ContextGraph(iri, sources)`: named graphs a SHACL-SPARQL constraint or a competency question reads with `GRAPH <iri> { … }`. They are not part of the checked graph, so no shape targets their nodes, the OWL 2 RL closure leaves them out, and a plain pattern does not see them. Their triples count towards `maximum_input_triples`; one that does not parse makes every check `cannot_run` (`invalid_input`). |
+
+Module B fills two of them for the model's request; their IRIs are fixed, so shapes can
+name them:
+
+| Graph | Holds |
+|---|---|
+| `urn:dmw:check-graph:reference-vocabularies` | every vocabulary the project binds by role (TA-1), merged, and `?p a dmwt:TriggerProperty` for each of their trigger properties |
+| `urn:dmw:check-graph:change-context` | `?t a dmwt:NewTerm` for each class, object property and datatype property declared at the change set's head but not at its base, and `?p a dmwt:TriggerProperty` for each property the project's term properties (`term_properties` role) list under `trigger` |
+
+A run with no change set (a base the conflict check compares with) gets no change context;
+a project that binds no reference vocabulary gets an empty reference graph. Both graphs are
+derived per run, never stored.
+
+**Library model shapes.** A pinned library's shapes and questions with `graph: model` join
+the project's model request, as its process checks already do (PG-5), so a generic shape is
+written once in the library and checks every project that pins it.
+
+### TA-3 · Every new term records its alignment in the ontology
+
+Reviewable RDF in the proposed module, next to the term:
+
+| What | How |
+|---|---|
+| a mapping to each strong candidate | `skos:exactMatch`, `skos:closeMatch`, `skos:broadMatch` or `skos:narrowMatch` to the reference concept's IRI |
+| or no counterpart | `dmwt:noReferenceMatch "<why none of the candidates fits>"` |
+| trigger evidence | an OWL axiom annotation on each trigger value: `[] a owl:Axiom ; owl:annotatedSource :T ; owl:annotatedProperty <trigger property> ; owl:annotatedTarget "form"@la ; dmwt:attestedIn "<segment reference>"`, one `attestedIn` per exact original-text occurrence (`<document id>@<version>#<segment path>`) |
+| a deliberate parent difference | `dmwt:parentDifference "<why the parent differs from the reference concept's parent>"` |
+
+`dmwt:` is DMW's terms vocabulary at its final namespace `https://w3id.org/hisqu/dmw/terms#`
+(identifiers.md ID-2; the provenance graphs move there with ID-6). No provenance or core
+term fits: `rgo:hasSource` relates assertions to fragments, IAO's definition source cites a
+definition, and both live in a project's model. **Built provisionally, awaiting
+acceptance:** the three annotation properties and their names.
+
+### TA-4 · Alignment shapes on every change set
+
+A shapes item "DMW term alignment shapes" in the DMW library (`graph: model`), authored in
+the app by the process engineer. Every rule fires only for terms in the change context, so
+existing terms and other projects' unchanged models are unaffected.
+
+| ID | Rule | Severity |
+|---|---|---|
+| AL-1 | A new term has a SKOS mapping into the reference graph or a `dmwt:noReferenceMatch` reason (only when the project binds a reference vocabulary). | violation |
+| AL-2 | Every trigger value of a new term has at least one `dmwt:attestedIn` segment reference. | violation |
+| AL-3 | A reference concept shares a trigger form with a new term (case and spacing ignored), and the term has no mapping to it. | violation |
+| AL-4 | A new term mapped to a reference concept has a parent that is neither that concept's parent nor mapped to it, and no `dmwt:parentDifference`. | warning |
+| AL-5 | A new term with an exact or close match lacks trigger forms the reference concept has. | warning |
+
+A violation is an open finding the merging curator acknowledges (Q-40); a curator sends the
+change set back or acknowledges a deliberate difference with a reason. Whether two
+definitions mean the same is not checked by a rule: it is a human judgement (TA-6).
+
+### TA-5 · Term candidates are a required input: PS-13
+
+The propose step's `candidates` input, fed by "Find term candidates", is required. The
+process check **PS-13** keeps it so for every step that can change the ontology:
+
+| ID | Rule | Severity |
+|---|---|---|
+| PS-13 | Every use of a step that proposes `dmwp:OntologyModule` feeds one of the step's required inputs from the output of a step that reads the role `reference_vocabularies`. | violation if the Workflow or step is touched; warning otherwise |
+
+It runs on the process graph like PS-1 to PS-12. To follow a data link back to the step that
+produced it, the process graph states P-Plan's `p-plan:isOutputVarOf` from each output port
+to its step use.
+
+### TA-6 · Review shows each mapped pair side by side
+
+The review page lists, for each new term at the head with a SKOS mapping into a bound
+reference vocabulary: the mapping, both labels, **both definitions side by side**, both
+parents, and the evidence for each trigger. The AL findings appear in the checks panel as
+any other finding. Read: `GET /api/projects/{project_id}/content/change-sets/{change_set_id}/term-alignments`
+(`read_project`), computed from the head's model and the bound vocabularies.
+
+### TA-7 · Module sketch
+
+```text
+kernel/checks.py           ContextGraph; CheckRequest.context_graphs
+kernel/dmw_terms.py        DMWT namespace, the alignment terms, the two graph IRIs
+data/checks/check_graphs   context graphs: parsed once per run, counted, kept out of
+                           the checked graph and the closure
+data/checks/shapes.py      a dataset view: the checked graph as default, context graphs
+                           named; targets read the default graph only
+content/process/reference_vocabularies.py
+                           ReferenceVocabularies (dmw-reference-vocabularies/1), checked
+                           at commit like dmw-bindings/1
+content/project/term_alignment/
+    context_graphs.py      the reference graph and the change context (pure)
+    alignments.py          TermAlignment pairs for the review (pure)
+content/services/check_runs.py
+                           ChangeScope(project_id, base, touched); library model checks;
+                           context graphs
+content/services/term_alignments.py
+                           the review read
+frontend/src/features/reviews/alignment/
+                           TermAlignmentsPanel: definitions side by side
+```
+
+Two shapes were compared. **(a) Context graphs** (chosen): the engine stays generic, the
+rules are reviewed content a team can change, and the reference never mixes with the
+model. **(b) Alignment findings computed in code** in module B: simpler to test, but the
+rules would be code, not encodable in the Workflow, which is what Johannes asked for.
+Merging the reference into the data graph was rejected: shapes would target the
+reference's own classes.
+
 ## Open points
 
 Q-79's [real-engine acceptance](../demo/2026-10-21/exchange.md) verified NRESE's

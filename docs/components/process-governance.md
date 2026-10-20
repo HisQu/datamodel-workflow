@@ -218,6 +218,7 @@ lifecycle. No rule lives in both places.
 | PS-10 | Exact copies: two active items of one kind with the same `dmwp:contentDigest`. Near duplicates are the "possible duplicate" check's job (campaign Task 0), which runs beside the shapes and is not repeated here. | warning |
 | PS-11 | Dependency direction: a library item never pins or binds a project item; a project pins only its declared library versions. | violation |
 | PS-12 | Every process item kind in the project has at least one curator; a library has at least two tool curators (four eyes needs two). | warning |
+| PS-13 | Every use of a step that proposes `dmwp:OntologyModule` feeds a required input from a step that reads the role `reference_vocabularies` (term candidates; [checks.md TA-5](checks.md#ta-5--term-candidates-are-a-required-input-ps-13)). | violation (touched); warning (untouched) |
 
 **Shapes are reviewed items.** The base shapes item lives in the DMW library and changes
 through review there. A project adds its own `graph: process` shapes items (stricter
