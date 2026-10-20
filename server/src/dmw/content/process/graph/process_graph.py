@@ -2,12 +2,15 @@
 (process-governance.md PG-2). Pure: the same items, module, curators and IRI base give the
 same bytes. Derived data, never stored as truth; the service caches it.
 
-    process_graph(versions, module, curators, iris) → canonical N-Triples
+    process_graph(versions, module, libraries, curators, iris) → canonical N-Triples
 
 Each version's own triples come from `item_triples.py` (cached per blob by the caller);
-this adds what depends on the content version: the module every item is in and the
-curators of its kind. The change context names the item versions a change set touches,
-so shapes tell new problems from old ones (PS-7).
+this adds what depends on the content version: the module every item is in, the curators
+of its kind, and the pinned closure of library items (PG-5) with their modules. The
+project's own module is a `dmwp:Library` if its bindings say so, else a `dmwp:Project`;
+a module it pins is a `dmwp:Library`, and the project `dmwp:dependsOn` that version. The
+change context names the item versions a change set touches, so shapes tell new problems
+from old ones (PS-7).
 """
 
 from __future__ import annotations
@@ -15,6 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.bindings import ModuleKind, ProjectBindings, project_bindings_of
 from dmw.content.process.graph.item_triples import item_version_quads
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.kernel.rdf import Quad, canonical_n_triples
@@ -34,6 +39,16 @@ type VersionQuads = Callable[[ProcessItemVersion], tuple[Quad, ...]]
 
 
 @dataclass(frozen=True, slots=True)
+class LibraryGraphInput:
+    """A library version in the project's pinned closure, with its process items."""
+
+    project_id: ProjectId
+    content_version: CollectionVersionRef
+    versions: tuple[ProcessItemVersion, ...]
+    curators: Mapping[ProjectItemKind, frozenset[UserId]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
 class ProcessGraphInput:
     content_version: CollectionVersionRef
     project_id: ProjectId
@@ -41,6 +56,8 @@ class ProcessGraphInput:
     """Every process item at the content version."""
     curators: Mapping[ProjectItemKind, frozenset[UserId]] = field(default_factory=dict)
     """The curators of each item kind in the project (module A); empty where unknown."""
+    libraries: tuple[LibraryGraphInput, ...] = ()
+    """The library versions the content version depends on, nearest first (PG-5)."""
 
 
 def graph_iri(iris: InstanceIris, content_version: CollectionVersionRef) -> Iri:
@@ -55,16 +72,61 @@ def process_graph(
     graph = graph_iri(iris, graph_input.content_version)
     quads_of = version_quads or (lambda version: item_version_quads(version, iris))
     module = iris.project(graph_input.project_id)
-    quads: list[Quad] = [Quad(module, RDF_TYPE, DMWP.term("Project"), graph)]
-    for version in graph_input.versions:
-        quads.extend(quads_of(version))
-        item = iris.item(version.reference.item_id)
-        quads.append(Quad(item, DMWP.term("inModule"), module, graph))
-        quads.extend(
-            Quad(item, DMWP.term("curatedBy"), iris.user(curator), graph)
-            for curator in sorted(graph_input.curators.get(version.kind, ()), key=str)
-        )
+    own_kind = _module_kind(graph_input.versions)
+    module_class = "Library" if own_kind is ModuleKind.LIBRARY else "Project"
+    quads: list[Quad] = [Quad(module, RDF_TYPE, DMWP.term(module_class), graph)]
+    quads.extend(_module_items(graph_input.versions, module, graph_input.curators, iris, graph))
+    quads.extend(_module_items_of(quads_of, graph_input.versions))
+    for library in graph_input.libraries:
+        library_module = iris.project(library.project_id)
+        quads.append(Quad(library_module, RDF_TYPE, DMWP.term("Library"), graph))
+        quads.extend(_module_items(library.versions, library_module, library.curators, iris, graph))
+        quads.extend(_module_items_of(quads_of, library.versions))
+    quads.extend(
+        Quad(module, DMWP.term("dependsOn"), iris.collection_version(pinned), graph)
+        for pinned in _pinned_libraries(graph_input.versions)
+    )
     return canonical_n_triples(quads)
+
+
+def _module_items(
+    versions: tuple[ProcessItemVersion, ...],
+    module: Iri,
+    curators: Mapping[ProjectItemKind, frozenset[UserId]],
+    iris: InstanceIris,
+    graph: Iri,
+) -> Iterable[Quad]:
+    for version in versions:
+        item = iris.item(version.reference.item_id)
+        yield Quad(item, DMWP.term("inModule"), module, graph)
+        for curator in sorted(curators.get(version.kind, ()), key=str):
+            yield Quad(item, DMWP.term("curatedBy"), iris.user(curator), graph)
+
+
+def _module_items_of(
+    quads_of: VersionQuads, versions: tuple[ProcessItemVersion, ...]
+) -> Iterable[Quad]:
+    for version in versions:
+        yield from quads_of(version)
+
+
+def _own_bindings(versions: tuple[ProcessItemVersion, ...]) -> ProjectBindings | None:
+    for version in versions:
+        if isinstance(version.content, ArtifactContent):
+            bindings = project_bindings_of(version.content)
+            if bindings is not None:
+                return bindings
+    return None
+
+
+def _module_kind(versions: tuple[ProcessItemVersion, ...]) -> ModuleKind:
+    bindings = _own_bindings(versions)
+    return ModuleKind.PROJECT if bindings is None else bindings.module
+
+
+def _pinned_libraries(versions: tuple[ProcessItemVersion, ...]) -> tuple[CollectionVersionRef, ...]:
+    bindings = _own_bindings(versions)
+    return () if bindings is None else tuple(sorted(bindings.library_versions.values(), key=str))
 
 
 def change_context(

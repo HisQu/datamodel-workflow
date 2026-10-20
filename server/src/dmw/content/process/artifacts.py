@@ -41,6 +41,7 @@ from pydantic import (
 
 from dmw.content.model.canonical_json import canonical_json_bytes
 from dmw.content.model.item_values import ItemName
+from dmw.content.process.bindings import BINDINGS_SCHEMA, ProjectBindings
 from dmw.content.process.definition_values import DefinitionModel, OptionalOneLineText
 from dmw.content.process.lifecycle import (
     LIFECYCLE_HEADER_KEYS,
@@ -64,7 +65,7 @@ _HEADER_LINE: Final = re.compile(r"<!-- (?P<key>[a-z_]+): (?P<value>.*) -->")
 _SINGLE_KEYS: Final = ("item_id", "name", "description", "media_type", "schema")
 
 ARTIFACT_CONTENT_MODELS: Final[Mapping[str, type[DefinitionModel]]] = MappingProxyType(
-    {TERM_PROPERTIES_SCHEMA: TermProperties}
+    {TERM_PROPERTIES_SCHEMA: TermProperties, BINDINGS_SCHEMA: ProjectBindings}
 )
 """The artifact schemas whose content DMW checks when an artifact is committed or read."""
 

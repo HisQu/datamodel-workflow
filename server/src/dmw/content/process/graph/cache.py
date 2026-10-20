@@ -1,17 +1,18 @@
 """The process graph's cache (process-governance.md PG-2): derived data, rebuilt on demand,
 never written to Git or the database.
 
-Two bounded least-recently-used tables, safe across worker threads: each item version's
-quads by its `VersionRef` (a new commit rebuilds only changed items), and each content
-version's finished bytes by its `CollectionVersionRef` and whatever else went into them
-(the curators).
+Bounded least-recently-used tables, safe across worker threads: each item version's quads
+by its `VersionRef` (a new commit rebuilds only changed items), each content version's
+finished bytes by its `CollectionVersionRef` and whatever else went into them (the
+curators, the library versions), and each content version's bindings (PG-5), which every
+selector resolution and process check reads.
 """
 
 from __future__ import annotations
 
 import threading
 from collections import OrderedDict
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, Final, cast, final
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
 
 MAXIMUM_CACHED_ITEM_VERSIONS: Final = 20_000
 MAXIMUM_CACHED_GRAPHS: Final = 64
+MAXIMUM_CACHED_BINDINGS: Final = 512
 
 
 @final
@@ -48,7 +50,7 @@ class _BoundedCache[KeyT: Hashable, ValueT]:
 
 @final
 class ProcessGraphCache:
-    __slots__ = ("_graphs", "_versions")
+    __slots__ = ("_bindings", "_graphs", "_versions")
 
     def __init__(
         self,
@@ -62,6 +64,9 @@ class ProcessGraphCache:
         self._graphs: _BoundedCache[tuple[CollectionVersionRef, Hashable], bytes] = _BoundedCache(
             maximum_graphs
         )
+        self._bindings: _BoundedCache[CollectionVersionRef, object] = _BoundedCache(
+            MAXIMUM_CACHED_BINDINGS
+        )
 
     def version_quads(
         self, reference: VersionRef, build: Callable[[], tuple[Quad, ...]]
@@ -72,3 +77,9 @@ class ProcessGraphCache:
         self, reference: CollectionVersionRef, inputs: Hashable, build: Callable[[], bytes]
     ) -> bytes:
         return self._graphs.get_or_build((reference, inputs), build)
+
+    def bindings[BindingsT](
+        self, reference: CollectionVersionRef, build: Callable[[], BindingsT]
+    ) -> BindingsT:
+        """A content version's bindings; content versions are immutable, so never stale."""
+        return cast("BindingsT", self._bindings.get_or_build(reference, build))

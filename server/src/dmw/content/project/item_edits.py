@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.model.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.definition_checks import (
     DefinitionContext,
     EditedDefinition,
@@ -73,6 +74,8 @@ class ItemEditContext:
     catalogue: StepCatalogue
     new_item_id: Callable[[], ItemId]
     maximum_edits_per_commit: int
+    module: ModuleKind = ModuleKind.PROJECT
+    """The project's module kind after the edits: its bindings' (PG-5)."""
 
 
 @dataclass(slots=True)
@@ -157,6 +160,7 @@ def plan_item_edits(edits: Sequence[ItemEdit], context: ItemEditContext) -> Plan
             catalogue=context.catalogue,
             maximum_workflow_depth=context.codec.definition_limits.maximum_workflow_depth,
             vocabulary=context.codec.capability_vocabulary,
+            module=context.module,
         ),
     )
     return PlannedItemEdits(

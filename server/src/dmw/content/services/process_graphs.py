@@ -11,9 +11,14 @@ from dmw.content.model.collections import CollectionKind
 from dmw.content.model.project_items import ProcessItemVersion
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.graph.item_triples import PROCESS_ITEM_KINDS, item_version_quads
-from dmw.content.process.graph.process_graph import ProcessGraphInput, process_graph
+from dmw.content.process.graph.process_graph import (
+    LibraryGraphInput,
+    ProcessGraphInput,
+    process_graph,
+)
 from dmw.content.project.project_repository import list_item_files, required_blob
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.project_libraries import library_closure
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
@@ -25,6 +30,9 @@ if TYPE_CHECKING:
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId
+
+    type ModuleCurators = Mapping[ProjectId, Mapping[ProjectItemKind, frozenset[UserId]]]
+    """Each module's curators by item kind: the project's and its libraries'."""
 
 
 @final
@@ -41,43 +49,77 @@ class ProcessGraphService:
             reference.collection_id, CollectionKind.PROJECT_CONTENT
         )
         store = self._context.open_store(reference.collection_id)
-        curators = await self._context.project_curators.curators_by_kind(record.project_id)
+        if await in_worker_thread(lambda: store.commit_summary(reference.commit)) is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The project content has no version with this commit.",
+                details={"resource_kind": "collection_version", "version": str(reference)},
+            )
+        curators = await module_curators(self._context, reference, record.project_id)
+        return await in_worker_thread(
+            lambda: process_graph_at(self._context, reference, record.project_id, curators)
+        )
 
-        def read_graph() -> bytes:
-            if store.commit_summary(reference.commit) is None:
-                raise DmwError(
-                    ErrorCode.RESOURCE_NOT_FOUND,
-                    "The project content has no version with this commit.",
-                    details={"resource_kind": "collection_version", "version": str(reference)},
-                )
-            return process_graph_at(self._context, store, reference, record.project_id, curators)
 
-        return await in_worker_thread(read_graph)
+async def module_curators(
+    context: ContentContext, reference: CollectionVersionRef, project_id: ProjectId
+) -> ModuleCurators:
+    """The curators of the project and of every library version it depends on."""
+    curators = context.project_curators
+    libraries = await in_worker_thread(lambda: library_closure(context, reference))
+    return {
+        project_id: await curators.curators_by_kind(project_id),
+        **{
+            library.project_id: await curators.curators_by_kind(library.project_id)
+            for library in libraries
+        },
+    }
 
 
 def process_graph_at(
     context: ContentContext,
-    store: VersionStore,
     reference: CollectionVersionRef,
     project_id: ProjectId,
-    curators: Mapping[ProjectItemKind, frozenset[UserId]],
+    curators: ModuleCurators,
 ) -> bytes:
-    """Synchronous, for a worker thread: the graph at `reference.commit`, from the cache
-    if it holds it."""
-    inputs = tuple(
-        sorted((kind.value, tuple(sorted(map(str, users)))) for kind, users in curators.items())
+    """Synchronous, for a worker thread: the graph at `reference.commit` with its pinned
+    library closure (PG-5), from the cache if it holds it."""
+    libraries = library_closure(context, reference)
+    inputs = (
+        project_id,
+        tuple(str(library.version) for library in libraries),
+        tuple(
+            sorted(
+                (str(module), kind.value, tuple(sorted(map(str, users))))
+                for module, by_kind in curators.items()
+                for kind, users in by_kind.items()
+            )
+        ),
     )
     cache = context.process_graphs
     iris = context.instance_iris
+
+    def versions_at(version: CollectionVersionRef) -> tuple[ProcessItemVersion, ...]:
+        return process_item_versions(context.open_store(version.collection_id), version.commit)
+
     return cache.graph(
         reference,
-        (project_id, inputs),
+        inputs,
         lambda: process_graph(
             ProcessGraphInput(
                 content_version=reference,
                 project_id=project_id,
-                versions=process_item_versions(store, reference.commit),
-                curators=curators,
+                versions=versions_at(reference),
+                curators=curators.get(project_id, {}),
+                libraries=tuple(
+                    LibraryGraphInput(
+                        project_id=library.project_id,
+                        content_version=library.version,
+                        versions=versions_at(library.version),
+                        curators=curators.get(library.project_id, {}),
+                    )
+                    for library in libraries
+                ),
             ),
             iris,
             lambda version: cache.version_quads(

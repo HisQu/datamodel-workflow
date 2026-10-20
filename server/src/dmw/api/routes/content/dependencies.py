@@ -25,7 +25,13 @@ from dmw.api.routes.accounts.dependencies import (
     Accounts,
     CurrentPrincipal,
 )
-from dmw.content import CORPUS_CURATION_KIND, ContentModule, ItemLocation
+from dmw.content import (
+    CORPUS_CURATION_KIND,
+    ContentModule,
+    ItemEdit,
+    ItemLocation,
+    pinned_projects,
+)
 from dmw.kernel.ids import CollectionId, ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
@@ -58,6 +64,13 @@ class ContentCaller:
     async def require(self, action: Action, project_id: ProjectId) -> None:
         """Return if permitted in the project; otherwise `PERMISSION_DENIED`."""
         await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
+
+    async def require_readable_libraries(self, edits: Sequence[ItemEdit]) -> None:
+        """Return if the caller may read every library the edits' bindings pin: pinning a
+        library takes reading it (Q-98, built provisionally); otherwise
+        `PERMISSION_DENIED`."""
+        for library in sorted(pinned_projects(edits), key=str):
+            await self.require(Action.READ_PROJECT, library)
 
     async def model_version(
         self, project_id: ProjectId, commit: str | None

@@ -29,6 +29,7 @@ from dmw.content.process.definition_values import (
     DefinitionModel,
     ItemSelector,
     PinnedItemSelector,
+    RoleItemSelector,
     VersionRefText,
 )
 from dmw.content.process.lifecycle import (
@@ -48,6 +49,8 @@ AGENT_SKILLS_DESCRIPTION_LIMIT: Final = 1024
 is the configured, lower one."""
 _COMMENT_END: Final = "-->"
 _HEADER_LINE: Final = re.compile(r"<!-- (?P<key>[a-z_]+): (?P<value>.*) -->")
+ROLE_REFERENCE_PREFIX: Final = "role:"
+"""A bundled artifact named by role in a file line: `references/x.md = artifact role:<name>`."""
 _FILE_LINE_VALUE: Final = re.compile(r"(?P<path>\S+) = (?P<kind>tool|artifact) (?P<reference>\S+)")
 
 SkillName = Annotated[
@@ -206,7 +209,13 @@ def _file_line_value(bundled: BundledFile) -> str:
     if isinstance(bundled, BundledTool):
         return f"{bundled.path} = tool {bundled.tool}"
     artifact = bundled.artifact
-    reference = artifact.version if isinstance(artifact, PinnedItemSelector) else artifact.item
+    match artifact:
+        case PinnedItemSelector():
+            reference = artifact.version
+        case RoleItemSelector():
+            reference = f"{ROLE_REFERENCE_PREFIX}{artifact.role}"
+        case _:
+            reference = artifact.item
     return f"{bundled.path} = artifact {reference}"
 
 
@@ -217,7 +226,13 @@ def _parse_file_line(value: str) -> dict[str, object] | None:
     path, reference = match.group("path"), match.group("reference")
     if match.group("kind") == "tool":
         return {"path": path, "tool": reference}
-    selector = {"version": reference} if "@" in reference else {"item": reference}
+    selector = (
+        {"role": reference.removeprefix(ROLE_REFERENCE_PREFIX)}
+        if reference.startswith(ROLE_REFERENCE_PREFIX)
+        else {"version": reference}
+        if "@" in reference
+        else {"item": reference}
+    )
     return {"path": path, "artifact": selector}
 
 

@@ -25,7 +25,7 @@ from dmw.content.process.definition_context import (
     pinned,
     requirement_path_problems,
 )
-from dmw.content.process.definition_values import PinnedItemSelector
+from dmw.content.process.definition_values import FloatingItemSelector, PinnedItemSelector
 from dmw.content.process.selectors import FewShotExamplesSelector, RankedExamples, SelectorKind
 from dmw.content.process.step_inputs import InputSource, SelectorSource
 from dmw.content.process.tool_steps import (
@@ -229,7 +229,9 @@ def _output_problems(
         pinned(
             target.item.version, f"{propose_path}.as.item.version", target.kind, context, problems
         )
-    elif target.item != "new" and not context.item_exists(target.kind, target.item.item_id):
+    elif isinstance(target.item, FloatingItemSelector) and context.floating_target_missing(
+        target.kind, target.item.item_id
+    ):
         problems.append(
             DefinitionProblem(
                 f"{propose_path}.as.item", f"No {target.kind.value} has this item ID."

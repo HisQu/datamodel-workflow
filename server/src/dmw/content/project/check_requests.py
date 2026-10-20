@@ -60,6 +60,16 @@ class ProcessChecks:
     def __bool__(self) -> bool:
         return bool(self.shapes_checks or self.competency_question_checks)
 
+    def __add__(self, other: ProcessChecks) -> ProcessChecks:
+        """Both sets of checks: a project's own and a pinned library's (PG-5)."""
+        return ProcessChecks(
+            shapes_checks=(*self.shapes_checks, *other.shapes_checks),
+            competency_question_checks=(
+                *self.competency_question_checks,
+                *other.competency_question_checks,
+            ),
+        )
+
 
 def check_request_for(store: VersionStore, commit: GitObjectId) -> CheckRequest:
     """The model's request."""

@@ -21,6 +21,11 @@ from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_pat
 from dmw.content.project.project_repository import required_blob
 from dmw.content.services.check_runs import ProcessCheckScope, run_checks_at
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.project_libraries import (
+    ProjectLibraryService,
+    module_after,
+    read_bindings,
+)
 from dmw.content.services.question_imports import propose_question_import
 from dmw.content.versioning.ports import CommitDescription
 from dmw.content.versioning.repository_layout import (
@@ -56,7 +61,7 @@ _MAXIMUM_AUTHOR_COMMITS: Final = 100_000
 
 @final
 class ProjectChangeSetService:
-    __slots__ = ("_change_sets", "_conflicts", "_context", "_project_content")
+    __slots__ = ("_change_sets", "_conflicts", "_context", "_libraries", "_project_content")
 
     def __init__(
         self,
@@ -65,11 +70,13 @@ class ProjectChangeSetService:
         change_sets: ChangeSetService,
         project_content: ProjectContentService,
         conflicts: ConflictChecker,
+        libraries: ProjectLibraryService | None = None,
     ) -> None:
         self._context = context
         self._change_sets = change_sets
         self._project_content = project_content
         self._conflicts = conflicts
+        self._libraries = libraries or ProjectLibraryService(context)
 
     async def propose_question_import(
         self, *, project_id: ProjectId, actor: UserId, csv: str, export_date: date
@@ -330,11 +337,13 @@ class ProjectChangeSetService:
                 catalogue=self._context.step_catalogue,
                 new_item_id=ItemId.generate,
                 maximum_edits_per_commit=self._context.maximum_edits_per_commit,
+                module=module_after(edits, read_bindings(store, at_commit)),
             )
             return plan_item_edits(edits, context)
 
         plan = await in_worker_thread(plan_edits)
         await self._refuse_ids_of_other_collections(collection_id, plan.created_item_ids)
+        await self._libraries.require_valid_pins(collection_id, edits)
         return plan
 
     async def _commit_plan(

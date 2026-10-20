@@ -16,8 +16,13 @@ from urllib.parse import quote
 
 from dmw.content.model.canonical_json import canonical_json_bytes
 from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.bindings import ProjectBindings, project_bindings_of
 from dmw.content.process.definition_files import lifecycle_field
-from dmw.content.process.definition_values import FloatingItemSelector, PinnedItemSelector
+from dmw.content.process.definition_values import (
+    FloatingItemSelector,
+    PinnedItemSelector,
+    RoleItemSelector,
+)
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.lifecycle import NO_REPLACEMENT, LifecycleState, lifecycle_of
@@ -81,7 +86,8 @@ PROCESS_ITEM_KINDS: Final = frozenset(
     }
 )
 """The kinds the process graph describes (process-governance.md, Concepts). Capability
-overrides are configuration, not process; cookbooks and bindings have no format yet."""
+overrides are configuration, not process; cookbooks have no format yet. Bindings are
+artifacts of schema `dmw-bindings/1`, typed `dmwp:Bindings` as well (PG-5)."""
 
 KIND_CLASSES: Final[Mapping[ProjectItemKind, Iri]] = {
     ProjectItemKind.WORKFLOW: DMWP.term("Workflow"),
@@ -165,6 +171,9 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
             for source in content.derived_from:
                 triples.add(subject, PROV["wasDerivedFrom"], iris.version_reference(source))
                 _version_of(triples, source, iris)
+            bindings = project_bindings_of(content)
+            if bindings is not None:
+                _project_bindings(triples, subject, bindings, iris)
         case _:
             pass
     return tuple(triples.quads)
@@ -380,17 +389,51 @@ def _binding(
     triples.add(binding, DMWP.term("selectorKind"), Literal(selector.kind))
     triples.add(binding, DMWP.term("selectorVersion"), Literal(str(selector.version), XSD_INTEGER))
     for item_selector in item_selectors_of(selector):
-        triples.add(binding, DMWP.term("bindsItem"), _selected(triples, item_selector, iris))
+        _bind_target(triples, binding, item_selector, iris)
 
 
-def _selected(triples: _Triples, selector: ItemSelector, iris: InstanceIris) -> Iri:
+def _bind_target(
+    triples: _Triples, binding: Iri, selector: ItemSelector, iris: InstanceIris
+) -> None:
+    """What a binding reads: an item (floating), an item version (pinned) or a role."""
     match selector:
         case FloatingItemSelector():
-            return iris.item(selector.item_id)
+            triples.add(binding, DMWP.term("bindsItem"), iris.item(selector.item_id))
         case PinnedItemSelector():
             target = iris.item_version(selector.reference)
             triples.add(target, DMWP.term("versionOf"), iris.item(selector.item_id))
-            return target
+            triples.add(binding, DMWP.term("bindsItem"), target)
+        case RoleItemSelector():
+            triples.add(binding, DMWP.term("bindsRole"), _role(triples, selector.role, iris))
+
+
+def role_iri(iris: InstanceIris, name: str) -> Iri:
+    """A role, by name: one name means one data slot across libraries (PG-5)."""
+    return iris.base.child("roles", name)
+
+
+def _role(triples: _Triples, name: str, iris: InstanceIris) -> Iri:
+    role = role_iri(iris, name)
+    triples.types(role, DMWP.term("Role"))
+    triples.add(role, DMWP.term("key"), Literal(name))
+    return role
+
+
+def _project_bindings(
+    triples: _Triples, subject: Iri, bindings: ProjectBindings, iris: InstanceIris
+) -> None:
+    """A bindings artifact: each role it fills, and the item it fills it with (PG-5).
+    Its library pins belong to the module (`process_graph.py`, `dmwp:dependsOn`)."""
+    triples.types(subject, DMWP.term("Bindings"))
+    for name, target in sorted(bindings.roles.items()):
+        binding = subject.child("bindings", name)
+        triples.types(binding, DMWP.term("Binding"))
+        triples.add(subject, DMWP.term("binds"), binding)
+        triples.add(binding, DMWP.term("key"), Literal(name))
+        triples.add(binding, DMWP.term("selectorKind"), Literal("role_binding"))
+        triples.add(binding, DMWP.term("selectorVersion"), Literal("1", XSD_INTEGER))
+        triples.add(binding, DMWP.term("bindsRole"), _role(triples, name, iris))
+        triples.add(binding, DMWP.term("bindsItem"), iris.item(ItemId.parse(target)))
 
 
 def _tool(triples: _Triples, subject: Iri, tool: ToolContent) -> None:
@@ -422,6 +465,4 @@ def _skill(triples: _Triples, subject: Iri, skill: SkillContent, iris: InstanceI
                 triples.add(binding, DMWP.term("key"), Literal(bundled.path))
                 triples.add(binding, DMWP.term("selectorKind"), Literal("bundled_artifact"))
                 triples.add(binding, DMWP.term("selectorVersion"), Literal("1", XSD_INTEGER))
-                triples.add(
-                    binding, DMWP.term("bindsItem"), _selected(triples, bundled.artifact, iris)
-                )
+                _bind_target(triples, binding, bundled.artifact, iris)

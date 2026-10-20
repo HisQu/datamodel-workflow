@@ -34,7 +34,8 @@ def test_an_undeclared_term_is_refused() -> None:
 
 
 def test_reserved_terms_name_the_work_package_that_builds_them() -> None:
-    assert DMWP.reserved["Bindings"] == "GW-5"
-    assert DMWP.reserved["bindsRole"] == "GW-5"
+    assert DMWP.reserved["Cookbook"] == "SK-3"
+    assert DMWP.reserved["mentionsIri"] == "PS-4"
+    assert "Bindings" not in DMWP.reserved
     assert set(DMWP.reserved) <= DMWP.declared
     assert DMWP.abstract <= DMWP.declared

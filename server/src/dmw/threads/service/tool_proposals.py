@@ -118,7 +118,7 @@ class ToolProposals:
         if target.item == "new":
             edit: ItemEdit = CreateItem(content=content, item_id=None)
         else:
-            item_id = target.item.item_id
+            item_id = await self._content.process_items.proposal_target(run.project_id, target.item)
             if await self._unchanged(run.project_id, item_id, target.kind, content):
                 return None
             edit = ReplaceItem(item_id=item_id, content=content, based_on=None)

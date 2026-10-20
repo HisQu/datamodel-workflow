@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.requirements import requirement_problems
 from dmw.kernel.config import shipped_capability_vocabulary
 from dmw.kernel.refs import VersionRef
@@ -52,6 +53,15 @@ class DefinitionContext:
     catalogue: StepCatalogue
     maximum_workflow_depth: int
     vocabulary: CapabilityVocabulary = field(default_factory=shipped_capability_vocabulary)
+    module: ModuleKind = ModuleKind.PROJECT
+    """What the definitions' project is (its bindings, PG-5). A library holds no project
+    data, so a floating item ID in it names no item of its own and is not looked up: PS-4
+    reports it as a finding instead."""
+
+    def floating_target_missing(self, kind: ProjectItemKind, item_id: ItemId) -> bool:
+        """Whether a floating item ID is a definition problem: in a project, when no item
+        of `kind` has it."""
+        return self.module is ModuleKind.PROJECT and not self.item_exists(kind, item_id)
 
     def read(self, reference: VersionRef) -> ProcessContent | None:
         resolved = self.resolve(reference)

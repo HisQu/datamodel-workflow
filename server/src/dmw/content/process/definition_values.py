@@ -27,6 +27,8 @@ __all__ = [
     "OneLineText",
     "OptionalOneLineText",
     "PinnedItemSelector",
+    "RoleItemSelector",
+    "RoleName",
     "ThreadEntryRefText",
     "VersionRefText",
     "is_unset",
@@ -87,6 +89,18 @@ class PinnedItemSelector(DefinitionModel):
         return VersionRef.parse(self.version)
 
 
-type ItemSelector = FloatingItemSelector | PinnedItemSelector
-"""Names a content item in one of two explicit ways (W-4): `{"item": …}` floats,
-`{"version": …}` is pinned."""
+RoleName = Annotated[str, StringConstraints(pattern=KEY_NAME_PATTERN)]
+"""A named data slot a library item reads, such as `corpus_description` (PG-5)."""
+
+
+class RoleItemSelector(DefinitionModel):
+    """The item the Thread's project binds to this role in its bindings artifact, as of
+    the Thread's bound content version (process-governance.md PG-5); the turn records
+    what it resolved to. How a library item reads project data without naming an ID."""
+
+    role: RoleName
+
+
+type ItemSelector = FloatingItemSelector | PinnedItemSelector | RoleItemSelector
+"""Names a content item in one of three explicit ways (W-4, PG-5): `{"item": …}` floats,
+`{"version": …}` is pinned, `{"role": …}` floats through the project's bindings."""

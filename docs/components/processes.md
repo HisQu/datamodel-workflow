@@ -696,11 +696,17 @@ Workflow versions stay the same.
 - **What a project must bind:** every data item that the steps it runs name by floating
   ID must exist in its content. Otherwise preparation fails with `resource_not_found`. It
   may bind anything else the table lists.
-- **Another project:** an item ID is unique on a server. So a second project holds its own
-  copies of the generic definitions. Each copy has the project's own IDs and names that
-  project's data items. Apart from the IDs, the copies are byte for byte the same as the
-  originals (`seed/rg/derivation.toml`). Binding a data item by its role in the project,
-  not by item ID, would make these copies unnecessary. That is not built.
+- **By role (2026-10-20, [process-governance.md PG-5](process-governance.md#pg-5--modules-a-library-of-generic-items-projects-that-bind-them-by-role)):**
+  any `ItemSelector` may be `{"role": "<name>"}` instead of an item ID: a step's selector,
+  a skill's bundled artifact (`= artifact role:<name>` in the header), or a tool step's
+  `propose.as.item`. It resolves through the project's bindings artifact
+  (`dmw-bindings/1`) at the Thread's bound content version, like a floating ID; an
+  unbound role is `resource_not_found` with `resource_kind: role`.
+- **Another project:** it pins the library that holds the generic items, in its bindings,
+  and binds each role to its own data item. Nothing is copied
+  ([process-governance.md, As built lane B](process-governance.md#as-built-lane-b-2026-10-20));
+  the RG seed's ID-remapped copies (`seed/rg/derivation.toml`) are gone. A copy with
+  `derived_from` stays the way to fork an item.
 
 ## As built: Python tools, workspace files and corpus imports (MVP 2, 2026-10-19)
 

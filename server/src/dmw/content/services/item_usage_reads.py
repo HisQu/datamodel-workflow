@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.conflicts.item_usage import finding_item_of
 from dmw.content.model.project_items import ProcessItemVersion
-from dmw.content.process.definition_values import PinnedItemSelector
+from dmw.content.process.definition_values import PinnedItemSelector, RoleItemSelector
 from dmw.content.process.selectors import item_selectors_of
 from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
@@ -187,7 +187,7 @@ class _ReadScan:
 
     def _named(self, selectors: Iterable[ItemSelector]) -> ItemRead | None:
         for selector in selectors:
-            if selector.item_id == self._item_id:
+            if not isinstance(selector, RoleItemSelector) and selector.item_id == self._item_id:
                 pinned = selector.reference if isinstance(selector, PinnedItemSelector) else None
                 return ItemRead(ItemReadKind.SELECTOR, selected_version=pinned, via=None)
         return None

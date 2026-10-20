@@ -79,12 +79,12 @@ dmwp:Cookbook a owl:Class ;
     dmwp:reservedFor "SK-3" .
 
 dmwp:Bindings a owl:Class ;
-    rdfs:subClassOf dmwp:ItemVersion ;
-    dmwp:reservedFor "GW-5" .
+    rdfs:subClassOf dmwp:Artifact ;
+    rdfs:comment "A project's bindings: an artifact of schema dmw-bindings/1 that fills roles with the project's items and pins library versions." .
 
 dmwp:Role a owl:Class ;
     rdfs:subClassOf prov:Role ;
-    dmwp:reservedFor "GW-5" .
+    rdfs:comment "A named data slot a library item reads; a project's bindings fill it with one of its items." .
 
 dmwp:Binding a owl:Class ;
     rdfs:comment "How one placeholder or tool input is filled by a selector." .
@@ -108,15 +108,15 @@ dmwp:ExtractionResult a owl:Class ;
 
 dmwp:Module a owl:Class ; dmwp:abstract true .
 dmwp:Project a owl:Class ; rdfs:subClassOf dmwp:Module .
-dmwp:Library a owl:Class ; rdfs:subClassOf dmwp:Module ; dmwp:reservedFor "GW-7" .
+dmwp:Library a owl:Class ; rdfs:subClassOf dmwp:Module .
 
 dmwp:inModule a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:domain dmwp:Item ;
     rdfs:range dmwp:Module .
 
 dmwp:dependsOn a owl:ObjectProperty ;
-    rdfs:domain dmwp:Project ;
-    dmwp:reservedFor "GW-7" .
+    rdfs:domain dmwp:Module ;
+    rdfs:comment "A module's exact dependency on a library content version, like owl:imports of a version IRI." .
 
 # ---------------------------------------------------------------- pins
 
@@ -145,8 +145,7 @@ dmwp:bindsItem a owl:ObjectProperty ;
 
 dmwp:bindsRole a owl:ObjectProperty ;
     rdfs:domain dmwp:Binding ;
-    rdfs:range dmwp:Role ;
-    dmwp:reservedFor "GW-5" .
+    rdfs:range dmwp:Role .
 
 dmwp:selectorKind a owl:DatatypeProperty ; rdfs:domain dmwp:Binding ; rdfs:range xsd:string .
 dmwp:selectorVersion a owl:DatatypeProperty ; rdfs:domain dmwp:Binding ; rdfs:range xsd:integer .

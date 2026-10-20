@@ -30,6 +30,7 @@ from dmw.content.services.process_items import ProcessItemService
 from dmw.content.services.process_lifecycles import ProcessLifecycleService
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
+from dmw.content.services.project_libraries import ProjectLibraryService
 from dmw.content.services.reviews import ReviewService
 from dmw.content.services.source_scopes import SourceScopeService
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
@@ -68,6 +69,8 @@ class ContentModule:
     process_discovery: ProcessDiscoveryService
     process_graphs: ProcessGraphService
     process_lifecycles: ProcessLifecycleService
+    project_libraries: ProjectLibraryService
+    """A project's bindings and the library versions it pins (PG-5)."""
     item_usage: ItemUsageService
     ontology: OntologyService
     reviews: ReviewService
@@ -179,17 +182,19 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     change_sets = ChangeSetService(context)
     project_content = ProjectContentService(context)
     ontology = OntologyService(context)
+    project_libraries = ProjectLibraryService(context)
     project_change_sets = ProjectChangeSetService(
         context,
         change_sets=change_sets,
         project_content=project_content,
         conflicts=ConflictChecker(context, ontology),
+        libraries=project_libraries,
     )
-    process_items = ProcessItemService(context, project_content)
+    process_items = ProcessItemService(context, project_content, project_libraries)
     return ContentModule(
         corpora=CorpusService(context),
         source_scopes=SourceScopeService(context),
-        collection_versions=CollectionVersionService(context),
+        collection_versions=CollectionVersionService(context, project_libraries),
         change_sets=change_sets,
         corpus_change_sets=CorpusChangeSetService(context, change_sets),
         project_content=project_content,
@@ -198,6 +203,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         process_discovery=ProcessDiscoveryService(context),
         process_graphs=ProcessGraphService(context),
         process_lifecycles=ProcessLifecycleService(context, project_content, process_items),
+        project_libraries=project_libraries,
         item_usage=ItemUsageService(context, project_content, process_items),
         ontology=ontology,
         reviews=ReviewService(

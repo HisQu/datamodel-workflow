@@ -25,6 +25,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.bindings import project_bindings_of
 from dmw.content.process.capability_overrides import (
     CapabilityOverridesContent,
     override_problems,
@@ -37,7 +39,7 @@ from dmw.content.process.definition_context import (
     requirement_path_problems,
 )
 from dmw.content.process.definition_files import lifecycle_field
-from dmw.content.process.definition_values import PinnedItemSelector
+from dmw.content.process.definition_values import FloatingItemSelector, PinnedItemSelector
 from dmw.content.process.flattening import flatten_workflow, step_part_kinds
 from dmw.content.process.lifecycle import lifecycle_of, lifecycle_transition_problem
 from dmw.content.process.prompts import PromptContent
@@ -64,6 +66,7 @@ from dmw.content.process.values import ValueKind
 from dmw.content.process.workflows import StepUse, SubWorkflowUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -75,7 +78,6 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.definition_values import ItemSelector
     from dmw.content.process.selectors import Selector
-    from dmw.kernel.ids import ItemId
 
 __all__ = [
     "DefinitionContext",
@@ -163,7 +165,7 @@ def definition_problems(
                 for index, message in override_problems(content, context.vocabulary)
             ]
         case _:
-            return []
+            return _bindings_problems(content, path, context)
 
 
 def _agent_step_problems(
@@ -428,6 +430,21 @@ def _sub_workflow_parts(
     return parts
 
 
+def _bindings_problems(
+    content: ProcessContent, path: str, context: DefinitionContext
+) -> list[DefinitionProblem]:
+    """A bindings artifact's roles each name an item of the project (PG-5); library pins
+    are checked where other projects' content is read (`require_valid_pins`)."""
+    bindings = project_bindings_of(content) if isinstance(content, ArtifactContent) else None
+    if bindings is None:
+        return []
+    return [
+        DefinitionProblem(f"{path}.content.roles.{role}", "No item of the project has this ID.")
+        for role, target in sorted(bindings.roles.items())
+        if not any(context.item_exists(kind, ItemId.parse(target)) for kind in ProjectItemKind)
+    ]
+
+
 def _skill_problems(
     skill: SkillContent, path: str, context: DefinitionContext
 ) -> list[DefinitionProblem]:
@@ -446,7 +463,9 @@ def _skill_problems(
                 context,
                 problems,
             )
-        elif not context.item_exists(ProjectItemKind.ARTIFACT, artifact.item_id):
+        elif isinstance(artifact, FloatingItemSelector) and context.floating_target_missing(
+            ProjectItemKind.ARTIFACT, artifact.item_id
+        ):
             problems.append(
                 DefinitionProblem(f"{file_path}.artifact.item", "No artifact has this item ID.")
             )

@@ -11,14 +11,20 @@ import pytest
 
 from dmw.content.corpus.import_input import ImportMode
 from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind
+from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.process.graph.item_triples import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import (
+    LibraryGraphInput,
     ProcessGraphInput,
     change_context,
     process_graph,
 )
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
+from dmw.content.process.selectors import ItemValueSelector
+from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.steps import ChangeSetOutput, StepContent
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -45,6 +51,10 @@ CONTENT_VERSION: Final = CollectionVersionRef(
 )
 PROJECT: Final = ProjectId.generate()
 CURATOR: Final = UserId.generate()
+LIBRARY: Final = ProjectId.generate()
+LIBRARY_VERSION: Final = CollectionVersionRef(
+    collection_id=CollectionId.generate(), commit=GitObjectId("b" * 40)
+)
 RDF_TYPE: Final = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>"
 _NAMESPACE_TERM: Final = re.compile(re.escape(f"<{PROCESS_NAMESPACE}") + r"([A-Za-z]+)>")
 
@@ -125,16 +135,95 @@ def _fictional_versions() -> list[ProcessItemVersion]:
     return versions
 
 
-def _graph(versions: list[ProcessItemVersion]) -> bytes:
+def _bindings(module: ModuleKind, *, roles: dict[str, str], pins: bool) -> ProcessItemVersion:
+    content = ArtifactContent.model_validate(
+        {
+            "kind": "artifact",
+            "name": "Fictional bindings",
+            "description": "Binds the fictional roles of the library's items.",
+            "media_type": "application/json",
+            "schema": BINDINGS_SCHEMA,
+            "derived_from": [],
+            "content": {
+                "module": module.value,
+                "libraries": {str(LIBRARY): str(LIBRARY_VERSION)} if pins else {},
+                "roles": dict(roles),
+            },
+        }
+    )
+    return ProcessItemVersion(
+        reference=VersionRef(item_id=ItemId.generate(), version=GitObjectId("c" * 40)),
+        content=content,
+    )
+
+
+def _library() -> LibraryGraphInput:
+    """A fictional library: a step that reads the guideline by role, and its bindings."""
+    step = next(
+        version
+        for version in _seed_versions()
+        if isinstance(version.content, StepContent)
+        and any(
+            isinstance(source, SelectorSource) and isinstance(source.selector, ItemValueSelector)
+            for source in getattr(version.content.definition, "placeholders", {}).values()
+        )
+    )
+    assert isinstance(step.content, StepContent)
+    placeholders = {
+        name: (
+            source.model_copy(
+                update={
+                    "selector": source.selector.model_copy(
+                        update={"item": RoleItemSelector(role="guideline")}
+                    )
+                }
+            )
+            if isinstance(source, SelectorSource) and isinstance(source.selector, ItemValueSelector)
+            else source
+        )
+        for name, source in step.content.definition.placeholders.items()  # type: ignore[union-attr]
+    }
+    by_role = step.content.model_copy(
+        update={
+            "definition": step.content.definition.model_copy(update={"placeholders": placeholders})
+        }
+    )
+    return LibraryGraphInput(
+        project_id=LIBRARY,
+        content_version=LIBRARY_VERSION,
+        versions=(
+            ProcessItemVersion(
+                reference=VersionRef(item_id=ItemId.generate(), version=GitObjectId("d" * 40)),
+                content=by_role,
+            ),
+            _bindings(ModuleKind.LIBRARY, roles={}, pins=False),
+        ),
+    )
+
+
+def _graph(
+    versions: list[ProcessItemVersion], libraries: tuple[LibraryGraphInput, ...] = ()
+) -> bytes:
     return process_graph(
         ProcessGraphInput(
             content_version=CONTENT_VERSION,
             project_id=PROJECT,
             versions=tuple(versions),
             curators={kind: frozenset({CURATOR}) for kind in PROCESS_ITEM_KINDS},
+            libraries=libraries,
         ),
         IRIS,
     )
+
+
+def _with_library() -> bytes:
+    """The seed, fictional versions, and a project's bindings pinning a library."""
+    seed = _seed_versions()
+    guideline = next(version for version in seed if version.kind is ProjectItemKind.ARTIFACT)
+    bindings = _bindings(
+        ModuleKind.PROJECT, roles={"guideline": str(guideline.reference.item_id)}, pins=True
+    )
+    return _graph([*seed, *_fictional_versions(), bindings], (_library(),))
 
 
 def test_the_graph_of_the_seed_is_deterministic_and_has_no_blank_nodes() -> None:
@@ -158,7 +247,7 @@ def test_a_workflow_is_a_plan_of_its_step_uses_with_pins_and_data_links() -> Non
 
 
 def test_every_written_term_is_declared_and_every_declared_term_is_written() -> None:
-    graph = _graph([*_seed_versions(), *_fictional_versions()])
+    graph = _with_library()
     context = change_context(
         [version.reference for version in _seed_versions()[:1]], CONTENT_VERSION, IRIS
     )
@@ -170,7 +259,7 @@ def test_every_written_term_is_declared_and_every_declared_term_is_written() -> 
 
 @pytest.mark.asyncio
 async def test_the_graph_conforms_to_the_vocabulary_shapes(settings: DmwSettings) -> None:
-    graph = _graph([*_seed_versions(), *_fictional_versions()])
+    graph = _with_library()
     vocabulary = RdfGraphSource(name="dmw-process@1", turtle=DMWP.turtle)
     engine = build_check_engine(settings.data.checks)
     engine.start()
@@ -188,3 +277,18 @@ async def test_the_graph_conforms_to_the_vocabulary_shapes(settings: DmwSettings
         await engine.stop()
     (result,) = report.results
     assert result.status is CheckStatus.PASSED, [finding.message for finding in result.findings]
+
+
+def test_a_project_depends_on_its_library_whose_items_bind_roles() -> None:
+    text = _with_library().decode()
+    library = IRIS.project(LIBRARY).value
+    project = IRIS.project(PROJECT).value
+    assert f"<{library}> {RDF_TYPE} <{DMWP.term('Library').value}> ." in text
+    assert f"<{project}> {RDF_TYPE} <{DMWP.term('Project').value}> ." in text
+    depends_on = DMWP.term("dependsOn").value
+    assert (
+        f"<{project}> <{depends_on}> <{IRIS.collection_version(LIBRARY_VERSION).value}> ." in text
+    )
+    role = f"<{IRIS.base.value}/roles/guideline>"
+    assert f"<{DMWP.term('bindsRole').value}> {role} ." in text
+    assert f"{role} {RDF_TYPE} <{DMWP.term('Role').value}> ." in text

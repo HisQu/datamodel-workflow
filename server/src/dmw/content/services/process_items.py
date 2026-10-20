@@ -18,11 +18,11 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.model.change_sets import ChangeSetState
 from dmw.content.model.collections import CollectionKind
-from dmw.content.model.project_items import ProcessItemVersion, RdfItemVersion
+from dmw.content.model.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
+from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.definition_files import parse_definition
-from dmw.content.process.definition_values import PinnedItemSelector
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
@@ -30,17 +30,22 @@ from dmw.content.process.skill_rendering import BundledToolSummary, render_skill
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
 from dmw.content.process.steps import StepContent
 from dmw.content.process.tools import ToolContent
-from dmw.content.process.values import ItemValue
 from dmw.content.process.workflows import WorkflowContent
-from dmw.content.project.item_kinds import ProjectItemKind, item_paths
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files, required_blob
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.item_resolution import ItemResolution
 from dmw.content.services.process_repository import (
     is_reviewed,
     merge_that_introduced,
     read_definition,
     validation_problems,
+)
+from dmw.content.services.project_libraries import (
+    BindingsAt,
+    ProjectLibraryService,
+    read_bindings,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
@@ -49,11 +54,9 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.model.change_sets import ChangeSetRecord
-    from dmw.content.model.project_items import ProjectItemVersion
     from dmw.content.process.catalogue import StepCatalogueListing
     from dmw.content.process.definition_checks import DefinitionProblem
     from dmw.content.process.definition_files import ProcessContent
-    from dmw.content.process.definition_values import ItemSelector
     from dmw.content.process.flattening import FlatWorkflow
     from dmw.content.process.skill_rendering import RenderedSkill
     from dmw.content.project.item_contents import AnyItemContent
@@ -78,6 +81,8 @@ class WorkflowListingEntry:
     name: str
     description: str
     step_count: int
+    library: ProjectId | None = None
+    """The library project the Workflow comes from; `None` for the project's own (PG-5)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,12 +100,18 @@ class StoredCapabilityOverrides:
 
 
 @final
-class ProcessItemService:
-    __slots__ = ("_context", "_project_content")
+class ProcessItemService(ItemResolution):
+    __slots__ = ("_context", "_libraries", "_project_content")
 
-    def __init__(self, context: ContentContext, project_content: ProjectContentService) -> None:
+    def __init__(
+        self,
+        context: ContentContext,
+        project_content: ProjectContentService,
+        libraries: ProjectLibraryService | None = None,
+    ) -> None:
         self._context = context
         self._project_content = project_content
+        self._libraries = libraries or ProjectLibraryService(context)
 
     async def reference_for(
         self, project_id: ProjectId, item_id: ItemId, content: AnyItemContent
@@ -237,6 +248,7 @@ class ProcessItemService:
                 codec=self._context.item_files,
                 catalogue=self._context.step_catalogue,
                 item_id=item_id,
+                module=_module_of(read_bindings(store, head) if store and head else None),
             )
 
         return await in_worker_thread(problems)
@@ -274,72 +286,6 @@ class ProcessItemService:
                     await self.open_artifact(artifact_reference)
                 )
         return render_skill(reference, skill, artifacts, tuple(tools))
-
-    async def resolve_item(
-        self, version: CollectionVersionRef, selector: ItemSelector, kind: ProjectItemKind
-    ) -> VersionRef:
-        """The exact item version a selector names at a model version: a floating one as
-        of that version, a pinned one as it is, if it is an item of `kind` in the same
-        project content. `RESOURCE_NOT_FOUND` otherwise."""
-        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
-
-        def resolve() -> VersionRef | None:
-            store = self._context.open_store(version.collection_id)
-            if isinstance(selector, PinnedItemSelector):
-                reference = selector.reference
-                content = store.read_blob(reference.version)
-                if content is None:
-                    return None
-                item_version = self._context.item_files.item_version(reference, content)
-                return reference if item_version.kind is kind else None
-            stored = next(
-                (
-                    found
-                    for path in item_paths(kind, selector.item_id)
-                    if (found := store.read_file(version.commit, path)) is not None
-                ),
-                None,
-            )
-            if stored is None:
-                return None
-            return VersionRef(item_id=selector.item_id, version=stored.blob)
-
-        try:
-            resolved = await in_worker_thread(resolve)
-        except DmwError as error:
-            if error.code is not ErrorCode.STORED_CONTENT_INVALID:
-                raise
-            resolved = None
-        if resolved is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                f"The model version has no {kind.value.replace('_', ' ')} for this selector.",
-                details={"resource_kind": "item", "item_kind": kind.value},
-            )
-        return resolved
-
-    async def find_item(self, version: CollectionVersionRef, item_id: ItemId) -> VersionRef:
-        """The version an item of any kind has at a model version; `RESOURCE_NOT_FOUND` if
-        the version holds no such item."""
-        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
-
-        def resolve() -> VersionRef | None:
-            store = self._context.open_store(version.collection_id)
-            for kind in ProjectItemKind:
-                for path in item_paths(kind, item_id):
-                    stored = store.read_file(version.commit, path)
-                    if stored is not None:
-                        return VersionRef(item_id=item_id, version=stored.blob)
-            return None
-
-        reference = await in_worker_thread(resolve)
-        if reference is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "The model version has no item with this ID.",
-                details={"resource_kind": "item", "item_id": str(item_id)},
-            )
-        return reference
 
     async def merged_change_set_of(self, reference: VersionRef) -> ChangeSetRecord | None:
         """The merged change set that brought this item version into `main`, if any: its
@@ -386,19 +332,6 @@ class ProcessItemService:
         )
         return ItemReview(author=merged.opened_by, reviewers=tuple(dict.fromkeys(approvers)))
 
-    async def item_value(self, version: CollectionVersionRef, selector: ItemSelector) -> ItemValue:
-        """The item a selector names at a model version, of whatever kind, as an `item`
-        value: `{ref, kind, content}` with the content as the API shows it (P-6)."""
-        reference = (
-            selector.reference
-            if isinstance(selector, PinnedItemSelector)
-            else await self.find_item(version, selector.item_id)
-        )
-        item_version = await self._project_content.open_item(reference)
-        return ItemValue(
-            ref=str(reference), kind=item_version.kind, content=item_content_json(item_version)
-        )
-
     async def list_workflows(
         self, version: CollectionVersionRef, *, text_filter: str | None
     ) -> WorkflowListing:
@@ -406,28 +339,13 @@ class ProcessItemService:
         filter, ignoring case."""
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         needle = text_filter.casefold().strip() if text_filter else ""
+        libraries = await self._libraries.library_versions(version)
+        modules = ((version, None), *((pin.version, pin.project_id) for pin in libraries))
 
         def read_listing() -> WorkflowListing:
-            store = self._context.open_store(version.collection_id)
             entries: list[WorkflowListingEntry] = []
-            for item_file in list_item_files(store, version.commit):
-                if item_file.location.kind is not ProjectItemKind.WORKFLOW:
-                    continue
-                workflow = parse_definition(required_blob(store, item_file.file.blob)).content
-                if not isinstance(workflow, WorkflowContent):
-                    continue
-                if needle and needle not in f"{workflow.name}\n{workflow.description}".casefold():
-                    continue
-                entries.append(
-                    WorkflowListingEntry(
-                        reference=VersionRef(
-                            item_id=item_file.location.item_id, version=item_file.file.blob
-                        ),
-                        name=workflow.name,
-                        description=workflow.description,
-                        step_count=len(workflow.steps),
-                    )
-                )
+            for module_version, library in modules:
+                entries.extend(_workflow_entries(self._context, module_version, library, needle))
             return WorkflowListing(version=version, workflows=tuple(entries))
 
         return await in_worker_thread(read_listing)
@@ -461,21 +379,38 @@ class ProcessItemService:
         return item_version.content
 
 
-def item_content_json(item_version: ProjectItemVersion) -> JsonValue:
-    """An item version's content as the API shows it."""
-    match item_version:
-        case RdfItemVersion():
-            return {
-                "kind": item_version.kind.value,
-                "name": item_version.name,
-                "turtle": item_version.turtle,
-            }
-        case ProcessItemVersion():
-            dumped: JsonValue = item_version.content.model_dump(mode="json", by_alias=True)
-            return dumped
-        case _:
-            content: JsonValue = item_version.content.model_dump(mode="json", by_alias=True)
-            return content
+def _module_of(bindings: BindingsAt | None) -> ModuleKind:
+    return ModuleKind.PROJECT if bindings is None else bindings.bindings.module
+
+
+def _workflow_entries(
+    context: ContentContext,
+    version: CollectionVersionRef,
+    library: ProjectId | None,
+    needle: str,
+) -> list[WorkflowListingEntry]:
+    """The Workflows of one module version whose name or description holds `needle`."""
+    store = context.open_store(version.collection_id)
+    entries: list[WorkflowListingEntry] = []
+    for item_file in list_item_files(store, version.commit):
+        if item_file.location.kind is not ProjectItemKind.WORKFLOW:
+            continue
+        workflow = parse_definition(required_blob(store, item_file.file.blob)).content
+        if not isinstance(workflow, WorkflowContent):
+            continue
+        if needle and needle not in f"{workflow.name}\n{workflow.description}".casefold():
+            continue
+        reference = VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob)
+        entries.append(
+            WorkflowListingEntry(
+                reference=reference,
+                name=workflow.name,
+                description=workflow.description,
+                step_count=len(workflow.steps),
+                library=library,
+            )
+        )
+    return entries
 
 
 def _artifact_text(artifact: ArtifactContent) -> str:

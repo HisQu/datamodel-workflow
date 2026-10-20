@@ -3,7 +3,8 @@ the report as a check run for that commit.
 
 A change set that touches a process item, or a shapes item or question that might check the
 process graph, also gets the second request on the process graph (process-governance.md
-PG-3) if the project has any process checks. Its report joins the same check run.
+PG-3) if the project or a library it pins has any process checks: a library's shapes and
+questions check every project that pins it (PG-5). Its report joins the same check run.
 """
 
 from __future__ import annotations
@@ -22,7 +23,8 @@ from dmw.content.project.check_requests import (
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process_graphs import process_graph_at
+from dmw.content.services.process_graphs import module_curators, process_graph_at
+from dmw.content.services.project_libraries import library_closure
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
@@ -65,7 +67,7 @@ async def run_checks_at(
         item.kind in PROCESS_CHECK_TRIGGERS for item in process.touched
     )
     curators = (
-        await context.project_curators.curators_by_kind(process.project_id)
+        await module_curators(context, version, process.project_id)
         if process is not None and wants_process_checks
         else {}
     )
@@ -76,6 +78,9 @@ async def run_checks_at(
         if process is None or not wants_process_checks:
             return model_request, None
         checks = process_checks_for(store, commit)
+        for library in library_closure(context, version):
+            library_store = context.open_store(library.version.collection_id)
+            checks = checks + process_checks_for(library_store, library.version.commit)
         if not checks:
             return model_request, None
         touched_ids = {item.item_id for item in process.touched}
@@ -84,7 +89,7 @@ async def run_checks_at(
             for item_file in list_item_files(store, commit)
             if item_file.location.item_id in touched_ids
         ]
-        graph = process_graph_at(context, store, version, process.project_id, curators)
+        graph = process_graph_at(context, version, process.project_id, curators)
         context_graph = change_context(touched_versions, version, context.instance_iris)
         return model_request, process_check_request(checks, graph, context_graph)
 

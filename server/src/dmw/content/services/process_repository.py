@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 from pydantic import TypeAdapter, ValidationError
 
 from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.process.bindings import ModuleKind
 from dmw.content.process.definition_checks import (
     DefinitionContext,
     DefinitionProblem,
@@ -109,6 +110,7 @@ def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
     codec: ItemFileCodec,
     catalogue: StepCatalogue,
     item_id: ItemId,
+    module: ModuleKind = ModuleKind.PROJECT,
 ) -> list[DefinitionProblem]:
     """Every problem saving `raw_content` as item `item_id` on top of `main` would report:
     its shape, its size limits and the cross-item rules (W-12, P-12). With no repository
@@ -138,5 +140,6 @@ def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
         catalogue=catalogue,
         maximum_workflow_depth=codec.definition_limits.maximum_workflow_depth,
         vocabulary=codec.capability_vocabulary,
+        module=module,
     )
     return definition_problems(content, "content", context)

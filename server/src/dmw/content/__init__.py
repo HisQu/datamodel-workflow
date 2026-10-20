@@ -126,6 +126,7 @@ from dmw.content.process.artifacts import (
     ArtifactMediaType,
     artifact_content_as,
 )
+from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind, ProjectBindings
 from dmw.content.process.capability_overrides import (
     CapabilityOverrideEntry,
     CapabilityOverridesContent,
@@ -145,6 +146,7 @@ from dmw.content.process.definition_values import (
     FloatingItemSelector,
     ItemSelector,
     PinnedItemSelector,
+    RoleItemSelector,
 )
 from dmw.content.process.discovery.index import ProcessUsage
 from dmw.content.process.discovery.ranking import DiscoverableItem, RankedItem
@@ -329,6 +331,7 @@ from dmw.content.services.process_items import (
 from dmw.content.services.process_lifecycles import RunScope
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
+from dmw.content.services.project_libraries import pinned_projects
 from dmw.content.services.reviews import CoverageOf, ReviewService
 from dmw.content.versioning.ports import (
     CommitDescription,
@@ -339,6 +342,7 @@ from dmw.content.versioning.ports import (
 )
 
 __all__ = [
+    "BINDINGS_SCHEMA",
     "CHANGE_SET_STATE_MACHINE",
     "CORPUS_CURATION_KIND",
     "CURATABLE_ITEM_KINDS",
@@ -480,6 +484,7 @@ __all__ = [
     "MetadataScope",
     "ModelLocation",
     "ModelUse",
+    "ModuleKind",
     "OntologyModuleContent",
     "OntologyModuleSummary",
     "OntologyService",
@@ -503,6 +508,7 @@ __all__ = [
     "ProcessItemService",
     "ProcessItemVersion",
     "ProcessUsage",
+    "ProjectBindings",
     "ProjectChangeSetService",
     "ProjectContentService",
     "ProjectCurators",
@@ -535,6 +541,7 @@ __all__ = [
     "ReviewService",
     "ReviewSummary",
     "ReviewView",
+    "RoleItemSelector",
     "RunScope",
     "ScopeUnit",
     "Segment",
@@ -612,6 +619,7 @@ __all__ = [
     "fitted_name",
     "parameter_value_problem",
     "parse_tool_reference",
+    "pinned_projects",
     "read_item_file",
     "review_subjects",
     "value_problems",

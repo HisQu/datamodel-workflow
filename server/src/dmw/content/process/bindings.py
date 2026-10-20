@@ -1,0 +1,75 @@
+"""Project bindings: which library versions a project pins, and which of its own items
+fill the roles library items read (process-governance.md PG-5, ADR-0021).
+
+An `artifact` of schema `dmw-bindings/1` (`application/json`), at most one per project:
+
+    {"module": "project",
+     "libraries": {"<library project id>": "<content collection id>@<commit>"},
+     "roles": {"corpus_description": "<item id>", "label_list": "<item id>"}}
+
+- `module` says what the project is: a `project` runs library items with its own data; a
+  `library` holds generic items that read data only by role (PS-4) and that other
+  projects pin. Projects depend on libraries, never the reverse (PS-11).
+- `libraries` pins each library's content version exactly, like `owl:imports` of a
+  version IRI. A library bump is a reviewed edit of this map.
+- `roles` floats: a `{"role": …}` selector resolves to the bound item's version at the
+  Thread's content version, as `{"item": …}` would.
+
+Pure: the model and the rules on its values. Whether a pin or a target exists is checked
+where the repository is read (`definition_checks.py`, `services/project_libraries.py`).
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final
+
+from pydantic import Field
+
+from dmw.content.process.definition_values import DefinitionModel, RoleName
+from dmw.kernel.ids import ItemId, ProjectId
+from dmw.kernel.reference_texts import CollectionVersionRefText, ItemIdText, ProjectIdText
+from dmw.kernel.refs import CollectionVersionRef
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from dmw.content.process.artifacts import ArtifactContent
+
+BINDINGS_SCHEMA: Final = "dmw-bindings/1"
+MAXIMUM_LIBRARIES: Final = 20
+MAXIMUM_ROLES: Final = 200
+
+
+class ModuleKind(StrEnum):
+    """What a project's process items are to others (PG-5)."""
+
+    PROJECT = "project"
+    LIBRARY = "library"
+
+
+class ProjectBindings(DefinitionModel):
+    module: ModuleKind = ModuleKind.PROJECT
+    libraries: dict[ProjectIdText, CollectionVersionRefText] = Field(
+        default_factory=dict, max_length=MAXIMUM_LIBRARIES
+    )
+    roles: dict[RoleName, ItemIdText] = Field(default_factory=dict, max_length=MAXIMUM_ROLES)
+
+    @property
+    def library_versions(self) -> Mapping[ProjectId, CollectionVersionRef]:
+        return {
+            ProjectId.parse(project): CollectionVersionRef.parse(version)
+            for project, version in self.libraries.items()
+        }
+
+    def bound_item(self, role: str) -> ItemId | None:
+        """The item bound to `role`; `None` if the project binds no item to it."""
+        target = self.roles.get(role)
+        return None if target is None else ItemId.parse(target)
+
+
+def project_bindings_of(artifact: ArtifactContent) -> ProjectBindings | None:
+    """The artifact's bindings if it is of schema `dmw-bindings/1`, else `None`."""
+    if artifact.schema_name != BINDINGS_SCHEMA:
+        return None
+    return ProjectBindings.model_validate(artifact.content)

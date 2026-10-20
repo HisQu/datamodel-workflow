@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.model.collections import CollectionVersion
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.project_libraries import ProjectLibraryService
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 
@@ -35,10 +36,13 @@ class ItemChange:
 
 @final
 class CollectionVersionService:
-    __slots__ = ("_context",)
+    __slots__ = ("_context", "_libraries")
 
-    def __init__(self, context: ContentContext) -> None:
+    def __init__(
+        self, context: ContentContext, libraries: ProjectLibraryService | None = None
+    ) -> None:
         self._context = context
+        self._libraries = libraries or ProjectLibraryService(context)
 
     async def list_versions(
         self, collection_id: CollectionId, *, limit: int
@@ -59,10 +63,11 @@ class CollectionVersionService:
 
     async def require_in_project(self, project_id: ProjectId, reference: ExactReference) -> None:
         """Return if `reference` names an item, document or version of one of the project's
-        own collections (its content or a corpus); `RESOURCE_NOT_FOUND` otherwise, as if it
-        did not exist. Every reference a caller or an agent supplies passes here before it
-        is read, so another project's references are neither read nor confirmed (security
-        review M-3). Pins inside reviewed items are the project's own content."""
+        own collections (its content or a corpus), or of a library its `main` pins (PG-5);
+        `RESOURCE_NOT_FOUND` otherwise, as if it did not exist. Every reference a caller or
+        an agent supplies passes here before it is read, so another project's references
+        are neither read nor confirmed (security review M-3). Pins inside reviewed items
+        are the project's own content or its libraries'."""
         await self._context.records.ensure_ready()
         match reference:
             case CollectionVersionRef():
@@ -75,12 +80,7 @@ class CollectionVersionService:
                 collection_id = await self._context.records.item_locations.collection_of(
                     reference.item_id
                 )
-        record = (
-            None
-            if collection_id is None
-            else await self._context.records.collections.find(collection_id)
-        )
-        if record is None or record.project_id != project_id:
+        if collection_id is None or not await self._libraries.may_read(project_id, collection_id):
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "Nothing in this project has this reference.",

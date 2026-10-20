@@ -168,6 +168,13 @@ per-entry guideline filter (`legacy/pipelines/NER/src/ner/scripts/prompt_creatio
 - So a fork can continue the same Workflow version on a newer ontology or label list
   (Johannes's fork examples, Q-14) without editing the Workflow, and every turn still
   names every exact version it used (FR-THREAD-5).
+- A selector names its item in one of three ways: `{"item": "<id>"}` floats,
+  `{"version": "<id>@<blob>"}` is pinned, and `{"role": "<name>"}` floats through the
+  project's bindings (2026-10-20, [process-governance.md PG-5](process-governance.md#pg-5--modules-a-library-of-generic-items-projects-that-bind-them-by-role)).
+  A library's Workflows read data only by role, so another project runs them unchanged
+  with its own data. A Workflow version from a library the project pins runs like the
+  project's own; floating IDs and roles resolve in the project's content first, then in
+  its pinned libraries.
 - Changing a prompt makes a new prompt version, then a new step version, then a new
   Workflow version. The editor makes the three edits in one change set, so they are
   reviewed together (FR-VERSION-4).

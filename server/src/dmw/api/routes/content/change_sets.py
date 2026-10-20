@@ -59,10 +59,12 @@ async def propose_change_set(
 ) -> ChangeSetViewBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.PROPOSE_CHANGE, project)
+    edits = [edit.to_edit() for edit in body.edits]
+    await caller.require_readable_libraries(edits)
     view = await caller.content.project_change_sets.propose_change_set(
         project_id=project,
         title=body.title,
-        edits=[edit.to_edit() for edit in body.edits],
+        edits=edits,
         actor=caller.principal.user_id,
     )
     return ChangeSetViewBody.of(view)
@@ -108,10 +110,12 @@ async def commit_item_edits(
     change_set_id: str, body: ChangeSetCommitBody, caller: Caller
 ) -> ChangeSetViewBody:
     change_set = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
+    edits = [edit.to_edit() for edit in body.edits]
+    await caller.require_readable_libraries(edits)
     view = await caller.content.project_change_sets.commit_item_edits(
         change_set,
         expected_head=GitObjectId.parse(body.expected_head),
-        edits=[edit.to_edit() for edit in body.edits],
+        edits=edits,
         actor=caller.principal.user_id,
     )
     return ChangeSetViewBody.of(view)
