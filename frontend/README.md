@@ -47,6 +47,14 @@ TLS ends in a proxy in front of `web`, which forwards `https://` (and `wss://`) 
 `127.0.0.1:8080`; DMW has no certificates of its own. The `web` container keeps the
 browser's `Host`, so the server's own-origin check of WebSockets holds behind both.
 
+The TLS proxy must append the client's address to `X-Forwarded-For` (nginx:
+`$proxy_add_x_forwarded_for`; Caddy does it by default). `web` trusts that header only
+from the compose network's gateway, where the published port's connections come from
+(`set_real_ip_from` in `nginx.conf`, the subnet in `compose.yaml`), then sends the server
+the client's address alone. The server trusts only `web`'s fixed address
+(`server.trusted_proxy_addresses`). So the login limit counts each client, and a client
+cannot name its own address.
+
 ## Structure
 
 ```

@@ -9,6 +9,7 @@ import { silentLogger } from "../../src/logging/logger.js";
 import { toolEnvironmentsDirectory } from "../../src/tools/offeredToolRuntimes.js";
 import { PythonEnvironments } from "../../src/tools/python/pythonEnvironments.js";
 import { PythonToolRuntime, pythonToolSdkVersion } from "../../src/tools/python/pythonToolRuntime.js";
+import { toolLocalData } from "../../src/tools/localData.js";
 import { runFoldersDirectory } from "../../src/tools/runFolder.js";
 import { runFolderVariable } from "../../src/tools/toolEnvironment.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
@@ -137,6 +138,17 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
     expect((await run(specification("sleep", { limits: { ...limits, timeoutMilliseconds: 1500 } }))).outcome).toEqual({ kind: "timed_out" });
     expect(Date.now() - started).toBeLessThan(15_000);
   }, 60_000);
+
+  it("keeps derived data by digest across runs and lets tools only read the models", async () => {
+    const local = toolLocalData(dataDirectory);
+    fs.writeFileSync(path.join(local.modelDirectory, "fictional-model.txt"), "fictional weights", "utf8");
+    const digest = `sha256:${"cd".repeat(32)}`;
+    const first = outputsOf(await run(specification("derived_data", {}, { digest, text: "an index" })));
+    expect(first).toEqual({ found: null, model: "fictional weights", write_models: "denied", bad_digest: "refused" });
+    const second = outputsOf(await run(specification("derived_data", {}, { digest, text: "an index" })));
+    expect(second["found"]).toBe("an index");
+    expect(fs.readFileSync(path.join(local.derivedDataDirectory, "work", "fake-tool", "state.txt"), "utf8")).toBe("kept");
+  });
 
   it("copies a workspace file into the run folder, hashes it and reports it", async () => {
     const { folder } = userFolder();

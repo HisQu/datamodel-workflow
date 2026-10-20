@@ -53,9 +53,11 @@ Health checks:
 - `GET /api/health/ready`: MongoDB is reachable. Otherwise 503 problem details.
 
 Behind a proxy, set `server.trusted_proxy_addresses` to the proxies whose
-`X-Forwarded-For` names the client (default `["127.0.0.1"]`; `compose.yaml` trusts the
-`web` container). The request throttling of sign-up and password reset counts by that
-address.
+`X-Forwarded-For` names the client: their addresses or networks, never `"*"` on a server
+(any client could then name any address; the server warns). The default trusts none.
+`just configure-local` trusts the web app's dev server (`127.0.0.1`), and `compose.yaml`
+the `web` container's fixed address. Throttling of login, sign-up and password reset
+counts by that address.
 
 ## Configure
 

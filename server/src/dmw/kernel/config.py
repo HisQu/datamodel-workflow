@@ -77,7 +77,8 @@ class ServerSettings(SettingsSection):
     port: int = Field(ge=1, le=65535)
     trusted_proxy_addresses: tuple[str, ...]
     """Proxies whose `X-Forwarded-For` names the client address (uvicorn's
-    `forwarded_allow_ips`); `*` trusts every peer."""
+    `forwarded_allow_ips`): addresses or networks; none by default. `*` trusts every peer,
+    so any client can name any address; the server warns at startup."""
 
 
 class MongoSettings(SettingsSection):

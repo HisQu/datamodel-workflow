@@ -54,6 +54,12 @@ def main() -> int:
             "Use this for local development only (server/README.md).",
             extra=log_fields(setting="accounts.session_cookie.secure"),
         )
+    if "*" in settings.server.trusted_proxy_addresses:
+        _logger.warning(
+            "Every peer is a trusted proxy, so any client can name its own address and "
+            "slip past per-address throttling. Name the proxy's address instead.",
+            extra=log_fields(setting="server.trusted_proxy_addresses"),
+        )
     uvicorn.run(
         create_app(settings),
         host=settings.server.host,

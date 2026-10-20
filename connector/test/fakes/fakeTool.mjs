@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { readRequest, sdkVersion, writeResult } from "./dmw-tool-sdk.mjs";
+import { derivedData, modelFolder, readRequest, sdkVersion, writeResult } from "./dmw-tool-sdk.mjs";
 
 const request = readRequest();
 const { behaviour, outside_file: outsideFile } = request.parameters;
@@ -68,6 +68,16 @@ switch (behaviour) {
       fs.writeSync(file, chunk);
       await new Promise((resolve) => setTimeout(resolve, 5));
     }
+  }
+  case "derived_data": {
+    const entry = path.join(derivedData(request.parameters.digest), "data.txt");
+    const found = fs.existsSync(entry) ? fs.readFileSync(entry, "utf8") : null;
+    fs.writeFileSync(entry, request.parameters.text, "utf8");
+    writeResult({
+      found,
+      write_models: attempt(() => fs.writeFileSync(path.join(modelFolder(), "planted.txt"), "x")),
+    });
+    break;
   }
   case "exit_code":
     process.stderr.write("A fictional failure.\n");

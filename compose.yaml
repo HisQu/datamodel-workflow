@@ -14,6 +14,10 @@ services:
       context: ./frontend
     ports:
       - "127.0.0.1:8080:8080"
+    networks:
+      dmw:
+        # The one address the server trusts to name the client (security review M-1).
+        ipv4_address: 172.28.71.10
     depends_on:
       server:
         condition: service_healthy
@@ -25,8 +29,8 @@ services:
       # The one origin of app and API, as browsers and connectors reach it.
       DMW_THREADS__CONNECTOR_HUB__PUBLIC_ORIGIN: http://127.0.0.1:8080
       DMW_DATA__IDENTIFIERS__IRI_BASE: http://127.0.0.1:8080/id
-      # Only `web` reaches the server, so the client address it forwards is trusted.
-      DMW_SERVER__TRUSTED_PROXY_ADDRESSES: '["*"]'
+      # Only `web` names the client's address: it sets X-Forwarded-For to it alone.
+      DMW_SERVER__TRUSTED_PROXY_ADDRESSES: '["172.28.71.10"]'
       # Plain HTTP on 127.0.0.1 only; behind TLS remove this line.
       DMW_ACCOUNTS__SESSION_COOKIE__SECURE: "false"
       # Mail (accounts.md, Email): "none" sends nothing. For Resend set the sender to
@@ -41,6 +45,8 @@ services:
         required: true
     expose:
       - "8000"
+    networks:
+      - dmw
     volumes:
       - server-data:/app/data
     depends_on:
@@ -57,6 +63,8 @@ services:
     env_file:
       - path: .local/dmw/mongo.env
         required: true
+    networks:
+      - dmw
     volumes:
       - mongo-data:/data/db
       - ./scripts/mongo/create-dmw-user.js:/docker-entrypoint-initdb.d/create-dmw-user.js:ro
@@ -65,6 +73,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+
+# A fixed subnet, so the server can trust `web` by address, and `web` can trust the
+# gateway, where the published port's connections (the host's TLS proxy) come from. If it
+# clashes with another network on the host, change it here, in the addresses above, and
+# in frontend/nginx.conf (set_real_ip_from) together.
+networks:
+  dmw:
+    ipam:
+      config:
+        - subnet: 172.28.71.0/24
+          gateway: 172.28.71.1
 
 volumes:
   mongo-data:

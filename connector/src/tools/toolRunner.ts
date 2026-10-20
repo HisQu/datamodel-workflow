@@ -1,6 +1,7 @@
 import fs from "node:fs";
 
 import type { Logger } from "../logging/logger.js";
+import { ensureToolLocalData, toolLocalData, type ToolLocalData } from "./localData.js";
 import { uploadOutputFiles } from "./outputUploads.js";
 import { directoryBytes, prepareRunFolder, removeRunFolder, writeRunRequest, type RunFolder } from "./runFolder.js";
 import { buildToolRequest, readToolResult } from "./toolIoFormat.js";
@@ -42,9 +43,12 @@ const noInputFiles: Readonly<Record<string, ToolInputFileReport>> = {};
  */
 export class ToolRunner {
   private readonly runtimes: ReadonlyMap<ToolRuntimeKind, ToolRuntime>;
+  private readonly localData: ToolLocalData;
 
   constructor(private readonly options: ToolRunnerOptions) {
     this.runtimes = new Map(options.runtimes.map((runtime) => [runtime.kind, runtime]));
+    this.localData = toolLocalData(options.dataDirectory);
+    ensureToolLocalData(this.localData);
   }
 
   /** The runtime's identity without a tool, or `undefined` when this PC does not offer it. */
@@ -73,7 +77,7 @@ export class ToolRunner {
       if (staged.kind === "unavailable") {
         return { outcome: failed("input_unavailable", null, `Input '${staged.input}': ${staged.detail}`), runtime: prepared.identity, inputFiles: noInputFiles };
       }
-      writeRunRequest(folder, buildToolRequest(specification, staged.values));
+      writeRunRequest(folder, buildToolRequest(specification, this.localData, staged.values));
       const outcome = await this.runProcess(specification, runtime, prepared, folder, stopSignal);
       const uploaded = outcome.kind === "completed" ? await this.upload(specification, folder, outcome.outputs, uploader, stopSignal) : outcome;
       return { outcome: uploaded, runtime: prepared.identity, inputFiles: staged.reports };
@@ -85,7 +89,7 @@ export class ToolRunner {
   private async runProcess(specification: ToolRunSpecification, runtime: ToolRuntime, prepared: PreparedRuntime, folder: RunFolder, stopSignal: AbortSignal): Promise<ToolRunOutcome> {
     const { logger } = this.options;
     const startedAt = Date.now();
-    const exit = await runToolProcess(prepared.launch(folder, specification.limits, runAccess(folder, specification)), {
+    const exit = await runToolProcess(prepared.launch(folder, specification.limits, runAccess(folder, specification, this.localData)), {
       timeoutMilliseconds: specification.limits.timeoutMilliseconds,
       outputDirectory: folder.outputDirectory,
       maximumOutputBytes: specification.limits.maximumOutputBytes,
@@ -133,14 +137,16 @@ function failed(reason: Extract<ToolRunOutcome, { kind: "failed" }>["reason"], e
 }
 
 /**
- * The run folder to read, `out/` to write, and the workspace only as far as granted (Q-81).
- * Workspace files given as inputs are copies inside the run folder, so they need no grant.
+ * The run folder to read, `out/` to write, the PC's derived data to read and write, its
+ * models to read, and the workspace only as far as granted (Q-81). Workspace files given
+ * as inputs are copies inside the run folder, so they need no grant.
  */
-function runAccess(folder: RunFolder, specification: ToolRunSpecification): RunAccess {
+function runAccess(folder: RunFolder, specification: ToolRunSpecification, localData: ToolLocalData): RunAccess {
   const workspace = specification.workspace;
+  const local = [localData.derivedDataDirectory, localData.modelDirectory];
   return {
-    readPaths: workspace === null ? [folder.path] : [folder.path, workspace.path],
-    writePaths: workspace?.access === "read_write" ? [folder.outputDirectory, workspace.path] : [folder.outputDirectory],
+    readPaths: [folder.path, ...local, ...(workspace === null ? [] : [workspace.path])],
+    writePaths: [folder.outputDirectory, localData.derivedDataDirectory, ...(workspace?.access === "read_write" ? [workspace.path] : [])],
   };
 }
 

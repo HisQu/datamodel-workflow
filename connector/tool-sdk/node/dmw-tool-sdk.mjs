@@ -9,6 +9,11 @@
 import fs from "node:fs";
 import path from "node:path";
 
+// Data a tool derives and keeps on the PC across runs (an index) goes into
+// derivedData(digest), named by the digest its `derived` value records, so a later run
+// finds it again; derivedWorkFolder(name) keeps a tool's state between runs. Models
+// fetched at install time are read from modelFolder().
+
 export const sdkVersion = "dmw-tool-sdk/1";
 
 const ioFormat = "dmw-tool-io/1";
@@ -38,10 +43,53 @@ if (!process.stdin.isTTY) {
  * }}
  */
 export function readRequest() {
-  const request = JSON.parse(fs.readFileSync(path.join(runFolder, "request.json"), "utf8"));
-  if (request.format !== ioFormat) throw new Error(`The request is not ${ioFormat}.`);
+  const request = requestDocument();
   const inputs = Object.fromEntries(Object.entries(request.inputs).map(([name, input]) => [name, input.value]));
   return { tool: request.tool, parameters: request.parameters, inputs, workspace: request.workspace };
+}
+
+/**
+ * The PC's folder for derived data named by `digest` ("sha256:" and 64 lowercase hex
+ * digits), created on first use. Write into it atomically: another run may read it.
+ *
+ * @param {string} digest
+ */
+export function derivedData(digest) {
+  const match = /^(?:sha256:)?([0-9a-f]{64})$/.exec(digest);
+  if (match === null) throw new Error(`${JSON.stringify(digest)} is not a SHA-256 digest.`);
+  return derivedFolder("entries", match[1]);
+}
+
+/**
+ * The PC's folder for a tool's own state between runs, created on first use.
+ *
+ * @param {string} name lowercase letters, digits, ".", "_" and "-"
+ */
+export function derivedWorkFolder(name) {
+  if (!/^[a-z0-9][a-z0-9._-]{0,99}$/.test(name)) throw new Error(`${JSON.stringify(name)} is not a work folder name.`);
+  return derivedFolder("work", name);
+}
+
+/** The PC's model files, fetched at install time; read only. */
+export function modelFolder() {
+  return requestDocument().model_folder;
+}
+
+function derivedFolder(...parts) {
+  const folder = path.join(requestDocument().derived_data_folder, ...parts);
+  fs.mkdirSync(folder, { recursive: true });
+  return folder;
+}
+
+let request = null;
+
+/** request.json, read and checked once per run: it may hold large inputs. */
+function requestDocument() {
+  if (request === null) {
+    request = JSON.parse(fs.readFileSync(path.join(runFolder, "request.json"), "utf8"));
+    if (request.format !== ioFormat) throw new Error(`The request is not ${ioFormat}.`);
+  }
+  return request;
 }
 
 /**

@@ -1,3 +1,4 @@
+import type { ToolLocalData } from "./localData.js";
 import type { JsonValue, ToolRunSpecification, ToolWorkspaceGrant } from "./toolRunTypes.js";
 
 /**
@@ -26,15 +27,17 @@ export interface ToolRequestDocument {
    * then work from its inputs alone.
    */
   readonly workspace: ToolWorkspaceGrant | null;
-  /** The loopback endpoint for `model_use = "embedding"` (W2-1); `null` for every MVP tool. */
-  readonly model_endpoint: null;
+  /** Derived data kept on this PC across runs, read and write (`localData.ts`). */
+  readonly derived_data_folder: string;
+  /** Model files fetched at install time, read only (`localData.ts`). */
+  readonly model_folder: string;
 }
 
 /**
  * The request for one run. A `workspace_file` input's value is replaced by what the tool
  * reads: `{path, sha256, size_bytes, file}`, `file` being its copy in the run folder.
  */
-export function buildToolRequest(specification: ToolRunSpecification, stagedInputs: Readonly<Record<string, JsonValue>> = {}): ToolRequestDocument {
+export function buildToolRequest(specification: ToolRunSpecification, localData: ToolLocalData, stagedInputs: Readonly<Record<string, JsonValue>> = {}): ToolRequestDocument {
   const inputs = { ...specification.inputs, ...stagedInputs };
   return {
     format: toolIoFormat,
@@ -42,7 +45,8 @@ export function buildToolRequest(specification: ToolRunSpecification, stagedInpu
     parameters: specification.parameters,
     inputs: Object.fromEntries(Object.entries(inputs).map(([name, value]) => [name, { value }])),
     workspace: specification.workspace,
-    model_endpoint: null,
+    derived_data_folder: localData.derivedDataDirectory,
+    model_folder: localData.modelDirectory,
   };
 }
 

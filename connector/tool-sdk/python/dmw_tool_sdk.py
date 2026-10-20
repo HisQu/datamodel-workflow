@@ -10,12 +10,19 @@ Inputs come as values. A `workspace_file` input is a file the PC owner's workspa
 the connector copied it into the run folder and hashed it: `input_file(name)` is its path.
 Outputs too large for a value (a corpus import) are files under `output_folder(name)`,
 named in the result by `file_reference(path)`; the connector uploads them.
+
+Data a tool derives and keeps on the PC across runs (an index) goes into
+`derived_data(digest)`, named by the digest its `derived` value records, so a later run
+finds it again; `derived_work_folder(name)` keeps a tool's state between runs. Models
+fetched at install time are read from `model_folder()`; a tool run has no network.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
+from functools import cache
 from pathlib import Path
 from typing import Any, Final
 
@@ -29,16 +36,15 @@ if not _run_folder_text:
 RUN_FOLDER: Final = Path(_run_folder_text)
 OUTPUT_DIRECTORY: Final = RUN_FOLDER / "out"
 INPUT_DIRECTORY: Final = RUN_FOLDER / "inputs"
+_DIGEST: Final = re.compile(r"(?:sha256:)?(?P<hex>[0-9a-f]{64})")
+_WORK_NAME: Final = re.compile(r"[a-z0-9][a-z0-9._-]{0,99}")
 
 
 def read_request() -> dict[str, Any]:
     """The run's request: the tool's name and VersionRef, its parameters (declared
     defaults already applied by the server), its inputs by name, as values, and the
     workspace (`None` unless the PC owner let tools use a folder of theirs)."""
-    request = json.loads((RUN_FOLDER / "request.json").read_text(encoding="utf-8"))
-    if request.get("format") != IO_FORMAT:
-        message = f"The request is not {IO_FORMAT}."
-        raise ValueError(message)
+    request = _request_document()
     return {
         "tool": request["tool"],
         "parameters": request["parameters"],
@@ -76,6 +82,46 @@ def file_reference(path: Path) -> dict[str, str]:
     """`{"file": …}` for a file under out/, as an uploaded output's value names it."""
     relative = path.resolve().relative_to(OUTPUT_DIRECTORY.resolve())
     return {"file": relative.as_posix()}
+
+
+def derived_data(digest: str) -> Path:
+    """The PC's folder for derived data named by `digest` (`sha256:` and 64 lowercase hex
+    digits), created on first use. Write into it atomically: another run may read it."""
+    match = _DIGEST.fullmatch(digest)
+    if match is None:
+        message = f"{digest!r} is not a SHA-256 digest."
+        raise ValueError(message)
+    return _derived_folder("entries", match["hex"])
+
+
+def derived_work_folder(name: str) -> Path:
+    """The PC's folder for a tool's own state between runs, created on first use. Names are
+    lowercase letters, digits, '.', '_' and '-'."""
+    if _WORK_NAME.fullmatch(name) is None:
+        message = f"{name!r} is not a work folder name."
+        raise ValueError(message)
+    return _derived_folder("work", name)
+
+
+def model_folder() -> Path:
+    """The PC's model files, fetched at install time; read only."""
+    return Path(_request_document()["model_folder"])
+
+
+def _derived_folder(*parts: str) -> Path:
+    folder = Path(_request_document()["derived_data_folder"]).joinpath(*parts)
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+@cache
+def _request_document() -> dict[str, Any]:
+    """request.json, read and checked once per run: it may hold large inputs."""
+    request = json.loads((RUN_FOLDER / "request.json").read_text(encoding="utf-8"))
+    if request.get("format") != IO_FORMAT:
+        message = f"The request is not {IO_FORMAT}."
+        raise ValueError(message)
+    return request
 
 
 def _checked_name(name: str) -> str:

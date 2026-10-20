@@ -280,6 +280,8 @@ def _server_configuration(
 
 [server]
 port = {ports.server}
+# The web app's dev server forwards the API from here; it names the browser's address.
+trusted_proxy_addresses = ["127.0.0.1"]
 
 [mongo]
 # A URL with a user is kept when this file is written again.

@@ -167,6 +167,7 @@ def test_path_a_keeps_a_connection_url_with_a_login(setup: ModuleType) -> None:
     assert setup.configure_local("native", ports) == 0
     configuration = setup.SERVER_CONFIGURATION_FILE.read_text(encoding="utf-8")
     assert tomllib.loads(configuration)["mongo"]["connection_url"] == "mongodb://127.0.0.1:27017"
+    assert tomllib.loads(configuration)["server"]["trusted_proxy_addresses"] == ["127.0.0.1"]
     with_login = "mongodb://dmw:fictional-password@127.0.0.1:27017/dmw?authSource=dmw"
     setup.SERVER_CONFIGURATION_FILE.write_text(
         configuration.replace("mongodb://127.0.0.1:27017", with_login), encoding="utf-8"

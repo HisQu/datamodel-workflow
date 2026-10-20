@@ -597,3 +597,22 @@ the bytes whose SHA-256 `turn.finished` reports in `input_files`. Limit:
 the turn the connector PUTs it to `output_upload.url/<output>` with the turn's token,
 checks that the server stored the same SHA-256, and puts `{sha256, size_bytes}` into the
 value. A failure fails the turn with `tool_output_upload_failed`.
+
+## As built: derived data and models on the PC
+
+Two folders under the connector's data folder outlive a tool run, the same for every tool
+and runtime (processes.md P-7, ADR-0018, `src/tools/localData.ts`):
+
+- `derived-data/`, read and write: `entries/<sha256 hex>/` holds data a tool derived, named
+  by the digest its `derived` value records, so a later run (another turn or Thread) finds
+  it again; `work/<name>/` holds a tool's own state between runs, such as the base of an
+  incremental index.
+- `models/`, read only: model files fetched at install time (`just embedding-model-fetch`),
+  so a tool that runs a local model needs no network.
+
+`request.json` names both (`derived_data_folder`, `model_folder`, in place of the reserved
+`model_endpoint`); the SDKs offer `derived_data(digest)`, `derived_work_folder(name)` and
+`model_folder()` (Node: `derivedData`, `derivedWorkFolder`, `modelFolder`). Every run is
+granted both: Node through `--allow-fs-read`/`--allow-fs-write`, Python through the
+launcher's paths. Not built yet: a size bound with eviction (W2-2), and a store shared
+across PCs (Q-83).

@@ -21,7 +21,17 @@ import sys
 import time
 from pathlib import Path
 
-from dmw_tool_sdk import file_reference, input_file, output_folder, read_request, sdk_version, write_result
+from dmw_tool_sdk import (
+    derived_data,
+    derived_work_folder,
+    file_reference,
+    input_file,
+    model_folder,
+    output_folder,
+    read_request,
+    sdk_version,
+    write_result,
+)
 
 request = read_request()
 parameters = request["parameters"]
@@ -37,6 +47,14 @@ def attempt(action):
         return "denied" if "DMW_ACCESS_DENIED" in str(error) else f"permission:{error}"
     except OSError as error:
         return f"os:{error.errno}"
+
+
+def refused(action):
+    try:
+        action()
+        return "allowed"
+    except ValueError:
+        return "refused"
 
 
 if behaviour == "echo":
@@ -78,6 +96,19 @@ elif behaviour == "upload":
     (folder / "documents.jsonl").write_text('{"key": "a", "text": "A fictional text."}\n', encoding="utf-8")
     write_result(
         {"corpus": {"documents": file_reference(folder / "documents.jsonl"), "document_count": 1, "segmentation": None}}
+    )
+elif behaviour == "derived_data":
+    entry = derived_data(parameters["digest"]) / "data.txt"
+    found = entry.read_text(encoding="utf-8") if entry.exists() else None
+    entry.write_text(parameters["text"], encoding="utf-8")
+    (derived_work_folder("fake-tool") / "state.txt").write_text("kept", encoding="utf-8")
+    write_result(
+        {
+            "found": found,
+            "model": (model_folder() / "fictional-model.txt").read_text(encoding="utf-8"),
+            "write_models": attempt(lambda: (model_folder() / "planted.txt").write_text("x")),
+            "bad_digest": refused(lambda: derived_data("../escape")),
+        }
     )
 elif behaviour == "exit_code":
     sys.exit(3)

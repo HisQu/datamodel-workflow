@@ -8,6 +8,7 @@ import { spawnProcessTree, waitForExit } from "../../src/process/processTree.js"
 import { NodeToolRuntime, nodeToolSdkVersion } from "../../src/tools/node/nodeToolRuntime.js";
 import { prepareRunFolder, runFoldersDirectory, writeRunRequest } from "../../src/tools/runFolder.js";
 import { runFolderVariable } from "../../src/tools/toolEnvironment.js";
+import { toolLocalData } from "../../src/tools/localData.js";
 import { buildToolRequest } from "../../src/tools/toolIoFormat.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import type { JsonValue, ToolRunOutcome, ToolRunSpecification, ToolWorkspaceGrant } from "../../src/tools/toolRunTypes.js";
@@ -158,6 +159,17 @@ describe("the tool runner with the Node runtime", () => {
     expect(await outcome).toEqual({ kind: "stopped" });
   });
 
+  it("keeps derived data by digest across runs and lets tools only read the models", async () => {
+    const test = setUp();
+    const digest = `sha256:${"ab".repeat(32)}`;
+    const first = outputsOf(await test.run(specification("derived_data", {}, { digest, text: "an index" })));
+    expect(first).toEqual({ found: null, write_models: "ERR_ACCESS_DENIED" });
+    const second = outputsOf(await test.run(specification("derived_data", {}, { digest, text: "an index" })));
+    expect(second["found"]).toBe("an index");
+    const entry = path.join(toolLocalData(test.dataDirectory).derivedDataDirectory, "entries", "ab".repeat(32), "data.txt");
+    expect(fs.readFileSync(entry, "utf8")).toBe("an index");
+  });
+
   it("ends the tool when the connector's end of stdin closes", async () => {
     const dataDirectory = temporaryDirectory("tools");
     const runtime = new NodeToolRuntime();
@@ -168,7 +180,7 @@ describe("the tool runner with the Node runtime", () => {
       toolSource: spec.tool.source,
       supportFiles: runtime.supportFiles,
     });
-    writeRunRequest(folder, buildToolRequest(spec));
+    writeRunRequest(folder, buildToolRequest(spec, toolLocalData(dataDirectory)));
     const child = spawnProcessTree(runtime.launch(folder, spec.limits, { readPaths: [folder.path], writePaths: [folder.outputDirectory] }));
     await new Promise((resolve) => setTimeout(resolve, 500));
     expect(child.exitCode).toBeNull();
