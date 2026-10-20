@@ -1,6 +1,7 @@
 """Corpora: create, import, list versions and documents.
 
-Creating and importing need `propose_change` in the corpus's project; reading needs
+Creating and a corpus's first import need `propose_change` in its project; importing
+into a corpus that holds documents needs a curator of the corpus (Q-30). Reading needs
 `read_project`. No `from __future__ import annotations`: FastAPI reads route annotations
 at runtime.
 """
@@ -91,7 +92,7 @@ async def read_corpus(corpus_id: str, caller: Caller) -> CorpusBody:
 async def import_documents(
     corpus_id: str, body: CorpusImportBody, caller: Caller
 ) -> CorpusImportResultBody:
-    corpus = await _permitted_corpus(corpus_id, caller, Action.PROPOSE_CHANGE)
+    corpus = await _permitted_import(corpus_id, caller)
     result = await caller.content.corpora.import_documents(
         corpus_id=corpus,
         request=CorpusImportRequest(
@@ -121,7 +122,7 @@ async def import_json_lines(
     request: Request,
     caller: Caller,
 ) -> CorpusImportResultBody:
-    corpus = await _permitted_corpus(corpus_id, caller, Action.PROPOSE_CHANGE)
+    corpus = await _permitted_import(corpus_id, caller)
     corpora = caller.content.corpora
     body = await _bounded_body(request, corpora.maximum_import_bytes)
     result = await corpora.import_documents(
@@ -178,6 +179,19 @@ async def _permitted_corpus(corpus_id: str, caller: ContentCaller, action: Actio
     corpus = CollectionId.parse(corpus_id)
     record = await caller.content.corpora.corpus(corpus)
     await caller.require(action, record.project_id)
+    return corpus
+
+
+async def _permitted_import(corpus_id: str, caller: ContentCaller) -> CollectionId:
+    """A first import needs `propose_change`; once the corpus holds documents, importing
+    directly replaces what annotations and data read, so it needs a curator of the corpus
+    (Q-30, security review M-4). Others propose a corpus change set instead."""
+    corpus = await _permitted_corpus(corpus_id, caller, Action.PROPOSE_CHANGE)
+    corpora = caller.content.corpora
+    latest = await corpora.latest_version(corpus)
+    if (await corpora.list_documents(latest, offset=0, limit=1)).total_document_count > 0:
+        record = await corpora.corpus(corpus)
+        await caller.require_corpus_curation(record.project_id, corpus)
     return corpus
 
 

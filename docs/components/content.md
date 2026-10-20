@@ -688,7 +688,10 @@ None. v1 is cited as evidence only; no carry-over row is needed.
 ## As built: corpus change sets (Q-30)
 
 Q-30 is decided: re-imports go through review, or only a curator imports directly. As built
-for imports a Workflow proposes (processes.md P-7); the direct import routes are unchanged.
+for imports a Workflow proposes (processes.md P-7). The direct import routes
+(`/corpora/{id}/imports`, `/imports/json-lines`) take a corpus's first import with
+`propose_change`; once the corpus holds documents, they need a curator of the corpus
+(security review M-4), and everyone else proposes a corpus change set.
 
 - A **corpus change set** is a change set (D-5) on the corpus's repository. The import is
   planned on `main` (D-7, pre-cut segments included), committed on the change-set branch,
