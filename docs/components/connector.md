@@ -553,6 +553,23 @@ denied otherwise, always with `allow_once`. Without the adapter's mark, an `exec
 a shell command. Observed live with fictional data on 2026-10-19 (Codex 0.160.1 in the
 adapter, `read-only` mode).
 
+**Codex's own tools and the profile** (RG campaign, 2026-10-20, finding RGC-1). Codex asks
+`session/request_permission` only for what its own sandbox does not allow. In `read-only`
+mode it read the user's repository with PowerShell and ran Python while the profile said
+`read` and `execute` = deny, and with `profile = "user"` it also brought the user's ChatGPT
+apps, plugins (computer and browser use), sub-agents and own MCP servers into the Thread.
+The connector now sets `CODEX_CONFIG` for every Codex session from the turn's profile
+(`src/routes/acp/codexSessionConfig.ts`; codex-acp merges it into the session's
+configuration, nested tables only, dotted keys are ignored): `apps`, `plugins`,
+`computer_use`, `browser_use`, `in_app_browser`, `multi_agent`, `goals` and
+`image_generation` always off; `shell_tool`, `unified_exec` and `code_mode_host` off when
+`execute` is denied; `web_search = "disabled"` when `fetch` is denied. Checked live: the
+shell, apps and plugins are gone. **Not closed:** the user's own `[mcp_servers]` stay,
+because codex-acp replaces the session's `mcp_servers` key with DMW's server and Codex
+merges that with the user's file, and Codex runs them without asking. Only `profile =
+"dedicated"` (its own `CODEX_HOME`, logged in once with `dmw-connector agents login codex`)
+keeps them out; the local template should default to it ([roadmap inputs](../roadmap-inputs.md)).
+
 **Agent commands** are found on `PATH`; on Windows an npm `.cmd` program is started through
 `cmd.exe /d /s /c` with each argument quoted, and arguments `cmd.exe` would expand are
 refused. `install_hint` and `login_hint` are what `status` says next.

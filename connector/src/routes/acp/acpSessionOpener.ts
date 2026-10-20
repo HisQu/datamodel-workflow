@@ -8,6 +8,7 @@ import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
 import { AcpAgentConnection } from "./acpAgentConnection.js";
 import type { AcpLiveSession } from "./acpSessionRegistry.js";
 import { adapterEnvironment, adapterLaunch, resolveAdapter } from "./adapterLaunch.js";
+import { codexAdapter, codexConfigVariable, codexSessionConfig } from "./codexSessionConfig.js";
 
 /** How the agent reaches the stdio bridge to DMW's MCP endpoint (CN-7). */
 export interface McpBridgeCommand {
@@ -51,6 +52,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
   let connection: AcpAgentConnection | null = null;
   try {
     const environment = adapterEnvironment(agentId, agent, dependencies.dataDirectory);
+    if (agent.adapter === codexAdapter) environment[codexConfigVariable] = JSON.stringify(codexSessionConfig(profile));
     connection = await AcpAgentConnection.start(
       adapterLaunch(adapter.launchCommand, workingFolder.path, environment),
       configuration.limits.agent_initialize_timeout_seconds * 1000,
