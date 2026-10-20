@@ -245,3 +245,9 @@ One thing i would like is, that we don't spam CI runs for every push that then j
 On running CI in the cloud:
 
 We also don't want to generally run in the github cloud what we can do locally, we would probably only really run the cloud stuff when it is actually needed by someone
+
+## On corpus agnosticism before testing MVP 2, same day, verbatim
+
+Make sure it works agnostic to text data corpus, the geschäftsbericht case is only one example to demonstrate the overall configurability and might of the app, we want to be able to show off on any data corpus provided as text documents that the approach is fruitful
+
+Check against the original design intent
