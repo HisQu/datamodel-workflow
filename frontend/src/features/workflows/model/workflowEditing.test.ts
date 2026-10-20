@@ -7,7 +7,7 @@ import { bindableSources, bindRefusal, forwardBindings, inputsAccepting, stepPor
 
 /**
  * The demo's "Analyse a chapter", built from its parts (build-plan.md, steps 12 to 14):
- * the sub-workflow "Find intangible disclosures" exports `annotations` and `change_set`;
+ * the sub-workflow "Find tagged passages" exports `annotations` and `change_set`;
  * "Gather links" reads annotations; "Decide links" takes no change set. Fictional versions.
  */
 const FIND = "0192f0e2-cccc-7000-8000-000000000001@f1";
@@ -40,7 +40,7 @@ const decide: StepDefinition = { kind: "human", name: "Decide links", descriptio
 
 const FIND_WORKFLOW: WorkflowContent = {
   kind: "workflow",
-  name: "Find intangible disclosures",
+  name: "Find tagged passages",
   description: "",
   structure: { kind: "sequence" },
   steps: [
@@ -85,14 +85,14 @@ describe("workflowDraft", () => {
   it("adds a sub-workflow before the pipeline when it is an input, and binds its export", () => {
     const draft = apply(
       BASE,
-      { type: "add", use: { kind: "workflow", reference: FIND }, role: "input", name: "Find intangible disclosures" },
-      { type: "bind", key: "gather_links", slot: "annotations", from: { from_step: "find_intangible_disclosures", part: "annotations" } },
+      { type: "add", use: { kind: "workflow", reference: FIND }, role: "input", name: "Find tagged passages" },
+      { type: "bind", key: "gather_links", slot: "annotations", from: { from_step: "find_tagged_passages", part: "annotations" } },
       { type: "setStart", key: "decide_links", start: "automatic" },
       { type: "setExport", name: "links", from: { from_step: "decide_links", part: "comment" } },
     );
-    expect(draft.steps.map((step) => step.key)).toEqual(["find_intangible_disclosures", "gather_links", "decide_links"]);
-    expect(draft.steps[0]).toEqual({ key: "find_intangible_disclosures", role: "input", workflow: FIND });
-    expect(draft.steps[1]).toMatchObject({ input_bindings: { annotations: { from_step: "find_intangible_disclosures", part: "annotations" } } });
+    expect(draft.steps.map((step) => step.key)).toEqual(["find_tagged_passages", "gather_links", "decide_links"]);
+    expect(draft.steps[0]).toEqual({ key: "find_tagged_passages", role: "input", workflow: FIND });
+    expect(draft.steps[1]).toMatchObject({ input_bindings: { annotations: { from_step: "find_tagged_passages", part: "annotations" } } });
     expect(draft.steps[2]).toMatchObject({ start: "automatic" });
     expect(draft.exports).toEqual({ links: { from_step: "decide_links", part: "comment" } });
   });

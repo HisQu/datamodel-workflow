@@ -12,17 +12,21 @@ where its kind says (`OUTPUT_DESTINATIONS`):
 - a `corpus_import` is proposed as an import into the Thread's corpus, in a change set of
   that corpus that a curator merges. The documents come from the file the connector
   uploaded; the change set records the workspace files the run read, the tool version and
-  its environment. An import that changes nothing proposes nothing.
+  its environment, and is titled after those files and the number of documents, so two
+  imports of one step tell apart in Reviews. An import that changes nothing proposes
+  nothing.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import PureWindowsPath
 from typing import TYPE_CHECKING, Final, final
 
 from pydantic import TypeAdapter, ValidationError
 
 from dmw.content import (
+    ITEM_NAME_MAXIMUM_LENGTH,
     ArtifactContent,
     ArtifactMediaType,
     ChangeSetOrigin,
@@ -38,6 +42,7 @@ from dmw.content import (
     ProjectItemKind,
     ReplaceItem,
     ValueKind,
+    fitted_name,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -167,7 +172,7 @@ class ToolProposals:
             request=CorpusImportRequest(
                 records=records, mode=target.mode, segmentation=imported.segmentation
             ),
-            title=propose.title,
+            title=_import_title(run.input_files, imported.document_count, propose.title),
             actor=run.host,
             origin=ChangeSetOrigin(thread_entries=(origin,)),
             provenance=_import_provenance(run, imported, target),
@@ -196,6 +201,17 @@ class ToolProposals:
                 return False
             raise
         return current == proposed
+
+
+def _import_title(
+    input_files: Mapping[str, ToolInputFile], document_count: int, step_title: str
+) -> str:
+    """`Import: <the source files' names> (<n> documents)`, or the step's own title before
+    the count when the run read no workspace file."""
+    names = ", ".join(PureWindowsPath(file.path).name for _, file in sorted(input_files.items()))
+    count = f"({document_count} document{'' if document_count == 1 else 's'})"
+    source = f"Import: {names}" if names else step_title
+    return f"{fitted_name(source, ITEM_NAME_MAXIMUM_LENGTH - len(count) - 1)} {count}"
 
 
 def _import_provenance(

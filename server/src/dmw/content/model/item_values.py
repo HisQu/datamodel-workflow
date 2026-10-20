@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Final
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
@@ -20,3 +20,11 @@ type ItemName = Annotated[
     ),
 ]
 """A display name: 1 to 200 characters on one line, no surrounding whitespace."""
+ITEM_NAME_MAXIMUM_LENGTH: Final = 200
+
+
+def fitted_name(text: str, limit: int = ITEM_NAME_MAXIMUM_LENGTH) -> str:
+    """`text` on one line, trimmed, and cut with an ellipsis to `limit` characters, so it
+    fits an `ItemName` (or a title of that length)."""
+    one_line = " ".join(text.split())
+    return one_line if len(one_line) <= limit else f"{one_line[: limit - 1].rstrip()}…"

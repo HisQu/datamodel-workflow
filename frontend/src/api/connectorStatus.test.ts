@@ -51,13 +51,13 @@ describe("a connector's permission profiles (CN-8, Q-81)", () => {
         agents: [],
         api_routes: [],
         permission_profiles: [
-          { name: "annual-reports", has_workspace: true, read: "deny", write: "deny", execute: "deny", fetch: "deny", skill_servers: [], item_tools_workspace: "read" },
+          { name: "my-corpus", has_workspace: true, read: "deny", write: "deny", execute: "deny", fetch: "deny", skill_servers: [], item_tools_workspace: "read" },
           { name: "dmw_tools_only", has_workspace: false, read: "deny", write: "deny", execute: "deny", fetch: "deny", skill_servers: [] },
         ],
       },
     });
     expect(status.permissionProfiles).toEqual([
-      { name: "annual-reports", itemToolsWorkspace: "read" },
+      { name: "my-corpus", itemToolsWorkspace: "read" },
       { name: "dmw_tools_only", itemToolsWorkspace: "none" },
     ]);
   });

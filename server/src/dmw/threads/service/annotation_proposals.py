@@ -7,6 +7,8 @@ change set of project content: author the host, origin the `step_output` entry (
 `derived_from` the content version, document and label list versions it was made with.
 Curators review it like any item. Extraction annotations keep module D's handoff (K-1).
 
+The artifact and its change set are named after the document's key, its display name.
+
 A failure is a `problem` entry naming the output, never silent (NFR-5). The proposal is
 made once per output entry: the problem or the change set's origin says it happened.
 """
@@ -21,9 +23,10 @@ from dmw.content import (
     ArtifactMediaType,
     ChangeSetOrigin,
     CreateItem,
+    fitted_name,
 )
 from dmw.kernel.errors import DmwError
-from dmw.kernel.refs import ThreadEntryRef
+from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads.connector_hub.protocol.turns import TurnOutcome
 from dmw.threads.domain.entries import SYSTEM_AUTHOR, ProblemConcern, ProblemPayload
 from dmw.threads.domain.turn_entries import (
@@ -98,9 +101,13 @@ class ContentAnnotationProposals:
                 )
             )
         )
+        opened = await self._context.content.corpora.open_document(
+            VersionRef.parse(annotations.document)
+        )
+        name = fitted_name(f"Annotations of {opened.document.key}")
         artifact = ArtifactContent(
             kind="artifact",
-            name=f"Annotations of {annotations.document[:36]}",
+            name=name,
             media_type=ArtifactMediaType.JSON,
             schema=ANNOTATION_SET_SCHEMA,
             derived_from=sources,
@@ -108,7 +115,7 @@ class ContentAnnotationProposals:
         )
         await self._context.content.project_change_sets.propose_change_set(
             project_id=thread.project_id,
-            title=f"Content annotations from step {request.step_key or 'reply'}",
+            title=fitted_name(f"{name}, from step {request.step_key or 'reply'}"),
             edits=(CreateItem(content=artifact),),
             actor=thread.host,
             origin=ChangeSetOrigin(

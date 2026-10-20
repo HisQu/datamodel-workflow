@@ -137,7 +137,7 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
       {definition.kind === "workspace_file" ? (
         <label className="block text-sm">
           <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.humanStep.workspaceFile", { suffixes: definition.suffixes.join(", ") })}</span>
-          <input className={FORM_CONTROL_CLASS} value={workspaceFile} placeholder="annual-reports/report.pdf" onChange={(event) => { setWorkspaceFile(event.target.value); }} />
+          <input className={FORM_CONTROL_CLASS} value={workspaceFile} placeholder="my-corpus/document.pdf" onChange={(event) => { setWorkspaceFile(event.target.value); }} />
           <span className="app-help-text text-xs">{t("threads.humanStep.workspaceFileHint")}</span>
         </label>
       ) : null}

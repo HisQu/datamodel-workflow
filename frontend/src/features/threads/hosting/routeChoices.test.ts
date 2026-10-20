@@ -63,7 +63,7 @@ describe("how a route fits the Thread's turns (Q-63)", () => {
 describe("the permission profile Go live… suggests (Q-81)", () => {
   const profiles = [
     { name: "dmw_tools_only", itemToolsWorkspace: "none" },
-    { name: "annual-reports", itemToolsWorkspace: "read" },
+    { name: "my-corpus", itemToolsWorkspace: "read" },
   ] as const;
 
   it("keeps the Thread's own profile when no step reads a workspace file", () => {
@@ -71,12 +71,12 @@ describe("the permission profile Go live… suggests (Q-81)", () => {
   });
 
   it("switches to a profile that opens the workspace to tools when a step needs it", () => {
-    expect(suggestedProfile(profiles, "dmw_tools_only", ["choose_report"])).toBe("annual-reports");
+    expect(suggestedProfile(profiles, "dmw_tools_only", ["choose_document"])).toBe("my-corpus");
   });
 
   it("keeps the Thread's own profile when it opens the workspace already, or when none does", () => {
-    expect(suggestedProfile([...profiles, { name: "notes", itemToolsWorkspace: "read_write" }], "notes", ["choose_report"])).toBe("notes");
-    expect(suggestedProfile([profiles[0]], "dmw_tools_only", ["choose_report"])).toBe("dmw_tools_only");
+    expect(suggestedProfile([...profiles, { name: "notes", itemToolsWorkspace: "read_write" }], "notes", ["choose_document"])).toBe("notes");
+    expect(suggestedProfile([profiles[0]], "dmw_tools_only", ["choose_document"])).toBe("dmw_tools_only");
   });
 
   it("falls back to the first offered profile when the Thread's is not on this connector", () => {

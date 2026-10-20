@@ -1322,7 +1322,7 @@
         "removeShort": "Remove"
       },
       "workspaceProfileChosen": "Step {{steps}} reads a file from your workspace: this profile opens it to reviewed tools.",
-      "workspaceProfileMissing": "Step {{steps}} reads a file from your workspace, but this profile does not open it to tools. Choose a profile with item_tools_workspace, such as annual-reports (`just configure-local` writes it).",
+      "workspaceProfileMissing": "Step {{steps}} reads a file from your workspace, but this profile does not open it to tools. Choose a profile with item_tools_workspace; `just connector-status` lists them.",
       "capabilityHint": "DMW checks per step whether the model can do what the step needs, and says so in the Thread if not.",
       "attach": "Put live",
       "unavailable": {
@@ -2410,7 +2410,7 @@
       "withAgent": "Ask the agent",
       "about": "About",
       "name": "Name",
-      "nameHelp": "Lowercase words joined by hyphens, as the agent sees it: report-navigation.",
+      "nameHelp": "Lowercase words joined by hyphens, as the agent sees it: document-navigation.",
       "description": "Description",
       "descriptionHelp": "One line that tells the agent when to use the skill. Agents read only this until they load it.",
       "body": "Instructions (SKILL.md)",

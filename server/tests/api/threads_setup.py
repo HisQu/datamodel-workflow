@@ -143,7 +143,9 @@ def receive_until(session: WebSocketTestSession, message_type: str) -> dict[str,
             return received
 
 
-def build_api_world(client: TestClient) -> ApiWorld:
+def build_api_world(
+    client: TestClient, *, annotation_destination: str = "knowledge_data"
+) -> ApiWorld:
     _ok(
         client.post(
             "/api/accounts/first-administrator",
@@ -223,7 +225,10 @@ def build_api_world(client: TestClient) -> ApiWorld:
     assert isinstance(change_set, dict)
     change_set_id = str(change_set["change_set_id"])
     step = annotation_step(
-        _new(view, "prompt"), _new(view, "label_list").split("@")[0], required=False
+        _new(view, "prompt"),
+        _new(view, "label_list").split("@")[0],
+        required=False,
+        destination=annotation_destination,
     )
     view = _ok(
         client.post(

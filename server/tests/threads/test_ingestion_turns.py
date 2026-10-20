@@ -90,6 +90,7 @@ IMPORTED_DOCUMENTS: Final = b"".join(
     for record in (
         {"key": "2/1", "text": "Gerold Erdacht cler. Sonstwo dioc.", "metadata": {"page": "1"}},
         {"key": "2/2", "text": "Hiltrud Fabula monial. Nirg.", "metadata": {"page": "2"}},
+        {"key": "2/10", "text": "Odo Wendelstein presb. Irgendwo.", "metadata": {"page": "10"}},
     )
 )
 
@@ -231,7 +232,7 @@ async def _run_as_the_connector(world: World, loaded: LoadedThread) -> tuple[Tur
         assert stored.sha256 == "sha256:" + hashlib.sha256(IMPORTED_DOCUMENTS).hexdigest()
         corpus_value: JsonValue = {
             "documents": {"sha256": stored.sha256, "size_bytes": stored.size_bytes},
-            "document_count": 2,
+            "document_count": 3,
             "segmentation": None,
         }
         findings: JsonValue = "## A fictional register\n\nNo findings.\n"
@@ -299,10 +300,12 @@ async def test_a_workspace_file_becomes_a_corpus_change_set_a_curator_merges(wor
     change_sets = world.content.corpus_change_sets
     view = await change_sets.view(ChangeSetId.parse(result.change_set_id))
     assert view.corpus.collection_id == corpus.collection_id
+    assert view.record.title == "Import: valdoria-2.txt (3 documents)"
     assert [(d.change, d.key) for d in view.documents] == [
         (DocumentChangeKind.ADDED, "2/1"),
         (DocumentChangeKind.ADDED, "2/2"),
-    ]
+        (DocumentChangeKind.ADDED, "2/10"),
+    ], "in the source's order, not as text (`2/10` before `2/2`)"
     provenance = view.record.corpus_import
     assert provenance is not None
     assert provenance.tool == tool
@@ -322,7 +325,7 @@ async def test_a_workspace_file_becomes_a_corpus_change_set_a_curator_merges(wor
     after = await world.content.corpora.latest_version(corpus.collection_id)
     assert after.commit != corpus.commit
     listing = await world.content.corpora.list_documents(after, offset=0, limit=50)
-    assert {"2/1", "2/2"} <= {entry.key for entry in listing.documents}
+    assert {"2/1", "2/2", "2/10"} <= {entry.key for entry in listing.documents}
 
 
 async def test_an_import_into_a_thread_without_a_corpus_is_refused_before_it_runs(

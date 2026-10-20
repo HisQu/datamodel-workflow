@@ -35,6 +35,7 @@ from dmw.content import (
     ValueKind,
     WorkflowContent,
     WorkflowRole,
+    fitted_name,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.connector_hub.protocol.turns import TurnKind, TurnOutcome
@@ -59,7 +60,6 @@ KEY_PATTERN: Final = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 _PLACEHOLDER_IN_TEXT: Final = re.compile(r"\{([a-z][a-z0-9_]{0,62})\}")
 _NOT_KEY_CHARACTER: Final = re.compile(r"[^a-z0-9_]+")
 _MAXIMUM_KEY_LENGTH: Final = 63
-_MAXIMUM_NAME_LENGTH: Final = 200
 NONE_COMPACTION: Final = CompactionMethod(method="none", version=1, parameters={})
 _PART_PREFERENCE: Final = {
     "step_output": (OutputPartName.RESULT, OutputPartName.ANSWER),
@@ -217,7 +217,7 @@ def reply_prompt(workflow_name: str, key: str, picked: PickedEntry) -> PromptCon
         message = f"Entry {picked.pick.entry_number} covered no message text."
         raise _invalid(message, field="steps")
     return PromptContent(
-        kind="prompt", name=_item_name(f"{workflow_name} · {key}"), text=escaped_prompt_text(text)
+        kind="prompt", name=fitted_name(f"{workflow_name} · {key}"), text=escaped_prompt_text(text)
     )
 
 
@@ -228,7 +228,7 @@ def reply_step(workflow_name: str, key: str, picked: PickedEntry, prompt: str) -
         kind="step",
         definition=AgentStepDefinition(
             kind="agent",
-            name=_item_name(f"{workflow_name} · {key}"),
+            name=fitted_name(f"{workflow_name} · {key}"),
             description=f"Saved from Thread entry {picked.pick.entry_number}.",
             prompt=prompt,
             placeholders={},
@@ -301,7 +301,7 @@ def saved_workflow(  # noqa: PLR0913 - the Workflow's parts, by keyword
     ]
     return WorkflowContent(
         kind="workflow",
-        name=_item_name(name),
+        name=fitted_name(name),
         description=description,
         structure=SequenceStructure(kind="sequence"),
         steps=tuple(workflow_steps),
@@ -371,11 +371,6 @@ def _unique(key: str, taken: Sequence[str]) -> str:
         candidate = f"{key[: _MAXIMUM_KEY_LENGTH - len(suffix)]}{suffix}"
         number += 1
     return candidate
-
-
-def _item_name(name: str) -> str:
-    one_line = " ".join(name.split())
-    return one_line[:_MAXIMUM_NAME_LENGTH].strip()
 
 
 def _invalid(message: str, *, field: str) -> DmwError:

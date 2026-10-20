@@ -1,6 +1,6 @@
 /**
- * Where a span of a document is in its source PDF (ingestion.md IN-6, build plan C4). The
- * annual-reports converter stores a page map in the document metadata, `pages`: compact JSON
+ * Where a span of a document is in its source PDF (ingestion.md IN-6, build plan C4). A
+ * converter may store a page map in the document metadata, `pages`: compact JSON
  * text with, per page, the PDF page (1-based), the printed page label (or `""`) and the
  * code-point offset where that page's text starts. Any offset maps to its page by a binary
  * search. Documents without a valid map have no pages; nothing is guessed.

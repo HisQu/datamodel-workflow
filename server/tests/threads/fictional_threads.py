@@ -154,7 +154,13 @@ def finished_payload(
     }
 
 
-def annotation_step(prompt: str, label_list_item: str, *, required: bool) -> StepContent:
+def annotation_step(
+    prompt: str,
+    label_list_item: str,
+    *,
+    required: bool,
+    destination: str = "knowledge_data",
+) -> StepContent:
     return StepContent.model_validate(
         {
             "kind": "step",
@@ -195,7 +201,7 @@ def annotation_step(prompt: str, label_list_item: str, *, required: bool) -> Ste
                     "kind": "annotations",
                     "label_list_placeholder": "labels",
                     "required": required,
-                    "destination": "knowledge_data",
+                    "destination": destination,
                 },
                 "session": {"mode": "isolated"},
                 "context_compaction": {

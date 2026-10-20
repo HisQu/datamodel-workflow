@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bundledFileRow, NEW_SKILL, skillContent, skillDraftProblems, type SkillDraft } from "./skillDraft";
 
 const TOOL = { kind: "tool", itemId: "01a154bc-e163-715a-b054-d92f592b47df", name: "find_candidate_passages", reference: "01a154bc-e163-715a-b054-d92f592b47df@d107fd8d979447869e5eda801c603ad1a743f47b" } as const;
-const GLOSSARY = { kind: "artifact", itemId: "01a15428-d255-768d-89f7-aa109b9ce426", name: "Fabelwerk Glossar Immaterielle Werte", reference: "01a15428-d255-768d-89f7-aa109b9ce426@1e011be680f07242752d3df8be689ca25bfa5a2f" } as const;
+const GLOSSARY = { kind: "artifact", itemId: "01a15428-d255-768d-89f7-aa109b9ce426", name: "Fabelwerk Glossar", reference: "01a15428-d255-768d-89f7-aa109b9ce426@1e011be680f07242752d3df8be689ca25bfa5a2f" } as const;
 
 const SKILL: SkillDraft = {
   name: "fictional-figures",
@@ -20,7 +20,7 @@ describe("a new skill from the form (processes.md P-4)", () => {
       body: "# Fictional figures\n\nRead the row, then the header.",
       files: [
         // An artifact floats with the Thread's content version; a tool is pinned.
-        { path: "references/fabelwerk-glossar-immaterielle-werte.md", artifact: { item: GLOSSARY.itemId } },
+        { path: "references/fabelwerk-glossar.md", artifact: { item: GLOSSARY.itemId } },
         { path: "scripts/find_candidate_passages", tool: TOOL.reference },
       ],
     });

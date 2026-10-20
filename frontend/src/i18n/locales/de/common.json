@@ -1322,7 +1322,7 @@
         "removeShort": "Entfernen"
       },
       "workspaceProfileChosen": "Schritt {{steps}} liest eine Datei aus Ihrem Arbeitsordner: Dieses Profil öffnet ihn für geprüfte Werkzeuge.",
-      "workspaceProfileMissing": "Schritt {{steps}} liest eine Datei aus Ihrem Arbeitsordner, aber dieses Profil öffnet ihn nicht für Werkzeuge. Wählen Sie ein Profil mit item_tools_workspace, etwa annual-reports (`just configure-local` schreibt es).",
+      "workspaceProfileMissing": "Schritt {{steps}} liest eine Datei aus Ihrem Arbeitsordner, aber dieses Profil öffnet ihn nicht für Werkzeuge. Wählen Sie ein Profil mit item_tools_workspace; `just connector-status` listet sie auf.",
       "capabilityHint": "DMW prüft je Schritt, ob das Modell kann, was der Schritt braucht, und sagt es im Thread, wenn nicht.",
       "attach": "Live schalten",
       "unavailable": {
@@ -2410,7 +2410,7 @@
       "withAgent": "Den Agenten fragen",
       "about": "Allgemein",
       "name": "Name",
-      "nameHelp": "Kleingeschriebene Wörter mit Bindestrichen, wie der Agent ihn sieht: report-navigation.",
+      "nameHelp": "Kleingeschriebene Wörter mit Bindestrichen, wie der Agent ihn sieht: document-navigation.",
       "description": "Beschreibung",
       "descriptionHelp": "Eine Zeile, die dem Agenten sagt, wann er den Skill nutzen soll. Bis er ihn lädt, liest er nur diese.",
       "body": "Anleitung (SKILL.md)",

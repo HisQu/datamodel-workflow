@@ -2,7 +2,7 @@
 
     # /// script
     # requires-python = "==3.13.*"
-    # dependencies = ["dmw-annual-reports==1.1.0"]
+    # dependencies = ["my-converter==1.1.0"]
     #
     # [tool.uv]
     # exclude-newer = "2026-10-15T00:00:00Z"

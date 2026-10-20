@@ -5,8 +5,8 @@ layout"; build plan M2-B4).
 
 Each layer is loaded as its own change set, `items/` first. `corpus/` holds the corpus's
 `segmentation.json`, optionally `corpus.json` with its name, and optionally
-`documents.jsonl`. A corpus without documents starts empty: the annual-reports seed's
-corpus is filled by its "Ingest a report" Workflow, one reviewed import per report."""
+`documents.jsonl`. A corpus without documents starts empty, to be filled by reviewed
+imports, for example from a Workflow that converts source files."""
 
 from __future__ import annotations
 

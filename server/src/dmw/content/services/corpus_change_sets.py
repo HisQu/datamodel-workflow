@@ -83,7 +83,7 @@ class CorpusChangeSetView:
     """`main` is no longer the version the import was planned on, so it cannot merge."""
     segmentation_changed: bool
     documents: tuple[CorpusDocumentChange, ...]
-    """In key order."""
+    """In creation order, the source's order, as the corpus lists its documents."""
 
 
 @final
@@ -242,7 +242,7 @@ class CorpusChangeSetService:
                 for change in store.changed_files(base, head)
                 if change.path.text.startswith(f"{DOCUMENTS_DIRECTORY.text}/")
             ),
-            key=lambda document: document.key,
+            key=lambda document: document.item_id.value,
         )
         return CorpusChangeSetView(
             record=record,

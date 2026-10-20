@@ -74,6 +74,7 @@ from dmw.content.model.documents import (
     Segment,
     SegmentVersion,
 )
+from dmw.content.model.item_values import ITEM_NAME_MAXIMUM_LENGTH, fitted_name
 from dmw.content.model.project_items import (
     ChangeSetDiff,
     ChangeSetView,
@@ -302,6 +303,7 @@ __all__ = [
     "CHANGE_SET_STATE_MACHINE",
     "CORPUS_CURATION_KIND",
     "CURATABLE_ITEM_KINDS",
+    "ITEM_NAME_MAXIMUM_LENGTH",
     "KEY_SEPARATOR",
     "OUTPUT_DESTINATIONS",
     "PROPOSED_CHANGE_SET_PART",
@@ -539,6 +541,7 @@ __all__ = [
     "WriteFile",
     "build_content_module",
     "build_content_module_from_parts",
+    "fitted_name",
     "parameter_value_problem",
     "parse_tool_reference",
     "read_item_file",
