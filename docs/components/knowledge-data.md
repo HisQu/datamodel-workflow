@@ -102,13 +102,13 @@ blank nodes, so the serialisation is canonical without a blank-node algorithm.
 recorded order):
 
 ```turtle
-<…/annotations/k> a oa:Annotation, rg:Assertion ;       # core: assertion_class
+<…/annotations/k> a oa:Annotation, fco:ExtractedContent ;   # core: assertion_class
     oa:motivatedBy oa:classifying ;
     oa:hasBody <label IRI>, <each linked ontology term> ;
     oa:hasTarget <…/annotations/k/target> ;
-    rg:hasSource <…/annotations/k/target> ;             # core: source_property
+    prov:wasDerivedFrom <…/annotations/k/target> ;      # core: source_property
     rdfs:comment "note" .                               # only when not empty
-<…/annotations/k/target> a oa:SpecificResource, rg:Fragment ;   # core: fragment_class
+<…/annotations/k/target> a oa:SpecificResource, fco:Fragment ;  # core: fragment_class
     oa:hasSource <segment version IRI> ;
     oa:hasSelector <…/target/position>, <…/target/quote> .
 <…/target/position> a oa:TextPositionSelector ; oa:start 12 ; oa:end 30 .
@@ -144,13 +144,22 @@ which keeps both extraction graphs immutable.
 **Mapping.** The core-ontology terms (`assertion_class`, `source_property`,
 `fragment_class`) and the core ontology's identity come from a versioned mapping file
 (`data.knowledge.provenance_mapping_file`; empty: `provenance-mapping.toml` shipped next to
-the code). The shipped mapping `dmw-provenance@1` pins the `core` branch of
-`HisQu/Ontology-Development` at commit `d9cb1be622f8c9b17f4ab3dc5c88439f1d6e642d`
-(2026-06-12, version IRI `https://hisqu.de/ontology/0.1.0`): `rg:Assertion`,
-`rg:hasSource` (domain `rg:Assertion`, range `rg:Fragment`) and `rg:Fragment`
-(`rdfs:subClassOf prov:Entity`); `rgo_core.ttl` imports PROV-O. This pin is assumption
-A-5: open PR #68 on branch `coreApplied` (`0147610a`, "Fix benefice domain reference")
-does not touch these terms. Nothing names FactGrid (FR-DATA-6).
+the code). The shipped mapping is `dmw-provenance@2` (2026-10-20): FCO 0.7.0 of Daniel
+Motz's stack, branch `rgo-0.5.0-rg-vi-02029` of `HisQu/Ontology-Development` at commit
+`d084badac5d580a3077d4bf033b3ecd6d304f35c` (version IRI `https://hisqu.de/fco/0.7.0`), the
+base of the RG path ([ontology-move.md](../demo/rg/ontology-move.md)). Its terms are
+`fco:ExtractedContent` (any interpretive artefact of a text, `rdfs:subClassOf prov:Entity`),
+`prov:wasDerivedFrom` and `fco:Fragment` (`rdfs:subClassOf prov:Entity, fabio:Excerpt`).
+Not `fco:Assertion` and `fco:hasSource`: `fco:hasSource` has domain `fco:Factoid`, so every
+annotation would become a factoid by inference (OMF-1). This is OMQ-2 (b), built
+provisionally, awaiting Johannes; once Daniel widens `fco:hasSource` to
+`fco:ExtractedContent`, `dmw-provenance@3` takes it (OMQ-2 (c)).
+
+`dmw-provenance@1` pinned the old core (`core` at `d9cb1be6`, version IRI
+`https://hisqu.de/ontology/0.1.0`: `rg:Assertion`, `rg:hasSource`, `rg:Fragment`;
+assumption A-5). Dataset versions made under it keep it in their release record, so their
+packages never change; the RG project's bridge module (OM-CS-2) keeps those terms readable.
+Nothing names FactGrid (FR-DATA-6).
 
 ### K-4 · Identifiers (proposal for Q-34)
 

@@ -106,18 +106,34 @@ def test_a_review_revises_the_reviewed_result_and_names_its_reviewer() -> None:
 def test_the_core_terms_come_from_the_mapping_file(tmp_path: Path) -> None:
     shipped = Path(__file__).parents[3] / "src/dmw/data/knowledge/graphs/provenance-mapping.toml"
     other = shipped.read_text(encoding="utf-8").replace(
-        "https://hisqu.de/ontology#Assertion", "https://example.invalid/other#Claim"
+        "https://hisqu.de/fco#ExtractedContent", "https://example.invalid/other#Claim"
     )
     mapping_file = tmp_path / "mapping.toml"
-    mapping_file.write_text(other.replace("dmw-provenance@1", "fictional-mapping@1"), "utf-8")
+    mapping_file.write_text(other.replace("dmw-provenance@2", "fictional-mapping@1"), "utf-8")
     mapping = load_provenance_mapping(str(mapping_file))
 
     assertion = extraction_graphs(fictional.agent_facts(), mapping, IRIS).assertion
 
     types = {quad.object for quad in assertion if quad.predicate == RDF_TYPE}
     assert Iri("https://example.invalid/other#Claim") in types
-    assert Iri("https://hisqu.de/ontology#Assertion") not in types
+    assert Iri("https://hisqu.de/fco#ExtractedContent") not in types
     assert mapping.digest != MAPPING.digest
+
+
+def test_the_shipped_mapping_annotates_with_fco_without_making_factoids() -> None:
+    """dmw-provenance@2 (OMQ-2 (b)): fco:hasSource has domain fco:Factoid, so the
+    annotations link their span with its parent prov:wasDerivedFrom instead."""
+    assertion = extraction_graphs(fictional.agent_facts(), MAPPING, IRIS).assertion
+
+    assert MAPPING.mapping_version == "dmw-provenance@2"
+    assert MAPPING.core_ontology.version_iri == "https://hisqu.de/fco/0.7.0"
+    types = {quad.object for quad in assertion if quad.predicate == RDF_TYPE}
+    assert {Iri("https://hisqu.de/fco#ExtractedContent"), Iri("https://hisqu.de/fco#Fragment")} <= (
+        types
+    )
+    predicates = {quad.predicate for quad in assertion}
+    assert PROV["wasDerivedFrom"] in predicates
+    assert Iri("https://hisqu.de/fco#hasSource") not in predicates
 
 
 def test_the_graphs_parse_as_rdf_with_no_blank_nodes() -> None:

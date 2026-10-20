@@ -417,7 +417,7 @@ maximum_concurrent_runs = 1
 # missing. Relative paths are relative to the server's working directory.
 store_directory = "data/knowledge-store"
 # The provenance mapping onto the core ontology (K-3). Empty: the mapping shipped with the
-# server (dmw-provenance@1, core branch of HisQu/Ontology-Development at d9cb1be6).
+# server (dmw-provenance@2: FCO 0.7.0, HisQu/Ontology-Development at d084bada).
 provenance_mapping_file = ""
 # Largest page of extraction results one request returns.
 maximum_listed_extractions = 500
