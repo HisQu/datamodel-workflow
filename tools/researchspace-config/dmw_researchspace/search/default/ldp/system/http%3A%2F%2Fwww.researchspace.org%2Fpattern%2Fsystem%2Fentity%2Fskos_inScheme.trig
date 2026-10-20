@@ -1,0 +1,52 @@
+@prefix ns1: <http://www.researchspace.org/resource/system/fields/> .
+@prefix ns2: <http://www.w3.org/ns/ldp#> .
+@prefix ns3: <http://spinrdf.org/sp#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<http://www.researchspace.org/pattern/system/entity/skos_inScheme/context> {
+    <http://www.researchspace.org/resource/system/fieldDefinitionContainer> ns2:contains <http://www.researchspace.org/pattern/system/entity/skos_inScheme> .
+
+    <http://www.researchspace.org/pattern/system/entity/skos_inScheme> a ns1:Field,
+            ns2:Resource,
+            prov:Entity ;
+        rdfs:label "Term in Scheme"@en ;
+        ns1:category <http://www.researchspace.org/resource/system/category/entity> ;
+        ns1:deletePattern _:n6099e4d29971454fbc6a000ca107e445b4 ;
+        ns1:domain <http://www.cidoc-crm.org/cidoc-crm/E1_CRM_Entity> ;
+        ns1:insertPattern _:n6099e4d29971454fbc6a000ca107e445b2 ;
+        ns1:maxOccurs "1" ;
+        ns1:minOccurs "0" ;
+        ns1:range skos:Concept ;
+        ns1:selectPattern _:n6099e4d29971454fbc6a000ca107e445b1 ;
+        ns1:valueSetPattern _:n6099e4d29971454fbc6a000ca107e445b3 ;
+        ns1:xsdDatatype xsd:anyURI ;
+        prov:generatedAtTime "2024-04-15T15:23:39.517000+01:00"^^xsd:dateTime ;
+        prov:wasAttributedTo <http://www.researchspace.org/resource/user/admin> .
+
+    _:n6099e4d29971454fbc6a000ca107e445b1 a ns3:Query ;
+        ns3:text """SELECT DISTINCT ?value ?label WHERE {
+  $subject skos:inScheme ?value.
+  ?value skos:prefLabel ?label .
+} ORDER BY ASC(LCASE(STR(?label)))""" .
+
+    _:n6099e4d29971454fbc6a000ca107e445b2 a ns3:Query ;
+        ns3:text """INSERT {
+  $subject skos:inScheme $value
+} WHERE {}""" .
+
+    _:n6099e4d29971454fbc6a000ca107e445b3 a ns3:Query ;
+        ns3:text """SELECT DISTINCT ?value ?label WHERE {
+    $value skos:inScheme ?scheme.
+    $value skos:prefLabel $label .
+    ?dmwText1 <http://qlever.cs.uni-freiburg.de/builtin-functions/contains-word> "?token*" ; <http://qlever.cs.uni-freiburg.de/builtin-functions/contains-entity> $label . BIND(1 AS ?score) } ORDER BY ?label""" .
+
+    _:n6099e4d29971454fbc6a000ca107e445b4 a ns3:Query ;
+        ns3:text """DELETE {
+  $subject skos:inScheme $value
+} WHERE {
+  $subject skos:inScheme $value
+}""" .
+}

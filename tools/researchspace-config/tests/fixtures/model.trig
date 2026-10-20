@@ -1,0 +1,9 @@
+@prefix ex: <http://127.0.0.1:8000/id/fictional/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+ex:model {
+ ex:Person a owl:Class ; rdfs:label "Fictional person" .
+ ex:Dataset a owl:Class ; rdfs:label "Fictional dataset" .
+ ex:name a owl:DatatypeProperty ; rdfs:domain ex:Person ;
+ rdfs:range <http://www.w3.org/2001/XMLSchema#string> ; rdfs:label "Name" .
+}

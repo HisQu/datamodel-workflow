@@ -164,6 +164,14 @@ connector-approve-tool: connector-build (_connector "tools approve --server " + 
 
 # ---------------------------------------------------------------- maintain
 
+# Local ResearchSpace on QLever. Opt-in; never part of check. rs-down deletes trial data.
+rs-up:
+    uv run --directory tools/researchspace-config python -m dmw_researchspace.prepare ../../.local/researchspace
+    docker compose -f compose.researchspace.yml up --detach
+
+rs-down:
+    docker compose -f compose.researchspace.yml down --volumes --remove-orphans
+
 # Disposable real export targets (not part of check). Down removes their data.
 qlever-up:
     docker compose -f compose.exchange.yml up --detach qlever
@@ -227,8 +235,12 @@ check-web:
 check-connector:
     npm --prefix connector run check
 
-# Lint, types and tests of the corpus converters in tools/.
+# Lint, types and tests of the reviewed tools in tools/.
 check-tools:
+    uv run --directory tools/researchspace-config ruff check
+    uv run --directory tools/researchspace-config ruff format --check
+    uv run --directory tools/researchspace-config mypy
+    uv run --directory tools/researchspace-config pytest
     uv run --directory tools/rg --project ../../server ruff check
     uv run --directory tools/rg --project ../../server mypy
     uv run --directory tools/rg --project ../../server pytest

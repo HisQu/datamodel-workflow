@@ -1,0 +1,80 @@
+# Local ResearchSpace configuration (M3-6, M3-13)
+
+The reviewed Python package generates pages and resource configurations from explicitly
+named model graphs in a release (`.nq` or TriG). It generates forms only for
+`editable_types` in the TOML configuration. Class and property pages have no forms.
+Datatype properties with the class as `rdfs:domain` become fields. Label paths come from
+the configuration and model properties declared below `rdfs:label`.
+
+The shipped `reviewed-tool.py` is a `dmw-tool/1` connector entrypoint. Import it as a
+reviewed tool item when wiring a Workflow; no library seed is changed here. Build the
+package with `uv build --wheel` into the connector's configured `find_links` directory.
+Inputs are the local release, a TOML file (both `workspace_file`) and newline-separated
+model graph IRIs. Output is host derived data (`researchspace_config/1`), identified by
+the manifest digest; generated files and release data stay on the PC. It makes no network
+requests. Deployment remains a separate local action.
+
+From `v2`, for the fictional example (replace these inputs with the reviewed release and
+type list for a real project):
+
+```sh
+uv run --directory tools/researchspace-config dmw-researchspace-config \
+  --release tests/fixtures/model.trig --config tests/fixtures/types.toml \
+  --model-graph http://127.0.0.1:8000/id/fictional/model \
+  --output ../../.local/researchspace
+just rs-up
+# After ResearchSpace finishes its first start (login at http://127.0.0.1:10217):
+uv run --directory tools/researchspace-config python -m dmw_researchspace.install ../../.local/researchspace
+```
+
+Push the release through DMW's existing `graph_store` target. Its endpoint is
+`http://127.0.0.1:10216`, with the fictional local Bearer token
+`fictional-rs-trial-token`. ResearchSpace uses the same QLever through the trial's nginx
+token proxy. Its disposable account is `admin` / `admin`. `just rs-down` removes both
+volumes. These commands are outside `just check`.
+
+Build the web app with
+`VITE_DMW_RESEARCHSPACE_URL_PATTERN=http://127.0.0.1:10217/resource/?uri={iri}` to show
+“Open in ResearchSpace” on dataset and extraction pages. The IRI is URL encoded. Generated
+ResearchSpace instance pages link to their DMW `/id` IRI; model term pages link to the
+containing release model graph (the DMW item version), including for external ontology
+namespaces.
+
+## Search and indexing
+
+`dmw_researchspace/search/manifest.json` inventories every `bds:search` in the pinned
+v4.1.0 WAR: **30 occurrences in 22 files** (26 in HTML, four in LDP configurations).
+The trial's 38 is not the count in that release artifact. These overrides replace
+Blazegraph SERVICE calls with QLever `contains-word` and `contains-entity`, retaining
+prefix and all-word matching. Scores are provisionally constant, so Blazegraph's fuzzy
+relevance cutoff/ranking is not reproduced. Tutorial snippets are rewritten too.
+
+The files are derived from ResearchSpace commit
+`6150c87be1b0a02c7d4c879f807464a7761348f5` (AGPL-3.0-or-later), from the image pinned in
+compose. Copyright remains with its authors; see `LICENSE.researchspace.txt`. Their
+existing large template structure is retained for upstream comparison.
+
+SPARQL Update and Graph Store writes do **not** update QLever's text index. The local
+gateway waits five seconds after writes settle, serializes requests with a lock, exports
+**all named graphs**, stops only its own QLever child, rebuilds RDF and text indexes with
+`-W`, then resumes requests. It preserves ResearchSpace's configuration and update delta
+on a failed build. No Docker socket is mounted. All pushes must use port 10216; the actual
+QLever port 7002 is private inside its container. During indexing, requests wait; allow
+300 seconds for exports. This is a local, small-data implementation; large exports and
+concurrent editors require another measurement. Named graphs are the exchange contract.
+
+## Verification
+
+`just check-tools` includes lint, format, strict types and fictional generator tests.
+The opt-in acceptance owns the compose stack and always removes containers and volumes:
+
+```sh
+DMW_TEST_MONGO_URL=mongodb://127.0.0.1:27101 DMW_TEST_RESEARCHSPACE=1 \
+  uv run --directory server pytest tests/data/knowledge/test_real_researchspace.py -s
+```
+
+Use a disposable MongoDB and free ports 10216/10217. It pushes through the production
+exporter, checks rendered class/individual templates and ResearchSpace label resolution,
+queries text search through ResearchSpace, checks restart persistence, and checks teardown.
+The two editable fixture types and the edit graph are provisional (Q-129); this does not
+implement the R5 correction adapter or a decision about real RG edit types.

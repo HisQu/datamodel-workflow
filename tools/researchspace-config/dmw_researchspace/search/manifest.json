@@ -1,0 +1,90 @@
+[
+  {
+    "source": "system/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FOntologyPropertiesBetweenClassesSearch.html",
+    "queries": 3
+  },
+  {
+    "source": "system/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FOntologyPropertiesSearch.html",
+    "queries": 2
+  },
+  {
+    "source": "system/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FSimpleSearchInclude.html",
+    "queries": 2
+  },
+  {
+    "source": "help/data/templates/http%3A%2F%2Fhelp.researchspace.org%2Fresource%2FSemanticSearch.html",
+    "queries": 1
+  },
+  {
+    "source": "help/data/templates/http%3A%2F%2Fhelp.researchspace.org%2Fresource%2FTutorial.html",
+    "queries": 1
+  },
+  {
+    "source": "default/ldp/system/http%3A%2F%2Fwww.researchspace.org%2Fpattern%2Fsystem%2Fentity%2Fskos_inScheme.trig",
+    "queries": 1
+  },
+  {
+    "source": "default/ldp/system/http%3A%2F%2Fwww.researchspace.org%2Fpattern%2Fsystem%2Fresource_configuration%2Fresource_broader_property.trig",
+    "queries": 1
+  },
+  {
+    "source": "default/ldp/system/http%3A%2F%2Fwww.researchspace.org%2Fpattern%2Fsystem%2Fresource_configuration%2Fresource_membership_property.trig",
+    "queries": 1
+  },
+  {
+    "source": "default/ldp/system/http%3A%2F%2Fwww.researchspace.org%2Fpattern%2Fsystem%2Fresource_configuration%2Fresource_ontology_type.trig",
+    "queries": 1
+  },
+  {
+    "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FallResourcesSearchContent.html",
+    "queries": 1
+  },
+  {
+    "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FAuthorityDocumentSystem.html",
+    "queries": 2
+  },
+  {
+    "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FAuthorityDocumentView.html",
+    "queries": 2
+  },
+  {
+    "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FMapResourceSearch.html",
+    "queries": 1
+  },
+  {
+    "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FProjectImages.html",
+    "queries": 1
+  },
+  {
+    "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FResourceSearchTemplate.html",
+    "queries": 1
+  },
+  {
+    "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FSearchResults.html",
+    "queries": 1
+  },
+  {
+    "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FSemanticNarrativeResources.html",
+    "queries": 1
+  },
+  {
+    "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FStart.html",
+    "queries": 2
+  },
+  {
+    "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2Fsystem%2Fforms%2FAuthorityDocument_partial.html",
+    "queries": 1
+  },
+  {
+    "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2Fsystem%2Fforms%2FImage.html",
+    "queries": 1
+  },
+  {
+    "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FSystemActivityFrame.html",
+    "queries": 1
+  },
+  {
+    "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FSystemAssetsFrame.html",
+    "queries": 2
+  }
+]

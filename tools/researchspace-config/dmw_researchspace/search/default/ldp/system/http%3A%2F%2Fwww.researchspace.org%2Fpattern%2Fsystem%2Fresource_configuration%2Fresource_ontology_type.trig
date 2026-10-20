@@ -1,0 +1,39 @@
+@prefix ns1: <http://www.researchspace.org/resource/system/fields/> .
+@prefix ns2: <http://spinrdf.org/sp#> .
+@prefix ns3: <http://www.w3.org/ns/ldp#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<http://www.researchspace.org/pattern/system/resource_configuration/resource_ontology_class/context> {
+    <http://www.researchspace.org/resource/system/fieldDefinitionContainer> ns3:contains <http://www.researchspace.org/pattern/system/resource_configuration/resource_ontology_class> .
+
+    <http://www.researchspace.org/pattern/system/resource_configuration/resource_ontology_class> a ns1:Field,
+            ns3:Resource,
+            prov:Entity ;
+        rdfs:label "Resource ontology class"@en ;
+        ns1:category <http://www.researchspace.org/resource/system/category/resource_configuration> ;
+        ns1:deletePattern _:ne40ca36212b04d1d807e449c1d8d7d7cb3 ;
+        ns1:domain <http://www.cidoc-crm.org/cidoc-crm/E73_Information_Object> ;
+        ns1:insertPattern _:ne40ca36212b04d1d807e449c1d8d7d7cb2 ;
+        ns1:maxOccurs "1" ;
+        ns1:minOccurs "1" ;
+        ns1:range rdfs:Class ;
+        ns1:selectPattern _:ne40ca36212b04d1d807e449c1d8d7d7cb1 ;
+        ns1:treePatterns "{\"type\": \"full\", \"rootsQuery\": \"PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nPREFIX rs: <http://www.researchspace.org/ontology/>\\nPREFIX crm: <http://www.cidoc-crm.org/cidoc-crm/>\\nSELECT DISTINCT ?item ?label ?hasChildren WHERE {\\n  ?item a ?type .\\n  FILTER(?type in (rdfs:Class, owl:Class)).   \\n  FILTER(NOT EXISTS { ?item rdfs:subClassOf ?parent. })\\n  ?item ((crm:P1_is_identified_by/rdfs:label)|rs:displayLabel|rdfs:label) ?label.\\n  FILTER (lang(?label) = \\\"en\\\")\\n  OPTIONAL { ?child rdfs:subClassOf ?item. }\\n  BIND(BOUND(?child) AS ?hasChildren)\\n  OPTIONAL { BIND(?label AS ?order) }\\n}\\nORDER BY (?order) (?label)\", \"childrenQuery\": \"PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nPREFIX rs: <http://www.researchspace.org/ontology/>\\nPREFIX crm: <http://www.cidoc-crm.org/cidoc-crm/>\\nSELECT DISTINCT ?item ?label ?hasChildren WHERE {\\n  ?item a ?type .\\n  FILTER(?type in (rdfs:Class, owl:Class)).  \\n      \\n  ?item rdfs:subClassOf ?parent.\\n  ?item ((crm:P1_is_identified_by/rdfs:label)|rs:displayLabel|rdfs:label) ?label.\\n  FILTER (lang(?label) = \\\"en\\\")\\n      \\n  OPTIONAL { ?child rdfs:subClassOf ?item. }\\n  BIND(BOUND(?child) AS ?hasChildren)\\n  OPTIONAL { BIND(?label AS ?order) }\\n}\\nORDER BY (?order) (?label)\", \"parentsQuery\": \"PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nPREFIX rs: <http://www.researchspace.org/ontology/>\\nPREFIX crm: <http://www.cidoc-crm.org/cidoc-crm/>\\nSELECT DISTINCT ?item ?parent ?parentLabel WHERE {\\n  ?item a ?type .\\n  FILTER(?type in (rdfs:Class, owl:Class)).  \\n      \\n  ?item rdfs:subClassOf ?parent.\\n  ?parent ((crm:P1_is_identified_by/rdfs:label)|rs:displayLabel|rdfs:label) ?parentLabel.\\n  FILTER (lang(?parentLabel) = \\\"en\\\")\\n}\", \"searchQuery\": \"PREFIX bds: <http://www.bigdata.com/rdf/search#>\\nPREFIX skos: <http://www.w3.org/2004/02/skos/core#>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nPREFIX rs: <http://www.researchspace.org/ontology/>\\nPREFIX crm: <http://www.cidoc-crm.org/cidoc-crm/>\\nSELECT DISTINCT ?item ?label ?score ?hasChildren WHERE {\\n  ?item a ?type .\\n  FILTER(?type in (rdfs:Class, owl:Class)).  \\n      \\n  ?item ((crm:P1_is_identified_by/rdfs:label)|rs:displayLabel|rdfs:label) ?label.\\n    FILTER (lang(?label) = \\\"en\\\")\\n      \\n  ?dmwText1 <http://qlever.cs.uni-freiburg.de/builtin-functions/contains-word> ?__token__ ; <http://qlever.cs.uni-freiburg.de/builtin-functions/contains-entity> ?label . BIND(1 AS ?score) \\n  OPTIONAL { ?child rdfs:subClassOf ?item. }\\n  BIND(BOUND(?child) AS ?hasChildren)\\n  OPTIONAL { BIND(?label AS ?order) }\\n}\\nORDER BY DESC (?score) (?order) (?label)\\nLIMIT 200\"}"^^<http://www.researchspace.org/resource/system/syntheticJson> ;
+        ns1:xsdDatatype xsd:anyURI ;
+        rdfs:comment "Select the resource ontology class (e.g. E22_Human-Made_Object, E53_Place, etc.)" ;
+        prov:generatedAtTime "2023-10-12T16:59:27.607000+01:00"^^xsd:dateTime ;
+        prov:wasAttributedTo <http://www.researchspace.org/resource/user/admin> .
+
+    _:ne40ca36212b04d1d807e449c1d8d7d7cb1 a ns2:Query ;
+        ns2:text """SELECT DISTINCT ?value WHERE { graph $subject {
+  $subject <http://www.researchspace.org/pattern/system/resource_configuration/resource_ontology_class> ?value. }
+  }""" .
+
+    _:ne40ca36212b04d1d807e449c1d8d7d7cb2 a ns2:Query ;
+        ns2:text "INSERT { $subject <http://www.researchspace.org/pattern/system/resource_configuration/resource_ontology_class> $value} WHERE {}" .
+
+    _:ne40ca36212b04d1d807e449c1d8d7d7cb3 a ns2:Query ;
+        ns2:text "DELETE { $subject <http://www.researchspace.org/pattern/system/resource_configuration/resource_ontology_class> $value } WHERE { $subject <http://www.researchspace.org/pattern/system/resource_configuration/resource_ontology_class> $value }" .
+}

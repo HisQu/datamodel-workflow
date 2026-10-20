@@ -1,0 +1,40 @@
+[project]
+name = "dmw-researchspace-config"
+version = "0.1.0"
+readme = "README.md"
+license-files = ["LICENSE.researchspace.txt"]
+requires-python = ">=3.13,<3.14"
+dependencies = ["rdflib==7.6.0"]
+
+[project.scripts]
+dmw-researchspace-config = "dmw_researchspace.generate:main"
+
+[dependency-groups]
+dev = ["mypy>=2.4,<3", "pytest>=9.1,<10", "ruff>=0.17,<0.18"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.10"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "dmw_researchspace"
+module-root = ""
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S"]
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+# Fixed fictional credentials, image-owned binaries and internal container HTTP only.
+"stack/store.py" = ["S104", "S105", "S310", "S603", "S607"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["dmw_researchspace", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

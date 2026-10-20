@@ -1,0 +1,40 @@
+@prefix ns1: <http://www.researchspace.org/resource/system/fields/> .
+@prefix ns2: <http://www.w3.org/ns/ldp#> .
+@prefix ns3: <http://spinrdf.org/sp#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<http://www.researchspace.org/pattern/system/resource_configuration/resource_broader_property/context> {
+    <http://www.researchspace.org/resource/system/fieldDefinitionContainer> ns2:contains <http://www.researchspace.org/pattern/system/resource_configuration/resource_broader_property> .
+
+    <http://www.researchspace.org/pattern/system/resource_configuration/resource_broader_property> a ns1:Field,
+            ns2:Resource,
+            prov:Entity ;
+        rdfs:label "Broader resource property"@en ;
+        ns1:category <http://www.researchspace.org/resource/system/category/resource_configuration> ;
+        ns1:deletePattern _:ndfb2ba1b9498448aa24fd9a765e62660b2 ;
+        ns1:domain <http://www.cidoc-crm.org/cidoc-crm/E73_Information_Object> ;
+        ns1:insertPattern _:ndfb2ba1b9498448aa24fd9a765e62660b3 ;
+        ns1:maxOccurs "1" ;
+        ns1:minOccurs "0" ;
+        ns1:range rdf:Property ;
+        ns1:selectPattern _:ndfb2ba1b9498448aa24fd9a765e62660b1 ;
+        ns1:treePatterns "{\"type\": \"full\", \"rootsQuery\": \"PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nPREFIX rs: <http://www.researchspace.org/ontology/>\\nPREFIX crm: <http://www.cidoc-crm.org/cidoc-crm/>\\nSELECT DISTINCT ?item ?label ?hasChildren WHERE {\\n  ?item a ?type .\\n  FILTER(?type in (rdf:Property, owl:ObjectProperty))\\n      \\n  FILTER(NOT EXISTS { ?item rdfs:subPropertyOf ?parent. })\\n \\n  ?item ((crm:P1_is_identified_by/rdfs:label)|rs:displayLabel|rdfs:label|skos:prefLabel) ?label.\\n  FILTER (lang(?label) = \\\"en\\\")\\n      \\n  OPTIONAL { ?child rdfs:subPropertyOf ?item. }\\n  BIND(BOUND(?child) AS ?hasChildren)\\n  OPTIONAL { BIND(?label AS ?order) }\\n}\\nORDER BY (?order) (?label)\", \"childrenQuery\": \"PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nPREFIX rs: <http://www.researchspace.org/ontology/>\\nPREFIX crm: <http://www.cidoc-crm.org/cidoc-crm/>\\nSELECT DISTINCT ?item ?label ?hasChildren WHERE {\\n  ?item a ?type .\\n  FILTER(?type in (rdf:Property, owl:ObjectProperty)) .\\n  \\n ?item rdfs:subPropertyOf ?parent.\\n      \\n  ?item ((crm:P1_is_identified_by/rdfs:label)|rs:displayLabel|rdfs:label|skos:prefLabel) ?label.\\n    FILTER (lang(?label) = \\\"en\\\")\\n  \\n  OPTIONAL { ?child rdfs:subPropertyOf ?item. }\\n  BIND(BOUND(?child) AS ?hasChildren)\\n  OPTIONAL { BIND(?label AS ?order) }\\n}\\nORDER BY (?order) (?label)\", \"parentsQuery\": \"PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nPREFIX rs: <http://www.researchspace.org/ontology/>\\nPREFIX crm: <http://www.cidoc-crm.org/cidoc-crm/>\\nSELECT DISTINCT ?item ?parent ?parentLabel WHERE {\\n  ?item a ?type .\\n  FILTER(?type in (rdf:Property, owl:ObjectProperty)) .\\n  \\n ?item rdfs:subPropertyOf ?parent.\\n  ?parent ((crm:P1_is_identified_by/rdfs:label)|rs:displayLabel|rdfs:label|skos:prefLabel) ?parentLabel.\\n  FILTER (lang(?parentLabel) = \\\"en\\\")\\n}\", \"searchQuery\": \"PREFIX bds: <http://www.bigdata.com/rdf/search#>\\nPREFIX skos: <http://www.w3.org/2004/02/skos/core#>\\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\\nPREFIX rs: <http://www.researchspace.org/ontology/>\\nPREFIX crm: <http://www.cidoc-crm.org/cidoc-crm/>\\nSELECT DISTINCT ?item ?label ?score ?hasChildren WHERE {\\n  ?item a ?type .\\n  FILTER(?type in (rdf:Property, owl:ObjectProperty)) .\\n      \\n  ?item ((crm:P1_is_identified_by/rdfs:label)|rs:displayLabel|rdfs:label|skos:prefLabel) ?label.\\n FILTER (lang(?label) = \\\"en\\\")\\n      \\n  ?dmwText1 <http://qlever.cs.uni-freiburg.de/builtin-functions/contains-word> ?__token__ ; <http://qlever.cs.uni-freiburg.de/builtin-functions/contains-entity> ?label . BIND(1 AS ?score) \\n  OPTIONAL { ?child rdfs:subPropertyOf ?item. }\\n  BIND(BOUND(?child) AS ?hasChildren)\\n  OPTIONAL { BIND(?label AS ?order) }\\n}\\nORDER BY DESC (?score) (?order) (?label)\\nLIMIT 200\"}"^^<http://www.researchspace.org/resource/system/syntheticJson> ;
+        ns1:xsdDatatype xsd:anyURI ;
+        rdfs:comment "Enter a property that define the relation with a broader resource (e.g. skos:broader, crm:P127_has_broader_term, crm:P89_falls_within, etc.)" ;
+        prov:generatedAtTime "2023-10-17T11:32:00.915000+01:00"^^xsd:dateTime ;
+        prov:wasAttributedTo <http://www.researchspace.org/resource/user/admin> .
+
+    _:ndfb2ba1b9498448aa24fd9a765e62660b1 a ns3:Query ;
+        ns3:text """SELECT DISTINCT ?value WHERE {
+  graph $subject {$subject <http://www.researchspace.org/pattern/system/resource_configuration/resource_broader_property> ?value.}
+}""" .
+
+    _:ndfb2ba1b9498448aa24fd9a765e62660b2 a ns3:Query ;
+        ns3:text "DELETE { $subject <http://www.researchspace.org/pattern/system/resource_configuration/resource_broader_property> $value } WHERE { $subject <http://www.researchspace.org/pattern/system/resource_configuration/resource_broader_property> $value }" .
+
+    _:ndfb2ba1b9498448aa24fd9a765e62660b3 a ns3:Query ;
+        ns3:text "INSERT { $subject <http://www.researchspace.org/pattern/system/resource_configuration/resource_broader_property> $value} WHERE {}" .
+}
