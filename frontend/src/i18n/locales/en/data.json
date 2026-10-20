@@ -13,6 +13,8 @@
     "title": "Curation"
   },
   "dataset": {
+    "copyDigest": "Copy the package digest",
+    "copyIri": "Copy the dataset's IRI",
     "createVersion_one": "Create version {{number}} with {{count}} result",
     "createVersion_other": "Create version {{number}} with {{count}} results",
     "edit": "Edit",
@@ -31,19 +33,19 @@
     "noVersions": "No version yet.",
     "save": "Save for the next version",
     "version": "Version {{number}}",
+    "versionFacts_one": "{{count}} result, by {{name}}, {{time}}",
+    "versionFacts_other": "{{count}} results, by {{name}}, {{time}}",
     "versions": "Versions",
     "versionsImmutable": "A version never changes: it downloads as the same bytes every time."
   },
   "export": {
-    "digest": "Digest {{digest}} · {{quads}} quads",
     "download": "Download",
     "formats": {
       "nquads": "N-Quads",
       "trig": "TriG"
     },
-    "graphs_one": "{{count}} graph",
-    "graphs_other": "{{count}} graphs",
     "history": "Earlier exports",
+    "historyRow": "{{target}}: {{state}}, {{time}}",
     "kinds": {
       "directory": "files",
       "graph_store": "Graph Store"
@@ -52,6 +54,10 @@
     "none": "Not exported yet.",
     "push": "Send to a target",
     "pushAction": "Export",
+    "quads_one": "{{count}} quad",
+    "quads_other": "{{count}} quads",
+    "stateWithGraphs_one": "{{state}}: {{count}} graph",
+    "stateWithGraphs_other": "{{state}}: {{count}} graphs",
     "states": {
       "failed": "Failed",
       "requested": "Requested",
@@ -63,6 +69,8 @@
     "title": "Export version {{number}}"
   },
   "extraction": {
+    "copyIri": "Copy the result's IRI",
+    "generatedWhen": "{{generation}}, {{time}}",
     "openThread": "Open in the Thread",
     "pickStatement": "Pick a statement to see where it comes from.",
     "statements_one": "{{count}} extracted statement",
@@ -78,16 +86,19 @@
     "createDataset": "Create dataset",
     "datasets": "Datasets",
     "extractions": "Extraction results",
-    "intro": "Knowledge data comes from Thread outputs. Each result names its exact source spans and carries provenance built from what DMW recorded. A curator of the label list accepts it; accepted results are released in licensed, immutable dataset versions and exported to QLever or NRESE.",
+    "findDocument": "Run an extraction Workflow on a document in Sources.",
+    "intro": "Results that Threads extracted from documents.",
     "newDataset": "New dataset",
     "noDatasets": "No dataset yet.",
-    "noExtractions": "No extraction results here.",
+    "noExtractions": "No results here yet.",
+    "statementsBy_one": "{{count}} statement, {{generation}}",
+    "statementsBy_other": "{{count}} statements, {{generation}}",
     "statementsResults_one": "{{count}} result",
     "statementsResults_other": "{{count}} results",
     "statements_one": "{{count}} statement",
     "statements_other": "{{count}} statements",
-    "versions_one": "{{count}} version",
-    "versions_other": "{{count}} versions"
+    "versionsWithLicence_one": "{{count}} version, {{licence}}",
+    "versionsWithLicence_other": "{{count}} versions, {{licence}}"
   },
   "provenance": {
     "recordedOnly": "Every value here was recorded by DMW when it happened; none comes from what the model wrote.",

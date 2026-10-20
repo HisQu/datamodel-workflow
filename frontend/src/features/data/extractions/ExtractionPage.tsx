@@ -7,6 +7,7 @@ import { appPaths } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
+import CopyReference from "../../../ui/content/CopyReference";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
 import ProvenancePanel from "../provenance/ProvenancePanel";
@@ -82,14 +83,19 @@ function ExtractionHeader({ extraction }: { extraction: Extraction }) {
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="app-title text-xl font-bold">{t("data.extraction.title")}</h2>
         <CurationStateBadge state={extraction.state} />
+        <CopyReference value={extraction.iri} label={t("data.extraction.copyIri")} />
       </div>
-      <p className="app-text-muted text-sm">
-        {t(`data.generation.${extraction.generation.kind}`)} · {formatTimeAgo(extraction.recordedAt, i18n.resolvedLanguage)} ·{" "}
+      <p className="app-text-muted flex flex-wrap gap-x-3 text-sm">
+        <span>
+          {t("data.extraction.generatedWhen", {
+            generation: t(`data.generation.${extraction.generation.kind}`),
+            time: formatTimeAgo(extraction.recordedAt, i18n.resolvedLanguage),
+          })}
+        </span>
         <Link to={appPaths.thread(extraction.threadId, extraction.outputEntry)} className="app-link">
           {t("data.extraction.openThread")}
         </Link>
       </p>
-      <p className="app-text-muted break-all font-mono text-xs">{extraction.iri}</p>
     </header>
   );
 }

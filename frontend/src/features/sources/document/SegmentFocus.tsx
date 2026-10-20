@@ -9,6 +9,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import IconButton from "../../../ui/buttons/IconButton";
 import AppButton from "../../../ui/buttons/AppButton";
+import CopyReference from "../../../ui/content/CopyReference";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 
 interface SegmentFocusProps {
@@ -32,12 +33,15 @@ export default function SegmentFocus({ document, segmentPath, onStartWorkflow }:
   return (
     <section className="app-card mx-4 space-y-2 p-4 sm:mx-0" aria-label={title}>
       <div className="flex items-start justify-between gap-3">
-        <h3 className="app-title text-base font-semibold">
-          {title}
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="app-title text-base font-semibold">{title}</h3>
           {segment.status === "loaded" ? (
-            <span className="app-chip ml-2 px-2 py-0.5 text-xs font-normal">{segment.value.segmentType}</span>
+            <>
+              <span className="app-chip px-2 py-0.5 text-xs">{segment.value.segmentType}</span>
+              <CopyReference value={segment.value.reference} />
+            </>
           ) : null}
-        </h3>
+        </div>
         <IconButton
           onClick={() => void navigate(appPaths.sourceDocument({ documentId, version }), { replace: true })}
           label={t("sources.segment.close")}
@@ -52,9 +56,6 @@ export default function SegmentFocus({ document, segmentPath, onStartWorkflow }:
         <>
           {onStartWorkflow === undefined ? null : <AppButton variant="secondary" size="sm" onClick={onStartWorkflow}>{t("sources.segment.startWorkflow")}</AppButton>}
           <p className="app-text whitespace-pre-line text-sm">{segment.value.text}</p>
-          <p className="app-text-muted break-all font-mono text-xs">
-            {t("sources.segment.reference", { reference: segment.value.reference })}
-          </p>
         </>
       ) : null}
     </section>

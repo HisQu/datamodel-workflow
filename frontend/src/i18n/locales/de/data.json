@@ -13,6 +13,8 @@
     "title": "Kuratierung"
   },
   "dataset": {
+    "copyDigest": "Copy the package digest",
+    "copyIri": "Copy the dataset's IRI",
     "createVersion_one": "Version {{number}} mit {{count}} Ergebnis anlegen",
     "createVersion_other": "Version {{number}} mit {{count}} Ergebnissen anlegen",
     "edit": "Bearbeiten",
@@ -31,19 +33,19 @@
     "noVersions": "Noch keine Version.",
     "save": "Für die nächste Version speichern",
     "version": "Version {{number}}",
+    "versionFacts_one": "{{count}} result, by {{name}}, {{time}}",
+    "versionFacts_other": "{{count}} results, by {{name}}, {{time}}",
     "versions": "Versionen",
     "versionsImmutable": "Eine Version ändert sich nie: Sie lädt jedes Mal genau dieselben Bytes herunter."
   },
   "export": {
-    "digest": "Prüfsumme {{digest}} · {{quads}} Quads",
     "download": "Herunterladen",
     "formats": {
       "nquads": "N-Quads",
       "trig": "TriG"
     },
-    "graphs_one": "{{count}} Graph",
-    "graphs_other": "{{count}} Graphen",
     "history": "Frühere Exporte",
+    "historyRow": "{{target}}: {{state}}, {{time}}",
     "kinds": {
       "directory": "Dateien",
       "graph_store": "Graph Store"
@@ -52,6 +54,10 @@
     "none": "Noch nicht exportiert.",
     "push": "An ein Ziel senden",
     "pushAction": "Exportieren",
+    "quads_one": "{{count}} quad",
+    "quads_other": "{{count}} quads",
+    "stateWithGraphs_one": "{{state}}: {{count}} graph",
+    "stateWithGraphs_other": "{{state}}: {{count}} graphs",
     "states": {
       "failed": "Fehlgeschlagen",
       "requested": "Angefordert",
@@ -63,6 +69,8 @@
     "title": "Version {{number}} exportieren"
   },
   "extraction": {
+    "copyIri": "Copy the result's IRI",
+    "generatedWhen": "{{generation}}, {{time}}",
     "openThread": "Im Thread öffnen",
     "pickStatement": "Wähle eine Aussage, um zu sehen, woher sie stammt.",
     "statements_one": "{{count}} extrahierte Aussage",
@@ -78,16 +86,19 @@
     "createDataset": "Datensatz anlegen",
     "datasets": "Datensätze",
     "extractions": "Extraktionsergebnisse",
+    "findDocument": "Run an extraction Workflow on a document in Sources.",
     "intro": "Wissensdaten entstehen aus Ergebnissen in Threads. Jedes Ergebnis nennt seine genauen Textstellen und trägt Provenienz aus dem, was DMW aufgezeichnet hat. Eine Kuratorin oder ein Kurator der Labelliste nimmt es an; angenommene Ergebnisse werden in lizenzierten, unveränderlichen Datensatzversionen veröffentlicht und nach QLever oder NRESE exportiert.",
     "newDataset": "Neuer Datensatz",
     "noDatasets": "Noch kein Datensatz.",
     "noExtractions": "Hier gibt es keine Extraktionsergebnisse.",
+    "statementsBy_one": "{{count}} statement, {{generation}}",
+    "statementsBy_other": "{{count}} statements, {{generation}}",
     "statementsResults_one": "{{count}} Ergebnis",
     "statementsResults_other": "{{count}} Ergebnisse",
     "statements_one": "{{count}} Aussage",
     "statements_other": "{{count}} Aussagen",
-    "versions_one": "{{count}} Version",
-    "versions_other": "{{count}} Versionen"
+    "versionsWithLicence_one": "{{count}} version, {{licence}}",
+    "versionsWithLicence_other": "{{count}} versions, {{licence}}"
   },
   "provenance": {
     "recordedOnly": "Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des Modells.",

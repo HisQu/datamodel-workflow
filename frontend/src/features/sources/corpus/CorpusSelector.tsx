@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { formatVersionForDisplay } from "../document/documentVersions";
+import { formatCollectionVersionRef } from "../../../shared/references/contentReferences";
+import CopyReference from "../../../ui/content/CopyReference";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { useCorpusSelection } from "./corpusSelectionContext";
 
@@ -32,8 +33,9 @@ export default function CorpusSelector() {
       ) : (
         <p className="app-title px-1 text-sm font-semibold">{selectedCorpus.name}</p>
       )}
-      <p className="app-text-muted px-1 text-xs" title={selectedCorpus.latestVersion.commit}>
-        {t("sources.corpus.latestVersion", { version: formatVersionForDisplay(selectedCorpus.latestVersion.commit) })}
+      <p className="app-text-muted flex items-center gap-1 px-1 text-xs">
+        {t("sources.corpus.latestVersion")}
+        <CopyReference value={formatCollectionVersionRef(selectedCorpus.latestVersion)} />
       </p>
     </div>
   );

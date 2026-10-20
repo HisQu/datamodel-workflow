@@ -1,7 +1,7 @@
 {
   "corpus": {
     "label": "Corpus",
-    "latestVersion": "Latest version {{version}}"
+    "latestVersion": "Latest version"
   },
   "document": {
     "closeOntologyBeside": "Close ontology",
@@ -54,7 +54,7 @@
     "title": "Import documents"
   },
   "index": {
-    "intro": "Pick a document from the list on the left, or open one by its reference.",
+    "intro": "Pick a document to read it or start a Thread on it.",
     "noCorpusAction": "Import documents",
     "noCorpusAskSomeone": "Ask a contributor of this project to import documents.",
     "noCorpusTitle": "This project has no corpus yet",
@@ -77,7 +77,8 @@
   "open": {
     "invalid": "Enter one document ID, optionally followed by @ and a version, and # and a segment.",
     "label": "Open a document or segment by its reference",
-    "placeholder": "ID, ID@version or ID@version#segment"
+    "placeholder": "Document ID",
+    "syntax": "ID, ID@version or ID@version#segment"
   },
   "pages": {
     "openPdf": "Open the PDF at {{pages}} (new tab)",
@@ -87,7 +88,6 @@
   },
   "segment": {
     "close": "Close segment",
-    "reference": "Reference: {{reference}}",
     "startWorkflow": "Start a Workflow on this segment",
     "title": "Segment {{segmentPath}}"
   },

@@ -7,8 +7,10 @@ import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import CopyReference from "../../../ui/content/CopyReference";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ModalShell from "../../../ui/overlays/ModalShell";
+import { buttonClassName } from "../../../ui/styles/buttonStyles";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 
 /**
@@ -43,12 +45,15 @@ export default function ExportDialog({
           <h4 className="app-subsection-title text-sm">{t("data.export.download")}</h4>
           <div className="flex gap-2">
             {PACKAGE_FORMATS.map((format) => (
-              <a key={format} className="app-button app-button-secondary app-button-sm" href={packageUrl(datasetId, version.number, format)} download>
+              <a key={format} className={buttonClassName("secondary", "sm")} href={packageUrl(datasetId, version.number, format)} download>
                 {t(`data.export.formats.${format}`)}
               </a>
             ))}
           </div>
-          <p className="app-text-muted break-all font-mono text-xs">{t("data.export.digest", { digest: version.packageDigest, quads: version.packageQuads })}</p>
+          <p className="app-text-muted flex items-center gap-1 text-xs">
+            {t("data.export.quads", { count: version.packageQuads })}
+            <CopyReference value={version.packageDigest} label={t("data.dataset.copyDigest")} />
+          </p>
         </section>
         <section className="space-y-2">
           <h4 className="app-subsection-title text-sm">{t("data.export.push")}</h4>
@@ -105,7 +110,7 @@ function ExportResult({ record }: { record: ExportRecord }) {
   const { t } = useTranslation();
   return (
     <div className={record.state === "succeeded" ? "app-status-text-success text-sm" : "app-status-text-error text-sm"} role="status">
-      {t(`data.export.states.${record.state}`)} · {t("data.export.graphs", { count: record.graphs.length })}
+      {t("data.export.stateWithGraphs", { state: t(`data.export.states.${record.state}`), count: record.graphs.length })}
       {record.problem !== null ? <span className="block">{record.problem.detail}</span> : null}
     </div>
   );
@@ -120,7 +125,11 @@ function ExportHistory({ records }: { records: readonly ExportRecord[] }) {
     <ul className="space-y-1 text-sm">
       {records.map((record) => (
         <li key={record.exportId}>
-          {record.targetId} · {t(`data.export.states.${record.state}`)} · {formatTimeAgo(record.requestedAt, i18n.resolvedLanguage)}
+          {t("data.export.historyRow", {
+            target: record.targetId,
+            state: t(`data.export.states.${record.state}`),
+            time: formatTimeAgo(record.requestedAt, i18n.resolvedLanguage),
+          })}
         </li>
       ))}
     </ul>

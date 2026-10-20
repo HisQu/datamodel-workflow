@@ -77,7 +77,8 @@
   "open": {
     "invalid": "Geben Sie eine Dokument-ID ein, optional gefolgt von @ und einer Version sowie # und einem Segment.",
     "label": "Ein Dokument oder Segment über seine Referenz öffnen",
-    "placeholder": "ID, ID@Version oder ID@Version#Segment"
+    "placeholder": "ID, ID@Version oder ID@Version#Segment",
+    "syntax": "ID, ID@version or ID@version#segment"
   },
   "pages": {
     "openPdf": "PDF bei {{pages}} öffnen (neuer Tab)",
@@ -87,7 +88,6 @@
   },
   "segment": {
     "close": "Segment schließen",
-    "reference": "Referenz: {{reference}}",
     "startWorkflow": "Workflow mit diesem Segment starten",
     "title": "Segment {{segmentPath}}"
   },

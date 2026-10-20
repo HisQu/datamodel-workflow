@@ -22,7 +22,15 @@ export default function ExtractionList({ projectId, state }: { projectId: string
     return <ErrorNotice error={results.state.error} onRetry={results.reload} />;
   }
   if (results.state.value.length === 0) {
-    return <p className="app-text-muted text-sm">{t("data.index.noExtractions")}</p>;
+    // Only proposals come from a run; the other states wait on a curator's decision.
+    return (
+      <p className="app-text-muted text-sm">
+        {t("data.index.noExtractions")}{" "}
+        {state === "proposed" || state === null ? (
+          <Link to={appPaths.sources()} className="app-link underline">{t("data.index.findDocument")}</Link>
+        ) : null}
+      </p>
+    );
   }
   return (
     <ul className="space-y-2">
@@ -33,7 +41,7 @@ export default function ExtractionList({ projectId, state }: { projectId: string
             <Link to={appPaths.extraction(threadId, Number(entry))} className="app-card block space-y-1 p-3 hover:shadow">
               <span className="flex items-center gap-2">
                 <span className="app-title flex-1 text-sm font-semibold">
-                  {t("data.index.statements", { count: result.statements })} · {t(`data.generation.${result.generation}`)}
+                  {t("data.index.statementsBy", { count: result.statements, generation: t(`data.generation.${result.generation}`) })}
                 </span>
                 <CurationStateBadge state={result.state} />
               </span>

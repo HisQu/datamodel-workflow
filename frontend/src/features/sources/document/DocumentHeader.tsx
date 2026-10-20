@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
-import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
+import { formatDocumentVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import AppButton from "../../../ui/buttons/AppButton";
+import CopyReference from "../../../ui/content/CopyReference";
 import ActionBar from "../../../ui/layout/ActionBar";
 import { formatVersionForDisplay } from "./documentVersions";
 
@@ -22,14 +23,17 @@ export default function DocumentHeader({ reference, documentKey, beside, onToggl
   const { t } = useTranslation();
 
   return (
-    <header className="space-y-1 px-4 pt-4 sm:px-0">
+    <header className="px-4 pt-4 sm:px-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 className="app-text text-xl font-bold">
-          {t("sources.document.title", { documentKey: documentKey ?? reference.documentId })}
-          <span className="app-chip ml-2 px-2 py-1 text-sm font-normal" title={reference.version}>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="app-text text-xl font-bold">
+            {t("sources.document.title", { documentKey: documentKey ?? reference.documentId })}
+          </h2>
+          <span className="app-chip px-2 py-1 text-sm" title={reference.version}>
             {t("sources.document.version", { version: formatVersionForDisplay(reference.version) })}
           </span>
-        </h2>
+          <CopyReference value={formatDocumentVersionRef(reference)} />
+        </div>
         <ActionBar>
           {onStartThread === null ? null : (
             <AppButton type="button" variant="primary" size="sm" onClick={onStartThread}>
@@ -46,7 +50,6 @@ export default function DocumentHeader({ reference, documentKey, beside, onToggl
           </AppButton>
         </ActionBar>
       </div>
-      <p className="app-text-muted break-all font-mono text-xs">{reference.documentId}</p>
     </header>
   );
 }

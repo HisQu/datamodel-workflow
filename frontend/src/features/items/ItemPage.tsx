@@ -5,6 +5,7 @@ import { getItemVersion } from "../../api/content/itemsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useProjects } from "../../projects/projectContext";
 import { useLoad } from "../../shared/loading/useLoad";
+import CopyReference from "../../ui/content/CopyReference";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import DiscussionPanel from "../discussion/DiscussionPanel";
 import ItemLifecycleBadge from "./ItemLifecycleBadge";
@@ -32,10 +33,12 @@ export default function ItemPage() {
   const item = state.value;
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
-      <header className="space-y-1">
-        <p className="app-chip inline-block px-1.5 py-0.5 text-xs">{t(`reviews.kinds.${item.kind}`)}</p>
-        <h2 className="app-title text-xl font-bold">{item.name}</h2>
-        <p className="app-text-muted font-mono text-xs">{item.reference}</p>
+      <header className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="app-title text-xl font-bold">{item.name}</h2>
+          <span className="app-chip px-1.5 py-0.5 text-xs">{t(`reviews.kinds.${item.kind}`)}</span>
+          <CopyReference value={item.reference} />
+        </div>
         <ItemLifecycleBadge definition={item.definition} />
         {projectId === null ? null : <ProcessItemActions projectId={projectId} kind={item.kind} name={item.name} reference={item.reference} />}
       </header>

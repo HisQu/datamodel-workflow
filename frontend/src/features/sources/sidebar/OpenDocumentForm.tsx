@@ -47,6 +47,7 @@ export default function OpenDocumentForm() {
             setReference(event.target.value);
           }}
           placeholder={t("sources.open.placeholder")}
+          title={t("sources.open.syntax")}
           className={`${FORM_CONTROL_CLASS} pl-9 pr-3`}
           aria-invalid={invalid}
           aria-describedby={invalid ? "open-document-reference-error" : undefined}

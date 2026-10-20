@@ -9,11 +9,12 @@ const NOTES: Readonly<Partial<Record<LifecycleState, string>>> = {
 };
 
 /** The lifecycle state of a process item: a chip, and for deprecated, retired and
- * withdrawn items what that means, why, and what replaces it (process-governance.md PG-6). */
+ * withdrawn items what that means, why, and what replaces it (process-governance.md PG-6).
+ * Active, the normal case, needs no chip. */
 export default function ItemLifecycleBadge({ definition }: { definition: JsonObject | null }) {
   const { t } = useTranslation();
   const lifecycle = itemLifecycle(definition);
-  if (lifecycle === null) {
+  if (lifecycle === null || lifecycle.state === "active") {
     return null;
   }
   const note = NOTES[lifecycle.state];

@@ -9,6 +9,7 @@ import { chosenProjectPermits, useProjects } from "../../../projects/projectCont
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
+import CopyReference from "../../../ui/content/CopyReference";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { useMemberNames } from "../../threads/data/useMemberNames";
@@ -42,8 +43,10 @@ export default function DatasetPage() {
     <div className="mx-auto max-w-5xl space-y-4 py-4">
       <header className="space-y-1">
         <Link to={appPaths.data()} className="app-link text-sm">← {t("sections.data")}</Link>
-        <h2 className="app-title text-xl font-bold">{value.metadata.title}</h2>
-        <p className="app-text-muted break-all font-mono text-xs">{value.iri}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="app-title text-xl font-bold">{value.metadata.title}</h2>
+          <CopyReference value={value.iri} label={t("data.dataset.copyIri")} />
+        </div>
       </header>
       <section className="app-card space-y-2 p-3" aria-labelledby="dataset-metadata">
         <div className="flex items-center gap-2">
@@ -109,10 +112,17 @@ function VersionList({ dataset, onExport }: { dataset: Dataset; onExport: (versi
       {dataset.versions.map((version) => (
         <li key={version.number} className="app-surface flex flex-wrap items-center gap-2 rounded border p-2 text-sm">
           <span className="flex-1">
-            <span className="font-semibold">{t("data.dataset.version", { number: version.number })}</span> ·{" "}
-            {t("data.index.statementsResults", { count: version.members })} · {people.nameOf(version.createdBy)} ·{" "}
-            {formatTimeAgo(version.createdAt, i18n.resolvedLanguage)}
-            <span className="app-text-muted block break-all font-mono text-xs">{version.packageDigest}</span>
+            <span className="flex items-center gap-1">
+              <span className="font-semibold">{t("data.dataset.version", { number: version.number })}</span>
+              <CopyReference value={version.packageDigest} label={t("data.dataset.copyDigest")} />
+            </span>
+            <span className="app-text-muted block text-xs">
+              {t("data.dataset.versionFacts", {
+                count: version.members,
+                name: people.nameOf(version.createdBy),
+                time: formatTimeAgo(version.createdAt, i18n.resolvedLanguage),
+              })}
+            </span>
           </span>
           <AppButton size="sm" onClick={() => { onExport(version); }}>
             {t("data.dataset.export")}
