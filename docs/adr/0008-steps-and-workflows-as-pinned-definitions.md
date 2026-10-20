@@ -1,6 +1,6 @@
 # ADR-0008: Processes pin their definitions and bind data through typed selectors
 
-- Status: proposed
+- Status: accepted 2026-10-20 by Johannes ([verbatim](../sources/johannes-intent-2026-10-20.md#decisions-on-the-audit-and-the-docket-same-day-verbatim))
 - Date: 2026-10-19, revised 2026-10-20
 - Deciders: Johannes
 - Requirements: FR-WF-1, FR-WF-2, FR-THREAD-2, FR-THREAD-5, FR-VERSION-1, FR-VERSION-4,

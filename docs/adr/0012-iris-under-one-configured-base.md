@@ -1,6 +1,6 @@
 # ADR-0012: Every identifier is an IRI under one configured base, resolved by the server
 
-- Status: proposed
+- Status: accepted 2026-10-20 by Johannes ([verbatim](../sources/johannes-intent-2026-10-20.md#decisions-on-the-audit-and-the-docket-same-day-verbatim))
 - Date: 2026-10-19
 - Deciders: Johannes
 - Requirements: NFR-2, NFR-4, NFR-16, FR-DATA-3, FR-DATA-4; proposal for Q-34.

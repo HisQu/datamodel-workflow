@@ -1,6 +1,6 @@
 # ADR-0015: Item tools run on the host's connector in a restricted process; only reviewed versions run
 
-- Status: proposed
+- Status: accepted 2026-10-20 by Johannes ([verbatim](../sources/johannes-intent-2026-10-20.md#decisions-on-the-audit-and-the-docket-same-day-verbatim))
 - Date: 2026-10-20
 - Deciders: Johannes (delegated the call to the design: "a strategical decision you can make
   better")

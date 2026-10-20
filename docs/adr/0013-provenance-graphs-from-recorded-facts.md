@@ -1,6 +1,6 @@
 # ADR-0013: Each extraction result is an assertion graph and a provenance graph, built deterministically from recorded facts
 
-- Status: proposed
+- Status: accepted 2026-10-20 by Johannes ([verbatim](../sources/johannes-intent-2026-10-20.md#decisions-on-the-audit-and-the-docket-same-day-verbatim))
 - Date: 2026-10-19
 - Deciders: Johannes
 - Requirements: FR-DATA-3, FR-DATA-6, NFR-3, NFR-4; assumption A-5.

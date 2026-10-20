@@ -1,6 +1,6 @@
 # ADR-0014: Exchange with QLever and NRESE through one exporter port, by named graphs, with a staged backward direction
 
-- Status: proposed
+- Status: accepted 2026-10-20 by Johannes ([verbatim](../sources/johannes-intent-2026-10-20.md#decisions-on-the-audit-and-the-docket-same-day-verbatim))
 - Date: 2026-10-19
 - Deciders: Johannes
 - Requirements: FR-DATA-4, FR-DATA-5, FR-DATA-6, NFR-12.

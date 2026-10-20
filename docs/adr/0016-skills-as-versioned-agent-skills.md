@@ -1,6 +1,6 @@
 # ADR-0016: Skills are versioned items in the Agent Skills format, delivered by folder sync and through DMW's MCP
 
-- Status: proposed
+- Status: accepted 2026-10-20 by Johannes ([verbatim](../sources/johannes-intent-2026-10-20.md#decisions-on-the-audit-and-the-docket-same-day-verbatim))
 - Date: 2026-10-20
 - Deciders: Johannes
 - Requirements: FR-WF-1, FR-THREAD-9, FR-VERSION-1, NFR-4, NFR-16; Q-44 (decided 2026-10-20).

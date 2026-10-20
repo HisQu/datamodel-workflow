@@ -1,6 +1,6 @@
 # ADR-0018: Curated artifacts are reviewed items in Git; derived data is content-addressed, local-first and rebuildable
 
-- Status: proposed
+- Status: accepted 2026-10-20 by Johannes ([verbatim](../sources/johannes-intent-2026-10-20.md#decisions-on-the-audit-and-the-docket-same-day-verbatim))
 - Date: 2026-10-20
 - Deciders: Johannes
 - Requirements: FR-VERSION-1, FR-VERSION-2, FR-CORPUS-4, NFR-2, NFR-4, NFR-10, NFR-16;

@@ -323,3 +323,84 @@ its kinda like with the ontology for consistency and good data modelling, the sa
 ## The newer RG source, same day, verbatim
 
 Here we need tocheck the new sorce the RG-datarepository was updated with fresh xmls at some point. I am unsure if we aactually hold the newest source data, maybe we actually need to reembed all of it on the RTX 4090 in the office while also importing the newer source overall in the RG-data repository under the hisqu orga
+
+## Decisions on the audit and the docket, same day, verbatim
+
+Quoted items are Claude's proposals; Johannes's answers follow each.
+
+> How MVP 2 appears tomorrow
+
+Yes we can go with
+- **(b)** Show MVP 2 as a **preview**: "here's where it's heading, and how corpus-agnostic it is".
+
+But we must make sure its clear from the things we can show and we already make the work necessaryto show them not just mock up!
+
+> Freeze platform work until MVP 1 is accepted and a historian has worked with it
+
+No we can do those things first, we shoudn#t wait forthe historians to work with it,they often have no real idea of whats possible and i want to show them the best we can after discussing all with Patrick etc.
+
+> (a) Build all three before acceptance. That means acceptance moves by days.
+
+for 3. yes please! i would think it does not take days we can managethat probably, we are good and marching ahead properly. Don't worry about it. And the scope was agreed on at the start!
+
+we could only shortcut with (b) if we find it gives us useful insightsfor the MVP but we should always build with the scope of (a) in mind, so its kinda ok to have not all (a) in the MVP but make sure we get there as far as possible!
+
+> Colleagues' turns may use only DMW's own tools; the host's own turns may do everything allowed; tool consent stays at "ask".
+
+Uff ithought they woudl run the thread relayed to their own agents if they share the context. Otherwise we need ocheck how that was done with slack agents in the Anthropic and OpenAI teams themselves?
+
+> (a) Refresh first: a change set may only merge once it has been brought up to date with the current main state and its checks have run again.
+
+And the bringing up to date needs to be a process itself that can be done through DMW
+
+> ADR-0021, process governance: the audit says "defer"
+
+Why do we have pydantic and definition checks, the SHACL and RDF ruels are the semantic layer they keep us sane no? They are the main gate, what other stuff exists is just syntactic, we can't just omit SHACL for abox acceptance or shacl shape changes for TBOX stuff, we need to keep it simple with room for skaling and overall better conceptualization later, but the thing stays we agreed on at the start!
+
+> The catch: today RG, the annual reports and the text corpus each get copies of the generic items.
+
+That would be bad! we should do it properly the first time!
+
+> Recommendation: accept ADR-0021 as the direction, build only 1–3 now, everything else after the historian session.
+
+If that is in line with what i said sure, but make sure the intent i portrait is covered!
+
+> A fixed namespace for DMW identifiers (Q-77, ADR-0012): w3id.org
+
+Yes we can do that! and we can still transfer/move later. We should tho make sure we can still modualrize within the namespace with more snamespaces and named graphs where applicable!
+
+> Seven proposed ADRs that are already built: "All accepted as recommended" is enough
+
+Yes!
+
+> Who may create user accounts? (M-7)
+
+we do (b) the account comes into existance, we can approve it and then it works, its easier to administrate and we can setup the administrator to setup push messages to their linked e-mail if we want, via resent when new people sign up
+
+> Stop adding settings (audit D-2a)
+
+Thats a bad idea we need configuration to the core, but we need single sources of truth, less split brain methodology. Everything needs to have the correct ownership level and be configurable there and pass down by component what settings are accepted based on that. That is functional
+
+and the proposal still makes sense under that umbrella intent so get this done :) (and skills properly checked to accommodate why this happened so far and make sure we overall have this fixed going forward )
+
+> More order in parallel work (audit 6.5)
+
+Yes!
+
+> A gold set plus a score per Workflow version (AUD-58), 30–50 RG entries annotated by two people
+
+This is not that easy to get, i can task historians but gold set is naive, it will always get more complicated the more the datamodel evolves, thats the whole principle of the platform, we cannot know the gold standard from the start. So we need to let OPUS have some stater examples set up i can then audit with the historians when i explain how the plattform work and go from there
+
+Thats also the whole point for the pinned versions and updating to newer versions meaning either updating or dropping old examples
+
+> RG_data upstream: the repo's own converter rgdata can't read its new XML; we have a ready patch.
+
+We have the scriptsthere that transfer stuff to json we can maybe have a subagent go through it ,check that and poprpose if changes are needed to me, then we can see that we get things tranfered again to json with errors fixed, make a diff check to the old sources and then migrate the new corpus baseline to the mongoDB setup we do for testing on Krari's GPTler locally. I hope you can set that up
+
+> Embedding review sheet: set to 10 queries
+
+Not sure what you mean by that?!
+
+> Your Claude Code login
+
+I am logged into claude code balanced with T3 code i would have hoped i can just use that, else let me know what i can do as i am at Khaleesi and not in the office
