@@ -53,7 +53,8 @@ class ValueKind(StrEnum):
     ITEM = "item"
     """One item version: `{ref, kind, content}`."""
     ITEM_REFS = "item_refs"
-    """A ranked list of `{ref, score}`."""
+    """A ranked list of `{ref, score}`, best first, each optionally with what it refers to,
+    a label and a snippet, so the Thread shows it as a list with links (`RankedReference`)."""
     TERM_CARDS = "term_cards"
     """Ontology term cards (content D-15)."""
     CHECK_REPORT = "check_report"
@@ -129,9 +130,27 @@ class ItemValue(DefinitionModel):
     """The item's content as the API shows it (`ItemContent`)."""
 
 
+class RankedTarget(StrEnum):
+    """What a ranked reference names, so the app can link it."""
+
+    DOCUMENT = "document"
+    SEGMENT = "segment"
+    ITEM = "item"
+    TERM = "term"
+
+
 class RankedReference(DefinitionModel):
+    """One result of a ranking: any search, match or selection a tool makes."""
+
     ref: UnitReference
-    score: float
+    score: Annotated[float, Field(allow_inf_nan=False)]
+    refers_to: RankedTarget | None = None
+    """`None`: read from the form of `ref` (an absolute IRI names a term, otherwise a `#` a
+    segment and anything else a document version)."""
+    label: Annotated[str, StringConstraints(min_length=1, max_length=500)] | None = None
+    """A short name to show instead of the reference."""
+    snippet: Annotated[str, StringConstraints(min_length=1, max_length=2000)] | None = None
+    """The text that matched, or its start, to show under the label."""
 
 
 class DerivedDataReference(DefinitionModel):

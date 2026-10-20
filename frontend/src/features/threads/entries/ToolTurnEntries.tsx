@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { builtInToolName } from "../../../api/content/processDefinitions";
@@ -10,7 +11,7 @@ import { classNames } from "../../../ui/styles/classNames";
 import CheckResultList from "../../reviews/checks/CheckResultList";
 import { useThreadContext } from "../page/threadPageContext";
 import { recordedProblemError } from "./recordedProblems";
-import { formatDuration, runDurationMilliseconds, valuePreview } from "./toolValues";
+import { formatDuration, runDurationMilliseconds, valuePreview, type RankedResult } from "./toolValues";
 import { UsageLine } from "./VersionsUsedList";
 
 /**
@@ -144,6 +145,32 @@ export function ToolTurnFinishedBody({ payload }: { payload: ToolTurnFinishedPay
   );
 }
 
+/** A ranking, best first: each result's score, label or reference (linked when it leads somewhere) and snippet. */
+function RankedResultList({ results, more }: { results: readonly RankedResult[]; more: number }) {
+  const { t, i18n } = useTranslation();
+  const score = useMemo(() => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 3 }), [i18n.language]);
+  return (
+    <ol className="list-decimal space-y-1 pl-5 text-xs">
+      {results.map((result) => {
+        const name = result.label ?? result.reference;
+        return (
+          <li key={result.reference}>
+            <span className="app-chip mr-1 px-1.5 py-0 font-mono text-[10px]">{t("threads.toolTurn.score", { score: score.format(result.score) })}</span>
+            {result.href === null ? (
+              <span className="break-all">{name}</span>
+            ) : (
+              <Link to={result.href} className="app-link break-all underline">{name}</Link>
+            )}
+            {result.label === null ? null : <span className="app-text-muted ml-1 break-all font-mono text-[10px]">{result.reference}</span>}
+            {result.snippet === null ? null : <p className="app-text-muted whitespace-pre-wrap">{result.snippet}</p>}
+          </li>
+        );
+      })}
+      {more === 0 ? null : <li className="app-text-muted list-none">{t("threads.toolTurn.more", { count: more })}</li>}
+    </ol>
+  );
+}
+
 /** One output of a tool run: its name and kind, a short view, and the value as JSON. */
 export function ToolValueBody({ part, output }: { part: string; output: ToolValueOutput }) {
   const { t } = useTranslation();
@@ -167,12 +194,7 @@ export function ToolValueBody({ part, output }: { part: string; output: ToolValu
           {preview.more === 0 ? null : <li className="app-text-muted">{t("threads.toolTurn.more", { count: preview.more })}</li>}
         </ul>
       ) : null}
-      {preview.kind === "references" ? (
-        <p className="break-all font-mono text-xs">
-          {preview.references.join(", ")}
-          {preview.more === 0 ? "" : ` ${t("threads.toolTurn.more", { count: preview.more })}`}
-        </p>
-      ) : null}
+      {preview.kind === "ranked" ? <RankedResultList results={preview.results} more={preview.more} /> : null}
       {preview.kind === "item" ? (
         <p className="text-xs">
           {preview.reference === null ? (

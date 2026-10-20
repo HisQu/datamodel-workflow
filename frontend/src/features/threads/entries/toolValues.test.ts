@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration, PREVIEW_ITEMS, runDurationMilliseconds, valuePreview } from "./toolValues";
+import { appPaths } from "../../../app/appPaths";
+import { parseDocumentAddress } from "../../../shared/references/contentReferences";
+import { formatDuration, PREVIEW_ITEMS, RANKED_PREVIEW_ITEMS, runDurationMilliseconds, valuePreview } from "./toolValues";
 
 describe("valuePreview", () => {
   it("lists the first text units with their references and counts the rest", () => {
@@ -7,6 +9,27 @@ describe("valuePreview", () => {
     const preview = valuePreview("text_units", units);
     expect(preview).toMatchObject({ kind: "units", more: 2 });
     expect(preview.kind === "units" ? preview.units[0] : null).toEqual({ reference: "doc@v#s0", text: "Fictional text 0" });
+  });
+
+  it("lists a ranking best first with scores, labels, snippets and links to the sources", () => {
+    const document = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@0123456789abcdef0123456789abcdef01234567";
+    const address = parseDocumentAddress(document);
+    if (address === null) throw new Error("The fictional reference is no document address.");
+    const preview = valuePreview("item_refs", [
+      { ref: `${document}#subentry.2`, score: 0.91, label: "Entry 12, sub-entry 2", snippet: "Gerold Erdacht, a fictional cleric" },
+      { ref: document, score: 0.8 },
+      { ref: "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9b@v2", score: 0.7, refers_to: "item" },
+      { ref: "https://example.org/fictional#Benefice", score: 0.6 },
+      { ref: "no score" },
+    ]);
+    expect(preview.kind === "ranked" ? preview.results : null).toEqual([
+      { reference: `${document}#subentry.2`, score: 0.91, label: "Entry 12, sub-entry 2", snippet: "Gerold Erdacht, a fictional cleric", href: appPaths.sourceDocument(address, "subentry.2") },
+      { reference: document, score: 0.8, label: null, snippet: null, href: appPaths.sourceDocument(address) },
+      { reference: "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9b@v2", score: 0.7, label: null, snippet: null, href: appPaths.item("0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9b@v2") },
+      { reference: "https://example.org/fictional#Benefice", score: 0.6, label: null, snippet: null, href: null },
+    ]);
+    const many = Array.from({ length: RANKED_PREVIEW_ITEMS + 3 }, (_, index) => ({ ref: `doc${String(index)}@v1`, score: 1 - index / 100 }));
+    expect(valuePreview("item_refs", many)).toMatchObject({ kind: "ranked", more: 3 });
   });
 
   it("names an item value by its reference, or none for an item a tool made", () => {

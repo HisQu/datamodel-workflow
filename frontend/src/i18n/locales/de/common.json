@@ -1442,6 +1442,7 @@
       "output": "Ergebnis {{part}}",
       "more_one": "und {{count}} weiteres",
       "more_other": "und {{count}} weitere",
+      "score": "Wert {{score}}",
       "newItem": "Neues Element ({{kind}}), zur Prüfung vorzuschlagen",
       "value": "Wert anzeigen",
       "valueKinds": {

@@ -1442,6 +1442,7 @@
       "output": "Output {{part}}",
       "more_one": "and {{count}} more",
       "more_other": "and {{count}} more",
+      "score": "score {{score}}",
       "newItem": "A new {{kind}}, to be proposed for review",
       "value": "Show the value",
       "valueKinds": {

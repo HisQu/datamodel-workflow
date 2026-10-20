@@ -342,6 +342,22 @@ def test_a_version_1_workflow_is_read_as_version_2_with_every_step_main() -> Non
         (ValueKind.ITEM, {"kind": "artifact", "content": {}}, True),
         (ValueKind.ITEM, {"kind": "no_such_kind", "content": {}}, False),
         (ValueKind.ITEM_REFS, [{"ref": REFERENCE, "score": 0.5}], True),
+        (
+            ValueKind.ITEM_REFS,
+            [
+                {
+                    "ref": f"{REFERENCE}#subentry.2",
+                    "score": 0.91,
+                    "refers_to": "segment",
+                    "label": "Entry 12, sub-entry 2",
+                    "snippet": "Gerold Erdacht, a fictional cleric",
+                }
+            ],
+            True,
+        ),
+        (ValueKind.ITEM_REFS, [{"ref": REFERENCE, "score": float("nan")}], False),
+        (ValueKind.ITEM_REFS, [{"ref": REFERENCE, "score": 1, "refers_to": "planet"}], False),
+        (ValueKind.ITEM_REFS, [{"ref": REFERENCE, "score": 1, "snippet": ""}], False),
         (ValueKind.CHECK_REPORT, {"results": []}, False),
         (ValueKind.CHANGE_SET, {"change_set_id": "x"}, False),
     ],

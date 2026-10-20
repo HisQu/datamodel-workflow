@@ -2,6 +2,8 @@ import { enumMembers } from "../../../api/apiSchema";
 import { readCheckRun, type CheckRun } from "../../../api/content/reviewDecoders";
 import { isJsonObject, JsonContractError } from "../../../api/http/jsonDecoding";
 import type { ToolValueOutput } from "../../../api/threads/liveMessages";
+import { appPaths } from "../../../app/appPaths";
+import { parseContentAddress, SEGMENT_SEPARATOR } from "../../../shared/references/contentReferences";
 
 /**
  * How a tool run's values read in the Thread (processes.md P-6, P-7): what each value kind
@@ -26,13 +28,27 @@ export const VALUE_KINDS = enumMembers<ValueKind>({
   corpus_import: true,
 });
 
-/** At most this many units or references are listed; the rest are counted. */
+/** At most this many units are listed; the rest are counted. */
 export const PREVIEW_ITEMS = 5;
+/** At most this many ranked results are listed; the rest are counted. */
+export const RANKED_PREVIEW_ITEMS = 10;
+
+/**
+ * One result of a ranking (`item_refs`, any search, match or selection a tool makes): its
+ * reference, score, what to show, and where it leads in the app, if anywhere.
+ */
+export interface RankedResult {
+  readonly reference: string;
+  readonly score: number;
+  readonly label: string | null;
+  readonly snippet: string | null;
+  readonly href: string | null;
+}
 
 export type ValuePreview =
   | { readonly kind: "text"; readonly text: string }
   | { readonly kind: "units"; readonly units: readonly { readonly reference: string; readonly text: string }[]; readonly more: number }
-  | { readonly kind: "references"; readonly references: readonly string[]; readonly more: number }
+  | { readonly kind: "ranked"; readonly results: readonly RankedResult[]; readonly more: number }
   | { readonly kind: "item"; readonly reference: string | null; readonly itemKind: string | null }
   | { readonly kind: "checks"; readonly run: CheckRun; readonly changeSetId: string | null }
   | { readonly kind: "documents"; readonly count: number }
@@ -50,8 +66,8 @@ export function valuePreview(kind: ValueKind, value: unknown): ValuePreview {
     return { kind: "units", units: units.slice(0, PREVIEW_ITEMS), more: Math.max(0, units.length - PREVIEW_ITEMS) };
   }
   if (kind === "item_refs" && Array.isArray(value)) {
-    const references = value.filter((reference): reference is string => typeof reference === "string");
-    return { kind: "references", references: references.slice(0, PREVIEW_ITEMS), more: Math.max(0, references.length - PREVIEW_ITEMS) };
+    const entries = value.filter(isRankedEntry);
+    return { kind: "ranked", results: entries.slice(0, RANKED_PREVIEW_ITEMS).map(rankedResult), more: Math.max(0, entries.length - RANKED_PREVIEW_ITEMS) };
   }
   if (kind === "item" && isJsonObject(value)) {
     const reference = value["ref"];
@@ -68,6 +84,39 @@ export function valuePreview(kind: ValueKind, value: unknown): ValuePreview {
     return { kind: "documents", count: value["document_count"] };
   }
   return { kind: "none" };
+}
+
+interface RankedEntry {
+  readonly [field: string]: unknown;
+  readonly ref: string;
+  readonly score: number;
+}
+
+function isRankedEntry(entry: unknown): entry is RankedEntry {
+  return isJsonObject(entry) && typeof entry["ref"] === "string" && typeof entry["score"] === "number";
+}
+
+function rankedResult(entry: RankedEntry): RankedResult {
+  const text = (field: string) => (typeof entry[field] === "string" ? entry[field] : null);
+  return { reference: entry.ref, score: entry.score, label: text("label"), snippet: text("snippet"), href: rankedHref(entry.ref, text("refers_to")) };
+}
+
+/**
+ * Where a ranked reference leads: a document or segment to its source page, an item to its
+ * item page. A term has no page without an ontology version, so it stays text. Without
+ * `refers_to` the form decides: `scheme:` starts an IRI, otherwise `#` names a segment and
+ * anything else a document version.
+ */
+function rankedHref(reference: string, refersTo: string | null): string | null {
+  const target = refersTo ?? (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(reference) ? "term" : reference.includes(SEGMENT_SEPARATOR) ? "segment" : "document");
+  if (target === "item") {
+    return appPaths.item(reference);
+  }
+  if (target !== "document" && target !== "segment") {
+    return null;
+  }
+  const address = parseContentAddress(reference);
+  return address === null ? null : appPaths.sourceDocument(address.document, address.segmentPath);
 }
 
 /** A check report reads like the review's checks; one that does not fit stays JSON. */
