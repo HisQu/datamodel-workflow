@@ -2,6 +2,11 @@
   "addedLine": "Hinzugefügt:",
   "cancel": "Abbrechen",
   "close": "Schließen",
+  "copyReference": {
+    "copied": "Copied",
+    "failed": "Couldn't copy",
+    "label": "Copy reference"
+  },
   "loading": "Wird geladen …",
   "removedLine": "Entfernt:",
   "unchangedLines_one": "{{count}} unveränderte Zeile",

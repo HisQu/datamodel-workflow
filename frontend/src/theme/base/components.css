@@ -215,9 +215,16 @@
   transition: opacity var(--app-transition);
 }
 
-.app-hover-tooltip-anchor:hover .app-hover-tooltip {
+.app-hover-tooltip-anchor:hover .app-hover-tooltip,
+.app-hover-tooltip-anchor:focus-within .app-hover-tooltip {
   opacity: 1;
   visibility: visible;
+}
+
+.app-hover-tooltip-below {
+  left: 0;
+  top: calc(100% + var(--app-space-1));
+  transform: none;
 }
 
 .app-hover-tooltip-sm {
@@ -230,6 +237,13 @@
 
 .app-hover-tooltip-lg {
   width: 20rem;
+}
+
+/* A copied reference: long and unbroken, so it wraps anywhere and sizes to its text. */
+.app-copy-reference-tooltip {
+  width: max-content;
+  max-width: min(26rem, 80vw);
+  overflow-wrap: anywhere;
 }
 
 .app-nav-item {
