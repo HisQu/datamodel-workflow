@@ -35,6 +35,8 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.sessions import SessionRepository
     from dmw.accounts.persistence.users import UserRepository
     from dmw.accounts.ports import Clock, IdentityProvider, PasswordHasher
+    from dmw.accounts.service.login_throttle import LoginThrottle
+    from dmw.accounts.service.request_throttle import ClientAddress
     from dmw.kernel.ids import UserId
 
 
@@ -133,27 +135,49 @@ class PasswordIdentityProvider:
 
 @final
 class SessionService:
-    __slots__ = ("_clock", "_lifetime", "_password_provider", "_sessions", "_users")
+    __slots__ = (
+        "_clock",
+        "_lifetime",
+        "_login_throttle",
+        "_password_provider",
+        "_sessions",
+        "_users",
+    )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the service's collaborators, by keyword
         self,
         *,
         sessions: SessionRepository,
         users: UserRepository,
         password_provider: IdentityProvider[PasswordCredentials],
+        login_throttle: LoginThrottle,
         clock: Clock,
         lifetime: timedelta,
     ) -> None:
         self._sessions = sessions
         self._users = users
         self._password_provider = password_provider
+        self._login_throttle = login_throttle
         self._clock = clock
         self._lifetime = lifetime
 
     async def log_in_with_password(
-        self, credentials: PasswordCredentials, transport: SessionTransport
+        self,
+        credentials: PasswordCredentials,
+        transport: SessionTransport,
+        *,
+        client_address: ClientAddress,
     ) -> StartedSession:
-        return await self.start(await self._password_provider.authenticate(credentials), transport)
+        """`RATE_LIMITED` while the email or the address backs off after failed logins."""
+        self._login_throttle.admit(credentials.email, client_address)
+        try:
+            authentication = await self._password_provider.authenticate(credentials)
+        except DmwError as error:
+            if error.code is ErrorCode.INVALID_CREDENTIALS:
+                self._login_throttle.record_failure(credentials.email, client_address)
+            raise
+        self._login_throttle.record_success(credentials.email)
+        return await self.start(authentication, transport)
 
     async def start(
         self, authentication: Authentication, transport: SessionTransport

@@ -16,6 +16,7 @@ from fastapi import Depends, Request
 from dmw.accounts import (
     AccountsModule,
     AuthenticatedSession,
+    ClientAddress,
     Principal,
     SecretToken,
     SessionTransport,
@@ -36,6 +37,12 @@ AUTHENTICATED_ROUTE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     ),
 }
 """OpenAPI documentation shared by every route that needs a session."""
+
+
+def client_address(request: Request) -> ClientAddress:
+    """The client's address for throttling. Behind the web container, uvicorn takes it from
+    X-Forwarded-For of trusted proxies only (server.trusted_proxy_addresses)."""
+    return ClientAddress(request.client.host if request.client is not None else "unknown")
 
 
 async def accounts_module(request: Request) -> AccountsModule:

@@ -15,13 +15,12 @@ from pydantic import Field, SecretStr
 
 from dmw.accounts import (
     AccountState,
-    ClientAddress,
     EmailAddress,
     MessageLocale,
     Registration,
 )
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.routes.accounts.dependencies import Accounts
+from dmw.api.routes.accounts.dependencies import Accounts, client_address
 from dmw.api.routes.accounts.requests import RequestBody, display_name_of, password_of, token_of
 from dmw.api.routes.accounts.responses import ResponseBody
 from dmw.kernel.config import SelfRegistration
@@ -80,12 +79,6 @@ class PasswordResetConfirmationBody(RequestBody):
     new_password: SecretStr
 
 
-def _client_address(request: Request) -> ClientAddress:
-    # Behind the web container, uvicorn takes it from X-Forwarded-For of trusted proxies
-    # (server.trusted_proxy_addresses).
-    return ClientAddress(request.client.host if request.client is not None else "unknown")
-
-
 _ACCEPTED: Final = RequestAcceptedBody(status="accepted")
 
 
@@ -116,7 +109,7 @@ async def register(
             display_name=display_name_of(body.display_name),
             locale=body.locale,
         ),
-        _client_address(request),
+        client_address(request),
     )
     return _ACCEPTED
 
@@ -131,7 +124,7 @@ async def request_email_verification(
     body: EmailRequestBody, request: Request, accounts: Accounts
 ) -> RequestAcceptedBody:
     await accounts.registration.request_verification(
-        EmailAddress.parse(body.email), _client_address(request)
+        EmailAddress.parse(body.email), client_address(request)
     )
     return _ACCEPTED
 
@@ -157,7 +150,7 @@ async def confirm_email_verification(
 async def request_password_reset(
     body: EmailRequestBody, request: Request, accounts: Accounts
 ) -> RequestAcceptedBody:
-    await accounts.password_resets.request(EmailAddress.parse(body.email), _client_address(request))
+    await accounts.password_resets.request(EmailAddress.parse(body.email), client_address(request))
     return _ACCEPTED
 
 

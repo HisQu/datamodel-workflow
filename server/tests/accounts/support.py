@@ -12,6 +12,7 @@ from pymongo import MongoClient
 
 from dmw.accounts import (
     AccountRole,
+    ClientAddress,
     DisplayName,
     EmailAddress,
     InvitationTerms,
@@ -46,6 +47,8 @@ CONNECTOR_TEST_DATABASE_PREFIX: Final = "test_m3a_"
 SERVER_ORIGIN: Final = "https://dmw.example.invalid"
 SETUP_TOKEN: Final = "fictional-setup-token-0123456789abcdef"  # noqa: S105 - fictional
 PASSWORD: Final = Password("correct horse battery staple")
+CLIENT_ADDRESS: Final = ClientAddress("192.0.2.10")
+"""A documentation address (RFC 5737), for logins from tests."""
 """A fictional password that meets the default policy."""
 
 TEST_CURATABLE_ITEM_KINDS: Final = frozenset(ItemKindName(kind) for kind in CURATABLE_ITEM_KINDS)
@@ -202,6 +205,8 @@ async def log_in(
     accounts: AccountsModule, user: User, transport: SessionTransport = SessionTransport.BEARER
 ) -> SecretToken:
     started = await accounts.sessions.log_in_with_password(
-        PasswordCredentials(email=user.email, password=PASSWORD), transport
+        PasswordCredentials(email=user.email, password=PASSWORD),
+        transport,
+        client_address=CLIENT_ADDRESS,
     )
     return started.token

@@ -4,11 +4,10 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, urlsplit
 
 from dmw.accounts import (
-    ClientAddress,
     DisplayName,
     EmailTemplate,
     MessageLocale,
@@ -16,7 +15,7 @@ from dmw.accounts import (
     Registration,
     SecretToken,
 )
-from tests.accounts.support import PASSWORD, open_test_accounts
+from tests.accounts.support import CLIENT_ADDRESS, PASSWORD, open_test_accounts
 from tests.content.mongo_support import SIGNUP_TEST_DATABASE_PREFIX
 
 if TYPE_CHECKING:
@@ -26,7 +25,6 @@ if TYPE_CHECKING:
     from dmw.accounts import AccountsModule, EmailAddress, RenderedEmail
     from tests.accounts.support import ControlledClock
 
-CLIENT_ADDRESS: Final = ClientAddress("192.0.2.10")
 """From the documentation range: no real client."""
 
 

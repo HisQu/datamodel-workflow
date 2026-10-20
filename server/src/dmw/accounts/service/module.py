@@ -22,6 +22,7 @@ from dmw.accounts.service.curators import CuratorService
 from dmw.accounts.service.email_links import EmailTokenIssuer, WebAppLinks
 from dmw.accounts.service.first_administrator import FirstAdministratorService
 from dmw.accounts.service.invitations import InvitationService
+from dmw.accounts.service.login_throttle import LoginBackoff, LoginThrottle
 from dmw.accounts.service.members import MemberService
 from dmw.accounts.service.password_resets import PasswordResetService
 from dmw.accounts.service.permission_history import PermissionHistoryService
@@ -38,7 +39,12 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.ports import Clock, EmailSender
-    from dmw.kernel.config import AccountsSettings, ConnectorHubSettings, EmailSettings
+    from dmw.kernel.config import (
+        AccountsSettings,
+        ConnectorHubSettings,
+        EmailSettings,
+        LoginThrottlingSettings,
+    )
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
 
@@ -137,6 +143,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         sessions=storage.sessions,
         users=storage.users,
         password_provider=PasswordIdentityProvider(storage.users, hasher),
+        login_throttle=_login_throttle(settings.login_throttling, clock),
         clock=clock,
         lifetime=timedelta(minutes=settings.session_lifetime_minutes),
     )
@@ -219,6 +226,22 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         ),
         scoped_tokens=ScopedTokenService(storage=storage, clock=clock),
         connector_policy=connector_policy,
+    )
+
+
+def _login_throttle(settings: LoginThrottlingSettings, clock: Clock) -> LoginThrottle:
+    def backoff(free_failures: int) -> LoginBackoff:
+        return LoginBackoff(
+            free_failures=free_failures,
+            initial=timedelta(seconds=settings.initial_backoff_seconds),
+            maximum=timedelta(seconds=settings.maximum_backoff_seconds),
+        )
+
+    return LoginThrottle(
+        clock=clock,
+        window=timedelta(minutes=settings.window_minutes),
+        per_email=backoff(settings.free_failures_per_email),
+        per_address=backoff(settings.free_failures_per_client_address),
     )
 
 

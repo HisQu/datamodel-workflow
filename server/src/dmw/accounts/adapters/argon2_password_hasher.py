@@ -24,11 +24,13 @@ _SALT_LENGTH_BYTES: Final = 16
 @final
 class Argon2PasswordHasher:
     """Hashing takes tens of milliseconds of CPU, so it runs in a worker thread and never
-    blocks the event loop."""
+    blocks the event loop. At most `maximum_concurrent_verifications` run at once, so a
+    burst of logins cannot claim memory_cost each without bound."""
 
-    __slots__ = ("_hasher",)
+    __slots__ = ("_hasher", "_slots")
 
     def __init__(self, settings: PasswordHashingSettings) -> None:
+        self._slots = asyncio.Semaphore(settings.maximum_concurrent_verifications)
         self._hasher = Argon2Hasher(
             time_cost=settings.time_cost,
             memory_cost=settings.memory_cost_kibibytes,
@@ -39,14 +41,16 @@ class Argon2PasswordHasher:
         )
 
     async def hash(self, password: Password) -> PasswordHash:
-        encoded = await asyncio.to_thread(self._hasher.hash, password.plaintext)
+        async with self._slots:
+            encoded = await asyncio.to_thread(self._hasher.hash, password.plaintext)
         return PasswordHash(encoded)
 
     async def verify(self, password_hash: PasswordHash, password: Password) -> bool:
         try:
-            return await asyncio.to_thread(
-                self._hasher.verify, password_hash.encoded, password.plaintext
-            )
+            async with self._slots:
+                return await asyncio.to_thread(
+                    self._hasher.verify, password_hash.encoded, password.plaintext
+                )
         except VerifyMismatchError:
             return False
         except InvalidHashError as error:

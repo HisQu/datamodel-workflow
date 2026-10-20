@@ -262,6 +262,7 @@ Section `[accounts]` in `kernel/configuration_defaults.toml`; all values from th
 | `password_hashing.time_cost` | 2 | ≥ 1 |
 | `password_hashing.memory_cost_kibibytes` | 19456 (19 MiB) | ≥ 8192 |
 | `password_hashing.parallelism` | 1 | ≥ 1 |
+| `password_hashing.maximum_concurrent_verifications` | 2 | ≥ 1: hashes computed at once; more wait (bounds memory) |
 | `self_registration` | `with_approval` | `off`, `with_approval`, `open` |
 | `email_token_lifetime_minutes` | 30 (v1) | 5 to 1440 |
 | `email.sender` | `none` | `none`, `resend` |
@@ -269,6 +270,8 @@ Section `[accounts]` in `kernel/configuration_defaults.toml`; all values from th
 | `email.resend_api_key` | `""` | secret; set in the environment only |
 | `email.resend_api_url` · `email.request_timeout_seconds` | `https://api.resend.com` · 10 | |
 | `request_throttling.window_minutes` · `requests_per_email` · `requests_per_client_address` | 15 · 3 · 20 | per email and per client address, over every mail-sending request |
+| `login_throttling.window_minutes` · `free_failures_per_email` · `free_failures_per_client_address` | 15 · 5 · 20 | failed logins allowed before backoff; counts are forgotten a window after the last failure |
+| `login_throttling.initial_backoff_seconds` · `maximum_backoff_seconds` | 15 · 900 | the first lock, doubling with each further failure up to the maximum |
 | `member_permissions.create_projects` | `true` | members may create projects (J-1); administrators always may |
 | `member_permissions.project_limit` | `"unlimited"` | `"unlimited"` or ≥ 1: how many projects one member may create; administrators have no limit |
 | `member_permissions.creator_curates` | `true` | a project's creator, administrator or member, also curates every item kind in it |
@@ -329,7 +332,16 @@ example's signature as a test vector.
 - Own-password change is not built. Without mail (`sender = none`), a forgotten password
   needs an administrator, who can only disable the account. Proposal: an
   administrator-issued reset link, shown once as invitation tokens are.
-- Login is not throttled in the app; the web container's `limit_req` covers it.
+- **As built (security review M-2, 2026-10-20):** login backs off in the app.
+  `LoginThrottle` (`accounts/service/login_throttle.py`) counts failed logins per
+  normalised email and per client address (`server.trusted_proxy_addresses`, M-1). After
+  the free failures each failure locks its key for twice as long as the one before, up to
+  the maximum. While either key is locked, `POST /accounts/sessions` answers
+  `rate_limited` (429) with `retry_after_seconds` before any password is checked. A
+  success clears its email's count, not its address's. Counts live in memory, like the
+  mail throttle; at most 10,000 keys, the oldest dropped first. The web container's
+  `limit_req` stays a second layer. Tests: `tests/accounts/test_login_throttle.py`,
+  `test_sessions.py`.
 - Registrations that never verify stay `pending_verification`; an administrator rejects
   them. A clean-up after some days may follow.
 - Account roles have no history yet; only project memberships, roles and curations do.

@@ -66,6 +66,8 @@ same_site = "strict"
 time_cost = 2
 memory_cost_kibibytes = 19456
 parallelism = 1
+# Hashes computed at once (each takes memory_cost); more logins wait their turn.
+maximum_concurrent_verifications = 2
 
 # Outgoing mail. Links point at threads.connector_hub.public_origin, the one origin of app
 # and API. "none" sends nothing: an administrator approves accounts whose email is not
@@ -87,6 +89,18 @@ request_timeout_seconds = 10
 window_minutes = 15
 requests_per_email = 3
 requests_per_client_address = 20
+
+# Failed logins, per email and per client address. After the free failures, each failure
+# locks the key for twice as long as the one before (initial, then doubling, up to the
+# maximum); a login while locked is refused with rate_limited before the password is
+# checked. A success clears its email's count. Counts are forgotten one window after the
+# last failure.
+[accounts.login_throttling]
+window_minutes = 15
+free_failures_per_email = 5
+free_failures_per_client_address = 20
+initial_backoff_seconds = 15
+maximum_backoff_seconds = 900
 
 # What every member may do beyond their project roles (J-1). Administrators may do all of
 # it, without a limit.

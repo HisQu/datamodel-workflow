@@ -16,14 +16,20 @@ from dmw.accounts import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.accounts.signup_support import (
-    CLIENT_ADDRESS,
     last_email,
     register,
     sent_emails,
     signup_accounts,
     token_in,
 )
-from tests.accounts.support import PASSWORD, email, log_in, principal_of, set_up_administrator
+from tests.accounts.support import (
+    CLIENT_ADDRESS,
+    PASSWORD,
+    email,
+    log_in,
+    principal_of,
+    set_up_administrator,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -38,7 +44,9 @@ NEW_PASSWORD = Password("a different fictional passphrase")
 
 async def _log_in(accounts: AccountsModule, address: EmailAddress, password: Password) -> None:
     await accounts.sessions.log_in_with_password(
-        PasswordCredentials(email=address, password=password), SessionTransport.BEARER
+        PasswordCredentials(email=address, password=password),
+        SessionTransport.BEARER,
+        client_address=CLIENT_ADDRESS,
     )
 
 

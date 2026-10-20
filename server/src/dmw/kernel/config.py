@@ -131,6 +131,8 @@ class PasswordHashingSettings(SettingsSection):
     time_cost: PositiveInt
     memory_cost_kibibytes: int = Field(ge=8192)
     parallelism: PositiveInt
+    maximum_concurrent_verifications: PositiveInt = 2
+    """Hashes computed at once; more wait. Bounds memory under a burst of logins."""
 
 
 _FIRST_ADMINISTRATOR_SETUP_TOKEN_MINIMUM_LENGTH: Final = 32
@@ -184,6 +186,24 @@ class RequestThrottlingSettings(SettingsSection):
     requests_per_client_address: PositiveInt
 
 
+class LoginThrottlingSettings(SettingsSection):
+    """Backoff on failed logins, per email and per client address (accounts.md,
+    Throttling)."""
+
+    window_minutes: PositiveInt
+    free_failures_per_email: PositiveInt
+    free_failures_per_client_address: PositiveInt
+    initial_backoff_seconds: PositiveInt
+    maximum_backoff_seconds: PositiveInt
+
+    @model_validator(mode="after")
+    def _backoff_bounds_are_ordered(self) -> Self:
+        if self.maximum_backoff_seconds < self.initial_backoff_seconds:
+            message = "maximum_backoff_seconds must not be below initial_backoff_seconds"
+            raise ValueError(message)
+        return self
+
+
 _UNLIMITED: Final = "unlimited"
 
 
@@ -217,6 +237,7 @@ class AccountsSettings(SettingsSection):
     password_hashing: PasswordHashingSettings
     email: EmailSettings
     request_throttling: RequestThrottlingSettings
+    login_throttling: LoginThrottlingSettings
     member_permissions: MemberPermissionSettings
 
     @field_validator("first_administrator_setup_token", mode="after")

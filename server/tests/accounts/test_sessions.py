@@ -22,6 +22,7 @@ from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from tests.accounts.support import (
+    CLIENT_ADDRESS,
     PASSWORD,
     TEST_CURATABLE_ITEM_KINDS,
     email,
@@ -94,10 +95,40 @@ async def test_wrong_password_and_unknown_email_fail_alike(accounts: AccountsMod
     messages = set()
     for credentials in attempts:
         with pytest.raises(DmwError) as raised:
-            await accounts.sessions.log_in_with_password(credentials, SessionTransport.BEARER)
+            await accounts.sessions.log_in_with_password(
+                credentials, SessionTransport.BEARER, client_address=CLIENT_ADDRESS
+            )
         assert raised.value.code is ErrorCode.INVALID_CREDENTIALS
         messages.add(raised.value.message)
     assert len(messages) == 1
+
+
+async def test_failed_logins_back_off_before_any_password_is_checked(
+    accounts: AccountsModule, clock: ControlledClock
+) -> None:
+    """Security review M-2: after the free failures (5 per email by default), even the
+    right password is refused until the lock passes; then it logs in and clears the count."""
+    administrator = await set_up_administrator(accounts)
+    wrong = PasswordCredentials(email=administrator.email, password=Password("wrong guess 123"))
+    right = PasswordCredentials(email=administrator.email, password=PASSWORD)
+    for _ in range(6):
+        with pytest.raises(DmwError) as raised:
+            await accounts.sessions.log_in_with_password(
+                wrong, SessionTransport.BEARER, client_address=CLIENT_ADDRESS
+            )
+        assert raised.value.code is ErrorCode.INVALID_CREDENTIALS
+
+    with pytest.raises(DmwError) as raised:
+        await accounts.sessions.log_in_with_password(
+            right, SessionTransport.BEARER, client_address=CLIENT_ADDRESS
+        )
+    assert raised.value.code is ErrorCode.RATE_LIMITED
+    assert raised.value.details["retry_after_seconds"] == 15
+
+    clock.advance(timedelta(seconds=15))
+    await accounts.sessions.log_in_with_password(
+        right, SessionTransport.BEARER, client_address=CLIENT_ADDRESS
+    )
 
 
 async def test_disabling_ends_sessions_and_blocks_login_until_enabled(

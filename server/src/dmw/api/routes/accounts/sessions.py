@@ -5,7 +5,7 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 
 from http import HTTPStatus
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 
 from dmw.accounts import (
     AccountsModule,
@@ -19,6 +19,7 @@ from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentSession,
+    client_address,
 )
 from dmw.api.routes.accounts.requests import (
     FirstAdministratorSetupBody,
@@ -72,10 +73,18 @@ async def set_up_first_administrator(
     responses={
         401: problem_response_documentation("`invalid_credentials`."),
         403: problem_response_documentation("`account_disabled`."),
+        429: problem_response_documentation(
+            "`rate_limited`: too many failed logins for this email or address; wait "
+            "`retry_after_seconds`."
+        ),
     },
 )
-async def log_in(body: LoginBody, response: Response, accounts: Accounts) -> StartedSessionBody:
-    started = await accounts.sessions.log_in_with_password(body.credentials(), body.transport)
+async def log_in(
+    body: LoginBody, request: Request, response: Response, accounts: Accounts
+) -> StartedSessionBody:
+    started = await accounts.sessions.log_in_with_password(
+        body.credentials(), body.transport, client_address=client_address(request)
+    )
     if started.session.transport is SessionTransport.COOKIE:
         _set_session_cookie(response, accounts, started)
     installation_actions = await accounts.access.permitted_actions(
