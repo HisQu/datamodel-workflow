@@ -415,3 +415,10 @@ AR-2 in [audit §9](../architecture-audit-2026-10-20.md#9-research-results-ar-1-
 On the relay's point that Gemini over ACP on a personal Google login breaks Google's terms:
 
 > Antigravity is also wrapped in T3 i think doing it this way should be safe
+
+## Answer to Q-99, retiring and running Threads, same day, verbatim
+
+On the recommendation that a retired item stops running Threads (Q-99 (a)):
+
+> Only if the stopped running is with the intent of the user. if they sent up multiple jobs to work on thigns and merge a result while one other job is still running, woudl that deprecate it? The resutls coudl still be valid?
+> We need to only sort for bad apples

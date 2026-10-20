@@ -1345,6 +1345,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) no new turns with a retired item anywhere, including running Threads; (b) running Threads may finish, only new Threads are refused.
 - **Input:** (a) makes retirement an effective stop; (b) is gentler but leaves a known bad tool running.
 - **Proposal:** (a). A Thread then forks onto the migrated Workflow.
+- **Johannes (2026-10-20):** stop running work only when that is the intent; results of running jobs can still be valid; "We need to only sort for bad apples" ([statement](sources/johannes-intent-2026-10-20.md#answer-to-q-99-retiring-and-running-threads-same-day-verbatim)). Merging a result or a new item version never deprecates or retires anything: Threads pin item versions, and only an explicit lifecycle edit changes the state (PG-6).
+- **Revised proposal:** (c) two kinds of end. *Retire* (housekeeping: obsolete, merged into another item) refuses new Threads and batch items, and lets running ones finish; their results stay valid. *Withdraw* (a bad apple: wrong or unsafe) is reachable from any state in one change set, stops running Threads and batch items before their next turn, and lists results that came from the item for re-review (PCQ-1) without deleting them. Waits for Johannes's confirmation.
 - **Status:** open. Built provisionally as (a), awaiting Johannes's answer (2026-10-20,
   [process-governance.md, As built](components/process-governance.md#as-built-lane-a-2026-10-20)):
   before every step turn the runner checks what the step runs at the project's current
