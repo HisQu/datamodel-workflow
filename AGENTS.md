@@ -30,6 +30,10 @@ as the functionality still works and the result is cleaner.
   enters v2 by default. It enters through an explicit row in
   `docs/carry-over/carry-over-matrix.md` (created once the components exist).
 - **Decisions** that are hard to reverse get an ADR in `docs/adr/`. Johannes accepts ADRs.
+  <!-- DMW: seven proposed ADRs and the creator_curates self-merge default were built before acceptance (audit AUD-49, §6.5). -->
+  Build a proposed ADR, or a default that decides who may merge, approve or run
+  something, only as far as the MVP row needs, and call it "built provisionally, awaiting
+  acceptance" in the commit message and the report.
 - **Writing:** plain English, short sentences, no filler. Stable IDs (`FR-…`, `NFR-…`,
   `C-…`, `ADR-…`, `Q-…`) so items can be discussed by ID. Diagrams in Mermaid.
 
@@ -39,9 +43,17 @@ as the functionality still works and the result is cleaner.
   without being asked. Its repos contain uncommitted and local-only work.
 - One checkout. Don't create worktrees, receipt folders, hash proofs or parked candidate
   branches. Commit small, coherent changes. Push only when asked.
-- Before every commit, run `/simplify` (or `/code-review` on the diff), then `/verify`,
-  then the package checks (`just check`). Files stay under about 500 lines. Reuse HisQu
-  components rather than rebuild them.
+  <!-- DMW: d1675063 swept up another agent's staged files; ad0d306c dropped a section 4f4ff6f6 had just added; temporary-index commits left the shared index stale; a `uv run` sync deleted launchers of running servers (2026-10-20). -->
+- **The checkout is shared.** Commit through a temporary index read from the current
+  HEAD (`GIT_INDEX_FILE`, `git read-tree HEAD`), add only your files or hunks, and check
+  that `git diff --cached` shows only your changes. Then re-sync the shared index for
+  those paths: `git reset -q -- <paths>`. While any agent's server runs, use
+  `uv run --no-sync` (`UV_NO_SYNC=1` for `just`).
+  <!-- DMW: helpers skipped /verify as "not available to me"; commits said "full just check pending: other agents' WIP" (audit AUD-54). -->
+- Before every commit, run `/simplify` (or `/code-review` on the diff), then `/verify`
+  (`just verify` where slash skills aren't available; it includes `just check`). Name any
+  check you couldn't run in the commit message; `just check` passes on HEAD before a push.
+  Files stay under about 500 lines. Reuse HisQu components rather than rebuild them.
 - `just check` is the gate, run locally. Cloud CI does not run on push; start it only when
   someone needs it (`just ci-cloud`, or label a pull request `ci`). After changing
   `.github/workflows`, run `just check-ci`.
@@ -69,6 +81,9 @@ as the functionality still works and the result is cleaner.
 Start subagents with the `t3-agents` MCP server's `spawn_agent` so their threads are
 visible in T3, and oversee them with `agent_status`, `agent_read` and `agent_send`.
 Include these rules in every handoff.
+<!-- DMW: helpers can't run slash skills, so /verify and the reuse check of /blast-radius were skipped (2026-10-20). -->
+A helper can't run slash skills: name the skill file to follow
+(`.claude/skills/<name>/SKILL.md`) and `just verify` in the handoff.
 
 Give each concurrent agent its own files or folders. When two agents must touch the same
 file, one owns it and the other proposes changes to the owner.

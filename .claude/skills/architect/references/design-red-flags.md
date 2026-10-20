@@ -55,3 +55,10 @@ Make internals unreachable from outside the module, so an import from outside fa
 Two or more places list the same items, and adding an item means editing every list. An agent that sees one list updates only that one.
 
 Keep one list and derive the others from it. If a list can't be derived, make the build fail when the lists disagree.
+
+<!-- DMW: annual-report table columns in the web app, and "invented register of petitions" in the generic prompts (2026-10-20). -->
+## Corpus specifics in a generic item
+
+A generic prompt, step, tool or core screen names one corpus's columns, wording, paths or IRIs. The next corpus inherits them (requirements §2.3, domain neutrality).
+
+Take them from the project's bindings or artifacts.

@@ -58,7 +58,8 @@ Always stop here. Present the synthesized design to Johannes (or the parent agen
 <!-- DMW adaptation: rationale lands in DMW documents with stable IDs. -->
 Put the rationale where DMW keeps it, in plain English with stable IDs:
 
-- a hard-to-reverse decision → a *Proposed* ADR in `docs/adr/` (from `0000-template.md`); Johannes accepts it;
+<!-- DMW: seven proposed ADRs were built before acceptance (audit AUD-49). -->
+- a hard-to-reverse decision → a *Proposed* ADR in `docs/adr/` (from `0000-template.md`); Johannes accepts it. Phase D builds on it only after acceptance, or as "built provisionally, awaiting acceptance" (AGENTS.md, Decisions);
 - the component's shape, contracts and usage → its spec in `docs/components/`;
 - anything Johannes must decide → a `Q-…` entry in `docs/open-questions.md`.
 
