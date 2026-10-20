@@ -43,10 +43,18 @@ These conventions hold for every model of an entry of the Repertorium Germanicum
 - For each new term, name the closest core terms and reference vocabulary candidates and explain why none is reused. Lexical scores suggest candidates; definitions decide fit. Reference vocabularies remain reference only and are never imported.
 - Model recurring kinds of events and states as subclasses of the core's Event and State classes, backed by the same two-entry evidence, rather than distinguishing every kind only by labels and properties.
 - German and English `rdfs:label`, a one-sentence `skos:definition`, and a superclass or superproperty.
-- For terms annotators will see: an `rg:stringInRG`-style trigger with the register's general word forms and abbreviations, and a `skos:example`. Trigger values are never a single entry's phrase or a date. Keep entry-specific evidence in examples and source quotes.
+- For terms annotators will see: triggers using the properties in the bound `term_properties` trigger role with the register's general word forms and abbreviations, and a `skos:example`. Trigger values are never a single entry's phrase or a date. Keep entry-specific evidence in examples and source quotes.
 - A superproperty must have a clear relation meaning of its own. Do not introduce an umbrella property over unrelated relations with a range such as `owl:Thing`.
 - Keep shapes out of ontology modelling change sets. RG shapes are reviewed separately, using core terms only.
 - Do not declare an unused `rgd:` prefix in TBox modules.
+
+## RG reference vocabulary and trigger evidence
+
+The project binds the historians' taxonomy through the `reference_vocabularies` role in RG bindings. Consult its concepts, full definitions, trigger forms and parents when proposing alignments. The taxonomy is bound reference material and is never imported into the model.
+
+RG's `term_properties` trigger role contains `https://hisqu.de/ontology#stringInRG` and `https://hisqu.de/ontology#stringInRGX` (`rg:stringInRG` and `rg:stringInRGX`). The historians' taxonomy uses its own configured trigger IRIs, `http://hisqu.de/rg_ontology/ontology/stringInRG` and `http://hisqu.de/rg_ontology/ontology/stringInRGX`. These reference predicates remain in the reference context graph.
+
+An RG attestation segment reference is `<document item id>@<exact document version>#<segment path>`. Copy the document and segment references returned by `read_source_text`; the entry's RG key is a lookup key, not a substitute for the document item ID and version. RG segment paths are `head`, `subentry.1`, `subentry.2` and so on. The original edition's exact text is the evidence. An expanded reading does not supply an original-text occurrence. Several notices separated by " - " can share one subentry segment; preserve its actual path.
 
 ## Module boundaries and names
 

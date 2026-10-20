@@ -1,0 +1,60 @@
+# dmw-shapes/1
+# item_id: 01a15a5d-dedb-72da-86b8-d01cdeab41f2
+# name: DMW term alignment shapes
+# inference: none
+
+@prefix dmwas: <https://w3id.org/hisqu/dmw/terms/alignment-shapes#> .
+@prefix dmwt: <https://w3id.org/hisqu/dmw/terms#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+dmwas:AL-1 a sh:NodeShape ;
+    sh:message "AL-1: term {$this} needs a mapping to a bound reference concept or a nonempty dmwt:noReferenceMatch reason." ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "AL-1: term {$this} needs a mapping to a bound reference concept or a nonempty dmwt:noReferenceMatch reason." ;
+        sh:select "PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>\nPREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nSELECT $this WHERE {\n GRAPH <urn:dmw:check-graph:change-context> { $this a dmwt:NewTerm . }\n FILTER EXISTS { GRAPH <urn:dmw:check-graph:reference-vocabularies> { ?s ?p ?o . } }\n FILTER NOT EXISTS {\n  $this (skos:exactMatch|skos:closeMatch|skos:broadMatch|skos:narrowMatch) ?reference .\n  GRAPH <urn:dmw:check-graph:reference-vocabularies> { ?reference ?referencePredicate ?referenceObject . }\n  FILTER(isIRI(?reference))\n }\n FILTER NOT EXISTS { $this dmwt:noReferenceMatch ?reason . FILTER(isLiteral(?reason) && STRLEN(REPLACE(STR(?reason), \"\\\\s+\", \"\")) > 0) }\n}"
+    ] ;
+    sh:targetClass owl:Class , owl:DatatypeProperty , owl:ObjectProperty .
+
+dmwas:AL-2 a sh:NodeShape ;
+    sh:message "AL-2: term {$this}, trigger {?form} via {?trigger}, lacks an OWL axiom annotation with an attestedIn segment reference." ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "AL-2: term {$this}, trigger {?form} via {?trigger}, lacks an OWL axiom annotation with an attestedIn segment reference." ;
+        sh:select "PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>\nPREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nSELECT DISTINCT $this ?trigger ?form WHERE {\n GRAPH <urn:dmw:check-graph:change-context> { $this a dmwt:NewTerm . ?trigger a dmwt:TriggerProperty . }\n $this ?trigger ?form .\n FILTER NOT EXISTS {\n  ?axiom a owl:Axiom ; owl:annotatedSource $this ;\n   owl:annotatedProperty ?trigger ; owl:annotatedTarget ?form ;\n   dmwt:attestedIn ?segment .\n  FILTER(isLiteral(?segment) && REGEX(STR(?segment), \"^[^\\\\s@#]+@[^\\\\s@#]+#[^\\\\s#]+$\"))\n }\n}"
+    ] ;
+    sh:targetClass owl:Class , owl:DatatypeProperty , owl:ObjectProperty .
+
+dmwas:AL-3 a sh:NodeShape ;
+    sh:message "AL-3: term {$this}, trigger {?form}, matches reference concept {?reference}, trigger {?referenceForm}, ignoring case and whitespace, but has no mapping to it." ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "AL-3: term {$this}, trigger {?form}, matches reference concept {?reference}, trigger {?referenceForm}, ignoring case and whitespace, but has no mapping to it." ;
+        sh:select "PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>\nPREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nSELECT DISTINCT $this ?form ?reference ?referenceForm WHERE {\n GRAPH <urn:dmw:check-graph:change-context> { $this a dmwt:NewTerm . ?trigger a dmwt:TriggerProperty . }\n $this ?trigger ?form .\n GRAPH <urn:dmw:check-graph:reference-vocabularies> { ?reference ?referenceTrigger ?referenceForm . ?referenceTrigger a dmwt:TriggerProperty . }\n FILTER(isIRI(?reference) && isLiteral(?form) && isLiteral(?referenceForm))\n FILTER(LCASE(REPLACE(STR(?form), \"\\\\s+\", \"\")) = LCASE(REPLACE(STR(?referenceForm), \"\\\\s+\", \"\")))\n FILTER NOT EXISTS { $this (skos:exactMatch|skos:closeMatch|skos:broadMatch|skos:narrowMatch) ?reference . }\n}"
+    ] ;
+    sh:targetClass owl:Class , owl:DatatypeProperty , owl:ObjectProperty .
+
+dmwas:AL-4 a sh:NodeShape ;
+    sh:message "AL-4: term {$this} maps to reference concept {?reference}; named parent {?parent} neither equals nor maps to reference parent {?referenceParent}; provide dmwt:parentDifference." ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "AL-4: term {$this} maps to reference concept {?reference}; named parent {?parent} neither equals nor maps to reference parent {?referenceParent}; provide dmwt:parentDifference." ;
+        sh:select "PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>\nPREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nSELECT DISTINCT $this ?reference ?parent ?referenceParent WHERE {\n GRAPH <urn:dmw:check-graph:change-context> { $this a dmwt:NewTerm . }\n $this (skos:exactMatch|skos:closeMatch|skos:broadMatch|skos:narrowMatch) ?reference ; (rdfs:subClassOf|rdfs:subPropertyOf) ?parent .\n GRAPH <urn:dmw:check-graph:reference-vocabularies> { ?reference (rdfs:subClassOf|rdfs:subPropertyOf) ?referenceParent . }\n FILTER(isIRI(?reference) && isIRI(?parent) && isIRI(?referenceParent) && ?parent != ?referenceParent)\n FILTER NOT EXISTS { ?parent (skos:exactMatch|skos:closeMatch|skos:broadMatch|skos:narrowMatch) ?referenceParent . }\n FILTER NOT EXISTS { $this dmwt:parentDifference ?reason . FILTER(isLiteral(?reason) && STRLEN(REPLACE(STR(?reason), \"\\\\s+\", \"\")) > 0) }\n}"
+    ] ;
+    sh:targetClass owl:Class , owl:DatatypeProperty , owl:ObjectProperty .
+
+dmwas:AL-5 a sh:NodeShape ;
+    sh:message "AL-5: term {$this} has an exact/close mapping to reference concept {?reference} but lacks trigger forms: {?missingForms}." ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "AL-5: term {$this} has an exact/close mapping to reference concept {?reference} but lacks trigger forms: {?missingForms}." ;
+        sh:select "PREFIX dmwt: <https://w3id.org/hisqu/dmw/terms#>\nPREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nSELECT $this ?reference (GROUP_CONCAT(DISTINCT STR(?referenceForm); separator=\", \") AS ?missingForms) WHERE {\n GRAPH <urn:dmw:check-graph:change-context> { $this a dmwt:NewTerm . }\n $this (skos:exactMatch|skos:closeMatch) ?reference .\n GRAPH <urn:dmw:check-graph:reference-vocabularies> { ?reference ?referenceTrigger ?referenceForm . ?referenceTrigger a dmwt:TriggerProperty . }\n FILTER(isLiteral(?referenceForm))\n FILTER NOT EXISTS {\n  GRAPH <urn:dmw:check-graph:change-context> { ?trigger a dmwt:TriggerProperty . }\n  $this ?trigger ?form .\n  FILTER(isLiteral(?form) && STR(?form) = STR(?referenceForm))\n }\n} GROUP BY $this ?reference"
+    ] ;
+    sh:targetClass owl:Class , owl:DatatypeProperty , owl:ObjectProperty .

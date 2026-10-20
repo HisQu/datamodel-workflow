@@ -2,7 +2,7 @@
 # format = "dmw-tool/1"
 # item_id = "01a158e4-8b47-72f1-84eb-f0010f55c401"
 # name = "match_term_candidates"
-# description = "Rank core and verified reference terms against reviewed quotes using labels and curated trigger forms."
+# description = "Rank core and verified reference candidates with complete trigger forms, definitions and named parents for alignment review."
 # runtime = "python"
 # model_use = "none"
 #
@@ -28,7 +28,7 @@
 #
 # [outputs.candidates]
 # kind = "text"
-# description = "Bounded Markdown lexical candidates and verified reference provenance."
+# description = "Lexical candidates with all trigger forms, whole definitions, named parents and verified reference provenance."
 #
 # [limits]
 # timeout_seconds = 120
@@ -86,13 +86,10 @@ def normalise(value):
     return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
 
 
-def sentence(value):
-    return re.split(r"(?<=[.!?])\s+", " ".join(value.split()), maxsplit=1)[0]
-
-
 def cell(value, maximum=500):
     value = " ".join(str(value).split())
-    value = value[:maximum] + ("…" if len(value) > maximum else "")
+    if maximum is not None:
+        value = value[:maximum] + ("…" if len(value) > maximum else "")
     for character in "&<>|\\" + chr(96) + "[]*_":
         value = value.replace(character, "&#" + str(ord(character)) + ";")
     return value
@@ -131,7 +128,7 @@ def core_records(cards, roles):
             "iri": iri, "label": labels[0] if labels else iri,
             "forms": sorted(set(forms)), "triggers": triggers,
             "parents": sorted(set(card.get("parents", []))),
-            "definition": sentence(definitions[0]) if definitions else "",
+            "definition": "\n\n".join(definitions),
         })
     return records
 
@@ -225,7 +222,7 @@ def read_references(request, roles):
                 "iri": str(subject), "label": labels[0] if labels else str(subject),
                 "forms": sorted(set(labels + triggers)), "triggers": triggers,
                 "parents": parents,
-                "definition": sentence(definitions[0]) if definitions else "",
+                "definition": "\n\n".join(definitions),
                 "reference": vocabulary["name"],
             })
         provenance.append((vocabulary, actual))
@@ -288,7 +285,8 @@ def render(value, core, references, provenance):
         "NFKC, case folding and collapsed whitespace; triggers first (100), trigger prefixes (95), then RapidFuzz WRatio (0–100).",
         "Top three core and top three reference terms per distinct exact quote.",
         "Labels and configured trigger literals only; notes and examples are not matching forms.",
-        "Display fields are limited to 500 characters; IRIs and quotes to 2048 and 1024.", "",
+        "All trigger forms, definitions and named parents are displayed in full; oversized batches fail instead of truncating them.",
+        "Labels and matched forms are limited to 500 characters; IRIs and quotes to 2048 and 1024.", "",
         "## Verified reference files", "",
     ]
     for vocabulary, digest in provenance:
@@ -303,18 +301,19 @@ def render(value, core, references, provenance):
             ("Reference terms — reference only, not in the model", references)
         ):
             lines.extend([f"### {title}", "",
-                          "| IRI | Label | Matched form | Score | Reason | Superclass / superproperty / broader | Definition (first sentence) | Reference |",
-                          "|---|---|---|---:|---|---|---|---|"])
+                          "| IRI | Label | Matched form | All trigger forms | Score | Reason | Superclass / superproperty / broader | Whole definitions | Reference |",
+                          "|---|---|---|---|---:|---|---|---|---|"])
             rows = rank(quote, records)
             for score, iri, form, record, reason in rows:
                 values = [cell(iri, 2048), cell(record["label"]), cell(form),
+                          cell("; ".join(record["triggers"]) or "—", None),
                           f"{score:.2f}", reason,
-                          cell("; ".join(record["parents"]) or "—"),
-                          cell(record["definition"] or "—"),
+                          cell("; ".join(record["parents"]) or "—", None),
+                          cell(record["definition"] or "—", None),
                           cell(record.get("reference", "core"))]
                 lines.append("| " + " | ".join(values) + " |")
             if not rows:
-                lines.append("| — | No labelled or triggered terms available | — | — | — | — | — | — |")
+                lines.append("| — | No labelled or triggered terms available | — | — | — | — | — | — | — |")
     result = "\n".join(lines) + "\n"
     if len(result.encode("utf-8")) > 192 * 1024:
         fail("Candidate output exceeds 192 KiB; split the reviewed annotation batch.")

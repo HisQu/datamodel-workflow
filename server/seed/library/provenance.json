@@ -581,37 +581,37 @@
     },
     "01a158e4-8b47-72f1-84eb-f0010f55c401": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "883a2cbb38abd5b7e166ab5ad27e3034012ec7e5",
         "project": "RG"
       },
       "file": "items/tools/match-term-candidates.py",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@a607668c6be19204a3c448e2d904015ba6bd52e4",
       "kind": "tool",
       "made_by": {
-        "change_set_id": "01a1599f-b9b2-73ec-aa88-6ae6a025f846",
+        "change_set_id": "01a15a4c-ba42-7669-9c25-19b5f18cebda",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "match_term_candidates",
-      "reference": "01a158e4-8b47-72f1-84eb-f0010f55c401@8551f44395fb4a7b498f9b6355efdae11d48fd19"
+      "reference": "01a158e4-8b47-72f1-84eb-f0010f55c401@4a7b88941e8a1adccbcd9cb460cc51373a46ce56"
     },
     "01a158e5-0777-7672-b51f-9bf8131510f3": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "883a2cbb38abd5b7e166ab5ad27e3034012ec7e5",
         "project": "RG"
       },
       "file": "items/steps/find-term-candidates.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@a607668c6be19204a3c448e2d904015ba6bd52e4",
       "kind": "step",
       "made_by": {
-        "change_set_id": "01a1599f-b9b2-73ec-aa88-6ae6a025f846",
+        "change_set_id": "01a15a4c-ba42-7669-9c25-19b5f18cebda",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "Find term candidates",
-      "reference": "01a158e5-0777-7672-b51f-9bf8131510f3@2bb72b750e2ebcdbddc9c3387c386ea6cdd112bb"
+      "reference": "01a158e5-0777-7672-b51f-9bf8131510f3@0e4189176d9fef4329b544a9bf4801952b762aab"
     },
     "01a15988-8571-7757-a5d5-d75fe150439c": {
       "exported_from": {
@@ -663,6 +663,23 @@
       },
       "name": "Draft shapes",
       "reference": "01a15989-1bda-77a6-93be-234f644fb1e9@04d4c9ac729e7becc7d7bce6a8d86c7c75acc3c4"
+    },
+    "01a15a5d-dedb-72da-86b8-d01cdeab41f2": {
+      "exported_from": {
+        "model_version": "883a2cbb38abd5b7e166ab5ad27e3034012ec7e5",
+        "project": "RG"
+      },
+      "file": "items/shapes/dmw-term-alignment-shapes.ttl",
+      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@883a2cbb38abd5b7e166ab5ad27e3034012ec7e5",
+      "kind": "shapes",
+      "made_by": {
+        "change_set_id": "01a15a54-f58f-71e0-9b93-8f5f0b7b2cce",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "DMW term alignment shapes",
+      "reference": "01a15a5d-dedb-72da-86b8-d01cdeab41f2@fa2cbecb940f6828194bc0a63f37ee4b3e21c389"
     }
   }
 }
