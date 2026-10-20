@@ -250,6 +250,15 @@ apps (RGC-1). It must not make the user start from nothing.
   servers and plugins.
 - **The connector reports** which profile each agent uses and which imported tools it holds,
   so the web app can show it and warn when an agent still runs on the user's own profile.
+- **The agent keeps its own capabilities** (Johannes, 2026-10-20: "we want claude to be able
+  to manage things itself on its end, same for codex",
+  [statement](../sources/johannes-intent-2026-10-20.md#the-agents-own-capabilities-stay-on-same-day-verbatim)). Using one's own agent
+  is an opt-in, so DMW does not switch off its settings, skills or project configuration
+  (AUD-18 decided this way); the dedicated profile only keeps tools the user did not tick
+  out of DMW Threads.
+- **Skill libraries come along with suggestions.** A user can port an existing skill
+  library. The step suggests which skills fit the user's projects and Workflows, and why;
+  the user picks. The import itself is skills.md S-6 (export and import, collision checks).
 
 ## OB-4 · What can be checked live
 

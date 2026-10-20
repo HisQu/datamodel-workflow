@@ -498,3 +498,9 @@ On the three annotation properties `dmwt:noReferenceMatch`, `dmwt:attestedIn` an
 On the role being named `reference_vocabularies` (lane B's name) instead of the brief's `reference_vocabulary`:
 
 > Why did that happen? Can we trace the problems here, the names are both fine but we don't want incosistant datamodels so we need to make sure the DMW kidna uses its own rules also for its own datamodel changes and the same kind of self auditing rules and introspection applies as to its projects that are manag3ed by it, DMW kidna becoming a project for the reference vocabulary managed by the DMW xD that soudns cool
+
+## The agents' own capabilities stay on, same day, verbatim
+
+On audit finding AUD-18 (a dedicated Claude profile still loads project-level settings in the folder it runs in), after Claude Code got its own dedicated DMW profile:
+
+> I mean that is fine, we want claude to be able to manage things itself on its end, same for codex, without the connectors capabilities the models might be worse, that said, the user has to opt in for using tits own conenctor harnesses anyways. And be able to port existing skill libraries with good suggestions as well if they want to

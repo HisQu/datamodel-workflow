@@ -565,7 +565,10 @@ colleagues' PCs.
    contradiction rules (AUD-12); freeze the extraction mapping (AUD-13).
 3. The connector lifecycle supervisor, ownership namespacing, a fail-closed approval
    policy, and a per-adapter launch policy that disables project settings (AUD-18 to
-   AUD-22).
+   AUD-22). **AUD-18 decided otherwise** (Johannes, 2026-10-20,
+   [statement](sources/johannes-intent-2026-10-20.md#the-agents-own-capabilities-stay-on-same-day-verbatim)): the agents keep
+   their own settings and capabilities, because the user opts in to their own agent; the
+   dedicated profile only keeps unticked personal tools out ([onboarding.md OB-3a](components/onboarding.md#ob-3a--bring-the-users-own-login-and-tools-johannes-2026-10-20)).
 4. Bounded socket senders; backfill paging; screening of streamed text; redaction of
    exception text (RC-5, AUD-16, AUD-32).
 5. The domain core (§4.9): annotation correction in the source text (AUD-56), pinned
