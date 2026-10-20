@@ -289,3 +289,9 @@ On licensing:
 I suggest (b) You authorise me for this one job: I SSH in myself, only for inventory, backup and copying to Khaleesi. Deleting would still only happen after you approve the list. I'd record the exception next to the rule.
 
 Where we first talked through everything and how it will be backed up and what remains etc
+
+## Server transition scope and order, same day, verbatim
+
+Please go ahead when the mvp is done we can first do that then finish the remaining work on the app in full
+
+We want to use same mongo db but can create other collections and we only want to backup or clean collections related to the old dmw for this switch over set up.
