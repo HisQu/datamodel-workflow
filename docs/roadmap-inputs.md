@@ -279,7 +279,7 @@ Verbatim in [johannes-intent-2026-10-20.md](sources/johannes-intent-2026-10-20.m
 | Item | Source | State | Depends on |
 |---|---|---|---|
 | Server transition: inventory, backup to Khaleesi, restore check, then cleanup from an approved list | *brief* | not started | who runs it (open); the privacy rule in AGENTS.md |
-| Three-lecture course with follow-along material, recorded by Johannes | *brief* | not started | RG project with example runs; bring-your-own-corpus |
+| Three-lecture course with follow-along material, recorded by Johannes. Written once the frontend is settled (the design review's follow-ups, the guided connector setup, the one German pass), with fresh screenshots; then the full app implementation follows | *brief*; [statement](sources/johannes-intent-2026-10-20.md#the-course-after-the-frontend-then-the-full-app-same-day-verbatim) | not started | RG project with example runs (lane B); bring-your-own-corpus; the settled frontend |
 | CLI over the full API; generated clients for Python, Rust and Lua; HTTPS documented | *brief* | not started | API coverage of every web-app action |
 | ResearchSpace integration including source updates | *brief*; FR-DATA-5; K-8 | designed (partly) | ADR-0014; Q-79 |
 | NRESE and CQ Manager as connected apps | *brief*; FR-MODEL-3; FR-DATA-4 | partial | Q-79; a CQ Manager export |

@@ -470,3 +470,7 @@ Daniel then pointed to RGO 0.5.0 on branch `rgo-0.5.0-rg-vi-02029` (FCO 0.7.0 is
 After Codex was moved to DMW's dedicated profile, which keeps the user's own MCP servers, plugins and apps out of Threads:
 
 > Ok but we should make that importable no? We want the best userexperience?
+
+## The course after the frontend, then the full app, same day, verbatim
+
+> the 3 lessons course write up on how to use the plattform will need a revisit after all the frontend stuff is done up once more and we can move to the full app implementation all the way when thats done too as the prototype seems in good reach now
