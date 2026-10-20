@@ -184,7 +184,7 @@ def create_regests_router(
                 if page > 1 and known_total is not None and known_total >= 0:
                     total = known_total
                 else:
-                    total = await rg_raw.count_regests_by_fulltext(parsed_query)
+                    total = await rg_raw.count_regests_by_fulltext(branch_context, parsed_query, normalized_regest_type)
                 data = await rg_raw.get_regests_by_fulltext(parsed_query, page, page_size)
             else:
                 data, total = await branch_storage.get_regests_with_annotations(
