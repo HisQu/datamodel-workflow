@@ -7,6 +7,7 @@ import { canonicalJsonText } from "../../protocol/canonicalJson.js";
 import type { Logger } from "../../logging/logger.js";
 import type { PythonRuntimeConfiguration } from "../../config/generated/connectorConfiguration.js";
 import type { PythonScriptMetadata } from "./scriptMetadata.js";
+import { localWheelConstraints } from "./localWheelSources.js";
 
 /**
  * What an environment is made of: a tool's PEP 723 block, or the connector's own pinned
@@ -147,7 +148,7 @@ export class PythonEnvironments {
   private environmentKey(metadata: PythonEnvironmentSpecification): string {
     const { pythonPreference, findLinks } = this.options;
     const wheels = findLinks.map((directory) => ({ directory, files: wheelListing(directory) }));
-    const declared = { format: "dmw-python-environment/1", platform: `${process.platform}-${process.arch}`, python_preference: pythonPreference, find_links: wheels, requires_python: metadata.requiresPython, dependencies: [...metadata.dependencies].sort(), exclude_newer: metadata.excludeNewer };
+    const declared = { format: "dmw-python-environment/2", purpose: this.options.purpose, platform: `${process.platform}-${process.arch}`, python_preference: pythonPreference, find_links: wheels, requires_python: metadata.requiresPython, dependencies: [...metadata.dependencies].sort(), exclude_newer: metadata.excludeNewer };
     return createHash("sha256").update(canonicalJsonText(declared)).digest("hex");
   }
 
@@ -167,7 +168,13 @@ export class PythonEnvironments {
     } else {
       const requirementsFile = path.join(folder, "requirements.in");
       fs.writeFileSync(requirementsFile, `${metadata.dependencies.join("\n")}\n`, "utf8");
-      await this.uv(["pip", "compile", requirementsFile, "--output-file", lockFile, "--python", interpreter, "--generate-hashes", "--exclude-newer", metadata.excludeNewer, "--no-header", "--no-config", "--quiet", ...binaryOnly, ...findLinks], signal);
+      const constraints: string[] = [];
+      if (this.options.purpose === "tools") {
+        const sourcesFile = path.join(folder, "local-wheels.txt");
+        fs.writeFileSync(sourcesFile, localWheelConstraints(this.options.findLinks, metadata.dependencies), "utf8");
+        constraints.push("--constraint", sourcesFile);
+      }
+      await this.uv(["pip", "compile", requirementsFile, "--output-file", lockFile, "--python", interpreter, "--generate-hashes", "--exclude-newer", metadata.excludeNewer, "--no-header", "--no-config", "--quiet", ...binaryOnly, ...findLinks, ...constraints], signal);
       const hashCheck = metadata.hashCheck === "verify" ? "--verify-hashes" : "--require-hashes";
       await this.uv(["pip", "sync", lockFile, "--python", interpreter, hashCheck, "--compile-bytecode", "--no-config", "--quiet", ...binaryOnly, ...findLinks], signal);
     }
