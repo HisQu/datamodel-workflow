@@ -5320,7 +5320,10 @@ export interface components {
          * OntologyTermsSelector
          * @description Terms of the model version; `modules` empty means every ontology module.
          *     `annotation_properties` (version 2) names the annotation properties each term card
-         *     carries as a value (`term_cards`, processes.md P-6).
+         *     carries as a value (`term_cards`, processes.md P-6). `annotation_properties_from`
+         *     (version 3) adds those of a project artifact of schema `dmw-term-properties/1`, so
+         *     the step names no project's IRIs; left out of the stored file when unset, so older
+         *     files keep their bytes.
          */
         OntologyTermsSelector: {
             /**
@@ -5341,6 +5344,7 @@ export interface components {
              * @default []
              */
             annotation_properties: string[];
+            annotation_properties_from?: components["schemas"]["ItemSelector"] | null;
         };
         /** OpenFindingsBody */
         OpenFindingsBody: {

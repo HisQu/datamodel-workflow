@@ -11,7 +11,6 @@ values only; the setup token is made here and never committed.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import platform
 import re
@@ -180,7 +179,7 @@ def configure_local(mode: RunMode, ports: LocalPorts) -> int:
     setup_token = _existing_setup_token() or secrets.token_urlsafe(SETUP_TOKEN_BYTES)
     origin = _app_origin(mode, ports)
     _write(SERVER_CONFIGURATION_FILE, _server_configuration(ports, setup_token))
-    _write(COMPOSE_ENVIRONMENT_FILE, _compose_environment(setup_token, origin))
+    _write(COMPOSE_ENVIRONMENT_FILE, _compose_environment(setup_token))
     _write(CONNECTOR_CONFIGURATION_FILE, connector_configuration(origin))
     _write(JUST_SETTINGS_FILE, _just_settings(mode, ports, origin))
     _say(f"Wrote the local configuration for the {mode} path to {LOCAL_DIRECTORY}:")
@@ -231,7 +230,6 @@ first_administrator_setup_token = "{setup_token}"
 
 # Plain HTTP on 127.0.0.1: the browser drops a Secure cookie there. Local use only.
 [accounts.session_cookie]
-name = "{_session_cookie_name(origin)}"
 secure = false
 
 [content]
@@ -253,18 +251,11 @@ iri_base = "{origin}/id"
 """
 
 
-def _session_cookie_name(origin: str) -> str:
-    # Cookies share a host across ports; keep each app origin's session separate.
-    digest = hashlib.sha256(origin.encode("utf-8")).hexdigest()[:12]
-    return f"dmw_session_{digest}"
-
-
-def _compose_environment(setup_token: str, origin: str) -> str:
+def _compose_environment(setup_token: str) -> str:
     return f"""\
 # Read by compose.yaml for the server container (README.md, Path B).
 # Written by `just configure-local`. Git ignores this folder.
 DMW_ACCOUNTS__FIRST_ADMINISTRATOR_SETUP_TOKEN={setup_token}
-DMW_ACCOUNTS__SESSION_COOKIE__NAME={_session_cookie_name(origin)}
 """
 
 

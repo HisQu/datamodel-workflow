@@ -90,19 +90,8 @@ function generateGtaRuntimeSchemas() {
   fs.writeFileSync(path.join(projectDirectory, "src/gta/generated/runtimeSchemas.ts"), text, "utf8");
 }
 
-function generateProblemSpecifications() {
-  const source = "../schema/error-codes.schema.json";
-  const schema = JSON.parse(fs.readFileSync(path.join(projectDirectory, source), "utf8"));
-  const specifications = Object.fromEntries(Object.entries(schema.properties).map(([code, definition]) => [code, definition.const]));
-  const text = `${banner(source)}\n\n` +
-    `import type { ProblemCode } from "../messages.js";\n\n` +
-    `export const problemCodeSpecifications = ${JSON.stringify(specifications, null, 2)} as const satisfies Readonly<Record<ProblemCode, { readonly status: number; readonly title: string }>>;\n`;
-  fs.writeFileSync(path.join(projectDirectory, "src/protocol/generated/problemSpecifications.ts"), text, "utf8");
-}
-
 const requested = process.argv.slice(2);
 for (const targetName of requested.length > 0 ? requested : Object.keys(targets)) {
   await generate(targetName);
-  if (targetName === "protocol") generateProblemSpecifications();
   if (targetName === "gta") generateGtaRuntimeSchemas();
 }

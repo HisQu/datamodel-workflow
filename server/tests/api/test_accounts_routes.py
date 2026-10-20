@@ -41,15 +41,12 @@ MEMBER_EMAIL = "bo@example.org"
 
 
 @contextmanager
-def _open_client(
-    tmp_path: Path, extra_configuration: str = "", *, cookie_name: str = "dmw_session"
-) -> Iterator[TestClient]:
+def _open_client(tmp_path: Path, extra_configuration: str = "") -> Iterator[TestClient]:
     with disposable_test_database() as database_name:
         settings = accounts_test_settings(
             tmp_path,
             database_name=database_name,
-            extra_configuration=PLAIN_HTTP_COOKIES.replace("dmw_session", cookie_name)
-            + extra_configuration,
+            extra_configuration=PLAIN_HTTP_COOKIES + extra_configuration,
         )
         with TestClient(create_app(settings)) as client:
             yield client
@@ -249,47 +246,3 @@ def test_bearer_session_reads_its_project_and_permitted_actions(client: TestClie
         status=400,
         code="invalid_identifier",
     )
-
-
-def test_two_cookie_names_isolate_login_read_and_logout(tmp_path: Path) -> None:
-    first_directory = tmp_path / "first"
-    second_directory = tmp_path / "second"
-    first_directory.mkdir()
-    second_directory.mkdir()
-    with (
-        _open_client(first_directory, cookie_name="dmw_session_a") as first,
-        _open_client(second_directory, cookie_name="dmw_session_b") as second,
-    ):
-        csrf_tokens = []
-        for client, name in ((first, "dmw_session_a"), (second, "dmw_session_b")):
-            _set_up_administrator(client)
-            login = client.post(
-                "/api/accounts/sessions",
-                json={
-                    "email": ADMINISTRATOR_EMAIL,
-                    "password": PASSWORD.plaintext,
-                    "transport": "cookie",
-                },
-            )
-            assert login.status_code == 201
-            assert set(login.cookies) == {name}
-            csrf_tokens.append(login.json()["session"]["csrf_token"])
-
-        # A browser sends both cookies to either port on the same host.
-        first.cookies.update(second.cookies)
-        second.cookies.update(first.cookies)
-        for client, csrf_token in zip((first, second), csrf_tokens, strict=True):
-            current = client.get("/api/accounts/sessions/current")
-            assert current.status_code == 200
-            assert current.json()["csrf_token"] == csrf_token
-
-        logout = first.delete(
-            "/api/accounts/sessions/current", headers={CSRF_TOKEN_HEADER: csrf_tokens[0]}
-        )
-        assert logout.status_code == 204
-        assert logout.headers["set-cookie"].startswith('dmw_session_a="";')
-        assert "Max-Age=0" in logout.headers["set-cookie"]
-        assert set(first.cookies) == {"dmw_session_b"}
-        assert first.get("/api/accounts/sessions/current").status_code == 401
-        second.cookies = first.cookies
-        assert second.get("/api/accounts/sessions/current").status_code == 200

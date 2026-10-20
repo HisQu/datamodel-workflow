@@ -631,6 +631,43 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
 - **Q-40:** a failing consistency check blocks a merge (`merge_blocked_by_inconsistency`);
   other open findings still need the acknowledgement.
 
+### Bindings (2026-10-20)
+
+Johannes: processes are data. Generic items hold no corpus-specific values, and projects
+differ only in the reviewed data items their steps read. A step reads data only through
+selectors (W-4, P-6). A floating `{"item": "<id>"}` resolves at the Thread's bound content
+version, and the turn records the exact version (`references_read`; a proposed artifact's
+`derived_from`). To change a value, change the data item through review. The step and
+Workflow versions stay the same.
+
+| What | How a step takes it |
+|---|---|
+| The document and its segment paths | `subject_text@1` with `numbered_segments` → `{document}`. Each line starts with its real path, so a prompt needs no example path. |
+| Labels and the classes they stand for | `label_list@1` → `{labels}`, or an `item` tool input. |
+| A corpus description, the guideline, conventions, an abbreviation table: any artifact | `item@1` → a placeholder such as `{corpus}` (a Markdown artifact renders as its text), or an `item` tool input. |
+| Annotation properties on term cards (trigger, example, note) | `ontology_terms@3` with `annotation_properties_from: ItemSelector`. It reads a `dmw-term-properties/1` artifact. |
+| Ontology, shapes, competency questions | `ontology_terms`, `competency_questions` and the checks, at the bound content version. |
+| Tool settings that differ between projects | The tool declares an `item` input, and the step feeds it with `item@1`. A step's `parameters` are fixed per step version, so they hold only values that are the same for every project. |
+
+- **`dmw-term-properties/1`** (`application/json` artifact):
+  `{"roles": {"<key>": [IRI, …]}}`, with 1 to 20 roles and at most 50 distinct IRIs. It
+  is validated when committed. DMW checks only the shape. The role names belong to the
+  tool that reads the artifact (for example `trigger`, `example` and `note` for the
+  guideline renderer). `ontology_terms@3` adds every role's IRIs, once each, after its own
+  `annotation_properties`, and records the artifact version it read. Version 3 renders the
+  same text as version 2. `annotation_properties_from` is left out of the stored file
+  when it is unset, so older steps keep their bytes and pins. Its later home is the label
+  rule set (`dmw-label-rules/1`, [label-lists.md L-2](label-lists.md#l-2--the-rule-set-is-an-artifact-with-schema-dmw-label-rules1)),
+  which is not built yet.
+- **What a project must bind:** every data item that the steps it runs name by floating
+  ID must exist in its content. Otherwise preparation fails with `resource_not_found`. It
+  may bind anything else the table lists.
+- **Another project:** an item ID is unique on a server. So a second project holds its own
+  copies of the generic definitions. Each copy has the project's own IDs and names that
+  project's data items. Apart from the IDs, the copies are byte for byte the same as the
+  originals (`seed/rg/derivation.toml`). Binding a data item by its role in the project,
+  not by item ID, would make these copies unnecessary. That is not built.
+
 ## As built: Python tools, workspace files and corpus imports (MVP 2, 2026-10-19)
 
 Johannes asked for ingestion to be a DMW process

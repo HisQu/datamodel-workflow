@@ -15,8 +15,6 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     from types import ModuleType
 
-    import pytest
-
 SCRIPT: Final = Path(__file__).resolve().parents[3] / "scripts" / "local_setup.py"
 ORIGIN: Final = "http://127.0.0.1:5173"
 
@@ -86,36 +84,3 @@ def test_no_provider_is_commented_out_and_no_key_is_written() -> None:
     assert re.search(r"\{[a-z_]+\}", text) is None, "every placeholder is filled"
     assert re.search(r"\b(sk-|AIza|ghp_)", text) is None
     assert "key = " in text, "keys are named, by the names `keys set` stores them under"
-
-
-def test_local_session_cookie_names_are_stable_and_distinct_per_origin(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    setup = _local_setup()
-    for setting in (
-        "LOCAL_DIRECTORY",
-        "WORKSPACE_DIRECTORY",
-        "WHEELS_DIRECTORY",
-        "SERVER_CONFIGURATION_FILE",
-        "CONNECTOR_CONFIGURATION_FILE",
-        "COMPOSE_ENVIRONMENT_FILE",
-        "JUST_SETTINGS_FILE",
-    ):
-        monkeypatch.setattr(setup, setting, tmp_path / getattr(setup, setting).name)
-    names = []
-    for port in (5173, 5191, 5173):
-        ports = setup.LocalPorts(web=port, server=8000, mongo=27017)
-        assert setup.configure_local("native", ports) == 0
-        configuration = tomllib.loads(setup.SERVER_CONFIGURATION_FILE.read_text(encoding="utf-8"))
-        cookie = configuration["accounts"]["session_cookie"]
-        assert cookie["secure"] is False
-        assert re.fullmatch(r"dmw_session_[a-f0-9]{12}", cookie["name"])
-        names.append(cookie["name"])
-    assert names[0] == names[2]
-    assert names[0] != names[1]
-
-    assert setup.configure_local("docker", ports) == 0
-    environment = setup.COMPOSE_ENVIRONMENT_FILE.read_text(encoding="utf-8")
-    docker_name = re.search(r"DMW_ACCOUNTS__SESSION_COOKIE__NAME=(\w+)", environment)
-    assert docker_name is not None
-    assert docker_name[1] not in names

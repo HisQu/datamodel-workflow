@@ -73,7 +73,7 @@ def test_the_step_catalogue_lists_what_steps_may_name(client: TestClient) -> Non
     assert anonymous.status_code == 401
     body = catalogue.json()
     selectors = {selector["kind"]: selector for selector in body["selectors"]}
-    assert [entry["version"] for entry in selectors["ontology_terms"]["versions"]] == [1, 2]
+    assert [entry["version"] for entry in selectors["ontology_terms"]["versions"]] == [1, 2, 3]
     assert selectors["item"]["versions"] == [{"version": 1, "value_kind": "item"}]
     assert "label_list" in selectors["label_list"]["definition_schema"]["properties"]
     assert "text_units" in body["value_kinds"]

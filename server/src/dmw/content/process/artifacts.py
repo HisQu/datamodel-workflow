@@ -27,7 +27,8 @@ import json
 import re
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Annotated, Final, Literal, Self
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import (
     Field,
@@ -41,10 +42,14 @@ from pydantic import (
 from dmw.content.model.canonical_json import canonical_json_bytes
 from dmw.content.model.item_values import ItemName
 from dmw.content.process.definition_values import DefinitionModel
+from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA, TermProperties
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 ARTIFACT_FORMAT: Final = "dmw-artifact/1"
 ARTIFACT_TEXT_FILE_START: Final = f"<!-- {ARTIFACT_FORMAT} -->\n".encode()
@@ -52,6 +57,11 @@ MAXIMUM_DERIVED_FROM: Final = 50
 _COMMENT_END: Final = "-->"
 _HEADER_LINE: Final = re.compile(r"<!-- (?P<key>[a-z_]+): (?P<value>.*) -->")
 _SINGLE_KEYS: Final = ("item_id", "name", "media_type", "schema")
+
+ARTIFACT_CONTENT_MODELS: Final[Mapping[str, type[DefinitionModel]]] = MappingProxyType(
+    {TERM_PROPERTIES_SCHEMA: TermProperties}
+)
+"""The artifact schemas whose content DMW checks when an artifact is committed or read."""
 
 ArtifactSchema = Annotated[
     str, StringConstraints(pattern=r"^[a-z][a-z0-9-]{0,62}(/[1-9][0-9]{0,5})?$")
@@ -114,6 +124,9 @@ class ArtifactContent(DefinitionModel):
         if self.media_type is ArtifactMediaType.MARKDOWN and not isinstance(self.content, str):
             message = "a text/markdown artifact's content is a string"
             raise ValueError(message)
+        model = ARTIFACT_CONTENT_MODELS.get(self.schema_name)
+        if model is not None:
+            model.model_validate(self.content)
         return self
 
     @property
@@ -129,6 +142,20 @@ class ArtifactContent(DefinitionModel):
 class StoredArtifact:
     item_id: ItemId
     content: ArtifactContent
+
+
+def artifact_content_as[Model: DefinitionModel](
+    artifact: ArtifactContent, schema: str, model: type[Model]
+) -> Model:
+    """A structured artifact's content as the model of its schema (`ARTIFACT_CONTENT_MODELS`);
+    `DEFINITION_INVALID` if the artifact has another schema."""
+    if artifact.schema_name != schema:
+        raise DmwError(
+            ErrorCode.DEFINITION_INVALID,
+            f"The artifact '{artifact.name}' is not of schema {schema}.",
+            details={"schema": artifact.schema_name, "expected_schema": schema},
+        )
+    return model.model_validate(artifact.content)
 
 
 def is_artifact_file(content: bytes) -> bool:

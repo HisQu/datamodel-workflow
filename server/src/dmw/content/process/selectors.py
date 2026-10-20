@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from enum import StrEnum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Annotated, Final, Literal
+from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from dmw.content.process.definition_values import (
     DefinitionModel,
@@ -20,6 +20,7 @@ from dmw.content.process.definition_values import (
     KeyName,
 )
 from dmw.content.process.label_lists import AbsoluteIri
+from dmw.content.process.term_properties import MAXIMUM_TERM_PROPERTIES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -90,10 +91,17 @@ class LabelListSelector(DefinitionModel):
     include_examples: ExampleInclusion
 
 
+TERM_PROPERTIES_VERSION: Final = 3
+"""The first `ontology_terms` version that reads `annotation_properties_from`."""
+
+
 class OntologyTermsSelector(DefinitionModel):
     """Terms of the model version; `modules` empty means every ontology module.
     `annotation_properties` (version 2) names the annotation properties each term card
-    carries as a value (`term_cards`, processes.md P-6)."""
+    carries as a value (`term_cards`, processes.md P-6). `annotation_properties_from`
+    (version 3) adds those of a project artifact of schema `dmw-term-properties/1`, so
+    the step names no project's IRIs; left out of the stored file when unset, so older
+    files keep their bytes."""
 
     kind: Literal["ontology_terms"]
     version: SelectorVersion
@@ -101,7 +109,22 @@ class OntologyTermsSelector(DefinitionModel):
     modules: tuple[ItemSelector, ...]
     filter: OntologyTermFilter
     render: OntologyTermRendering
-    annotation_properties: tuple[AbsoluteIri, ...] = Field(default=(), max_length=50)
+    annotation_properties: tuple[AbsoluteIri, ...] = Field(
+        default=(), max_length=MAXIMUM_TERM_PROPERTIES
+    )
+    annotation_properties_from: ItemSelector | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @model_validator(mode="after")
+    def _properties_from_an_artifact_need_version_3(self) -> Self:
+        if self.annotation_properties_from is not None and self.version < TERM_PROPERTIES_VERSION:
+            message = (
+                f"annotation_properties_from needs ontology_terms version "
+                f"{TERM_PROPERTIES_VERSION} or later"
+            )
+            raise ValueError(message)
+        return self
 
 
 class CompetencyQuestionsSelector(DefinitionModel):
@@ -150,8 +173,8 @@ def item_selectors_of(selector: Selector) -> tuple[ItemSelector, ...]:
     match selector:
         case LabelListSelector(label_list=label_list):
             return (label_list,)
-        case OntologyTermsSelector(modules=modules):
-            return modules
+        case OntologyTermsSelector(modules=modules, annotation_properties_from=properties):
+            return modules if properties is None else (*modules, properties)
         case ItemValueSelector(item=item):
             return (item,)
         case _:

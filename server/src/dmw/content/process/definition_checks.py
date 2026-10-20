@@ -213,6 +213,14 @@ def _selector_problems(
             (f"{path}.modules.{index}", module, ProjectItemKind.ONTOLOGY_MODULE)
             for index, module in enumerate(selector.modules)
         )
+        if selector.annotation_properties_from is not None:
+            named.append(
+                (
+                    f"{path}.annotation_properties_from",
+                    selector.annotation_properties_from,
+                    ProjectItemKind.ARTIFACT,
+                )
+            )
     for item_path, item_selector, kind in named:
         if isinstance(item_selector, PinnedItemSelector):
             resolved = context.resolve(item_selector.reference)

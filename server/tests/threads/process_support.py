@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content import (
     CreateItem,
+    ReplaceItem,
     SkillContent,
     StepContent,
     WorkflowContent,
@@ -18,7 +19,8 @@ from tests.content.test_process_item_formats import TOOL_FILE
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.content import ChangeSetView, ItemContent
+    from dmw.content import ChangeSetView, ItemContent, ItemEdit
+    from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import CollectionVersionRef
     from tests.threads.support import World
 
@@ -108,19 +110,26 @@ class Proposal:
     seen: set[str] = field(default_factory=set)
 
     async def add(self, content: ItemContent) -> str:
+        return await self._commit(CreateItem(content), content)
+
+    async def replace(self, item_id: ItemId, content: ItemContent) -> str:
+        """A new version of an item of the merged content."""
+        return await self._commit(ReplaceItem(item_id, content), content)
+
+    async def _commit(self, edit: ItemEdit, content: ItemContent) -> str:
         changes = self.world.content.project_change_sets
         if self.view is None:
             self.view = await changes.propose_change_set(
                 project_id=self.world.project_id,
                 title="Fictional process items",
-                edits=[CreateItem(content)],
+                edits=[edit],
                 actor=self.world.host,
             )
         else:
             self.view = await changes.commit_item_edits(
                 self.view.record.change_set_id,
                 expected_head=self.view.diff.head,
-                edits=[CreateItem(content)],
+                edits=[edit],
                 actor=self.world.host,
             )
         (reference,) = (

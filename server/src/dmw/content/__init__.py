@@ -106,7 +106,11 @@ from dmw.content.ontology.term_details import (
     TermRestriction,
     TermStatement,
 )
-from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
+from dmw.content.process.artifacts import (
+    ArtifactContent,
+    ArtifactMediaType,
+    artifact_content_as,
+)
 from dmw.content.process.capability_overrides import (
     CapabilityOverrideEntry,
     CapabilityOverridesContent,
@@ -182,6 +186,10 @@ from dmw.content.process.steps import (
     TextResponse,
     ToolPermissions,
     WorkspaceFileResponse,
+)
+from dmw.content.process.term_properties import (
+    TERM_PROPERTIES_SCHEMA,
+    TermProperties,
 )
 from dmw.content.process.tool_steps import (
     PROPOSED_CHANGE_SET_PART,
@@ -310,6 +318,7 @@ __all__ = [
     "SEGMENTATION_FORMAT",
     "SELECTOR_MODELS",
     "SKILL_RENDERING",
+    "TERM_PROPERTIES_SCHEMA",
     "UPLOADED_VALUE_KINDS",
     "AcknowledgementRequest",
     "AgentStepDefinition",
@@ -514,6 +523,7 @@ __all__ = [
     "TermChangeKind",
     "TermDetails",
     "TermLabel",
+    "TermProperties",
     "TermRestriction",
     "TermSearchResult",
     "TermStatement",
@@ -539,6 +549,7 @@ __all__ = [
     "WorkspaceFileResponse",
     "WorkspaceFileValue",
     "WriteFile",
+    "artifact_content_as",
     "build_content_module",
     "build_content_module_from_parts",
     "fitted_name",

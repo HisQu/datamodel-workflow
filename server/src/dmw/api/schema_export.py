@@ -1,7 +1,6 @@
 """Write the JSON Schemas of DMW's socket protocols: `dmw-export-schemas <schema folder>`.
 
-Writes `<schema folder>/error-codes.schema.json` from the kernel error registry and
-`<schema folder>/connector-protocol/*.schema.json` from the connector protocol's
+Writes `<schema folder>/connector-protocol/*.schema.json` from the connector protocol's
 models (connector-protocol.md, Schema and generated types) and
 `<schema folder>/thread-live/*.schema.json` from the browser live socket's (threads.md
 T-17). The connector runs it through
@@ -15,7 +14,6 @@ import sys
 from pathlib import Path
 from typing import Final
 
-from dmw.kernel.error_schema import write_error_codes_schema
 from dmw.threads import write_connector_protocol_schemas, write_thread_live_schemas
 
 EXIT_CODE_USAGE: Final = 2
@@ -25,7 +23,6 @@ def main() -> int:
     if len(sys.argv) != 2:
         sys.stderr.write("Usage: dmw-export-schemas <schema folder>\n")
         return EXIT_CODE_USAGE
-    write_error_codes_schema(Path(sys.argv[1]))
     write_connector_protocol_schemas(Path(sys.argv[1]))
     write_thread_live_schemas(Path(sys.argv[1]))
     return 0

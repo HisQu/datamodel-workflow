@@ -256,7 +256,7 @@ Section `[accounts]` in `kernel/configuration_defaults.toml`; all values from th
 | `invitation_lifetime_hours` | 168 (7 days) | ≥ 1 |
 | `password_minimum_length` | 12 | ≥ 8 |
 | `password_maximum_length` | 1024 | ≥ minimum, ≤ 4096 |
-| `session_cookie.name` | `dmw_session` | 1–64 letters, digits, `_` or `-`; unique per installation sharing a host |
+| `session_cookie.name` | `dmw_session` | cookie token |
 | `session_cookie.secure` | `true` | set `false` only for plain-HTTP local use |
 | `session_cookie.same_site` | `strict` | `strict`, `lax` |
 | `password_hashing.time_cost` | 2 | ≥ 1 |
@@ -278,16 +278,6 @@ Connector pairing and authentication read `[threads.connector_hub]` (`public_ori
 `maximum_connectors_per_user`, `authentication_timeout_seconds`), given to A at
 composition. Scoped token lifetimes come from module C (`[threads.mcp_endpoint]
 token_lifetime_minutes`).
-
-Cookies share a host across ports. `just configure-local` sets `session_cookie.name` to
-`dmw_session_<12-character origin digest>` for native and Docker use. Hosted deployments
-should set a stable, unique name such as `__Host-dmw_production` in
-`[accounts.session_cookie]` (environment: `DMW_ACCOUNTS__SESSION_COOKIE__NAME`) and keep
-`secure = true`. `__Host-` requires HTTPS, `Path=/` and no Domain; the API always uses
-that path and omits Domain when setting and clearing cookies. Secure prefixes are
-rejected with `secure = false`. Changing the name requires signing in again. There is
-no CSRF cookie: the web app uses the JSON token and `X-CSRF-Token` header. Neither the
-web app nor the device-authenticated connector depends on the cookie's name.
 
 The hashing defaults are OWASP's minimum for Argon2id, chosen for low memory (C-2). A
 changed parameter rehashes each password at its owner's next successful login. Token

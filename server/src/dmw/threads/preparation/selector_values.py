@@ -7,7 +7,8 @@ kind with every reference it read:
 - `subject_text@1` → `text_units`: the subject, or each of its segments of the scope's
   type, as one unit whose `unit` is its reference.
 - `label_list@1` and `item@1` → `item`: `{ref, kind, content}`.
-- `ontology_terms@2` → `term_cards`, with the annotation properties the selector names.
+- `ontology_terms@2` → `term_cards`, with the annotation properties the selector names;
+  `@3` adds those of the `dmw-term-properties/1` artifact it names, at the bindings.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.content import (
+    TERM_PROPERTIES_SCHEMA,
     ItemValueSelector,
     LabelListSelector,
     OntologyTermsSelector,
@@ -24,7 +26,9 @@ from dmw.content import (
     SegmentTypeScope,
     SelectorKind,
     SubjectTextSelector,
+    TermProperties,
     ValueKind,
+    artifact_content_as,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef
@@ -100,17 +104,32 @@ class SelectorValueReader:
         terms = filtered_terms(
             listing.terms, selector.filter, subject.text if subject is not None else None
         )
+        properties, properties_read = await self._annotation_properties(version, selector)
         cards = await self._content.ontology.term_cards_of_terms(
-            version,
-            terms,
-            annotation_properties=selector.annotation_properties,
-            modules=modules or None,
+            version, terms, annotation_properties=properties, modules=modules or None
         )
         references = (
             str(version),
             *(str(module.reference) for module in listing.modules),
+            *properties_read,
         )
         return RenderedValue(ValueKind.TERM_CARDS, list(cards), references)
+
+    async def _annotation_properties(
+        self, version: CollectionVersionRef, selector: OntologyTermsSelector
+    ) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        """The selector's own annotation properties, then those of the artifact it names;
+        and the artifact version read, if any."""
+        if selector.annotation_properties_from is None:
+            return selector.annotation_properties, ()
+        process_items = self._content.process_items
+        reference = await process_items.resolve_item(
+            version, selector.annotation_properties_from, ProjectItemKind.ARTIFACT
+        )
+        bound = artifact_content_as(
+            await process_items.open_artifact(reference), TERM_PROPERTIES_SCHEMA, TermProperties
+        )
+        return (*selector.annotation_properties, *bound.properties), (str(reference),)
 
 
 def _text_units(selector: SubjectTextSelector, subject: Subject | None) -> RenderedValue:

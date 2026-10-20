@@ -79,7 +79,7 @@ SELECTOR_VERSIONS: Final[Mapping[SelectorKind, frozenset[int]]] = MappingProxyTy
     {
         SelectorKind.SUBJECT_TEXT: frozenset({1}),
         SelectorKind.LABEL_LIST: frozenset({1}),
-        SelectorKind.ONTOLOGY_TERMS: frozenset({1, 2}),
+        SelectorKind.ONTOLOGY_TERMS: frozenset({1, 2, 3}),
         SelectorKind.COMPETENCY_QUESTIONS: frozenset({1}),
         SelectorKind.ITEM: frozenset({1}),
     }
@@ -91,6 +91,7 @@ SELECTOR_VALUE_KINDS: Final[Mapping[tuple[SelectorKind, int], ValueKind]] = Mapp
         (SelectorKind.SUBJECT_TEXT, 1): ValueKind.TEXT_UNITS,
         (SelectorKind.LABEL_LIST, 1): ValueKind.ITEM,
         (SelectorKind.ONTOLOGY_TERMS, 2): ValueKind.TERM_CARDS,
+        (SelectorKind.ONTOLOGY_TERMS, 3): ValueKind.TERM_CARDS,
         (SelectorKind.ITEM, 1): ValueKind.ITEM,
     }
 )

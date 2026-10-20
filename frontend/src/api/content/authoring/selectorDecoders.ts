@@ -89,6 +89,9 @@ export function decodeSelector(value: unknown): Selector {
         filter: readOneOf(selector, "filter", TERM_FILTERS),
         render: readOneOf(selector, "render", TERM_RENDERINGS),
         annotation_properties: selector["annotation_properties"] === undefined ? [] : readStrings(selector["annotation_properties"], "annotation properties"),
+        ...(selector["annotation_properties_from"] == null
+          ? {}
+          : { annotation_properties_from: decodeItemSelector(selector["annotation_properties_from"], "annotation properties artifact") }),
       };
     case "competency_questions":
       return { kind, version, tags: readStrings(selector["tags"], "tags"), include_sparql: readBoolean(selector, "include_sparql") };
