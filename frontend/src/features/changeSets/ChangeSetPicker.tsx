@@ -8,6 +8,7 @@ import { useLoad } from "../../shared/loading/useLoad";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_OPTION_ROW_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
 import type { ChangeSetChoice } from "./changeSetChoice";
+import { readableChangeSetTitle } from "./changeSetTitle";
 
 /** The user's own change sets that still take commits: open, or sent back to them. */
 async function ownOpenChangeSets(projectId: string, userId: string | null, signal: AbortSignal): Promise<readonly ChangeSetSummary[]> {
@@ -89,7 +90,7 @@ export default function ChangeSetPicker({ projectId, choice, onChange, defaultTi
         >
           {own.map((changeSet) => (
             <option key={changeSet.changeSetId} value={changeSet.changeSetId}>
-              {changeSet.title} ({t(`reviews.states.${changeSet.state}`)})
+              {readableChangeSetTitle(changeSet.title)} ({t(`reviews.states.${changeSet.state}`)})
             </option>
           ))}
         </select>

@@ -9,18 +9,18 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
 import { INITIAL_REVIEW_PAGE_STATE, itemCardElementId, nextOpenItemId, reviewPageReducer } from "../state/reviewPageState";
 import ChecksPanel from "./ChecksPanel";
-import ConflictsPanel from "./ConflictsPanel";
-import DecisionPanel from "./DecisionPanel";
+import ConflictsPanel from "../conflicts/ConflictsPanel";
+import DecisionBar from "./DecisionBar";
+import DecisionHistory from "./DecisionHistory";
 import ItemCard from "./ItemCard";
 import ReviewHeader from "./ReviewHeader";
-import ReviewSummaryBar from "./ReviewSummaryBar";
 import TermDiscussionsPanel from "./TermDiscussionsPanel";
 
 /**
  * `/reviews/<change set>`: the full-page review (UX-7, UX-25). The curator sees every
  * changed item with its triples in plain language, the checks, the conflicts with earlier
- * decisions by level, and the discussion, then approves, requests changes, scraps or merges
- * exactly the head they saw.
+ * decisions by level, and the discussion. The decision stays in view at the top: they
+ * approve, request changes, scrap or merge exactly the head they saw.
  */
 export default function ReviewPage() {
   const { t } = useTranslation();
@@ -61,9 +61,11 @@ export default function ReviewPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
       <ReviewHeader review={value} />
-      <ReviewSummaryBar
+      <DecisionBar
         review={value}
         state={page}
+        dispatch={dispatch}
+        onChanged={reloadAll}
         onNextOpen={() => {
           const next = nextOpenItemId(value, page, page.expandedItemId);
           if (next !== null) {
@@ -98,7 +100,7 @@ export default function ReviewPage() {
           onChanged={discussion.refresh}
         />
       </section>
-      <DecisionPanel review={value} state={page} dispatch={dispatch} onChanged={reloadAll} />
+      <DecisionHistory review={value} />
     </div>
   );
 }

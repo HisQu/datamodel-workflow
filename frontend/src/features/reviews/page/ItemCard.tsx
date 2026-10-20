@@ -42,6 +42,9 @@ export default function ItemCard({
   const level = itemLevel(review, item.itemId);
   const approvedBy =
     review.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? [];
+  const approverNames = approvedBy
+    .map((userId) => (userId === people.currentUserId ? t("reviews.you") : people.nameOf(userId)))
+    .join(", ");
   const labels = review.conflictCheck?.termLabels ?? {};
   const textFields = changedTextFields(item);
   return (
@@ -58,11 +61,14 @@ export default function ItemCard({
         <span className="app-title min-w-0 flex-1 text-sm font-semibold">{item.name}</span>
         <span className="app-text-muted text-xs">{t(`reviews.changes.${item.change}`)}</span>
         {level !== null ? <ConflictLevelBadge level={level} /> : null}
-        <span className="app-text-muted text-xs">
-          {approvedBy.length > 0
-            ? t("reviews.item.approvedBy", { names: approvedBy.map(people.nameOf).join(", ") })
-            : t("reviews.item.notApproved")}
-        </span>
+        {approvedBy.length > 0 ? (
+          <span className="app-chip app-chip-success px-1.5 py-0.5 text-xs">
+            <span className="sr-only">{t("reviews.item.approvedBy", { names: approverNames })}</span>
+            <span aria-hidden="true">✓ {approverNames}</span>
+          </span>
+        ) : (
+          <span className="app-text-muted text-xs">{t("reviews.item.notApproved")}</span>
+        )}
       </button>
       {expanded ? (
         <div className="space-y-3 border-t px-3 pb-3 pt-2">

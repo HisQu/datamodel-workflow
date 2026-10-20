@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { ConflictFinding, Review } from "../../../api/content/reviewDecoders";
 import { plainTriple } from "../diff/plainTriples";
 import {
   INITIAL_REVIEW_PAGE_STATE,
@@ -9,69 +8,7 @@ import {
   openItemIds,
   reviewPageReducer,
 } from "./reviewPageState";
-
-const EX = "http://example.invalid/fictional#";
-
-function finding(itemId: string, level: ConflictFinding["level"]): ConflictFinding {
-  return {
-    level,
-    kind: "term_used",
-    item: { kind: "few_shot_example", itemId, name: `Example ${itemId}`, reference: `${itemId}@b` },
-    term: `${EX}Monk`,
-    termChangeKinds: ["removed"],
-    renamedTo: null,
-    via: null,
-    checkId: null,
-  };
-}
-
-function review(overrides: Partial<Review> = {}): Review {
-  return {
-    changeSet: {
-      changeSetId: "cs",
-      projectId: "p",
-      title: "Rename monks",
-      state: "open",
-      openedBy: "u",
-      openedAt: "2026-10-19T10:00:00Z",
-      history: [],
-      originThreadEntries: [],
-    },
-    head: "h1",
-    items: [
-      {
-        kind: "ontology_module",
-        itemId: "core",
-        change: "modified",
-        name: "Fictional core",
-        oldReference: "core@a",
-        newReference: "core@b",
-        triples: null,
-        changedFields: null,
-      },
-    ],
-    checks: { checkRunId: "run", status: "pass", results: [], processResults: null },
-    conflictCheck: {
-      conflictCheckId: "conflicts",
-      rulesVersion: "default@1",
-      baseChecked: true,
-      counts: { conflict: 1, check: 1, info: 0 },
-      findings: [finding("example", "conflict"), finding("question", "check")],
-      termLabels: {},
-    },
-    decisions: [],
-    summary: { coverage: [], uncovered: [], callerCovered: [{ kind: "ontology_module", itemId: "core" }], callerCanMerge: true },
-    openFindings: {
-      checkRunMissing: false,
-      failingCheckIds: [],
-      notRunnableCheckIds: [],
-      conflictCheckMissing: false,
-      conflictFindingCount: 1,
-      needsAcknowledgement: true,
-    },
-    ...overrides,
-  };
-}
+import { EX, fictionalReview as review } from "./reviewFixtures";
 
 describe("review page state", () => {
   it("lists open items most severe first and steps through them, skipping seen ones", () => {

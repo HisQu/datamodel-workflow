@@ -25,12 +25,12 @@
     "none": "Diese Änderung berührt nichts, worauf sich andere Elemente stützen.",
     "notRun": "Die Konfliktprüfung ist für diese Version noch nicht gelaufen.",
     "regressed": "Die Prüfung {{check}} war erfolgreich und schlägt jetzt fehl.",
-    "renamedTo": "Jetzt vermutlich {{term}}.",
+    "reliesOn": "relies on",
+    "renamed": "{{term}} is now probably {{renamedTo}}",
     "rerun": "Erneut prüfen",
     "rules": "Regeln {{version}}",
     "title": "Konflikte mit früheren Entscheidungen",
     "unused": "{{term}}: {{changes}}; nichts Verbundenes verwendet es.",
-    "uses": "verwendet {{term}} ({{changes}}).",
     "via": "über das, was es festlegt"
   },
   "decisions": {
@@ -40,8 +40,16 @@
       "request_changes": "Änderungen erbitten",
       "scrap": "Verwerfen"
     },
+    "barLabel": "Your decision",
     "by": "von {{name}} {{time}}",
-    "comment": "Dein Kommentar (nötig, um Änderungen zu erbitten oder zu verwerfen)",
+    "byYou": "by you {{time}}",
+    "commentFor": {
+      "approve": "Comment (optional)",
+      "merge": "Reason for the merge (optional)",
+      "request_changes": "What should change?",
+      "resubmit": "What did you change? (optional)",
+      "scrap": "Why scrap it?"
+    },
     "kinds": {
       "approve": "Freigegeben",
       "merge": "Übernommen",
@@ -79,6 +87,7 @@
     "intro": "Jede Änderung an versionierten Inhalten wird als Änderungssatz vorgeschlagen. Die Kuratorinnen und Kuratoren der geänderten Elemente entscheiden; DMW zeigt, mit welchen früheren Entscheidungen eine Änderung kollidiert.",
     "items_one": "{{count}} Element",
     "items_other": "{{count}} Elemente",
+    "seeOpen": "See open change sets",
     "views": {
       "merged": "Zuletzt übernommen",
       "open": "Offen",
@@ -157,7 +166,6 @@
     "action": "Diese Version übernehmen",
     "defaultReason": "Von den Kuratorinnen und Kuratoren freigegeben.",
     "note": "Warum das Übernehmen trotzdem richtig ist (wird mit gespeichert)",
-    "title": "Übernehmen",
     "waiting_one": "{{count}} Element braucht noch die Freigabe seiner Kuratorin oder seines Kurators.",
     "waiting_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren."
   },
@@ -165,8 +173,10 @@
     "back": "Alle Reviews",
     "changes_one": "{{count}} geändertes Element",
     "changes_other": "{{count}} geänderte Elemente",
+    "copyHead": "Copy the commit of this version",
     "discussion": "Diskussion des ganzen Änderungssatzes",
     "proposed": "Vorgeschlagen von {{name}} {{time}}",
+    "proposedByYou": "Proposed by you {{time}}",
     "savedFrom": "Gespeichert aus Thread",
     "termDiscussions": "Kommentare und Issues zu den berührten Begriffen",
     "threadEntry": "Eintrag {{number}}"
@@ -201,9 +211,7 @@
       "merged": "Dieser Änderungssatz ist übernommen: Seine Elemente sind neue feste Versionen. Die Befunde unten zeigen den Stand der übernommenen Version.",
       "scrapped": "Dieser Änderungssatz ist verworfen. Beitragende können ihn wieder öffnen."
     },
-    "levels": "{{conflict}} Konflikte · {{check}} zu prüfen · {{info}} zur Information",
     "nextOpen": "Nächstes offenes Element",
-    "notConflictChecked": "Noch nicht auf Konflikte geprüft",
     "nothingBlocking": "Keine Konflikte und keine fehlgeschlagenen Prüfungen",
     "openItems_one": "{{count}} Element zum Ansehen",
     "openItems_other": "{{count}} Elemente zum Ansehen"
@@ -217,5 +225,6 @@
     "removed": "entfernt",
     "renamed": "umbenannt",
     "signature_changed": "Domäne, Wertebereich oder Einschränkung geändert"
-  }
+  },
+  "you": "you"
 }

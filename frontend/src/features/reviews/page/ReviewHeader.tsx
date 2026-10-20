@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import type { Review } from "../../../api/content/reviewDecoders";
 import { appPaths, entryNumberOfFragment } from "../../../app/appPaths";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
+import CopyReference from "../../../ui/content/CopyReference";
+import { readableChangeSetTitle } from "../../changeSets/changeSetTitle";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import ReviewStateBadge from "../list/ReviewStateBadge";
 
@@ -11,6 +13,7 @@ export default function ReviewHeader({ review }: { review: Review }) {
   const { t, i18n } = useTranslation();
   const people = useMemberNames(review.changeSet.projectId);
   const changeSet = review.changeSet;
+  const time = formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage);
   return (
     <header className="space-y-1">
       <p className="text-xs">
@@ -18,16 +21,15 @@ export default function ReviewHeader({ review }: { review: Review }) {
           {t("reviews.page.back")}
         </Link>
       </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="app-title flex-1 text-xl font-bold">{changeSet.title}</h2>
+      <div className="flex flex-wrap items-start gap-2">
+        <h2 className="app-title flex-1 text-xl font-bold">{readableChangeSetTitle(changeSet.title)}</h2>
         <ReviewStateBadge state={changeSet.state} />
       </div>
-      <p className="app-text-muted text-sm">
-        {t("reviews.page.proposed", {
-          name: people.nameOf(changeSet.openedBy),
-          time: formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage),
-        })}{" "}
-        · <span className="font-mono text-xs">{review.head.slice(0, 10)}</span>
+      <p className="app-text-muted flex flex-wrap items-center gap-x-1 text-sm">
+        {changeSet.openedBy === people.currentUserId
+          ? t("reviews.page.proposedByYou", { time })
+          : t("reviews.page.proposed", { name: people.nameOf(changeSet.openedBy), time })}
+        <CopyReference value={review.head} label={t("reviews.page.copyHead")} />
       </p>
       {changeSet.originThreadEntries.length > 0 ? (
         <p className="app-text-muted text-sm">

@@ -1,6 +1,6 @@
 {
   "changes": {
-    "added": "added",
+    "added": "new",
     "modified": "changed",
     "removed": "removed"
   },
@@ -23,14 +23,14 @@
   },
   "conflicts": {
     "none": "This change touches nothing that other items rely on.",
-    "notRun": "The conflict check has not run on this version yet.",
+    "notRun": "Not checked for conflicts yet.",
     "regressed": "The check {{check}} passed before and fails now.",
-    "renamedTo": "Now probably {{term}}.",
+    "reliesOn": "relies on",
+    "renamed": "{{term}} is now probably {{renamedTo}}",
     "rerun": "Check again",
-    "rules": "Rules {{version}}",
-    "title": "Conflicts with earlier decisions",
+    "rules": "Checked with rules {{version}}",
+    "title": "Conflicts",
     "unused": "{{term}}: {{changes}}; nothing connected uses it.",
-    "uses": "uses {{term}} ({{changes}}).",
     "via": "through what it pins"
   },
   "decisions": {
@@ -40,8 +40,16 @@
       "request_changes": "Request changes",
       "scrap": "Scrap"
     },
+    "barLabel": "Your decision",
     "by": "by {{name}} {{time}}",
-    "comment": "Your comment (needed to request changes or to scrap)",
+    "byYou": "by you {{time}}",
+    "commentFor": {
+      "approve": "Comment (optional)",
+      "merge": "Reason for the merge (optional)",
+      "request_changes": "What should change?",
+      "resubmit": "What did you change? (optional)",
+      "scrap": "Why scrap it?"
+    },
     "kinds": {
       "approve": "Approved",
       "merge": "Merged",
@@ -73,18 +81,19 @@
     "conflicts_other": "{{count}} conflicts",
     "empty": {
       "merged": "Nothing was merged yet.",
-      "open": "No change set is open.",
-      "to_review": "Nothing waits for your decision."
+      "open": "No change set is open. Propose one from a term in the Ontology.",
+      "to_review": "Nothing needs your decision."
     },
-    "intro": "Every change to versioned content is proposed as a change set. Curators of the changed items decide; DMW shows which earlier decisions a change conflicts with.",
+    "intro": "Change sets waiting for a decision.",
     "items_one": "{{count}} item",
     "items_other": "{{count}} items",
+    "seeOpen": "See open change sets",
     "views": {
       "merged": "Recently merged",
       "open": "Open",
       "to_review": "Waiting for you"
     },
-    "yourTurn": "your decision"
+    "yourTurn": "Your decision"
   },
   "item": {
     "added_one": "{{count}} statement added",
@@ -128,11 +137,11 @@
   },
   "levels": {
     "check": "Check",
-    "checkExplained_one": "{{count}} to look at: something it relies on changed meaning",
-    "checkExplained_other": "{{count}} to look at: something they rely on changed meaning",
+    "checkExplained_one": "{{count}} relies on something whose meaning changed",
+    "checkExplained_other": "{{count}} rely on something whose meaning changed",
     "conflict": "Conflict",
-    "conflictExplained_one": "{{count}} needs review: something it relies on is gone or contradicts it",
-    "conflictExplained_other": "{{count}} need review: something they rely on is gone or contradicts them",
+    "conflictExplained_one": "{{count}} relies on something that is gone or now contradicts it",
+    "conflictExplained_other": "{{count}} rely on something that is gone or now contradicts them",
     "info": "Info",
     "infoExplained_one": "{{count}} for information: nothing connected uses it",
     "infoExplained_other": "{{count}} for information: nothing connected uses them"
@@ -153,20 +162,21 @@
     "withdrawnNote": "Withdrawn as wrong or unsafe: nothing runs it any more, and running Threads stop before their next turn. Its results are listed for re-review."
   },
   "merge": {
-    "acknowledge": "I have seen the {{conflicts}} open conflicts and {{checks}} failing or missing checks, and merge anyway.",
+    "acknowledge": "I have seen the open findings above and merge anyway.",
     "action": "Merge this version",
     "defaultReason": "Approved by the curators.",
     "note": "Why merging is right despite them (recorded with the merge)",
-    "title": "Merge",
-    "waiting_one": "{{count}} item still needs its curator's approval before you can merge.",
-    "waiting_other": "{{count}} items still need their curators' approval before you can merge."
+    "waiting_one": "{{count}} item still needs its curator's approval.",
+    "waiting_other": "{{count}} items still need their curators' approval."
   },
   "page": {
     "back": "All reviews",
     "changes_one": "{{count}} changed item",
     "changes_other": "{{count}} changed items",
+    "copyHead": "Copy the commit of this version",
     "discussion": "Discussion of the whole change set",
     "proposed": "Proposed by {{name}} {{time}}",
+    "proposedByYou": "Proposed by you {{time}}",
     "savedFrom": "Saved from Thread",
     "termDiscussions": "Comments and issues on the terms it touches",
     "threadEntry": "entry {{number}}"
@@ -198,12 +208,10 @@
     "blocking_one": "{{count}} finding needs attention before merging",
     "blocking_other": "{{count}} findings need attention before merging",
     "closed": {
-      "merged": "This change set is merged: its items are new fixed versions. The findings below are as they were on the merged version.",
-      "scrapped": "This change set is scrapped. A contributor can reopen it."
+      "merged": "Findings below are as they were at the merge.",
+      "scrapped": "A contributor can reopen it."
     },
-    "levels": "{{conflict}} conflicts · {{check}} to check · {{info}} for information",
     "nextOpen": "Next open item",
-    "notConflictChecked": "Not checked for conflicts yet",
     "nothingBlocking": "No conflicts and no failing checks",
     "openItems_one": "{{count}} item to look at",
     "openItems_other": "{{count}} items to look at"
@@ -213,9 +221,10 @@
     "definition_changed": "definition changed",
     "hierarchy_changed": "superclass or subclasses changed",
     "label_changed": "label changed",
-    "other_changed": "changed",
+    "other_changed": "other details changed",
     "removed": "removed",
     "renamed": "renamed",
     "signature_changed": "domain, range or restriction changed"
-  }
+  },
+  "you": "you"
 }
