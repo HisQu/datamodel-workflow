@@ -7,7 +7,6 @@ import pytest
 from rdflib import Dataset, URIRef
 
 from dmw_researchspace.generate import BASE, CONFIG, generate, identifier
-from dmw_researchspace.prepare import prepare
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PERSON = "http://127.0.0.1:8000/id/fictional/Person"
@@ -54,18 +53,6 @@ def test_only_explicit_model_graphs_are_read(tmp_path: Path) -> None:
             tmp_path / "out",
             ["http://127.0.0.1:8000/id/fictional/model"],
         )
-
-
-def test_every_pinned_search_override_is_shipped(tmp_path: Path) -> None:
-    prepare(tmp_path)
-    root = Path(__file__).parents[1] / "dmw_researchspace/search"
-    manifest = json.loads((root / "manifest.json").read_text())
-    assert sum(item["queries"] for item in manifest) == 30
-    assert len(manifest) == 22
-    for item in manifest:
-        text = (root / item["source"]).read_text(encoding="utf-8")
-        assert "bds:search" not in text
-        assert "builtin-functions/contains-word" in text
 
 
 def test_reconfiguration_removes_old_forms_and_is_deterministic(tmp_path: Path) -> None:
@@ -116,5 +103,5 @@ def write_result(value):
     )
     configuration = json.loads(result.read_text())["configuration"]
     assert configuration["kind"] == "researchspace_config/1"
-    assert len(configuration["manifest"]["files"]) > 25
+    assert len(configuration["manifest"]["files"]) == 10
     assert len(list((tmp_path / "derived").iterdir())) == 1

@@ -172,6 +172,19 @@ async def test_real_researchspace_release(tmp_path: Path) -> None:
         "--output",
         str(OUTPUT),
     )
+    command(
+        "uv",
+        "run",
+        "--no-sync",
+        "--directory",
+        str(TOOL),
+        "python",
+        "-m",
+        "dmw_researchspace.prepare",
+        str(OUTPUT),
+        "--compose",
+        str(COMPOSE),
+    )
     compose = ("docker", "compose", "-f", str(COMPOSE))
     try:
         command(*compose, "up", "-d")

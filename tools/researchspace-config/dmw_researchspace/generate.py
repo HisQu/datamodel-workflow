@@ -6,7 +6,6 @@ import argparse
 import hashlib
 import html
 import json
-import shutil
 import tomllib
 from pathlib import Path
 from urllib.parse import quote, urlsplit
@@ -236,11 +235,6 @@ def generate(release: Path, config: Path, output: Path, model_graphs: list[str])
         | {BASE + "forms/" + identifier(term) for term in types}
     )
     generated = sorted(quote(term, safe="") + ".html" for term in generated_resources)
-    # App overrides take precedence over the bundled default/system apps.
-    source = Path(__file__).parent / "search"
-    for app in ("default", "system", "help"):
-        if (source / app).exists():
-            shutil.copytree(source / app, output, dirs_exist_ok=True)
     (output / "manifest.json").write_text(
         json.dumps(
             {

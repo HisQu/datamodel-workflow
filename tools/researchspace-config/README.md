@@ -49,10 +49,16 @@ Blazegraph SERVICE calls with QLever `contains-word` and `contains-entity`, reta
 prefix and all-word matching. Scores are provisionally constant, so Blazegraph's fuzzy
 relevance cutoff/ranking is not reproduced. Tutorial snippets are rewritten too.
 
-The files are derived from ResearchSpace commit
-`6150c87be1b0a02c7d4c879f807464a7761348f5` (AGPL-3.0-or-later), from the image pinned in
-compose. Copyright remains with its authors; see `LICENSE.researchspace.txt`. Their
-existing large template structure is retained for upstream comparison.
+The repository stores only rewrite rules and raw upstream SHA-256 digests.
+`just rs-up` runs `dmw_researchspace.prepare`: it reads the ResearchSpace image digest
+from compose, creates a stopped extraction container, copies its WAR to temporary
+storage, and verifies all 22 original entries against the manifest before rewriting.
+Changed bytes or unmatched search patterns fail preparation. Overrides are generated
+under `.local/researchspace`, where the stack mounts them; the container and temporary
+WAR are removed even on failure. No ResearchSpace templates are copied into this repo.
+The runtime overrides come from pinned ResearchSpace v4.1.0 (AGPL-3.0-or-later,
+commit `6150c87be1b0a02c7d4c879f807464a7761348f5`); its licence remains in the image/WAR.
+The offline reviewed generator emits only DMW's model configuration, pages and forms.
 
 SPARQL Update and Graph Store writes do **not** update QLever's text index. The local
 gateway waits five seconds after writes settle, serializes requests with a lock, exports

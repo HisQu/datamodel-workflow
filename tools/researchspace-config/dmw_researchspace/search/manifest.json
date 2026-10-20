@@ -1,90 +1,112 @@
 [
   {
     "source": "system/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FOntologyPropertiesBetweenClassesSearch.html",
-    "queries": 3
+    "queries": 3,
+    "sha256": "90d452c7b79c7e137e88ec1b5b23603a21ac0de5e27aff5a74952b4b15a84541"
   },
   {
     "source": "system/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FOntologyPropertiesSearch.html",
-    "queries": 2
+    "queries": 2,
+    "sha256": "361dcf8ac73fc76d709f5fb9364d73a8c9be0e8f20d8fca0f6ccd61d9811114a"
   },
   {
     "source": "system/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FSimpleSearchInclude.html",
-    "queries": 2
+    "queries": 2,
+    "sha256": "7f99e9c8fdcfcf3657e45eca77d7a2d63e8156d90f9fb8af9310e9c398f78509"
   },
   {
     "source": "help/data/templates/http%3A%2F%2Fhelp.researchspace.org%2Fresource%2FSemanticSearch.html",
-    "queries": 1
+    "queries": 1,
+    "sha256": "f584f17cf91f1c76bc2f9da452c7bda43d74107f597c2250d548b9196ee69ba7"
   },
   {
     "source": "help/data/templates/http%3A%2F%2Fhelp.researchspace.org%2Fresource%2FTutorial.html",
-    "queries": 1
+    "queries": 1,
+    "sha256": "fca44cd942cd2fa060c994d0765161a597eeebe3e7177794aff57324f6e073cd"
   },
   {
     "source": "default/ldp/system/http%3A%2F%2Fwww.researchspace.org%2Fpattern%2Fsystem%2Fentity%2Fskos_inScheme.trig",
-    "queries": 1
+    "queries": 1,
+    "sha256": "5f1403509442e93b03bc97b81abfc2d3a30d6719f83fe45aedba1fd80fb1c27e"
   },
   {
     "source": "default/ldp/system/http%3A%2F%2Fwww.researchspace.org%2Fpattern%2Fsystem%2Fresource_configuration%2Fresource_broader_property.trig",
-    "queries": 1
+    "queries": 1,
+    "sha256": "29cac35353b2fe60a6cac8322ad6a613f829ba936a7e20f5e88328888e07f9b4"
   },
   {
     "source": "default/ldp/system/http%3A%2F%2Fwww.researchspace.org%2Fpattern%2Fsystem%2Fresource_configuration%2Fresource_membership_property.trig",
-    "queries": 1
+    "queries": 1,
+    "sha256": "8adf487c3bfed910e3636fec49d2ccfcbf1d9fbeee21b0d8fc069b9c243c40bf"
   },
   {
     "source": "default/ldp/system/http%3A%2F%2Fwww.researchspace.org%2Fpattern%2Fsystem%2Fresource_configuration%2Fresource_ontology_type.trig",
-    "queries": 1
+    "queries": 1,
+    "sha256": "83983a8c2f8199f701f33be4cf8d1b05deedb737584ea4aa05bbd26c41a72f27"
   },
   {
     "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FallResourcesSearchContent.html",
-    "queries": 1
+    "queries": 1,
+    "sha256": "ba18f550eedbe571881b4a695270aeb893ed41fc12d4f97d1605620cc6e2524d"
   },
   {
     "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FAuthorityDocumentSystem.html",
-    "queries": 2
+    "queries": 2,
+    "sha256": "ea13be5e035dc350e881733917d04ea44be6d3c178c53a36d40471ae3e1c99ff"
   },
   {
     "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FAuthorityDocumentView.html",
-    "queries": 2
+    "queries": 2,
+    "sha256": "096a38c070fc79965b1ef11524322c03cf0b84c8c3f60e87e69d62cc5b5a2492"
   },
   {
     "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FMapResourceSearch.html",
-    "queries": 1
+    "queries": 1,
+    "sha256": "5dffd46d3b3a763d46f20af76bf45c0873cb1878db47cb5bc67241638c82f83d"
   },
   {
     "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FProjectImages.html",
-    "queries": 1
+    "queries": 1,
+    "sha256": "09678a9fdcf8e884b158079d22569d8578634e779a25f648f5014f5db4d85aec"
   },
   {
     "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FResourceSearchTemplate.html",
-    "queries": 1
+    "queries": 1,
+    "sha256": "a5ef803bd62c396875dcaf84c64c5721f1f000275bdfe250f96f6208348ff749"
   },
   {
     "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FSearchResults.html",
-    "queries": 1
+    "queries": 1,
+    "sha256": "dd8ec6983c1487b3fa94166b8f04701c1db03bf034e7b8fcd9c0fa49adb0911b"
   },
   {
     "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FSemanticNarrativeResources.html",
-    "queries": 1
+    "queries": 1,
+    "sha256": "23c6eeb56cadf6c37c2d31d671efcb9116caae7b5bb94f92b1ad1657b3f588c8"
   },
   {
     "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FStart.html",
-    "queries": 2
+    "queries": 2,
+    "sha256": "fdfe9cca40ebc89bc15d2c3af5612347dc5f388ca68d3654cd87c77809cf60c0"
   },
   {
     "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2Fsystem%2Fforms%2FAuthorityDocument_partial.html",
-    "queries": 1
+    "queries": 1,
+    "sha256": "3d59e6f3b0da56c265117ac9d073e2aa39c1716a6f8cf2567095436b21af51fe"
   },
   {
     "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2Fsystem%2Fforms%2FImage.html",
-    "queries": 1
+    "queries": 1,
+    "sha256": "b02bcb6a3f074d28b4c620486bac489ca9f3dc8cb8686790ae6842cb2dcc5bde"
   },
   {
     "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FSystemActivityFrame.html",
-    "queries": 1
+    "queries": 1,
+    "sha256": "cc6c7022029321e53baf621648f33d70055dbad610b54d8849fe2fbedc99a04c"
   },
   {
     "source": "default/data/templates/http%3A%2F%2Fwww.researchspace.org%2Fresource%2FSystemAssetsFrame.html",
-    "queries": 2
+    "queries": 2,
+    "sha256": "2d039c50d0c41db92038606a63b933bd147ae90e0a59e455cb8a83f50771ec81"
   }
 ]

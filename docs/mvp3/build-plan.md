@@ -217,9 +217,11 @@ exporter to port 10216. Nothing needs a ResearchSpace Basic-auth exporter.
 The pinned release WAR contains **30** `bds:search` occurrences in **22 files**
 (26 HTML occurrences and four LDP configuration queries), rather than the trial's
 38. All 30 are inventoried in the package's `search/manifest.json` and rewritten,
-including help/tutorial examples. Upstream template structure and AGPL attribution
-are retained. Prefix/all-word matching works; constant scores provisionally replace
-Blazegraph's relevance ranking and cutoff. Large or long-lived datasets and concurrent
+including help/tutorial examples. Runtime preparation extracts the pinned AGPL WAR,
+checks the original SHA-256 of each entry, and applies the repository's small rewrite
+rules. No upstream templates are stored in the repository. Prefix/all-word matching
+works; constant scores provisionally replace Blazegraph's relevance ranking and cutoff.
+Large or long-lived datasets and concurrent
 editing remain unmeasured; this is the local MVP stack, not a production index service.
 
 **Acceptance evidence.** In a clean `git archive HEAD` snapshot plus lane R files,
@@ -267,3 +269,44 @@ Cleanup removed the owned stack and its volumes, the test MongoDB and its anonym
 volumes (213 MB of fixture data), and 2.14 GB of snapshot/source scratch (logical file
 sizes). The reusable wheel and tool dependency caches remain. Local gate, live-turn and
 acceptance logs remain under `../.local/lane-r-*.log`.
+
+**Lane R no-copies rework (2026-10-20).** Removed the 22 copied HTML/TriG files
+and their copied licence. Only the source inventory, original file digests and small
+rewrite rules remain. `rs-up` extracts from the image digest in compose into a
+short-lived stopped container and temporary WAR; it checks every raw digest before
+writing overrides under `.local/researchspace`. Both extraction resources are cleaned
+on failure as well as success. The reviewed model generator stays offline and emits
+only DMW configuration. Tests use small fictional HTML/SPARQL/JSON/TriG snippets and
+check rejection of changed upstream bytes. Q-128/Q-129 remain provisional as above.
+
+The reworked real opt-in acceptance passed in **114.91 seconds** in a clean snapshot:
+**22 original SHA-256 checks**, **30 rewrites**, **5 graphs / 134 quads**, **7 installed
+configuration graphs**, and **1 row each** for all three keyword searches and their
+Finder joins. Class/individual pages and labels passed again. Restart preserved
+**96 resource configurations**. Teardown left **0 ResearchSpace containers / volumes**.
+The final memory sample was ResearchSpace **1.205 GiB**, QLever **26.04 MiB**, proxy
+**14.62 MiB** (about **1.245 GiB** total). Both real-configuration live ACP turns
+completed and called `doc-1` once. The rebuilt wheel has **13 entries / 13,580 bytes**
+and no HTML/TriG source assets; the **10 fictional package tests** pass.
+
+The rework gate used another clean `git archive HEAD` snapshot with only lane R
+changes and independently installed dependencies. Core/server checks passed:
+**1,050 server tests, 4 opt-in skips** (1,285.52 seconds). The first frontend run
+hit the existing live-validator generation test's 5-second timeout (6.277 seconds);
+the unchanged full frontend check passed on retry: **422 tests**, lint, types,
+maintainability, translations and build. The real connector ACP turns above used
+the required external connector configuration and data directory.
+
+The remaining gate recipes passed in the same snapshot: **253 connector tests,
+1 opt-in skip**, and all four tool gates (**10 ResearchSpace, 37 RG, 36 annual-report,
+23 text-corpus tests**). No source/test settings were changed for the frontend retry.
+The split gate was `just check` through core/server, then
+`just check-web check-connector check-tools` after that timeout; both live ACP turns
+also passed, as required by the verify skill. No API/schema regeneration was needed.
+
+Rework cleanup removed the owned MongoDB (including anonymous volumes), the
+**2,016,653,452-byte** snapshot and the **107,238,738-byte** extraction WAR
+(**2.12 GB** logical scratch total). There are no owned containers or named volumes
+left. The rebuilt small wheel, dependency caches and the four images listed above
+remain for reuse; image sizes are unchanged. Rework logs remain alongside the earlier
+logs under `../.local/lane-r-rework-*.log`. No push or upstream submission was made.
