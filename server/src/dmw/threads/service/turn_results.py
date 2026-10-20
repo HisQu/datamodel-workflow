@@ -20,6 +20,7 @@ from dmw.threads.connector_hub.protocol.turns import (
     TurnUsage,
     UsageTotals,
 )
+from dmw.threads.connector_ownership import require_connector_owner
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.lifecycles import TurnEvent, TurnState
 from dmw.threads.domain.turn_entries import (
@@ -102,6 +103,7 @@ class TurnResults:
     async def accept(self, result: TurnFinished, connector_id: ConnectorId) -> int:
         """Record a connector's result; the number of its `turn_finished` entry."""
         turn = await self._turn(TurnId.parse(result.turn_id))
+        require_connector_owner(turn.connector_id, connector_id)
         if turn.finished_entry is not None:
             return turn.finished_entry
         messages: list[str] = []

@@ -23,6 +23,7 @@ from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads.connector_hub.protocol.jcs import jcs_text
 from dmw.threads.connector_hub.protocol.tool_turns import tool_value_digest
 from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome
+from dmw.threads.connector_ownership import require_connector_owner
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.tool_turn_entries import (
     ToolInputFile,
@@ -115,9 +116,11 @@ class ToolTurnResults:
 
     async def accept(self, result: ToolTurnFinished, connector_id: ConnectorId) -> int:
         """Record a connector's tool result; the number of its `tool_turn_finished`."""
+        turn = await self._turn(result.turn_id)
+        require_connector_owner(turn.connector_id, connector_id)
         report = result.tool_run
         return await self.record(
-            await self._turn(result.turn_id),
+            turn,
             ToolRunOutcome(
                 outcome=result.outcome,
                 outputs=report.outputs,

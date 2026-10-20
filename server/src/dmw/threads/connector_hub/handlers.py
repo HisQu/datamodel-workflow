@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, TurnId
+from dmw.kernel.ids import AgentSessionKey, ConnectorId, TurnId
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.protocol.connector_messages import (
@@ -39,6 +39,7 @@ from dmw.threads.connector_hub.protocol.server_messages import AgentSessionClose
 from dmw.threads.connector_hub.protocol.tool_turns import ToolTurnFinished
 from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.connector_hub.transport import CloseCode
+from dmw.threads.connector_ownership import require_connector_owner
 from dmw.threads.domain.entries import HostingReason
 from dmw.threads.domain.lifecycles import ThreadState, TurnEvent, TurnState
 from dmw.threads.events import ThreadStateChanged, TurnProgressed
@@ -48,7 +49,6 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.events import EventBus
-    from dmw.kernel.ids import ConnectorId
     from dmw.threads.connector_hub.connection import ConnectorConnection
     from dmw.threads.connector_hub.dispatch import TurnSender
     from dmw.threads.connector_hub.hub import ConnectorHub
@@ -99,6 +99,7 @@ class MessageHandlers:
     async def handle(
         self, connection: ConnectorConnection, message: ConnectorToServerMessage
     ) -> None:
+        await self._check_ownership(connection, message)
         match message:
             case ConnectorHelloMessage():
                 await self._hello(connection, message)
@@ -142,6 +143,31 @@ class MessageHandlers:
                     "The connection is authenticated already.",
                     details={"message_type": message.type},
                 )
+
+    async def _check_ownership(
+        self, connection: ConnectorConnection, message: ConnectorToServerMessage
+    ) -> None:
+        # Validate all resource-bearing messages before acknowledgements or mutations.
+        if isinstance(
+            message,
+            (
+                TurnAcceptedMessage,
+                TurnRejectedMessage,
+                TurnStatusMessage,
+                TurnProgressMessage,
+                TurnFinishedMessage,
+                TurnCancelAckMessage,
+            ),
+        ):
+            await self._turn_of(connection, TurnId.parse(message.payload.turn_id))
+        elif isinstance(message, AgentSessionClosedMessage):
+            session = await self._parts.storage.sessions.find(
+                AgentSessionKey.parse(message.payload.session_key)
+            )
+            require_connector_owner(
+                ConnectorId(session.connector_id) if session is not None else None,
+                connection.connector_id,
+            )
 
     # ------------------------------------------------------------ hello and reconciliation
 
@@ -391,12 +417,9 @@ class MessageHandlers:
 
     async def _turn_of(self, connection: ConnectorConnection, turn_id: TurnId) -> TurnRecord | None:
         turn = await self._parts.storage.turns.find(turn_id)
-        if turn is None or turn.connector_id != connection.connector_id:
-            _logger.info(
-                "A connector named a turn it was not sent",
-                extra=log_fields(connector_id=str(connection.connector_id), turn_id=str(turn_id)),
-            )
-            return None
+        require_connector_owner(
+            turn.connector_id if turn is not None else None, connection.connector_id
+        )
         return turn
 
 
