@@ -58,3 +58,53 @@ describe("the environment an agent gets (security review M-6)", () => {
     for (const environment of [dedicated, user]) expect(Object.keys(environment).filter((name) => /KEY|TOKEN|SECRET|SSH_AUTH|NODE_OPTIONS/.test(name))).toEqual([]);
   });
 });
+
+
+describe("per-agent environment configuration", () => {
+  it("copies opted-in names only, omits missing values, and lets explicit values win across case aliases", () => {
+    const configuration = parseConfiguration(`
+[agents.claude]
+adapter = "@agentclientprotocol/claude-agent-acp"
+profile = "user"
+env_passthrough = ["AWS_REGION", "MISSING", "CLAUDE_CONFIG_DIR"]
+env = { CLAUDE_CONFIG_DIR = "/fictional/selected" }
+[agents.other]
+command = ["example"]
+profile = "user"
+`, "test.toml");
+    const parent = { ...connector, AWS_REGION: "eu", claude_config_dir: "/fictional/parent", UNRELATED: "hidden" };
+    const environment = adapterEnvironment("claude", required(configuration.agents["claude"]), "unused", parent);
+    expect(environment["AWS_REGION"]).toBe("eu");
+    expect(environment["CLAUDE_CONFIG_DIR"]).toBe("/fictional/selected");
+    expect(environment["claude_config_dir"]).toBeUndefined();
+    for (const name of ["MISSING", "UNRELATED", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GITHUB_TOKEN", "SSH_AUTH_SOCK", "NODE_OPTIONS"]) expect(environment[name]).toBeUndefined();
+    expect(adapterEnvironment("other", required(configuration.agents["other"]), "unused", parent)["AWS_REGION"]).toBeUndefined();
+  });
+
+  it("keeps dedicated profiles isolated even when env config selects another folder", () => {
+    const configuration = parseConfiguration(`[agents.claude]
+adapter = "@agentclientprotocol/claude-agent-acp"
+profile = "dedicated"
+env = { claude_config_dir = "/fictional/shared" }
+`, "test.toml");
+    const data = temporaryDirectory("agent-config-isolation");
+    const environment = adapterEnvironment("claude", required(configuration.agents["claude"]), data, connector);
+    expect(environment["CLAUDE_CONFIG_DIR"]).toBe(agentProfileDirectory(data, "claude"));
+    expect(environment["claude_config_dir"]).toBeUndefined();
+  });
+
+  for (const name of ["OPENAI_API_KEY", "example_api_key", "GITHUB_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "APP_SECRET", "AWS_ACCESS_KEY_ID", "ANTHROPIC_BASE_URL", "PASSWORD", "SSH_AUTH_SOCK", "NODE_OPTIONS", "DMW_MCP_TOKEN"]) {
+    it.each([`env = { ${name} = "fictional-never-print" }`, `env_passthrough = ["${name}"]`])(`rejects ${name}: %s`, (setting) => {
+      expect(() => parseConfiguration(`[agents.test]\ncommand = ["example"]\nprofile = "user"\n${setting}`, "test.toml")).toThrow(/agents.test: .*forbidden/);
+      try {
+        parseConfiguration(`[agents.test]\ncommand = ["example"]\nprofile = "user"\n${setting}`, "test.toml");
+      } catch (error) {
+        expect(String(error)).not.toContain("fictional-never-print");
+      }
+    });
+  }
+
+  it("cannot bypass the credential filter through a profile variable", () => {
+    expect(() => parseConfiguration(`[agents.test]\ncommand = ["example"]\nprofile = "user"\nprofile_environment_variable = "ANTHROPIC_API_KEY"`, "test.toml")).toThrow(/forbidden/);
+  });
+});

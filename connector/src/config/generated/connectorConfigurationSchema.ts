@@ -171,6 +171,25 @@ export const connectorConfigurationSchema: object = {
             "$ref": "#/$defs/HostCapabilityOverride"
           },
           "description": "The PC owner's assertions about this agent's models, reported with the source override_host (capabilities.md CAP-1)."
+        },
+        "env": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Explicit non-secret environment values for this agent. Override passthrough; dedicated profile isolation wins."
+        },
+        "env_passthrough": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "description": "Non-secret variable names to copy from the connector environment. Missing names are omitted."
         }
       },
       "description": "Exactly one of adapter and command (checked by the loader)."

@@ -92,6 +92,16 @@ export interface AgentConfiguration {
    * The PC owner's assertions about this agent's models, reported with the source override_host (capabilities.md CAP-1).
    */
   capability_overrides: HostCapabilityOverride[];
+  /**
+   * Explicit non-secret environment values for this agent. Override passthrough; dedicated profile isolation wins.
+   */
+  env?: {
+    [k: string]: string | undefined;
+  };
+  /**
+   * Non-secret variable names to copy from the connector environment. Missing names are omitted.
+   */
+  env_passthrough?: string[];
 }
 /**
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema

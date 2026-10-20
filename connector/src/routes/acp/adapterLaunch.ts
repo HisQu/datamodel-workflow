@@ -75,13 +75,20 @@ export function adapterEnvironment(
 ): NodeJS.ProcessEnv {
   const variable = agent.profile_environment_variable ?? knownProfileVariables[agent.adapter ?? ""];
   const environment = agentBaseEnvironment(agent.adapter, variable, baseEnvironment);
+  for (const name of agent.env_passthrough ?? []) {
+    const source = Object.keys(baseEnvironment).find((candidate) => candidate.toUpperCase() === name.toUpperCase());
+    if (source !== undefined && baseEnvironment[source] !== undefined) setEnvironmentValue(environment, name, baseEnvironment[source]);
+  }
+  for (const [name, value] of Object.entries(agent.env ?? {})) {
+    if (value !== undefined) setEnvironmentValue(environment, name, value);
+  }
   if (agent.profile === "user") return environment;
   if (variable === undefined) {
     throw new AgentProfileError(`agents.${agentId}: a dedicated profile needs profile_environment_variable`);
   }
   const directory = agentProfileDirectory(dataDirectory, agentId);
   fs.mkdirSync(directory, { recursive: true });
-  environment[variable] = directory;
+  setEnvironmentValue(environment, variable, directory);
   return environment;
 }
 
@@ -90,4 +97,12 @@ export function adapterLaunch(launchCommand: readonly string[], cwd: string, env
   const found = resolveCommand(launchCommand, environment);
   if (found.kind === "not_found") throw Object.assign(new Error(found.reason), { code: "ENOENT" });
   return { command: found.command, args: found.args, cwd, environment, windowsVerbatimArguments: found.windowsVerbatimArguments };
+}
+
+/** Remove case aliases too: Windows treats them as the same variable. */
+function setEnvironmentValue(environment: NodeJS.ProcessEnv, name: string, value: string): void {
+  for (const existing of Object.keys(environment)) {
+    if (existing.toUpperCase() === name.toUpperCase()) Reflect.deleteProperty(environment, existing);
+  }
+  environment[name] = value;
 }

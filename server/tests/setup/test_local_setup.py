@@ -190,3 +190,17 @@ def test_the_compose_file_publishes_no_mongodb_port_and_turns_on_authentication(
     assert "mongo.env" in mongo
     assert "create-dmw-user.js" in mongo
     assert "mongodb://mongo:27017" not in compose, "the server's URL carries DMW's user"
+
+
+def test_claude_login_folder_is_optional_escaped_and_preserved(setup: ModuleType) -> None:
+    assert (
+        "env" not in tomllib.loads(setup.connector_configuration(ORIGIN))["agents"]["claude-code"]
+    )
+    folder = 'C:\\Users\\Fictional User\\.claude-"balanced"'
+    assert setup.main(["configure-local", "--claude-config-dir", folder]) == 0
+    configuration = tomllib.loads(setup.CONNECTOR_CONFIGURATION_FILE.read_text(encoding="utf-8"))
+    assert configuration["agents"]["claude-code"]["env"] == {"CLAUDE_CONFIG_DIR": folder}
+    assert "env" not in configuration["agents"]["codex"]
+    assert setup.main(["configure-local"]) == 0
+    configuration = tomllib.loads(setup.CONNECTOR_CONFIGURATION_FILE.read_text(encoding="utf-8"))
+    assert configuration["agents"]["claude-code"]["env"]["CLAUDE_CONFIG_DIR"] == folder

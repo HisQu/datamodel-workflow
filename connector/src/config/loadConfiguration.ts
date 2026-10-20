@@ -2,6 +2,7 @@ import fs from "node:fs";
 
 import { parse as parseToml } from "smol-toml";
 
+import { agentEnvironmentNameProblem } from "./agentEnvironmentPolicy.js";
 import { connectorConfigurationSchema } from "./generated/connectorConfigurationSchema.js";
 import { createJsonSchemaValidator } from "../validation/jsonSchemaValidator.js";
 import { defaultPermissionProfile, defaultPermissionProfileName } from "./builtInProfiles.js";
@@ -62,6 +63,11 @@ function crossReferenceProblems(configuration: ConnectorConfiguration): string[]
   }
   for (const [agentId, agent] of Object.entries(configuration.agents)) {
     if (agent === undefined) continue;
+    const names = [...Object.keys(agent.env ?? {}), ...(agent.env_passthrough ?? []), ...(agent.profile_environment_variable === undefined ? [] : [agent.profile_environment_variable])];
+    for (const name of names) {
+      const problem = agentEnvironmentNameProblem(name);
+      if (problem !== undefined) problems.push(`agents.${agentId}: ${name}: ${problem}`);
+    }
     if ((agent.adapter === undefined) === (agent.command === undefined)) {
       problems.push(`agents.${agentId}: set exactly one of adapter and command`);
     }

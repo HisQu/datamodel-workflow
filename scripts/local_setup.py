@@ -180,7 +180,7 @@ class LocalPorts:
     mongo: int
 
 
-def configure_local(mode: RunMode, ports: LocalPorts) -> int:
+def configure_local(mode: RunMode, ports: LocalPorts, claude_config_dir: str | None = None) -> int:
     for directory in (LOCAL_DIRECTORY, WORKSPACE_DIRECTORY, WHEELS_DIRECTORY):
         directory.mkdir(parents=True, exist_ok=True)
     setup_token = _existing_setup_token() or secrets.token_urlsafe(SETUP_TOKEN_BYTES)
@@ -192,7 +192,15 @@ def configure_local(mode: RunMode, ports: LocalPorts) -> int:
     )
     _write(COMPOSE_ENVIRONMENT_FILE, _compose_environment(setup_token, origin, credentials))
     _write(MONGO_ENVIRONMENT_FILE, _mongo_environment(credentials))
-    _write(CONNECTOR_CONFIGURATION_FILE, connector_configuration(origin))
+    if claude_config_dir is None and CONNECTOR_CONFIGURATION_FILE.is_file():
+        existing = tomllib.loads(CONNECTOR_CONFIGURATION_FILE.read_text(encoding="utf-8"))
+        claude_config_dir = (
+            existing.get("agents", {})
+            .get("claude-code", {})
+            .get("env", {})
+            .get("CLAUDE_CONFIG_DIR")
+        )
+    _write(CONNECTOR_CONFIGURATION_FILE, connector_configuration(origin, claude_config_dir))
     _write(JUST_SETTINGS_FILE, _just_settings(mode, ports, origin))
     for secret in (SERVER_CONFIGURATION_FILE, COMPOSE_ENVIRONMENT_FILE, MONGO_ENVIRONMENT_FILE):
         _readable_by_owner_only(secret)
@@ -350,7 +358,7 @@ MONGO_DMW_PASSWORD={credentials.dmw_password}
 """
 
 
-def connector_configuration(origin: str) -> str:
+def connector_configuration(origin: str, claude_config_dir: str | None = None) -> str:
     """The connector's settings with every agent and API route in scope (ADR-0019), none
     commented out; keys are named, never written (connector.md CN-3, CN-9). The workspace
     and wheel folders are this checkout's, so MVP 2 needs no manual edit."""
@@ -363,6 +371,13 @@ def connector_configuration(origin: str) -> str:
     text = CONNECTOR_TEMPLATE_FILE.read_text(encoding="utf-8")
     for placeholder, value in replacements.items():
         text = text.replace(placeholder, value)
+    if claude_config_dir is not None:
+        text = text.replace(
+            "[agents.claude-code]",
+            "[agents.claude-code]\nenv = { CLAUDE_CONFIG_DIR = "
+            + json.dumps(claude_config_dir)
+            + " }",
+        )
     return text
 
 
@@ -570,7 +585,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
             ports = LocalPorts(
                 web=options.web_port, server=options.server_port, mongo=options.mongo_port
             )
-            return configure_local(options.mode, ports)
+            return configure_local(options.mode, ports, options.claude_config_dir or None)
         case "setup-token":
             return print_setup_token()
         case "db-start":
@@ -588,6 +603,8 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("check-prerequisites", "configure-local"):
         command = commands.add_parser(name)
+        if name == "configure-local":
+            command.add_argument("--claude-config-dir", help="Claude Code login folder for this PC")
         command.add_argument("--mode", choices=("native", "docker"), default="native")
         command.add_argument("--web-port", type=int, default=5173)
         command.add_argument("--server-port", type=int, default=8000)

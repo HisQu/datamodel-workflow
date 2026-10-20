@@ -43,9 +43,13 @@ access to `HisQu/GTA`; `git ls-remote git@github.com:HisQu/GTA.git`).
 
 ```sh
 npm --prefix connector run build
-node .claude/skills/verify/live_acp_turn.mjs connector claude-code
-node .claude/skills/verify/live_acp_turn.mjs connector codex
+node .claude/skills/verify/live_acp_turn.mjs connector claude-code .local/dmw/connector.toml
+node .claude/skills/verify/live_acp_turn.mjs connector codex .local/dmw/connector.toml
 ```
+
+The optional third argument loads the local connector settings, including per-agent
+`env` / `env_passthrough` and the selected `CLAUDE_CONFIG_DIR`. Without it, the script
+uses its fictional minimal configuration.
 
 Each runs one turn through `AcpTurnRoute` with the user's own login (`profile = "user"`),
 against a local fictional MCP server with one tool. Pass: `outcome` `completed`,

@@ -1,5 +1,6 @@
 // Live check (fictional data): one real turn per agent through the connector's ACP route,
-// against a local fictional MCP server with one tool. Usage: node .claude/skills/verify/live_acp_turn.mjs connector <claude-code|codex>
+// against a local fictional MCP server with one tool.
+// Usage: node .claude/skills/verify/live_acp_turn.mjs connector <claude-code|codex> [connector.toml]
 import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
@@ -7,7 +8,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 
-const [connectorArgument, agentId] = process.argv.slice(2);
+const [connectorArgument, agentId, configurationFile] = process.argv.slice(2);
 // `createRequire` takes an absolute path only; the recipe passes `connector`.
 const connectorDirectory = path.resolve(connectorArgument);
 const dist = (relative) => pathToFileURL(path.join(connectorDirectory, "dist", relative)).href;
@@ -52,7 +53,7 @@ await new Promise((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
 const mcpUrl = `http://127.0.0.1:${httpServer.address().port}/mcp`;
 
 const configuration = parseConfiguration(
-  `
+  configurationFile ? fs.readFileSync(configurationFile, "utf8") : `
 [agents.claude-code]
 adapter = "@agentclientprotocol/claude-agent-acp"
 profile = "user"
@@ -63,7 +64,7 @@ adapter = "@agentclientprotocol/codex-acp"
 profile = "user"
 restrictive_mode = "read-only"
 `,
-  "live.toml",
+  configurationFile ?? "live.toml",
 );
 const dataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "dmw-live-acp-"));
 const route = new AcpTurnRoute({
@@ -121,4 +122,7 @@ console.log(JSON.stringify({
 }, null, 1));
 httpServer.close();
 fs.rmSync(dataDirectory, { recursive: true, force: true, maxRetries: 3 });
-process.exit(0);
+const passed = finished.outcome === "completed"
+  && toolCalls.length === 1 && toolCalls[0] === "doc-1"
+  && JSON.stringify(finished.agent_messages.at(-1) ?? null).includes("Sonstwo");
+process.exit(passed ? 0 : 1);

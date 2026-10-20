@@ -503,6 +503,21 @@ profiles and never replaying a call; it is Python and is not carried.
 
 ## As built: providers and capability facts
 
+Agents receive an allow-listed environment. Each `[agents.<name>]` entry can add
+non-secret `env = { NAME = "value" }` values or `env_passthrough = ["NAME"]` from the
+connector's own environment. Missing passthrough names are omitted; explicit values
+win. Dedicated profiles still use their isolated configuration folder. Credential
+names (including API keys, tokens, secrets and `ANTHROPIC_*`) are refused with a
+configuration error; the connector never forwards the parent session's API key.
+
+For a Claude Code login in another folder, set
+`env = { CLAUDE_CONFIG_DIR = "C:/Users/your-name/.claude-balanced" }` under
+`[agents.claude-code]` with `profile = "user"`. This points Claude Code at its own login;
+DMW does not read the login files. For local setup, use
+`just configure-local native "C:/Users/your-name/.claude-balanced"`, or
+`uv run --no-project --python 3.13 scripts/local_setup.py configure-local --claude-config-dir "C:/Users/your-name/.claude-balanced"`.
+This option has no shared default and is preserved when local setup runs again.
+
 Every provider of [ADR-0019's scope](../adr/0019-agent-runtime-port.md#acceptance-and-provider-scope-2026-10-20)
 is configured by `just configure-local` (`scripts/templates/connector.local.toml`); none is
 commented out. Capability discovery is in [capabilities.md, As built](capabilities.md#as-built).

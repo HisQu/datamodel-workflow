@@ -342,6 +342,21 @@ lists your connector as online.
 
 #### Providers
 
+Agents receive an allow-listed environment. Each `[agents.<name>]` entry can add
+non-secret `env = { NAME = "value" }` values or `env_passthrough = ["NAME"]` from the
+connector's own environment. Missing passthrough names are omitted; explicit values
+win. Dedicated profiles still use their isolated configuration folder. Credential
+names (including API keys, tokens, secrets and `ANTHROPIC_*`) are refused with a
+configuration error; the connector never forwards the parent session's API key.
+
+For a Claude Code login in another folder, set
+`env = { CLAUDE_CONFIG_DIR = "C:/Users/your-name/.claude-balanced" }` under
+`[agents.claude-code]` with `profile = "user"`. This points Claude Code at its own login;
+DMW does not read the login files. For local setup, use
+`just configure-local native "C:/Users/your-name/.claude-balanced"`, or
+`uv run --no-project --python 3.13 scripts/local_setup.py configure-local --claude-config-dir "C:/Users/your-name/.claude-balanced"`.
+This option has no shared default and is preserved when local setup runs again.
+
 `just configure-local` writes every provider in scope into `.local/dmw/connector.toml`
 ([connector/README.md](connector/README.md)); none is commented out. A provider without
 its login or key is simply not ready, and nothing contacts it.

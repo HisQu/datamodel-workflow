@@ -42,8 +42,8 @@ install:
     npm --prefix connector ci --no-audit --no-fund
 
 # Write the git-ignored local configuration with a new setup token (`just configure-local docker` for Path B).
-configure-local path="native":
-    {{setup}} configure-local --mode {{path}} --web-port {{web_port}} --server-port {{server_port}} --mongo-port {{mongo_port}}
+configure-local path="native" claude_config_dir="":
+    {{setup}} configure-local --mode {{path}} --web-port {{web_port}} --server-port {{server_port}} --mongo-port {{mongo_port}} --claude-config-dir {{quote(claude_config_dir)}}
 
 # Print the setup token for the first administrator again.
 setup-token:
@@ -166,8 +166,8 @@ check: check-core-boundary check-server check-web check-connector check-tools
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2 and refuses to skip the MongoDB tests.
 # Verify before a commit (.claude/skills/verify/SKILL.md): every check against a disposable test MongoDB, then one live Claude Code and one live Codex turn.
 verify: _require-test-mongo check connector-build
-    node .claude/skills/verify/live_acp_turn.mjs connector claude-code
-    node .claude/skills/verify/live_acp_turn.mjs connector codex
+    node .claude/skills/verify/live_acp_turn.mjs connector claude-code {{quote(connector_config)}}
+    node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
 
 [private]
 _require-test-mongo:
