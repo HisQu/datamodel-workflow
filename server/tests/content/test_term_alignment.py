@@ -139,10 +139,15 @@ async def _merged(
 
 
 async def _project(
-    content: ContentModule, *, vocabulary_artifact: str | None = None
+    content: ContentModule,
+    *,
+    vocabulary_artifact: str | None = None,
+    vocabulary_text: str = REFERENCE_VOCABULARY,
+    bind_role_to_module: bool = False,
 ) -> tuple[ProjectId, ItemId]:
     """A library holding the alignment shapes, and a project that pins it and binds a
-    reference vocabulary and its term properties."""
+    reference vocabulary and its term properties. `bind_role_to_module` binds the role to an
+    item that exists but is no artifact."""
     library = ProjectId.generate()
     await _merged(
         content,
@@ -167,7 +172,7 @@ async def _project(
                 )
             ),
             CreateItem(
-                _artifact("Reference vocabulary", "markdown", REFERENCE_VOCABULARY, markdown=True)
+                _artifact("Reference vocabulary", "markdown", vocabulary_text, markdown=True)
             ),
         ],
     )
@@ -201,7 +206,10 @@ async def _project(
         {
             "module": ModuleKind.PROJECT.value,
             "libraries": {str(library): str(library_version)},
-            "roles": {REFERENCE_VOCABULARIES_ROLE: descriptor_id, "term_properties": properties},
+            "roles": {
+                REFERENCE_VOCABULARIES_ROLE: str(module) if bind_role_to_module else descriptor_id,
+                "term_properties": properties,
+            },
         },
     )
     await _merged(content, project, [CreateItem(bindings)])
@@ -282,3 +290,57 @@ async def test_an_unreadable_reference_vocabulary_makes_the_checks_cannot_run(
     assert result.status is CheckStatus.CANNOT_RUN
     assert result.cannot_run_reason is CannotRunReason.INVALID_INPUT
     assert "the artifact it names does not exist" in result.summary
+
+
+async def test_a_role_bound_to_an_unreadable_artifact_makes_the_checks_cannot_run(
+    content_module: ContentModule,
+) -> None:
+    project, module = await _project(content_module, bind_role_to_module=True)
+
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Add a feast",
+        edits=[ReplaceItem(module, _module(BASE_MODULE + FEAST))],
+        actor=AUTHOR,
+    )
+
+    result = _alignment_result(view)
+    assert result.status is CheckStatus.CANNOT_RUN
+    assert "the artifact bound to the role does not exist" in result.summary
+
+
+async def test_a_crlf_vocabulary_is_read(content_module: ContentModule) -> None:
+    project, module = await _project(
+        content_module, vocabulary_text=REFERENCE_VOCABULARY.replace("\n", "\r\n")
+    )
+
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Add a feast",
+        edits=[ReplaceItem(module, _module(BASE_MODULE + FEAST))],
+        actor=AUTHOR,
+    )
+
+    assert _alignment_result(view).status is CheckStatus.FAILED
+
+
+async def test_the_review_lists_a_vocabulary_that_does_not_parse(
+    content_module: ContentModule,
+) -> None:
+    project, module = await _project(
+        content_module, vocabulary_text="```turtle\nref:Broken a .\n```\n"
+    )
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Add a feast",
+        edits=[ReplaceItem(module, _module(BASE_MODULE + FEAST))],
+        actor=AUTHOR,
+    )
+
+    alignments = await content_module.term_alignments.change_set_alignments(
+        view.record.change_set_id
+    )
+
+    (problem,) = alignments.problems
+    assert problem.startswith("Fictional reference: ")
+    assert [alignment.term.iri for alignment in alignments.alignments] == [f"{MODEL}Feast"]

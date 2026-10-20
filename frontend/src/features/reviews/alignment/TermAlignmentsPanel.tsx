@@ -23,7 +23,8 @@ export default function TermAlignmentsPanel({ changeSetId }: { changeSetId: stri
     return <ErrorNotice error={alignments.state.error} onRetry={alignments.reload} />;
   }
   const value = alignments.state.value;
-  if (value.alignments.length === 0 || (value.vocabularies.length === 0 && value.problems.length === 0)) {
+  // A vocabulary that cannot be read shows even without new terms: every model check is then `cannot_run`.
+  if ((value.alignments.length === 0 || value.vocabularies.length === 0) && value.problems.length === 0) {
     return null;
   }
   return (

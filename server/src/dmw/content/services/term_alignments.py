@@ -85,11 +85,22 @@ def model_context_graphs(
 def bound_vocabularies(
     context: ContentContext, version: CollectionVersionRef
 ) -> tuple[BoundVocabulary, ...]:
-    """The vocabularies the project binds by role at `version`; none if it binds none.
+    """The vocabularies the project binds by role at `version`; none if it binds none. A
+    bound artifact that cannot be read is a vocabulary with a problem, never none (TA-2).
     Synchronous."""
     bound = _bound_artifact(context, version, REFERENCE_VOCABULARIES_ROLE)
     if bound is None:
         return ()
+    if isinstance(bound, _Unreadable):
+        return (
+            BoundVocabulary(
+                name=REFERENCE_VOCABULARIES_ROLE,
+                reference=None,
+                turtle=None,
+                trigger_properties=(),
+                problem=f"the artifact bound to the role {bound.problem}",
+            ),
+        )
     descriptor_reference, descriptor = bound
     try:
         described = ReferenceVocabularies.model_validate(descriptor.content.content)
@@ -112,20 +123,25 @@ def bound_vocabularies(
                 project_triggers = project_trigger_properties(context, version)
             triggers = project_triggers
         found = _artifact(context, version, ItemId.parse(described_vocabulary.artifact))
-        turtle = None if found is None else vocabulary_turtle(found[1].content)
+        if isinstance(found, _Unreadable):
+            vocabularies.append(
+                BoundVocabulary(
+                    name=described_vocabulary.name,
+                    reference=None,
+                    turtle=None,
+                    trigger_properties=tuple(triggers),
+                    problem=f"the artifact it names {found.problem}",
+                )
+            )
+            continue
+        turtle = vocabulary_turtle(found[1].content)
         vocabularies.append(
             BoundVocabulary(
                 name=described_vocabulary.name,
-                reference=None if found is None else found[0],
+                reference=found[0],
                 turtle=turtle,
                 trigger_properties=tuple(triggers),
-                problem=(
-                    "the artifact it names does not exist"
-                    if found is None
-                    else "the artifact holds no fenced turtle block"
-                    if turtle is None
-                    else None
-                ),
+                problem=None if turtle is not None else "the artifact holds no fenced turtle block",
             )
         )
     return tuple(vocabularies)
@@ -136,7 +152,7 @@ def project_trigger_properties(
 ) -> tuple[str, ...]:
     """The properties the project's term properties list under `trigger`. Synchronous."""
     bound = _bound_artifact(context, version, ROLE_TERM_PROPERTIES)
-    if bound is None:
+    if bound is None or isinstance(bound, _Unreadable):
         return ()
     try:
         properties = TermProperties.model_validate(bound[1].content.content)
@@ -162,23 +178,26 @@ class TermAlignmentService:
             head_model = read_model_graph(self._context, head)
             added = new_terms(read_model_graph(self._context, base), head_model)
             vocabularies = bound_vocabularies(self._context, head)
-            references = [
-                ReferenceVocabularyModel(
-                    name=vocabulary.name,
-                    model=self._parsed(vocabulary.name, vocabulary.reference, vocabulary.turtle),
-                )
+            problems = [
+                f"{vocabulary.name}: {vocabulary.problem}"
                 for vocabulary in vocabularies
-                if vocabulary.reference is not None and vocabulary.turtle is not None
+                if vocabulary.problem is not None
             ]
+            references: list[ReferenceVocabularyModel] = []
+            for vocabulary in vocabularies:
+                if vocabulary.reference is None or vocabulary.turtle is None:
+                    continue
+                try:
+                    model = self._parsed(vocabulary.name, vocabulary.reference, vocabulary.turtle)
+                except DmwError as error:
+                    problems.append(f"{vocabulary.name}: {error.message}")
+                    continue
+                references.append(ReferenceVocabularyModel(name=vocabulary.name, model=model))
             return ChangeSetAlignments(
                 base=compared.base,
                 head=compared.head,
                 vocabularies=tuple(vocabulary.name for vocabulary in vocabularies),
-                problems=tuple(
-                    f"{vocabulary.name}: {vocabulary.problem}"
-                    for vocabulary in vocabularies
-                    if vocabulary.problem is not None
-                ),
+                problems=tuple(problems),
                 alignments=term_alignments(
                     head_model,
                     added,
@@ -206,9 +225,17 @@ class TermAlignmentService:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class _Unreadable:
+    """Why a named artifact could not be read, as the end of a sentence."""
+
+    problem: str
+
+
 def _bound_artifact(
     context: ContentContext, version: CollectionVersionRef, role: str
-) -> tuple[VersionRef, StoredArtifact] | None:
+) -> tuple[VersionRef, StoredArtifact] | _Unreadable | None:
+    """The artifact bound to `role`; `None` only if the project binds nothing to it."""
     found = bindings_at(context, version)
     item_id = None if found is None else found.bindings.bound_item(role)
     return None if item_id is None else _artifact(context, version, item_id)
@@ -216,7 +243,7 @@ def _bound_artifact(
 
 def _artifact(
     context: ContentContext, version: CollectionVersionRef, item_id: ItemId
-) -> tuple[VersionRef, StoredArtifact] | None:
+) -> tuple[VersionRef, StoredArtifact] | _Unreadable:
     """The artifact at `version`, or in a library version it pins, nearest first."""
     searched = (version, *(library.version for library in library_closure(context, version)))
     for module_version in searched:
@@ -231,6 +258,6 @@ def _artifact(
             try:
                 artifact = parse_artifact(content)
             except DmwError:
-                return None
+                return _Unreadable("is not a readable artifact")
             return VersionRef(item_id=item_id, version=stored.blob), artifact
-    return None
+    return _Unreadable("does not exist")

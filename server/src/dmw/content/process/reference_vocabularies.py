@@ -38,7 +38,7 @@ TRIGGER_PROPERTY_ROLE: Final = "trigger"
 """The term properties role (`dmw-term-properties/1`) whose properties hold trigger forms."""
 MAXIMUM_REFERENCE_VOCABULARIES: Final = 4
 _TURTLE_BLOCK: Final = re.compile(
-    r"^(?P<fence>`{3,}|~{3,})[ \t]*turtle[ \t]*\r?\n(?P<turtle>.*?)^(?P=fence)[ \t]*$",
+    r"^(?P<fence>`{3,}|~{3,})[ \t]*turtle[ \t]*\r?\n(?P<turtle>.*?)^(?P=fence)[ \t]*\r?$",
     re.MULTILINE | re.DOTALL,
 )
 

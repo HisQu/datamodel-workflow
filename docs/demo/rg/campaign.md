@@ -335,6 +335,8 @@ includes paying the seal tax, is a close match of a reading event, and whether
 | RGC-34 | **An agent-invented item ID was accepted again** (RGC-4): `01a15a52-a111-7000-8000-000000000001`. | low | sent back; the replacement has a DMW-minted ID. Roadmap with RGC-4. |
 | RGC-35 | **An earlier head's check run cannot be read**: the API shows the latest run, so the first head's findings of `01a15a65…` survive only in the agent's account. | low | roadmap: list a change set's check runs by head. |
 | RGC-36 | **The campaign stack predates the library split** (no library project, bindings or process shapes). Items whose seed version is the stack's predecessor were exported unchanged; the four that lane B had edited in the seed were merged three-way and repinned. | low | worked around; see "Seeds" below. |
+| RGC-37 | **AL-4 warns about a reference concept with several parents** (found in the code review, 2026-10-20): each reference parent is compared on its own, so a term whose parent equals one of them is still warned about the others. The historians' taxonomy has five concepts with more than one parent. | low | open: through the app, as a reviewed change set to "DMW term alignment shapes", then exported to the seed. Warn only if no reference parent equals or maps to the term's parent. |
+| RGC-38 | **AL-5 compares trigger forms exactly; AL-3 ignores case and spacing**: `exten.` against the reference's `Exten.` is the same form for AL-3 and missing for AL-5. | low | open: with RGC-37, AL-5 normalises forms as AL-3 does. |
 
 **Seeds.** `dmw-seed-export` from the stack gave the alignment shapes, the matcher and
 "Find term candidates" byte for byte (their seed versions were the stack's predecessors) into
