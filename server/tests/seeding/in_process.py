@@ -1,0 +1,71 @@
+"""The seeding client against the in-process application: a running application over a
+fresh test MongoDB with one fictional curator, and the transport to it."""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+from typing import TYPE_CHECKING, Final
+
+from fastapi.testclient import TestClient
+
+from dmw.api.application import create_app
+from dmw.seeding import HttpRequest, HttpResponse
+from tests.content.mongo_support import (
+    SEEDING_TEST_DATABASE_PREFIX,
+    SETUP_TOKEN,
+    drop_test_database,
+    mongo_test_settings,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+CURATOR_EMAIL: Final = "ada.fictional@example.invalid"
+PASSWORD: Final = "correct horse battery staple"  # noqa: S105 - fictional
+
+
+class TestClientTransport:
+    """The seed client's transport over the in-process application."""
+
+    __test__ = False
+
+    def __init__(self, client: TestClient) -> None:
+        self._client = client
+
+    def send(self, request: HttpRequest) -> HttpResponse:
+        headers = {}
+        if request.content_type is not None:
+            headers["Content-Type"] = request.content_type
+        if request.bearer_token is not None:
+            headers["Authorization"] = f"Bearer {request.bearer_token}"
+        response = self._client.request(
+            request.method,
+            request.path,
+            params=dict(request.query),
+            content=request.body,
+            headers=headers,
+        )
+        return HttpResponse(status=response.status_code, body=response.content)
+
+
+@contextmanager
+def running_application(directory: Path) -> Iterator[TestClient]:
+    """A server of its own: a fresh database and repositories in `directory`. Item IDs are
+    unique on a server, so a seed exported from one server loads again into another."""
+    settings = mongo_test_settings(directory, database_prefix=SEEDING_TEST_DATABASE_PREFIX)
+    try:
+        with TestClient(create_app(settings)) as test_client:
+            created = test_client.post(
+                "/api/accounts/first-administrator",
+                json={
+                    "setup_token": SETUP_TOKEN,
+                    "email": CURATOR_EMAIL,
+                    "password": PASSWORD,
+                    "display_name": "Ada Fictional",
+                },
+            )
+            assert created.status_code == 201, created.text
+            yield test_client
+    finally:
+        drop_test_database(settings)

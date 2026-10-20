@@ -7,7 +7,7 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 
 from typing import Annotated, Final
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 
 from dmw.accounts import Action
 from dmw.api.resources import application_resources
@@ -26,6 +26,7 @@ from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.refs import VersionRef
 
 DEFAULT_PAGE_SIZE: Final = 50
+ITEM_FILE_MEDIA_TYPE: Final = "application/octet-stream"
 
 project_content_router = APIRouter(tags=["project content"])
 
@@ -95,6 +96,26 @@ async def open_item(reference: str, caller: Caller, request: Request) -> ItemVer
     record = await service.collection_of_item(version_reference.item_id)
     await caller.require(Action.READ_PROJECT, record.project_id)
     return await _item_version_body(version_reference, caller, request)
+
+
+@project_content_router.get(
+    "/content/items/{reference}/file",
+    summary="The exact stored file of an item version, byte for byte",
+    description="Its Git blob ID is the version the reference names, so pins to it resolve "
+    "wherever the file is loaded again, for example from a seed (`dmw-seed-export`).",
+    responses={
+        **CONTENT_READ_RESPONSES,
+        200: {"content": {ITEM_FILE_MEDIA_TYPE: {"schema": {"type": "string"}}}},
+    },
+    response_class=Response,
+)
+async def read_item_file(reference: str, caller: Caller) -> Response:
+    version_reference = VersionRef.parse(reference)
+    service = caller.content.project_content
+    record = await service.collection_of_item(version_reference.item_id)
+    await caller.require(Action.READ_PROJECT, record.project_id)
+    content = await service.item_file(version_reference)
+    return Response(content=content, media_type=ITEM_FILE_MEDIA_TYPE)
 
 
 @project_content_router.get(

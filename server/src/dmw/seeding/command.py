@@ -42,7 +42,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
             with_prepared=options.with_prepared,
             corpus_documents=options.corpus_documents,
         )
-        password = _password(read_from_stdin=options.password_stdin)
+        password = read_password(read_from_stdin=options.password_stdin)
         api = DmwApiClient(UrllibTransport(options.server))
         user = api.log_in(options.email, password)
         report = seed_processes(api, seed, project_name=options.project, user=user)
@@ -93,7 +93,7 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _password(*, read_from_stdin: bool) -> str:
+def read_password(*, read_from_stdin: bool) -> str:
     password = sys.stdin.readline().rstrip("\r\n") if read_from_stdin else getpass.getpass()
     if not password:
         message = "No password given."

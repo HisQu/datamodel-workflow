@@ -138,6 +138,13 @@ class ProjectContentService:
             raise _item_version_not_found(str(reference))
         return item_version
 
+    async def item_file(self, reference: VersionRef) -> bytes:
+        """The exact stored file of an item version, as committed (NFR-16): what a seed
+        holds, so pins to it resolve."""
+        await self.open_item(reference)
+        record = await self.collection_of_item(reference.item_id)
+        return required_blob(self._context.open_store(record.collection_id), reference.version)
+
     async def collection_of_item(self, item_id: ItemId) -> CollectionRecord:
         """The project content an item lives in, for checking who may read it."""
         await self._context.records.ensure_ready()

@@ -12,83 +12,31 @@ from typing import TYPE_CHECKING, Final
 
 import pygit2
 import pytest
-from fastapi.testclient import TestClient
 
-from dmw.api.application import create_app
 from dmw.api.routes.content.item_usage_bodies import ItemUsageBody
 from dmw.seeding import (
     DmwApiClient,
-    HttpRequest,
-    HttpResponse,
     SeedingFailedError,
     read_process_seed,
     seed_processes,
 )
-from tests.content.mongo_support import (
-    SEEDING_TEST_DATABASE_PREFIX,
-    SETUP_TOKEN,
-    drop_test_database,
-    mongo_test_settings,
-)
 from tests.seed.annual_reports_files import CHECKLIST_ITEM_ID, REPLACED_BY_PREPARED
 from tests.seed.annual_reports_files import SEED_DIRECTORY as ANNUAL_REPORTS_DIRECTORY
 from tests.seed.seed_files import SEED_DIRECTORY
+from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
     from pathlib import Path
+
+    from fastapi.testclient import TestClient
 
     from dmw.seeding import ProcessSeed
 
-CURATOR_EMAIL: Final = "ada.fictional@example.invalid"
-PASSWORD: Final = "correct horse battery staple"  # noqa: S105 - fictional
 PROJECT_NAME: Final = "Fictional demo"
 
 
-class _TestClientTransport:
-    """The seed client's transport over the in-process application."""
-
-    def __init__(self, client: TestClient) -> None:
-        self._client = client
-
-    def send(self, request: HttpRequest) -> HttpResponse:
-        headers = {}
-        if request.content_type is not None:
-            headers["Content-Type"] = request.content_type
-        if request.bearer_token is not None:
-            headers["Authorization"] = f"Bearer {request.bearer_token}"
-        response = self._client.request(
-            request.method,
-            request.path,
-            params=dict(request.query),
-            content=request.body,
-            headers=headers,
-        )
-        return HttpResponse(status=response.status_code, body=response.content)
-
-
-@pytest.fixture
-def client(tmp_path: Path) -> Iterator[TestClient]:
-    settings = mongo_test_settings(tmp_path, database_prefix=SEEDING_TEST_DATABASE_PREFIX)
-    try:
-        with TestClient(create_app(settings)) as test_client:
-            created = test_client.post(
-                "/api/accounts/first-administrator",
-                json={
-                    "setup_token": SETUP_TOKEN,
-                    "email": CURATOR_EMAIL,
-                    "password": PASSWORD,
-                    "display_name": "Ada Fictional",
-                },
-            )
-            assert created.status_code == 201, created.text
-            yield test_client
-    finally:
-        drop_test_database(settings)
-
-
 def _seed(client: TestClient, seed: ProcessSeed) -> tuple[DmwApiClient, str]:
-    api = DmwApiClient(_TestClientTransport(client))
+    api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     report = seed_processes(api, seed, project_name=PROJECT_NAME, user=user)
     return api, report.project_id
@@ -99,7 +47,7 @@ def test_the_seed_lands_as_one_merged_change_set_and_a_second_run_changes_nothin
     client: TestClient,
 ) -> None:
     seed = read_process_seed(SEED_DIRECTORY)
-    api = DmwApiClient(_TestClientTransport(client))
+    api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
 
     first = seed_processes(api, seed, project_name=PROJECT_NAME, user=user)
@@ -149,7 +97,7 @@ def test_a_definition_the_server_would_rewrite_is_refused_before_merging(
     with pytest.raises(SeedingFailedError, match=r"improve-this-process\.json"):
         _seed(client, read_process_seed(copy))
 
-    api = DmwApiClient(_TestClientTransport(client))
+    api = DmwApiClient(TestClientTransport(client))
     api.log_in(CURATOR_EMAIL, PASSWORD)
     (project,) = api.projects()
     (change_set,) = api.change_sets(project.id, state="open")
@@ -177,7 +125,7 @@ def test_a_seed_with_an_empty_corpus_loads_its_prepared_layer_as_a_second_change
     gives the starter's placeholders their prepared versions."""
     seed = read_process_seed(ANNUAL_REPORTS_DIRECTORY, with_prepared=True)
     starter, prepared = seed.layers
-    api = DmwApiClient(_TestClientTransport(client))
+    api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
 
     first = seed_processes(api, seed, project_name=PROJECT_NAME, user=user)

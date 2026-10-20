@@ -482,6 +482,40 @@ Then run "Ingest text documents" in the web app. Walkthrough, rules for other st
 and the proof run on six plays: [docs/demo/mvp2/own-corpus.md](docs/demo/mvp2/own-corpus.md).
 The converter: [tools/text-corpus/README.md](tools/text-corpus/README.md).
 
+## Vector search [`just embedding-model-fetch`]
+
+Vector search is process data, not app code: tool items that use the `embedding` package
+(`HisQu/Embedding`, branch `dev`), with steps and Workflows around them, authored and
+reviewed in a project ([docs/components/vector-search.md](docs/components/vector-search.md)).
+A tool run has no network, so fetch the model once:
+
+```sh
+just embedding-model-fetch                      # the package's default model
+just embedding-model-fetch <org/model> <commit> # another model, or an exact commit
+```
+
+It goes into the connector's model folder (`.local/dmw/connector-data/models/`). A tool step
+uses it like this: the tool pins `embedding` by version in its script block (installed
+from a pre-built wheel, not from Git), reads the model's ID and revision from a bound
+settings artifact, loads it from `model_folder()`, keeps its index in
+`derived_data(<manifest digest>)` so later turns reuse it, records that digest and the
+index revision in its result, and returns `item_refs`. The Thread shows those as a ranked
+list with scores, snippets and links to the sources.
+
+## Export processes as a seed [`dmw-seed-export`]
+
+Processes authored in a project become a seed another project loads with
+`dmw-seed-processes`, byte for byte, with where each version came from in
+`provenance.json`:
+
+```sh
+cd server
+uv run dmw-seed-export --project <name> --email <you> --items with-dependencies:<workflow item id> --to seed/<folder>
+```
+
+`--items` takes `all`, `kind:<kind>`, `id:<item id>` or `with-dependencies:<item id>`, joined
+by commas; `--version <commit>` exports an older model version.
+
 ## Read further
 
 - [docs/README.md](docs/README.md): requirements, architecture, component specs, decisions.

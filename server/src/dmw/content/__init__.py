@@ -44,6 +44,7 @@ from dmw.content.discussions.model import (
     IssueState,
     SubjectKind,
 )
+from dmw.content.model.canonical_json import canonical_json_bytes
 from dmw.content.model.change_sets import (
     CHANGE_SET_STATE_MACHINE,
     ChangeSetEvent,
@@ -252,7 +253,12 @@ from dmw.content.project.item_contents import (
     SolutionsExpectedResult,
 )
 from dmw.content.project.item_files import ItemFile, read_item_file
-from dmw.content.project.item_kinds import CURATABLE_ITEM_KINDS, ItemLocation, ProjectItemKind
+from dmw.content.project.item_kinds import (
+    CURATABLE_ITEM_KINDS,
+    ITEM_KIND_LAYOUTS,
+    ItemLocation,
+    ProjectItemKind,
+)
 from dmw.content.reviews.model import (
     AcknowledgementRequest,
     ItemCoverage,
@@ -311,6 +317,7 @@ __all__ = [
     "CHANGE_SET_STATE_MACHINE",
     "CORPUS_CURATION_KIND",
     "CURATABLE_ITEM_KINDS",
+    "ITEM_KIND_LAYOUTS",
     "ITEM_NAME_MAXIMUM_LENGTH",
     "KEY_SEPARATOR",
     "OUTPUT_DESTINATIONS",
@@ -552,6 +559,7 @@ __all__ = [
     "artifact_content_as",
     "build_content_module",
     "build_content_module_from_parts",
+    "canonical_json_bytes",
     "fitted_name",
     "parameter_value_problem",
     "parse_tool_reference",

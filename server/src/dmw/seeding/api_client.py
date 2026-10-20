@@ -131,6 +131,41 @@ class _ItemVersionRead(_Read):
     reference: str
 
 
+class ProjectContentSummary(_Read):
+    latest_version: str
+    """`<collection id>@<commit>` of the model's main line."""
+
+
+class ItemEntry(_Read):
+    kind: str
+    item_id: str
+    name: str
+    reference: str
+
+
+class _ItemListingRead(_Read):
+    version: str
+    total_item_count: int
+    items: list[ItemEntry]
+
+
+class ItemMadeBy(_Read):
+    change_set_id: str
+    thread: str | None
+    workflow: str | None
+    origin_entries: list[str]
+
+
+class ItemVersionOrigin(_Read):
+    reference: str
+    introduced_in: str
+    made_by: ItemMadeBy | None
+
+
+class _ItemUsageRead(_Read):
+    versions: list[ItemVersionOrigin]
+
+
 @dataclass(slots=True)
 class DmwApiClient:
     transport: HttpTransport
@@ -144,6 +179,14 @@ class DmwApiClient:
 
     def projects(self) -> list[ProjectSummary]:
         return self._call_list("GET", "/projects", ProjectSummary)
+
+    def project_named(self, name: str) -> ProjectSummary:
+        """The project of that name this user sees; `SeedingFailedError` if none."""
+        for project in self.projects():
+            if project.name == name:
+                return project
+        message = f"No project named {name!r} is visible to this user."
+        raise SeedingFailedError(message)
 
     def create_project(self, name: str) -> ProjectSummary:
         return self._call("POST", "/projects", ProjectSummary, json_body={"name": name})
@@ -187,6 +230,32 @@ class DmwApiClient:
             return None
         return _read(_ItemVersionRead, _successful("GET", path, response)).reference
 
+    def project_content(self, project_id: str) -> ProjectContentSummary:
+        return self._call("GET", f"/projects/{project_id}/content", ProjectContentSummary)
+
+    def items(self, project_id: str, version: str) -> list[ItemEntry]:
+        """Every item of a model version (its commit ID), page by page."""
+        entries: list[ItemEntry] = []
+        while True:
+            query = {"version": version, "offset": str(len(entries)), "limit": "100"}
+            page = self._call(
+                "GET", f"/projects/{project_id}/content/items", _ItemListingRead, query=query
+            )
+            entries.extend(page.items)
+            if not page.items or len(entries) >= page.total_item_count:
+                return entries
+
+    def item_file(self, reference: str) -> bytes:
+        """The exact stored file of an item version."""
+        path = f"/content/items/{reference}/file"
+        return _successful("GET", path, self.transport.send(self._request("GET", path))).body
+
+    def item_origins(self, project_id: str, item_id: str, version: str) -> list[ItemVersionOrigin]:
+        """Every version of the item up to the model version, newest first, each with the
+        merged change set that brought it and the Thread and Workflow that change set names."""
+        path = f"/projects/{project_id}/content/items/by-id/{item_id}/usage"
+        return self._call("GET", path, _ItemUsageRead, query={"version": version}).versions
+
     def change_sets(self, project_id: str, *, state: str) -> list[ChangeSetSummary]:
         path = f"/projects/{project_id}/content/change-sets"
         return self._call_list("GET", path, ChangeSetSummary, query={"state": state})
@@ -207,9 +276,17 @@ class DmwApiClient:
         return self._call("POST", path, ReviewState, json_body=body)
 
     def _call[ReadT: _Read](
-        self, method: str, path: str, model: type[ReadT], *, json_body: JsonValue = None
+        self,
+        method: str,
+        path: str,
+        model: type[ReadT],
+        *,
+        json_body: JsonValue = None,
+        query: Mapping[str, str] | None = None,
     ) -> ReadT:
-        response = self.transport.send(self._request(method, path, json_body=json_body))
+        response = self.transport.send(
+            self._request(method, path, query=query, json_body=json_body)
+        )
         return _read(model, _successful(method, path, response))
 
     def _call_list[ReadT: _Read](
@@ -217,7 +294,6 @@ class DmwApiClient:
     ) -> list[ReadT]:
         response = self.transport.send(self._request(method, path, query=query))
         return _read_list(model, _successful(method, path, response))
-
     def _request(
         self,
         method: str,
