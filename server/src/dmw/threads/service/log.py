@@ -102,6 +102,7 @@ class ThreadLog:
             if draft.idempotency_key is not None:
                 existing = await self._existing(thread, draft)
                 if existing is not None:
+                    await self._complete_append(thread, existing)
                     return AppendedEntry(existing, created=False)
             if expected_last is not None and last != expected_last:
                 raise log_conflict(last)
@@ -122,20 +123,25 @@ class ThreadLog:
                 )
             )
             if outcome is InsertOutcome.INSERTED:
-                await self._storage.threads.note_appended(thread.thread_id, entry.number, entry.at)
-                await self._events.publish(
-                    ThreadEntryAppended(
-                        thread_id=thread.thread_id,
-                        project_id=thread.project_id,
-                        number=entry.number,
-                    )
-                )
+                await self._complete_append(thread, entry)
                 return AppendedEntry(entry, created=True)
             # Another writer took the number, or the same key: look again.
         raise DmwError(
             ErrorCode.THREAD_LOG_CONFLICT,
             "Too many writers at once; try again.",
             details={"setting": "threads.append_retry_limit"},
+        )
+
+    async def _complete_append(self, thread: ThreadRecord, entry: ThreadEntry) -> None:
+        # Metadata uses $max; notifications tell readers to re-read durable entries.
+        # Both may be repeated, including after a post-insert interruption.
+        await self._storage.threads.note_appended(thread.thread_id, entry.number, entry.at)
+        await self._events.publish(
+            ThreadEntryAppended(
+                thread_id=thread.thread_id,
+                project_id=thread.project_id,
+                number=entry.number,
+            )
         )
 
     async def _existing(self, thread: ThreadRecord, draft: EntryDraft) -> ThreadEntry | None:
