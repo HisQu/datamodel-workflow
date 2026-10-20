@@ -283,3 +283,9 @@ On papers:
 On licensing:
 
 5. We are a dfg funded project pls research what licensing is appropriate
+
+## Authorising the server transition, same day, verbatim
+
+I suggest (b) You authorise me for this one job: I SSH in myself, only for inventory, backup and copying to Khaleesi. Deleting would still only happen after you approve the list. I'd record the exception next to the rule.
+
+Where we first talked through everything and how it will be backed up and what remains etc

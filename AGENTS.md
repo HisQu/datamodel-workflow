@@ -57,6 +57,12 @@ as the functionality still works and the result is cleaner.
 - Never access the server database, real user records or personal threads. Database work
   uses disposable test databases with fictional fixtures only.
 - Screenshots and reports show fictional or sanitized content only.
+- **Exception, v1 server transition (Johannes, 2026-10-20):** for this one job, Claude may
+  SSH to the v1 server for a read-only inventory, a backup of DMW-only data, and copying it
+  to Khaleesi. The plan is talked through with Johannes before any backup. Nothing on the
+  server is deleted or changed unless Johannes approves an explicit list. Other apps on the
+  server are not touched. Inventories show names, sizes and counts, never document contents
+  or secret values. The exception ends when the transition is done.
 
 ## Delegation
 
