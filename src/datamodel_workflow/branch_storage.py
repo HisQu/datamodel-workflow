@@ -615,15 +615,15 @@ async def delete_ontology(context: BranchContext, mongo_id: str) -> bool:
 
 
 async def get_ontology_by_fulltext(
-    _context: BranchContext, query: dict, page: int, page_size: int
+    context: BranchContext, query: dict, page: int, page_size: int
 ) -> Optional[list[dict[str, Any]]]:
-    return await mongo_ontologies.get_ontology_by_fulltext(query, page, page_size)
+    return await mongo_ontologies.get_ontology_by_fulltext(context, query, page, page_size)
 
 
 async def count_ontology_by_fulltext(
-    _context: BranchContext, query: dict
+    context: BranchContext, query: dict
 ) -> Optional[int]:
-    return await mongo_ontologies.count_ontology_by_fulltext(query)
+    return await mongo_ontologies.count_ontology_by_fulltext(context, query)
 
 
 async def get_ontologies_with_annotations(
@@ -641,7 +641,6 @@ async def get_ontologies_with_annotations(
         subentry_annotation_labels,
         page=page,
         page_size=page_size,
-        branch_slug=context.branch_slug,
     )
 
 
@@ -654,10 +653,10 @@ async def get_regests_with_annotations(
     page_size: int,
 ) -> tuple[list[dict[str, Any]], int]:
     return await mongo_ontologies.get_regests_with_annotations(
+        context,
         query,
         header_annotation_labels,
         subentry_annotation_labels,
         page=page,
         page_size=page_size,
-        branch_slug=context.branch_slug,
     )
