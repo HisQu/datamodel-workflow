@@ -8,7 +8,7 @@ A refused request reveals nothing about accounts: the limit counts every address
 
 from __future__ import annotations
 
-from collections import deque
+from collections import OrderedDict, deque
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
@@ -21,7 +21,8 @@ if TYPE_CHECKING:
     from dmw.accounts.ports import Clock
 
 MAXIMUM_TRACKED_KEYS: Final = 10_000
-"""Beyond this, keys whose window has passed are dropped, so memory stays bounded."""
+"""Beyond this, the least recently counted keys are dropped, so memory stays bounded at
+a fixed cost per request (security review L-10)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,16 +34,23 @@ class ClientAddress:
 
 @final
 class RequestThrottle:
-    __slots__ = ("_clock", "_per_address", "_per_email", "_seen", "_window")
+    __slots__ = ("_clock", "_maximum_keys", "_per_address", "_per_email", "_seen", "_window")
 
     def __init__(
-        self, *, clock: Clock, window: timedelta, per_email: int, per_address: int
+        self,
+        *,
+        clock: Clock,
+        window: timedelta,
+        per_email: int,
+        per_address: int,
+        maximum_keys: int = MAXIMUM_TRACKED_KEYS,
     ) -> None:
         self._clock = clock
         self._window = window
         self._per_email = per_email
         self._per_address = per_address
-        self._seen: Final[dict[str, deque[datetime]]] = {}
+        self._maximum_keys = maximum_keys
+        self._seen: Final[OrderedDict[str, deque[datetime]]] = OrderedDict()
 
     def admit(self, email: EmailAddress, address: ClientAddress) -> None:
         """Count one request; raise `RATE_LIMITED` if either limit is reached."""
@@ -60,8 +68,9 @@ class RequestThrottle:
             )
         for key in (email_key, address_key):
             self._seen.setdefault(key, deque()).append(now)
-        if len(self._seen) > MAXIMUM_TRACKED_KEYS:
-            self._forget_quiet_keys(now)
+            self._seen.move_to_end(key)
+        while len(self._seen) > self._maximum_keys:
+            self._seen.popitem(last=False)
 
     def _recent(self, key: str, now: datetime) -> int:
         times = self._seen.get(key)
@@ -70,7 +79,3 @@ class RequestThrottle:
         while times and times[0] <= now - self._window:
             times.popleft()
         return len(times)
-
-    def _forget_quiet_keys(self, now: datetime) -> None:
-        for key in [key for key in self._seen if self._recent(key, now) == 0]:
-            del self._seen[key]
