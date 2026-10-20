@@ -47,7 +47,10 @@ as the functionality still works and the result is cleaner.
 - **The checkout is shared.** Commit through a temporary index read from the current
   HEAD (`GIT_INDEX_FILE`, `git read-tree HEAD`), add only your files or hunks, and check
   that `git diff --cached` shows only your changes. Then re-sync the shared index for
-  those paths: `git reset -q -- <paths>`. While any agent's server runs, use
+  those paths: `git reset -q -- <paths>`.
+  <!-- DMW: 91b3de4c's index was read before a long verify run, so it silently reverted 4bd03d1e (2026-10-20). -->
+  Build that index right before `git commit`, after your checks: HEAD moves while tests
+  run, and an index read earlier reverts whatever others committed in between. While any agent's server runs, use
   `uv run --no-sync` (`UV_NO_SYNC=1` for `just`).
   <!-- DMW: helpers skipped /verify as "not available to me"; commits said "full just check pending: other agents' WIP" (audit AUD-54). -->
 - Before every commit, run `/simplify` (or `/code-review` on the diff), then `/verify`
