@@ -4,12 +4,17 @@ documents saved example runs name."""
 from __future__ import annotations
 
 import json
+import shutil
 from typing import TYPE_CHECKING
 
 import pytest
 
 from dmw_rg.conversion_output import open_conversion
+from dmw_rg.prepare import converted
+from dmw_rg.prepare import main as prepare_main
 from dmw_rg.sample import SampleError, SampleRequest, main, recording_keys, write_sample
+from dmw_rg.source import SourceError
+from tests.conftest import FIXTURE_SOURCE_DIRECTORY
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -102,3 +107,22 @@ def test_an_unknown_volume_is_refused(converted_directory: Path, tmp_path: Path)
 
     with pytest.raises(SampleError, match="RG 99"):
         write_sample(open_conversion(converted_directory), request, tmp_path / "s.jsonl")
+
+
+def test_prepare_converts_once_per_source_and_writes_the_sample(tmp_path: Path) -> None:
+    work = tmp_path / "work"
+    rg_data = tmp_path / "RG_data"
+    shutil.copytree(FIXTURE_SOURCE_DIRECTORY, rg_data / "rg_json")
+    base = ["--rg-data", str(rg_data), "--work-directory", str(work)]
+
+    assert prepare_main([*base, "--per-volume", "1"]) == 0
+    assert prepare_main([*base, "--all"]) == 0
+
+    assert len(list(work.glob("conversion-*"))) == 1
+    sample, everything = _keys(work / "sample.jsonl"), _keys(work / "all.jsonl")
+    assert 0 < len(sample) < len(everything)
+
+
+def test_prepare_says_where_rg_data_should_be(tmp_path: Path) -> None:
+    with pytest.raises(SourceError, match="RG_DATA_DIRECTORY"):
+        converted(tmp_path, tmp_path / "work")

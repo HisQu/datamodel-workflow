@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING, Final
 from dmw_rg.conversion_output import ConversionOutputError, open_conversion
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw_rg.conversion_output import ConversionOutput, VolumeOutput
 
 DEFAULT_PER_VOLUME: Final = 40
@@ -112,21 +114,13 @@ def _key(line: bytes) -> str:
     return key
 
 
-def main(arguments: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Pick the RG documents a seed imports.")
-    parser.add_argument("--conversion-directory", type=Path, required=True)
-    parser.add_argument("--output-file", type=Path, required=True, help="a new file")
+def add_sample_arguments(parser: argparse.ArgumentParser) -> None:
+    """The options `sample` and `prepare` share: how many, which runs' keys, or all."""
     parser.add_argument(
         "--per-volume",
-        type=int,
+        type=_at_least_one,
         default=DEFAULT_PER_VOLUME,
         help=f"documents per chosen volume (default {DEFAULT_PER_VOLUME})",
-    )
-    parser.add_argument(
-        "--volume",
-        action="append",
-        dest="volumes",
-        help='a volume to sample, such as "RG 4"; repeat it (default RG 1 to RG 9)',
     )
     parser.add_argument(
         "--include-keys-from",
@@ -137,25 +131,49 @@ def main(arguments: list[str] | None = None) -> int:
     parser.add_argument(
         "--all", action="store_true", help="every document of every volume (no sample)"
     )
+
+
+def sample_request(
+    conversion: ConversionOutput, arguments: argparse.Namespace, volumes: Sequence[str] = ()
+) -> SampleRequest:
+    """The request the shared options ask for. Without named `volumes`, RG 1 to RG 9 as far
+    as the conversion has them."""
+    included = (
+        recording_keys(arguments.include_keys_from)
+        if arguments.include_keys_from is not None
+        else frozenset()
+    )
+    if arguments.all:
+        return SampleRequest(volumes=None, per_volume=None, included_keys=included)
+    present = {volume.name for volume in conversion.volumes}
+    chosen = tuple(volumes) or tuple(name for name in DEFAULT_VOLUMES if name in present)
+    return SampleRequest(volumes=chosen, per_volume=arguments.per_volume, included_keys=included)
+
+
+def _at_least_one(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        message = "must be at least 1"
+        raise argparse.ArgumentTypeError(message)
+    return value
+
+
+def main(arguments: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Pick the RG documents a seed imports.")
+    parser.add_argument("--conversion-directory", type=Path, required=True)
+    parser.add_argument("--output-file", type=Path, required=True, help="a new file")
+    parser.add_argument(
+        "--volume",
+        action="append",
+        dest="volumes",
+        default=[],
+        help='a volume to sample, such as "RG 4"; repeat it (default RG 1 to RG 9)',
+    )
+    add_sample_arguments(parser)
     parsed = parser.parse_args(arguments)
-    if parsed.per_volume < 1:
-        parser.error("--per-volume must be at least 1")
     try:
         conversion = open_conversion(parsed.conversion_directory)
-        included = (
-            recording_keys(parsed.include_keys_from)
-            if parsed.include_keys_from is not None
-            else frozenset()
-        )
-        request = (
-            SampleRequest(volumes=None, per_volume=None, included_keys=included)
-            if parsed.all
-            else SampleRequest(
-                volumes=tuple(parsed.volumes or DEFAULT_VOLUMES),
-                per_volume=parsed.per_volume,
-                included_keys=included,
-            )
-        )
+        request = sample_request(conversion, parsed, parsed.volumes)
         result = write_sample(conversion, request, parsed.output_file)
     except (ConversionOutputError, SampleError, FileExistsError) as error:
         sys.stderr.write(f"error: {error}\n")

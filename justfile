@@ -105,6 +105,23 @@ text-corpus-prepare folder:
 seed-text-corpus email project="texts" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/text-corpus {{flags}}
 
+# The RG data: a clone of HisQu/RG_data; v1's read-only copy by default (docs/demo/rg/README.md).
+rg_data := env("RG_DATA_DIRECTORY", justfile_directory() / ".." / "legacy" / "corpus" / "RG_data")
+rg_per_volume := env("RG_SAMPLE_PER_VOLUME", "40")
+rg_work := local / "rg-import"
+rg_sample := "--per-volume " + rg_per_volume
+
+# Load the RG project: v1's processes on v1's artifacts, 40 entries from each of RG 1 to 9, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
+seed-rg email project="RG" *flags: (_seed-rg email project rg_sample "sample.jsonl" flags)
+
+# The same with all 72,070 RG entries: about 30 minutes on a Windows PC.
+seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jsonl" flags)
+
+[private]
+_seed-rg email project prepare documents flags:
+    uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs {{prepare}}
+    uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg --corpus-documents "{{rg_work / documents}}" {{flags}}
+
 # Build the first-party wheels tools pin (scripts/tool_wheels.toml) from Git, with your SSH, into the connector's find_links folder; tool installs get no SSH (security H-2).
 tool-wheels *flags:
     uv run --no-project --python 3.13 scripts/tool_wheels.py {{flags}}

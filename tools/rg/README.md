@@ -91,6 +91,10 @@ python -m dmw_rg.sample --conversion-directory ../../.local/rg-import \
 
 `--all` writes every entry of every volume, for `just seed-rg-full`.
 
+`just seed-rg` runs `python -m dmw_rg.prepare`, which converts `<RG_data>/rg_json` once
+into `.local/dmw/rg-import/conversion-<digest of the source files>` and then writes the
+sample; a changed RG_data converts again by itself.
+
 ## Import into a local stack
 
 1. Start a local stack, for example `docker compose up --build` from the repository root,
