@@ -541,7 +541,8 @@ v2 with facts. HTTP: `POST /connector/blobs` (batch fetch by blob IDs, streamed,
 immutable).
 
 **MCP endpoint** (new tools): `read_term_cards`, `find_term_usage`, `list_skills`,
-`read_skill`, `read_skill_file`, `list_process_items`, `read_process_item`,
+`read_skill`, `read_skill_file`, `list_process_items`, `find_process_items`, `item_usages`,
+`read_process_item`,
 `validate_definition`. `propose_change_set` accepts the new item kinds within the step's
 `allowed_item_kinds`.
 
@@ -714,3 +715,50 @@ Three generic parts make that possible; the annual-reports seed uses them
 
 Not built: the connector's memo (P-6) for Python tools; trial runs of unreviewed tools;
 choosing the workspace file from a list (the participant types its path).
+
+## As built: reuse first (2026-10-20)
+
+### Reuse first
+
+Johannes's implementation brief of 2026-10-20: processes built inside DMW build on
+existing steps, sub-Workflows, tools, skills and artifacts. Search before creating an
+item, read promising matches, and reuse or extend them. Inspect usages before changing
+an item so its consumers and their pinned versions are visible.
+
+- MCP `find_process_items({query, kinds?, limit?})` searches the Thread's bound content
+  version. `limit` defaults to 10 (1–100, also bounded by `maximum_listed_items`). It
+  returns ranked items with kind, name, description, blob version, exact reference and
+  structured interfaces: step inputs, slots, outputs, proposal targets, tools and skills;
+  Workflow steps and exports; tool runtime and declared inputs/outputs. Tools retain
+  their header description. `read_process_item` opens a selected exact reference.
+- MCP `item_usages({ref})` returns direct consumers at that same content version,
+  including the consumer's exact version, target version and field path. A bare item ID
+  matches every pin; `item@blob` matches one version. Floating item selectors resolve
+  against the queried content version. Prose and code mentions are not bindings.
+- Existing steps that offer `list_process_items` also offer these two read-only tools.
+  Registry descriptions guide the agent toward discovery before a proposal.
+- `GET /projects/{project_id}/content/process-items/search` accepts `query`, repeated
+  optional `kinds` and `limit`, requires project read permission, and searches merged
+  main. New step, artifact, skill and label-list forms show **Similar existing items**
+  while the author types. Each match opens its exact version. Steps and Workflows can
+  be carried into the chosen Workflow editor through **Use in a Workflow**.
+
+Ranking is one pure lexical function. Unicode-normalised, case-folded tokens score
+query coverage with weights 4 for name, 2 for description and 1 for structured fields;
+an exact normalised name adds 4. Zero-overlap items are omitted. Ties sort by name and
+exact reference. Tool-step outputs reuse the existing step catalogue's built-in tool
+interfaces or the pinned item tool's declared interface. Search and usages share a
+reverse-reference content projection built once per immutable collection version,
+retaining at most 16 versions per content module. It is rebuilt after cache eviction or
+server restart, without adding a database migration.
+
+The ordinary conflict check includes `possible_duplicate` findings for newly added
+items of the same kind, including pairs added together. Identity is excluded from
+SHA-256 content digests. Identical content is `check`, with “identical to &lt;item&gt;”.
+Identical tool code (excluding its header) or Unicode/case/whitespace-normalised prompt
+text is also `check`. Otherwise a token-Dice similarity of name **or** description at
+least `content.possible_duplicate_similarity` (default **0.85**, range 0–1) is `info`:
+“similar to &lt;item&gt;, consider reusing or extending it”. Empty fields never match.
+Edits and unrelated items produce no duplicate finding. Each finding links the new
+item and the matching existing version in the review page. These findings use the
+existing severity counts, persistence, result limit and review rules.
