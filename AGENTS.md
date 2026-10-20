@@ -43,6 +43,10 @@ as the functionality still works and the result is cleaner.
   without being asked. Its repos contain uncommitted and local-only work.
 - One checkout. Don't create worktrees, receipt folders, hash proofs or parked candidate
   branches. Commit small, coherent changes. Push only when asked.
+- **Reference branches** (Johannes, 2026-10-20): `mvp-1` (the signed-off demo,
+  `demo-2026-10-21`), `mvp-2` (the finished prototype) and, once it works end to end,
+  `mvp-3` (ResearchSpace and source connections). They mark each MVP to refer back to.
+  Never commit to, move or delete them; only Johannes moves one.
   <!-- DMW: d1675063 swept up another agent's staged files; ad0d306c dropped a section 4f4ff6f6 had just added; temporary-index commits left the shared index stale; a `uv run` sync deleted launchers of running servers (2026-10-20). -->
 - **The checkout is shared.** Commit through a temporary index read from the current
   HEAD (`GIT_INDEX_FILE`, `git read-tree HEAD`), add only your files or hunks, and check

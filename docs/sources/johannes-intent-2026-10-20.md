@@ -504,3 +504,11 @@ On the role being named `reference_vocabularies` (lane B's name) instead of the 
 On audit finding AUD-18 (a dedicated Claude profile still loads project-level settings in the folder it runs in), after Claude Code got its own dedicated DMW profile:
 
 > I mean that is fine, we want claude to be able to manage things itself on its end, same for codex, without the connectors capabilities the models might be worse, that said, the user has to opt in for using tits own conenctor harnesses anyways. And be able to port existing skill libraries with good suggestions as well if they want to
+
+## MVP 3, reference branches and the full app, same day, verbatim
+
+> when the MVP 1 2 and 3 are done, please now continue on the completion of the full app on the next batch, make srue the MCPs are all on their own branches to go back to when refering to references. I ll wait forthe screenshots in chat
+
+Asked what MVP 3 is:
+
+> Yes MVP 3 means the Research space and soruce connections so it works all the way en to end
