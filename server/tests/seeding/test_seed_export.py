@@ -10,7 +10,13 @@ from typing import TYPE_CHECKING, Final, cast
 import pytest
 
 from dmw.content import canonical_json_bytes
-from dmw.seeding import DmwApiClient, SeedingFailedError, read_process_seed, seed_processes
+from dmw.seeding import (
+    DmwApiClient,
+    SeedingFailedError,
+    change_set_history,
+    read_process_seed,
+    seed_processes,
+)
 from dmw.seeding.api_client import (
     ItemEntry,
     ItemVersionOrigin,
@@ -18,6 +24,7 @@ from dmw.seeding.api_client import (
     ProjectSummary,
 )
 from dmw.seeding.process_seed import git_blob_id
+from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem
 from dmw.seeding.seed_export import PROVENANCE_FILE, ItemSelection, export_items
 from tests.seed.seed_files import SEED_DIRECTORY
 from tests.seeding.in_process import (
@@ -31,6 +38,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from fastapi.testclient import TestClient
+    from pydantic import JsonValue
 
 PROJECT_NAME: Final = "Fictional demo"
 ANNOTATE_AND_MODEL: Final = "01a153ae-35c1-736a-b530-cd9b75a3865e"
@@ -243,3 +251,108 @@ def test_selection_terms_add_up() -> None:
     assert selection.item_ids == {FIRST}
     assert selection.with_dependencies == {SECOND}
     assert not selection.everything
+
+
+def _bindings(item_id: str, libraries: dict[str, JsonValue]) -> bytes:
+    return canonical_json_bytes(
+        {
+            "content": {"libraries": libraries, "module": "project", "roles": {}},
+            "derived_from": [],
+            "format": "dmw-artifact/1",
+            "item_id": item_id,
+            "media_type": "application/json",
+            "name": "Fictional bindings",
+            "schema": "dmw-bindings/1",
+        }
+    )
+
+
+def test_a_project_seed_gets_its_bindings_without_the_servers_library_pins(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "seed.json").write_text(
+        '{"items": ["items"], "libraries": [{"project": "Fictional library", "seed": "../lib"}]}',
+        encoding="utf-8",
+    )
+    pinned: dict[str, JsonValue] = {
+        "01a153ae-35c1-736a-b530-0000000000aa": f"{COLLECTION}@{'d' * 40}"
+    }
+    files = {FIRST: _bindings(FIRST, pinned), SECOND: _artifact(SECOND, "b")}
+
+    report = export_items(
+        cast("DmwApiClient", _FakeApi(files)),
+        project_name=PROJECT_NAME,
+        selection=ItemSelection.parse("all"),
+        seed_directory=tmp_path,
+    )
+
+    written = {item.entry.item_id: tmp_path / item.path for item in report.items}
+    assert written[FIRST].read_bytes() == _bindings(FIRST, {})
+    assert written[SECOND].read_bytes() == files[SECOND]
+
+
+ORIGINAL: Final = "01a153ae-35c1-736a-b530-0000000000e1"
+REPLAY: Final = "01a153ae-35c1-736a-b530-0000000000e2"
+NEW: Final = "01a153ae-35c1-736a-b530-0000000000e3"
+LOADER: Final = "01a153ae-35c1-736a-b530-0000000000e4"
+
+
+def test_a_history_leaves_out_replays_of_change_sets_an_earlier_history_holds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A server that loaded the seed replayed its history under new change set IDs, and the
+    loader made its own change sets; only the change sets merged there since are new."""
+    replayed = ReplayedChangeSet(
+        recorded_change_set_id=REPLAY,
+        title=f"Add the notes (saved run {ORIGINAL})",
+        merged=True,
+        merge_reason="Fictional.",
+        items=(ReplayedItem(kind="artifact", item_id=FIRST, operation="create", file="a"),),
+    )
+    new = replayed.model_copy(update={"recorded_change_set_id": NEW, "title": "Revise the notes"})
+    loader = replayed.model_copy(
+        update={"recorded_change_set_id": LOADER, "title": "Seed fictional: items"}
+    )
+    by_id = {
+        change_set.recorded_change_set_id: change_set for change_set in (replayed, loader, new)
+    }
+    monkeypatch.setattr(
+        change_set_history,
+        "recorded_change_set",
+        lambda _api, change_set_id, _heads: by_id[change_set_id],
+    )
+    monkeypatch.setattr(change_set_history, "_merge_order", lambda *_: {"c1": 0, "c2": 1, "c3": 2})
+    origins = {
+        FIRST: [
+            ItemVersionOrigin.model_validate(
+                {
+                    "reference": f"{FIRST}@{'1' * 40}",
+                    "introduced_in": f"{COLLECTION}@c{number}",
+                    "made_by": {
+                        "change_set_id": change_set_id,
+                        "thread": None,
+                        "workflow": None,
+                        "origin_entries": [],
+                    },
+                }
+            )
+            for number, change_set_id in ((1, REPLAY), (3, LOADER), (2, NEW))
+        ]
+    }
+    earlier = replayed.model_copy(
+        update={"recorded_change_set_id": ORIGINAL, "title": "Add the notes"}
+    )
+
+    history = change_set_history.export_history(
+        cast("DmwApiClient", None),
+        project_id="project-1",
+        project_name=PROJECT_NAME,
+        model_version="c3",
+        origins=origins,
+        keeps=lambda _kind, _item_id: True,
+        recorded_before={ORIGINAL},
+        recorded_titles={earlier.replay_title},
+        loader_title_prefix="Seed fictional: ",
+    )
+
+    assert [change_set.recorded_change_set_id for change_set in history.change_sets] == [NEW]

@@ -40,6 +40,7 @@ _VERSION_REFERENCE: Final = re.compile(
     r"(?P<id>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})@(?P<version>[0-9a-f]{40})"
 )
 NO_AGENT: Final = "no agent: tool steps only"
+PROPOSE_CHANGE_SET: Final = "propose_change_set"
 _REPLAY_SUFFIX: Final = re.compile(r" \(saved run [0-9a-f-]{36}\)$")
 
 
@@ -187,15 +188,32 @@ def _entries(api: DmwApiClient, thread_id: str) -> Iterator[dict[str, JsonValue]
 def _change_set_ids(entries: Sequence[dict[str, JsonValue]]) -> tuple[str, ...]:
     found: list[str] = []
     for entry in entries:
-        output = _object(entry["payload"]).get("output")
-        if (
-            isinstance(output, dict)
-            and output.get("output_kind") == "change_set"
-            and output.get("collection", "project_content") == "project_content"
-            and output["change_set_id"] not in found
-        ):
-            found.append(str(output["change_set_id"]))
+        proposed = _proposed(_object(entry["payload"]))
+        if proposed is not None and proposed["change_set_id"] not in found:
+            found.append(str(proposed["change_set_id"]))
     return tuple(found)
+
+
+def _proposed(payload: dict[str, JsonValue]) -> dict[str, JsonValue] | None:
+    """The project change set an entry names as made: a step's output, or what a
+    `propose_change_set` call in a reply turn returned (a free Thread has no step)."""
+    output = payload.get("output")
+    if (
+        isinstance(output, dict)
+        and output.get("output_kind") == "change_set"
+        and output.get("collection", "project_content") == "project_content"
+    ):
+        return output
+    result = payload.get("result_summary")
+    if (
+        payload.get("kind") == "tool_call"
+        and payload.get("tool") == PROPOSE_CHANGE_SET
+        and payload.get("outcome") == "ok"
+        and isinstance(result, dict)
+        and isinstance(result.get("change_set_id"), str)
+    ):
+        return result
+    return None
 
 
 def _user_ids(entries: Sequence[dict[str, JsonValue]]) -> set[str]:
@@ -245,16 +263,11 @@ def recorded_heads(entries: Sequence[dict[str, JsonValue]]) -> dict[str, tuple[s
     """Each project change set's heads the entries name, in the order they appear."""
     heads: dict[str, list[str]] = {}
     for entry in entries:
-        output = _object(entry["payload"]).get("output")
-        if (
-            isinstance(output, dict)
-            and output.get("output_kind") == "change_set"
-            and output.get("collection", "project_content") == "project_content"
-            and isinstance(output.get("head"), str)
-        ):
-            found = heads.setdefault(str(output["change_set_id"]), [])
-            if output["head"] not in found:
-                found.append(str(output["head"]))
+        proposed = _proposed(_object(entry["payload"]))
+        if proposed is not None and isinstance(proposed.get("head"), str):
+            found = heads.setdefault(str(proposed["change_set_id"]), [])
+            if proposed["head"] not in found:
+                found.append(str(proposed["head"]))
     return {change_set_id: tuple(found) for change_set_id, found in heads.items()}
 
 

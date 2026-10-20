@@ -15,7 +15,13 @@ made in one project becomes a reusable seed.
 - **History** (`with_history`). Every merged change set that brought an earlier version of
   an exported item, restricted to the exported items, into `<history>/<commit>.json`, the
   folder `seed.json` names (`history/` by default; `change_set_history.py`): the seed
-  replays it before `items/`, so pins to earlier versions (saved runs) resolve.
+  replays it before `items/`, so pins to earlier versions (saved runs) resolve. A change
+  set the seed's history already holds under its replay title (replayed on the exporting
+  server under a new ID) is not written again, nor are the loader's own change sets for this
+  seed (`Seed <name>: …`): loading the seed makes them again from its folders.
+- **Library pins.** A project seed that names libraries gets its bindings artifact without
+  them (`"libraries": {}`), and never in its history: a pin names a project on the
+  exporting server, and the loader pins each library it loads (PG-5).
 
 A file already in the seed for the same item ID is replaced under its own name, in
 whichever item folder `seed.json` names it is in; a new item gets a file named after it in
@@ -31,6 +37,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.content import (
+    BINDINGS_SCHEMA,
     ITEM_KIND_LAYOUTS,
     ArtifactContent,
     ProjectItemKind,
@@ -47,6 +54,7 @@ from dmw.seeding.change_set_history import (
     history_bytes,
     read_history_folder,
     recorded_ids,
+    recorded_titles,
 )
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.process_seed import (
@@ -56,6 +64,7 @@ from dmw.seeding.process_seed import (
     read_seed_manifest,
     saved_run_heads,
 )
+from dmw.seeding.process_seeding import change_set_title
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -158,10 +167,15 @@ def export_items(  # noqa: PLR0913 - the source, the selection, then where and h
     exported: list[ExportedItem] = []
     origins: dict[str, list[ItemVersionOrigin]] = {}
     provenance = _read_provenance(seed_directory)
-    seed_files = _SeedFiles(seed_directory, read_seed_manifest(seed_directory).items)
+    manifest = read_seed_manifest(seed_directory)
+    seed_files = _SeedFiles(seed_directory, manifest.items)
+    unpinned: set[str] = set()
     for item_id in sorted(chosen, key=lambda chosen_id: (entries[chosen_id].kind, chosen_id)):
         entry = entries[item_id]
         content = file_of(item_id)
+        if manifest.libraries and entry.kind == ProjectItemKind.ARTIFACT and _is_bindings(content):
+            content = _without_library_pins(content)
+            unpinned.add(item_id)
         path = seed_files.path_for(entry, content)
         (seed_directory / path).parent.mkdir(parents=True, exist_ok=True)
         (seed_directory / path).write_bytes(content)
@@ -179,7 +193,9 @@ def export_items(  # noqa: PLR0913 - the source, the selection, then where and h
             project_name=project_name,
             commit=commit,
             origins=origins,
-            keeps=lambda kind, item_id: item_id in chosen or selection.selects_kind(kind),
+            keeps=lambda kind, item_id: (
+                item_id not in unpinned and (item_id in chosen or selection.selects_kind(kind))
+            ),
         )
     return ExportReport(
         model_version=f"{latest.collection_id}@{commit}", items=tuple(exported), history=history
@@ -209,6 +225,8 @@ def _write_history(  # noqa: PLR0913 - the source, then what was exported
         origins=origins,
         keeps=keeps,
         recorded_before=recorded_ids(earlier),
+        recorded_titles=recorded_titles(earlier),
+        loader_title_prefix=change_set_title(seed_directory.resolve().name, ""),
         heads=saved_run_heads(seed_directory, manifest),
     )
     if not history.change_sets:
@@ -217,6 +235,17 @@ def _write_history(  # noqa: PLR0913 - the source, then what was exported
     folder.mkdir(parents=True, exist_ok=True)
     (seed_directory / path).write_bytes(history_bytes(history))
     return path
+
+
+def _is_bindings(content: bytes) -> bool:
+    item = read_item_file(content).content
+    return isinstance(item, ArtifactContent) and item.schema_name == BINDINGS_SCHEMA
+
+
+def _without_library_pins(content: bytes) -> bytes:
+    stored = json.loads(content)
+    stored["content"]["libraries"] = {}
+    return canonical_json_bytes(stored)
 
 
 def _is_item_id(text: str) -> bool:

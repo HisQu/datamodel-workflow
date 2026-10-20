@@ -79,13 +79,17 @@ def export_history(  # noqa: PLR0913 - the source, then what to keep
     origins: Mapping[str, Sequence[ItemVersionOrigin]],
     keeps: Callable[[str, str], bool],
     recorded_before: Collection[str],
+    recorded_titles: Collection[str] = (),
+    loader_title_prefix: str | None = None,
     heads: Mapping[str, Sequence[str]] | None = None,
 ) -> ChangeSetHistory:
     """The merged change sets that brought a version of the items in `origins` (item ID
     → its versions' origins), oldest merge first, each restricted to the items `keeps`
     (kind, item ID) selects, removed ones too, leaving out change sets in `recorded_before`
-    (an earlier export). `heads` names, per change set, earlier heads the seed's saved runs
-    read, which become its revisions."""
+    (an earlier export) and replays of them (`recorded_titles`, their replay titles: a
+    server that loaded the seed replayed them under new IDs), and the loader's own change
+    sets for the seed, whose titles start with `loader_title_prefix`. `heads` names, per
+    change set, earlier heads the seed's saved runs read, which become its revisions."""
     merge_order = _merge_order(api, project_id, model_version)
     merged_in: dict[str, str] = {}
     for item_origins in origins.values():
@@ -114,12 +118,21 @@ def export_history(  # noqa: PLR0913 - the source, then what to keep
                 )
             )
             is not None
+            and restricted.replay_title not in recorded_titles
+            and not (loader_title_prefix and restricted.title.startswith(loader_title_prefix))
         ),
     )
 
 
 def history_bytes(history: ChangeSetHistory) -> bytes:
     return canonical_json_bytes(history.model_dump(mode="json"))
+
+
+def recorded_titles(histories: Iterable[ChangeSetHistory]) -> frozenset[str]:
+    """The replay titles of the change sets the histories hold."""
+    return frozenset(
+        change_set.replay_title for history in histories for change_set in history.change_sets
+    )
 
 
 def recorded_ids(histories: Iterable[ChangeSetHistory]) -> frozenset[str]:
