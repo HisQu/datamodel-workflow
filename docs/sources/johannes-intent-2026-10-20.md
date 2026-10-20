@@ -460,3 +460,7 @@ Daniel then pointed to RGO 0.5.0 on branch `rgo-0.5.0-rg-vi-02029` (FCO 0.7.0 is
 ## Guided connector setup, same day, verbatim
 
 > one thign we need for the fronend, is a guided connector setup step for when you first create an accoutn so you get guided through the setup process
+
+## Translations after the English text settles, same day, verbatim
+
+> also the i18n text translation stuff shoudl be done once we settle on the english version for the app so we don'T redo this overand over again, just make sure the texts are centralized and properly in the sorted heirarchical file setup for language that is userfacing

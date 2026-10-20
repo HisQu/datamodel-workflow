@@ -151,6 +151,7 @@ FR-MODEL-3 is met by the one-time reviewed CSV import; see [acceptance notes](ac
 | Q-87: a graph view of instance data. Proposal: after the MVP | open-questions Q-87 | open | ABox view |
 | FR-UI-2: combinable, linked views for Threads, Workflows, Ontology and Source | requirements §11 "later" | partial: the views exist, final design open | — |
 | FR-UI-3: Thread overview modelled on T3 Code, multitasking | requirements §11 "later" | partial: Thread list with live status | — |
+| User-facing text: English is the source; German is translated in one pass once the English text settles. Split `frontend/src/i18n/locales/{en,de}/common.json` (2,739 lines each, 34 areas) into one sorted file per area, merged into the same namespace so no call site changes; a test enforces sorted keys, parity and areas; a script lists German entries whose English source changed since translation (like gettext's fuzzy flag). Server-written user-facing text (check results) becomes codes with parameters rendered from the locale files | [statement](sources/johannes-intent-2026-10-20.md#translations-after-the-english-text-settles-same-day-verbatim); the design review of 2026-10-20 | not started | the English copy pass from the design review |
 
 ## 7. Knowledge data and RDF
 
