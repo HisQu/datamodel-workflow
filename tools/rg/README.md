@@ -74,6 +74,23 @@ uv run --project ../../server python -m dmw_rg.dry_run \
 The dry run reads the server's limits from its configuration (`--server-configuration`
 names a local TOML file if yours changes them). Use the same chunk limits as the upload.
 
+## Sample for a seed
+
+The RG project seed (`server/seed/rg`) imports a sample, not all 72,070 entries: the full
+import takes about 30 minutes on a Windows PC, because the server syncs every stored
+document to disk ([docs/demo/rg/README.md](../../docs/demo/rg/README.md)). The sample is
+deterministic: from each of RG 1 to RG 9 it takes 40 entries spread evenly over the volume,
+plus every entry a saved example run names. From `tools/rg/`:
+
+```sh
+python -m dmw_rg.sample --conversion-directory ../../.local/rg-import \
+    --output-file ../../.local/rg-import/sample.jsonl \
+    --include-keys-from ../../server/seed/rg/rg-derived/saved-runs \
+    [--per-volume 40] [--volume "RG 4" …] [--all]
+```
+
+`--all` writes every entry of every volume, for `just seed-rg-full`.
+
 ## Import into a local stack
 
 1. Start a local stack, for example `docker compose up --build` from the repository root,
