@@ -432,3 +432,11 @@ On Q-101, whose account answers a colleague's message in a shared Thread:
 On where the vocabulary files are hosted, recommendation (a) the public HisQu website:
 
 > Ye we can do that, i lla sk Daniel Motz for the maintaining part of it
+
+On the revised Q-99 proposal (retire for housekeeping, withdraw for bad apples):
+
+> Yes pleae do that!
+
+On the Claude Code login on Kraris-GPTler (keep (c) for now, (b) later):
+
+> I agree on your assessment i ll be in office on thursday to shut down the PC i need a reminder scheduled for that but i can do that myself, i ll get back to you on that
