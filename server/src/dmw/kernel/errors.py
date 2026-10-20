@@ -296,6 +296,9 @@ class ErrorCode(Enum):
     ITEM_TOOLS_DENIED = ErrorCodeSpecification(
         "item_tools_denied", HTTPStatus.FORBIDDEN, "Item tools denied"
     )
+    TOOL_CONSENT_REQUIRED = ErrorCodeSpecification(
+        "tool_consent_required", HTTPStatus.FORBIDDEN, "Approve this tool on the host's PC"
+    )
     WORKSPACE_ACCESS_DENIED = ErrorCodeSpecification(
         "workspace_access_denied", HTTPStatus.FORBIDDEN, "Workspace access denied"
     )

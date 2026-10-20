@@ -58,6 +58,12 @@
     "output_upload": {
       "url": "https://dmw.example.invalid/api/connector/tool-uploads/0192f0d0-2222-7000-8000-000000000042",
       "token": "dmwt_fictional-upload-token"
+    },
+    "provenance": {
+      "author": "Ortwin Fabelmann",
+      "reviewers": [
+        "Cy Curator"
+      ]
     }
   }
 }

@@ -34,6 +34,7 @@ from dmw.content.process.values import ItemValue
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind, item_paths
 from dmw.content.project.project_repository import list_item_files, required_blob
+from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process_repository import (
     is_reviewed,
@@ -58,8 +59,17 @@ if TYPE_CHECKING:
     from dmw.content.project.item_contents import AnyItemContent
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project_content import ProjectContentService
-    from dmw.kernel.ids import ItemId, ProjectId
+    from dmw.kernel.ids import ItemId, ProjectId, UserId
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId
+
+
+@dataclass(frozen=True, slots=True)
+class ItemReview:
+    """Who brought an item version into `main`: the change set's author and the reviewers
+    who approved the merged head (the author among them when they reviewed their own)."""
+
+    author: UserId
+    reviewers: tuple[UserId, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -353,6 +363,22 @@ class ProcessItemService:
             ),
             None,
         )
+
+    async def item_review(self, reference: VersionRef) -> ItemReview | None:
+        """The author and approving reviewers of the change set that merged this version;
+        `None` for a version that reached `main` without one (seeded content). Shown to a
+        PC owner before a tool version first runs there (security review H-1)."""
+        merged = await self.merged_change_set_of(reference)
+        if merged is None or merged.merge is None:
+            return None
+        head = merged.merge.change_set_head
+        decisions = await self._context.records.review_decisions.list_for(merged.change_set_id)
+        approvers = (
+            decision.reviewer
+            for decision in decisions
+            if decision.kind is ReviewDecisionKind.APPROVE and decision.reviewed_head == head
+        )
+        return ItemReview(author=merged.opened_by, reviewers=tuple(dict.fromkeys(approvers)))
 
     async def item_value(self, version: CollectionVersionRef, selector: ItemSelector) -> ItemValue:
         """The item a selector names at a model version, of whatever kind, as an `item`

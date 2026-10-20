@@ -1101,6 +1101,7 @@ export const serverToConnectorSchema: object = {
             "tool_failed",
             "tool_output_too_large",
             "item_tools_denied",
+            "tool_consent_required",
             "workspace_access_denied",
             "tool_input_unavailable",
             "tool_environment_failed",
@@ -1279,6 +1280,41 @@ export const serverToConnectorSchema: object = {
         "maximum_bytes"
       ],
       "title": "ToolOutputUploadDeclaration",
+      "type": "object"
+    },
+    "ToolProvenance": {
+      "description": "Who wrote and who reviewed the tool version, by display name, for the PC owner's\nconsent before the version first runs on their PC (security review H-1).",
+      "properties": {
+        "author": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who opened the change set that merged the version; `None` when it reached `main`\nwithout one (seeded content).",
+          "title": "Author"
+        },
+        "reviewers": {
+          "description": "Who approved the merged head; empty when nobody did.",
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Reviewers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "author",
+        "reviewers"
+      ],
+      "title": "ToolProvenance",
       "type": "object"
     },
     "ToolRunLimits": {
@@ -1469,6 +1505,18 @@ export const serverToConnectorSchema: object = {
           ],
           "default": null,
           "description": "Set when an output is declared with an `upload`. Outside `tool`, so the frozen input's\ndigest does not change with each attempt's token."
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who wrote and reviewed the tool version, for the PC owner's consent; outside `tool`,\nas display names may change. `None` from a server that does not send it."
         }
       },
       "required": [

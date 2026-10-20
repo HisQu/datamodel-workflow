@@ -23,6 +23,7 @@ import { ApiTurnRoute } from "../routes/api/apiTurnRoute.js";
 import { CombinedSessionDirectory } from "../routes/sessionDirectory.js";
 import { LocalFirstApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import type { SecretStore } from "../secrets/secretStore.js";
+import { toolConsentGate, ToolConsentStore, type ToolConsentRequest } from "../tools/consent/toolConsent.js";
 import { offeredToolRuntimes } from "../tools/offeredToolRuntimes.js";
 import { removeLeftoverRunFolders } from "../tools/runFolder.js";
 import { ToolRunner } from "../tools/toolRunner.js";
@@ -40,6 +41,8 @@ export interface ConnectorRuntimeInput {
   readonly apiKeyStore: SecretStore;
   readonly deviceKeyStore: SecretStore;
   readonly logger: Logger;
+  /** Tells the person at the terminal that a tool version waits for their approval. */
+  readonly onToolConsentRequest?: (request: ToolConsentRequest) => void;
 }
 
 /** How often the running connector looks for facts another process recorded. */
@@ -108,6 +111,10 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     runner = new TurnRunner({
       configuration,
       serverOrigin: input.origin,
+      toolConsent: toolConsentGate(configuration.tool_consent, new ToolConsentStore(input.serverDirectory), (request) => {
+        logger.log("warn", "tool_consent_requested", { tool_ref: request.tool_ref, project_id: request.project_id });
+        input.onToolConsentRequest?.(request);
+      }),
       journal,
       sessions,
       agentIsReady: (agentId) => reporter.agentIsReady(agentId),

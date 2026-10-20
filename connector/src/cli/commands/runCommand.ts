@@ -35,6 +35,10 @@ export async function runCommand(flags: CommonFlags): Promise<number> {
       apiKeyStore: context.apiKeys,
       deviceKeyStore: context.deviceKeys,
       logger: context.logger.child({ server: server.origin }),
+      onToolConsentRequest: (request) => {
+        printLine(`The tool ${request.tool_name} (${request.tool_ref}) asks to run on this PC for the first time; its step failed.`);
+        printLine("Approve it with `dmw-connector tools approve` in another terminal, then run the step again.");
+      },
     },
     stop.signal,
   );

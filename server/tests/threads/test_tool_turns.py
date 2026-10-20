@@ -126,6 +126,12 @@ async def test_a_fake_connector_completes_a_tool_turn_and_each_output_is_recorde
         start = at(socket.of_type("turn.start")[0], "payload")
         request = ToolRunRequest.model_validate(at(start, "tool"))
         assert at(start, "route") == {"kind": "tool_runtime", "runtime": "node"}
+        # Who wrote and reviewed the version, for the PC owner's consent (security H-1):
+        # this test merges without an approval, so nobody reviewed it.
+        assert at(start, "provenance") == {
+            "author": f"Fictional user {str(world.host)[-4:]}",
+            "reviewers": [],
+        }
         assert at(start, "step_key") == "expand"
         assert at(start, "input_digest") == tool_input_digest(request)
         assert request.tool.ref == tool

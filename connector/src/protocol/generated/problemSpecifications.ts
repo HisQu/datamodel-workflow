@@ -311,6 +311,10 @@ export const problemCodeSpecifications = {
     "status": 403,
     "title": "Item tools denied"
   },
+  "tool_consent_required": {
+    "status": 403,
+    "title": "Approve this tool on the host's PC"
+  },
   "workspace_access_denied": {
     "status": 403,
     "title": "Workspace access denied"

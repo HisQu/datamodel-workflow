@@ -173,6 +173,17 @@ class ToolRunRequest(ProtocolModel):
     identity to its memo key."""
 
 
+class ToolProvenance(ProtocolModel):
+    """Who wrote and who reviewed the tool version, by display name, for the PC owner's
+    consent before the version first runs on their PC (security review H-1)."""
+
+    author: ShortText | None
+    """Who opened the change set that merged the version; `None` when it reached `main`
+    without one (seeded content)."""
+    reviewers: list[ShortText]
+    """Who approved the merged head; empty when nobody did."""
+
+
 class ToolTurnStart(ProtocolModel):
     """The `turn.start` payload of a tool turn."""
 
@@ -193,6 +204,9 @@ class ToolTurnStart(ProtocolModel):
     output_upload: ToolOutputUpload | None = None
     """Set when an output is declared with an `upload`. Outside `tool`, so the frozen input's
     digest does not change with each attempt's token."""
+    provenance: ToolProvenance | None = None
+    """Who wrote and reviewed the tool version, for the PC owner's consent; outside `tool`,
+    as display names may change. `None` from a server that does not send it."""
 
 
 class ToolRuntimeIdentity(ProtocolModel):

@@ -15,6 +15,7 @@ import { keysCommand } from "./commands/keysCommand.js";
 import { pairCommand } from "./commands/pairCommand.js";
 import { runCommand } from "./commands/runCommand.js";
 import { statusCommand } from "./commands/statusCommand.js";
+import { toolsCommand } from "./commands/toolsCommand.js";
 import { NoTerminalError, printError, printLine } from "./terminal.js";
 
 const help = `dmw-connector: runs DMW turns on this PC through your agents or API keys.
@@ -24,6 +25,7 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
   dmw-connector status                                pairings, agents, routes, journal
   dmw-connector keys set <name> | list | remove <name>
   dmw-connector agents login <agent>                  the agent's own login, dedicated profile
+  dmw-connector tools list | approve | forget <ref>   approve each tool version before it first runs here
   dmw-connector capabilities [list]                   what each route and model can do, with sources
   dmw-connector capabilities probe <route> [model]    test one route; an API model costs one small request
   dmw-connector forget [--server <url>]               delete this PC's key for a server
@@ -66,6 +68,8 @@ async function main(argv: readonly string[]): Promise<number> {
       return await keysCommand(positionals[0], positionals[1], flags);
     case "agents":
       return await agentsCommand(positionals[0], positionals[1], flags);
+    case "tools":
+      return await toolsCommand(positionals[0], positionals[1], flags);
     case "capabilities":
       return await capabilitiesCommand(positionals, flags);
     case "forget":

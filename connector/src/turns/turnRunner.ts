@@ -1,5 +1,6 @@
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { ServerOrigin } from "../config/serverOrigin.js";
+import type { ToolConsentGate } from "../tools/consent/toolConsent.js";
 import type { AcceptedTurn, AgentJournalTurnRecord, JournalTurnRecord } from "../journal/journalTypes.js";
 import type { TurnJournal } from "../journal/turnJournal.js";
 import type { Logger } from "../logging/logger.js";
@@ -43,6 +44,8 @@ export interface TurnRunnerDependencies {
   readonly routes: { readonly agent: TurnRoute; readonly apiKey: TurnRoute };
   /** Runs tool turns (processes.md P-6); tool turns arrive only with feature `tool_runs/1`. */
   readonly tools: ToolRunner;
+  /** The PC owner's consent to each tool version (security review H-1). */
+  readonly toolConsent: ToolConsentGate;
   readonly sessions: SessionDirectory;
   readonly agentIsReady: (agentId: string) => boolean;
   readonly agentProcessCount: () => number;
@@ -162,6 +165,7 @@ export class TurnRunner {
         configuration,
         serverOrigin: this.dependencies.serverOrigin,
         runtimeAvailable: (runtime) => tools.identityOf(runtime) !== undefined,
+        consent: (toolTurn) => this.dependencies.toolConsent.check(toolTurn),
         runningTurnCount: this.running.size,
         runningToolRunCount: [...this.running.values()].filter((running) => isToolTurnStart(running.turn)).length,
       });

@@ -24,6 +24,7 @@ export type ConnectorProblemCode = Extract<
   | "provider_request_failed"
   | "context_limit_exceeded"
   | "item_tools_denied"
+  | "tool_consent_required"
   | "workspace_access_denied"
   | "tool_runtime_unavailable"
   | "tool_environment_failed"

@@ -162,6 +162,7 @@ export type Code =
   | "tool_failed"
   | "tool_output_too_large"
   | "item_tools_denied"
+  | "tool_consent_required"
   | "workspace_access_denied"
   | "tool_input_unavailable"
   | "tool_environment_failed"
@@ -389,6 +390,15 @@ export type Url1 = string;
  * Never logged.
  */
 export type Token1 = string;
+/**
+ * Who opened the change set that merged the version; `None` when it reached `main`
+ * without one (seeded content).
+ */
+export type Author = string | null;
+/**
+ * Who approved the merged head; empty when nobody did.
+ */
+export type Reviewers = string[];
 export type Protocol8 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
@@ -689,6 +699,11 @@ export interface ToolTurnStart {
    * digest does not change with each attempt's token.
    */
   output_upload?: ToolOutputUpload | null;
+  /**
+   * Who wrote and reviewed the tool version, for the PC owner's consent; outside `tool`,
+   * as display names may change. `None` from a server that does not send it.
+   */
+  provenance?: ToolProvenance | null;
 }
 /**
  * Run an item tool in a runtime of the connector, not through an agent.
@@ -776,6 +791,14 @@ export interface ToolRunLimits {
 export interface ToolOutputUpload {
   url: Url1;
   token: Token1;
+}
+/**
+ * Who wrote and who reviewed the tool version, by display name, for the PC owner's
+ * consent before the version first runs on their PC (security review H-1).
+ */
+export interface ToolProvenance {
+  author: Author;
+  reviewers: Reviewers;
 }
 /**
  * Reliable: re-sent until `turn.cancel.ack`.

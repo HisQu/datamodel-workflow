@@ -46,11 +46,16 @@ export function promptHidden(question: string): Promise<string> {
   });
 }
 export function confirm(question: string): Promise<boolean> {
+  return ask(`${question} [y/N] `).then((answer) => answer === "y");
+}
+
+/** One typed line, trimmed and lowercase. */
+export function ask(question: string): Promise<string> {
   const lines = readline.createInterface({ input: process.stdin, output: process.stdout });
   return new Promise((resolve) => {
-    lines.question(`${question} [y/N] `, (answer) => {
+    lines.question(question, (answer) => {
       lines.close();
-      resolve(answer.trim().toLowerCase() === "y");
+      resolve(answer.trim().toLowerCase());
     });
   });
 }

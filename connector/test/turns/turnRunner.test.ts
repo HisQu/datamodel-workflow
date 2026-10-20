@@ -49,6 +49,7 @@ function setUp(journalFile = path.join(temporaryDirectory("runner"), "journal.js
   const journal = TurnJournal.open(journalFile);
   const runner = new TurnRunner({
     serverOrigin: testServerOrigin,
+    toolConsent: { check: () => "run" },
     configuration: testConfiguration(extraToml),
     journal,
     routes: { agent: route, apiKey: route },

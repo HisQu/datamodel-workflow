@@ -81,6 +81,12 @@
       "run_digest": "sha256:b3e7325842af63d50339c7b2c6340f373cf9c9837a703c6f719990b7b00462fc"
     },
     "input_digest": "sha256:88f4a0a4d807d42bc23e456673fa5fff47cc3231402e09ff09d6e382e7223cab",
-    "output_upload": null
+    "output_upload": null,
+    "provenance": {
+      "author": "Ortwin Fabelmann",
+      "reviewers": [
+        "Cy Curator"
+      ]
+    }
   }
 }

@@ -143,6 +143,7 @@ export type Code =
   | "tool_failed"
   | "tool_output_too_large"
   | "item_tools_denied"
+  | "tool_consent_required"
   | "workspace_access_denied"
   | "tool_input_unavailable"
   | "tool_environment_failed"

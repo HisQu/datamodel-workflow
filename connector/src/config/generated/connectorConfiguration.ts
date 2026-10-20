@@ -41,6 +41,7 @@ export interface ConnectorConfiguration {
   limits: LimitsConfiguration;
   logging: LoggingConfiguration;
   tool_runtimes: ToolRuntimesConfiguration;
+  tool_consent: ToolConsentConfiguration;
   gta: GtaConfiguration;
 }
 /**
@@ -268,6 +269,19 @@ export interface PythonRuntimeConfiguration {
   uv_cache_directory: string;
 }
 /**
+ * Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime and dependencies; the answer is kept per tool version.
+ */
+export interface ToolConsentConfiguration {
+  /**
+   * ask: every tool version waits for `dmw-connector tools approve` before its first run here. trusted_projects: versions from the projects listed below run without asking, all others are asked. never: never ask; every reviewed version runs (the PC owner trusts each project's review).
+   */
+  mode: "ask" | "trusted_projects" | "never";
+  /**
+   * Project IDs whose reviewed tool versions run without asking when mode is trusted_projects. `dmw-connector tools list` shows each request's project.
+   */
+  trusted_projects: string[];
+}
+/**
  * The GTA sidecar that calls the providers of API-key routes (ADR-0020). It is installed with the Python tool runtime's uv settings.
  */
 export interface GtaConfiguration {
@@ -391,6 +405,22 @@ export interface PythonRuntimeConfiguration1 {
  */
 export interface ToolRuntimesConfiguration1 {
   python: PythonRuntimeConfiguration;
+}
+/**
+ * Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime and dependencies; the answer is kept per tool version.
+ *
+ * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
+ * via the `definition` "ToolConsentConfiguration".
+ */
+export interface ToolConsentConfiguration1 {
+  /**
+   * ask: every tool version waits for `dmw-connector tools approve` before its first run here. trusted_projects: versions from the projects listed below run without asking, all others are asked. never: never ask; every reviewed version runs (the PC owner trusts each project's review).
+   */
+  mode: "ask" | "trusted_projects" | "never";
+  /**
+   * Project IDs whose reviewed tool versions run without asking when mode is trusted_projects. `dmw-connector tools list` shows each request's project.
+   */
+  trusted_projects: string[];
 }
 /**
  * The GTA sidecar that calls the providers of API-key routes (ADR-0020). It is installed with the Python tool runtime's uv settings.

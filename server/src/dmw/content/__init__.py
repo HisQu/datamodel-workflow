@@ -299,6 +299,7 @@ from dmw.content.services.ontology import (
     TermSearchResult,
 )
 from dmw.content.services.process_items import (
+    ItemReview,
     ProcessItemService,
     StoredCapabilityOverrides,
     WorkflowListing,
@@ -434,6 +435,7 @@ __all__ = [
     "ItemRead",
     "ItemReadKind",
     "ItemReader",
+    "ItemReview",
     "ItemSelector",
     "ItemUsage",
     "ItemUsageReport",

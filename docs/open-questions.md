@@ -1147,6 +1147,13 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** item tools run on the host's connector in their own empty folder, with no access to the user's files by declaration and no keys ([processes.md P-5, P-6](components/processes.md#p-5--only-reviewed-tool-versions-run), [ADR-0015](adr/0015-tools-run-on-the-hosts-connector.md)). Q-46 decided that agents get DMW tools only until the PC owner allows more.
 - **Options:** (a) `item_tools = "allow"` in the shipped default profile, because only curator-reviewed code runs and it sees only its run folder; (b) `deny` by default; the PC owner turns it on once; (c) ask once at pairing.
 - **Proposal:** (c), with (a) preselected.
+- **As built (2026-10-20, security review H-1):** `item_tools = "allow"` stays the profile
+  default, and the connector asks once per tool **version** instead of once at pairing:
+  `[tool_consent] mode = "ask"` (default), `"trusted_projects"` or `"never"`. The owner
+  answers with `dmw-connector tools approve` after seeing name, version, author, reviewers,
+  runtime and dependencies; an unanswered version fails its turn with
+  `tool_consent_required` ([connector.md](components/connector.md#as-built-consent-to-each-tool-version)).
+  Johannes to confirm or change the default.
 - **Status:** open
 
 ### Q-82 · Testing tools before review

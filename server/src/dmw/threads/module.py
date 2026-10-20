@@ -275,6 +275,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         tokens,
         events,
         tool_files=content.process_items,
+        participants=participants,
         upload_tokens=upload_tokens,
         upload_url=f"{hub_settings.public_origin}{settings.tools.upload_path}",
         maximum_upload_bytes=settings.tools.maximum_upload_bytes,

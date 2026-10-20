@@ -155,6 +155,9 @@ connector-run: connector-build (_connector "run --server " + origin)
 # Delete this PC's connector key for the app from the OS keychain.
 connector-forget: (_connector "forget --server " + origin)
 
+# Show each tool version that waits to run on this PC for the first time (author, reviewers, dependencies) and approve or decline it.
+connector-approve-tool: connector-build (_connector "tools approve --server " + origin)
+
 # ---------------------------------------------------------------- maintain
 
 # Run every test and check, as CI does.

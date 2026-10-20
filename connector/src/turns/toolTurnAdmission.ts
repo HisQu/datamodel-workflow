@@ -2,6 +2,7 @@ import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { isOnServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
 import type { ToolRuntimeKind, ToolTurnStart } from "../protocol/messages.js";
+import type { ToolConsentDecision } from "../tools/consent/toolConsent.js";
 import { matchesGitBlobId } from "../tools/gitBlobId.js";
 import { workspaceFilesOf } from "./toolTurnSpecification.js";
 import type { TurnAdmission } from "./turnAdmission.js";
@@ -11,6 +12,8 @@ export interface ToolAdmissionContext {
   /** The paired server: the upload URL must be on it. */
   readonly serverOrigin: ServerOrigin;
   readonly runtimeAvailable: (runtime: ToolRuntimeKind) => boolean;
+  /** The PC owner's consent to this tool version; asked last, so only a turn that could run asks. */
+  readonly consent: (turn: ToolTurnStart) => ToolConsentDecision;
   readonly runningTurnCount: number;
   readonly runningToolRunCount: number;
 }
@@ -26,7 +29,8 @@ function reject(code: Extract<TurnAdmission, { kind: "reject" }>["code"], detail
  * nothing. The frozen input must be exactly what the server pinned: its digest, the tool
  * file's Git blob ID and every input value's digest. The PC owner's profile decides
  * whether reviewed tools run at all (`item_tools`, Q-81), and whether a tool may be given a
- * file from the profile's workspace (`item_tools_workspace`).
+ * file from the profile's workspace (`item_tools_workspace`). The owner's consent decides
+ * whether this tool version runs here (security review H-1).
  */
 export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext): TurnAdmission {
   const { configuration } = context;
@@ -64,5 +68,15 @@ export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext
   if (context.runningToolRunCount >= configuration.limits.maximum_concurrent_tool_runs) {
     return reject("connector_busy", "No free tool run slot.", true);
   }
-  return accept;
+  switch (context.consent(turn)) {
+    case "run":
+      return accept;
+    case "denied":
+      return reject("item_tools_denied", "The PC owner declined this tool version on this PC.");
+    case "ask":
+      return reject(
+        "tool_consent_required",
+        "This tool version has not run on the host's PC before. Its owner approves it there with `dmw-connector tools approve` (or `just connector-approve-tool`); then run the step again.",
+      );
+  }
 }

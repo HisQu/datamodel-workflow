@@ -467,6 +467,12 @@
         "title": "Item tools denied"
       }
     },
+    "tool_consent_required": {
+      "const": {
+        "status": 403,
+        "title": "Approve this tool on the host's PC"
+      }
+    },
     "workspace_access_denied": {
       "const": {
         "status": 403,
@@ -624,6 +630,7 @@
     "tool_failed",
     "tool_output_too_large",
     "item_tools_denied",
+    "tool_consent_required",
     "workspace_access_denied",
     "tool_input_unavailable",
     "tool_environment_failed",

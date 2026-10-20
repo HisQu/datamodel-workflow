@@ -8,8 +8,10 @@ retriable rejection.
 
 A tool turn (processes.md P-6) goes out as a `ToolTurnStart` with the tool file read from
 the content repository by its reference, only to a connector that agreed to `tool_runs/1`;
-to any other it fails at once with `tool_runtime_unavailable`. Built-in tool turns run on
-the server and are never sent.
+to any other it fails at once with `tool_runtime_unavailable`. It names who wrote and who
+reviewed the tool version (`provenance`), which the connector shows its owner before the
+version first runs there (security review H-1). Built-in tool turns run on the server and
+are never sent.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ from dmw.threads.connector_hub.protocol.tool_turns import (
     ToolOutputDeclaration,
     ToolOutputUpload,
     ToolOutputUploadDeclaration,
+    ToolProvenance,
     ToolRunRequest,
     ToolRuntimeRoute,
     ToolTurnStart,
@@ -49,14 +52,14 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
-    from dmw.content import ValueKind
+    from dmw.content import ItemReview, ValueKind
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ThreadId, TurnId
     from dmw.threads.connector_hub.connection import ConnectorConnection
     from dmw.threads.connector_hub.hub import ConnectorHub
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
-    from dmw.threads.ports import SessionTokens, ToolUploadTokens
+    from dmw.threads.ports import ParticipantDirectory, SessionTokens, ToolUploadTokens
     from dmw.threads.service.turn_results import TurnResults
 
 
@@ -64,6 +67,8 @@ class ToolFiles(Protocol):
     """Module B's tool files, by reference."""
 
     async def tool_file(self, reference: VersionRef) -> bytes: ...
+
+    async def item_review(self, reference: VersionRef) -> ItemReview | None: ...
 
 
 @final
@@ -74,6 +79,7 @@ class TurnSender:
         "_maximum_upload_bytes",
         "_not_before",
         "_now",
+        "_participants",
         "_results",
         "_storage",
         "_tokens",
@@ -90,6 +96,7 @@ class TurnSender:
         events: EventBus,
         *,
         tool_files: ToolFiles,
+        participants: ParticipantDirectory,
         upload_tokens: ToolUploadTokens,
         upload_url: str,
         maximum_upload_bytes: int,
@@ -101,6 +108,7 @@ class TurnSender:
         self._tokens = tokens
         self._events = events
         self._tool_files = tool_files
+        self._participants = participants
         self._upload_tokens = upload_tokens
         self._upload_url = upload_url
         self._maximum_upload_bytes = maximum_upload_bytes
@@ -252,9 +260,20 @@ class TurnSender:
                 if any(kind in UPLOADED_VALUE_KINDS for kind in run.outputs.values())
                 else None
             ),
+            provenance=await self._provenance(reference),
         )
         await connection.send(outbound.turn_start(now, start))
         await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+
+    async def _provenance(self, reference: VersionRef) -> ToolProvenance:
+        review = await self._tool_files.item_review(reference)
+        if review is None:
+            return ToolProvenance(author=None, reviewers=[])
+        names = await self._participants.display_names({review.author, *review.reviewers})
+        return ToolProvenance(
+            author=names.get(str(review.author), str(review.author)),
+            reviewers=[names.get(str(user), str(user)) for user in review.reviewers],
+        )
 
     def _upload_of(self, kind: ValueKind) -> ToolOutputUploadDeclaration | None:
         upload = UPLOADED_VALUE_KINDS.get(kind)

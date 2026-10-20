@@ -17,7 +17,8 @@ export const connectorConfigurationSchema: object = {
     "limits",
     "logging",
     "gta",
-    "tool_runtimes"
+    "tool_runtimes",
+    "tool_consent"
   ],
   "properties": {
     "servers": {
@@ -87,6 +88,10 @@ export const connectorConfigurationSchema: object = {
     },
     "tool_runtimes": {
       "$ref": "#/$defs/ToolRuntimesConfiguration",
+      "default": {}
+    },
+    "tool_consent": {
+      "$ref": "#/$defs/ToolConsentConfiguration",
       "default": {}
     },
     "gta": {
@@ -538,6 +543,36 @@ export const connectorConfigurationSchema: object = {
         "python": {
           "$ref": "#/$defs/PythonRuntimeConfiguration",
           "default": {}
+        }
+      }
+    },
+    "ToolConsentConfiguration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "trusted_projects"
+      ],
+      "description": "Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime and dependencies; the answer is kept per tool version.",
+      "properties": {
+        "mode": {
+          "enum": [
+            "ask",
+            "trusted_projects",
+            "never"
+          ],
+          "default": "ask",
+          "description": "ask: every tool version waits for `dmw-connector tools approve` before its first run here. trusted_projects: versions from the projects listed below run without asking, all others are asked. never: never ask; every reviewed version runs (the PC owner trusts each project's review)."
+        },
+        "trusted_projects": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "uniqueItems": true,
+          "default": [],
+          "description": "Project IDs whose reviewed tool versions run without asking when mode is trusted_projects. `dmw-connector tools list` shows each request's project."
         }
       }
     },

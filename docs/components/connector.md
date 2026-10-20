@@ -654,3 +654,38 @@ and runtime (processes.md P-7, ADR-0018, `src/tools/localData.ts`):
 granted both: Node through `--allow-fs-read`/`--allow-fs-write`, Python through the
 launcher's paths. Not built yet: a size bound with eviction (W2-2), and a store shared
 across PCs (Q-83).
+
+## As built: consent to each tool version
+
+Security review H-1 (2026-10-20): a project's curators reviewed a tool, but the person
+whose PC runs it never saw it, and a self-reviewed tool could run on another member's PC.
+So before a tool **version** runs on a PC for the first time, the PC's owner is asked once
+(Q-81 c, per version instead of once at pairing).
+
+- **What the owner sees:** the tool's name and version (`VersionRef`), its author and
+  reviewers (display names the server sends as `turn.start` `provenance`: who opened the
+  change set that merged the version, and who approved its merged head; "its author only"
+  is shown when that is all), the runtime, the Python tool's `requires-python` and pinned
+  dependencies (Node tools use built-in modules only), the project and the Thread.
+- **Where:** the connector is a command-line program with no window, so the question is
+  asked in the terminal, not inside `run`, whose turn cannot wait for a person.
+  `run` refuses the turn at once, writes the request to `tool-consent-requests.json` in
+  the server's data folder, and prints a line saying which tool waits. The owner then runs
+  `dmw-connector tools approve` (or `just connector-approve-tool`), which shows each open
+  request and takes `y` (approve), `n` (decline, not asked again) or Enter (later). The
+  answer is kept per version in `tool-consent.json`; `tools list` shows requests and
+  answers, `tools forget <version>` asks again next time.
+- **The turn:** a version with no answer is `turn.rejected`, not retriable, with
+  `tool_consent_required` ("Approve this tool on the host's PC"), whose detail names the
+  command; the web app shows it as the step's problem, and the host runs the step again
+  after approving. Unattended runs therefore fail instead of waiting. A declined version
+  is rejected with `item_tools_denied`. Consent is checked last, after the profile, runtime
+  and busy checks, so only a turn that could otherwise run asks.
+- **Settings** (`[tool_consent]` in `connector.toml`): `mode = "ask"` (default),
+  `"trusted_projects"` (versions of the project IDs in `trusted_projects` run without
+  asking; others are asked) or `"never"` (never ask; every reviewed version runs). An
+  answer the owner gave wins in every mode.
+
+Review on the server and this consent are the boundary; the runtimes' limits are defence
+in depth (Honest limits above). Not built: a reviewer signature pinned at pairing, so that
+a compromised server cannot claim a review that did not happen (H-1 fix 4).

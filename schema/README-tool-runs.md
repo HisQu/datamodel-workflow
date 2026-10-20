@@ -17,7 +17,10 @@ from these files. Design: [processes.md](../docs/components/processes.md), plan:
 - `turn.finished` payload is `TurnFinished` (agent) **or** `ToolTurnFinished`, told apart
   by the required `tool_run` field. A failed tool turn names its problem:
   `tool_timed_out`, `tool_failed`, `tool_output_too_large`. A refusal by the PC owner's
-  profile is `turn.rejected` with `item_tools_denied` (not retriable).
+  profile is `turn.rejected` with `item_tools_denied` (not retriable). A tool version the
+  PC's owner has not approved yet is `turn.rejected` with `tool_consent_required` (not
+  retriable; connector.md, consent). `turn.start` names the version's author and reviewers
+  in `provenance` for that question, outside `tool`, so `input_digest` does not cover it.
 - `turn.accepted`, `turn.rejected`, `turn.status`, `turn.cancel` are unchanged and apply to
   tool turns.
 - Step keys may be flattened: `prepare_subject.expand` (`StepKey`, up to 8 segments).
