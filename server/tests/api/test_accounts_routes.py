@@ -19,6 +19,7 @@ from tests.accounts.support import (
     accounts_test_settings,
     disposable_test_database,
 )
+from tests.api.account_signup import verify_and_approve
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -131,6 +132,7 @@ def _log_in_new_member(client: TestClient) -> str:
     _set_up_administrator(client)
     administrator_token = _log_in_with_bearer(client, ADMINISTRATOR_EMAIL)
     assert _accept(client, _invite(client, administrator_token, MEMBER_EMAIL)).is_success
+    verify_and_approve(client, MEMBER_EMAIL, _bearer(administrator_token))
     return _log_in_with_bearer(client, MEMBER_EMAIL)
 
 

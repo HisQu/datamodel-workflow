@@ -16,6 +16,7 @@ from dmw.accounts.domain.permission_history import (
     PermissionEvent,
 )
 from dmw.accounts.domain.projects import CurationScope, ProjectRole
+from dmw.accounts.domain.users import AccountState
 from dmw.accounts.domain.values import ItemKindName
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -73,6 +74,18 @@ def _event_from(document: Document) -> PermissionEvent:
     )
 
 
+class AccountPermissionEvent(StoredDocument):
+    """An installation permission transition in the same append-only history."""
+
+    id: uuid.UUID = Field(alias="_id")
+    user_id: uuid.UUID
+    actor: uuid.UUID
+    at: datetime
+    previous_state: AccountState | None
+    state: AccountState
+    change: str = "account_state_changed"
+
+
 class PermissionEventRepository:
     __slots__ = ("_collection",)
 
@@ -117,3 +130,15 @@ class PermissionEventRepository:
 
     async def is_empty(self) -> bool:
         return await self._collection.count({}) == 0
+
+    async def insert_account_event(self, event: AccountPermissionEvent) -> None:
+        if await self._collection.insert_one(event.to_document()) is InsertOutcome.DUPLICATE_KEY:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A new permission event ID is not unique.")
+
+    async def account_history(self, *, limit: int) -> list[AccountPermissionEvent]:
+        documents = await self._collection.find_many(
+            {"change": "account_state_changed"},
+            sort=(("_id", SortDirection.DESCENDING),),
+            limit=limit,
+        )
+        return [AccountPermissionEvent.from_document(document) for document in reversed(documents)]

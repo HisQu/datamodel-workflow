@@ -23,7 +23,8 @@ from dmw.accounts.domain.permission_history import (
     ProjectPermissions,
     permissions_at,
 )
-from dmw.accounts.domain.permissions import Action, ProjectResource
+from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
+from dmw.accounts.persistence.permission_events import AccountPermissionEvent
 from dmw.accounts.service.failures import existing_project
 from dmw.kernel.structured_logging import log_fields
 
@@ -32,6 +33,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.projects import CuratorAssignment, ProjectRole
+    from dmw.accounts.domain.users import AccountState, User
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock
     from dmw.accounts.service.access_control import AccessControl
@@ -71,6 +73,26 @@ class PermissionHistoryService:
         await existing_project(self._storage.projects, project_id)
 
     # ---------------------------------------------------------------- recording
+
+    async def account_changed(
+        self, user: User, previous: AccountState | None, *, actor: UserId
+    ) -> None:
+        await self._storage.permission_events.insert_account_event(
+            AccountPermissionEvent(
+                id=PermissionEventId.generate().value,
+                user_id=user.id.value,
+                actor=actor.value,
+                at=self._clock.now(),
+                previous_state=previous,
+                state=user.state,
+            )
+        )
+
+    async def account_history(
+        self, principal: Principal, *, limit: int = 200
+    ) -> list[AccountPermissionEvent]:
+        await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
+        return await self._storage.permission_events.account_history(limit=limit)
 
     async def membership_granted(
         self, project_id: ProjectId, user_id: UserId, role: ProjectRole, *, actor: UserId

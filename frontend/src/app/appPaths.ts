@@ -29,6 +29,7 @@ export const ROUTE_PATTERNS = {
   firstAdministratorSetup: "/setup",
   invitationAcceptance: "/invitation",
   verifyEmail: "/verify",
+  waitingApproval: "/waiting-for-approval",
   forgotPassword: "/forgot",
   resetPassword: "/reset",
   register: "/register",
@@ -79,6 +80,7 @@ export interface OntologyLocation {
 
 export const appPaths = {
   login: () => ROUTE_PATTERNS.login,
+  waitingApproval: () => ROUTE_PATTERNS.waitingApproval,
   firstAdministratorSetup: () => ROUTE_PATTERNS.firstAdministratorSetup,
   invitationAcceptance: () => ROUTE_PATTERNS.invitationAcceptance,
   forgotPassword: () => ROUTE_PATTERNS.forgotPassword,

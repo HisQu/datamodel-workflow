@@ -1,0 +1,260 @@
+"""Installation approval cannot be bypassed by a project invitation. Fictional data only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.accounts import (
+    AccountRole,
+    AccountState,
+    DisplayName,
+    EmailTemplate,
+    InvitationTerms,
+    InvitedMembership,
+    PasswordCredentials,
+    ProjectRole,
+    SessionTransport,
+)
+from dmw.accounts.domain.users import ACCOUNT_STATE_MACHINE, AccountEvent
+from dmw.kernel.errors import DmwError, ErrorCode
+from tests.accounts.signup_support import last_email, register, sent_emails, token_in
+from tests.accounts.support import (
+    CLIENT_ADDRESS,
+    PASSWORD,
+    create_project,
+    email,
+    invite_and_accept,
+    open_test_accounts,
+    principal_of,
+    set_up_administrator,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from dmw.accounts import AccountsModule
+    from tests.accounts.support import ControlledClock
+
+
+def test_account_state_machine_requires_verification_before_approval() -> None:
+    assert (
+        ACCOUNT_STATE_MACHINE.apply(AccountState.PENDING_VERIFICATION, AccountEvent.VERIFY_EMAIL)
+        is AccountState.PENDING_APPROVAL
+    )
+    assert (
+        ACCOUNT_STATE_MACHINE.apply(AccountState.PENDING_APPROVAL, AccountEvent.APPROVE)
+        is AccountState.ACTIVE
+    )
+    for state in [
+        AccountState.PENDING_VERIFICATION,
+        AccountState.ACTIVE,
+        AccountState.REJECTED,
+        AccountState.DISABLED,
+    ]:
+        with pytest.raises(DmwError):
+            ACCOUNT_STATE_MACHINE.apply(state, AccountEvent.APPROVE)
+    assert (
+        ACCOUNT_STATE_MACHINE.apply(AccountState.PENDING_APPROVAL, AccountEvent.REJECT)
+        is AccountState.REJECTED
+    )
+    assert (
+        ACCOUNT_STATE_MACHINE.apply(
+            AccountState.PENDING_VERIFICATION, AccountEvent.VERIFY_EMAIL_OPEN
+        )
+        is AccountState.ACTIVE
+    )
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_sign_up_notifies_only_opted_in_active_administrators_and_records_decisions(
+    tmp_path: Path,
+    clock: ControlledClock,
+) -> None:
+    async with open_test_accounts(
+        tmp_path, clock, extra_configuration="[accounts.sign_up]\nnotify_administrators = true"
+    ) as accounts:
+        administrator = await set_up_administrator(accounts)
+        principal = principal_of(administrator)
+        assert not await accounts.users.notification_preference(principal)
+        await register(accounts, email("quiet"))
+        assert not [
+            mail
+            for mail in await sent_emails(accounts)
+            if mail.template is EmailTemplate.SIGN_UP_REVIEW
+        ]
+        await accounts.users.set_notification_preference(principal, enabled=True)
+        await register(accounts, email("new.person"), name="New <Person>")
+        review = await last_email(accounts, EmailTemplate.SIGN_UP_REVIEW)
+        assert review.to == administrator.email.normalised
+        assert review.link == "https://dmw.example.invalid/profile/accounts"
+        assert "new.person@example.org" in review.text
+        assert "New <Person>" in review.text
+        assert "New &lt;Person&gt;" in review.html
+        assert "dmwv_" not in review.text
+        verified = await accounts.registration.confirm_verification(
+            token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
+        )
+        rejected = await accounts.users.reject(principal, verified.id)
+        assert rejected.state is AccountState.REJECTED
+        assert (
+            await last_email(accounts, EmailTemplate.ACCOUNT_REJECTED)
+        ).to == verified.email.normalised
+        with pytest.raises(DmwError):
+            await accounts.users.approve(principal, rejected.id)
+        history = [
+            event
+            for event in await accounts.permission_history.account_history(principal)
+            if event.user_id == verified.id.value
+        ]
+        assert [(event.previous_state, event.state) for event in history] == [
+            (None, AccountState.PENDING_VERIFICATION),
+            (AccountState.PENDING_VERIFICATION, AccountState.PENDING_APPROVAL),
+            (AccountState.PENDING_APPROVAL, AccountState.REJECTED),
+        ]
+        assert history[-1].actor == administrator.id.value
+        await accounts.users.set_notification_preference(principal, enabled=False)
+        count = len(await sent_emails(accounts))
+        await register(accounts, email("quiet.again"))
+        assert len(await sent_emails(accounts)) == count + 1
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_invitation_requires_own_signup_verification_and_installation_approval(
+    accounts: AccountsModule,
+) -> None:
+    administrator = await set_up_administrator(accounts)
+    project = await create_project(accounts, administrator, "Fictional approval")
+    lead = await invite_and_accept(
+        accounts,
+        administrator,
+        "project.lead",
+        project=project,
+        role=ProjectRole.PROJECT_ADMINISTRATOR,
+    )
+    issued = await accounts.invitations.invite(
+        principal_of(lead),
+        InvitationTerms(
+            email=email("invited.person"),
+            account_role=AccountRole.MEMBER,
+            membership=InvitedMembership(project.id, ProjectRole.CONTRIBUTOR),
+        ),
+    )
+    assert not any(
+        user.email == email("invited.person")
+        for user in await accounts.users.list_users(principal_of(administrator))
+    )
+    accepted = await accounts.invitations.accept(
+        issued.acceptance_token, password=PASSWORD, display_name=DisplayName("Invited Person")
+    )
+    assert accepted.user.state is AccountState.PENDING_VERIFICATION
+    verified = await accounts.registration.confirm_verification(
+        token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
+    )
+    assert verified.state is AccountState.PENDING_APPROVAL
+    for transport in SessionTransport:
+        with pytest.raises(DmwError) as pending:
+            await accounts.sessions.log_in_with_password(
+                PasswordCredentials(email=verified.email, password=PASSWORD),
+                transport,
+                client_address=CLIENT_ADDRESS,
+            )
+        assert pending.value.code is ErrorCode.ACCOUNT_PENDING
+    for operation in [accounts.users.approve, accounts.users.reject]:
+        with pytest.raises(DmwError) as denied:
+            await operation(principal_of(lead), verified.id)
+        assert denied.value.code is ErrorCode.PERMISSION_DENIED
+    with pytest.raises(DmwError):
+        await accounts.users.set_notification_preference(principal_of(lead), enabled=True)
+    approved = await accounts.users.approve(principal_of(administrator), verified.id)
+    await accounts.sessions.log_in_with_password(
+        PasswordCredentials(email=approved.email, password=PASSWORD),
+        SessionTransport.BEARER,
+        client_address=CLIENT_ADDRESS,
+    )
+    assert accepted.membership is not None
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_approval_none_also_applies_to_verified_invitations_without_review_mail(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    async with open_test_accounts(
+        tmp_path,
+        clock,
+        extra_configuration='[accounts.sign_up]\napproval = "none"\nnotify_administrators = true',
+    ) as accounts:
+        administrator = await set_up_administrator(accounts)
+        await accounts.users.set_notification_preference(principal_of(administrator), enabled=True)
+        issued = await accounts.invitations.invite(
+            principal_of(administrator),
+            InvitationTerms(
+                email=email("open.invitee"), account_role=AccountRole.MEMBER, membership=None
+            ),
+        )
+        accepted = await accounts.invitations.accept(
+            issued.acceptance_token, password=PASSWORD, display_name=DisplayName("Open Invitee")
+        )
+        assert accepted.user.state is AccountState.PENDING_VERIFICATION
+        verified = await accounts.registration.confirm_verification(
+            token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
+        )
+        assert verified.state is AccountState.ACTIVE
+        assert not [
+            mail
+            for mail in await sent_emails(accounts)
+            if mail.template is EmailTemplate.SIGN_UP_REVIEW
+        ]
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_review_mail_reaches_every_opted_in_active_administrator(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    async with open_test_accounts(
+        tmp_path, clock, extra_configuration="[accounts.sign_up]\nnotify_administrators = true"
+    ) as accounts:
+        administrator = await set_up_administrator(accounts)
+        principal = principal_of(administrator)
+        await accounts.users.set_notification_preference(principal, enabled=True)
+        expected = {administrator.email.normalised}
+        for local_part, opted_in, disabled in [
+            ("second.admin", True, False),
+            ("quiet.admin", False, False),
+            ("disabled.admin", True, True),
+        ]:
+            issued = await accounts.invitations.invite(
+                principal,
+                InvitationTerms(
+                    email=email(local_part),
+                    account_role=AccountRole.ADMINISTRATOR,
+                    membership=None,
+                ),
+            )
+            await accounts.invitations.accept(
+                issued.acceptance_token,
+                password=PASSWORD,
+                display_name=DisplayName("Fictional Admin"),
+            )
+            verified = await accounts.registration.confirm_verification(
+                token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
+            )
+            user = await accounts.users.approve(principal, verified.id)
+            await accounts.users.set_notification_preference(principal_of(user), enabled=opted_in)
+            if disabled:
+                await accounts.users.disable(principal, user.id)
+            elif opted_in:
+                expected.add(user.email.normalised)
+        before = len(await sent_emails(accounts))
+        await register(accounts, email("notify.everyone"))
+        reviews = [
+            mail
+            for mail in (await sent_emails(accounts))[before:]
+            if mail.template is EmailTemplate.SIGN_UP_REVIEW
+        ]
+        assert {mail.to for mail in reviews} == expected

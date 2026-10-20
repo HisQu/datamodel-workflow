@@ -79,6 +79,7 @@ from dmw.accounts.domain.sessions import Session, SessionState, SessionTransport
 from dmw.accounts.domain.users import AccountRole, AccountState, MessageLocale, User
 from dmw.accounts.domain.values import DisplayName, EmailAddress, ItemKindName, ProjectName
 from dmw.accounts.email.messages import EmailTemplate, RenderedEmail
+from dmw.accounts.persistence.permission_events import AccountPermissionEvent
 from dmw.accounts.ports import Clock, EmailSender
 from dmw.accounts.service.connector_authentication import (
     AuthenticatedConnector,
@@ -109,6 +110,7 @@ from dmw.accounts.service.sessions import (
 
 __all__ = [
     "AcceptedInvitation",
+    "AccountPermissionEvent",
     "AccountRole",
     "AccountState",
     "AccountsModule",

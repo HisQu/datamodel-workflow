@@ -138,7 +138,7 @@ export async function endCurrentSession(): Promise<void> {
 /** What the sign-in page offers (Q-36): self-registration, and whether the server sends mail. */
 export interface RegistrationStatus {
   readonly selfRegistration: SelfRegistration;
-  /** False when the server sends no mail: an administrator then approves and resets. */
+  /** False when the server sends no mail: the operator must configure email for verification. */
   readonly emailDelivery: boolean;
 }
 

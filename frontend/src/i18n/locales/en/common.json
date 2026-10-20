@@ -535,7 +535,8 @@
       "account": "Account",
       "connectors": "Connectors",
       "accounts": "Registrations"
-    }
+    },
+    "notifySignUps": "Email me when someone signs up (when enabled for this installation)"
   },
   "landing": {
     "header": {
@@ -759,7 +760,8 @@
     "title": "Accept an invitation",
     "intro": "Enter the invitation token you were given, then choose your name and password. This creates your account.",
     "token": "Invitation token",
-    "submit": "Create account"
+    "submit": "Create account",
+    "checkEmail": "Check your email to confirm your address. Your account also needs installation approval where required."
   },
   "register": {
     "title": "Create an account",
@@ -768,12 +770,12 @@
     "closed": "This installation creates accounts by invitation only. Ask an administrator for one.",
     "checkEmailTitle": "Check your email",
     "checkEmailMessage": "If {{email}} can be registered, we have sent it a link. Open it within 30 minutes to confirm the address.",
-    "noEmailDelivery": "This installation sends no email. An administrator approves your account instead.",
+    "noEmailDelivery": "This installation does not send email. Contact the operator to configure email delivery before verifying your account.",
     "resend": "Send the link again",
     "resent": "If the address waits for confirmation, a new link is on its way."
   },
   "accountApprovals": {
-    "title": "Registrations waiting for approval",
+    "title": "Pending accounts",
     "empty": "No registration is waiting.",
     "registeredAt": "registered {{time}}",
     "emailConfirmed": "Email confirmed",
@@ -2597,5 +2599,9 @@
       "modified": "changed",
       "removed": "removed"
     }
+  },
+  "waitingApproval": {
+    "title": "Waiting for approval",
+    "message": "Please confirm your email address. An installation administrator will then review your account. We will email you the decision. You can sign in once approved."
   }
 }

@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.values import DisplayName, EmailAddress
     from dmw.accounts.persistence.users import UserRepository
     from dmw.accounts.ports import Clock, PasswordHasher
+    from dmw.accounts.service.permission_history import PermissionHistoryService
 
 
 def _setup_closed(*, reason: str, message: str) -> DmwError:
@@ -33,9 +34,9 @@ def _setup_closed(*, reason: str, message: str) -> DmwError:
 
 @final
 class FirstAdministratorService:
-    __slots__ = ("_clock", "_hasher", "_policy", "_setup_token", "_users")
+    __slots__ = ("_clock", "_hasher", "_history", "_policy", "_setup_token", "_users")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - collaborators injected by keyword
         self,
         *,
         users: UserRepository,
@@ -43,7 +44,9 @@ class FirstAdministratorService:
         policy: PasswordPolicy,
         clock: Clock,
         configured_setup_token: SecretStr,
+        history: PermissionHistoryService,
     ) -> None:
+        self._history = history
         self._users = users
         self._hasher = hasher
         self._policy = policy
@@ -87,6 +90,7 @@ class FirstAdministratorService:
             if await self._users.first_administrator_exists():
                 raise self._already_completed()
             raise already_exists(ResourceKindName.ACCOUNT, "An account with this email exists.")
+        await self._history.account_changed(user, None, actor=user.id)
         return user
 
     @staticmethod

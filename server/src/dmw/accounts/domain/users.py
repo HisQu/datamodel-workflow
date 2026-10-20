@@ -57,9 +57,6 @@ ACCOUNT_STATE_MACHINE: Final = StateMachine[AccountState, AccountEvent](
         Transition(
             AccountState.PENDING_VERIFICATION, AccountEvent.VERIFY_EMAIL_OPEN, AccountState.ACTIVE
         ),
-        # An administrator may vouch for an email that was not verified, for installations
-        # that send no mail.
-        Transition(AccountState.PENDING_VERIFICATION, AccountEvent.APPROVE, AccountState.ACTIVE),
         Transition(AccountState.PENDING_APPROVAL, AccountEvent.APPROVE, AccountState.ACTIVE),
         Transition(AccountState.PENDING_VERIFICATION, AccountEvent.REJECT, AccountState.REJECTED),
         Transition(AccountState.PENDING_APPROVAL, AccountEvent.REJECT, AccountState.REJECTED),
@@ -91,6 +88,7 @@ class User:
     state: AccountState
     created_at: datetime
     locale: MessageLocale = MessageLocale.ENGLISH
+    notify_sign_ups: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -158,6 +158,8 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         outbox=outbox,
         throttle=throttle,
         mode=settings.self_registration,
+        settings=settings.sign_up,
+        history=history,
     )
 
     preparation = _OneTimePreparation(storage, history)
@@ -181,6 +183,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             policy=policy,
             clock=clock,
             configured_setup_token=settings.first_administrator_setup_token,
+            history=history,
         ),
         invitations=InvitationService(
             storage=storage,
@@ -189,10 +192,16 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             policy=policy,
             clock=clock,
             lifetime=timedelta(hours=settings.invitation_lifetime_hours),
+            registration=registration,
             history=history,
         ),
         users=UserAdministrationService(
-            users=storage.users, sessions=sessions, access=access, outbox=outbox, links=links
+            users=storage.users,
+            sessions=sessions,
+            access=access,
+            outbox=outbox,
+            links=links,
+            history=history,
         ),
         projects=ProjectService(
             storage=storage,

@@ -22,15 +22,16 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.users import UserRepository
     from dmw.accounts.service.access_control import AccessControl
     from dmw.accounts.service.email_links import WebAppLinks
+    from dmw.accounts.service.permission_history import PermissionHistoryService
     from dmw.accounts.service.sessions import SessionService
     from dmw.kernel.ids import UserId
 
 
 @final
 class UserAdministrationService:
-    __slots__ = ("_access", "_links", "_outbox", "_sessions", "_users")
+    __slots__ = ("_access", "_history", "_links", "_outbox", "_sessions", "_users")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - collaborators injected by keyword
         self,
         *,
         users: UserRepository,
@@ -38,7 +39,9 @@ class UserAdministrationService:
         access: AccessControl,
         outbox: EmailOutbox,
         links: WebAppLinks,
+        history: PermissionHistoryService,
     ) -> None:
+        self._history = history
         self._users = users
         self._sessions = sessions
         self._access = access
@@ -56,14 +59,13 @@ class UserAdministrationService:
         return await self._users.list_all()
 
     async def list_pending(self, principal: Principal) -> list[User]:
-        """Registrations waiting for a decision, oldest first: verified ones and, for
-        installations without mail, unverified ones."""
+        """Pending registrations, oldest first. Approval still requires a verified email."""
         await self._require_administrator(principal)
         return await self._users.list_in_states(PENDING_ACCOUNT_STATES)
 
     async def approve(self, principal: Principal, user_id: UserId) -> User:
         await self._require_administrator(principal)
-        approved = await self._apply(user_id, AccountEvent.APPROVE)
+        approved = await self._apply(principal, user_id, AccountEvent.APPROVE)
         self._outbox.submit(
             account_email(approved, EmailTemplate.ACCOUNT_APPROVED, self._links.page(SIGN_IN_PAGE))
         )
@@ -71,7 +73,11 @@ class UserAdministrationService:
 
     async def reject(self, principal: Principal, user_id: UserId) -> User:
         await self._require_administrator(principal)
-        return await self._apply(user_id, AccountEvent.REJECT)
+        rejected = await self._apply(principal, user_id, AccountEvent.REJECT)
+        self._outbox.submit(
+            account_email(rejected, EmailTemplate.ACCOUNT_REJECTED, self._links.page(SIGN_IN_PAGE))
+        )
+        return rejected
 
     async def disable(self, principal: Principal, user_id: UserId) -> User:
         await self._require_administrator(principal)
@@ -82,17 +88,28 @@ class UserAdministrationService:
                 "You may not disable your own account.",
                 details={"action": Action.MANAGE_ACCOUNTS.value, "reason": "own_account"},
             )
-        disabled = await self._apply(user_id, AccountEvent.DISABLE)
+        disabled = await self._apply(principal, user_id, AccountEvent.DISABLE)
         await self._sessions.revoke_all_of(user_id)
         return disabled
 
     async def enable(self, principal: Principal, user_id: UserId) -> User:
         await self._require_administrator(principal)
-        return await self._apply(user_id, AccountEvent.ENABLE)
+        return await self._apply(principal, user_id, AccountEvent.ENABLE)
 
     async def _require_administrator(self, principal: Principal) -> None:
         await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
 
-    async def _apply(self, user_id: UserId, event: AccountEvent) -> User:
+    async def _apply(self, principal: Principal, user_id: UserId, event: AccountEvent) -> User:
         user = await existing_user(self._users, user_id)
-        return await apply_account_event(self._users, user, event)
+        changed = await apply_account_event(self._users, user, event)
+        await self._history.account_changed(changed, user.state, actor=principal.user_id)
+        return changed
+
+    async def notification_preference(self, principal: Principal) -> bool:
+        await self._require_administrator(principal)
+        return (await existing_user(self._users, principal.user_id)).notify_sign_ups
+
+    async def set_notification_preference(self, principal: Principal, *, enabled: bool) -> bool:
+        await self._require_administrator(principal)
+        user = await self._users.set_sign_up_notifications(principal.user_id, enabled=enabled)
+        return user.notify_sign_ups

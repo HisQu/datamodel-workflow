@@ -52,6 +52,7 @@ class _UserDocument(StoredDocument):
     created_at: datetime
     # Added with self-registration; older records have none and read as English.
     locale: MessageLocale = MessageLocale.ENGLISH
+    notify_sign_ups: bool = False
 
 
 def _user_from(document: _UserDocument) -> User:
@@ -63,6 +64,7 @@ def _user_from(document: _UserDocument) -> User:
         state=document.state,
         created_at=document.created_at,
         locale=document.locale,
+        notify_sign_ups=document.notify_sign_ups,
     )
 
 
@@ -87,6 +89,7 @@ class UserRepository:
             first_administrator=first_administrator,
             created_at=user.created_at,
             locale=user.locale,
+            notify_sign_ups=user.notify_sign_ups,
         )
         return await self._collection.insert_one(document.to_document())
 
@@ -167,3 +170,12 @@ class UserRepository:
             {"$set": {"state": target.value}},
         )
         return _user_from(_UserDocument.from_document(document)) if document is not None else None
+
+    async def set_sign_up_notifications(self, user_id: UserId, *, enabled: bool) -> User:
+        document = await self._collection.find_one_and_update(
+            {"_id": user_id.value}, {"$set": {"notify_sign_ups": enabled}}
+        )
+        if document is None:
+            message = "Authenticated administrator no longer exists"
+            raise RuntimeError(message)
+        return _user_from(_UserDocument.from_document(document))

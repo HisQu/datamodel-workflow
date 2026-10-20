@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from dmw.kernel.ids import ProjectId
+from tests.api.account_signup import verify_and_approve
 from tests.api.threads_setup import (
     PASSWORD,
     SERVER_ORIGIN,
@@ -90,6 +91,7 @@ def _recipient(world: ApiWorld) -> tuple[str, dict[str, str]]:
             "display_name": "Bea Fictional",
         },
     ).raise_for_status()
+    verify_and_approve(world.client, RECIPIENT_EMAIL, world.headers)
     session = world.client.post(
         "/api/accounts/sessions",
         json={"email": RECIPIENT_EMAIL, "password": PASSWORD, "transport": "bearer"},

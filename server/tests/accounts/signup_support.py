@@ -32,11 +32,15 @@ if TYPE_CHECKING:
 async def signup_accounts(
     tmp_path: Path, clock: ControlledClock, *, self_registration: str = "with_approval"
 ) -> AsyncIterator[AccountsModule]:
+    approval = "none" if self_registration == "open" else "required"
     async with open_test_accounts(
         tmp_path,
         clock,
         database_prefix=SIGNUP_TEST_DATABASE_PREFIX,
-        extra_configuration=f'self_registration = "{self_registration}"',
+        extra_configuration=(
+            f'self_registration = "{self_registration}"\n'
+            f'[accounts.sign_up]\napproval = "{approval}"'
+        ),
     ) as module:
         yield module
 

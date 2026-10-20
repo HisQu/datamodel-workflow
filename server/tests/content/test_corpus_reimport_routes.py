@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from tests.api.account_signup import verify_and_approve
 from tests.api.threads_setup import SEGMENTATION
 from tests.content.mongo_support import (
     M2_TEST_DATABASE_PREFIX,
@@ -77,6 +78,7 @@ def _people(client: TestClient) -> tuple[str, dict[str, str], dict[str, str]]:
         },
     )
     assert accepted.status_code == 201, accepted.text
+    verify_and_approve(client, CONTRIBUTOR_EMAIL, administrator)
     contributor, _ = _log_in(client, CONTRIBUTOR_EMAIL)
     return project_id, administrator, contributor
 

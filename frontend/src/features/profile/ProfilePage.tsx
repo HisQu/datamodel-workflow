@@ -7,6 +7,7 @@ import { useSession } from "../../session/sessionContext";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import DefinitionListItem from "../../ui/layout/DefinitionListItem";
+import SignUpNotifications from "./SignUpNotifications";
 import IssueReportForm from "./IssueReportForm";
 
 /** `/profile`: the account, inside the profile area (`ProfileLayout`). */
@@ -58,6 +59,7 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
           </span>
         </DefinitionListItem>
       </dl>
+      {account.accountRole === "administrator" ? <SignUpNotifications /> : null}
     </>
   );
 }

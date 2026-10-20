@@ -11,6 +11,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from tests.api.account_signup import verify_and_approve
 from tests.content.mongo_support import (
     M3_TEST_DATABASE_PREFIX,
     SETUP_TOKEN,
@@ -83,6 +84,7 @@ def _outsider(client: TestClient, administrator: dict[str, str]) -> dict[str, st
         },
     )
     assert accepted.status_code == 201, accepted.text
+    verify_and_approve(client, OUTSIDER_EMAIL, administrator)
     return _log_in(client, OUTSIDER_EMAIL)
 
 

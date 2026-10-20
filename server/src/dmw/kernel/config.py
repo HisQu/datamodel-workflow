@@ -151,6 +151,18 @@ class SelfRegistration(StrEnum):
     """A verified email makes the account active."""
 
 
+class SignUpApproval(StrEnum):
+    REQUIRED = "required"
+    NONE = "none"
+
+
+class SignUpSettings(SettingsSection):
+    """The installation's single approval policy, including invited sign-ups."""
+
+    approval: SignUpApproval
+    notify_administrators: bool
+
+
 class EmailSenderKind(StrEnum):
     NONE = "none"
     """No mail leaves the server; what would be sent is kept in memory only."""
@@ -234,6 +246,7 @@ class AccountsSettings(SettingsSection):
     password_minimum_length: int = Field(ge=8)
     password_maximum_length: int = Field(le=4096)
     self_registration: SelfRegistration
+    sign_up: SignUpSettings
     email_token_lifetime_minutes: int = Field(ge=5, le=1440)
     session_cookie: SessionCookieSettings
     password_hashing: PasswordHashingSettings

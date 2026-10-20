@@ -4,8 +4,12 @@
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
-from fastapi import APIRouter
+from typing import Annotated
 
+from fastapi import APIRouter, Query
+from pydantic import BaseModel, ConfigDict
+
+from dmw.accounts import AccountPermissionEvent
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
@@ -40,6 +44,28 @@ async def list_pending_users(principal: CurrentPrincipal, accounts: Accounts) ->
     return [UserBody.of(user) for user in await accounts.users.list_pending(principal)]
 
 
+class SignUpNotificationPreference(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool
+
+
+@users_router.get("/me/sign-up-notifications", responses=AUTHENTICATED_ROUTE_RESPONSES)
+async def notification_preference(
+    principal: CurrentPrincipal, accounts: Accounts
+) -> SignUpNotificationPreference:
+    return SignUpNotificationPreference(
+        enabled=await accounts.users.notification_preference(principal)
+    )
+
+
+@users_router.put("/me/sign-up-notifications", responses=AUTHENTICATED_ROUTE_RESPONSES)
+async def set_notification_preference(
+    body: SignUpNotificationPreference, principal: CurrentPrincipal, accounts: Accounts
+) -> SignUpNotificationPreference:
+    enabled = await accounts.users.set_notification_preference(principal, enabled=body.enabled)
+    return SignUpNotificationPreference(enabled=enabled)
+
+
 @users_router.post(
     "/{user_id}/approve",
     summary="Approve a registration; its owner gets a mail and can sign in",
@@ -70,3 +96,12 @@ async def disable_user(user_id: str, principal: CurrentPrincipal, accounts: Acco
 )
 async def enable_user(user_id: str, principal: CurrentPrincipal, accounts: Accounts) -> UserBody:
     return UserBody.of(await accounts.users.enable(principal, UserId.parse(user_id)))
+
+
+@users_router.get("/permission-history", responses=AUTHENTICATED_ROUTE_RESPONSES)
+async def account_permission_history(
+    principal: CurrentPrincipal,
+    accounts: Accounts,
+    limit: Annotated[int, Query(ge=1, le=1000)] = 200,
+) -> list[AccountPermissionEvent]:
+    return await accounts.permission_history.account_history(principal, limit=limit)

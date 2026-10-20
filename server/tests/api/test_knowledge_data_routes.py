@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
+from tests.api.account_signup import verify_and_approve
 from tests.api.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
     SERVER_ORIGIN,
@@ -100,6 +101,7 @@ def _member(world: ApiWorld, email: str, membership: JsonValue) -> tuple[dict[st
         ),
         201,
     )
+    verify_and_approve(world.client, email, world.headers)
     session = _ok(
         world.client.post(
             "/api/accounts/sessions",

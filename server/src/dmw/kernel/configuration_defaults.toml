@@ -55,6 +55,11 @@ self_registration = "with_approval"
 # Email verification and password reset links can be used once, for this long (v1: 30).
 email_token_lifetime_minutes = 30
 
+# Invitations approve project membership, never installation access.
+[accounts.sign_up]
+approval = "required"
+notify_administrators = false
+
 [accounts.session_cookie]
 name = "dmw_session"
 # Send the cookie over HTTPS only. Browsers treat http://localhost as secure; set false

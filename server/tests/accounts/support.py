@@ -7,6 +7,7 @@ import uuid
 from contextlib import asynccontextmanager, contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Final
+from urllib.parse import parse_qs, urlsplit
 
 from pymongo import MongoClient
 
@@ -15,6 +16,7 @@ from dmw.accounts import (
     ClientAddress,
     DisplayName,
     EmailAddress,
+    EmailTemplate,
     InvitationTerms,
     InvitedMembership,
     ItemKindName,
@@ -23,6 +25,7 @@ from dmw.accounts import (
     Principal,
     ProjectName,
     ProjectRole,
+    RecordingEmailSender,
     SecretToken,
     SessionTransport,
     build_accounts_module,
@@ -189,12 +192,24 @@ async def invite_and_accept(
             membership=InvitedMembership(project.id, role) if project is not None else None,
         ),
     )
-    accepted = await accounts.invitations.accept(
+    await accounts.invitations.accept(
         issued.acceptance_token,
         password=PASSWORD,
         display_name=DisplayName(local_part.replace(".", " ").title()),
     )
-    return accepted.user
+    await accounts.email_outbox.wait_until_sent()
+    sender = accounts.email_sender
+    assert isinstance(sender, RecordingEmailSender)
+    mail = next(
+        mail
+        for mail in reversed(sender.recorded)
+        if mail.to == email(local_part).normalised
+        and mail.template is EmailTemplate.EMAIL_VERIFICATION
+    )
+    verified = await accounts.registration.confirm_verification(
+        SecretToken(parse_qs(urlsplit(mail.link).query)["token"][0])
+    )
+    return await accounts.users.approve(principal_of(inviter), verified.id)
 
 
 async def create_project(accounts: AccountsModule, administrator: User, name: str) -> Project:

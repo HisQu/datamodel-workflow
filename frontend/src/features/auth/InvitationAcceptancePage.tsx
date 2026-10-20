@@ -1,10 +1,8 @@
 import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation } from "react-router";
 import { acceptInvitation } from "../../api/accountsApi";
-import { HOME_PATH } from "../../app/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
-import { useSession } from "../../session/sessionContext";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import StatusMessage from "../../ui/feedback/StatusMessage";
@@ -22,14 +20,11 @@ function tokenFromFragment(hash: string): string {
 
 /**
  * `/invitation`: accept an invitation. It creates the account (and the project membership
- * the invitation names), then signs in. DMW sends no email in the MVP; the inviter passes
- * the token on.
+ * the invitation names), then mails a verification link. The inviter passes the token on.
  */
 export default function InvitationAcceptancePage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const location = useLocation();
-  const { signIn } = useSession();
   const { state, submit } = useSubmission();
   const [acceptanceToken, setAcceptanceToken] = useState(() => tokenFromFragment(location.hash));
   const [displayName, setDisplayName] = useState("");
@@ -45,15 +40,16 @@ export default function InvitationAcceptancePage() {
     }
     setMismatch(false);
     submit(async () => {
-      const account = await acceptInvitation({ acceptanceToken: acceptanceToken.trim(), displayName, password });
-      await signIn({ email: account.email, password });
-      await navigate(HOME_PATH, { replace: true });
+      await acceptInvitation({ acceptanceToken: acceptanceToken.trim(), displayName, password });
+      setPassword("");
+      setConfirmation("");
     });
   };
 
   return (
     <AuthCardPage title={t("invitation.title")}>
       <p className="app-text-muted mb-4 text-sm">{t("invitation.intro")}</p>
+      {state.status === "succeeded" ? <StatusMessage tone="success">{t("invitation.checkEmail")}</StatusMessage> : (
       <form onSubmit={handleSubmit}>
         <fieldset disabled={state.status === "submitting"}>
           <label htmlFor="invitation-token" className={FORM_LABEL_CLASS}>{t("invitation.token")}</label>
@@ -93,6 +89,7 @@ export default function InvitationAcceptancePage() {
           </AppButton>
         </fieldset>
       </form>
+      )}
       <BackToSignInLink />
     </AuthCardPage>
   );

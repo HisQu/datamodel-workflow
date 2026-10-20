@@ -21,6 +21,8 @@ class EmailTemplate(StrEnum):
     AWAITING_APPROVAL = "awaiting_approval"
     """The address is verified; an administrator decides next."""
     ACCOUNT_APPROVED = "account_approved"
+    ACCOUNT_REJECTED = "account_rejected"
+    SIGN_UP_REVIEW = "sign_up_review"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -31,6 +33,8 @@ class OutgoingEmail:
     recipient_name: str
     locale: MessageLocale
     template: EmailTemplate
+    person_name: str = ""
+    person_email: str = ""
     link: str = field(repr=False)
     """The one link of the mail. It may carry a one-time token, so it is never logged."""
 

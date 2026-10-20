@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { readFirstAdministratorSetupOpen, readRegistrationStatus } from "../../api/accountsApi";
 import { appPaths, HOME_PATH } from "../../app/appPaths";
 import type { ReturnAfterSignIn } from "../../app/RequireSession";
+import { isProblemWithCode, toUiError } from "../../errors/uiError";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -46,7 +47,17 @@ export default function LoginForm() {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    submit(() => signIn({ email, password }));
+    submit(async () => {
+      try { await signIn({ email, password }); }
+      catch (caught) {
+        if (isProblemWithCode(toUiError(caught), "account_pending")) {
+          setPassword("");
+          await navigate(appPaths.waitingApproval());
+          return;
+        }
+        throw caught;
+      }
+    });
   };
 
   return (

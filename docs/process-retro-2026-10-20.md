@@ -30,5 +30,8 @@ No change to `correct` or `research-task`: no mishap traces to them.
 ## Security review register
 
 The series H-1 to L-10 has commits for H-1 to H-3, M-1 to M-6, M-8, L-1 to L-7, L-9
-and L-10 (subjects name the ID). No commit names M-7 or L-8. The residual risks are not yet
+and L-10 (subjects name the ID). M-7 is fixed by installation account approval (2026-10-20): invited accounts now require
+their own sign-up, email verification and installation approval; project administrators
+cannot activate accounts. See [accounts, As built](components/accounts.md#as-built-installation-account-approval-m-7-2026-10-20).
+No commit names L-8. The residual risks are not yet
 recorded; take them from the series' reports when they are filed here.

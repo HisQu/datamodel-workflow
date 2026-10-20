@@ -535,7 +535,8 @@
       "account": "Konto",
       "connectors": "Connectors",
       "accounts": "Registrierungen"
-    }
+    },
+    "notifySignUps": "E-Mail bei neuen Registrierungen (wenn für diese Installation aktiviert)"
   },
   "landing": {
     "header": {
@@ -759,7 +760,8 @@
     "title": "Einladung annehmen",
     "intro": "Geben Sie das Einladungs-Token ein, das Sie erhalten haben, und wählen Sie Namen und Passwort. Damit entsteht Ihr Konto.",
     "token": "Einladungs-Token",
-    "submit": "Konto anlegen"
+    "submit": "Konto anlegen",
+    "checkEmail": "Bestätigen Sie Ihre E-Mail-Adresse über den zugesandten Link. Falls erforderlich, braucht Ihr Konto außerdem die Freigabe der Installation."
   },
   "register": {
     "title": "Konto anlegen",
@@ -768,12 +770,12 @@
     "closed": "Diese Installation legt Konten nur auf Einladung an. Fragen Sie eine Administratorin oder einen Administrator.",
     "checkEmailTitle": "Sehen Sie in Ihr Postfach",
     "checkEmailMessage": "Wenn sich {{email}} registrieren lässt, haben wir einen Link dorthin gesendet. Öffnen Sie ihn innerhalb von 30 Minuten, um die Adresse zu bestätigen.",
-    "noEmailDelivery": "Diese Installation sendet keine E-Mails. Ihr Konto wird stattdessen von der Administration freigegeben.",
+    "noEmailDelivery": "Diese Installation versendet keine E-Mails. Bitten Sie den Betreiber, den E-Mail-Versand für die Bestätigung einzurichten.",
     "resend": "Link erneut senden",
     "resent": "Wenn die Adresse auf ihre Bestätigung wartet, ist ein neuer Link unterwegs."
   },
   "accountApprovals": {
-    "title": "Registrierungen, die auf Freigabe warten",
+    "title": "Ausstehende Konten",
     "empty": "Keine Registrierung wartet.",
     "registeredAt": "registriert {{time}}",
     "emailConfirmed": "E-Mail bestätigt",
@@ -2597,5 +2599,9 @@
       "modified": "geändert",
       "removed": "entfernt"
     }
+  },
+  "waitingApproval": {
+    "title": "Warten auf Freigabe",
+    "message": "Bitte bestätigen Sie Ihre E-Mail-Adresse. Danach prüft eine Administratorin oder ein Administrator Ihr Konto. Wir senden Ihnen die Entscheidung per E-Mail. Nach der Freigabe können Sie sich anmelden."
   }
 }

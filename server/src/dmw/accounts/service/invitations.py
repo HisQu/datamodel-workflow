@@ -3,7 +3,8 @@
 An administrator invites into the installation, optionally as an administrator; a project
 administrator invites into their project. The acceptance token goes back to the inviter
 (invitations send no mail). Accepting creates the account, and the
-membership if the invitation names a project.
+membership if the invitation names a project. The account must verify its email and
+pass the installation approval policy before authenticating.
 
 MongoDB runs without transactions here, so accepting is ordered: first the conditional
 write that marks the invitation accepted (the commit point; exactly one concurrent caller
@@ -53,6 +54,7 @@ if TYPE_CHECKING:
     from dmw.accounts.ports import Clock, PasswordHasher
     from dmw.accounts.service.access_control import AccessControl
     from dmw.accounts.service.permission_history import PermissionHistoryService
+    from dmw.accounts.service.registration import RegistrationService
 
 _logger: Final = logging.getLogger(__name__)
 
@@ -73,7 +75,16 @@ class AcceptedInvitation:
 
 @final
 class InvitationService:
-    __slots__ = ("_access", "_clock", "_hasher", "_history", "_lifetime", "_policy", "_storage")
+    __slots__ = (
+        "_access",
+        "_clock",
+        "_hasher",
+        "_history",
+        "_lifetime",
+        "_policy",
+        "_registration",
+        "_storage",
+    )
 
     def __init__(  # noqa: PLR0913 - collaborators are injected by keyword
         self,
@@ -85,7 +96,9 @@ class InvitationService:
         clock: Clock,
         lifetime: timedelta,
         history: PermissionHistoryService,
+        registration: RegistrationService,
     ) -> None:
+        self._registration = registration
         self._history = history
         self._storage = storage
         self._access = access
@@ -163,7 +176,7 @@ class InvitationService:
             email=invitation.email,
             display_name=display_name,
             account_role=invitation.account_role,
-            state=AccountState.ACTIVE,
+            state=AccountState.PENDING_VERIFICATION,
             created_at=now,
         )
         try:
@@ -181,6 +194,7 @@ class InvitationService:
         outcome = await self._storage.users.insert(user, password_hash, first_administrator=False)
         if outcome is InsertOutcome.DUPLICATE_KEY:
             raise already_exists(ResourceKindName.ACCOUNT, "An account with this email exists.")
+        await self._registration.account_registered(user)
         if invitation.membership is None:
             return AcceptedInvitation(user=user, membership=None)
         membership = Membership(

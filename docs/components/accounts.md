@@ -201,10 +201,10 @@ stateDiagram-v2
     active --> expired: expire (observed)
   }
   state "Account" as U {
-    [*] --> active: setup, invitation
+    [*] --> active: first-administrator setup
     [*] --> pending_verification: register
     pending_verification --> pending_approval: verify_email
-    pending_verification --> active: verify_email (open), approve
+    pending_verification --> active: verify_email (approval = none)
     pending_approval --> active: approve
     pending_verification --> rejected: reject
     pending_approval --> rejected: reject
@@ -263,7 +263,9 @@ Section `[accounts]` in `kernel/configuration_defaults.toml`; all values from th
 | `password_hashing.memory_cost_kibibytes` | 19456 (19 MiB) | ≥ 8192 |
 | `password_hashing.parallelism` | 1 | ≥ 1 |
 | `password_hashing.maximum_concurrent_verifications` | 2 | ≥ 1: hashes computed at once; more wait (bounds memory) |
-| `self_registration` | `with_approval` | `off`, `with_approval`, `open` |
+| `self_registration` | `with_approval` | `off` closes public sign-up; other values allow it. Approval is owned solely by `sign_up.approval`. |
+| `sign_up.approval` | `required` | `required`, `none`; applies to public and invited sign-ups |
+| `sign_up.notify_administrators` | `false` | mail opted-in active installation administrators when approval is required |
 | `email_token_lifetime_minutes` | 30 (v1) | 5 to 1440 |
 | `email.sender` | `none` | `none`, `resend` |
 | `email.from_address` · `email.installation_name` | `""` · `DMW` | `resend` needs a from address on its verified domain |
@@ -426,3 +428,34 @@ address counter. Every admitted attempt counts, including starts, polling, looku
 decisions. It reuses `accounts.login_throttling`'s address allowance, doubling backoff,
 window and bounded storage, in a separate instance from login. Untrusted forwarded
 headers cannot choose the address. A throttled request fails before pairing database work.
+
+
+## As built: installation account approval (M-7, 2026-10-20)
+
+[Johannes's decision](../sources/johannes-intent-2026-10-20.md): the person signs up;
+an installation administrator decides whether their account may work.
+
+- State machine: own sign-up creates `pending_verification`; verifying the email moves
+  to `pending_approval`; installation approval moves to `active`, rejection to `rejected`.
+  Approval cannot bypass verification. With `[accounts.sign_up] approval = "none"`,
+  verification moves directly to `active`. Active accounts can still be disabled and enabled.
+- Invitations approve membership in the named project. Accepting requires the invitee's
+  own password and name, then email verification and the same installation approval.
+  Project administrators can invite, but cannot create an active account or approve one.
+  The first administrator's protected setup is the bootstrap exception.
+- Every account creation and transition is appended to `accounts_permission_events`,
+  with previous/new state, actor and time. Installation administrators read these at
+  `GET /api/accounts/users/permission-history`. Like project permission events, history
+  is a second write without MongoDB transactions: a failed history write fails the request.
+- `notify_administrators = true` mails every active installation administrator whose
+  profile opt-in is enabled (off for existing and new users). New-registration mail has
+  only the person's name, email and `/profile/accounts` link; no credentials or tokens.
+  Approval and rejection mail the person through the existing background `EmailSender`.
+  `none` sends nothing; `resend` delivers when configured. Without delivery, users wait
+  until the operator configures mail; administrators cannot vouch for unverified emails.
+- Web: Pending accounts at `/profile/accounts`, profile notification toggle, and
+  `/waiting-for-approval`. A correct password for a pending account leads to the waiting
+  page without issuing a session. Product APIs, connectors and scoped tokens still require
+  an active account. English and German strings cover the flow and mails.
+- Tests: `test_account_approval.py`, registration and invitation tests, HTTP fixtures
+  which now complete verification and approval before using an invited account.

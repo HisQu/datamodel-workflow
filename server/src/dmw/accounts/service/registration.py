@@ -1,7 +1,7 @@
 """Self-registration and email verification, as in v1 (Q-36), with administrator approval.
 
 `pending_verification → pending_approval → active` (or straight to `active` when
-self-registration is `open`). Invitations and first-administrator setup are unchanged.
+`sign_up.approval` is `none`). Invitations use the same lifecycle.
 
 No answer reveals whether an email has an account: registering with a taken email sends
 its owner an "account exists" mail and answers like a new registration, after hashing the
@@ -18,7 +18,7 @@ from dmw.accounts.domain.users import AccountEvent, AccountRole, AccountState, U
 from dmw.accounts.email.messages import EmailTemplate, OutgoingEmail
 from dmw.accounts.service.email_links import APP_START_PAGE, SIGN_IN_PAGE
 from dmw.accounts.service.failures import apply_account_event, existing_user
-from dmw.kernel.config import SelfRegistration
+from dmw.kernel.config import SelfRegistration, SignUpApproval
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from dmw.kernel.persistence.documents import InsertOutcome
@@ -31,7 +31,9 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.users import UserRepository
     from dmw.accounts.ports import Clock, PasswordHasher
     from dmw.accounts.service.email_links import EmailTokenIssuer
+    from dmw.accounts.service.permission_history import PermissionHistoryService
     from dmw.accounts.service.request_throttle import ClientAddress, RequestThrottle
+    from dmw.kernel.config import SignUpSettings
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -40,8 +42,7 @@ class RegistrationStatus:
 
     self_registration: SelfRegistration
     email_delivery: bool
-    """False with sender `none`: mails are not sent, so an administrator approves
-    unverified accounts, and a forgotten password needs an administrator."""
+    """False with sender `none`: no email is delivered; verification needs mail configured."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -57,10 +58,12 @@ class RegistrationService:
     __slots__ = (
         "_clock",
         "_hasher",
+        "_history",
         "_issuer",
         "_mode",
         "_outbox",
         "_policy",
+        "_settings",
         "_throttle",
         "_users",
     )
@@ -76,6 +79,8 @@ class RegistrationService:
         outbox: EmailOutbox,
         throttle: RequestThrottle,
         mode: SelfRegistration,
+        settings: SignUpSettings,
+        history: PermissionHistoryService,
     ) -> None:
         self._users = users
         self._hasher = hasher
@@ -85,10 +90,19 @@ class RegistrationService:
         self._outbox = outbox
         self._throttle = throttle
         self._mode = mode
+        self._settings = settings
+        self._history = history
 
     def status(self) -> RegistrationStatus:
         return RegistrationStatus(
-            self_registration=self._mode, email_delivery=self._outbox.delivers
+            self_registration=(
+                self._mode
+                if self._mode is SelfRegistration.OFF
+                else SelfRegistration.WITH_APPROVAL
+                if self._settings.approval is SignUpApproval.REQUIRED
+                else SelfRegistration.OPEN
+            ),
+            email_delivery=self._outbox.delivers,
         )
 
     async def register(self, registration: Registration, address: ClientAddress) -> None:
@@ -113,11 +127,37 @@ class RegistrationService:
         )
         outcome = await self._users.insert(user, password_hash, first_administrator=False)
         if outcome is InsertOutcome.INSERTED:
-            await self._send_verification(user)
+            await self.account_registered(user)
             return
         existing = await self._users.find_by_email(registration.email)
         if existing is not None:
             await self._answer_existing(existing)
+
+    async def account_registered(self, user: User) -> None:
+        """Also used after the invitee submits their own password and display name."""
+        await self._history.account_changed(user, None, actor=user.id)
+        await self._send_verification(user)
+        if (
+            self._settings.approval is SignUpApproval.REQUIRED
+            and self._settings.notify_administrators
+        ):
+            for administrator in await self._users.list_all():
+                if (
+                    administrator.account_role is AccountRole.ADMINISTRATOR
+                    and administrator.state is AccountState.ACTIVE
+                    and administrator.notify_sign_ups
+                ):
+                    self._outbox.submit(
+                        OutgoingEmail(
+                            recipient=administrator.email,
+                            recipient_name=administrator.display_name.text,
+                            locale=administrator.locale,
+                            template=EmailTemplate.SIGN_UP_REVIEW,
+                            link=self._issuer.links.page("/profile/accounts"),
+                            person_name=user.display_name.text,
+                            person_email=user.email.normalised,
+                        )
+                    )
 
     async def request_verification(self, email: EmailAddress, address: ClientAddress) -> None:
         """Send a new verification link if the email has an unverified account."""
@@ -138,10 +178,11 @@ class RegistrationService:
             return user
         event = (
             AccountEvent.VERIFY_EMAIL_OPEN
-            if self._mode is SelfRegistration.OPEN
+            if self._settings.approval is SignUpApproval.NONE
             else AccountEvent.VERIFY_EMAIL
         )
         verified = await apply_account_event(self._users, user, event)
+        await self._history.account_changed(verified, user.state, actor=user.id)
         if verified.state is AccountState.PENDING_APPROVAL:
             self._mail(verified, EmailTemplate.AWAITING_APPROVAL, APP_START_PAGE)
         return verified

@@ -83,6 +83,18 @@ _TEXTS: Final[dict[MessageLocale, dict[EmailTemplate, _Texts]]] = {
             action="Open DMW",
             after=(),
         ),
+        EmailTemplate.ACCOUNT_REJECTED: _Texts(
+            subject="Your registration was declined",
+            body=("An administrator rejected your account registration.",),
+            action="Open DMW",
+            after=(),
+        ),
+        EmailTemplate.SIGN_UP_REVIEW: _Texts(
+            subject="New account registration",
+            body=("A person signed up: {person_name} ({person_email}).",),
+            action="Review pending accounts",
+            after=(),
+        ),
         EmailTemplate.ACCOUNT_APPROVED: _Texts(
             subject="Your account is ready",
             body=("An administrator approved your account. You can sign in now.",),
@@ -133,6 +145,18 @@ _TEXTS: Final[dict[MessageLocale, dict[EmailTemplate, _Texts]]] = {
             action="DMW öffnen",
             after=(),
         ),
+        EmailTemplate.ACCOUNT_REJECTED: _Texts(
+            subject="Ihre Registrierung wurde abgelehnt",
+            body=("Eine Administratorin oder ein Administrator hat Ihre Registrierung abgelehnt.",),
+            action="DMW öffnen",
+            after=(),
+        ),
+        EmailTemplate.SIGN_UP_REVIEW: _Texts(
+            subject="Neue Kontoregistrierung",
+            body=("Eine Person hat sich registriert: {person_name} ({person_email}).",),
+            action="Ausstehende Konten prüfen",
+            after=(),
+        ),
         EmailTemplate.ACCOUNT_APPROVED: _Texts(
             subject="Ihr Konto ist bereit",
             body=("Ihr Konto wurde freigegeben. Sie können sich jetzt anmelden.",),
@@ -150,7 +174,10 @@ def render_email(
     texts = _TEXTS[email.locale][email.template]
     frame = _FRAMES[email.locale]
     greeting = frame.greeting.format(name=email.recipient_name)
-    body = list(texts.body)
+    body = [
+        paragraph.format(person_name=email.person_name, person_email=email.person_email)
+        for paragraph in texts.body
+    ]
     after = [paragraph.format(minutes=link_lifetime_minutes) for paragraph in texts.after]
     closing = frame.closing.format(installation=installation_name)
     subject = f"{texts.subject} · {installation_name}"

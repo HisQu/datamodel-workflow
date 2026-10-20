@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
+from tests.api.account_signup import verify_and_approve
 from tests.content.mongo_support import (
     M2_TEST_DATABASE_PREFIX,
     SETUP_TOKEN,
@@ -94,6 +95,7 @@ def _project_with_reader(client: TestClient) -> tuple[str, dict[str, str], str, 
         },
     )
     assert accepted.status_code == 201, accepted.text
+    verify_and_approve(client, READER_EMAIL, administrator)
     reader, _ = _log_in(client, READER_EMAIL)
     return project_id, administrator, administrator_id, reader
 

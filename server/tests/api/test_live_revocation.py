@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from dmw.api.application import create_app
+from tests.api.account_signup import verify_and_approve
 from tests.api.threads_setup import (
     PASSWORD,
     SERVER_ORIGIN,
@@ -67,6 +68,7 @@ def _member_session(world: ApiWorld) -> tuple[str, str, str]:
         },
     )
     assert accepted.status_code == 201, accepted.text
+    verify_and_approve(world.client, email, world.headers)
     member = world.client.post(
         f"/api/projects/{world.project_id}/members",
         headers=world.headers,

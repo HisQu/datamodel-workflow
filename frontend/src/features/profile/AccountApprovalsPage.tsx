@@ -15,7 +15,7 @@ import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 
 /**
  * `/profile/accounts` (administrators): registrations waiting for a decision (Q-36). An
- * unconfirmed email can be approved too, for installations that send no mail.
+ * unconfirmed email must be verified before approval.
  */
 export default function AccountApprovalsPage() {
   const { t } = useTranslation();
@@ -67,7 +67,7 @@ function PendingAccountRow({ account, onDecided }: { account: PendingAccount; on
           <AppButton
             size="sm"
             variant="primary"
-            disabled={state.status === "submitting"}
+            disabled={state.status === "submitting" || account.state !== "pending_approval"}
             onClick={() => {
               decide(approveAccount);
             }}
