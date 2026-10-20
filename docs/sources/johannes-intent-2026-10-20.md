@@ -522,3 +522,7 @@ On the MVP 3 scope's finding that a release holds only annotations, and on Q-113
 > Also i would argue  that the DMWs output needs to be a full fledged ontology after all, that was the target, if we lost that on the way then we failed our goal for the MVP and need to check why that got lost in the intent, but maybe i am just misudnerstanding somethign here.
 
 > we would build on top of the Ontology stack that Dniel provided us with earlier 0.7.0 and 0.5.0 i remember and the other ontologies alognside with the example for ontology for a specific regesta even (or maybe even a full petitioners vitae)
+
+On learning that the RG seed still uses the older core (`core2duo`), not Daniel's stack:
+
+> wel lthe RG path build on top of it i would have thought, maybe i wasn't clear about it earlier, that is my fault, but please ask if thigns become unclear so we can actualyl make the best and right decisions
