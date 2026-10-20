@@ -77,7 +77,7 @@ function HistoryEntry({ event }: { event: PermissionEvent }) {
         })}
       </p>
       <p className="app-text-muted text-xs">
-        {formatDateTime(event.at, i18n.language)} ·{" "}
+        {formatDateTime(event.at, i18n.language)},{" "}
         {event.actor === null
           ? t("permissionHistory.reconstructed")
           : t("permissionHistory.by", { name: nameOf(event.actor, t("permissionHistory.removedAccount")) })}

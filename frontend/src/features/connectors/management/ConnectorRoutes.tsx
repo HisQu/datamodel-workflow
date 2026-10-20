@@ -105,7 +105,7 @@ function apiRouteRow(t: TFunction, route: ReportedApiRoute, status: ConnectorSta
   return {
     key,
     name: route.routeId,
-    kind: route.api === null ? route.baseUrlHost : `${t(`connectors.routes.apiKinds.${route.api}`)} · ${route.baseUrlHost}`,
+    kind: route.api === null ? route.baseUrlHost : `${t(`connectors.routes.apiKinds.${route.api}`)}, ${route.baseUrlHost}`,
     status: label,
     tone,
     models: route.models.length,
@@ -119,5 +119,5 @@ function sourcesText(t: TFunction, sources: FactSourceCounts): string {
     const count = sources[source] ?? 0;
     return count === 0 ? [] : [`${t(`threads.hosting.facts.sources.${source}`)} ${String(count)}`];
   });
-  return parts.length === 0 ? t("connectors.routes.noFacts") : parts.join(" · ");
+  return parts.length === 0 ? t("connectors.routes.noFacts") : parts.join(", ");
 }

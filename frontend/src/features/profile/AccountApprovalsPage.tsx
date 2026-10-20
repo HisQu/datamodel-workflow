@@ -57,7 +57,7 @@ function PendingAccountRow({ account, onDecided }: { account: PendingAccount; on
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{account.displayName}</p>
           <p className="app-text-muted truncate text-xs">
-            {account.email} · {t("accountApprovals.registeredAt", { time: formatDateTime(account.registeredAt, i18n.language) })}
+            {account.email}, {t("accountApprovals.registeredAt", { time: formatDateTime(account.registeredAt, i18n.language) })}
           </p>
           <span className="app-chip mt-1 inline-flex px-2 py-0.5 text-xs">
             {account.state === "pending_approval" ? t("accountApprovals.emailConfirmed") : t("accountApprovals.emailNotConfirmed")}

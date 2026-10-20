@@ -47,7 +47,7 @@ export default function ArtifactDetails({ projectId, itemId, reference }: { proj
       </p>
       <section className="app-card space-y-2 p-3">
         <h3 className="app-title text-base font-semibold">{t("authoring.artifactPage.content")}</h3>
-        <p className="app-text-muted text-xs">{artifact.media_type} · {artifact.schema}</p>
+        <p className="app-text-muted text-xs">{artifact.media_type}, {artifact.schema}</p>
         <ArtifactContentView artifact={artifact} />
       </section>
       <section className="app-card space-y-2 p-3">
@@ -93,7 +93,7 @@ function ReaderLine({ reader }: { reader: ItemReader }) {
       <Link to={path} className="app-link underline">{reader.name}</Link>
       <span className="app-text-muted text-xs">
         {t(`authoring.artifactPage.reads.${reader.readKind}`)}
-        {reader.readKind === "selector" || reader.readKind === "bundled" ? ` · ${reader.selectedVersion === null ? t("authoring.artifactPage.floating") : t("authoring.artifactPage.pinned")}` : ""}
+        {reader.readKind === "selector" || reader.readKind === "bundled" ? `, ${reader.selectedVersion === null ? t("authoring.artifactPage.floating") : t("authoring.artifactPage.pinned")}` : ""}
       </span>
       {reader.via === null ? null : (
         <span className="text-xs">

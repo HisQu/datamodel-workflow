@@ -20,7 +20,7 @@ export default function ProvenancePanel({ extraction, statement }: { extraction:
   const shown = (row: ProvenanceRow): string => {
     if (row.link?.kind === "person") {
       const name = people.nameOf(row.link.userId);
-      return row.key === "curator" ? `${name} · ${t(`data.curation.kinds.${row.value}`)}` : name;
+      return row.key === "curator" ? `${name}, ${t(`data.curation.kinds.${row.value}`)}` : name;
     }
     return row.key === "generatedBy" ? t(`data.generation.${row.value}`) : row.value;
   };
