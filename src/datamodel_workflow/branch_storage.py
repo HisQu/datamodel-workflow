@@ -625,6 +625,26 @@ async def count_ontology_by_fulltext(
 ) -> Optional[int]:
     return await mongo_ontologies.count_ontology_by_fulltext(query)
 
+
+async def get_ontologies_with_annotations(
+    context: BranchContext,
+    query: dict,
+    header_annotation_labels: list[str],
+    subentry_annotation_labels: list[str],
+    page: int,
+    page_size: int,
+) -> tuple[list[dict[str, Any]], int]:
+    return await mongo_ontologies.get_ontologies_with_annotations(
+        context,
+        query,
+        header_annotation_labels,
+        subentry_annotation_labels,
+        page=page,
+        page_size=page_size,
+        branch_slug=context.branch_slug,
+    )
+
+
 async def get_regests_with_annotations(
     context: BranchContext,
     query: dict,

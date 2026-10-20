@@ -307,24 +307,36 @@ def create_regests_router(
 
             parsed_query = regest_search_parser.parse_regest_search_query(query)
             branch_context = await branch_storage.resolve_branch_context(branch)
-            if page > 1 and known_total is not None and known_total >= 0:
-                total = known_total
-            else:
-                total = await branch_storage.count_ontology_by_fulltext(
-                    branch_context, parsed_query
+            if header_annotation_labels or subentry_annotation_labels:
+                data, total = await branch_storage.get_ontologies_with_annotations(
+                    branch_context,
+                    parsed_query,
+                    header_annotation_labels,
+                    subentry_annotation_labels,
+                    page,
+                    page_size,
                 )
-            if total is None:
-                raise RuntimeError("Ontology fulltext count could not be retrieved.")
-
-            data = await branch_storage.get_ontology_by_fulltext(
-                branch_context, parsed_query, page, page_size
-            )
-            if data is None:
-                if (page - 1) * page_size < total:
-                    raise RuntimeError(
-                        "Ontology fulltext results could not be retrieved."
+            else:
+                if page > 1 and known_total is not None and known_total >= 0:
+                    total = known_total
+                else:
+                    total = await branch_storage.count_ontology_by_fulltext(
+                        branch_context, parsed_query
                     )
-                data = []
+                if total is None:
+                    raise RuntimeError(
+                        "Ontology fulltext count could not be retrieved."
+                    )
+
+                data = await branch_storage.get_ontology_by_fulltext(
+                    branch_context, parsed_query, page, page_size
+                )
+                if data is None:
+                    if (page - 1) * page_size < total:
+                        raise RuntimeError(
+                            "Ontology fulltext results could not be retrieved."
+                        )
+                    data = []
 
             results = [
                 {

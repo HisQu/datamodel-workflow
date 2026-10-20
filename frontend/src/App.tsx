@@ -222,7 +222,7 @@ const AppInner: React.FC = () => {
         const url = new URL(baseUrl);
         url.searchParams.set("page", String(page));
         url.searchParams.set("page_size", String(REGESTS_PAGE_SIZE));
-        if (!searchOntologyBoxes && hasAnnotationLabels) {
+        if (hasAnnotationLabels) {
           headerAnnotationLabels.forEach((label) =>
             url.searchParams.append("header_annotation_labels", label)
           );
