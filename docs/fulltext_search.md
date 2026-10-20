@@ -61,6 +61,23 @@ Each result contains the regest `id`, its selected `type`, and the
 search-provider `score`. An empty page returns the same response structure with
 an empty `results` list.
 
+### Annotation-label filtering
+
+Users can optionally pass `header_annotation_labels` and
+`subentry_annotation_labels` to restrict results to regests matching the
+selected annotation labels. The backend runs the full-text search and the
+annotation-label search, then returns the intersection of their matching
+regest IDs.
+
+The backend does not retain the complete set of matches between requests.
+Consequently, each page request repeats the searches and computes the
+intersection before returning that page. The `known_total` optimization
+described below applies to searches without annotation-label filters.
+
+Currently, the full-text and annotation-search scores are added to produce the
+result score. This is a provisional approach and may be replaced by a more
+suitable scoring strategy.
+
 ### Result type selection
 
 When `regest_type` is omitted or set to `all`, the backend selects the most
@@ -76,11 +93,16 @@ an ontology nor an annotation.
 
 ### Pagination and type filtering
 
-The full-text match count is calculated independently of `regest_type`.
-`total` and `has_next` therefore describe the full-text matches, not necessarily
-the number of results remaining after type filtering. Type filtering happens
-after the search provider returns the requested page, so a page can contain
-fewer than `page_size` results even when `has_next` is true.
+Without annotation-label filters, the full-text match count is calculated
+independently of `regest_type`. `total` and `has_next` therefore describe the
+full-text matches, not necessarily the number of results remaining after type
+filtering. Type filtering happens after the search provider returns the
+requested page, so a page can contain fewer than `page_size` results even when
+`has_next` is true.
+
+With annotation-label filters, `total` and `has_next` describe the intersection
+of the full-text and annotation-label matches. Type filtering can still reduce
+the number of results returned on a page.
 
 For a page after the first, clients can send the first response's `total` as
 `known_total`. The backend reuses it when it is non-negative; otherwise it
@@ -145,6 +167,14 @@ managed by MongoDB Search and can be configured independently.
 When documents are indexed, Lucene splits their text into tokens and records
 which documents contain each token. A query uses this index to find matching
 documents instead of scanning the collection.
+Because matching is based on complete tokens, this does not support substring
+search: for example, searching for `Jo` does not find `Johannes`.
+
+### Fuzzy search
+
+Fuzzy search uses the Damerau-Levenshtein algorithm to match terms that differ
+by a limited number of character insertions, deletions, substitutions, or
+transpositions.
 
 ### BM25 ranking
 
