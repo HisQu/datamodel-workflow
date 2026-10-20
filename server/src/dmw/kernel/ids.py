@@ -205,6 +205,13 @@ class HostOfferId(TypedIdentifier):
 
 
 @final
+class BatchId(TypedIdentifier):
+    """One batch run: a Workflow over many documents or segments (FR-WF-5)."""
+
+    __slots__ = ()
+
+
+@final
 class RequestId(TypedIdentifier):
     """One HTTP request. It correlates the response, problem details and every log line."""
 

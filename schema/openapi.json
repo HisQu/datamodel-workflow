@@ -12754,6 +12754,1210 @@
         }
       }
     },
+    "/api/projects/{project_id}/batches/scope-preview": {
+      "post": {
+        "tags": [
+          "batches"
+        ],
+        "summary": "Which documents or segments a scope names at a corpus version",
+        "operationId": "preview_scope_api_projects__project_id__batches_scope_preview_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScopePreviewRequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScopePreviewBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: Thread, entry, turn or offer.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/batches": {
+      "post": {
+        "tags": [
+          "batches"
+        ],
+        "summary": "Plan a batch: one Workflow over the documents or segments of a scope",
+        "operationId": "plan_batch_api_projects__project_id__batches_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanBatchBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: Thread, entry, turn or offer.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "batches"
+        ],
+        "summary": "A project's batches, newest first, with their item counts",
+        "operationId": "list_batches_api_projects__project_id__batches_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BatchListingBody"
+                  },
+                  "title": "Response List Batches Api Projects  Project Id  Batches Get"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: Thread, entry, turn or offer.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/batches/{batch_id}": {
+      "get": {
+        "tags": [
+          "batches"
+        ],
+        "summary": "A batch: state, progress, cost so far, ETA, its connector and change sets",
+        "operationId": "read_batch_api_batches__batch_id__get",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: Thread, entry, turn or offer.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/batches/{batch_id}/items": {
+      "get": {
+        "tags": [
+          "batches"
+        ],
+        "summary": "A page of a batch's items from an index, optionally of some states",
+        "operationId": "read_batch_items_api_batches__batch_id__items_get",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "from_index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "From Index"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BatchItemState"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BatchItemBody"
+                  },
+                  "title": "Response Read Batch Items Api Batches  Batch Id  Items Get"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: Thread, entry, turn or offer.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/batches/{batch_id}/start": {
+      "post": {
+        "tags": [
+          "batches"
+        ],
+        "summary": "Start a planned batch on its connector (its starter only)",
+        "operationId": "start_batch_api_batches__batch_id__start_post",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: Thread, entry, turn or offer.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/batches/{batch_id}/pause": {
+      "post": {
+        "tags": [
+          "batches"
+        ],
+        "summary": "Start no new item; items already running finish (its starter only)",
+        "operationId": "pause_batch_api_batches__batch_id__pause_post",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: Thread, entry, turn or offer.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/batches/{batch_id}/resume": {
+      "post": {
+        "tags": [
+          "batches"
+        ],
+        "summary": "Resume a paused batch (its starter only)",
+        "operationId": "resume_batch_api_batches__batch_id__resume_post",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: Thread, entry, turn or offer.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/batches/{batch_id}/cancel": {
+      "post": {
+        "tags": [
+          "batches"
+        ],
+        "summary": "Cancel the batch and the open turns of its running items (its starter only)",
+        "operationId": "cancel_batch_api_batches__batch_id__cancel_post",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: Thread, entry, turn or offer.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/batches/{batch_id}/items/{index}/retry": {
+      "post": {
+        "tags": [
+          "batches"
+        ],
+        "summary": "Run a failed item again as a new attempt (its starter only)",
+        "operationId": "retry_batch_item_api_batches__batch_id__items__index__retry_post",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Index"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchItemBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: Thread, entry, turn or offer.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/batches/{batch_id}/settings": {
+      "patch": {
+        "tags": [
+          "batches"
+        ],
+        "summary": "Change how many items run at once and what happens at human steps",
+        "operationId": "change_batch_settings_api_batches__batch_id__settings_patch",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchSettingsChangeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: Thread, entry, turn or offer.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/knowledge-data/extractions": {
       "get": {
         "tags": [
@@ -15941,6 +17145,475 @@
           }
         }
       },
+      "BatchBody": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "title": "Batch Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "connector_id": {
+            "type": "string",
+            "title": "Connector Id"
+          },
+          "workflow": {
+            "type": "string",
+            "title": "Workflow"
+          },
+          "content_version": {
+            "type": "string",
+            "title": "Content Version"
+          },
+          "corpus_version": {
+            "type": "string",
+            "title": "Corpus Version"
+          },
+          "scope": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Scope"
+          },
+          "scope_digest": {
+            "type": "string",
+            "title": "Scope Digest"
+          },
+          "unit_count": {
+            "type": "integer",
+            "title": "Unit Count"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BatchSettings"
+          },
+          "thread_settings": {
+            "$ref": "#/components/schemas/ThreadSettings"
+          },
+          "state": {
+            "$ref": "#/components/schemas/BatchState"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PauseReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/BatchItemState"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageBody"
+          },
+          "average_item_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Item Seconds"
+          },
+          "estimated_remaining_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Remaining Seconds"
+          },
+          "concurrency": {
+            "type": "integer",
+            "title": "Concurrency"
+          },
+          "connector_online": {
+            "type": "boolean",
+            "title": "Connector Online"
+          },
+          "route_condition": {
+            "$ref": "#/components/schemas/RouteCondition"
+          },
+          "held": {
+            "type": "boolean",
+            "title": "Held"
+          },
+          "held_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Until"
+          },
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/ChunkBody"
+            },
+            "type": "array",
+            "title": "Chunks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "batch_id",
+          "project_id",
+          "title",
+          "created_by",
+          "connector_id",
+          "workflow",
+          "content_version",
+          "corpus_version",
+          "scope",
+          "scope_digest",
+          "unit_count",
+          "settings",
+          "thread_settings",
+          "state",
+          "pause_reason",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "counts",
+          "usage",
+          "average_item_seconds",
+          "estimated_remaining_seconds",
+          "concurrency",
+          "connector_online",
+          "route_condition",
+          "held",
+          "held_until",
+          "chunks"
+        ],
+        "title": "BatchBody"
+      },
+      "BatchItemBody": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "document_key": {
+            "type": "string",
+            "title": "Document Key"
+          },
+          "segment_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment Path"
+          },
+          "state": {
+            "$ref": "#/components/schemas/BatchItemState"
+          },
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProblemBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/StepTurnBody"
+            },
+            "type": "array",
+            "title": "Turns"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageBody"
+          },
+          "earlier_attempts": {
+            "items": {
+              "$ref": "#/components/schemas/EarlierAttemptBody"
+            },
+            "type": "array",
+            "title": "Earlier Attempts"
+          },
+          "chunk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "unit",
+          "document_key",
+          "segment_path",
+          "state",
+          "attempt",
+          "thread_id",
+          "problem",
+          "turns",
+          "usage",
+          "earlier_attempts",
+          "chunk",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "BatchItemBody"
+      },
+      "BatchItemState": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "running",
+          "waiting_for_human",
+          "done",
+          "failed",
+          "cancelled"
+        ],
+        "title": "BatchItemState"
+      },
+      "BatchListingBody": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "title": "Batch Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "workflow": {
+            "type": "string",
+            "title": "Workflow"
+          },
+          "state": {
+            "$ref": "#/components/schemas/BatchState"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PauseReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit_count": {
+            "type": "integer",
+            "title": "Unit Count"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/BatchItemState"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "batch_id",
+          "title",
+          "workflow",
+          "state",
+          "pause_reason",
+          "unit_count",
+          "counts",
+          "created_at"
+        ],
+        "title": "BatchListingBody"
+      },
+      "BatchSettings": {
+        "properties": {
+          "concurrency": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concurrency",
+            "description": "Items whose child Threads run at once; `None`: as many turns as the connector\nreports it can run (`maximum_concurrent_turns`). Never above the server's\n`[threads.batches] maximum_concurrency`."
+          },
+          "human_steps": {
+            "$ref": "#/components/schemas/HumanStepHandling"
+          },
+          "change_sets": {
+            "$ref": "#/components/schemas/ChangeSetGrouping"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "concurrency",
+          "human_steps",
+          "change_sets"
+        ],
+        "title": "BatchSettings"
+      },
+      "BatchSettingsChangeBody": {
+        "properties": {
+          "concurrency": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concurrency"
+          },
+          "human_steps": {
+            "$ref": "#/components/schemas/HumanStepHandling"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "concurrency",
+          "human_steps"
+        ],
+        "title": "BatchSettingsChangeBody"
+      },
+      "BatchState": {
+        "type": "string",
+        "enum": [
+          "planned",
+          "running",
+          "paused",
+          "completed",
+          "failed",
+          "cancelled"
+        ],
+        "title": "BatchState"
+      },
       "BooleanExpectedResult": {
         "properties": {
           "kind": {
@@ -16592,6 +18265,23 @@
         ],
         "title": "ChangeSetEvent"
       },
+      "ChangeSetGrouping": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/PerItemChangeSets"
+          },
+          {
+            "$ref": "#/components/schemas/ChunkedChangeSets"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "mode",
+          "mapping": {
+            "chunked": "#/components/schemas/ChunkedChangeSets",
+            "per_item": "#/components/schemas/PerItemChangeSets"
+          }
+        }
+      },
       "ChangeSetOutput": {
         "properties": {
           "kind": {
@@ -17016,6 +18706,85 @@
           "options"
         ],
         "title": "ChoiceResponse"
+      },
+      "ChunkBody": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ChunkState"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count"
+          },
+          "change_set_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Set Id"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProblemBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "number",
+          "state",
+          "item_count",
+          "change_set_id",
+          "problem"
+        ],
+        "title": "ChunkBody"
+      },
+      "ChunkState": {
+        "type": "string",
+        "enum": [
+          "proposing",
+          "proposed",
+          "failed",
+          "empty"
+        ],
+        "title": "ChunkState"
+      },
+      "ChunkedChangeSets": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "const": "chunked",
+            "title": "Mode",
+            "description": "The batch collects the annotation sets its items propose into one change set per\n`items_per_change_set` finished items."
+          },
+          "items_per_change_set": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Items Per Change Set"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode",
+          "items_per_change_set"
+        ],
+        "title": "ChunkedChangeSets"
       },
       "CollectionVersionBody": {
         "properties": {
@@ -18285,6 +20054,22 @@
         "title": "CorpusProposalTarget",
         "description": "The corpus the Thread is bound to: the output's documents are imported in a change\nset of that corpus, which a curator merges (Q-30)."
       },
+      "CorpusScope": {
+        "properties": {
+          "corpus": {
+            "type": "string",
+            "const": "bound",
+            "title": "Corpus",
+            "description": "Every document of the bound corpus version."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "corpus"
+        ],
+        "title": "CorpusScope"
+      },
       "CorpusSearchHitBody": {
         "properties": {
           "document": {
@@ -19453,6 +21238,69 @@
         ],
         "title": "DocumentListingEntryBody"
       },
+      "DocumentsScope": {
+        "properties": {
+          "documents": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Documents",
+            "description": "Document keys, or document `VersionRef`s at the bound corpus version."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "documents"
+        ],
+        "title": "DocumentsScope"
+      },
+      "EarlierAttemptBody": {
+        "properties": {
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "state": {
+            "$ref": "#/components/schemas/BatchItemState"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProblemBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "attempt",
+          "thread_id",
+          "state",
+          "problem"
+        ],
+        "title": "EarlierAttemptBody"
+      },
       "EmailLinkConfirmationBody": {
         "properties": {
           "token": {
@@ -19710,6 +21558,31 @@
           "none"
         ],
         "title": "ExampleInclusion"
+      },
+      "ExceptScope": {
+        "properties": {
+          "except": {
+            "prefixItems": [
+              {
+                "$ref": "#/components/schemas/SourceScope"
+              },
+              {
+                "$ref": "#/components/schemas/SourceScope"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Except",
+            "description": "The first scope's units that are not in the second."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "except"
+        ],
+        "title": "ExceptScope"
       },
       "ExpectedOutput": {
         "properties": {
@@ -21295,6 +23168,14 @@
         ],
         "title": "HumanStepDefinition"
       },
+      "HumanStepHandling": {
+        "type": "string",
+        "enum": [
+          "queue",
+          "skip"
+        ],
+        "title": "HumanStepHandling"
+      },
       "HumanStepInput": {
         "properties": {
           "slot": {
@@ -21746,6 +23627,25 @@
           "type"
         ],
         "title": "IntegerParameter"
+      },
+      "IntersectionScope": {
+        "properties": {
+          "intersection": {
+            "items": {
+              "$ref": "#/components/schemas/SourceScope"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Intersection"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "intersection"
+        ],
+        "title": "IntersectionScope"
       },
       "InvitationAcceptanceBody": {
         "properties": {
@@ -23268,6 +25168,32 @@
         ],
         "title": "MessagePayload"
       },
+      "MetadataScope": {
+        "properties": {
+          "metadata": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "propertyNames": {
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "object",
+            "maxProperties": 20,
+            "minProperties": 1,
+            "title": "Metadata",
+            "description": "Documents whose metadata has every one of these values."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "metadata"
+        ],
+        "title": "MetadataScope"
+      },
       "ModelListSource": {
         "type": "string",
         "enum": [
@@ -23778,6 +25704,33 @@
         "title": "PatchRdfItemBody",
         "description": "Triples to add to and remove from an ontology module or shapes graph. The Turtle may\nuse the prefixes the item declares; removed blank-node structures are given whole."
       },
+      "PauseReason": {
+        "type": "string",
+        "enum": [
+          "requested",
+          "connector_offline",
+          "route_blocked",
+          "repeated_failures"
+        ],
+        "title": "PauseReason",
+        "description": "Why a batch is paused. Only `connector_offline` ends by itself."
+      },
+      "PerItemChangeSets": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "const": "per_item",
+            "title": "Mode",
+            "description": "Each child Thread proposes its annotations as its own change set, as any Thread does."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "PerItemChangeSets"
+      },
       "PermissionChange": {
         "type": "string",
         "enum": [
@@ -24018,6 +25971,66 @@
         "title": "PlaceholderUse",
         "description": "How one placeholder was filled: by which selector or input, reading what."
       },
+      "PlanBatchBody": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "workflow": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Workflow"
+          },
+          "content_version": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Content Version"
+          },
+          "corpus_version": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Corpus Version"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/SourceScope"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BatchSettings"
+          },
+          "thread_settings": {
+            "$ref": "#/components/schemas/ThreadSettings"
+          },
+          "connector_id": {
+            "type": "string",
+            "title": "Connector Id"
+          },
+          "client_request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,100}$",
+            "title": "Client Request Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "workflow",
+          "content_version",
+          "corpus_version",
+          "scope",
+          "settings",
+          "thread_settings",
+          "connector_id",
+          "client_request_id"
+        ],
+        "title": "PlanBatchBody"
+      },
       "Platform": {
         "properties": {
           "os": {
@@ -24239,6 +26252,37 @@
         ],
         "title": "Problem",
         "description": "The kernel's problem details (RFC 9457) on this socket: `request_id` is the\n`message_id` the problem is about, and `instance` is\n`urn:dmw:connector-message:<message id>`."
+      },
+      "ProblemBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "step_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "detail",
+          "step_key"
+        ],
+        "title": "ProblemBody"
       },
       "ProblemConcern": {
         "properties": {
@@ -26072,6 +28116,16 @@
         ],
         "title": "ReviewViewBody"
       },
+      "RouteCondition": {
+        "type": "string",
+        "enum": [
+          "usable",
+          "rate_limited",
+          "blocked"
+        ],
+        "title": "RouteCondition",
+        "description": "The batch route's provider status, as the connector last reported it (Q-93)."
+      },
       "RouteKind": {
         "type": "string",
         "enum": [
@@ -26275,6 +28329,84 @@
         ],
         "title": "SavedWorkflowBody"
       },
+      "ScopePreviewBody": {
+        "properties": {
+          "unit_count": {
+            "type": "integer",
+            "title": "Unit Count"
+          },
+          "digest": {
+            "type": "string",
+            "title": "Digest"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeUnitBody"
+            },
+            "type": "array",
+            "title": "Units"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit_count",
+          "digest",
+          "units"
+        ],
+        "title": "ScopePreviewBody"
+      },
+      "ScopePreviewRequestBody": {
+        "properties": {
+          "corpus_version": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Corpus Version"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/SourceScope"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "corpus_version",
+          "scope"
+        ],
+        "title": "ScopePreviewRequestBody"
+      },
+      "ScopeUnitBody": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "document_key": {
+            "type": "string",
+            "title": "Document Key"
+          },
+          "segment_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment Path"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reference",
+          "document_key",
+          "segment_path"
+        ],
+        "title": "ScopeUnitBody"
+      },
       "SearchHitBody": {
         "properties": {
           "entry": {
@@ -26379,6 +28511,27 @@
           "children"
         ],
         "title": "SegmentBody"
+      },
+      "SegmentRefsScope": {
+        "properties": {
+          "segment_refs": {
+            "items": {
+              "type": "string",
+              "maxLength": 2000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Segment Refs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "segment_refs"
+        ],
+        "title": "SegmentRefsScope"
       },
       "SegmentSource": {
         "type": "string",
@@ -26492,6 +28645,39 @@
         ],
         "title": "SegmentationConfiguration",
         "description": "A corpus's segment types, from the document down. Types without a rule are leaves."
+      },
+      "SegmentsOf": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Type"
+          },
+          "within": {
+            "$ref": "#/components/schemas/SourceScope"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "within"
+        ],
+        "title": "SegmentsOf"
+      },
+      "SegmentsScope": {
+        "properties": {
+          "segments": {
+            "$ref": "#/components/schemas/SegmentsOf",
+            "description": "Segments of one type inside the documents or segments of `within`, in reading\norder; a segment of `within` counts itself when its type matches."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "segments"
+        ],
+        "title": "SegmentsScope"
       },
       "Selector": {
         "oneOf": [
@@ -26965,6 +29151,34 @@
         "title": "SolutionsExpectedResult",
         "description": "The exact multiset of solutions; terms in N-Triples syntax, `null` for unbound."
       },
+      "SourceScope": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/CorpusScope"
+          },
+          {
+            "$ref": "#/components/schemas/DocumentsScope"
+          },
+          {
+            "$ref": "#/components/schemas/MetadataScope"
+          },
+          {
+            "$ref": "#/components/schemas/SegmentsScope"
+          },
+          {
+            "$ref": "#/components/schemas/SegmentRefsScope"
+          },
+          {
+            "$ref": "#/components/schemas/UnionScope"
+          },
+          {
+            "$ref": "#/components/schemas/IntersectionScope"
+          },
+          {
+            "$ref": "#/components/schemas/ExceptScope"
+          }
+        ]
+      },
       "SparqlRequestBody": {
         "properties": {
           "query": {
@@ -27334,6 +29548,41 @@
           "on_request"
         ],
         "title": "StepStart"
+      },
+      "StepTurnBody": {
+        "properties": {
+          "step_key": {
+            "type": "string",
+            "title": "Step Key"
+          },
+          "turn_id": {
+            "type": "string",
+            "title": "Turn Id"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TurnOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "step_key",
+          "turn_id",
+          "outcome",
+          "key"
+        ],
+        "title": "StepTurnBody"
       },
       "StepUse": {
         "properties": {
@@ -30478,6 +32727,71 @@
           "total"
         ],
         "title": "TurnUsage"
+      },
+      "UnionScope": {
+        "properties": {
+          "union": {
+            "items": {
+              "$ref": "#/components/schemas/SourceScope"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Union"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "union"
+        ],
+        "title": "UnionScope"
+      },
+      "UsageBody": {
+        "properties": {
+          "turns": {
+            "type": "integer",
+            "title": "Turns"
+          },
+          "input_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Tokens"
+          },
+          "cost": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Cost"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "turns",
+          "input_tokens",
+          "output_tokens",
+          "cost"
+        ],
+        "title": "UsageBody"
       },
       "UsageCost": {
         "properties": {

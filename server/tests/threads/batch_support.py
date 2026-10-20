@@ -1,0 +1,206 @@
+"""A fictional batch for module C's tests: more invented register entries, Workflows whose
+annotations go to project content (optionally with a human review), and a fake connector
+that answers the turns it is sent."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import TYPE_CHECKING, Final
+
+from pydantic import TypeAdapter
+
+from dmw.content import (
+    CorpusImportRecord,
+    CorpusImportRequest,
+    HumanStepDefinition,
+    ImportMode,
+    SourceScope,
+    StepContent,
+    TextResponse,
+)
+from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.threads.batches import (
+    BatchRequest,
+    BatchSettings,
+    ChunkedChangeSets,
+    HumanStepHandling,
+    PerItemChangeSets,
+)
+from dmw.threads.domain.lifecycles import TurnState
+from dmw.threads.domain.turn_entries import TurnRequestedPayload
+from dmw.threads.service.tool_support import AnnotationDraft
+from tests.support import at
+from tests.threads.fictional_threads import (
+    ANNOTATION_PROMPT,
+    LABELS,
+    annotation_step,
+    finished_payload,
+)
+from tests.threads.process_support import Proposal, use, workflow
+
+if TYPE_CHECKING:
+    from dmw.threads.batches import BatchRecord, ChangeSetGrouping
+    from dmw.threads.domain.entries import ThreadEntry
+    from tests.threads.support import FakeConnectorSocket, World
+
+SCOPES: Final[TypeAdapter[SourceScope]] = TypeAdapter(SourceScope)
+REVIEW_STEP: Final = StepContent(
+    kind="step",
+    definition=HumanStepDefinition(
+        kind="human",
+        name="Look at the marks",
+        description="A participant looks at the fictional marks.",
+        instructions="Say whether the marks look right.",
+        inputs={},
+        response=TextResponse(kind="text"),
+    ),
+)
+
+
+async def with_entries(world: World, count: int) -> CollectionVersionRef:
+    """The world's corpus with `count` more invented entries; its new version."""
+    corpus = CollectionVersionRef.parse(str(world.bindings.corpus_version))
+    records = tuple(
+        CorpusImportRecord(
+            key=f"2/{number}",
+            text=f"Wendel Erdacht {number}, an invented scribe of Sonstwo.\n1. Asks for a seal.",
+            metadata={"volume": "2"},
+        )
+        for number in range(1, count + 1)
+    )
+    imported = await world.content.corpora.import_documents(
+        corpus_id=corpus.collection_id,
+        request=CorpusImportRequest(records=records, mode=ImportMode.UPSERT, segmentation=None),
+        expected_version=corpus.commit,
+        actor=world.host,
+    )
+    return imported.version
+
+
+async def content_annotation_workflow(
+    world: World, *, review: bool = False
+) -> tuple[VersionRef, CollectionVersionRef]:
+    """A merged Workflow whose one agent step proposes its annotations to project content,
+    then (with `review`) a human step; the Workflow and the content version."""
+    proposal = Proposal(world)
+    prompt = await proposal.add(ANNOTATION_PROMPT)
+    labels = await proposal.add(LABELS)
+    step = await proposal.add(
+        annotation_step(
+            prompt, labels.split("@")[0], required=True, destination="content_change_set"
+        )
+    )
+    steps = [use("annotate", step)]
+    if review:
+        steps.append(use("review", await proposal.add(REVIEW_STEP)))
+    pipeline = await proposal.add(workflow(steps))
+    version = await proposal.merge()
+    return VersionRef.parse(pipeline), version
+
+
+async def planned_batch(
+    world: World,
+    corpus_version: CollectionVersionRef,
+    *,
+    concurrency: int | None = 2,
+    scope: object | None = None,
+    workflow_version: tuple[VersionRef, CollectionVersionRef] | None = None,
+    human_steps: HumanStepHandling = HumanStepHandling.QUEUE,
+    change_sets: ChangeSetGrouping | None = None,
+    client_key: str = "batch",
+) -> BatchRecord:
+    chosen_workflow, content_version = workflow_version or (
+        world.workflow,
+        CollectionVersionRef.parse(world.bindings.content_version),
+    )
+    return await world.threads.batches.planning.create(
+        BatchRequest(
+            project_id=world.project_id,
+            title="Fictional batch",
+            workflow=chosen_workflow,
+            content_version=content_version,
+            corpus_version=corpus_version,
+            scope=SCOPES.validate_python(scope or {"corpus": "bound"}),
+            settings=BatchSettings(
+                concurrency=concurrency,
+                human_steps=human_steps,
+                change_sets=change_sets or PerItemChangeSets(mode="per_item"),
+            ),
+            thread_settings=world.settings(),
+            connector_id=world.connector_id,
+            actor=world.host,
+            client_key=client_key,
+        )
+    )
+
+
+def chunked(items_per_change_set: int) -> ChunkedChangeSets:
+    return ChunkedChangeSets(mode="chunked", items_per_change_set=items_per_change_set)
+
+
+def started_turns(socket: FakeConnectorSocket) -> list[dict[str, object]]:
+    starts = [at(message, "payload") for message in socket.of_type("turn.start")]
+    return [start for start in starts if isinstance(start, dict)]
+
+
+def started_turn_ids(socket: FakeConnectorSocket) -> list[str]:
+    return [str(start["turn_id"]) for start in started_turns(socket)]
+
+
+async def finish(
+    socket: FakeConnectorSocket,
+    turn_id: str,
+    *,
+    outcome: str = "completed",
+    contact: str = "confirmed",
+    code: str | None = None,
+) -> None:
+    """Accept and finish one turn; a failure is `turn_interrupted` unless `code` names
+    another problem."""
+    acknowledged = len(socket.of_type("turn.finished.ack"))
+    payload = finished_payload(turn_id, outcome=outcome, provider_contact=contact)
+    problem = payload["problem"]
+    if code is not None and isinstance(problem, dict):
+        payload["problem"] = {**problem, "code": code, "type": f"urn:dmw:error:{code}"}
+    socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
+    socket.push("turn.finished", payload)
+    await socket.wait_for("turn.finished.ack", count=acknowledged + 1)
+
+
+async def annotate_and_finish(
+    world: World, socket: FakeConnectorSocket, start: dict[str, object]
+) -> None:
+    """Submit one mark through the agent's tool, then finish the turn."""
+    thread_id = ThreadId.parse(str(start["thread_id"]))
+    session = at(start, "agent_session", "key")
+    turn_id = str(start["turn_id"])
+    socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
+    await _until_running(world, turn_id)
+    active = await world.threads.tool_support.active_turn(
+        thread_id, AgentSessionKey.parse(str(session))
+    )
+    await world.threads.tool_support.submit_annotations(
+        active, [AnnotationDraft("head", "Sonstwo", 1, "place", "")], document=None
+    )
+    await finish(socket, turn_id)
+
+
+async def _until_running(world: World, turn_id: str, within: float = 5) -> None:
+    async def running() -> None:
+        while True:
+            turn = await world.threads.storage.turns.find(TurnId.parse(turn_id))
+            if turn is not None and turn.state is TurnState.RUNNING:
+                return
+            await asyncio.sleep(0.02)
+
+    await asyncio.wait_for(running(), within)
+
+
+async def settle(seconds: float = 0.2) -> None:
+    """Let the hub's serving task handle what the fake connector sent."""
+    await asyncio.sleep(seconds)
+
+
+def turn_requests(path: list[ThreadEntry]) -> list[TurnRequestedPayload]:
+    return [entry.payload for entry in path if isinstance(entry.payload, TurnRequestedPayload)]

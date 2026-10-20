@@ -1938,6 +1938,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/batches/scope-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Which documents or segments a scope names at a corpus version */
+        post: operations["preview_scope_api_projects__project_id__batches_scope_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A project's batches, newest first, with their item counts */
+        get: operations["list_batches_api_projects__project_id__batches_get"];
+        put?: never;
+        /** Plan a batch: one Workflow over the documents or segments of a scope */
+        post: operations["plan_batch_api_projects__project_id__batches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A batch: state, progress, cost so far, ETA, its connector and change sets */
+        get: operations["read_batch_api_batches__batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/batches/{batch_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A page of a batch's items from an index, optionally of some states */
+        get: operations["read_batch_items_api_batches__batch_id__items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/batches/{batch_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a planned batch on its connector (its starter only) */
+        post: operations["start_batch_api_batches__batch_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/batches/{batch_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start no new item; items already running finish (its starter only) */
+        post: operations["pause_batch_api_batches__batch_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/batches/{batch_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume a paused batch (its starter only) */
+        post: operations["resume_batch_api_batches__batch_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/batches/{batch_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel the batch and the open turns of its running items (its starter only) */
+        post: operations["cancel_batch_api_batches__batch_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/batches/{batch_id}/items/{index}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run a failed item again as a new attempt (its starter only) */
+        post: operations["retry_batch_item_api_batches__batch_id__items__index__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/batches/{batch_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change how many items run at once and what happens at human steps */
+        patch: operations["change_batch_settings_api_batches__batch_id__settings_patch"];
+        trace?: never;
+    };
     "/api/projects/{project_id}/knowledge-data/extractions": {
         parameters: {
             query?: never;
@@ -2646,6 +2817,144 @@ export interface components {
             connector_id: string;
         };
         Author: components["schemas"]["UserAuthor"] | components["schemas"]["AgentAuthor"] | components["schemas"]["SystemAuthor"];
+        /** BatchBody */
+        BatchBody: {
+            /** Batch Id */
+            batch_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Title */
+            title: string;
+            /** Created By */
+            created_by: string;
+            /** Connector Id */
+            connector_id: string;
+            /** Workflow */
+            workflow: string;
+            /** Content Version */
+            content_version: string;
+            /** Corpus Version */
+            corpus_version: string;
+            /** Scope */
+            scope: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Scope Digest */
+            scope_digest: string;
+            /** Unit Count */
+            unit_count: number;
+            settings: components["schemas"]["BatchSettings"];
+            thread_settings: components["schemas"]["ThreadSettings"];
+            state: components["schemas"]["BatchState"];
+            pause_reason: components["schemas"]["PauseReason"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            usage: components["schemas"]["UsageBody"];
+            /** Average Item Seconds */
+            average_item_seconds: number | null;
+            /** Estimated Remaining Seconds */
+            estimated_remaining_seconds: number | null;
+            /** Concurrency */
+            concurrency: number;
+            /** Connector Online */
+            connector_online: boolean;
+            route_condition: components["schemas"]["RouteCondition"];
+            /** Held */
+            held: boolean;
+            /** Held Until */
+            held_until: string | null;
+            /** Chunks */
+            chunks: components["schemas"]["ChunkBody"][];
+        };
+        /** BatchItemBody */
+        BatchItemBody: {
+            /** Index */
+            index: number;
+            /** Unit */
+            unit: string;
+            /** Document Key */
+            document_key: string;
+            /** Segment Path */
+            segment_path: string | null;
+            state: components["schemas"]["BatchItemState"];
+            /** Attempt */
+            attempt: number;
+            /** Thread Id */
+            thread_id: string | null;
+            problem: components["schemas"]["ProblemBody"] | null;
+            /** Turns */
+            turns: components["schemas"]["StepTurnBody"][];
+            usage: components["schemas"]["UsageBody"];
+            /** Earlier Attempts */
+            earlier_attempts: components["schemas"]["EarlierAttemptBody"][];
+            /** Chunk */
+            chunk: number | null;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /**
+         * BatchItemState
+         * @enum {string}
+         */
+        BatchItemState: "pending" | "running" | "waiting_for_human" | "done" | "failed" | "cancelled";
+        /** BatchListingBody */
+        BatchListingBody: {
+            /** Batch Id */
+            batch_id: string;
+            /** Title */
+            title: string;
+            /** Workflow */
+            workflow: string;
+            state: components["schemas"]["BatchState"];
+            pause_reason: components["schemas"]["PauseReason"] | null;
+            /** Unit Count */
+            unit_count: number;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** BatchSettings */
+        BatchSettings: {
+            /**
+             * Concurrency
+             * @description Items whose child Threads run at once; `None`: as many turns as the connector
+             *     reports it can run (`maximum_concurrent_turns`). Never above the server's
+             *     `[threads.batches] maximum_concurrency`.
+             */
+            concurrency: number | null;
+            human_steps: components["schemas"]["HumanStepHandling"];
+            change_sets: components["schemas"]["ChangeSetGrouping"];
+        };
+        /** BatchSettingsChangeBody */
+        BatchSettingsChangeBody: {
+            /** Concurrency */
+            concurrency: number | null;
+            human_steps: components["schemas"]["HumanStepHandling"];
+        };
+        /**
+         * BatchState
+         * @enum {string}
+         */
+        BatchState: "planned" | "running" | "paused" | "completed" | "failed" | "cancelled";
         /** BooleanExpectedResult */
         BooleanExpectedResult: {
             /**
@@ -2871,6 +3180,7 @@ export interface components {
          * @enum {string}
          */
         ChangeSetEvent: "send_back" | "resubmit" | "merge" | "scrap" | "reopen";
+        ChangeSetGrouping: components["schemas"]["PerItemChangeSets"] | components["schemas"]["ChunkedChangeSets"];
         /** ChangeSetOutput */
         ChangeSetOutput: {
             /**
@@ -3033,6 +3343,33 @@ export interface components {
             kind: "choice";
             /** Options */
             options: components["schemas"]["ChoiceOption"][];
+        };
+        /** ChunkBody */
+        ChunkBody: {
+            /** Number */
+            number: number;
+            state: components["schemas"]["ChunkState"];
+            /** Item Count */
+            item_count: number;
+            /** Change Set Id */
+            change_set_id: string | null;
+            problem: components["schemas"]["ProblemBody"] | null;
+        };
+        /**
+         * ChunkState
+         * @enum {string}
+         */
+        ChunkState: "proposing" | "proposed" | "failed" | "empty";
+        /** ChunkedChangeSets */
+        ChunkedChangeSets: {
+            /**
+             * @description The batch collects the annotation sets its items propose into one change set per
+             *     `items_per_change_set` finished items. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            mode: "chunked";
+            /** Items Per Change Set */
+            items_per_change_set: number;
         };
         /**
          * CollectionVersionBody
@@ -3533,6 +3870,15 @@ export interface components {
              */
             corpus: "bound";
             mode: components["schemas"]["ImportMode"];
+        };
+        /** CorpusScope */
+        CorpusScope: {
+            /**
+             * Corpus
+             * @description Every document of the bound corpus version.
+             * @constant
+             */
+            corpus: "bound";
         };
         /** CorpusSearchHitBody */
         CorpusSearchHitBody: {
@@ -4047,6 +4393,23 @@ export interface components {
             /** Reference */
             reference: string;
         };
+        /** DocumentsScope */
+        DocumentsScope: {
+            /**
+             * Documents
+             * @description Document keys, or document `VersionRef`s at the bound corpus version.
+             */
+            documents: string[];
+        };
+        /** EarlierAttemptBody */
+        EarlierAttemptBody: {
+            /** Attempt */
+            attempt: number;
+            /** Thread Id */
+            thread_id: string | null;
+            state: components["schemas"]["BatchItemState"];
+            problem: components["schemas"]["ProblemBody"] | null;
+        };
         /** EmailLinkConfirmationBody */
         EmailLinkConfirmationBody: {
             /**
@@ -4110,6 +4473,17 @@ export interface components {
          * @enum {string}
          */
         ExampleInclusion: "all" | "matching_subject" | "none";
+        /** ExceptScope */
+        ExceptScope: {
+            /**
+             * Except
+             * @description The first scope's units that are not in the second.
+             */
+            except: [
+                components["schemas"]["SourceScope"],
+                components["schemas"]["SourceScope"]
+            ];
+        };
         /**
          * ExpectedOutput
          * @description What the turn's step must submit, resolved at preparation, so the MCP endpoint
@@ -4716,6 +5090,11 @@ export interface components {
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
         };
         /**
+         * HumanStepHandling
+         * @enum {string}
+         */
+        HumanStepHandling: "queue" | "skip";
+        /**
          * HumanStepInput
          * @description One input a human step shows, frozen when it was requested.
          */
@@ -4909,6 +5288,11 @@ export interface components {
             default?: number | null;
             /** Description */
             description?: string | null;
+        };
+        /** IntersectionScope */
+        IntersectionScope: {
+            /** Intersection */
+            intersection: components["schemas"]["SourceScope"][];
         };
         /** InvitationAcceptanceBody */
         InvitationAcceptanceBody: {
@@ -5456,6 +5840,16 @@ export interface components {
              */
             addresses_agent: boolean;
         };
+        /** MetadataScope */
+        MetadataScope: {
+            /**
+             * Metadata
+             * @description Documents whose metadata has every one of these values.
+             */
+            metadata: {
+                [key: string]: string;
+            };
+        };
         /**
          * ModelListSource
          * @enum {string}
@@ -5660,6 +6054,20 @@ export interface components {
             remove_turtle: string;
         };
         /**
+         * PauseReason
+         * @description Why a batch is paused. Only `connector_offline` ends by itself.
+         * @enum {string}
+         */
+        PauseReason: "requested" | "connector_offline" | "route_blocked" | "repeated_failures";
+        /** PerItemChangeSets */
+        PerItemChangeSets: {
+            /**
+             * @description Each child Thread proposes its annotations as its own change set, as any Thread does. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            mode: "per_item";
+        };
+        /**
          * PermissionChange
          * @enum {string}
          */
@@ -5738,6 +6146,24 @@ export interface components {
              */
             reduction_level: number;
         };
+        /** PlanBatchBody */
+        PlanBatchBody: {
+            /** Title */
+            title: string;
+            /** Workflow */
+            workflow: string;
+            /** Content Version */
+            content_version: string;
+            /** Corpus Version */
+            corpus_version: string;
+            scope: components["schemas"]["SourceScope"];
+            settings: components["schemas"]["BatchSettings"];
+            thread_settings: components["schemas"]["ThreadSettings"];
+            /** Connector Id */
+            connector_id: string;
+            /** Client Request Id */
+            client_request_id: string;
+        };
         /**
          * Platform
          * @description Operating system and architecture, as Node names them (`win32`, `x64`).
@@ -5798,6 +6224,15 @@ export interface components {
             details: {
                 [key: string]: components["schemas"]["JsonValue"];
             };
+        };
+        /** ProblemBody */
+        ProblemBody: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+            /** Step Key */
+            step_key: string | null;
         };
         /**
          * ProblemConcern
@@ -6516,6 +6951,12 @@ export interface components {
             open_findings: components["schemas"]["OpenFindingsBody"];
         };
         /**
+         * RouteCondition
+         * @description The batch route's provider status, as the connector last reported it (Q-93).
+         * @enum {string}
+         */
+        RouteCondition: "usable" | "rate_limited" | "blocked";
+        /**
          * RouteKind
          * @enum {string}
          */
@@ -6573,6 +7014,30 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["SavedStepBody"][];
         };
+        /** ScopePreviewBody */
+        ScopePreviewBody: {
+            /** Unit Count */
+            unit_count: number;
+            /** Digest */
+            digest: string;
+            /** Units */
+            units: components["schemas"]["ScopeUnitBody"][];
+        };
+        /** ScopePreviewRequestBody */
+        ScopePreviewRequestBody: {
+            /** Corpus Version */
+            corpus_version: string;
+            scope: components["schemas"]["SourceScope"];
+        };
+        /** ScopeUnitBody */
+        ScopeUnitBody: {
+            /** Reference */
+            reference: string;
+            /** Document Key */
+            document_key: string;
+            /** Segment Path */
+            segment_path: string | null;
+        };
         /** SearchHitBody */
         SearchHitBody: {
             /** Entry */
@@ -6611,6 +7076,11 @@ export interface components {
             end: number;
             /** Children */
             children: components["schemas"]["SegmentBody"][];
+        };
+        /** SegmentRefsScope */
+        SegmentRefsScope: {
+            /** Segment Refs */
+            segment_refs: string[];
         };
         /**
          * SegmentSource
@@ -6666,6 +7136,20 @@ export interface components {
              * @default rules
              */
             source: components["schemas"]["SegmentSource"];
+        };
+        /** SegmentsOf */
+        SegmentsOf: {
+            /** Type */
+            type: string;
+            within: components["schemas"]["SourceScope"];
+        };
+        /** SegmentsScope */
+        SegmentsScope: {
+            /**
+             * @description Segments of one type inside the documents or segments of `within`, in reading
+             *     order; a segment of `within` counts itself when its type matches.
+             */
+            segments: components["schemas"]["SegmentsOf"];
         };
         Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"];
         /**
@@ -6854,6 +7338,7 @@ export interface components {
             /** Rows */
             rows: (string | null)[][];
         };
+        SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"];
         /** SparqlRequestBody */
         SparqlRequestBody: {
             /**
@@ -7005,6 +7490,16 @@ export interface components {
          * @enum {string}
          */
         StepStart: "automatic" | "on_request";
+        /** StepTurnBody */
+        StepTurnBody: {
+            /** Step Key */
+            step_key: string;
+            /** Turn Id */
+            turn_id: string;
+            outcome: components["schemas"]["TurnOutcome"] | null;
+            /** Key */
+            key: string;
+        };
         /**
          * StepUse
          * @description Runs one step version.
@@ -8137,6 +8632,24 @@ export interface components {
             /** Records */
             records: components["schemas"]["UsageRecord"][];
             total: components["schemas"]["UsageTotals"];
+        };
+        /** UnionScope */
+        UnionScope: {
+            /** Union */
+            union: components["schemas"]["SourceScope"][];
+        };
+        /** UsageBody */
+        UsageBody: {
+            /** Turns */
+            turns: number;
+            /** Input Tokens */
+            input_tokens: number | null;
+            /** Output Tokens */
+            output_tokens: number | null;
+            /** Cost */
+            cost: {
+                [key: string]: number;
+            };
         };
         /** UsageCost */
         UsageCost: {
@@ -18402,6 +18915,953 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    preview_scope_api_projects__project_id__batches_scope_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopePreviewRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopePreviewBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_batches_api_projects__project_id__batches_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchListingBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    plan_batch_api_projects__project_id__batches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanBatchBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_batch_api_batches__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_batch_items_api_batches__batch_id__items_get: {
+        parameters: {
+            query?: {
+                from_index?: number;
+                limit?: number;
+                state?: components["schemas"]["BatchItemState"][] | null;
+            };
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchItemBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    start_batch_api_batches__batch_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    pause_batch_api_batches__batch_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    resume_batch_api_batches__batch_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    cancel_batch_api_batches__batch_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    retry_batch_item_api_batches__batch_id__items__index__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchItemBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    change_batch_settings_api_batches__batch_id__settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchSettingsChangeBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchBody"];
                 };
             };
             /** @description No valid session: `authentication_required`. */

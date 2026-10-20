@@ -376,6 +376,10 @@ class _Fold:
         header = self.header
         match payload.event:
             case WorkflowEventKind.SKIPPED if payload.step_key is not None:
+                open_step = header.open_human_step
+                if open_step is not None and open_step.step_key == payload.step_key:
+                    # Skipping a waiting human step withdraws its request (FR-WF-4).
+                    header.open_human_step = None
                 if payload.step_key in self.progress:
                     self._step_event(payload.step_key, StepProgressEvent.SKIP)
                     self._following_due(payload.step_key, own=own)

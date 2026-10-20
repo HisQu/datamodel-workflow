@@ -1,0 +1,56 @@
+"""A batch's own settings: how many items run at once, what happens at a human step, and
+how the items' annotation proposals reach review (workflows.md, As built: batch runs).
+
+The batch owns them (FR-WF-5); its child Threads get the host's Thread settings, which
+say which route and profile the agent runs with.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Annotated, Literal
+
+from pydantic import Field
+
+from dmw.threads.domain.values import ThreadsModel
+
+MAXIMUM_ITEMS_PER_CHANGE_SET = 500
+
+
+class HumanStepHandling(StrEnum):
+    QUEUE = "queue"
+    """A human step waits in its child Thread for a participant; the batch goes on with
+    other items, and the item finishes once the step is answered."""
+    SKIP = "skip"
+    """The batch skips every human step of its child Threads ("review at the end"): the
+    proposals are reviewed as change sets instead."""
+
+
+class PerItemChangeSets(ThreadsModel):
+    mode: Literal["per_item"]
+    """Each child Thread proposes its annotations as its own change set, as any Thread does."""
+
+
+class ChunkedChangeSets(ThreadsModel):
+    mode: Literal["chunked"]
+    """The batch collects the annotation sets its items propose into one change set per
+    `items_per_change_set` finished items."""
+    items_per_change_set: Annotated[int, Field(ge=1, le=MAXIMUM_ITEMS_PER_CHANGE_SET)]
+
+
+type ChangeSetGrouping = Annotated[
+    PerItemChangeSets | ChunkedChangeSets, Field(discriminator="mode")
+]
+
+
+class BatchSettings(ThreadsModel):
+    concurrency: Annotated[int, Field(ge=1)] | None
+    """Items whose child Threads run at once; `None`: as many turns as the connector
+    reports it can run (`maximum_concurrent_turns`). Never above the server's
+    `[threads.batches] maximum_concurrency`."""
+    human_steps: HumanStepHandling
+    change_sets: ChangeSetGrouping
+
+    def items_per_change_set(self) -> int | None:
+        grouping = self.change_sets
+        return grouping.items_per_change_set if isinstance(grouping, ChunkedChangeSets) else None

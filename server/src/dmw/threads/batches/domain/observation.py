@@ -1,0 +1,239 @@
+"""What an item's child Thread shows, folded from its path (pure; threads.md T-7).
+
+The batch never decides for a child Thread: the child's own runner requests its steps.
+The batch only reads the child's folded view and moves the item's state to match, so the
+log stays the one truth (threads.md T-1) and the item record is a projection of it.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final
+
+from dmw.content import StepStart
+from dmw.kernel.errors import ErrorCode
+from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome
+from dmw.threads.domain.entries import ProblemPayload
+from dmw.threads.domain.lifecycles import StepProgressState
+from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload, ToolTurnRequestedPayload
+from dmw.threads.domain.turn_entries import TurnFinishedPayload, TurnRequestedPayload
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from dmw.threads.connector_hub.protocol.turns import TurnUsage
+    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.path_types import PathView, WorkflowOutline
+    from dmw.threads.domain.turn_entries import RecordedProblem
+
+REFUSED_BEFORE_WORK: Final = frozenset(
+    {
+        ErrorCode.PROVIDER_RATE_LIMITED.identifier,
+        ErrorCode.PROVIDER_INSUFFICIENT_CREDITS.identifier,
+        ErrorCode.PROVIDER_AUTHENTICATION_FAILED.identifier,
+    }
+)
+"""Provider answers that refuse a call before any work is done, so nothing was paid: the
+item waits for its next attempt instead of failing."""
+ROUTE_BLOCKING: Final = frozenset(
+    {
+        ErrorCode.PROVIDER_INSUFFICIENT_CREDITS.identifier,
+        ErrorCode.PROVIDER_AUTHENTICATION_FAILED.identifier,
+    }
+)
+"""Refusals that every further call would meet too: the batch pauses."""
+INTERRUPTIONS: Final = frozenset(
+    {
+        ErrorCode.TURN_INTERRUPTED.identifier,
+        ErrorCode.CONNECTOR_LOST.identifier,
+    }
+)
+"""Failures of the PC, not of the step: they never count towards a run of failures."""
+
+
+class ChildStatus(StrEnum):
+    RUNNING = "running"
+    WAITING_FOR_HUMAN = "waiting_for_human"
+    DONE = "done"
+    FAILED = "failed"
+    REFUSED = "refused"
+    """The provider refused the call before doing any work (`REFUSED_BEFORE_WORK`)."""
+
+
+@dataclass(frozen=True, slots=True)
+class ItemProblem:
+    code: str
+    detail: str
+    step_key: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class UsageSum:
+    """Usage of every finished turn of one child Thread. Unknown stays `None` (T-12)."""
+
+    turns: int = 0
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    cost: Mapping[str, float] = field(default_factory=dict)
+    """Currency → amount, for the turns that reported a cost."""
+
+    def plus(self, usage: TurnUsage) -> UsageSum:
+        total = usage.total
+        cost = dict(self.cost)
+        if total.cost is not None:
+            cost[total.cost.currency] = cost.get(total.cost.currency, 0.0) + total.cost.amount
+        return UsageSum(
+            turns=self.turns + 1,
+            input_tokens=_add(self.input_tokens, total.input_tokens),
+            output_tokens=_add(self.output_tokens, total.output_tokens),
+            cost=cost,
+        )
+
+    def merged(self, other: UsageSum) -> UsageSum:
+        cost: defaultdict[str, float] = defaultdict(float)
+        for source in (self.cost, other.cost):
+            for currency, amount in source.items():
+                cost[currency] += amount
+        return UsageSum(
+            turns=self.turns + other.turns,
+            input_tokens=_add(self.input_tokens, other.input_tokens),
+            output_tokens=_add(self.output_tokens, other.output_tokens),
+            cost=dict(cost),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StepTurn:
+    step_key: str
+    turn_id: str
+    outcome: TurnOutcome | None
+    """`None` while the turn is open."""
+
+
+@dataclass(frozen=True, slots=True)
+class ChildObservation:
+    status: ChildStatus
+    open_human_step: str | None
+    """The step key of the human step waiting for an answer, if one is."""
+    problem: ItemProblem | None
+    usage: UsageSum
+    turns: tuple[StepTurn, ...]
+    """Every step turn the child requested, in order: the explicit identity of its calls."""
+
+
+def observe_child(  # noqa: PLR0911 - one return per status
+    view: PathView, outline: WorkflowOutline | None, path: Sequence[ThreadEntry]
+) -> ChildObservation:
+    """The item's status as its child Thread's log says it."""
+    usage, turns, last_problem = _fold_turns(path)
+    open_human = view.open_human_step.step_key if view.open_human_step is not None else None
+
+    def observed(status: ChildStatus, problem: ItemProblem | None = None) -> ChildObservation:
+        return ChildObservation(
+            status=status, open_human_step=open_human, problem=problem, usage=usage, turns=turns
+        )
+
+    if view.workflow_completed:
+        return observed(ChildStatus.DONE)
+    if view.open_turn is not None:
+        return observed(ChildStatus.RUNNING)
+    for key, progress in view.step_progress.items():
+        if progress.state is StepProgressState.FAILED and not progress.retry_fresh:
+            problem = last_problem.get(key) or ItemProblem(
+                code="step_failed", detail="The step failed.", step_key=key
+            )
+            if problem.code in REFUSED_BEFORE_WORK:
+                return observed(ChildStatus.REFUSED, problem)
+            return observed(ChildStatus.FAILED, problem)
+    blocked = _blocked_problem(view, path)
+    if blocked is not None:
+        return observed(ChildStatus.FAILED, blocked)
+    if open_human is not None or _waits_for_a_request(view, outline):
+        return observed(ChildStatus.WAITING_FOR_HUMAN)
+    return observed(ChildStatus.RUNNING)
+
+
+def _fold_turns(
+    path: Sequence[ThreadEntry],
+) -> tuple[UsageSum, tuple[StepTurn, ...], dict[str, ItemProblem]]:
+    usage = UsageSum()
+    requested: dict[str, str] = {}
+    """Turn ID → step key."""
+    outcomes: dict[str, TurnOutcome] = {}
+    problems: dict[str, ItemProblem] = {}
+    order: list[str] = []
+    for entry in path:
+        payload = entry.payload
+        if isinstance(payload, TurnRequestedPayload | ToolTurnRequestedPayload):
+            if payload.step_key is not None:
+                requested[payload.turn_id] = payload.step_key
+                order.append(payload.turn_id)
+        elif isinstance(payload, TurnFinishedPayload | ToolTurnFinishedPayload):
+            usage = usage.plus(payload.usage)
+            outcomes[payload.turn_id] = payload.outcome
+            key = requested.get(payload.turn_id)
+            if key is not None and payload.outcome is not TurnOutcome.COMPLETED:
+                problems[key] = _problem(payload.problem, key, payload.provider_contact)
+    turns = tuple(
+        StepTurn(step_key=requested[turn_id], turn_id=turn_id, outcome=outcomes.get(turn_id))
+        for turn_id in order
+    )
+    return usage, turns, problems
+
+
+def _problem(
+    recorded: RecordedProblem | None, step_key: str, contact: ProviderContact
+) -> ItemProblem:
+    if recorded is None:
+        detail = "The turn ended without a result."
+        if contact is ProviderContact.POSSIBLE:
+            detail += " The provider may have been reached, so it is not repeated by itself."
+        return ItemProblem(code="turn_failed", detail=detail, step_key=step_key)
+    return ItemProblem(code=recorded.code, detail=recorded.detail, step_key=step_key)
+
+
+def _blocked_problem(view: PathView, path: Sequence[ThreadEntry]) -> ItemProblem | None:
+    """A step whose preparation failed (a `problem` entry blocks it) cannot go on by
+    itself: the item fails with that problem, and a retry starts it again."""
+    blocked_steps = {
+        candidate.removeprefix("step:")
+        for candidate in view.blocked_candidates
+        if candidate.startswith("step:")
+    }
+    if not blocked_steps:
+        return None
+    for entry in reversed(path):
+        payload = entry.payload
+        if (
+            isinstance(payload, ProblemPayload)
+            and payload.concerns.candidate is not None
+            and payload.concerns.candidate.removeprefix("step:") in blocked_steps
+        ):
+            return ItemProblem(
+                code=payload.problem.code,
+                detail=payload.problem.detail,
+                step_key=payload.concerns.step_key,
+            )
+    return None
+
+
+def _waits_for_a_request(view: PathView, outline: WorkflowOutline | None) -> bool:
+    """A due `on_request` step waits for a participant to start it."""
+    if outline is None:
+        return False
+    return any(
+        step.start is StepStart.ON_REQUEST
+        and view.step_progress.get(step.key) is not None
+        and view.step_progress[step.key].state is StepProgressState.DUE
+        for step in outline.steps
+    )
+
+
+def _add(left: int | None, right: int | None) -> int | None:
+    if left is None:
+        return right
+    if right is None:
+        return left
+    return left + right

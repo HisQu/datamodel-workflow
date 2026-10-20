@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.events import ConnectorRevoked
+from dmw.threads.batches import BatchRuns, build_batch_runs
 from dmw.threads.capabilities.overrides import load_installation_rules
 from dmw.threads.capabilities.route_check import CapabilityChecker
 from dmw.threads.connector_hub.dispatch import TurnSender
@@ -115,6 +116,8 @@ class ThreadsModule:
     """Recorded Threads imported as saved example runs."""
     knowledge_handoff: KnowledgeHandoff
     """Thread outputs that are data, to module D (knowledge-data.md K-2)."""
+    batches: BatchRuns
+    """One Workflow over many documents, one child Thread each (FR-WF-5)."""
 
     async def ensure_storage_ready(self) -> None:
         await self.storage.ensure_ready()
@@ -135,6 +138,7 @@ class ThreadsModule:
                 await self.results.finish_record(turn, payload.outcome, stored.number)
         for thread in await storage.threads.list_not_closed():
             await self.runner.advance(thread.thread_id)
+        await self.batches.scheduler.sweep()
 
 
 def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
@@ -319,12 +323,25 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
     knowledge_handoff = KnowledgeHandoff(context, reads, knowledge)
     events.subscribe(ThreadEntryAppended, knowledge_handoff.on_entry_appended)
-    events.subscribe(ThreadEntryAppended, ContentAnnotationProposals(context).on_entry_appended)
+    conversation = Conversation(context)
+    batches = build_batch_runs(
+        connection,
+        settings.batches,
+        context=context,
+        starts=starts,
+        hosting=hosting,
+        conversation=conversation,
+    )
+    events.subscribe(
+        ThreadEntryAppended,
+        ContentAnnotationProposals(context, grouping=batches.chunks).on_entry_appended,
+    )
+    events.subscribe(ThreadEntryAppended, batches.scheduler.on_entry_appended)
     return ThreadsModule(
         settings=settings,
         storage=storage,
         starts=starts,
-        conversation=Conversation(context),
+        conversation=conversation,
         hosting=hosting,
         offers=Offers(context, starts),
         reads=reads,
@@ -356,4 +373,5 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         workflow_saving=WorkflowSaving(context),
         imports=ThreadImports(context),
         knowledge_handoff=knowledge_handoff,
+        batches=batches,
     )

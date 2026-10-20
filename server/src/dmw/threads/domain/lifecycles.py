@@ -155,6 +155,9 @@ STEP_PROGRESS_STATE_MACHINE: Final = StateMachine[StepProgressState, StepProgres
         Transition(StepProgressState.DUE, StepProgressEvent.SKIP, StepProgressState.SKIPPED),
         Transition(StepProgressState.FAILED, StepProgressEvent.SKIP, StepProgressState.SKIPPED),
         Transition(
+            StepProgressState.IN_PROGRESS, StepProgressEvent.SKIP, StepProgressState.SKIPPED
+        ),
+        Transition(
             StepProgressState.SKIPPED, StepProgressEvent.RERUN, StepProgressState.IN_PROGRESS
         ),
     ],

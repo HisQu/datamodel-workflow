@@ -25,6 +25,7 @@ from dmw.threads.domain.lifecycles import (
     STEP_PROGRESS_STATE_MACHINE,
     THREAD_STATE_MACHINE,
     StepProgressEvent,
+    StepProgressState,
     ThreadEvent,
     ThreadState,
 )
@@ -171,6 +172,19 @@ class Hosting:
                         details={"resource_kind": "step", "step_key": step_key},
                     )
                 STEP_PROGRESS_STATE_MACHINE.apply(progress.state, StepProgressEvent.SKIP)
+                if progress.state is StepProgressState.IN_PROGRESS:
+                    # Only a waiting human step is skipped while in progress (FR-WF-4); a
+                    # running turn is cancelled first.
+                    if view.open_turn is not None and view.open_turn.step_key == step_key:
+                        require_no_open_turn(view)
+                    waiting = view.open_human_step
+                    if waiting is None or waiting.step_key != step_key:
+                        raise DmwError(
+                            ErrorCode.ILLEGAL_STATE_TRANSITION,
+                            "Only a human step waiting for an answer is skipped while it is in "
+                            "progress.",
+                            details={"state_machine": "step_progress", "step_key": step_key},
+                        )
             case WorkflowEventKind.LEFT | WorkflowEventKind.RESUMED:
                 if view.workflow is None:
                     raise DmwError(ErrorCode.INVALID_VALUE, "The Thread follows no Workflow.")

@@ -430,6 +430,23 @@ class LiveUpdatesSettings(SettingsSection):
     session_recheck_seconds: PositiveInt
 
 
+class BatchRunSettings(SettingsSection):
+    """Batch runs: one Workflow over many documents (workflows.md, As built: batch runs)."""
+
+    maximum_items_per_batch: PositiveInt
+    maximum_concurrency: PositiveInt
+    """The most child Threads of one batch that have work at once, whatever the batch or
+    the connector says."""
+    maximum_automatic_attempts: PositiveInt
+    """Attempts an item gets by itself when the provider refused its call before doing
+    work (rate limit, credit, key); a further one needs the starter's retry."""
+    rate_limit_backoff_seconds: PositiveInt
+    """How long a batch starts no item after a provider asked it to slow down."""
+    pause_after_consecutive_failures: PositiveInt
+    """A batch pauses when this many items in a row failed, before the rest meet the same
+    problem."""
+
+
 class PreparationSettings(SettingsSection):
     """Turn preparation (threads.md T-4, workflows.md W-9)."""
 
@@ -486,6 +503,7 @@ class ThreadsSettings(SettingsSection):
     connector_hub: ConnectorHubSettings
     mcp_endpoint: McpEndpointSettings
     live_updates: LiveUpdatesSettings
+    batches: BatchRunSettings
 
     @model_validator(mode="after")
     def _a_turn_fits_in_a_frame(self) -> Self:
