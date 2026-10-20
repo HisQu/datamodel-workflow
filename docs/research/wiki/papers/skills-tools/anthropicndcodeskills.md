@@ -109,3 +109,9 @@ Discovery/symlinks and exact compaction limits; older skills may be dropped. The
 What evidence would close the following source-specific gap for the intended DMW workflow? Discovery/symlinks and exact compaction limits; older skills may be dropped.
 
 Related source identities: [[openaindbuildskills|LIT-063]], [[microsoftndvscodeskills|LIT-064]].
+
+## AR-1/AR-2 audit supplement (2026-10-20)
+
+**partly supported.** The translated skills page documents Agent SDK / claude -p invocation and non-interactive skill behavior. It supports technical execution, but does not establish subscription or team-use rights.
+
+[Claim and access audit](../../../literature/ar1-ar2-audit-research-citation-audit.md).

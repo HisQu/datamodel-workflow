@@ -1,0 +1,83 @@
+{
+  "key": "ar1-anthropic-legal",
+  "title": "Legal and compliance - Claude Code Docs",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-894"
+  ],
+  "url": "https://code.claude.com/docs/en/legal-and-compliance",
+  "source_urls": [
+    "https://code.claude.com/docs/en/legal-and-compliance"
+  ],
+  "verified_urls": [
+    "https://code.claude.com/docs/en/legal-and-compliance"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Explicitly prohibits consumer routing for others; embedded unmodified Claude Code requires each end user's own credentials and direct billing. Individual Agent SDK usage limits are not a blanket third-party SDK OAuth licence.",
+  "claims": [
+    {
+      "claim_id": "C-S01",
+      "outcome": "partly supported",
+      "finding": "Explicitly prohibits consumer routing for others; embedded unmodified Claude Code requires each end user's own credentials and direct billing. Individual Agent SDK usage limits are not a blanket third-party SDK OAuth licence."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Anthropic; Legal and compliance - Claude Code Docs; Official documentation or terms; undated; https://code.claude.com/docs/en/legal-and-compliance; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S01",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-894",
+      "outcome": "partly supported",
+      "finding": "Explicitly prohibits consumer routing for others; embedded unmodified Claude Code requires each end user's own credentials and direct billing. Individual Agent SDK usage limits are not a blanket third-party SDK OAuth licence.",
+      "access_attempts": [
+        {
+          "url": "https://code.claude.com/docs/en/legal-and-compliance",
+          "final_url": "https://code.claude.com/docs/en/legal-and-compliance",
+          "http_status": 200,
+          "title": "Legal and compliance - Claude Code Docs",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S01"
+      ],
+      "source_entry": {
+        "title": "Legal and compliance - Claude Code Docs",
+        "url": "https://code.claude.com/docs/en/legal-and-compliance",
+        "lit_id": "LIT-894",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Anthropic; Legal and compliance - Claude Code Docs; Official documentation or terms; undated; https://code.claude.com/docs/en/legal-and-compliance; retrieved 2026-10-20",
+    "summary_markdown": "Explicitly prohibits consumer routing for others; embedded unmodified Claude Code requires each end user's own credentials and direct billing. Individual Agent SDK usage limits are not a blanket third-party SDK OAuth licence.",
+    "claims_markdown": "**partly supported**: Explicitly prohibits consumer routing for others; embedded unmodified Claude Code requires each end user's own credentials and direct billing. Individual Agent SDK usage limits are not a blanket third-party SDK OAuth licence.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "key": "ar1-cli-reference",
+  "title": "Gemini CLI command reference",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-927"
+  ],
+  "url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/cli-reference.md",
+  "source_urls": [
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/cli-reference.md"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/cli-reference.md"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Flag table lists --experimental-acp while the ACP guide uses --acp. Acknowledge documentation/version drift.",
+  "claims": [
+    {
+      "claim_id": "C-S37",
+      "outcome": "supported",
+      "finding": "Flag table lists --experimental-acp while the ACP guide uses --acp. Acknowledge documentation/version drift."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Google; Gemini CLI command reference; Official documentation or terms; undated; https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/cli-reference.md; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S37",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-927",
+      "outcome": "supported",
+      "finding": "Flag table lists --experimental-acp while the ACP guide uses --acp. Acknowledge documentation/version drift.",
+      "access_attempts": [
+        {
+          "url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/cli-reference.md",
+          "final_url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/cli-reference.md",
+          "http_status": 200,
+          "title": null,
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S37"
+      ],
+      "source_entry": {
+        "title": "Gemini CLI command reference",
+        "url": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/cli-reference.md",
+        "lit_id": "LIT-927",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Google; Gemini CLI command reference; Official documentation or terms; undated; https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/cli-reference.md; retrieved 2026-10-20",
+    "summary_markdown": "Flag table lists --experimental-acp while the ACP guide uses --acp. Acknowledge documentation/version drift.",
+    "claims_markdown": "**supported**: Flag table lists --experimental-acp while the ACP guide uses --acp. Acknowledge documentation/version drift.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

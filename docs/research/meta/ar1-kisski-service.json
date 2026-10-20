@@ -1,0 +1,83 @@
+{
+  "key": "ar1-kisski-service",
+  "title": "KISSKI - 2-02-Llm-Service",
+  "authors": [
+    "GWDG / KISSKI"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-908"
+  ],
+  "url": "https://kisski.gwdg.de/en/leistungen/2-02-llm-service/",
+  "source_urls": [
+    "https://kisski.gwdg.de/en/leistungen/2-02-llm-service/"
+  ],
+  "verified_urls": [
+    "https://kisski.gwdg.de/en/leistungen/2-02-llm-service/"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Free-service limits: 10 requests/minute, 200/hour, 400/day, 3000/month. These are not universal institutional quotas.",
+  "claims": [
+    {
+      "claim_id": "C-S17",
+      "outcome": "supported",
+      "finding": "Free-service limits: 10 requests/minute, 200/hour, 400/day, 3000/month. These are not universal institutional quotas."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "GWDG / KISSKI; KISSKI - 2-02-Llm-Service; Official documentation or terms; undated; https://kisski.gwdg.de/en/leistungen/2-02-llm-service/; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S17",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-908",
+      "outcome": "supported",
+      "finding": "Free-service limits: 10 requests/minute, 200/hour, 400/day, 3000/month. These are not universal institutional quotas.",
+      "access_attempts": [
+        {
+          "url": "https://kisski.gwdg.de/en/leistungen/2-02-llm-service/",
+          "final_url": "https://kisski.gwdg.de/en/leistungen/2-02-llm-service/",
+          "http_status": 200,
+          "title": "KISSKI - 2-02-Llm-Service",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S17"
+      ],
+      "source_entry": {
+        "title": "KISSKI - 2-02-Llm-Service",
+        "url": "https://kisski.gwdg.de/en/leistungen/2-02-llm-service/",
+        "lit_id": "LIT-908",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "GWDG / KISSKI; KISSKI - 2-02-Llm-Service; Official documentation or terms; undated; https://kisski.gwdg.de/en/leistungen/2-02-llm-service/; retrieved 2026-10-20",
+    "summary_markdown": "Free-service limits: 10 requests/minute, 200/hour, 400/day, 3000/month. These are not universal institutional quotas.",
+    "claims_markdown": "**supported**: Free-service limits: 10 requests/minute, 200/hour, 400/day, 3000/month. These are not universal institutional quotas.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

@@ -11067,3 +11067,663 @@ source_urls = ["https://proceedings.mlr.press/v235/fernando24a.html", "https://r
 verified_urls = ["https://proceedings.mlr.press/v235/fernando24a.html"]
 checked_date = "2026-10-19"
 identity_verified = true
+
+# AR-1/AR-2 public-source intake, checked 2026-10-20
+
+[[paper]]
+key = "ar1-anthropic-legal"
+title = "Legal and compliance - Claude Code Docs"
+authors = ["Anthropic"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-894"]
+url = "https://code.claude.com/docs/en/legal-and-compliance"
+source_urls = ["https://code.claude.com/docs/en/legal-and-compliance"]
+verified_urls = ["https://code.claude.com/docs/en/legal-and-compliance"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-codex-auth"
+title = "Authentication | ChatGPT Learn"
+authors = ["OpenAI"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-895"]
+url = "https://developers.openai.com/codex/auth"
+source_urls = ["https://developers.openai.com/codex/auth"]
+verified_urls = ["https://developers.openai.com/codex/auth"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-codex-sdk"
+title = "Codex SDK | ChatGPT Learn"
+authors = ["OpenAI"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-896"]
+url = "https://developers.openai.com/codex/codex-sdk"
+source_urls = ["https://developers.openai.com/codex/codex-sdk"]
+verified_urls = ["https://developers.openai.com/codex/codex-sdk"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-siwc"
+title = "Overview – Sign in with ChatGPT | OpenAI Developers"
+authors = ["OpenAI"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-897"]
+url = "https://developers.openai.com/siwc/token-sharing-open-source"
+source_urls = ["https://developers.openai.com/siwc/token-sharing-open-source"]
+verified_urls = ["https://developers.openai.com/siwc/token-sharing-open-source"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-openai-eu-terms"
+title = "Europe Terms of Use | OpenAI"
+authors = ["OpenAI"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-898"]
+url = "https://openai.com/policies/eu-terms-of-use/"
+source_urls = ["https://openai.com/policies/eu-terms-of-use/"]
+verified_urls = ["https://openai.com/policies/eu-terms-of-use/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+year = 2026
+
+[[paper]]
+key = "ar1-antigravity-faq"
+title = "FAQ | Google Antigravity Docs"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-899"]
+url = "https://antigravity.google/docs/faq/"
+source_urls = ["https://antigravity.google/docs/faq/"]
+verified_urls = ["https://antigravity.google/docs/faq/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-gemini-api-terms"
+title = "Gemini API Additional Terms of Service | Google AI for Developers"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-900"]
+url = "https://ai.google.dev/gemini-api/terms"
+source_urls = ["https://ai.google.dev/gemini-api/terms"]
+verified_urls = ["https://ai.google.dev/gemini-api/terms"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+year = 2026
+
+[[paper]]
+key = "ar1-siwc-errors"
+title = "Errors and recovery – Sign in with ChatGPT | OpenAI Developers"
+authors = ["OpenAI"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-901"]
+url = "https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery"
+source_urls = ["https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery"]
+verified_urls = ["https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-codex-access-tokens"
+title = "Access tokens | ChatGPT Learn"
+authors = ["OpenAI"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-902"]
+url = "https://developers.openai.com/codex/enterprise/access-tokens"
+source_urls = ["https://developers.openai.com/codex/enterprise/access-tokens"]
+verified_urls = ["https://developers.openai.com/codex/enterprise/access-tokens"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-openai-services"
+title = "OpenAI Services Agreement | OpenAI"
+authors = ["OpenAI"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-903"]
+url = "https://openai.com/policies/services-agreement/"
+source_urls = ["https://openai.com/policies/services-agreement/"]
+verified_urls = ["https://openai.com/policies/services-agreement/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-antigravity-auth"
+title = "Authenticate | Google Antigravity Docs"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-904"]
+url = "https://antigravity.google/docs/install/"
+source_urls = ["https://antigravity.google/docs/install/"]
+verified_urls = ["https://antigravity.google/docs/install/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-antigravity-sdk"
+title = "Antigravity SDK overview | Google Antigravity Docs"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-905"]
+url = "https://antigravity.google/docs/sdk/overview/"
+source_urls = ["https://antigravity.google/docs/sdk/overview/"]
+verified_urls = ["https://antigravity.google/docs/sdk/overview/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-antigravity-enterprise"
+title = "Enterprise | Google Antigravity Docs"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-906"]
+url = "https://antigravity.google/docs/enterprise/"
+source_urls = ["https://antigravity.google/docs/enterprise/"]
+verified_urls = ["https://antigravity.google/docs/enterprise/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-antigravity-plans"
+title = "Plans | Google Antigravity Docs"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-907"]
+url = "https://antigravity.google/docs/plans/"
+source_urls = ["https://antigravity.google/docs/plans/"]
+verified_urls = ["https://antigravity.google/docs/plans/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-kisski-service"
+title = "KISSKI - 2-02-Llm-Service"
+authors = ["GWDG / KISSKI"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-908"]
+url = "https://kisski.gwdg.de/en/leistungen/2-02-llm-service/"
+source_urls = ["https://kisski.gwdg.de/en/leistungen/2-02-llm-service/"]
+verified_urls = ["https://kisski.gwdg.de/en/leistungen/2-02-llm-service/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-kisski-faq"
+title = "KISSKI - FAQs zu den angebotenen Leistungen"
+authors = ["GWDG / KISSKI"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-909"]
+url = "https://kisski.gwdg.de/leistungen/faq/"
+source_urls = ["https://kisski.gwdg.de/leistungen/faq/"]
+verified_urls = ["https://kisski.gwdg.de/leistungen/faq/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-claude-data-usage"
+title = "Data usage - Claude Code Docs"
+authors = ["Anthropic"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-910"]
+url = "https://code.claude.com/docs/en/data-usage"
+source_urls = ["https://code.claude.com/docs/en/data-usage"]
+verified_urls = ["https://code.claude.com/docs/en/data-usage"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-codex-ci"
+title = "Maintain Codex account auth in CI/CD (advanced) | ChatGPT Learn"
+authors = ["OpenAI"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-911"]
+url = "https://developers.openai.com/codex/auth/ci-cd-auth"
+source_urls = ["https://developers.openai.com/codex/auth/ci-cd-auth"]
+verified_urls = ["https://developers.openai.com/codex/auth/ci-cd-auth"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-codex-mcp-removal"
+title = "Codex MCP server removal | ChatGPT Learn"
+authors = ["OpenAI"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-912"]
+url = "https://developers.openai.com/codex/mcp-server"
+source_urls = ["https://developers.openai.com/codex/mcp-server"]
+verified_urls = ["https://developers.openai.com/codex/mcp-server"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-antigravity-start"
+title = "Get started | Google Antigravity Docs"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-913"]
+url = "https://antigravity.google/docs/getting-started/"
+source_urls = ["https://antigravity.google/docs/getting-started/"]
+verified_urls = ["https://antigravity.google/docs/getting-started/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-antigravity-changelog"
+title = "Changelog | Google Antigravity Docs"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-914"]
+url = "https://antigravity.google/docs/changelog/"
+source_urls = ["https://antigravity.google/docs/changelog/"]
+verified_urls = ["https://antigravity.google/docs/changelog/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-antigravity-headless"
+title = "Headless mode - Antigravity CLI | Google Antigravity Docs"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-915"]
+url = "https://antigravity.google/docs/cli/headless/"
+source_urls = ["https://antigravity.google/docs/cli/headless/"]
+verified_urls = ["https://antigravity.google/docs/cli/headless/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-antigravity-mcp"
+title = "MCP | Google Antigravity Docs"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-916"]
+url = "https://antigravity.google/docs/mcp/"
+source_urls = ["https://antigravity.google/docs/mcp/"]
+verified_urls = ["https://antigravity.google/docs/mcp/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-antigravity-sdk-mcp"
+title = "MCP - Antigravity SDK | Google Antigravity Docs"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-917"]
+url = "https://antigravity.google/docs/sdk/mcp/"
+source_urls = ["https://antigravity.google/docs/sdk/mcp/"]
+verified_urls = ["https://antigravity.google/docs/sdk/mcp/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-antigravity-zed"
+title = "Zed - IDE Extensions | Google Antigravity Docs"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-918"]
+url = "https://antigravity.google/docs/ide/extensions/zed/"
+source_urls = ["https://antigravity.google/docs/ide/extensions/zed/"]
+verified_urls = ["https://antigravity.google/docs/ide/extensions/zed/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-kisski-terms"
+title = "Allgemeine Geschäftsbedingungen zur Nutzung von KISSKI in Ergänzung zur Plattform Academic Cloud (Version 2, 03.04.2024)"
+authors = ["GWDG / KISSKI"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-919"]
+url = "https://kisski.gwdg.de/dok/nutzungserklaerung.pdf"
+source_urls = ["https://kisski.gwdg.de/dok/nutzungserklaerung.pdf"]
+verified_urls = ["https://kisski.gwdg.de/dok/nutzungserklaerung.pdf"]
+checked_date = "2026-10-20"
+identity_verified = true
+year = 2024
+
+[[paper]]
+key = "ar1-gwdg-privacy"
+title = "Datenschutzhinweis :: Documentation for HPC"
+authors = ["GWDG / KISSKI"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-920"]
+url = "https://docs.hpc.gwdg.de/services/ai-services/chat-ai/data-privacy.de/index.html"
+source_urls = ["https://docs.hpc.gwdg.de/services/ai-services/chat-ai/data-privacy.de/index.html"]
+verified_urls = ["https://docs.hpc.gwdg.de/services/ai-services/chat-ai/data-privacy.de/index.html"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-cli-terms"
+title = "Gemini CLI: License, Terms of Service, and Privacy Notices | Gemini CLI"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-921"]
+url = "https://geminicli.com/docs/resources/tos-privacy/"
+source_urls = ["https://geminicli.com/docs/resources/tos-privacy/"]
+verified_urls = ["https://geminicli.com/docs/resources/tos-privacy/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-cli-acp"
+title = "ACP Mode"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-922"]
+url = "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/acp-mode.md"
+source_urls = ["https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/acp-mode.md"]
+verified_urls = ["https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/acp-mode.md"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-cli-auth"
+title = "Gemini CLI authentication setup | Gemini CLI"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-923"]
+url = "https://geminicli.com/docs/get-started/authentication/"
+source_urls = ["https://geminicli.com/docs/get-started/authentication/"]
+verified_urls = ["https://geminicli.com/docs/get-started/authentication/"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-cli-zed-blog"
+title = "Beyond the terminal: Gemini CLI comes to Zed - Google Developers Blog"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-924"]
+url = "https://developers.googleblog.com/en/gemini-cli-is-now-integrated-into-zed/"
+source_urls = ["https://developers.googleblog.com/en/gemini-cli-is-now-integrated-into-zed/"]
+verified_urls = ["https://developers.googleblog.com/en/gemini-cli-is-now-integrated-into-zed/"]
+checked_date = "2026-10-20"
+identity_verified = true
+year = 2025
+
+[[paper]]
+key = "ar1-google-terms-de"
+title = "Google Terms of Service – Privacy & Terms – Google"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-925"]
+url = "https://policies.google.com/terms?hl=en&gl=de"
+source_urls = ["https://policies.google.com/terms?hl=en&gl=de"]
+verified_urls = ["https://policies.google.com/terms?hl=en&gl=de"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+year = 2026
+
+[[paper]]
+key = "ar1-google-one-terms"
+title = "Google One - Terms of Service"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-926"]
+url = "https://one.google.com/terms-of-service?hl=en"
+source_urls = ["https://one.google.com/terms-of-service?hl=en"]
+verified_urls = ["https://one.google.com/terms-of-service?hl=en"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar1-cli-reference"
+title = "Gemini CLI command reference"
+authors = ["Google"]
+venue = "Official documentation or terms"
+area = "audit-consumer-terms"
+source_type = "documentation"
+lit_ids = ["LIT-927"]
+url = "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/cli-reference.md"
+source_urls = ["https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/cli-reference.md"]
+verified_urls = ["https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/cli-reference.md"]
+checked_date = "2026-10-20"
+identity_verified = true
+
+[[paper]]
+key = "ar2-ontochat"
+title = "OntoChat: A Framework for Conversational Ontology Engineering Using Language Models"
+authors = ["Bohui Zhang", "Valentina Anita Carriero", "Katrin Schreiberhuber", "Stefani Tsaneva", "Lucía Sánchez González", "Jongmo Kim", "Jacopo de Berardinis"]
+venue = "ESWC 2024 Satellite Events, LNCS 15344, 102–121"
+area = "ontology-workflow-evaluation"
+source_type = "paper"
+lit_ids = ["LIT-928"]
+url = "https://arxiv.org/html/2403.05921v2"
+source_urls = ["https://arxiv.org/html/2403.05921v2", "https://github.com/King-s-Knowledge-Graph-Lab/OntoChat"]
+verified_urls = ["https://arxiv.org/html/2403.05921v2", "https://github.com/King-s-Knowledge-Graph-Lab/OntoChat"]
+checked_date = "2026-10-20"
+identity_verified = true
+year = 2025
+doi = "10.1007/978-3-031-78952-6_10"
+
+[[paper]]
+key = "ar2-dragon"
+title = "Dynamic Retrieval Augmented Generation of Ontologies using Artificial Intelligence (DRAGON-AI)"
+authors = ["Sabrina Toro", "Anna V. Anagnostopoulos", "Susan M. Bello", "Kai Blumberg", "Rhiannon Cameron", "Leigh Carmody", "Alexander D. Diehl", "Damion M. Dooley", "William D. Duncan", "Petra Fey", "Pascale Gaudet", "Nomi L. Harris", "Marcin P. Joachimiak", "Leila Kiani", "Tiago Lubiana", "Monica C. Munoz-Torres", "Shawn O‘Neil", "David Osumi-Sutherland", "Aleix Puig-Barbe", "Justin T. Reese", "Leonore Reiser", "Sofia MC. Robb", "Troy Ruemping", "James Seager", "Eric Sid", "Ray Stefancsik", "Magalie Weber", "Valerie Wood", "Melissa A. Haendel", "Christopher J. Mungall"]
+venue = "Journal of Biomedical Semantics 15, 19"
+area = "ontology-workflow-evaluation"
+source_type = "paper"
+lit_ids = ["LIT-929"]
+url = "https://link.springer.com/article/10.1186/s13326-024-00320-3"
+source_urls = ["https://link.springer.com/article/10.1186/s13326-024-00320-3"]
+verified_urls = ["https://link.springer.com/article/10.1186/s13326-024-00320-3"]
+checked_date = "2026-10-20"
+identity_verified = true
+year = 2024
+doi = "10.1186/s13326-024-00320-3"
+
+[[paper]]
+key = "ar2-ontogenix"
+title = "OntoGenix: Leveraging Large Language Models for enhanced ontology engineering from datasets"
+authors = ["Mikel Val-Calvo", "Mikel Egaña Aranguren", "Juan Mulero-Hernández", "Ginés Almagro-Hernández", "Prashant Deshmukh", "José Antonio Bernabé-Díaz", "Paola Espinoza-Arias", "José Luis Sánchez-Fernández", "Juergen Mueller", "Jesualdo Tomás Fernández-Breis"]
+venue = "Information Processing & Management 62(3), 104042"
+area = "ontology-workflow-evaluation"
+source_type = "paper"
+lit_ids = ["LIT-930"]
+url = "https://sms.carm.es/ricsmur/bitstream/handle/123456789/25428/10.1016j.ipm.2024.104042.pdf?isAllowed=y&sequence=1"
+source_urls = ["https://sms.carm.es/ricsmur/bitstream/handle/123456789/25428/10.1016j.ipm.2024.104042.pdf?isAllowed=y&sequence=1", "https://www.sciencedirect.com/science/article/pii/S0306457324004011", "https://github.com/tecnomod-um/OntoGenix", "https://github.com/tecnomod-um/OntoGenixEvaluation"]
+verified_urls = ["https://sms.carm.es/ricsmur/bitstream/handle/123456789/25428/10.1016j.ipm.2024.104042.pdf?isAllowed=y&sequence=1", "https://github.com/tecnomod-um/OntoGenix", "https://github.com/tecnomod-um/OntoGenixEvaluation"]
+checked_date = "2026-10-20"
+identity_verified = true
+year = 2025
+doi = "10.1016/j.ipm.2024.104042"
+
+[[paper]]
+key = "ar2-generation"
+title = "Ontology Generation Using Large Language Models"
+authors = ["Anna Sofia Lippolis", "Mohammad Javad Saeedizade", "Robin Keskisärkkä", "Sara Zuppiroli", "Miguel Ceriani", "Aldo Gangemi", "Eva Blomqvist", "Andrea Giovanni Nuzzolese"]
+venue = "ESWC 2025, LNCS 15718, 321–341"
+area = "ontology-workflow-evaluation"
+source_type = "paper"
+lit_ids = ["LIT-931"]
+url = "https://arxiv.org/html/2503.05388v1"
+source_urls = ["https://arxiv.org/html/2503.05388v1", "https://github.com/dersuchendee/Onto-Generation"]
+verified_urls = ["https://arxiv.org/html/2503.05388v1", "https://github.com/dersuchendee/Onto-Generation"]
+checked_date = "2026-10-20"
+identity_verified = true
+year = 2025
+doi = "10.1007/978-3-031-94575-5_18"
+
+[[paper]]
+key = "ar2-factors"
+title = "Ontology Population Using LLMs: Which Factors Matter?"
+authors = ["Upal Bhattacharya", "Maaike de Boer", "Sergey Sosnovsky"]
+venue = "ESWC 2026, LNCS 16549, 3–23"
+area = "ontology-workflow-evaluation"
+source_type = "paper"
+lit_ids = ["LIT-932"]
+url = "https://raw.githubusercontent.com/upalbhattacharya/onto_pop_llm_which_factors_matter/master/paper.pdf"
+source_urls = ["https://raw.githubusercontent.com/upalbhattacharya/onto_pop_llm_which_factors_matter/master/paper.pdf", "https://github.com/upalbhattacharya/onto_pop_llm_which_factors_matter"]
+verified_urls = ["https://raw.githubusercontent.com/upalbhattacharya/onto_pop_llm_which_factors_matter/master/paper.pdf", "https://github.com/upalbhattacharya/onto_pop_llm_which_factors_matter"]
+checked_date = "2026-10-20"
+identity_verified = true
+year = 2026
+doi = "10.1007/978-3-032-25156-5_1"
+
+[[paper]]
+key = "ar2-challenge2024"
+title = "LLMs4OL 2024 Overview: The 1st Large Language Models for Ontology Learning Challenge"
+authors = ["Hamed Babaei Giglou", "Jennifer D’Souza", "Sören Auer"]
+venue = "Open Conference Proceedings 4"
+area = "ontology-workflow-evaluation"
+source_type = "paper"
+lit_ids = ["LIT-933"]
+url = "https://www.tib-op.org/ojs/index.php/ocp/article/download/2473/2306"
+source_urls = ["https://www.tib-op.org/ojs/index.php/ocp/article/download/2473/2306", "https://github.com/sciknoworg/LLMs4OL-Challenge"]
+verified_urls = ["https://www.tib-op.org/ojs/index.php/ocp/article/download/2473/2306", "https://github.com/sciknoworg/LLMs4OL-Challenge"]
+checked_date = "2026-10-20"
+identity_verified = true
+year = 2024
+doi = "10.52825/ocp.v4i.2473"
+
+[[paper]]
+key = "ar2-olala"
+title = "OLaLa: Ontology Matching with Large Language Models"
+authors = ["Sven Hertling", "Heiko Paulheim"]
+venue = "K-CAP 2023, 131–139"
+area = "ontology-workflow-evaluation"
+source_type = "paper"
+lit_ids = ["LIT-934"]
+url = "https://arxiv.org/abs/2311.03837"
+source_urls = ["https://arxiv.org/abs/2311.03837"]
+verified_urls = ["https://arxiv.org/abs/2311.03837"]
+checked_date = "2026-10-20"
+identity_verified = true
+year = 2023
+doi = "10.1145/3587259.3627571"
+
+[[paper]]
+key = "ar2-review"
+title = "Large Language Models for Ontology Engineering: A Systematic Literature Review"
+authors = ["Jiayi Li", "Daniel Garijo", "María Poveda-Villalón"]
+venue = "Semantic Web 17"
+area = "ontology-workflow-evaluation"
+source_type = "paper"
+lit_ids = ["LIT-935"]
+url = "https://journals.sagepub.com/doi/10.1177/22104968261465514"
+source_urls = ["https://journals.sagepub.com/doi/10.1177/22104968261465514"]
+verified_urls = []
+checked_date = "2026-10-20"
+identity_verified = true
+year = 2026
+doi = "10.1177/22104968261465514"
+
+[[paper]]
+key = "ar2-agenda"
+title = "Accelerating knowledge graph and ontology engineering with large language models"
+authors = ["Cogan Shimizu", "Pascal Hitzler"]
+venue = "Journal of Web Semantics 85, 100862"
+area = "ontology-workflow-evaluation"
+source_type = "paper"
+lit_ids = ["LIT-936"]
+url = "https://www.sciencedirect.com/science/article/pii/S1570826825000022"
+source_urls = ["https://www.sciencedirect.com/science/article/pii/S1570826825000022"]
+verified_urls = []
+checked_date = "2026-10-20"
+identity_verified = true
+year = 2025
+doi = "10.1016/j.websem.2025.100862"
+
+[[paper]]
+key = "ar2-benchmark"
+title = "A Comprehensive Benchmark for Evaluating LLM-Generated Ontologies"
+authors = ["Julien Plu", "Oscar Moreno Escobar", "Edouard Trouillez", "Axelle Gapin", "Raphaël Troncy"]
+venue = "HGAIS at ISWC 2024; CEUR-WS 3953"
+area = "ontology-workflow-evaluation"
+source_type = "paper"
+lit_ids = ["LIT-937"]
+url = "https://ceur-ws.org/Vol-3953/362.pdf"
+source_urls = ["https://ceur-ws.org/Vol-3953/362.pdf", "https://github.com/jplu/ontology-benchmark"]
+verified_urls = ["https://ceur-ws.org/Vol-3953/362.pdf", "https://github.com/jplu/ontology-benchmark"]
+checked_date = "2026-10-20"
+identity_verified = true
+year = 2024
+
+[[paper]]
+key = "ar2-text2kg"
+title = "Text2KGBench: A Benchmark for Ontology-Driven Knowledge Graph Generation from Text"
+authors = ["Nandana Mihindukulasooriya", "Sanju Tiwari", "Carlos F. Enguix", "Kusum Lata"]
+venue = "ISWC 2023 resource and official repository"
+area = "ontology-workflow-evaluation"
+source_type = "documentation"
+lit_ids = ["LIT-938"]
+url = "https://github.com/cenguix/Text2KGBench"
+source_urls = ["https://github.com/cenguix/Text2KGBench"]
+verified_urls = ["https://github.com/cenguix/Text2KGBench"]
+checked_date = "2026-10-20"
+identity_verified = true
+year = 2023

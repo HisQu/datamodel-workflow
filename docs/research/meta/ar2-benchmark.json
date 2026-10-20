@@ -1,0 +1,119 @@
+{
+  "key": "ar2-benchmark",
+  "title": "A Comprehensive Benchmark for Evaluating LLM-Generated Ontologies",
+  "authors": [
+    "Julien Plu",
+    "Oscar Moreno Escobar",
+    "Edouard Trouillez",
+    "Axelle Gapin",
+    "Raphaël Troncy"
+  ],
+  "venue": "HGAIS at ISWC 2024; CEUR-WS 3953",
+  "area": "ontology-workflow-evaluation",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-937"
+  ],
+  "url": "https://ceur-ws.org/Vol-3953/362.pdf",
+  "source_urls": [
+    "https://ceur-ws.org/Vol-3953/362.pdf",
+    "https://github.com/jplu/ontology-benchmark"
+  ],
+  "verified_urls": [
+    "https://ceur-ws.org/Vol-3953/362.pdf",
+    "https://github.com/jplu/ontology-benchmark"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "year": 2024,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected methods, results, limitations; metadata only if body blocked"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Primary text confirms quantitative/reference and qualitative evaluation across domains and Claude 3.5 Sonnet/GPT-4o/GPT-4o-mini. Author order follows primary text. This is a special-session paper, not a comprehensive proof of benchmark absence.",
+  "claims": [
+    {
+      "claim_id": "C-S51",
+      "outcome": "supported",
+      "finding": "Primary text confirms quantitative/reference and qualitative evaluation across domains and Claude 3.5 Sonnet/GPT-4o/GPT-4o-mini. Author order follows primary text. This is a special-session paper, not a comprehensive proof of benchmark absence."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "AUD-58"
+  ],
+  "fullcitation": "Julien Plu, Oscar Moreno Escobar, Edouard Trouillez, Axelle Gapin, Raphaël Troncy; A Comprehensive Benchmark for Evaluating LLM-Generated Ontologies; HGAIS at ISWC 2024; CEUR-WS 3953; 2024; https://ceur-ws.org/Vol-3953/362.pdf; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S51",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-937",
+      "outcome": "supported",
+      "finding": "Primary text confirms quantitative/reference and qualitative evaluation across domains and Claude 3.5 Sonnet/GPT-4o/GPT-4o-mini. Author order follows primary text. This is a special-session paper, not a comprehensive proof of benchmark absence.",
+      "access_attempts": [
+        {
+          "url": "https://ceur-ws.org/Vol-3953/362.pdf",
+          "final_url": "https://ceur-ws.org/Vol-3953/362.pdf",
+          "http_status": 200,
+          "title": null,
+          "access": "reachable"
+        },
+        {
+          "url": "https://github.com/jplu/ontology-benchmark",
+          "final_url": "https://github.com/jplu/ontology-benchmark",
+          "http_status": 200,
+          "title": "GitHub - jplu/ontology-benchmark: This repository groups all the documents and results detailed in the ISWC 2024 paper \"A Comprehensive Benchmark for Evaluating LLM-Generated Ontologies\" · GitHub",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S51"
+      ],
+      "source_entry": {
+        "title": "A Comprehensive Benchmark for Evaluating LLM-Generated Ontologies",
+        "url": "https://ceur-ws.org/Vol-3953/362.pdf",
+        "lit_id": "LIT-937",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Julien Plu, Oscar Moreno Escobar, Edouard Trouillez, Axelle Gapin, Raphaël Troncy; A Comprehensive Benchmark for Evaluating LLM-Generated Ontologies; HGAIS at ISWC 2024; CEUR-WS 3953; 2024; https://ceur-ws.org/Vol-3953/362.pdf; retrieved 2026-10-20",
+    "summary_markdown": "Primary text confirms quantitative/reference and qualitative evaluation across domains and Claude 3.5 Sonnet/GPT-4o/GPT-4o-mini. Author order follows primary text. This is a special-session paper, not a comprehensive proof of benchmark absence.",
+    "claims_markdown": "**supported**: Primary text confirms quantitative/reference and qualitative evaluation across domains and Claude 3.5 Sonnet/GPT-4o/GPT-4o-mini. Author order follows primary text. This is a special-session paper, not a comprehensive proof of benchmark absence.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  },
+  "primary_papers": [
+    {
+      "key": "ar2-benchmark",
+      "title": "A Comprehensive Benchmark for Evaluating LLM-Generated Ontologies",
+      "authors": [
+        "Julien Plu",
+        "Oscar Moreno Escobar",
+        "Edouard Trouillez",
+        "Axelle Gapin",
+        "Raphaël Troncy"
+      ],
+      "year": 2024,
+      "identifiers": [],
+      "urls": [
+        "https://ceur-ws.org/Vol-3953/362.pdf",
+        "https://github.com/jplu/ontology-benchmark"
+      ],
+      "reading_scope": [
+        "Selected methods, results, limitations; metadata only if body blocked"
+      ],
+      "identity_verified": true
+    }
+  ]
+}

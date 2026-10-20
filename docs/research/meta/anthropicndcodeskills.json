@@ -305,6 +305,34 @@
         }
       },
       "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S19",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-061",
+      "outcome": "partly supported",
+      "finding": "The translated skills page documents Agent SDK / claude -p invocation and non-interactive skill behavior. It supports the technical execution claim, but not subscription or team-use rights. Existing skills identity reused with the translation route retained.",
+      "access_attempts": [
+        {
+          "url": "https://code.claude.com/docs/de/skills",
+          "final_url": "https://code.claude.com/docs/de/skills",
+          "http_status": 200,
+          "title": "Claude mit Skills erweitern - Claude Code Docs",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S19"
+      ],
+      "source_entry": {
+        "title": "Extend Claude with skills",
+        "url": "https://code.claude.com/docs/de/skills",
+        "lit_id": "LIT-061",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
     }
   ]
 }

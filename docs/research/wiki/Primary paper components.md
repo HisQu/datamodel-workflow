@@ -158,3 +158,20 @@
 | `tahmid2026graspmcp` | From Transport to Grounding: Designing MCP Connectors for Reliable SPARQL Querying by LLMs | [[tahmid2026graspmcp|LIT-005]] | Authored audit identity; no DOI/arXiv recorded. |
 | `thakur2021beir` | BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models | [[thakur2021beir|LIT-053]] | arxiv:2104.08663 |
 | `wang2024e5` | Multilingual E5 Text Embeddings: A Technical Report | [[wang2024e5cluster|LIT-038]] | arxiv:2402.05672 |
+
+## AR-1/AR-2 intake (2026-10-20)
+
+[[Audit consumer terms and ontology evaluation]] links all checks. 45 new canonical records; highest ID LIT-938. Earlier counts above describe the preceding integration. Primary reading is bounded to audit sections; two publisher bodies remain unreachable.
+
+New scholarly identities (identity does not imply body access):
+
+- LIT-928 — OntoChat: A Framework for Conversational Ontology Engineering Using Language Models
+- LIT-929 — Dynamic Retrieval Augmented Generation of Ontologies using Artificial Intelligence (DRAGON-AI)
+- LIT-930 — OntoGenix: Leveraging Large Language Models for enhanced ontology engineering from datasets
+- LIT-931 — Ontology Generation Using Large Language Models
+- LIT-932 — Ontology Population Using LLMs: Which Factors Matter?
+- LIT-933 — LLMs4OL 2024 Overview: The 1st Large Language Models for Ontology Learning Challenge
+- LIT-934 — OLaLa: Ontology Matching with Large Language Models
+- LIT-935 — Large Language Models for Ontology Engineering: A Systematic Literature Review
+- LIT-936 — Accelerating knowledge graph and ontology engineering with large language models
+- LIT-937 — A Comprehensive Benchmark for Evaluating LLM-Generated Ontologies

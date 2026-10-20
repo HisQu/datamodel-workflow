@@ -1,0 +1,83 @@
+{
+  "key": "ar1-antigravity-start",
+  "title": "Get started | Google Antigravity Docs",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-913"
+  ],
+  "url": "https://antigravity.google/docs/getting-started/",
+  "source_urls": [
+    "https://antigravity.google/docs/getting-started/"
+  ],
+  "verified_urls": [
+    "https://antigravity.google/docs/getting-started/"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "App/CLI/IDE/SDK surfaces and surface minimum versions are documented. This does not show Gemini CLI terms were replaced.",
+  "claims": [
+    {
+      "claim_id": "C-S23",
+      "outcome": "partly supported",
+      "finding": "App/CLI/IDE/SDK surfaces and surface minimum versions are documented. This does not show Gemini CLI terms were replaced."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Google; Get started | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/getting-started/; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S23",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-913",
+      "outcome": "partly supported",
+      "finding": "App/CLI/IDE/SDK surfaces and surface minimum versions are documented. This does not show Gemini CLI terms were replaced.",
+      "access_attempts": [
+        {
+          "url": "https://antigravity.google/docs/getting-started/",
+          "final_url": "https://antigravity.google/docs/getting-started/",
+          "http_status": 200,
+          "title": "Get started | Google Antigravity Docs",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S23"
+      ],
+      "source_entry": {
+        "title": "Get started | Google Antigravity Docs",
+        "url": "https://antigravity.google/docs/getting-started/",
+        "lit_id": "LIT-913",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Google; Get started | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/getting-started/; retrieved 2026-10-20",
+    "summary_markdown": "App/CLI/IDE/SDK surfaces and surface minimum versions are documented. This does not show Gemini CLI terms were replaced.",
+    "claims_markdown": "**partly supported**: App/CLI/IDE/SDK surfaces and surface minimum versions are documented. This does not show Gemini CLI terms were replaced.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

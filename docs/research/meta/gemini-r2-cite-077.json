@@ -211,6 +211,34 @@
         }
       },
       "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S39",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-856",
+      "outcome": "supported",
+      "finding": "Three stories, 60 student OWLs and strict/relaxed CQ evaluation are supported. Construct/story variation matters; novice baselines are not expert gold.",
+      "access_attempts": [
+        {
+          "url": "https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf",
+          "final_url": "https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf",
+          "http_status": 200,
+          "title": null,
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S39"
+      ],
+      "source_entry": {
+        "title": "Navigating Ontology Development with Large Language Models",
+        "url": "https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf",
+        "lit_id": "LIT-856",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
     }
   ],
   "primary_papers": [],

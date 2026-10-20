@@ -1,0 +1,83 @@
+{
+  "key": "ar1-cli-terms",
+  "title": "Gemini CLI: License, Terms of Service, and Privacy Notices | Gemini CLI",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-921"
+  ],
+  "url": "https://geminicli.com/docs/resources/tos-privacy/",
+  "source_urls": [
+    "https://geminicli.com/docs/resources/tos-privacy/"
+  ],
+  "verified_urls": [
+    "https://geminicli.com/docs/resources/tos-privacy/"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Personal login accesses Code Assist: free individuals follow Google Terms/privacy notice; Pro/Ultra adds Google One terms. Prohibition names direct third-party access to backing services, not all CLI ACP clients.",
+  "claims": [
+    {
+      "claim_id": "C-S31",
+      "outcome": "partly supported",
+      "finding": "Personal login accesses Code Assist: free individuals follow Google Terms/privacy notice; Pro/Ultra adds Google One terms. Prohibition names direct third-party access to backing services, not all CLI ACP clients."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Google; Gemini CLI: License, Terms of Service, and Privacy Notices | Gemini CLI; Official documentation or terms; undated; https://geminicli.com/docs/resources/tos-privacy/; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S31",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-921",
+      "outcome": "partly supported",
+      "finding": "Personal login accesses Code Assist: free individuals follow Google Terms/privacy notice; Pro/Ultra adds Google One terms. Prohibition names direct third-party access to backing services, not all CLI ACP clients.",
+      "access_attempts": [
+        {
+          "url": "https://geminicli.com/docs/resources/tos-privacy/",
+          "final_url": "https://geminicli.com/docs/resources/tos-privacy/",
+          "http_status": 200,
+          "title": "Gemini CLI: License, Terms of Service, and Privacy Notices | Gemini CLI",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S31"
+      ],
+      "source_entry": {
+        "title": "Gemini CLI: License, Terms of Service, and Privacy Notices | Gemini CLI",
+        "url": "https://geminicli.com/docs/resources/tos-privacy/",
+        "lit_id": "LIT-921",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Google; Gemini CLI: License, Terms of Service, and Privacy Notices | Gemini CLI; Official documentation or terms; undated; https://geminicli.com/docs/resources/tos-privacy/; retrieved 2026-10-20",
+    "summary_markdown": "Personal login accesses Code Assist: free individuals follow Google Terms/privacy notice; Pro/Ultra adds Google One terms. Prohibition names direct third-party access to backing services, not all CLI ACP clients.",
+    "claims_markdown": "**partly supported**: Personal login accesses Code Assist: free individuals follow Google Terms/privacy notice; Pro/Ultra adds Google One terms. Prohibition names direct third-party access to backing services, not all CLI ACP clients.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

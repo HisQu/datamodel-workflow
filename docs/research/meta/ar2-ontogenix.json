@@ -1,0 +1,151 @@
+{
+  "key": "ar2-ontogenix",
+  "title": "OntoGenix: Leveraging Large Language Models for enhanced ontology engineering from datasets",
+  "authors": [
+    "Mikel Val-Calvo",
+    "Mikel Egaña Aranguren",
+    "Juan Mulero-Hernández",
+    "Ginés Almagro-Hernández",
+    "Prashant Deshmukh",
+    "José Antonio Bernabé-Díaz",
+    "Paola Espinoza-Arias",
+    "José Luis Sánchez-Fernández",
+    "Juergen Mueller",
+    "Jesualdo Tomás Fernández-Breis"
+  ],
+  "venue": "Information Processing & Management 62(3), 104042",
+  "area": "ontology-workflow-evaluation",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-930"
+  ],
+  "url": "https://sms.carm.es/ricsmur/bitstream/handle/123456789/25428/10.1016j.ipm.2024.104042.pdf?isAllowed=y&sequence=1",
+  "source_urls": [
+    "https://sms.carm.es/ricsmur/bitstream/handle/123456789/25428/10.1016j.ipm.2024.104042.pdf?isAllowed=y&sequence=1",
+    "https://www.sciencedirect.com/science/article/pii/S0306457324004011",
+    "https://github.com/tecnomod-um/OntoGenix",
+    "https://github.com/tecnomod-um/OntoGenixEvaluation"
+  ],
+  "verified_urls": [
+    "https://sms.carm.es/ricsmur/bitstream/handle/123456789/25428/10.1016j.ipm.2024.104042.pdf?isAllowed=y&sequence=1",
+    "https://github.com/tecnomod-um/OntoGenix",
+    "https://github.com/tecnomod-um/OntoGenixEvaluation"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "year": 2025,
+  "doi": "10.1016/j.ipm.2024.104042",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected methods, results, limitations; metadata only if body blocked"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Sections 4.3.2/4.5 and Tables 9-13 confirm 59/38 pitfalls and 8.2-58.3% estimated savings across six CSV datasets. No causal DMW speedup is established. Online 2024-12-23; issue 2025.",
+  "claims": [
+    {
+      "claim_id": "C-S43",
+      "outcome": "supported",
+      "finding": "Sections 4.3.2/4.5 and Tables 9-13 confirm 59/38 pitfalls and 8.2-58.3% estimated savings across six CSV datasets. No causal DMW speedup is established. Online 2024-12-23; issue 2025."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "AUD-58"
+  ],
+  "fullcitation": "Mikel Val-Calvo, Mikel Egaña Aranguren, Juan Mulero-Hernández, Ginés Almagro-Hernández, Prashant Deshmukh, José Antonio Bernabé-Díaz, Paola Espinoza-Arias, José Luis Sánchez-Fernández, Juergen Mueller, Jesualdo Tomás Fernández-Breis; OntoGenix: Leveraging Large Language Models for enhanced ontology engineering from datasets; Information Processing & Management 62(3), 104042; 2025; https://doi.org/10.1016/j.ipm.2024.104042; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S43",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-930",
+      "outcome": "supported",
+      "finding": "Sections 4.3.2/4.5 and Tables 9-13 confirm 59/38 pitfalls and 8.2-58.3% estimated savings across six CSV datasets. No causal DMW speedup is established. Online 2024-12-23; issue 2025.",
+      "access_attempts": [
+        {
+          "url": "https://sms.carm.es/ricsmur/bitstream/handle/123456789/25428/10.1016j.ipm.2024.104042.pdf?isAllowed=y&sequence=1",
+          "final_url": "https://sms.carm.es/ricsmur/bitstream/handle/123456789/25428/10.1016j.ipm.2024.104042.pdf?isAllowed=y&sequence=1",
+          "http_status": 200,
+          "title": null,
+          "access": "reachable"
+        },
+        {
+          "url": "https://www.sciencedirect.com/science/article/pii/S0306457324004011",
+          "final_url": "https://www.sciencedirect.com/science/article/pii/S0306457324004011",
+          "http_status": 403,
+          "title": "ScienceDirect",
+          "access": "unreachable"
+        },
+        {
+          "url": "https://github.com/tecnomod-um/OntoGenix",
+          "final_url": "https://github.com/tecnomod-um/OntoGenix",
+          "http_status": 200,
+          "title": "GitHub - tecnomod-um/OntoGenix: A semi-automated system based on LLM's to generate ontologies from datasets · GitHub",
+          "access": "reachable"
+        },
+        {
+          "url": "https://github.com/tecnomod-um/OntoGenixEvaluation",
+          "final_url": "https://github.com/tecnomod-um/OntoGenixEvaluation",
+          "http_status": 200,
+          "title": "GitHub - tecnomod-um/OntoGenixEvaluation: Evaluation of ontologies created with Ontogenix · GitHub",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S43"
+      ],
+      "source_entry": {
+        "title": "OntoGenix: Leveraging Large Language Models for enhanced ontology engineering from datasets",
+        "url": "https://sms.carm.es/ricsmur/bitstream/handle/123456789/25428/10.1016j.ipm.2024.104042.pdf?isAllowed=y&sequence=1",
+        "lit_id": "LIT-930",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Mikel Val-Calvo, Mikel Egaña Aranguren, Juan Mulero-Hernández, Ginés Almagro-Hernández, Prashant Deshmukh, José Antonio Bernabé-Díaz, Paola Espinoza-Arias, José Luis Sánchez-Fernández, Juergen Mueller, Jesualdo Tomás Fernández-Breis; OntoGenix: Leveraging Large Language Models for enhanced ontology engineering from datasets; Information Processing & Management 62(3), 104042; 2025; https://doi.org/10.1016/j.ipm.2024.104042; retrieved 2026-10-20",
+    "summary_markdown": "Sections 4.3.2/4.5 and Tables 9-13 confirm 59/38 pitfalls and 8.2-58.3% estimated savings across six CSV datasets. No causal DMW speedup is established. Online 2024-12-23; issue 2025.",
+    "claims_markdown": "**supported**: Sections 4.3.2/4.5 and Tables 9-13 confirm 59/38 pitfalls and 8.2-58.3% estimated savings across six CSV datasets. No causal DMW speedup is established. Online 2024-12-23; issue 2025.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  },
+  "primary_papers": [
+    {
+      "key": "ar2-ontogenix",
+      "title": "OntoGenix: Leveraging Large Language Models for enhanced ontology engineering from datasets",
+      "authors": [
+        "Mikel Val-Calvo",
+        "Mikel Egaña Aranguren",
+        "Juan Mulero-Hernández",
+        "Ginés Almagro-Hernández",
+        "Prashant Deshmukh",
+        "José Antonio Bernabé-Díaz",
+        "Paola Espinoza-Arias",
+        "José Luis Sánchez-Fernández",
+        "Juergen Mueller",
+        "Jesualdo Tomás Fernández-Breis"
+      ],
+      "year": 2025,
+      "identifiers": [
+        "doi:10.1016/j.ipm.2024.104042"
+      ],
+      "urls": [
+        "https://sms.carm.es/ricsmur/bitstream/handle/123456789/25428/10.1016j.ipm.2024.104042.pdf?isAllowed=y&sequence=1",
+        "https://www.sciencedirect.com/science/article/pii/S0306457324004011",
+        "https://github.com/tecnomod-um/OntoGenix",
+        "https://github.com/tecnomod-um/OntoGenixEvaluation"
+      ],
+      "reading_scope": [
+        "Selected methods, results, limitations; metadata only if body blocked"
+      ],
+      "identity_verified": true
+    }
+  ]
+}

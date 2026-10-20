@@ -1,0 +1,83 @@
+{
+  "key": "ar1-antigravity-faq",
+  "title": "FAQ | Google Antigravity Docs",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-899"
+  ],
+  "url": "https://antigravity.google/docs/faq/",
+  "source_urls": [
+    "https://antigravity.google/docs/faq/"
+  ],
+  "verified_urls": [
+    "https://antigravity.google/docs/faq/"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Antigravity FAQ prohibits third-party access and says consumer agy wrapping is unsupported. Official Zed support is separately documented. The clause does not name Gemini CLI.",
+  "claims": [
+    {
+      "claim_id": "C-S06",
+      "outcome": "partly supported",
+      "finding": "Antigravity FAQ prohibits third-party access and says consumer agy wrapping is unsupported. Official Zed support is separately documented. The clause does not name Gemini CLI."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Google; FAQ | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/faq/; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S06",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-899",
+      "outcome": "partly supported",
+      "finding": "Antigravity FAQ prohibits third-party access and says consumer agy wrapping is unsupported. Official Zed support is separately documented. The clause does not name Gemini CLI.",
+      "access_attempts": [
+        {
+          "url": "https://antigravity.google/docs/faq/",
+          "final_url": "https://antigravity.google/docs/faq/",
+          "http_status": 200,
+          "title": "FAQ | Google Antigravity Docs",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S06"
+      ],
+      "source_entry": {
+        "title": "FAQ | Google Antigravity Docs",
+        "url": "https://antigravity.google/docs/faq/",
+        "lit_id": "LIT-899",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Google; FAQ | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/faq/; retrieved 2026-10-20",
+    "summary_markdown": "Antigravity FAQ prohibits third-party access and says consumer agy wrapping is unsupported. Official Zed support is separately documented. The clause does not name Gemini CLI.",
+    "claims_markdown": "**partly supported**: Antigravity FAQ prohibits third-party access and says consumer agy wrapping is unsupported. Official Zed support is separately documented. The clause does not name Gemini CLI.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

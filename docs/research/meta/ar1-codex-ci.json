@@ -1,0 +1,83 @@
+{
+  "key": "ar1-codex-ci",
+  "title": "Maintain Codex account auth in CI/CD (advanced) | ChatGPT Learn",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-911"
+  ],
+  "url": "https://developers.openai.com/codex/auth/ci-cd-auth",
+  "source_urls": [
+    "https://developers.openai.com/codex/auth/ci-cd-auth"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/codex/auth/ci-cd-auth"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Trusted private CI can persist account auth with Codex refreshing tokens. API keys are recommended; the advanced account-specific path disproves a universal personal-automation ban.",
+  "claims": [
+    {
+      "claim_id": "C-S21",
+      "outcome": "supported",
+      "finding": "Trusted private CI can persist account auth with Codex refreshing tokens. API keys are recommended; the advanced account-specific path disproves a universal personal-automation ban."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "OpenAI; Maintain Codex account auth in CI/CD (advanced) | ChatGPT Learn; Official documentation or terms; undated; https://developers.openai.com/codex/auth/ci-cd-auth; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S21",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-911",
+      "outcome": "supported",
+      "finding": "Trusted private CI can persist account auth with Codex refreshing tokens. API keys are recommended; the advanced account-specific path disproves a universal personal-automation ban.",
+      "access_attempts": [
+        {
+          "url": "https://developers.openai.com/codex/auth/ci-cd-auth",
+          "final_url": "https://learn.chatgpt.com/docs/auth/ci-cd-auth",
+          "http_status": 200,
+          "title": "Maintain Codex account auth in CI/CD (advanced) | ChatGPT Learn",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S21"
+      ],
+      "source_entry": {
+        "title": "Maintain Codex account auth in CI/CD (advanced) | ChatGPT Learn",
+        "url": "https://developers.openai.com/codex/auth/ci-cd-auth",
+        "lit_id": "LIT-911",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "OpenAI; Maintain Codex account auth in CI/CD (advanced) | ChatGPT Learn; Official documentation or terms; undated; https://developers.openai.com/codex/auth/ci-cd-auth; retrieved 2026-10-20",
+    "summary_markdown": "Trusted private CI can persist account auth with Codex refreshing tokens. API keys are recommended; the advanced account-specific path disproves a universal personal-automation ban.",
+    "claims_markdown": "**supported**: Trusted private CI can persist account auth with Codex refreshing tokens. API keys are recommended; the advanced account-specific path disproves a universal personal-automation ban.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

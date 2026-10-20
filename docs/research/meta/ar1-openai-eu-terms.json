@@ -1,0 +1,86 @@
+{
+  "key": "ar1-openai-eu-terms",
+  "title": "Europe Terms of Use | OpenAI",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-898"
+  ],
+  "url": "https://openai.com/policies/eu-terms-of-use/",
+  "source_urls": [
+    "https://openai.com/policies/eu-terms-of-use/"
+  ],
+  "verified_urls": [
+    "https://openai.com/policies/eu-terms-of-use/"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Account availability is prohibited explicitly. Application to a password-hidden team bot is [Inference]. Updated 2026-01-16.",
+  "claims": [
+    {
+      "claim_id": "C-S05",
+      "outcome": "partly supported",
+      "finding": "Account availability is prohibited explicitly. Application to a password-hidden team bot is [Inference]. Updated 2026-01-16."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "OpenAI; Europe Terms of Use | OpenAI; Official documentation or terms; 2026; https://openai.com/policies/eu-terms-of-use/; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S05",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-898",
+      "outcome": "partly supported",
+      "finding": "Account availability is prohibited explicitly. Application to a password-hidden team bot is [Inference]. Updated 2026-01-16.",
+      "access_attempts": [
+        {
+          "url": "https://openai.com/policies/eu-terms-of-use/",
+          "final_url": "https://openai.com/policies/eu-terms-of-use/",
+          "http_status": 200,
+          "title": "Europe Terms of Use | OpenAI",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S05"
+      ],
+      "source_entry": {
+        "title": "Europe Terms of Use | OpenAI",
+        "url": "https://openai.com/policies/eu-terms-of-use/",
+        "lit_id": "LIT-898",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "OpenAI; Europe Terms of Use | OpenAI; Official documentation or terms; undated; https://openai.com/policies/eu-terms-of-use/; retrieved 2026-10-20",
+    "summary_markdown": "Account availability is prohibited explicitly. Application to a password-hidden team bot is [Inference]. Updated 2026-01-16.",
+    "claims_markdown": "**partly supported**: Account availability is prohibited explicitly. Application to a password-hidden team bot is [Inference]. Updated 2026-01-16.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  },
+  "year": 2026,
+  "version_date": "2026-01-16",
+  "version_date_kind": "contract update"
+}

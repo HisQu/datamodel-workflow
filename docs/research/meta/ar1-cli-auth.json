@@ -1,0 +1,83 @@
+{
+  "key": "ar1-cli-auth",
+  "title": "Gemini CLI authentication setup | Gemini CLI",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-923"
+  ],
+  "url": "https://geminicli.com/docs/get-started/authentication/",
+  "source_urls": [
+    "https://geminicli.com/docs/get-started/authentication/"
+  ],
+  "verified_urls": [
+    "https://geminicli.com/docs/get-started/authentication/"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Local personal Google login is recommended, explicitly including Pro/Ultra. Standard headless recommendation is API key or Vertex; ACP is separately documented.",
+  "claims": [
+    {
+      "claim_id": "C-S33",
+      "outcome": "supported",
+      "finding": "Local personal Google login is recommended, explicitly including Pro/Ultra. Standard headless recommendation is API key or Vertex; ACP is separately documented."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Google; Gemini CLI authentication setup | Gemini CLI; Official documentation or terms; undated; https://geminicli.com/docs/get-started/authentication/; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S33",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-923",
+      "outcome": "supported",
+      "finding": "Local personal Google login is recommended, explicitly including Pro/Ultra. Standard headless recommendation is API key or Vertex; ACP is separately documented.",
+      "access_attempts": [
+        {
+          "url": "https://geminicli.com/docs/get-started/authentication/",
+          "final_url": "https://geminicli.com/docs/get-started/authentication/",
+          "http_status": 200,
+          "title": "Gemini CLI authentication setup | Gemini CLI",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S33"
+      ],
+      "source_entry": {
+        "title": "Gemini CLI authentication setup | Gemini CLI",
+        "url": "https://geminicli.com/docs/get-started/authentication/",
+        "lit_id": "LIT-923",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Google; Gemini CLI authentication setup | Gemini CLI; Official documentation or terms; undated; https://geminicli.com/docs/get-started/authentication/; retrieved 2026-10-20",
+    "summary_markdown": "Local personal Google login is recommended, explicitly including Pro/Ultra. Standard headless recommendation is API key or Vertex; ACP is separately documented.",
+    "claims_markdown": "**supported**: Local personal Google login is recommended, explicitly including Pro/Ultra. Standard headless recommendation is API key or Vertex; ACP is separately documented.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

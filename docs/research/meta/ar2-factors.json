@@ -1,0 +1,118 @@
+{
+  "key": "ar2-factors",
+  "title": "Ontology Population Using LLMs: Which Factors Matter?",
+  "authors": [
+    "Upal Bhattacharya",
+    "Maaike de Boer",
+    "Sergey Sosnovsky"
+  ],
+  "venue": "ESWC 2026, LNCS 16549, 3–23",
+  "area": "ontology-workflow-evaluation",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-932"
+  ],
+  "url": "https://raw.githubusercontent.com/upalbhattacharya/onto_pop_llm_which_factors_matter/master/paper.pdf",
+  "source_urls": [
+    "https://raw.githubusercontent.com/upalbhattacharya/onto_pop_llm_which_factors_matter/master/paper.pdf",
+    "https://github.com/upalbhattacharya/onto_pop_llm_which_factors_matter"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/upalbhattacharya/onto_pop_llm_which_factors_matter/master/paper.pdf",
+    "https://github.com/upalbhattacharya/onto_pop_llm_which_factors_matter"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "year": 2026,
+  "doi": "10.1007/978-3-032-25156-5_1",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected methods, results, limitations; metadata only if body blocked"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Three ontologies/four models confirmed. Temperature experiment uses GPT-4o/Llama3-8B, Wines/CASE, 3-shot and ten repeats, not every combination. Context, labels and sampling affect results.",
+  "claims": [
+    {
+      "claim_id": "C-S45",
+      "outcome": "partly supported",
+      "finding": "Three ontologies/four models confirmed. Temperature experiment uses GPT-4o/Llama3-8B, Wines/CASE, 3-shot and ten repeats, not every combination. Context, labels and sampling affect results."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "AUD-58"
+  ],
+  "fullcitation": "Upal Bhattacharya, Maaike de Boer, Sergey Sosnovsky; Ontology Population Using LLMs: Which Factors Matter?; ESWC 2026, LNCS 16549, 3–23; 2026; https://doi.org/10.1007/978-3-032-25156-5_1; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S45",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-932",
+      "outcome": "partly supported",
+      "finding": "Three ontologies/four models confirmed. Temperature experiment uses GPT-4o/Llama3-8B, Wines/CASE, 3-shot and ten repeats, not every combination. Context, labels and sampling affect results.",
+      "access_attempts": [
+        {
+          "url": "https://raw.githubusercontent.com/upalbhattacharya/onto_pop_llm_which_factors_matter/master/paper.pdf",
+          "final_url": "https://raw.githubusercontent.com/upalbhattacharya/onto_pop_llm_which_factors_matter/master/paper.pdf",
+          "http_status": 200,
+          "title": null,
+          "access": "reachable"
+        },
+        {
+          "url": "https://github.com/upalbhattacharya/onto_pop_llm_which_factors_matter",
+          "final_url": "https://github.com/upalbhattacharya/onto_pop_llm_which_factors_matter",
+          "http_status": 200,
+          "title": "GitHub - upalbhattacharya/onto_pop_llm_which_factors_matter: Repository containing all relevant code, data, results and additional tables and figures for the ESWC 2026 Research Track Paper: \"Ontology Population Using LLMs: Which Factors Matter?\" · GitHub",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S45"
+      ],
+      "source_entry": {
+        "title": "Ontology Population Using LLMs: Which Factors Matter?",
+        "url": "https://raw.githubusercontent.com/upalbhattacharya/onto_pop_llm_which_factors_matter/master/paper.pdf",
+        "lit_id": "LIT-932",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Upal Bhattacharya, Maaike de Boer, Sergey Sosnovsky; Ontology Population Using LLMs: Which Factors Matter?; ESWC 2026, LNCS 16549, 3–23; 2026; https://doi.org/10.1007/978-3-032-25156-5_1; retrieved 2026-10-20",
+    "summary_markdown": "Three ontologies/four models confirmed. Temperature experiment uses GPT-4o/Llama3-8B, Wines/CASE, 3-shot and ten repeats, not every combination. Context, labels and sampling affect results.",
+    "claims_markdown": "**partly supported**: Three ontologies/four models confirmed. Temperature experiment uses GPT-4o/Llama3-8B, Wines/CASE, 3-shot and ten repeats, not every combination. Context, labels and sampling affect results.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  },
+  "primary_papers": [
+    {
+      "key": "ar2-factors",
+      "title": "Ontology Population Using LLMs: Which Factors Matter?",
+      "authors": [
+        "Upal Bhattacharya",
+        "Maaike de Boer",
+        "Sergey Sosnovsky"
+      ],
+      "year": 2026,
+      "identifiers": [
+        "doi:10.1007/978-3-032-25156-5_1"
+      ],
+      "urls": [
+        "https://raw.githubusercontent.com/upalbhattacharya/onto_pop_llm_which_factors_matter/master/paper.pdf",
+        "https://github.com/upalbhattacharya/onto_pop_llm_which_factors_matter"
+      ],
+      "reading_scope": [
+        "Selected methods, results, limitations; metadata only if body blocked"
+      ],
+      "identity_verified": true
+    }
+  ]
+}

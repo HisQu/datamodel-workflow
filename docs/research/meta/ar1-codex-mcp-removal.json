@@ -1,0 +1,83 @@
+{
+  "key": "ar1-codex-mcp-removal",
+  "title": "Codex MCP server removal | ChatGPT Learn",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-912"
+  ],
+  "url": "https://developers.openai.com/codex/mcp-server",
+  "source_urls": [
+    "https://developers.openai.com/codex/mcp-server"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/codex/mcp-server"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Old MCP server is removed; app-server uses separate JSON-RPC and is not a drop-in MCP replacement.",
+  "claims": [
+    {
+      "claim_id": "C-S22",
+      "outcome": "supported",
+      "finding": "Old MCP server is removed; app-server uses separate JSON-RPC and is not a drop-in MCP replacement."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "OpenAI; Codex MCP server removal | ChatGPT Learn; Official documentation or terms; undated; https://developers.openai.com/codex/mcp-server; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S22",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-912",
+      "outcome": "supported",
+      "finding": "Old MCP server is removed; app-server uses separate JSON-RPC and is not a drop-in MCP replacement.",
+      "access_attempts": [
+        {
+          "url": "https://developers.openai.com/codex/mcp-server",
+          "final_url": "https://learn.chatgpt.com/docs/mcp-server",
+          "http_status": 200,
+          "title": "Codex MCP server removal | ChatGPT Learn",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S22"
+      ],
+      "source_entry": {
+        "title": "Codex MCP server removal | ChatGPT Learn",
+        "url": "https://developers.openai.com/codex/mcp-server",
+        "lit_id": "LIT-912",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "OpenAI; Codex MCP server removal | ChatGPT Learn; Official documentation or terms; undated; https://developers.openai.com/codex/mcp-server; retrieved 2026-10-20",
+    "summary_markdown": "Old MCP server is removed; app-server uses separate JSON-RPC and is not a drop-in MCP replacement.",
+    "claims_markdown": "**supported**: Old MCP server is removed; app-server uses separate JSON-RPC and is not a drop-in MCP replacement.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

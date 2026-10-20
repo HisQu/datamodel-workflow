@@ -94,6 +94,41 @@
           ]
         }
       ]
+    },
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S47",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-224",
+      "outcome": "partly supported",
+      "finding": "Standardized ontology-learning challenge exists. Repository MIT licence does not automatically license all upstream ontology datasets. No full-workflow evaluation follows.",
+      "access_attempts": [
+        {
+          "url": "https://www.tib-op.org/ojs/index.php/ocp/article/download/2913/2922",
+          "final_url": "https://www.tib-op.org/ojs/index.php/ocp/article/download/2913/2922",
+          "http_status": 200,
+          "title": null,
+          "access": "reachable"
+        },
+        {
+          "url": "https://github.com/sciknoworg/LLMs4OL-Challenge",
+          "final_url": "https://github.com/sciknoworg/LLMs4OL-Challenge",
+          "http_status": 200,
+          "title": "GitHub - sciknoworg/LLMs4OL-Challenge: LLMs4OL Challenge @ ISWC · GitHub",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S47"
+      ],
+      "source_entry": {
+        "title": "LLMs4OL 2025 Overview: The 2nd Large Language Models for Ontology Learning Challenge",
+        "url": "https://www.tib-op.org/ojs/index.php/ocp/article/download/2913/2922",
+        "lit_id": "LIT-224",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
     }
   ],
   "audit": {

@@ -1,0 +1,83 @@
+{
+  "key": "ar1-antigravity-sdk",
+  "title": "Antigravity SDK overview | Google Antigravity Docs",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-905"
+  ],
+  "url": "https://antigravity.google/docs/sdk/overview/",
+  "source_urls": [
+    "https://antigravity.google/docs/sdk/overview/"
+  ],
+  "verified_urls": [
+    "https://antigravity.google/docs/sdk/overview/"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Python google-antigravity quickstart uses API credentials; Vertex configuration is supported. Package availability is no consumer entitlement.",
+  "claims": [
+    {
+      "claim_id": "C-S14",
+      "outcome": "supported",
+      "finding": "Python google-antigravity quickstart uses API credentials; Vertex configuration is supported. Package availability is no consumer entitlement."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Google; Antigravity SDK overview | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/sdk/overview/; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S14",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-905",
+      "outcome": "supported",
+      "finding": "Python google-antigravity quickstart uses API credentials; Vertex configuration is supported. Package availability is no consumer entitlement.",
+      "access_attempts": [
+        {
+          "url": "https://antigravity.google/docs/sdk/overview/",
+          "final_url": "https://antigravity.google/docs/sdk/overview/",
+          "http_status": 200,
+          "title": "Antigravity SDK overview | Google Antigravity Docs",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S14"
+      ],
+      "source_entry": {
+        "title": "Antigravity SDK overview | Google Antigravity Docs",
+        "url": "https://antigravity.google/docs/sdk/overview/",
+        "lit_id": "LIT-905",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Google; Antigravity SDK overview | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/sdk/overview/; retrieved 2026-10-20",
+    "summary_markdown": "Python google-antigravity quickstart uses API credentials; Vertex configuration is supported. Package availability is no consumer entitlement.",
+    "claims_markdown": "**supported**: Python google-antigravity quickstart uses API credentials; Vertex configuration is supported. Package availability is no consumer entitlement.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

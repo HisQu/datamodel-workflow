@@ -91,3 +91,9 @@ What evidence would close the following source-specific gap for the intended DMW
 Related source identities: [[gem246-rdflib|LIT-246]].
 
 [Research index](../../../index.md) · [Implications for DMW](../../../implications-for-dmw.md) · [[00 Index]]
+
+## AR-1/AR-2 audit supplement (2026-10-20)
+
+**supported.** Wine Table 1 confirms 911/387 axioms, 77/39 classes, 161/25 individuals. Validator feedback is documented; counts are not graph accuracy. Conference 2024/proceedings 2025.
+
+[Claim and access audit](../../../literature/ar1-ar2-audit-research-citation-audit.md).

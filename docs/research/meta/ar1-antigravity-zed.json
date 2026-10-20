@@ -1,0 +1,83 @@
+{
+  "key": "ar1-antigravity-zed",
+  "title": "Zed - IDE Extensions | Google Antigravity Docs",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-918"
+  ],
+  "url": "https://antigravity.google/docs/ide/extensions/zed/",
+  "source_urls": [
+    "https://antigravity.google/docs/ide/extensions/zed/"
+  ],
+  "verified_urls": [
+    "https://antigravity.google/docs/ide/extensions/zed/"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Official Zed integration accepts personal Free/Pro/Ultra OAuth. This qualifies universal third-party-editor bans without licensing arbitrary wrappers.",
+  "claims": [
+    {
+      "claim_id": "C-S28",
+      "outcome": "supported",
+      "finding": "Official Zed integration accepts personal Free/Pro/Ultra OAuth. This qualifies universal third-party-editor bans without licensing arbitrary wrappers."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Google; Zed - IDE Extensions | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/ide/extensions/zed/; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S28",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-918",
+      "outcome": "supported",
+      "finding": "Official Zed integration accepts personal Free/Pro/Ultra OAuth. This qualifies universal third-party-editor bans without licensing arbitrary wrappers.",
+      "access_attempts": [
+        {
+          "url": "https://antigravity.google/docs/ide/extensions/zed/",
+          "final_url": "https://antigravity.google/docs/ide/extensions/zed/",
+          "http_status": 200,
+          "title": "Zed - IDE Extensions | Google Antigravity Docs",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S28"
+      ],
+      "source_entry": {
+        "title": "Zed - IDE Extensions | Google Antigravity Docs",
+        "url": "https://antigravity.google/docs/ide/extensions/zed/",
+        "lit_id": "LIT-918",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Google; Zed - IDE Extensions | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/ide/extensions/zed/; retrieved 2026-10-20",
+    "summary_markdown": "Official Zed integration accepts personal Free/Pro/Ultra OAuth. This qualifies universal third-party-editor bans without licensing arbitrary wrappers.",
+    "claims_markdown": "**supported**: Official Zed integration accepts personal Free/Pro/Ultra OAuth. This qualifies universal third-party-editor bans without licensing arbitrary wrappers.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

@@ -83,3 +83,9 @@ Imported audit scope (not new reading):
 ## Report provenance
 
 - [2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json row 76](../../../2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json) · [authored audit](../../../literature/gemini/r2-procedural-learning.md); source citations ["P21"]; report citations [76].
+
+## AR-1/AR-2 audit supplement (2026-10-20)
+
+**supported.** Table 3 confirms WordNet 91.7 MAP@1 and UMLS relation F1 49.5 zero-shot / 53.1 fine-tuned. These are 2023 bounded results, not a universal 2026 ceiling.
+
+[Claim and access audit](../../../literature/ar1-ar2-audit-research-citation-audit.md).

@@ -1,0 +1,83 @@
+{
+  "key": "ar1-gwdg-privacy",
+  "title": "Datenschutzhinweis :: Documentation for HPC",
+  "authors": [
+    "GWDG / KISSKI"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-920"
+  ],
+  "url": "https://docs.hpc.gwdg.de/services/ai-services/chat-ai/data-privacy.de/index.html",
+  "source_urls": [
+    "https://docs.hpc.gwdg.de/services/ai-services/chat-ai/data-privacy.de/index.html"
+  ],
+  "verified_urls": [
+    "https://docs.hpc.gwdg.de/services/ai-services/chat-ai/data-privacy.de/index.html"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Chat AI privacy notice exists; it is distinct from the KISSKI pilot contract and does not repeal its purpose limits.",
+  "claims": [
+    {
+      "claim_id": "C-S30",
+      "outcome": "supported",
+      "finding": "Chat AI privacy notice exists; it is distinct from the KISSKI pilot contract and does not repeal its purpose limits."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "GWDG / KISSKI; Datenschutzhinweis :: Documentation for HPC; Official documentation or terms; undated; https://docs.hpc.gwdg.de/services/ai-services/chat-ai/data-privacy.de/index.html; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S30",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-920",
+      "outcome": "supported",
+      "finding": "Chat AI privacy notice exists; it is distinct from the KISSKI pilot contract and does not repeal its purpose limits.",
+      "access_attempts": [
+        {
+          "url": "https://docs.hpc.gwdg.de/services/ai-services/chat-ai/data-privacy.de/index.html",
+          "final_url": "https://docs.hpc.gwdg.de/services/ai-services/chat-ai/data-privacy.de/index.html",
+          "http_status": 200,
+          "title": "Datenschutzhinweis :: Documentation for HPC",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S30"
+      ],
+      "source_entry": {
+        "title": "Datenschutzhinweis :: Documentation for HPC",
+        "url": "https://docs.hpc.gwdg.de/services/ai-services/chat-ai/data-privacy.de/index.html",
+        "lit_id": "LIT-920",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "GWDG / KISSKI; Datenschutzhinweis :: Documentation for HPC; Official documentation or terms; undated; https://docs.hpc.gwdg.de/services/ai-services/chat-ai/data-privacy.de/index.html; retrieved 2026-10-20",
+    "summary_markdown": "Chat AI privacy notice exists; it is distinct from the KISSKI pilot contract and does not repeal its purpose limits.",
+    "claims_markdown": "**supported**: Chat AI privacy notice exists; it is distinct from the KISSKI pilot contract and does not repeal its purpose limits.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

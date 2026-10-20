@@ -1,0 +1,107 @@
+{
+  "key": "ar2-text2kg",
+  "title": "Text2KGBench: A Benchmark for Ontology-Driven Knowledge Graph Generation from Text",
+  "authors": [
+    "Nandana Mihindukulasooriya",
+    "Sanju Tiwari",
+    "Carlos F. Enguix",
+    "Kusum Lata"
+  ],
+  "venue": "ISWC 2023 resource and official repository",
+  "area": "ontology-workflow-evaluation",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-938"
+  ],
+  "url": "https://github.com/cenguix/Text2KGBench",
+  "source_urls": [
+    "https://github.com/cenguix/Text2KGBench"
+  ],
+  "verified_urls": [
+    "https://github.com/cenguix/Text2KGBench"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "year": 2023,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected methods, results, limitations; metadata only if body blocked"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Official repository confirms fact extraction guided by an input ontology. AR-2 incorrectly reuses the OLaLa citation marker for this claim; independently repaired here with its own primary source.",
+  "claims": [
+    {
+      "claim_id": "C-S52",
+      "outcome": "partly supported",
+      "finding": "Official repository confirms fact extraction guided by an input ontology. AR-2 incorrectly reuses the OLaLa citation marker for this claim; independently repaired here with its own primary source."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "AUD-58"
+  ],
+  "fullcitation": "Nandana Mihindukulasooriya, Sanju Tiwari, Carlos F. Enguix, Kusum Lata; Text2KGBench: A Benchmark for Ontology-Driven Knowledge Graph Generation from Text; ISWC 2023 resource and official repository; 2023; https://github.com/cenguix/Text2KGBench; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S52",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-938",
+      "outcome": "partly supported",
+      "finding": "Official repository confirms fact extraction guided by an input ontology. AR-2 incorrectly reuses the OLaLa citation marker for this claim; independently repaired here with its own primary source.",
+      "access_attempts": [
+        {
+          "url": "https://github.com/cenguix/Text2KGBench",
+          "final_url": "https://github.com/cenguix/Text2KGBench",
+          "http_status": 200,
+          "title": "GitHub - cenguix/Text2KGBench: Repo ISWC-2023 Tekgen Corpus Submission · GitHub",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S52"
+      ],
+      "source_entry": {
+        "title": "Text2KGBench: A Benchmark for Ontology-Driven Knowledge Graph Generation from Text",
+        "url": "https://github.com/cenguix/Text2KGBench",
+        "lit_id": "LIT-938",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Nandana Mihindukulasooriya, Sanju Tiwari, Carlos F. Enguix, Kusum Lata; Text2KGBench: A Benchmark for Ontology-Driven Knowledge Graph Generation from Text; ISWC 2023 resource and official repository; 2023; https://github.com/cenguix/Text2KGBench; retrieved 2026-10-20",
+    "summary_markdown": "Official repository confirms fact extraction guided by an input ontology. AR-2 incorrectly reuses the OLaLa citation marker for this claim; independently repaired here with its own primary source.",
+    "claims_markdown": "**partly supported**: Official repository confirms fact extraction guided by an input ontology. AR-2 incorrectly reuses the OLaLa citation marker for this claim; independently repaired here with its own primary source.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  },
+  "primary_papers": [
+    {
+      "key": "ar2-text2kg",
+      "title": "Text2KGBench: A Benchmark for Ontology-Driven Knowledge Graph Generation from Text",
+      "authors": [
+        "Nandana Mihindukulasooriya",
+        "Sanju Tiwari",
+        "Carlos F. Enguix",
+        "Kusum Lata"
+      ],
+      "year": 2023,
+      "identifiers": [],
+      "urls": [
+        "https://github.com/cenguix/Text2KGBench"
+      ],
+      "reading_scope": [
+        "Selected methods, results, limitations; metadata only if body blocked"
+      ],
+      "identity_verified": true
+    }
+  ]
+}

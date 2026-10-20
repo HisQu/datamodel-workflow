@@ -1,0 +1,118 @@
+{
+  "key": "ar2-challenge2024",
+  "title": "LLMs4OL 2024 Overview: The 1st Large Language Models for Ontology Learning Challenge",
+  "authors": [
+    "Hamed Babaei Giglou",
+    "Jennifer D’Souza",
+    "Sören Auer"
+  ],
+  "venue": "Open Conference Proceedings 4",
+  "area": "ontology-workflow-evaluation",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-933"
+  ],
+  "url": "https://www.tib-op.org/ojs/index.php/ocp/article/download/2473/2306",
+  "source_urls": [
+    "https://www.tib-op.org/ojs/index.php/ocp/article/download/2473/2306",
+    "https://github.com/sciknoworg/LLMs4OL-Challenge"
+  ],
+  "verified_urls": [
+    "https://www.tib-op.org/ojs/index.php/ocp/article/download/2473/2306",
+    "https://github.com/sciknoworg/LLMs4OL-Challenge"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "year": 2024,
+  "doi": "10.52825/ocp.v4i.2473",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected methods, results, limitations; metadata only if body blocked"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Shared tasks and hidden test labels supported. They do not guarantee uncontaminated pretraining or eliminate every evaluation leak.",
+  "claims": [
+    {
+      "claim_id": "C-S46",
+      "outcome": "partly supported",
+      "finding": "Shared tasks and hidden test labels supported. They do not guarantee uncontaminated pretraining or eliminate every evaluation leak."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "AUD-58"
+  ],
+  "fullcitation": "Hamed Babaei Giglou, Jennifer D’Souza, Sören Auer; LLMs4OL 2024 Overview: The 1st Large Language Models for Ontology Learning Challenge; Open Conference Proceedings 4; 2024; https://doi.org/10.52825/ocp.v4i.2473; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S46",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-933",
+      "outcome": "partly supported",
+      "finding": "Shared tasks and hidden test labels supported. They do not guarantee uncontaminated pretraining or eliminate every evaluation leak.",
+      "access_attempts": [
+        {
+          "url": "https://www.tib-op.org/ojs/index.php/ocp/article/download/2473/2306",
+          "final_url": "https://www.tib-op.org/ojs/index.php/ocp/article/download/2473/2306",
+          "http_status": 200,
+          "title": null,
+          "access": "reachable"
+        },
+        {
+          "url": "https://github.com/sciknoworg/LLMs4OL-Challenge",
+          "final_url": "https://github.com/sciknoworg/LLMs4OL-Challenge",
+          "http_status": 200,
+          "title": "GitHub - sciknoworg/LLMs4OL-Challenge: LLMs4OL Challenge @ ISWC · GitHub",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S46"
+      ],
+      "source_entry": {
+        "title": "LLMs4OL 2024 Overview: The 1st Large Language Models for Ontology Learning Challenge",
+        "url": "https://www.tib-op.org/ojs/index.php/ocp/article/download/2473/2306",
+        "lit_id": "LIT-933",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Hamed Babaei Giglou, Jennifer D’Souza, Sören Auer; LLMs4OL 2024 Overview: The 1st Large Language Models for Ontology Learning Challenge; Open Conference Proceedings 4; 2024; https://doi.org/10.52825/ocp.v4i.2473; retrieved 2026-10-20",
+    "summary_markdown": "Shared tasks and hidden test labels supported. They do not guarantee uncontaminated pretraining or eliminate every evaluation leak.",
+    "claims_markdown": "**partly supported**: Shared tasks and hidden test labels supported. They do not guarantee uncontaminated pretraining or eliminate every evaluation leak.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  },
+  "primary_papers": [
+    {
+      "key": "ar2-challenge2024",
+      "title": "LLMs4OL 2024 Overview: The 1st Large Language Models for Ontology Learning Challenge",
+      "authors": [
+        "Hamed Babaei Giglou",
+        "Jennifer D’Souza",
+        "Sören Auer"
+      ],
+      "year": 2024,
+      "identifiers": [
+        "doi:10.52825/ocp.v4i.2473"
+      ],
+      "urls": [
+        "https://www.tib-op.org/ojs/index.php/ocp/article/download/2473/2306",
+        "https://github.com/sciknoworg/LLMs4OL-Challenge"
+      ],
+      "reading_scope": [
+        "Selected methods, results, limitations; metadata only if body blocked"
+      ],
+      "identity_verified": true
+    }
+  ]
+}

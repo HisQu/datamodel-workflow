@@ -1,0 +1,83 @@
+{
+  "key": "ar1-siwc-errors",
+  "title": "Errors and recovery – Sign in with ChatGPT | OpenAI Developers",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-901"
+  ],
+  "url": "https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery",
+  "source_urls": [
+    "https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Do not infer when chatgpt.tokens.use.direct is missing or consent declined.",
+  "claims": [
+    {
+      "claim_id": "C-S10",
+      "outcome": "supported",
+      "finding": "Do not infer when chatgpt.tokens.use.direct is missing or consent declined."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "OpenAI; Errors and recovery – Sign in with ChatGPT | OpenAI Developers; Official documentation or terms; undated; https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S10",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-901",
+      "outcome": "supported",
+      "finding": "Do not infer when chatgpt.tokens.use.direct is missing or consent declined.",
+      "access_attempts": [
+        {
+          "url": "https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery",
+          "final_url": "https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery",
+          "http_status": 200,
+          "title": "Errors and recovery – Sign in with ChatGPT | OpenAI Developers",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S10"
+      ],
+      "source_entry": {
+        "title": "Errors and recovery – Sign in with ChatGPT | OpenAI Developers",
+        "url": "https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery",
+        "lit_id": "LIT-901",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "OpenAI; Errors and recovery – Sign in with ChatGPT | OpenAI Developers; Official documentation or terms; undated; https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery; retrieved 2026-10-20",
+    "summary_markdown": "Do not infer when chatgpt.tokens.use.direct is missing or consent declined.",
+    "claims_markdown": "**supported**: Do not infer when chatgpt.tokens.use.direct is missing or consent declined.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

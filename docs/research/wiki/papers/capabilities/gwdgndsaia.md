@@ -111,3 +111,15 @@ Institutional service hosting is remote execution from DMW's PC perspective. The
 What evidence would close the following source-specific gap for the intended DMW workflow? Institutional service hosting is remote execution from DMW's PC perspective.
 
 Related source identities: [[gem482-gwdg-kisski-chat-ai-and-saia-free-inferencing|LIT-482]], [[gem498-pi-ollama-cloud-packages-pi|LIT-498]], [[gem503-coco-ai-academic-cloud|LIT-503]], [[gem504-setting-up-aichat-with-academic-cloud-gwdg-supplied-title-only|LIT-504]], [[gem505-setting-up-your-computer-secai-llm-training|LIT-505]], [[gem507-chat-ai-documentation-for-hpc|LIT-507]], [[gem508-institutional-access-to-ai-services-documentation-for-hpc|LIT-508]], [[gem509-components-and-implementations-monapipe|LIT-509]], [[gem510-ai-toollab-llm-api-access-ag-generative-ki|LIT-510]].
+
+## AR-1/AR-2 audit supplement (2026-10-20)
+
+**partly supported.** Code access, key non-sharing and quota header examples exist. The KISSKI service page confirms free-use quotas. Secret group-bot approval is not explicit.
+
+[Claim and access audit](../../../literature/ar1-ar2-audit-research-citation-audit.md).
+
+## AR-1/AR-2 audit supplement (2026-10-20)
+
+**supported.** Institutional IdM supports delegated quotas and multi-tenancy for users/projects. It does not grant unrestricted group use of a free personal key.
+
+[Claim and access audit](../../../literature/ar1-ar2-audit-research-citation-audit.md).

@@ -1,6 +1,6 @@
 # DMW research wiki
 
-Current corpus: **745 allocated LIT IDs, highest ID LIT-893; 741 canonical records/metadata/source notes; 152 scholarly paper components and two separately recorded theses**. ID gaps remain intentional. Identity states: **680 verified, 61 unresolved/provisional**. Reading: **677 skimmed, 64 unread, zero read/studied**. See [[Agent skills and process learning]], [[Papers by area]], [[LIT aliases]], [[Primary paper components]] and [[Corpus validation]].
+Pre-intake corpus through LIT-893: **745 allocated LIT IDs, highest ID LIT-893; 741 canonical records/metadata/source notes; 152 scholarly paper components and two separately recorded theses**. ID gaps remain intentional. Identity states: **680 verified, 61 unresolved/provisional**. Reading: **677 skimmed, 64 unread, zero read/studied**. See [[Agent skills and process learning]], [[Papers by area]], [[LIT aliases]], [[Primary paper components]] and [[Corpus validation]].
 
 The four new R1/R2 audits add 253 canonical records/IDs (LIT-641–LIT-893); 54 of 307 manifest rows reuse canonical sources. Six preceding-baseline records gain separately attributed evidence. All original metadata fields, existing IDs and source-note bytes remain intact. The four supplying models are unspecified. No primary reading, retrieval, experiments or project decisions were performed by catalogue integration.
 
@@ -93,3 +93,9 @@ Ontology additionally checks two substantive body links. Vector additionally che
 The original [[LIT-142]] has no recovered exact source. New unresolved/provisional IDs are [[LIT-180]], [[LIT-186]], [[LIT-213]], [[LIT-216]], [[LIT-320]], [[LIT-327]], [[LIT-352]], [[LIT-354]], [[LIT-423]], [[LIT-504]], [[LIT-591]], [[LIT-603]], [[LIT-626]]. [[LIT-180]] is discovery-only provisional metadata; [[LIT-320]] and [[LIT-591]] are unknown_url citations; [[LIT-354]] is a visualization placeholder, not an identified publication. Other failures concern blocked/unrecovered pages or unresolved original publication identity. No named publication was established to be fabricated. Unsupported or contradicted feature claims remain distinct from publication existence.
 
 All check dates are inherited **2026-10-19 UTC / Europe/Berlin**. **2026-10-20** is supplied report metadata. The six original authored audits and five Gemini authored audits retain authority for their own claims. Captured report bodies and original papers remain unchanged. No PDFs, extracted publisher fulltexts, raw RPC or personal records are tracked here.
+
+## AR-1/AR-2 intake (2026-10-20)
+
+Current corpus: **790 allocated LIT IDs; highest LIT-938; 786 canonical records, metadata files and source notes**. Earlier inventory figures remain historical. This intake adds 43 skimmed and two unread sources; no full reading/study is claimed.
+
+[[Audit consumer terms and ontology evaluation]] links all checks. 45 new canonical records; highest ID LIT-938. Earlier counts above describe the preceding integration. Primary reading is bounded to audit sections; two publisher bodies remain unreachable.

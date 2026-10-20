@@ -1,0 +1,87 @@
+{
+  "key": "ar1-kisski-terms",
+  "title": "Allgemeine Geschäftsbedingungen zur Nutzung von KISSKI in Ergänzung zur Plattform Academic Cloud (Version 2, 03.04.2024)",
+  "authors": [
+    "GWDG / KISSKI"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-919"
+  ],
+  "url": "https://kisski.gwdg.de/dok/nutzungserklaerung.pdf",
+  "source_urls": [
+    "https://kisski.gwdg.de/dok/nutzungserklaerung.pdf"
+  ],
+  "verified_urls": [
+    "https://kisski.gwdg.de/dok/nutzungserklaerung.pdf"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "year": 2024,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Version 2 dated 2024-04-03 restricts free pilot use to non-commercial research, recommends synthetic data, prohibits personal-data storage/processing, and requires a short written usage report.",
+  "claims": [
+    {
+      "claim_id": "C-S29",
+      "outcome": "supported",
+      "finding": "Version 2 dated 2024-04-03 restricts free pilot use to non-commercial research, recommends synthetic data, prohibits personal-data storage/processing, and requires a short written usage report."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "GWDG / KISSKI; Allgemeine Geschäftsbedingungen zur Nutzung von KISSKI in Ergänzung zur Plattform Academic Cloud (Version 2, 03.04.2024); Official documentation or terms; 2024; https://kisski.gwdg.de/dok/nutzungserklaerung.pdf; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S29",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-919",
+      "outcome": "supported",
+      "finding": "Version 2 dated 2024-04-03 restricts free pilot use to non-commercial research, recommends synthetic data, prohibits personal-data storage/processing, and requires a short written usage report.",
+      "access_attempts": [
+        {
+          "url": "https://kisski.gwdg.de/dok/nutzungserklaerung.pdf",
+          "final_url": "https://kisski.gwdg.de/dok/nutzungserklaerung.pdf",
+          "http_status": 200,
+          "title": null,
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S29"
+      ],
+      "source_entry": {
+        "title": "Allgemeine Geschäftsbedingungen zur Nutzung von KISSKI in Ergänzung zur Plattform Academic Cloud (Version 2, 03.04.2024)",
+        "url": "https://kisski.gwdg.de/dok/nutzungserklaerung.pdf",
+        "lit_id": "LIT-919",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "GWDG / KISSKI; Allgemeine Geschäftsbedingungen zur Nutzung von KISSKI in Ergänzung zur Plattform Academic Cloud (Version 2, 03.04.2024); Official documentation or terms; 2024; https://kisski.gwdg.de/dok/nutzungserklaerung.pdf; retrieved 2026-10-20",
+    "summary_markdown": "Version 2 dated 2024-04-03 restricts free pilot use to non-commercial research, recommends synthetic data, prohibits personal-data storage/processing, and requires a short written usage report.",
+    "claims_markdown": "**supported**: Version 2 dated 2024-04-03 restricts free pilot use to non-commercial research, recommends synthetic data, prohibits personal-data storage/processing, and requires a short written usage report.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  },
+  "version": "2",
+  "version_date": "2024-04-03",
+  "version_date_kind": "contract version"
+}

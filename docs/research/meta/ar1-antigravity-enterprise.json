@@ -1,0 +1,83 @@
+{
+  "key": "ar1-antigravity-enterprise",
+  "title": "Enterprise | Google Antigravity Docs",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-906"
+  ],
+  "url": "https://antigravity.google/docs/enterprise/",
+  "source_urls": [
+    "https://antigravity.google/docs/enterprise/"
+  ],
+  "verified_urls": [
+    "https://antigravity.google/docs/enterprise/"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Cloud-project and enterprise authentication are documented; actual organizational entitlements still need checking.",
+  "claims": [
+    {
+      "claim_id": "C-S15",
+      "outcome": "supported",
+      "finding": "Cloud-project and enterprise authentication are documented; actual organizational entitlements still need checking."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Google; Enterprise | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/enterprise/; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S15",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-906",
+      "outcome": "supported",
+      "finding": "Cloud-project and enterprise authentication are documented; actual organizational entitlements still need checking.",
+      "access_attempts": [
+        {
+          "url": "https://antigravity.google/docs/enterprise/",
+          "final_url": "https://antigravity.google/docs/enterprise/",
+          "http_status": 200,
+          "title": "Enterprise | Google Antigravity Docs",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S15"
+      ],
+      "source_entry": {
+        "title": "Enterprise | Google Antigravity Docs",
+        "url": "https://antigravity.google/docs/enterprise/",
+        "lit_id": "LIT-906",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Google; Enterprise | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/enterprise/; retrieved 2026-10-20",
+    "summary_markdown": "Cloud-project and enterprise authentication are documented; actual organizational entitlements still need checking.",
+    "claims_markdown": "**supported**: Cloud-project and enterprise authentication are documented; actual organizational entitlements still need checking.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

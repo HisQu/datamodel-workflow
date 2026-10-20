@@ -191,6 +191,62 @@
           ]
         }
       ]
+    },
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S08",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-100",
+      "outcome": "partly supported",
+      "finding": "Code access, key non-sharing and quota header examples exist. The KISSKI service page confirms free-use quotas. Secret group-bot approval is not explicit.",
+      "access_attempts": [
+        {
+          "url": "https://docs.hpc.gwdg.de/services/ai-services/saia/index.html",
+          "final_url": "https://docs.hpc.gwdg.de/services/ai-services/saia/index.html",
+          "http_status": 200,
+          "title": "SAIA (API Management) :: Documentation for HPC",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S08"
+      ],
+      "source_entry": {
+        "title": "SAIA (API Management) / Available Models / Commercial Models",
+        "url": "https://docs.hpc.gwdg.de/services/ai-services/saia/index.html",
+        "lit_id": "LIT-100",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    },
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S09",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-100",
+      "outcome": "supported",
+      "finding": "Institutional IdM supports delegated quotas and multi-tenancy for users/projects. It does not grant unrestricted group use of a free personal key.",
+      "access_attempts": [
+        {
+          "url": "https://docs.hpc.gwdg.de/services/ai-services/commercial-models/index.html",
+          "final_url": "https://docs.hpc.gwdg.de/services/ai-services/commercial-models/index.html",
+          "http_status": 200,
+          "title": "Commercial Models :: Documentation for HPC",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S09"
+      ],
+      "source_entry": {
+        "title": "SAIA (API Management) / Available Models / Commercial Models",
+        "url": "https://docs.hpc.gwdg.de/services/ai-services/commercial-models/index.html",
+        "lit_id": "LIT-100",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
     }
   ]
 }

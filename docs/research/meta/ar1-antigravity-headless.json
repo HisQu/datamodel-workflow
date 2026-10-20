@@ -1,0 +1,83 @@
+{
+  "key": "ar1-antigravity-headless",
+  "title": "Headless mode - Antigravity CLI | Google Antigravity Docs",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-915"
+  ],
+  "url": "https://antigravity.google/docs/cli/headless/",
+  "source_urls": [
+    "https://antigravity.google/docs/cli/headless/"
+  ],
+  "verified_urls": [
+    "https://antigravity.google/docs/cli/headless/"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Direct non-interactive scripting/CI and machine-readable output are documented, subject to separate wrapper limits.",
+  "claims": [
+    {
+      "claim_id": "C-S25",
+      "outcome": "supported",
+      "finding": "Direct non-interactive scripting/CI and machine-readable output are documented, subject to separate wrapper limits."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Google; Headless mode - Antigravity CLI | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/cli/headless/; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S25",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-915",
+      "outcome": "supported",
+      "finding": "Direct non-interactive scripting/CI and machine-readable output are documented, subject to separate wrapper limits.",
+      "access_attempts": [
+        {
+          "url": "https://antigravity.google/docs/cli/headless/",
+          "final_url": "https://antigravity.google/docs/cli/headless/",
+          "http_status": 200,
+          "title": "Headless mode - Antigravity CLI | Google Antigravity Docs",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S25"
+      ],
+      "source_entry": {
+        "title": "Headless mode - Antigravity CLI | Google Antigravity Docs",
+        "url": "https://antigravity.google/docs/cli/headless/",
+        "lit_id": "LIT-915",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Google; Headless mode - Antigravity CLI | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/cli/headless/; retrieved 2026-10-20",
+    "summary_markdown": "Direct non-interactive scripting/CI and machine-readable output are documented, subject to separate wrapper limits.",
+    "claims_markdown": "**supported**: Direct non-interactive scripting/CI and machine-readable output are documented, subject to separate wrapper limits.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

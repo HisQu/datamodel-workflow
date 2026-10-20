@@ -123,6 +123,34 @@
         }
       },
       "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S38",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-855",
+      "outcome": "supported",
+      "finding": "Table 3 confirms WordNet 91.7 MAP@1 and UMLS relation F1 49.5 zero-shot / 53.1 fine-tuned. These are 2023 bounded results, not a universal 2026 ceiling.",
+      "access_attempts": [
+        {
+          "url": "https://arxiv.org/html/2307.16648v2",
+          "final_url": "https://arxiv.org/html/2307.16648v2",
+          "http_status": 200,
+          "title": "LLMs4OL: Large Language Models‌ for Ontology Learning",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S38"
+      ],
+      "source_entry": {
+        "title": "LLMs4OL: Large Language Models for Ontology Learning",
+        "url": "https://arxiv.org/html/2307.16648v2",
+        "lit_id": "LIT-855",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
     }
   ],
   "primary_papers": [

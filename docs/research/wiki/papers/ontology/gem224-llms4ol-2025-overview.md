@@ -93,3 +93,9 @@ What evidence would close the following source-specific gap for the intended DMW
 Related source identities: [[gem182-open-ontologies-preprint|LIT-182]], [[gem198-og-nsd|LIT-198]], [[gem223-aber-owl-2|LIT-223]], [[gem254-llms4ol-original-official-repository|LIT-254]].
 
 [Research index](../../../index.md) · [Implications for DMW](../../../implications-for-dmw.md) · [[00 Index]]
+
+## AR-1/AR-2 audit supplement (2026-10-20)
+
+**partly supported.** Standardized ontology-learning challenge exists. Repository MIT licence does not automatically license all upstream ontology datasets. No full-workflow evaluation follows.
+
+[Claim and access audit](../../../literature/ar1-ar2-audit-research-citation-audit.md).

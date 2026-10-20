@@ -1,0 +1,126 @@
+{
+  "key": "ar2-ontochat",
+  "title": "OntoChat: A Framework for Conversational Ontology Engineering Using Language Models",
+  "authors": [
+    "Bohui Zhang",
+    "Valentina Anita Carriero",
+    "Katrin Schreiberhuber",
+    "Stefani Tsaneva",
+    "Lucía Sánchez González",
+    "Jongmo Kim",
+    "Jacopo de Berardinis"
+  ],
+  "venue": "ESWC 2024 Satellite Events, LNCS 15344, 102–121",
+  "area": "ontology-workflow-evaluation",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-928"
+  ],
+  "url": "https://arxiv.org/html/2403.05921v2",
+  "source_urls": [
+    "https://arxiv.org/html/2403.05921v2",
+    "https://github.com/King-s-Knowledge-Graph-Lab/OntoChat"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2403.05921v2",
+    "https://github.com/King-s-Knowledge-Graph-Lab/OntoChat"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "year": 2025,
+  "doi": "10.1007/978-3-031-78952-6_10",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected methods, results, limitations; metadata only if body blocked"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Appendices A/B confirm N=23/6/8 and TP/TN/FP/FN=25/24/3/4. Derived accuracy 87.5%, precision 89.3%, recall 86.2%, F1 87.7% are correct, for the CQ-test step.",
+  "claims": [
+    {
+      "claim_id": "C-S41",
+      "outcome": "supported",
+      "finding": "Appendices A/B confirm N=23/6/8 and TP/TN/FP/FN=25/24/3/4. Derived accuracy 87.5%, precision 89.3%, recall 86.2%, F1 87.7% are correct, for the CQ-test step."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "AUD-58"
+  ],
+  "fullcitation": "Bohui Zhang, Valentina Anita Carriero, Katrin Schreiberhuber, Stefani Tsaneva, Lucía Sánchez González, Jongmo Kim, Jacopo de Berardinis; OntoChat: A Framework for Conversational Ontology Engineering Using Language Models; ESWC 2024 Satellite Events, LNCS 15344, 102–121; 2025; https://doi.org/10.1007/978-3-031-78952-6_10; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S41",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-928",
+      "outcome": "supported",
+      "finding": "Appendices A/B confirm N=23/6/8 and TP/TN/FP/FN=25/24/3/4. Derived accuracy 87.5%, precision 89.3%, recall 86.2%, F1 87.7% are correct, for the CQ-test step.",
+      "access_attempts": [
+        {
+          "url": "https://arxiv.org/html/2403.05921v2",
+          "final_url": "https://arxiv.org/html/2403.05921v2",
+          "http_status": 200,
+          "title": "OntoChat: a Framework for Conversational Ontology Engineering using Language Models",
+          "access": "reachable"
+        },
+        {
+          "url": "https://github.com/King-s-Knowledge-Graph-Lab/OntoChat",
+          "final_url": "https://github.com/King-s-Knowledge-Graph-Lab/OntoChat",
+          "http_status": 200,
+          "title": "GitHub - King-s-Knowledge-Graph-Lab/OntoChat: An LLM-based system for collaborative ontology engineering · GitHub",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S41"
+      ],
+      "source_entry": {
+        "title": "OntoChat: A Framework for Conversational Ontology Engineering Using Language Models",
+        "url": "https://arxiv.org/html/2403.05921v2",
+        "lit_id": "LIT-928",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Bohui Zhang, Valentina Anita Carriero, Katrin Schreiberhuber, Stefani Tsaneva, Lucía Sánchez González, Jongmo Kim, Jacopo de Berardinis; OntoChat: A Framework for Conversational Ontology Engineering Using Language Models; ESWC 2024 Satellite Events, LNCS 15344, 102–121; 2025; https://doi.org/10.1007/978-3-031-78952-6_10; retrieved 2026-10-20",
+    "summary_markdown": "Appendices A/B confirm N=23/6/8 and TP/TN/FP/FN=25/24/3/4. Derived accuracy 87.5%, precision 89.3%, recall 86.2%, F1 87.7% are correct, for the CQ-test step.",
+    "claims_markdown": "**supported**: Appendices A/B confirm N=23/6/8 and TP/TN/FP/FN=25/24/3/4. Derived accuracy 87.5%, precision 89.3%, recall 86.2%, F1 87.7% are correct, for the CQ-test step.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  },
+  "primary_papers": [
+    {
+      "key": "ar2-ontochat",
+      "title": "OntoChat: A Framework for Conversational Ontology Engineering Using Language Models",
+      "authors": [
+        "Bohui Zhang",
+        "Valentina Anita Carriero",
+        "Katrin Schreiberhuber",
+        "Stefani Tsaneva",
+        "Lucía Sánchez González",
+        "Jongmo Kim",
+        "Jacopo de Berardinis"
+      ],
+      "year": 2025,
+      "identifiers": [
+        "doi:10.1007/978-3-031-78952-6_10"
+      ],
+      "urls": [
+        "https://arxiv.org/html/2403.05921v2",
+        "https://github.com/King-s-Knowledge-Graph-Lab/OntoChat"
+      ],
+      "reading_scope": [
+        "Selected methods, results, limitations; metadata only if body blocked"
+      ],
+      "identity_verified": true
+    }
+  ]
+}

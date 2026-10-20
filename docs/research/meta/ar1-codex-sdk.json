@@ -1,0 +1,83 @@
+{
+  "key": "ar1-codex-sdk",
+  "title": "Codex SDK | ChatGPT Learn",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-896"
+  ],
+  "url": "https://developers.openai.com/codex/codex-sdk",
+  "source_urls": [
+    "https://developers.openai.com/codex/codex-sdk"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/codex/codex-sdk"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Programmatic control of local Codex agents is documented. Integration mechanics do not expand account rights.",
+  "claims": [
+    {
+      "claim_id": "C-S03",
+      "outcome": "supported",
+      "finding": "Programmatic control of local Codex agents is documented. Integration mechanics do not expand account rights."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "OpenAI; Codex SDK | ChatGPT Learn; Official documentation or terms; undated; https://developers.openai.com/codex/codex-sdk; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S03",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-896",
+      "outcome": "supported",
+      "finding": "Programmatic control of local Codex agents is documented. Integration mechanics do not expand account rights.",
+      "access_attempts": [
+        {
+          "url": "https://developers.openai.com/codex/codex-sdk",
+          "final_url": "https://learn.chatgpt.com/docs/codex-sdk",
+          "http_status": 200,
+          "title": "Codex SDK | ChatGPT Learn",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S03"
+      ],
+      "source_entry": {
+        "title": "Codex SDK | ChatGPT Learn",
+        "url": "https://developers.openai.com/codex/codex-sdk",
+        "lit_id": "LIT-896",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "OpenAI; Codex SDK | ChatGPT Learn; Official documentation or terms; undated; https://developers.openai.com/codex/codex-sdk; retrieved 2026-10-20",
+    "summary_markdown": "Programmatic control of local Codex agents is documented. Integration mechanics do not expand account rights.",
+    "claims_markdown": "**supported**: Programmatic control of local Codex agents is documented. Integration mechanics do not expand account rights.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

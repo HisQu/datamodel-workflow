@@ -1,0 +1,83 @@
+{
+  "key": "ar1-antigravity-changelog",
+  "title": "Changelog | Google Antigravity Docs",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-914"
+  ],
+  "url": "https://antigravity.google/docs/changelog/",
+  "source_urls": [
+    "https://antigravity.google/docs/changelog/"
+  ],
+  "verified_urls": [
+    "https://antigravity.google/docs/changelog/"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "October 2026 release history exists; releases do not establish that Gemini CLI users moved to Antigravity terms.",
+  "claims": [
+    {
+      "claim_id": "C-S24",
+      "outcome": "partly supported",
+      "finding": "October 2026 release history exists; releases do not establish that Gemini CLI users moved to Antigravity terms."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Google; Changelog | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/changelog/; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S24",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-914",
+      "outcome": "partly supported",
+      "finding": "October 2026 release history exists; releases do not establish that Gemini CLI users moved to Antigravity terms.",
+      "access_attempts": [
+        {
+          "url": "https://antigravity.google/docs/changelog/",
+          "final_url": "https://antigravity.google/docs/changelog/",
+          "http_status": 200,
+          "title": "Changelog | Google Antigravity Docs",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S24"
+      ],
+      "source_entry": {
+        "title": "Changelog | Google Antigravity Docs",
+        "url": "https://antigravity.google/docs/changelog/",
+        "lit_id": "LIT-914",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Google; Changelog | Google Antigravity Docs; Official documentation or terms; undated; https://antigravity.google/docs/changelog/; retrieved 2026-10-20",
+    "summary_markdown": "October 2026 release history exists; releases do not establish that Gemini CLI users moved to Antigravity terms.",
+    "claims_markdown": "**partly supported**: October 2026 release history exists; releases do not establish that Gemini CLI users moved to Antigravity terms.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

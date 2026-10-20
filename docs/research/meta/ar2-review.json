@@ -1,0 +1,106 @@
+{
+  "key": "ar2-review",
+  "title": "Large Language Models for Ontology Engineering: A Systematic Literature Review",
+  "authors": [
+    "Jiayi Li",
+    "Daniel Garijo",
+    "María Poveda-Villalón"
+  ],
+  "venue": "Semantic Web 17",
+  "area": "ontology-workflow-evaluation",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-935"
+  ],
+  "url": "https://journals.sagepub.com/doi/10.1177/22104968261465514",
+  "source_urls": [
+    "https://journals.sagepub.com/doi/10.1177/22104968261465514"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "year": 2026,
+  "doi": "10.1177/22104968261465514",
+  "schema_version": 1,
+  "status": "unread",
+  "read": {
+    "status": "unread",
+    "sections": [
+      "Selected methods, results, limitations; metadata only if body blocked"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Publisher HTTP 403 challenge. Crossref verifies Jiayi Li, Daniel Garijo, María Poveda-Villalón; full title ends A Systematic Literature Review; Semantic Web 17 (2026). Body claim not verified.",
+  "claims": [
+    {
+      "claim_id": "C-S49",
+      "outcome": "unreachable",
+      "finding": "Publisher HTTP 403 challenge. Crossref verifies Jiayi Li, Daniel Garijo, María Poveda-Villalón; full title ends A Systematic Literature Review; Semantic Web 17 (2026). Body claim not verified."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "AUD-58"
+  ],
+  "fullcitation": "Jiayi Li, Daniel Garijo, María Poveda-Villalón; Large Language Models for Ontology Engineering: A Systematic Literature Review; Semantic Web 17; 2026; https://doi.org/10.1177/22104968261465514; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S49",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-935",
+      "outcome": "unreachable",
+      "finding": "Publisher HTTP 403 challenge. Crossref verifies Jiayi Li, Daniel Garijo, María Poveda-Villalón; full title ends A Systematic Literature Review; Semantic Web 17 (2026). Body claim not verified.",
+      "access_attempts": [
+        {
+          "url": "https://journals.sagepub.com/doi/10.1177/22104968261465514",
+          "final_url": "https://journals.sagepub.com/doi/10.1177/22104968261465514",
+          "http_status": 403,
+          "title": "Just a moment...",
+          "access": "unreachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S49"
+      ],
+      "source_entry": {
+        "title": "Large Language Models for Ontology Engineering: A Systematic Literature Review",
+        "url": "https://journals.sagepub.com/doi/10.1177/22104968261465514",
+        "lit_id": "LIT-935",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Jiayi Li, Daniel Garijo, María Poveda-Villalón; Large Language Models for Ontology Engineering: A Systematic Literature Review; Semantic Web 17; 2026; https://doi.org/10.1177/22104968261465514; retrieved 2026-10-20",
+    "summary_markdown": "Publisher HTTP 403 challenge. Crossref verifies Jiayi Li, Daniel Garijo, María Poveda-Villalón; full title ends A Systematic Literature Review; Semantic Web 17 (2026). Body claim not verified.",
+    "claims_markdown": "**unreachable**: Publisher HTTP 403 challenge. Crossref verifies Jiayi Li, Daniel Garijo, María Poveda-Villalón; full title ends A Systematic Literature Review; Semantic Web 17 (2026). Body claim not verified.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  },
+  "primary_papers": [
+    {
+      "key": "ar2-review",
+      "title": "Large Language Models for Ontology Engineering: A Systematic Literature Review",
+      "authors": [
+        "Jiayi Li",
+        "Daniel Garijo",
+        "María Poveda-Villalón"
+      ],
+      "year": 2026,
+      "identifiers": [
+        "doi:10.1177/22104968261465514"
+      ],
+      "urls": [
+        "https://journals.sagepub.com/doi/10.1177/22104968261465514"
+      ],
+      "reading_scope": [
+        "Selected methods, results, limitations; metadata only if body blocked"
+      ],
+      "identity_verified": true
+    }
+  ]
+}

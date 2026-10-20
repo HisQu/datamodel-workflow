@@ -1,0 +1,83 @@
+{
+  "key": "ar1-google-one-terms",
+  "title": "Google One - Terms of Service",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-926"
+  ],
+  "url": "https://one.google.com/terms-of-service?hl=en",
+  "source_urls": [
+    "https://one.google.com/terms-of-service?hl=en"
+  ],
+  "verified_urls": [
+    "https://one.google.com/terms-of-service?hl=en"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Additional benefits remain governed by their own applicable terms. Google One is not unrestricted API or account-sharing permission.",
+  "claims": [
+    {
+      "claim_id": "C-S36",
+      "outcome": "supported",
+      "finding": "Additional benefits remain governed by their own applicable terms. Google One is not unrestricted API or account-sharing permission."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Google; Google One - Terms of Service; Official documentation or terms; undated; https://one.google.com/terms-of-service?hl=en; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S36",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-926",
+      "outcome": "supported",
+      "finding": "Additional benefits remain governed by their own applicable terms. Google One is not unrestricted API or account-sharing permission.",
+      "access_attempts": [
+        {
+          "url": "https://one.google.com/terms-of-service?hl=en",
+          "final_url": "https://one.google.com/terms-of-service?hl=en",
+          "http_status": 200,
+          "title": "Google One - Terms of Service",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S36"
+      ],
+      "source_entry": {
+        "title": "Google One - Terms of Service",
+        "url": "https://one.google.com/terms-of-service?hl=en",
+        "lit_id": "LIT-926",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Google; Google One - Terms of Service; Official documentation or terms; undated; https://one.google.com/terms-of-service?hl=en; retrieved 2026-10-20",
+    "summary_markdown": "Additional benefits remain governed by their own applicable terms. Google One is not unrestricted API or account-sharing permission.",
+    "claims_markdown": "**supported**: Additional benefits remain governed by their own applicable terms. Google One is not unrestricted API or account-sharing permission.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

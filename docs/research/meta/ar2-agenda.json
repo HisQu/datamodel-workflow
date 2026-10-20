@@ -1,0 +1,104 @@
+{
+  "key": "ar2-agenda",
+  "title": "Accelerating knowledge graph and ontology engineering with large language models",
+  "authors": [
+    "Cogan Shimizu",
+    "Pascal Hitzler"
+  ],
+  "venue": "Journal of Web Semantics 85, 100862",
+  "area": "ontology-workflow-evaluation",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-936"
+  ],
+  "url": "https://www.sciencedirect.com/science/article/pii/S1570826825000022",
+  "source_urls": [
+    "https://www.sciencedirect.com/science/article/pii/S1570826825000022"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "year": 2025,
+  "doi": "10.1016/j.websem.2025.100862",
+  "schema_version": 1,
+  "status": "unread",
+  "read": {
+    "status": "unread",
+    "sections": [
+      "Selected methods, results, limitations; metadata only if body blocked"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Publisher HTTP 403. Crossref verifies Shimizu/Hitzler, Journal of Web Semantics 85 (2025), 100862. Characterization as agenda versus experiment remains unverified from body.",
+  "claims": [
+    {
+      "claim_id": "C-S50",
+      "outcome": "unreachable",
+      "finding": "Publisher HTTP 403. Crossref verifies Shimizu/Hitzler, Journal of Web Semantics 85 (2025), 100862. Characterization as agenda versus experiment remains unverified from body."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "AUD-58"
+  ],
+  "fullcitation": "Cogan Shimizu, Pascal Hitzler; Accelerating knowledge graph and ontology engineering with large language models; Journal of Web Semantics 85, 100862; 2025; https://doi.org/10.1016/j.websem.2025.100862; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S50",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-936",
+      "outcome": "unreachable",
+      "finding": "Publisher HTTP 403. Crossref verifies Shimizu/Hitzler, Journal of Web Semantics 85 (2025), 100862. Characterization as agenda versus experiment remains unverified from body.",
+      "access_attempts": [
+        {
+          "url": "https://www.sciencedirect.com/science/article/pii/S1570826825000022",
+          "final_url": "https://www.sciencedirect.com/science/article/pii/S1570826825000022",
+          "http_status": 403,
+          "title": "ScienceDirect",
+          "access": "unreachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S50"
+      ],
+      "source_entry": {
+        "title": "Accelerating knowledge graph and ontology engineering with large language models",
+        "url": "https://www.sciencedirect.com/science/article/pii/S1570826825000022",
+        "lit_id": "LIT-936",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Cogan Shimizu, Pascal Hitzler; Accelerating knowledge graph and ontology engineering with large language models; Journal of Web Semantics 85, 100862; 2025; https://doi.org/10.1016/j.websem.2025.100862; retrieved 2026-10-20",
+    "summary_markdown": "Publisher HTTP 403. Crossref verifies Shimizu/Hitzler, Journal of Web Semantics 85 (2025), 100862. Characterization as agenda versus experiment remains unverified from body.",
+    "claims_markdown": "**unreachable**: Publisher HTTP 403. Crossref verifies Shimizu/Hitzler, Journal of Web Semantics 85 (2025), 100862. Characterization as agenda versus experiment remains unverified from body.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  },
+  "primary_papers": [
+    {
+      "key": "ar2-agenda",
+      "title": "Accelerating knowledge graph and ontology engineering with large language models",
+      "authors": [
+        "Cogan Shimizu",
+        "Pascal Hitzler"
+      ],
+      "year": 2025,
+      "identifiers": [
+        "doi:10.1016/j.websem.2025.100862"
+      ],
+      "urls": [
+        "https://www.sciencedirect.com/science/article/pii/S1570826825000022"
+      ],
+      "reading_scope": [
+        "Selected methods, results, limitations; metadata only if body blocked"
+      ],
+      "identity_verified": true
+    }
+  ]
+}

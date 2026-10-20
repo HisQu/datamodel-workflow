@@ -1,0 +1,83 @@
+{
+  "key": "ar1-siwc",
+  "title": "Overview – Sign in with ChatGPT | OpenAI Developers",
+  "authors": [
+    "OpenAI"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-897"
+  ],
+  "url": "https://developers.openai.com/siwc/token-sharing-open-source",
+  "source_urls": [
+    "https://developers.openai.com/siwc/token-sharing-open-source"
+  ],
+  "verified_urls": [
+    "https://developers.openai.com/siwc/token-sharing-open-source"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Eligible OSS/local apps can request the authenticated user's plan usage, bound to user/workspace and consent. This creates no shared-plan entitlement.",
+  "claims": [
+    {
+      "claim_id": "C-S04",
+      "outcome": "supported",
+      "finding": "Eligible OSS/local apps can request the authenticated user's plan usage, bound to user/workspace and consent. This creates no shared-plan entitlement."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "OpenAI; Overview – Sign in with ChatGPT | OpenAI Developers; Official documentation or terms; undated; https://developers.openai.com/siwc/token-sharing-open-source; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S04",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-897",
+      "outcome": "supported",
+      "finding": "Eligible OSS/local apps can request the authenticated user's plan usage, bound to user/workspace and consent. This creates no shared-plan entitlement.",
+      "access_attempts": [
+        {
+          "url": "https://developers.openai.com/siwc/token-sharing-open-source",
+          "final_url": "https://developers.openai.com/siwc/token-sharing-open-source",
+          "http_status": 200,
+          "title": "Overview – Sign in with ChatGPT | OpenAI Developers",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S04"
+      ],
+      "source_entry": {
+        "title": "Overview – Sign in with ChatGPT | OpenAI Developers",
+        "url": "https://developers.openai.com/siwc/token-sharing-open-source",
+        "lit_id": "LIT-897",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "OpenAI; Overview – Sign in with ChatGPT | OpenAI Developers; Official documentation or terms; undated; https://developers.openai.com/siwc/token-sharing-open-source; retrieved 2026-10-20",
+    "summary_markdown": "Eligible OSS/local apps can request the authenticated user's plan usage, bound to user/workspace and consent. This creates no shared-plan entitlement.",
+    "claims_markdown": "**supported**: Eligible OSS/local apps can request the authenticated user's plan usage, bound to user/workspace and consent. This creates no shared-plan entitlement.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

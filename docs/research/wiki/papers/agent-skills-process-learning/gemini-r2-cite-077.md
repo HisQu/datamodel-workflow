@@ -129,3 +129,9 @@ Imported audit scope (not new reading):
 ## Report provenance
 
 - [2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json row 77](../../../2026-10-20-r1-r2/gemini-r2-procedural-learning-sources.json) · [authored audit](../../../literature/gemini/r2-procedural-learning.md); source citations ["P22"]; report citations [77].
+
+## AR-1/AR-2 audit supplement (2026-10-20)
+
+**supported.** Three stories, 60 student OWLs and strict/relaxed CQ evaluation are supported. Construct/story variation matters; novice baselines are not expert gold.
+
+[Claim and access audit](../../../literature/ar1-ar2-audit-research-citation-audit.md).

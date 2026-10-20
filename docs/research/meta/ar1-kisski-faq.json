@@ -1,0 +1,83 @@
+{
+  "key": "ar1-kisski-faq",
+  "title": "KISSKI - FAQs zu den angebotenen Leistungen",
+  "authors": [
+    "GWDG / KISSKI"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-909"
+  ],
+  "url": "https://kisski.gwdg.de/leistungen/faq/",
+  "source_urls": [
+    "https://kisski.gwdg.de/leistungen/faq/"
+  ],
+  "verified_urls": [
+    "https://kisski.gwdg.de/leistungen/faq/"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "AcademicID booking requires declared planned use, terms acceptance and internal review. No explicit unrestricted personal-key group-bot grant.",
+  "claims": [
+    {
+      "claim_id": "C-S18",
+      "outcome": "partly supported",
+      "finding": "AcademicID booking requires declared planned use, terms acceptance and internal review. No explicit unrestricted personal-key group-bot grant."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "GWDG / KISSKI; KISSKI - FAQs zu den angebotenen Leistungen; Official documentation or terms; undated; https://kisski.gwdg.de/leistungen/faq/; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S18",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-909",
+      "outcome": "partly supported",
+      "finding": "AcademicID booking requires declared planned use, terms acceptance and internal review. No explicit unrestricted personal-key group-bot grant.",
+      "access_attempts": [
+        {
+          "url": "https://kisski.gwdg.de/leistungen/faq/",
+          "final_url": "https://kisski.gwdg.de/leistungen/faq/",
+          "http_status": 200,
+          "title": "KISSKI - FAQs zu den angebotenen Leistungen",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S18"
+      ],
+      "source_entry": {
+        "title": "KISSKI - FAQs zu den angebotenen Leistungen",
+        "url": "https://kisski.gwdg.de/leistungen/faq/",
+        "lit_id": "LIT-909",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "GWDG / KISSKI; KISSKI - FAQs zu den angebotenen Leistungen; Official documentation or terms; undated; https://kisski.gwdg.de/leistungen/faq/; retrieved 2026-10-20",
+    "summary_markdown": "AcademicID booking requires declared planned use, terms acceptance and internal review. No explicit unrestricted personal-key group-bot grant.",
+    "claims_markdown": "**partly supported**: AcademicID booking requires declared planned use, terms acceptance and internal review. No explicit unrestricted personal-key group-bot grant.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

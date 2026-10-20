@@ -1,0 +1,83 @@
+{
+  "key": "ar1-claude-data-usage",
+  "title": "Data usage - Claude Code Docs",
+  "authors": [
+    "Anthropic"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-910"
+  ],
+  "url": "https://code.claude.com/docs/en/data-usage",
+  "source_urls": [
+    "https://code.claude.com/docs/en/data-usage"
+  ],
+  "verified_urls": [
+    "https://code.claude.com/docs/en/data-usage"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Consumer/commercial data handling differs. This does not establish general token reuse; the report's speculative API-credit aside lacks a verified clause.",
+  "claims": [
+    {
+      "claim_id": "C-S20",
+      "outcome": "partly supported",
+      "finding": "Consumer/commercial data handling differs. This does not establish general token reuse; the report's speculative API-credit aside lacks a verified clause."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Anthropic; Data usage - Claude Code Docs; Official documentation or terms; undated; https://code.claude.com/docs/en/data-usage; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S20",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-910",
+      "outcome": "partly supported",
+      "finding": "Consumer/commercial data handling differs. This does not establish general token reuse; the report's speculative API-credit aside lacks a verified clause.",
+      "access_attempts": [
+        {
+          "url": "https://code.claude.com/docs/en/data-usage",
+          "final_url": "https://code.claude.com/docs/en/data-usage",
+          "http_status": 200,
+          "title": "Data usage - Claude Code Docs",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S20"
+      ],
+      "source_entry": {
+        "title": "Data usage - Claude Code Docs",
+        "url": "https://code.claude.com/docs/en/data-usage",
+        "lit_id": "LIT-910",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Anthropic; Data usage - Claude Code Docs; Official documentation or terms; undated; https://code.claude.com/docs/en/data-usage; retrieved 2026-10-20",
+    "summary_markdown": "Consumer/commercial data handling differs. This does not establish general token reuse; the report's speculative API-credit aside lacks a verified clause.",
+    "claims_markdown": "**partly supported**: Consumer/commercial data handling differs. This does not establish general token reuse; the report's speculative API-credit aside lacks a verified clause.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

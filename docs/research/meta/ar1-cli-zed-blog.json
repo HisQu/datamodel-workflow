@@ -1,0 +1,84 @@
+{
+  "key": "ar1-cli-zed-blog",
+  "title": "Beyond the terminal: Gemini CLI comes to Zed - Google Developers Blog",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-924"
+  ],
+  "url": "https://developers.googleblog.com/en/gemini-cli-is-now-integrated-into-zed/",
+  "source_urls": [
+    "https://developers.googleblog.com/en/gemini-cli-is-now-integrated-into-zed/"
+  ],
+  "verified_urls": [
+    "https://developers.googleblog.com/en/gemini-cli-is-now-integrated-into-zed/"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "year": 2025,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Google announces Zed integration and extensibility on 2025-08-27. It does not say Zed alone has a contractual exception.",
+  "claims": [
+    {
+      "claim_id": "C-S34",
+      "outcome": "supported",
+      "finding": "Google announces Zed integration and extensibility on 2025-08-27. It does not say Zed alone has a contractual exception."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Google; Beyond the terminal: Gemini CLI comes to Zed - Google Developers Blog; Official documentation or terms; 2025; https://developers.googleblog.com/en/gemini-cli-is-now-integrated-into-zed/; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S34",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-924",
+      "outcome": "supported",
+      "finding": "Google announces Zed integration and extensibility on 2025-08-27. It does not say Zed alone has a contractual exception.",
+      "access_attempts": [
+        {
+          "url": "https://developers.googleblog.com/en/gemini-cli-is-now-integrated-into-zed/",
+          "final_url": "https://developers.googleblog.com/en/gemini-cli-is-now-integrated-into-zed/",
+          "http_status": 200,
+          "title": "Beyond the terminal: Gemini CLI comes to Zed\n            \n            \n            - Google Developers Blog",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S34"
+      ],
+      "source_entry": {
+        "title": "Beyond the terminal: Gemini CLI comes to Zed - Google Developers Blog",
+        "url": "https://developers.googleblog.com/en/gemini-cli-is-now-integrated-into-zed/",
+        "lit_id": "LIT-924",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Google; Beyond the terminal: Gemini CLI comes to Zed - Google Developers Blog; Official documentation or terms; 2025; https://developers.googleblog.com/en/gemini-cli-is-now-integrated-into-zed/; retrieved 2026-10-20",
+    "summary_markdown": "Google announces Zed integration and extensibility on 2025-08-27. It does not say Zed alone has a contractual exception.",
+    "claims_markdown": "**supported**: Google announces Zed integration and extensibility on 2025-08-27. It does not say Zed alone has a contractual exception.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "key": "ar2-olala",
+  "title": "OLaLa: Ontology Matching with Large Language Models",
+  "authors": [
+    "Sven Hertling",
+    "Heiko Paulheim"
+  ],
+  "venue": "K-CAP 2023, 131–139",
+  "area": "ontology-workflow-evaluation",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-934"
+  ],
+  "url": "https://arxiv.org/abs/2311.03837",
+  "source_urls": [
+    "https://arxiv.org/abs/2311.03837"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2311.03837"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "year": 2023,
+  "doi": "10.1145/3587259.3627571",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected methods, results, limitations; metadata only if body blocked"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Metadata/abstract confirm ontology matching, correctly excluded from generation. It is not evidence for the adjacent Text2KGBench claim.",
+  "claims": [
+    {
+      "claim_id": "C-S48",
+      "outcome": "supported",
+      "finding": "Metadata/abstract confirm ontology matching, correctly excluded from generation. It is not evidence for the adjacent Text2KGBench claim."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "AUD-58"
+  ],
+  "fullcitation": "Sven Hertling, Heiko Paulheim; OLaLa: Ontology Matching with Large Language Models; K-CAP 2023, 131–139; 2023; https://doi.org/10.1145/3587259.3627571; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S48",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-934",
+      "outcome": "supported",
+      "finding": "Metadata/abstract confirm ontology matching, correctly excluded from generation. It is not evidence for the adjacent Text2KGBench claim.",
+      "access_attempts": [
+        {
+          "url": "https://arxiv.org/abs/2311.03837",
+          "final_url": "https://arxiv.org/abs/2311.03837",
+          "http_status": 200,
+          "title": "[2311.03837] OLaLa: Ontology Matching with Large Language Models",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S48"
+      ],
+      "source_entry": {
+        "title": "OLaLa: Ontology Matching with Large Language Models",
+        "url": "https://arxiv.org/abs/2311.03837",
+        "lit_id": "LIT-934",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Sven Hertling, Heiko Paulheim; OLaLa: Ontology Matching with Large Language Models; K-CAP 2023, 131–139; 2023; https://doi.org/10.1145/3587259.3627571; retrieved 2026-10-20",
+    "summary_markdown": "Metadata/abstract confirm ontology matching, correctly excluded from generation. It is not evidence for the adjacent Text2KGBench claim.",
+    "claims_markdown": "**supported**: Metadata/abstract confirm ontology matching, correctly excluded from generation. It is not evidence for the adjacent Text2KGBench claim.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  },
+  "primary_papers": [
+    {
+      "key": "ar2-olala",
+      "title": "OLaLa: Ontology Matching with Large Language Models",
+      "authors": [
+        "Sven Hertling",
+        "Heiko Paulheim"
+      ],
+      "year": 2023,
+      "identifiers": [
+        "doi:10.1145/3587259.3627571"
+      ],
+      "urls": [
+        "https://arxiv.org/abs/2311.03837"
+      ],
+      "reading_scope": [
+        "Selected methods, results, limitations; metadata only if body blocked"
+      ],
+      "identity_verified": true
+    }
+  ]
+}

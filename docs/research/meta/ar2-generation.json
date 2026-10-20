@@ -1,0 +1,128 @@
+{
+  "key": "ar2-generation",
+  "title": "Ontology Generation Using Large Language Models",
+  "authors": [
+    "Anna Sofia Lippolis",
+    "Mohammad Javad Saeedizade",
+    "Robin Keskisärkkä",
+    "Sara Zuppiroli",
+    "Miguel Ceriani",
+    "Aldo Gangemi",
+    "Eva Blomqvist",
+    "Andrea Giovanni Nuzzolese"
+  ],
+  "venue": "ESWC 2025, LNCS 15718, 321–341",
+  "area": "ontology-workflow-evaluation",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-931"
+  ],
+  "url": "https://arxiv.org/html/2503.05388v1",
+  "source_urls": [
+    "https://arxiv.org/html/2503.05388v1",
+    "https://github.com/dersuchendee/Onto-Generation"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/html/2503.05388v1",
+    "https://github.com/dersuchendee/Onto-Generation"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "year": 2025,
+  "doi": "10.1007/978-3-031-94575-5_18",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected methods, results, limitations; metadata only if body blocked"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Independent generation gives strict 0.91/0.84; incremental experiments show domain/range errors. Do not conflate the runs. AR-2's 405-Instruct-16b label is wrong: Llama-3.1-405B-instruct-bf16.",
+  "claims": [
+    {
+      "claim_id": "C-S44",
+      "outcome": "partly supported",
+      "finding": "Independent generation gives strict 0.91/0.84; incremental experiments show domain/range errors. Do not conflate the runs. AR-2's 405-Instruct-16b label is wrong: Llama-3.1-405B-instruct-bf16."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "AUD-58"
+  ],
+  "fullcitation": "Anna Sofia Lippolis, Mohammad Javad Saeedizade, Robin Keskisärkkä, Sara Zuppiroli, Miguel Ceriani, Aldo Gangemi, Eva Blomqvist, Andrea Giovanni Nuzzolese; Ontology Generation Using Large Language Models; ESWC 2025, LNCS 15718, 321–341; 2025; https://doi.org/10.1007/978-3-031-94575-5_18; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S44",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-931",
+      "outcome": "partly supported",
+      "finding": "Independent generation gives strict 0.91/0.84; incremental experiments show domain/range errors. Do not conflate the runs. AR-2's 405-Instruct-16b label is wrong: Llama-3.1-405B-instruct-bf16.",
+      "access_attempts": [
+        {
+          "url": "https://arxiv.org/html/2503.05388v1",
+          "final_url": "https://arxiv.org/html/2503.05388v1",
+          "http_status": 200,
+          "title": "Ontology Generation usingLarge Language Models",
+          "access": "reachable"
+        },
+        {
+          "url": "https://github.com/dersuchendee/Onto-Generation",
+          "final_url": "https://github.com/dersuchendee/Onto-Generation",
+          "http_status": 200,
+          "title": "GitHub - dersuchendee/Onto-Generation: Repository for the research work \"Ontology Generation using Large Language Models\", presented at ESWC 2025. · GitHub",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S44"
+      ],
+      "source_entry": {
+        "title": "Ontology Generation Using Large Language Models",
+        "url": "https://arxiv.org/html/2503.05388v1",
+        "lit_id": "LIT-931",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Anna Sofia Lippolis, Mohammad Javad Saeedizade, Robin Keskisärkkä, Sara Zuppiroli, Miguel Ceriani, Aldo Gangemi, Eva Blomqvist, Andrea Giovanni Nuzzolese; Ontology Generation Using Large Language Models; ESWC 2025, LNCS 15718, 321–341; 2025; https://doi.org/10.1007/978-3-031-94575-5_18; retrieved 2026-10-20",
+    "summary_markdown": "Independent generation gives strict 0.91/0.84; incremental experiments show domain/range errors. Do not conflate the runs. AR-2's 405-Instruct-16b label is wrong: Llama-3.1-405B-instruct-bf16.",
+    "claims_markdown": "**partly supported**: Independent generation gives strict 0.91/0.84; incremental experiments show domain/range errors. Do not conflate the runs. AR-2's 405-Instruct-16b label is wrong: Llama-3.1-405B-instruct-bf16.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  },
+  "primary_papers": [
+    {
+      "key": "ar2-generation",
+      "title": "Ontology Generation Using Large Language Models",
+      "authors": [
+        "Anna Sofia Lippolis",
+        "Mohammad Javad Saeedizade",
+        "Robin Keskisärkkä",
+        "Sara Zuppiroli",
+        "Miguel Ceriani",
+        "Aldo Gangemi",
+        "Eva Blomqvist",
+        "Andrea Giovanni Nuzzolese"
+      ],
+      "year": 2025,
+      "identifiers": [
+        "doi:10.1007/978-3-031-94575-5_18"
+      ],
+      "urls": [
+        "https://arxiv.org/html/2503.05388v1",
+        "https://github.com/dersuchendee/Onto-Generation"
+      ],
+      "reading_scope": [
+        "Selected methods, results, limitations; metadata only if body blocked"
+      ],
+      "identity_verified": true
+    }
+  ]
+}

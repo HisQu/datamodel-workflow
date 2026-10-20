@@ -86,6 +86,34 @@
           ]
         }
       ]
+    },
+    {
+      "report": "AR-2",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S40",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-212",
+      "outcome": "supported",
+      "finding": "Wine Table 1 confirms 911/387 axioms, 77/39 classes, 161/25 individuals. Validator feedback is documented; counts are not graph accuracy. Conference 2024/proceedings 2025.",
+      "access_attempts": [
+        {
+          "url": "https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf",
+          "final_url": "https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf",
+          "http_status": 200,
+          "title": null,
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S40"
+      ],
+      "source_entry": {
+        "title": "NeOn-GPT: A Large Language Model-Powered Pipeline for Ontology Learning",
+        "url": "https://2025.eswc-conferences.org/wp-content/uploads/2024/05/77770034.pdf",
+        "lit_id": "LIT-212",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
     }
   ],
   "audit": {

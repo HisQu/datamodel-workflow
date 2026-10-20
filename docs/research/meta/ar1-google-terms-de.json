@@ -1,0 +1,86 @@
+{
+  "key": "ar1-google-terms-de",
+  "title": "Google Terms of Service – Privacy & Terms – Google",
+  "authors": [
+    "Google"
+  ],
+  "venue": "Official documentation or terms",
+  "area": "audit-consumer-terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-925"
+  ],
+  "url": "https://policies.google.com/terms?hl=en&gl=de",
+  "source_urls": [
+    "https://policies.google.com/terms?hl=en&gl=de"
+  ],
+  "verified_urls": [
+    "https://policies.google.com/terms?hl=en&gl=de"
+  ],
+  "checked_date": "2026-10-20",
+  "identity_verified": true,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": {
+    "status": "skimmed",
+    "sections": [
+      "Selected authentication/usage clauses"
+    ],
+    "limit": "Bounded reading, not fulltext read/studied."
+  },
+  "summary": "Germany version effective 2026-07-30 requires general and service-specific terms and forbids abuse/circumvention. No inspected blanket ban on documented CLI ACP.",
+  "claims": [
+    {
+      "claim_id": "C-S35",
+      "outcome": "supported",
+      "finding": "Germany version effective 2026-07-30 requires general and service-specific terms and forbids abuse/circumvention. No inspected blanket ban on documented CLI ACP."
+    }
+  ],
+  "enrichment": {},
+  "relevance": "useful",
+  "dmw": [
+    "Q-101",
+    "Q-102"
+  ],
+  "fullcitation": "Google; Google Terms of Service – Privacy & Terms – Google; Official documentation or terms; 2026; https://policies.google.com/terms?hl=en&gl=de; retrieved 2026-10-20",
+  "report_attributions": [
+    {
+      "report": "AR-1",
+      "audit": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_id": "S35",
+      "checked_date": "2026-10-20",
+      "lit_id": "LIT-925",
+      "outcome": "supported",
+      "finding": "Germany version effective 2026-07-30 requires general and service-specific terms and forbids abuse/circumvention. No inspected blanket ban on documented CLI ACP.",
+      "access_attempts": [
+        {
+          "url": "https://policies.google.com/terms?hl=en&gl=de",
+          "final_url": "https://policies.google.com/terms?hl=en&gl=de",
+          "http_status": 200,
+          "title": "Google Terms of Service – Privacy & Terms – Google",
+          "access": "reachable"
+        }
+      ],
+      "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md",
+      "source_citation_ids": [
+        "S35"
+      ],
+      "source_entry": {
+        "title": "Google Terms of Service – Privacy & Terms – Google",
+        "url": "https://policies.google.com/terms?hl=en&gl=de",
+        "lit_id": "LIT-925",
+        "scope": "Independently resolved named source; original opaque cite/file marker cannot be recovered."
+      }
+    }
+  ],
+  "evidence_scope": "2026-10-20 public retrieval; bounded selected sections and metadata. Claim scope and failed routes are retained in report_attributions.",
+  "audit": {
+    "source_entry_markdown": "Google; Google Terms of Service – Privacy & Terms – Google; Official documentation or terms; undated; https://policies.google.com/terms?hl=en&gl=de; retrieved 2026-10-20",
+    "summary_markdown": "Germany version effective 2026-07-30 requires general and service-specific terms and forbids abuse/circumvention. No inspected blanket ban on documented CLI ACP.",
+    "claims_markdown": "**supported**: Germany version effective 2026-07-30 requires general and service-specific terms and forbids abuse/circumvention. No inspected blanket ban on documented CLI ACP.",
+    "audit_file": "literature/ar1-ar2-audit-research-citation-audit.md"
+  },
+  "year": 2026,
+  "version_date": "2026-07-30",
+  "version_date_kind": "contract effective date"
+}
