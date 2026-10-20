@@ -512,3 +512,13 @@ On audit finding AUD-18 (a dedicated Claude profile still loads project-level se
 Asked what MVP 3 is:
 
 > Yes MVP 3 means the Research space and soruce connections so it works all the way en to end
+
+## The ontology as the output, and Daniel's stack, same day, verbatim
+
+On the MVP 3 scope's finding that a release holds only annotations, and on Q-113 to Q-121:
+
+> Can we elaborate on the decisiosn mroe i want to understand why they are decisions in the first palce and what the implications are
+
+> Also i would argue  that the DMWs output needs to be a full fledged ontology after all, that was the target, if we lost that on the way then we failed our goal for the MVP and need to check why that got lost in the intent, but maybe i am just misudnerstanding somethign here.
+
+> we would build on top of the Ontology stack that Dniel provided us with earlier 0.7.0 and 0.5.0 i remember and the other ontologies alognside with the example for ontology for a specific regesta even (or maybe even a full petitioners vitae)

@@ -1406,6 +1406,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) annotations only, plus model and source graphs: ResearchSpace shows class pages and annotated segments, no individuals; (b) a second extraction output, instance data, in which every statement names its evidence span and is checked against the shapes, built in MVP 3; (c) (a) in MVP 3, (b) after.
 - **Input:** modelling mode already produces instance data as few-shot examples (`output_turtle`), so agents can write it, and the ABox view ([abox-view.md](components/abox-view.md)) is designed to review it. A correction in ResearchSpace ("this date is wrong") only makes sense on statements about individuals; on annotations it can only relabel a span. (b) costs about three days ([build plan M3-4](mvp3/build-plan.md#milestones)).
 - **Proposal:** (b), the smallest version: one result per entry, shapes as the gate, per-result curation (per-statement curation later).
+- **Johannes (2026-10-20):** DMW's output must be "a full fledged ontology"; build on Daniel's stack (FCO 0.7.0, RGO 0.5.0 with its worked regests) and the other ontologies, with examples for one regest, "or maybe even a full petitioners vitae" ([statement](sources/johannes-intent-2026-10-20.md#the-ontology-as-the-output-and-daniels-stack-same-day-verbatim)). The model side (TBox, shapes, questions, example individuals) is built; the gap is instance data extracted against it, Q-43's second kind.
 - **Status:** open.
 
 ### Q-114 · How a new upstream source version is detected and pulled
@@ -1447,6 +1448,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) individuals under their result, `{base}/extractions/{thread}/{entry}/entities/{local}`, new per result; (b) as (a), but a revision (imported, carried forward, re-run on the same entry) keeps the IRIs of what it revises, by a recorded mapping; (c) project-wide entity IRIs `{base}/entities/{uuid}` minted once and reused by later extractions that resolve to them.
 - **Input:** (c) is entity resolution, out of MVP 3. (a) breaks the round trip. (b) keeps IRIs stable along one result's lineage and leaves (c) open.
 - **Proposal:** (b).
+- **Johannes (2026-10-20):** a full petitioner's vita is a possible target ([statement](sources/johannes-intent-2026-10-20.md#the-ontology-as-the-output-and-daniels-stack-same-day-verbatim)). A vita joins one person across many entries, which needs (c), project-wide entity IRIs with entity resolution. (b) does not block it: a later resolution step can link (b)'s IRIs with `owl:sameAs` or replace them by a reviewed mapping.
 - **Status:** open.
 
 ### Q-119 · RG text and data in ResearchSpace
