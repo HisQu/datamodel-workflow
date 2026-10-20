@@ -5,7 +5,8 @@ Run them through `just`, for example `just configure-local`. Standard library on
 it in the server's environment).
 
 Everything this writes lives in `.local/dmw/`, which Git ignores. Fictional or generated
-values only; the setup token is made here and never committed.
+values only; the setup token and the MongoDB passwords are made here and never committed.
+The passwords are never printed.
 """
 
 from __future__ import annotations
@@ -37,6 +38,8 @@ LOCAL_DIRECTORY: Final = REPOSITORY_ROOT / ".local" / "dmw"
 SERVER_CONFIGURATION_FILE: Final = LOCAL_DIRECTORY / "dmw.local.toml"
 CONNECTOR_CONFIGURATION_FILE: Final = LOCAL_DIRECTORY / "connector.toml"
 COMPOSE_ENVIRONMENT_FILE: Final = LOCAL_DIRECTORY / "compose.env"
+MONGO_ENVIRONMENT_FILE: Final = LOCAL_DIRECTORY / "mongo.env"
+"""The compose MongoDB's root user and DMW's own user (compose.yaml, security review H-3)."""
 JUST_SETTINGS_FILE: Final = LOCAL_DIRECTORY / "settings.env"
 DATA_DIRECTORY: Final = LOCAL_DIRECTORY / "data"
 CONNECTOR_DATA_DIRECTORY: Final = LOCAL_DIRECTORY / "connector-data"
@@ -61,6 +64,9 @@ MONGO_IMAGE: Final = "mongo:8.0"
 MONGO_START_TIMEOUT_SECONDS: Final = 60
 MINIMUM_NODE_MAJOR: Final = 24
 SETUP_TOKEN_BYTES: Final = 32
+MONGO_PASSWORD_BYTES: Final = 24
+MONGO_ROOT_USERNAME: Final = "root"
+MONGO_DMW_USERNAME: Final = "dmw"
 
 
 def _say(text: str) -> None:
@@ -178,19 +184,28 @@ def configure_local(mode: RunMode, ports: LocalPorts) -> int:
     for directory in (LOCAL_DIRECTORY, WORKSPACE_DIRECTORY, WHEELS_DIRECTORY):
         directory.mkdir(parents=True, exist_ok=True)
     setup_token = _existing_setup_token() or secrets.token_urlsafe(SETUP_TOKEN_BYTES)
+    credentials = _existing_mongo_credentials() or MongoCredentials.generate()
     origin = _app_origin(mode, ports)
-    _write(SERVER_CONFIGURATION_FILE, _server_configuration(ports, setup_token))
-    _write(COMPOSE_ENVIRONMENT_FILE, _compose_environment(setup_token, origin))
+    _write(
+        SERVER_CONFIGURATION_FILE,
+        _server_configuration(ports, setup_token, _existing_credentialed_mongo_url()),
+    )
+    _write(COMPOSE_ENVIRONMENT_FILE, _compose_environment(setup_token, origin, credentials))
+    _write(MONGO_ENVIRONMENT_FILE, _mongo_environment(credentials))
     _write(CONNECTOR_CONFIGURATION_FILE, connector_configuration(origin))
     _write(JUST_SETTINGS_FILE, _just_settings(mode, ports, origin))
+    for secret in (SERVER_CONFIGURATION_FILE, COMPOSE_ENVIRONMENT_FILE, MONGO_ENVIRONMENT_FILE):
+        _readable_by_owner_only(secret)
     _say(f"Wrote the local configuration for the {mode} path to {LOCAL_DIRECTORY}:")
     for written in (
         SERVER_CONFIGURATION_FILE,
         COMPOSE_ENVIRONMENT_FILE,
+        MONGO_ENVIRONMENT_FILE,
         CONNECTOR_CONFIGURATION_FILE,
         JUST_SETTINGS_FILE,
     ):
         _say(f"  {written.name}")
+    _say("MongoDB passwords for Path B are in mongo.env and compose.env (not shown).")
     _say(f"\nThe app's address: {origin}")
     _say("Setup token for the first administrator (`just setup-token` shows it again):")
     _say(f"  {setup_token}")
@@ -211,9 +226,54 @@ def _existing_setup_token() -> str | None:
     return token if isinstance(token, str) and token else None
 
 
-def _server_configuration(ports: LocalPorts, setup_token: str) -> str:
+@dataclass(frozen=True)
+class MongoCredentials:
+    """The compose MongoDB's passwords: hex, so they need no escaping in a URL."""
+
+    root_password: str
+    dmw_password: str
+
+    @classmethod
+    def generate(cls) -> MongoCredentials:
+        return cls(
+            root_password=secrets.token_hex(MONGO_PASSWORD_BYTES),
+            dmw_password=secrets.token_hex(MONGO_PASSWORD_BYTES),
+        )
+
+    def dmw_connection_url(self, host: str) -> str:
+        return (
+            f"mongodb://{MONGO_DMW_USERNAME}:{self.dmw_password}@{host}/{DATABASE_NAME}"
+            f"?authSource={DATABASE_NAME}"
+        )
+
+
+def _existing_mongo_credentials() -> MongoCredentials | None:
+    """The passwords written before: the volume keeps the users they were made with."""
+    values = _read_environment_file(MONGO_ENVIRONMENT_FILE)
+    root = values.get("MONGO_INITDB_ROOT_PASSWORD")
+    dmw = values.get("MONGO_DMW_PASSWORD")
+    if not root or not dmw:
+        return None
+    return MongoCredentials(root_password=root, dmw_password=dmw)
+
+
+def _existing_credentialed_mongo_url() -> str | None:
+    """Path A's `connection_url`, if someone gave it a user (README.md, MongoDB with a
+    login); it is kept as it is."""
+    if not SERVER_CONFIGURATION_FILE.is_file():
+        return None
+    configuration = tomllib.loads(SERVER_CONFIGURATION_FILE.read_text(encoding="utf-8"))
+    mongo = configuration.get("mongo", {})
+    url = mongo.get("connection_url") if isinstance(mongo, dict) else None
+    return url if isinstance(url, str) and "@" in url else None
+
+
+def _server_configuration(
+    ports: LocalPorts, setup_token: str, credentialed_mongo_url: str | None = None
+) -> str:
     origin = f"http://127.0.0.1:{ports.web}"
     data = DATA_DIRECTORY.as_posix()
+    mongo_url = credentialed_mongo_url or f"mongodb://127.0.0.1:{ports.mongo}"
     return f"""\
 # DMW server, local development (README.md, Path A). Written by `just configure-local`.
 # Git ignores this folder. Every setting: server/src/dmw/kernel/configuration_defaults.toml.
@@ -222,7 +282,8 @@ def _server_configuration(ports: LocalPorts, setup_token: str) -> str:
 port = {ports.server}
 
 [mongo]
-connection_url = "mongodb://127.0.0.1:{ports.mongo}"
+# A URL with a user is kept when this file is written again.
+connection_url = "{mongo_url}"
 database_name = "{DATABASE_NAME}"
 
 [accounts]
@@ -259,12 +320,27 @@ def _session_cookie_name(origin: str) -> str:
     return f"dmw_session_{digest}"
 
 
-def _compose_environment(setup_token: str, origin: str) -> str:
+def _compose_environment(setup_token: str, origin: str, credentials: MongoCredentials) -> str:
     return f"""\
 # Read by compose.yaml for the server container (README.md, Path B).
-# Written by `just configure-local`. Git ignores this folder.
+# Written by `just configure-local`. Git ignores this folder. Secret: never share it.
+DMW_MONGO__CONNECTION_URL={credentials.dmw_connection_url("mongo:27017")}
 DMW_ACCOUNTS__FIRST_ADMINISTRATOR_SETUP_TOKEN={setup_token}
 DMW_ACCOUNTS__SESSION_COOKIE__NAME={_session_cookie_name(origin)}
+"""
+
+
+def _mongo_environment(credentials: MongoCredentials) -> str:
+    return f"""\
+# Read by compose.yaml for the mongo container: its root user, and DMW's user with
+# readWrite on the DMW database only (scripts/mongo/create-dmw-user.js). Used when the
+# volume is first created; a changed password needs `just reset-local-data`.
+# Written by `just configure-local`. Git ignores this folder. Secret: never share it.
+MONGO_INITDB_ROOT_USERNAME={MONGO_ROOT_USERNAME}
+MONGO_INITDB_ROOT_PASSWORD={credentials.root_password}
+MONGO_DMW_DATABASE={DATABASE_NAME}
+MONGO_DMW_USERNAME={MONGO_DMW_USERNAME}
+MONGO_DMW_PASSWORD={credentials.dmw_password}
 """
 
 
@@ -314,6 +390,20 @@ LOCAL_ORIGIN={origin}
 
 def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def _readable_by_owner_only(path: Path) -> None:
+    # Windows keeps a user's profile private already; chmod there only sets read-only.
+    if platform.system() != "Windows":
+        path.chmod(stat.S_IRUSR | stat.S_IWUSR)
+
+
+def _read_environment_file(path: Path) -> dict[str, str]:
+    if not path.is_file():
+        return {}
+    lines = path.read_text(encoding="utf-8").splitlines()
+    pairs = (line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
+    return {name.strip(): value.strip() for name, value in pairs}
 
 
 def print_setup_token() -> int:
@@ -459,11 +549,7 @@ def _drop_database() -> None:
 
 
 def _read_just_settings() -> dict[str, str]:
-    if not JUST_SETTINGS_FILE.is_file():
-        return {}
-    lines = JUST_SETTINGS_FILE.read_text(encoding="utf-8").splitlines()
-    pairs = (line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
-    return {name.strip(): value.strip() for name, value in pairs}
+    return _read_environment_file(JUST_SETTINGS_FILE)
 
 
 # ---------------------------------------------------------------- command line

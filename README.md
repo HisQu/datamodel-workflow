@@ -232,7 +232,9 @@ just configure-local docker
 ```
 
 Like step A4, but the app's address is <http://127.0.0.1:8080>, and the setup token goes to
-`.local/dmw/compose.env`, which `compose.yaml` hands to the server container.
+`.local/dmw/compose.env`, which `compose.yaml` hands to the server container. It also
+generates the MongoDB passwords (`.local/dmw/mongo.env`): the database needs a login and
+publishes no port. They are never printed; keep the files when you run this step again.
 
 #### B5. Start the containers [`just up`]
 
@@ -427,7 +429,7 @@ demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/README.md).
 |---|---|
 | `just check-prerequisites` says a tool is missing right after installing it | The terminal still has the old `PATH`. Open a new terminal. |
 | `npm` or `npx` in your own PowerShell says "running scripts is disabled" | Windows blocks `npm.ps1`. Recipes are not affected. For your own terminal: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. |
-| A port is taken (`Port 5173 is already in use`, `address already in use`) | Choose other ports in step A4: `just web_port=5191 server_port=8091 mongo_port=27091 configure-local`, then restart the server and web app. Path B uses 8080 and 27017; stop whatever uses them, such as a native MongoDB service. |
+| A port is taken (`Port 5173 is already in use`, `address already in use`) | Choose other ports in step A4: `just web_port=5191 server_port=8091 mongo_port=27091 configure-local`, then restart the server and web app. Path B uses 8080; stop whatever uses it. |
 | Signing in works, but the next page is signed out again | The browser dropped the session cookie, which is `Secure` by default, on plain HTTP. `just configure-local` sets `secure = false` for local use; if you wrote your own configuration, set it ([server/README.md](server/README.md#local-development-over-plain-http)). |
 | Signing into one stack signs another out on the same host | Run `just configure-local` again and restart: it assigns an origin-specific cookie name. Custom/hosted setups need a unique `accounts.session_cookie.name` per installation; cookies ignore ports ([accounts](docs/components/accounts.md#configuration)). |
 | "Server connected" stays grey, Thread pages do not update | The browser's address is not in `threads.live_updates.allowed_origins`. Open the app at exactly the address `just configure-local` printed (`127.0.0.1`, not `localhost`), or run `just configure-local` again after changing ports. |

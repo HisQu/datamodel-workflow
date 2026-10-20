@@ -9,12 +9,18 @@ The Python backend of DMW v2: one FastAPI process with four modules (`accounts`,
 With Docker, from the repository root:
 
 ```sh
+just configure-local docker   # writes the secrets compose.yaml reads
 docker compose up --build
 ```
 
 This starts three containers: `web` (the built web app on a small nginx, published on
 <http://127.0.0.1:8080>), `server` (this server, reachable only inside the compose
-network) and `mongo` (`127.0.0.1:27017`). The app and the API share that one origin
+network) and `mongo` (no host port, authentication on). The server connects as DMW's own
+MongoDB user, with `readWrite` on the DMW database only; `just configure-local docker`
+generates its password and the root password into `.local/dmw/mongo.env` and
+`compose.env`, and never prints them. The users are created when the volume is first
+made, so a volume from before needs `just reset-local-data`, or the user created by hand
+(`scripts/mongo/create-dmw-user.js`). The app and the API share that one origin
 (Q-35): `web` serves the app and forwards `/api/...` (WebSockets too) and the public IRIs
 `/id/...` to the server, without stripping anything. The API is documented at
 <http://127.0.0.1:8080/api/docs>. `docker compose down` stops everything; add `-v` to
@@ -27,7 +33,7 @@ publishes `https://` and forwards everything, WebSocket upgrades included, to
 origin, and remove `DMW_ACCOUNTS__SESSION_COOKIE__SECURE` from `compose.yaml`.
 
 Without Docker, you need [uv](https://docs.astral.sh/uv/) and a MongoDB on
-`127.0.0.1:27017` (for example `docker compose up mongo`). From `server/`:
+`127.0.0.1:27017` (for example `just db-start` from the repository root). From `server/`:
 
 ```sh
 uv sync
@@ -64,6 +70,26 @@ Override them, later winning:
 
 An unknown `DMW_*` environment variable stops startup with an error naming it, so a typo
 never passes silently.
+
+### MongoDB with a login (Path A)
+
+Path B's MongoDB always needs a login. A MongoDB you installed, or the container of
+`just db-start`, listens on 127.0.0.1 without one: fine on your own PC, not on a machine
+others use. To turn authentication on:
+
+1. In `mongosh`, create an administrator in `admin` and DMW's user, each with a password
+   of your own (letters and digits only, or percent-encode it in the URL below):
+
+   ```js
+   db.getSiblingDB("admin").createUser({ user: "root", pwd: passwordPrompt(), roles: ["root"] })
+   db.getSiblingDB("dmw").createUser({ user: "dmw", pwd: passwordPrompt(), roles: [{ role: "readWrite", db: "dmw" }] })
+   ```
+
+2. Turn authorisation on (`security.authorization: enabled` in `mongod.cfg`, or
+   `mongod --auth`) and restart MongoDB.
+3. In `.local/dmw/dmw.local.toml`, set
+   `connection_url = "mongodb://dmw:<password>@127.0.0.1:27017/dmw?authSource=dmw"`.
+   `just configure-local` keeps a URL with a user when it writes the file again.
 
 Unknown or invalid settings stop the server with exit code 2 and a log line naming each
 bad setting.
@@ -149,8 +175,8 @@ Tests marked `mongo_integration` need a real MongoDB and are skipped (and listed
 skipped) unless `DMW_TEST_MONGO_URL` is set:
 
 ```sh
-docker compose up -d mongo
-DMW_TEST_MONGO_URL=mongodb://127.0.0.1:27017 uv run pytest
+docker run --detach --rm --name dmw-test-mongo --publish 127.0.0.1:27018:27017 mongo:8.0
+DMW_TEST_MONGO_URL=mongodb://127.0.0.1:27018 uv run pytest
 ```
 
 Use a disposable MongoDB with fictional data only, never a real one. CI runs all of the

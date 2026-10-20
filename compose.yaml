@@ -1,5 +1,6 @@
-# DMW for local use: the web app, the server and MongoDB. `docker compose up --build`,
-# then open http://127.0.0.1:8080. Ports are published on 127.0.0.1 only.
+# DMW for local use: the web app, the server and MongoDB. `just configure-local docker`
+# first (it writes the secrets below), then `docker compose up --build`, then open
+# http://127.0.0.1:8080. Only `web` is published, on 127.0.0.1.
 #
 # One public origin (Q-35): `web` serves the app and forwards /api/... (with WebSockets)
 # and /id/... to `server`, which is reachable only inside this network. On a server, a
@@ -21,7 +22,6 @@ services:
     build:
       context: ./server
     environment:
-      DMW_MONGO__CONNECTION_URL: mongodb://mongo:27017
       # The one origin of app and API, as browsers and connectors reach it.
       DMW_THREADS__CONNECTOR_HUB__PUBLIC_ORIGIN: http://127.0.0.1:8080
       DMW_DATA__IDENTIFIERS__IRI_BASE: http://127.0.0.1:8080/id
@@ -34,11 +34,11 @@ services:
       # DMW_ACCOUNTS__EMAIL__SENDER: resend
       # DMW_ACCOUNTS__EMAIL__FROM_ADDRESS: DMW <dmw@example.invalid>
       # DMW_ACCOUNTS__EMAIL__RESEND_API_KEY: ${DMW_RESEND_API_KEY}
-    # The first administrator's setup token, which `just configure-local docker` generates
-    # (README.md, Path B). Without the file, setup stays closed.
+    # Secrets `just configure-local docker` generates (README.md, Path B): the MongoDB
+    # connection URL with DMW's own user, and the first administrator's setup token.
     env_file:
       - path: .local/dmw/compose.env
-        required: false
+        required: true
     expose:
       - "8000"
     volumes:
@@ -49,10 +49,17 @@ services:
 
   mongo:
     image: mongo:8.0
+    # Authentication on; no port on the host (security review H-3). Only `server`, in
+    # this network, connects, as DMW's user with readWrite on its database alone. To look
+    # inside: `docker compose exec mongo mongosh`, then authenticate.
+    command: ["mongod", "--auth"]
+    # The root user and DMW's user, created once when the volume is empty.
+    env_file:
+      - path: .local/dmw/mongo.env
+        required: true
     volumes:
       - mongo-data:/data/db
-    ports:
-      - "127.0.0.1:27017:27017"
+      - ./scripts/mongo/create-dmw-user.js:/docker-entrypoint-initdb.d/create-dmw-user.js:ro
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
       interval: 5s

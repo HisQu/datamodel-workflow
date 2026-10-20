@@ -12,10 +12,10 @@ import tomllib
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+import pytest
+
 if TYPE_CHECKING:
     from types import ModuleType
-
-    import pytest
 
 SCRIPT: Final = Path(__file__).resolve().parents[3] / "scripts" / "local_setup.py"
 ORIGIN: Final = "http://127.0.0.1:5173"
@@ -88,20 +88,28 @@ def test_no_provider_is_commented_out_and_no_key_is_written() -> None:
     assert "key = " in text, "keys are named, by the names `keys set` stores them under"
 
 
-def test_local_session_cookie_names_are_stable_and_distinct_per_origin(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    setup = _local_setup()
+@pytest.fixture
+def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    """The script, writing into `tmp_path` instead of this checkout's `.local/dmw/`."""
+    local_setup = _local_setup()
     for setting in (
         "LOCAL_DIRECTORY",
         "WORKSPACE_DIRECTORY",
         "WHEELS_DIRECTORY",
+        "DATA_DIRECTORY",
         "SERVER_CONFIGURATION_FILE",
         "CONNECTOR_CONFIGURATION_FILE",
         "COMPOSE_ENVIRONMENT_FILE",
+        "MONGO_ENVIRONMENT_FILE",
         "JUST_SETTINGS_FILE",
     ):
-        monkeypatch.setattr(setup, setting, tmp_path / getattr(setup, setting).name)
+        monkeypatch.setattr(local_setup, setting, tmp_path / getattr(local_setup, setting).name)
+    return local_setup
+
+
+def test_local_session_cookie_names_are_stable_and_distinct_per_origin(
+    setup: ModuleType,
+) -> None:
     names = []
     for port in (5173, 5191, 5173):
         ports = setup.LocalPorts(web=port, server=8000, mongo=27017)
@@ -119,3 +127,63 @@ def test_local_session_cookie_names_are_stable_and_distinct_per_origin(
     docker_name = re.search(r"DMW_ACCOUNTS__SESSION_COOKIE__NAME=(\w+)", environment)
     assert docker_name is not None
     assert docker_name[1] not in names
+
+
+def _environment(path: Path) -> dict[str, str]:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
+
+
+def test_compose_mongodb_gets_generated_credentials_that_are_never_printed(
+    setup: ModuleType, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Security review H-3: the compose MongoDB runs with a login. The server connects as
+    DMW's own user; the passwords stay in the git-ignored files and out of the output."""
+    ports = setup.LocalPorts(web=5173, server=8000, mongo=27017)
+
+    assert setup.configure_local("docker", ports) == 0
+
+    mongo = _environment(setup.MONGO_ENVIRONMENT_FILE)
+    server = _environment(setup.COMPOSE_ENVIRONMENT_FILE)
+    password = mongo["MONGO_DMW_PASSWORD"]
+    assert re.fullmatch(r"[0-9a-f]{48}", password)
+    assert re.fullmatch(r"[0-9a-f]{48}", mongo["MONGO_INITDB_ROOT_PASSWORD"])
+    assert password != mongo["MONGO_INITDB_ROOT_PASSWORD"]
+    assert mongo["MONGO_DMW_DATABASE"] == "dmw"
+    assert server["DMW_MONGO__CONNECTION_URL"] == (
+        f"mongodb://dmw:{password}@mongo:27017/dmw?authSource=dmw"
+    )
+    output = capsys.readouterr().out
+    assert password not in output
+    assert mongo["MONGO_INITDB_ROOT_PASSWORD"] not in output
+
+    assert setup.configure_local("docker", ports) == 0
+    assert _environment(setup.MONGO_ENVIRONMENT_FILE) == mongo, "the volume keeps its users"
+
+
+def test_path_a_keeps_a_connection_url_with_a_login(setup: ModuleType) -> None:
+    """Path A with MongoDB authentication: the URL someone set by hand survives."""
+    ports = setup.LocalPorts(web=5173, server=8000, mongo=27017)
+    assert setup.configure_local("native", ports) == 0
+    configuration = setup.SERVER_CONFIGURATION_FILE.read_text(encoding="utf-8")
+    assert tomllib.loads(configuration)["mongo"]["connection_url"] == "mongodb://127.0.0.1:27017"
+    with_login = "mongodb://dmw:fictional-password@127.0.0.1:27017/dmw?authSource=dmw"
+    setup.SERVER_CONFIGURATION_FILE.write_text(
+        configuration.replace("mongodb://127.0.0.1:27017", with_login), encoding="utf-8"
+    )
+
+    assert setup.configure_local("native", ports) == 0
+
+    configuration = setup.SERVER_CONFIGURATION_FILE.read_text(encoding="utf-8")
+    assert tomllib.loads(configuration)["mongo"]["connection_url"] == with_login
+
+
+def test_the_compose_file_publishes_no_mongodb_port_and_turns_on_authentication() -> None:
+    compose = (SCRIPT.parents[1] / "compose.yaml").read_text(encoding="utf-8")
+    mongo = compose.split("\n  mongo:\n", 1)[1].split("\nvolumes:", 1)[0]
+
+    assert "ports:" not in mongo
+    assert '"--auth"' in mongo
+    assert "mongo.env" in mongo
+    assert "create-dmw-user.js" in mongo
+    assert "mongodb://mongo:27017" not in compose, "the server's URL carries DMW's user"
