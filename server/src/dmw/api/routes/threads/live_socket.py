@@ -2,7 +2,8 @@
 
 Authenticated by the session cookie; the `Origin` header must be an allowed origin,
 because a browser cannot send the CSRF header on a WebSocket. The session is checked
-again every `session_recheck_seconds`, and the socket closes with 4401 once it ended.
+again before subscription changes and every `session_recheck_seconds`, even under traffic.
+The socket closes with 4401 once it ended, or 4403 when a subscription loses project access.
 Each subscription needs `read_project` in the Thread's project, and a project
 subscription (Q-62) in that project. Writes never go over this socket. No
 `from __future__ import annotations`: FastAPI reads the route at runtime.
@@ -85,24 +86,31 @@ async def thread_live(websocket: WebSocket) -> None:
     await websocket.accept()
     principal = session.principal
     connection = threads.live.open(_BrowserSocket(websocket), principal.user_id)
+    loop = asyncio.get_running_loop()
+    next_recheck = loop.time() + live_settings.session_recheck_seconds
     try:
         while True:
             try:
                 message = await asyncio.wait_for(
-                    websocket.receive(), timeout=live_settings.session_recheck_seconds
+                    websocket.receive(), timeout=max(0, next_recheck - loop.time())
                 )
             except TimeoutError:
-                try:
-                    await accounts.sessions.authenticate(token, SessionTransport.COOKIE)
-                except DmwError:
-                    await websocket.close(code=CLOSE_SESSION_ENDED)
+                checked_principal = await _recheck(websocket, token, connection, resources)
+                if checked_principal is None:
                     return
+                principal = checked_principal
+                next_recheck = loop.time() + live_settings.session_recheck_seconds
                 continue
             if message["type"] == "websocket.disconnect":
                 return
             text = message.get("text")
             if not isinstance(text, str):
                 continue
+            # Every client message can change subscriptions; revalidate before handling it.
+            checked_principal = await _recheck(websocket, token, connection, resources)
+            if checked_principal is None:
+                return
+            principal = checked_principal
             await _handle(text, connection, resources, principal)
     finally:
         threads.live.close(connection)
@@ -114,6 +122,29 @@ async def thread_live(websocket: WebSocket) -> None:
         ):
             with contextlib.suppress(WebSocketDisconnect, RuntimeError):
                 await websocket.close()
+
+
+async def _recheck(
+    websocket: WebSocket,
+    token: SecretToken,
+    connection: LiveConnection,
+    resources: ApplicationResources,
+) -> Principal | None:
+    try:
+        session = await resources.accounts.sessions.authenticate(token, SessionTransport.COOKIE)
+    except DmwError:
+        await websocket.close(code=CLOSE_SESSION_ENDED)
+        return None
+    principal = session.principal
+    try:
+        for thread_id in tuple(connection.subscriptions):
+            await _require_readable(resources, principal, thread_id)
+        for project_id in tuple(connection.projects):
+            await _require_project_readable(resources, principal, project_id)
+    except DmwError:
+        await websocket.close(code=CLOSE_ORIGIN_REFUSED)
+        return None
+    return principal
 
 
 async def _handle(

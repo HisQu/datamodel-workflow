@@ -1,0 +1,121 @@
+"""A browser loses its live stream after logout or project membership removal (L-4)."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+from dmw.api.application import create_app
+from tests.api.threads_setup import (
+    PASSWORD,
+    SERVER_ORIGIN,
+    ApiWorld,
+    build_api_world,
+    receive_until,
+)
+from tests.content.mongo_support import (
+    THREADS_TEST_DATABASE_PREFIX,
+    drop_test_database,
+    mongo_test_settings,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from starlette.testclient import WebSocketTestSession
+
+pytestmark = pytest.mark.mongo_integration
+
+
+@pytest.fixture
+def world(tmp_path: Path) -> Iterator[ApiWorld]:
+    settings = mongo_test_settings(
+        tmp_path,
+        database_prefix=THREADS_TEST_DATABASE_PREFIX,
+        extra_configuration=f"""
+        [threads.connector_hub]
+        public_origin = "{SERVER_ORIGIN}"
+        [threads.live_updates]
+        session_recheck_seconds = 1
+    """,
+    )
+    try:
+        with TestClient(create_app(settings)) as client:
+            yield build_api_world(client)
+    finally:
+        drop_test_database(settings)
+
+
+def _member_session(world: ApiWorld) -> tuple[str, str, str]:
+    email = "bea.fictional@example.invalid"
+    invitation = world.client.post(
+        "/api/accounts/invitations",
+        headers=world.headers,
+        json={"email": email, "account_role": "member", "membership": None},
+    )
+    assert invitation.status_code == 201, invitation.text
+    accepted = world.client.post(
+        "/api/accounts/invitations/acceptance",
+        json={
+            "acceptance_token": invitation.json()["acceptance_token"],
+            "password": PASSWORD,
+            "display_name": "Bea Fictional",
+        },
+    )
+    assert accepted.status_code == 201, accepted.text
+    member = world.client.post(
+        f"/api/projects/{world.project_id}/members",
+        headers=world.headers,
+        json={"email": email, "role": "contributor"},
+    )
+    assert member.status_code == 201, member.text
+    login = world.client.post(
+        "/api/accounts/sessions", json={"email": email, "password": PASSWORD, "transport": "cookie"}
+    )
+    assert login.status_code == 201, login.text
+    cookie = f"dmw_session={login.cookies['dmw_session']}"
+    world.client.cookies.clear()
+    current = world.client.get("/api/accounts/sessions/current", headers={"cookie": cookie})
+    return cookie, current.json()["user"]["id"], current.json()["csrf_token"]
+
+
+def _receive_until_closed(live: WebSocketTestSession) -> None:
+    while True:
+        live.receive_json()
+
+
+@pytest.mark.parametrize("subscription", ["thread", "project"])
+@pytest.mark.parametrize("trigger", ["idle", "message"])
+@pytest.mark.parametrize("revocation", ["session", "membership"])
+def test_revocation_closes_live_subscriptions(
+    world: ApiWorld, subscription: str, trigger: str, revocation: str
+) -> None:
+    cookie, user_id, csrf = _member_session(world)
+    headers = {"origin": "http://testserver", "cookie": cookie}
+    with world.client.websocket_connect("/api/threads/live", headers=headers) as live:
+        if subscription == "thread":
+            live.send_json({"type": "subscribe", "thread_id": world.thread_id, "after_entry": 0})
+            receive_until(live, "entries")
+        else:
+            live.send_json(
+                {"type": "subscribe_project", "project_id": world.project_id, "limit": 20}
+            )
+            receive_until(live, "thread_list")
+        if revocation == "session":
+            removed = world.client.delete(
+                "/api/accounts/sessions/current", headers={"cookie": cookie, "X-CSRF-Token": csrf}
+            )
+        else:
+            removed = world.client.delete(
+                f"/api/projects/{world.project_id}/members/{user_id}", headers=world.headers
+            )
+        assert removed.status_code == 204, removed.text
+        if trigger == "message":
+            live.send_json({"type": "unsubscribe_project", "project_id": world.project_id})
+        with pytest.raises(WebSocketDisconnect) as closed:
+            _receive_until_closed(live)
+        assert closed.value.code == (4401 if revocation == "session" else 4403)

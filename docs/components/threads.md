@@ -712,3 +712,10 @@ Sources links parent segment paths as well as leaves. A segment's detail view of
 suggested Thread title includes the document title and segment path. The list projection
 also carries the exact subject independently of the editable title. Both Thread lists
 and the header show the document title and segment path at the pinned version.
+
+
+Security follow-up L-4 (2026-10-20): the browser live socket authenticates the session
+and checks `READ_PROJECT` again for every active Thread and project subscription on a
+fixed `session_recheck_seconds` deadline. Incoming traffic cannot postpone that deadline.
+Every client message is revalidated before it changes subscriptions. Revocation closes
+the socket: 4401 for an ended session, 4403 for lost project access.
