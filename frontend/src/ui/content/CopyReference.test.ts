@@ -9,13 +9,12 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => k
 const REFERENCE = `01a15806-0000-7000-8000-000000000000@${"b".repeat(40)}`;
 
 describe("copy reference", () => {
-  it("is an icon button named for what it copies, described by a tooltip showing the value", () => {
+  it("is an icon button named for what it copies and described by the value", () => {
     const html = renderToStaticMarkup(createElement(CopyReference, { value: REFERENCE }));
     expect(html).toContain('aria-label="common.copyReference.label"');
     const describedBy = /aria-describedby="([^"]+)"/.exec(html)?.[1];
     expect(describedBy).toBeDefined();
-    expect(html).toContain(`id="${describedBy ?? ""}" role="tooltip"`);
-    expect(html).toContain(`>${REFERENCE}</span>`);
+    expect(html).toContain(`id="${describedBy ?? ""}" class="sr-only">${REFERENCE}</span>`);
   });
 
   it("takes a caller's accessible name", () => {
