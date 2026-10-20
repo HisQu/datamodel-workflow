@@ -135,7 +135,7 @@ class _Fold:
                 parts = self.step_outputs.setdefault(payload.turn_id, {})
                 parts[payload.part] = (entry.number, payload.output)
             case TurnFinishedPayload():
-                self._turn_finished(payload, own=own)
+                self._turn_finished(entry.number, payload, own=own)
             case ToolTurnFinishedPayload():
                 self._tool_turn_finished(payload, own=own)
             case HumanStepRequestedPayload():
@@ -269,11 +269,11 @@ class _Fold:
         header.last_turn_outcome = outcome
         return open_turn.step_key
 
-    def _turn_finished(self, payload: TurnFinishedPayload, *, own: bool) -> None:
+    def _turn_finished(self, number: int, payload: TurnFinishedPayload, *, own: bool) -> None:
         key = self._turn_closed(payload.turn_id, payload.outcome, payload.provider_contact)
         if key is None:
             return
-        self._record_agent_outputs(key, payload)
+        self._record_agent_outputs(key, number, payload)
         output_missing = payload.output_entry is None and self.required_outputs.get(
             payload.request_entry, False
         )
@@ -319,12 +319,12 @@ class _Fold:
             case TurnOutcome.CANCELLED:
                 self._step_event(key, StepProgressEvent.TURN_CANCELLED)
 
-    def _record_agent_outputs(self, key: str, payload: TurnFinishedPayload) -> None:
+    def _record_agent_outputs(self, key: str, number: int, payload: TurnFinishedPayload) -> None:
         if payload.outcome is not TurnOutcome.COMPLETED:
             return
         if payload.agent_messages:
             self.outputs[(key, OutputPartName.ANSWER)] = PartOutput(
-                entry=payload.request_entry,
+                entry=number,
                 kind=ValueKind.TEXT,
                 text=payload.agent_messages[-1],
                 structured=None,
