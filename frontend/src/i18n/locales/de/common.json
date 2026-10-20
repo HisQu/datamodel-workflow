@@ -1470,6 +1470,19 @@
     }
   },
   "reviews": {
+    "lifecycle": {
+      "state": {
+        "draft": "Entwurf",
+        "active": "Aktiv",
+        "deprecated": "Veraltet",
+        "retired": "Stillgelegt"
+      },
+      "reason": "Grund: {{reason}}",
+      "replacedBy": "Ersetzt durch Element {{itemId}}.",
+      "noReplacement": "Nichts ersetzt es.",
+      "deprecatedNote": "Läuft noch, aber neue Pins werden gemeldet. Wechsle zum Ersatz.",
+      "retiredNote": "Läuft nie mehr, und Threads, die es pinnen, halten vor ihrem nächsten Turn an."
+    },
     "index": {
       "intro": "Jede Änderung an versionierten Inhalten wird als Änderungssatz vorgeschlagen. Die Kuratorinnen und Kuratoren der geänderten Elemente entscheiden; DMW zeigt, mit welchen früheren Entscheidungen eine Änderung kollidiert.",
       "views": {
@@ -1616,6 +1629,8 @@
     "checks": {
       "title": "Prüfungen dieser Version",
       "notRun": "Diese Version wurde nicht geprüft.",
+      "process": "Prozessprüfungen",
+      "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Eine Verletzung musst du beim Zusammenführen bestätigen.",
       "status": {
         "pass": "Bestanden",
         "fail": "Fehlgeschlagen",

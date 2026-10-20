@@ -279,6 +279,10 @@ class ErrorCode(Enum):
     PROVIDER_REQUEST_FAILED = ErrorCodeSpecification(
         "provider_request_failed", HTTPStatus.BAD_GATEWAY, "Provider request failed"
     )
+    # The lifecycle of process items (docs/components/process-governance.md PG-6).
+    ITEM_RETIRED = ErrorCodeSpecification(
+        "item_retired", HTTPStatus.UNPROCESSABLE_CONTENT, "Item retired"
+    )
     # Tool runs (docs/components/processes.md P-5, P-6).
     TOOL_NOT_REVIEWED = ErrorCodeSpecification(
         "tool_not_reviewed", HTTPStatus.UNPROCESSABLE_CONTENT, "Tool not reviewed"

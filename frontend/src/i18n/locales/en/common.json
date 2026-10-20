@@ -1470,6 +1470,19 @@
     }
   },
   "reviews": {
+    "lifecycle": {
+      "state": {
+        "draft": "Draft",
+        "active": "Active",
+        "deprecated": "Deprecated",
+        "retired": "Retired"
+      },
+      "reason": "Reason: {{reason}}",
+      "replacedBy": "Replaced by item {{itemId}}.",
+      "noReplacement": "Nothing replaces it.",
+      "deprecatedNote": "Still runs, but new pins are flagged. Move to the replacement.",
+      "retiredNote": "Never runs, and Threads that pin it stop before their next turn."
+    },
     "index": {
       "intro": "Every change to versioned content is proposed as a change set. Curators of the changed items decide; DMW shows which earlier decisions a change conflicts with.",
       "views": {
@@ -1616,6 +1629,8 @@
     "checks": {
       "title": "Checks of this version",
       "notRun": "This version has not been checked.",
+      "process": "Process checks",
+      "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. A violation needs your acknowledgement when you merge.",
       "status": {
         "pass": "Pass",
         "fail": "Fail",

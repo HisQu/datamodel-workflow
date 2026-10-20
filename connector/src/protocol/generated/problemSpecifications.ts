@@ -287,6 +287,10 @@ export const problemCodeSpecifications = {
     "status": 502,
     "title": "Provider request failed"
   },
+  "item_retired": {
+    "status": 422,
+    "title": "Item retired"
+  },
   "tool_not_reviewed": {
     "status": 422,
     "title": "Tool not reviewed"

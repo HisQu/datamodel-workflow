@@ -299,7 +299,11 @@ class Runner:
 
     async def turn_draft(self, loaded: LoadedThread, plan: TurnPlan) -> EntryDraft:
         """Prepare a turn: a tool turn for a tool step (processes.md P-6), otherwise an
-        agent turn the attached connector is checked to be able to run."""
+        agent turn the attached connector is checked to be able to run. A step whose
+        step, prompt, skills, tools or Workflow is retired does not run (PG-6)."""
+        reference = self._step_reference(loaded, plan)
+        if reference is not None:
+            await self._require_runnable(loaded, reference)
         tool_draft = await self._tool_turn_draft(loaded, plan)
         if tool_draft is not None:
             return tool_draft
@@ -330,14 +334,7 @@ class Runner:
 
     async def _tool_turn_draft(self, loaded: LoadedThread, plan: TurnPlan) -> EntryDraft | None:
         """The draft of a tool turn, or `None` if the plan's step is no tool step."""
-        if plan.turn_kind is not TurnKind.STEP:
-            return None
-        outline_step = (
-            loaded.outline.step(plan.step_key)
-            if loaded.outline is not None and plan.step_key is not None
-            else None
-        )
-        reference = plan.step or (outline_step.step if outline_step is not None else None)
+        reference = self._step_reference(loaded, plan)
         if reference is None:
             return None
         definition = (await self._parts.content.process_items.open_step(reference)).definition
@@ -359,11 +356,34 @@ class Runner:
             turn_id=TurnId.parse(plan.turn_id),
         )
 
+    @staticmethod
+    def _step_reference(loaded: LoadedThread, plan: TurnPlan) -> VersionRef | None:
+        """The step version a step turn runs; `None` for other turns."""
+        if plan.turn_kind is not TurnKind.STEP:
+            return None
+        outline_step = (
+            loaded.outline.step(plan.step_key)
+            if loaded.outline is not None and plan.step_key is not None
+            else None
+        )
+        return plan.step or (outline_step.step if outline_step is not None else None)
+
+    async def _require_runnable(self, loaded: LoadedThread, reference: VersionRef) -> None:
+        """`item_retired` if the step or anything it runs is retired at `main` now, so a
+        running Thread stops before its next turn (Q-99, built provisionally)."""
+        content = self._parts.content
+        await content.process_lifecycles.require_step_runnable(
+            reference,
+            await content.process_items.open_step(reference),
+            workflow=loaded.outline.workflow if loaded.outline is not None else None,
+        )
+
     async def human_step_draft(self, loaded: LoadedThread, step_key: str) -> EntryDraft:
         """Request a human step of the Workflow: its instructions, inputs and response."""
         outline_step = loaded.outline.step(step_key) if loaded.outline is not None else None
         if outline_step is None:
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A due step is not in the Workflow.")
+        await self._require_runnable(loaded, outline_step.step)
         definition = (
             await self._parts.content.process_items.open_step(outline_step.step)
         ).definition

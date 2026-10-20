@@ -1095,6 +1095,7 @@ export const serverToConnectorSchema: object = {
             "provider_rate_limited",
             "provider_insufficient_credits",
             "provider_request_failed",
+            "item_retired",
             "tool_not_reviewed",
             "tool_runtime_unavailable",
             "tool_timed_out",

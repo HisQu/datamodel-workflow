@@ -50,7 +50,7 @@ function review(overrides: Partial<Review> = {}): Review {
         changedFields: null,
       },
     ],
-    checks: { checkRunId: "run", status: "pass", results: [] },
+    checks: { checkRunId: "run", status: "pass", results: [], processResults: null },
     conflictCheck: {
       conflictCheckId: "conflicts",
       rulesVersion: "default@1",

@@ -207,6 +207,12 @@ export function ToolValueBody({ part, output }: { part: string; output: ToolValu
       {preview.kind === "checks" ? (
         <div className="space-y-1">
           <CheckResultList results={preview.run.results} />
+          {preview.run.processResults ? (
+            <>
+              <p className="app-title text-xs font-semibold">{t("reviews.checks.process")}</p>
+              <CheckResultList results={preview.run.processResults} />
+            </>
+          ) : null}
           {preview.changeSetId === null ? null : (
             <p className="text-xs">
               <Link to={appPaths.review(preview.changeSetId)} className="app-link underline">{t("threads.output.openReview")}</Link>

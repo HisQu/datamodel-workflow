@@ -109,8 +109,11 @@ export interface CheckResult {
 
 export interface CheckRun {
   readonly checkRunId: string;
+  /** Of the model's and the process graph's checks together. */
   readonly status: CheckStatus;
   readonly results: readonly CheckResult[];
+  /** The process graph's checks (process-governance.md PG-3); `null` if none ran. */
+  readonly processResults: readonly CheckResult[] | null;
 }
 
 export interface FindingItem {
@@ -238,19 +241,34 @@ export function readCheckRun(value: unknown): CheckRun {
   return {
     checkRunId: readString(run, "check_run_id"),
     status: readOneOf(run, "status", CHECK_STATUSES),
-    results: readArray(run["results"], "check results", (item) => {
-      const result = readObject(item, "check result");
-      return {
-        checkId: readString(result, "check_id"),
-        kind: readString(result, "kind"),
-        status: readOneOf(result, "status", CHECK_STATUSES),
-        summary: readString(result, "summary"),
-        findingMessages: readArray(result["findings"], "findings", (finding) =>
-          readString(readObject(finding, "finding"), "message"),
-        ),
-      };
-    }),
+    results: readCheckResults(run["results"]),
+    processResults: readProcessResults(run),
   };
+}
+
+/** The review serves `process: {results}` (or null); a `check_report` value holds
+ * `process_results` only when the process graph was checked. */
+function readProcessResults(run: JsonObject): readonly CheckResult[] | null {
+  const section = run["process"];
+  if (section !== undefined && section !== null) {
+    return readCheckResults(readObject(section, "process checks")["results"]);
+  }
+  return run["process_results"] === undefined ? null : readCheckResults(run["process_results"]);
+}
+
+function readCheckResults(value: unknown): readonly CheckResult[] {
+  return readArray(value, "check results", (item) => {
+    const result = readObject(item, "check result");
+    return {
+      checkId: readString(result, "check_id"),
+      kind: readString(result, "kind"),
+      status: readOneOf(result, "status", CHECK_STATUSES),
+      summary: readString(result, "summary"),
+      findingMessages: readArray(result["findings"], "findings", (finding) =>
+        readString(readObject(finding, "finding"), "message"),
+      ),
+    };
+  });
 }
 
 function readCounts(object: JsonObject, member: string): Record<ConflictLevel, number> {

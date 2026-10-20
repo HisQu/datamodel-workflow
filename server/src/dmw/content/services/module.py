@@ -27,6 +27,7 @@ from dmw.content.services.ontology import OntologyService
 from dmw.content.services.process_discovery import ProcessDiscoveryService
 from dmw.content.services.process_graphs import ProcessGraphService
 from dmw.content.services.process_items import ProcessItemService
+from dmw.content.services.process_lifecycles import ProcessLifecycleService
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
 from dmw.content.services.reviews import ReviewService
@@ -63,6 +64,7 @@ class ContentModule:
     process_items: ProcessItemService
     process_discovery: ProcessDiscoveryService
     process_graphs: ProcessGraphService
+    process_lifecycles: ProcessLifecycleService
     item_usage: ItemUsageService
     ontology: OntologyService
     reviews: ReviewService
@@ -191,6 +193,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         process_items=process_items,
         process_discovery=ProcessDiscoveryService(context),
         process_graphs=ProcessGraphService(context),
+        process_lifecycles=ProcessLifecycleService(context, project_content),
         item_usage=ItemUsageService(context, project_content, process_items),
         ontology=ontology,
         reviews=ReviewService(
