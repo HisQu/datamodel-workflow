@@ -554,3 +554,12 @@ When Q-80 (c) is answered yes: v1's four main criteria and field sources become 
 rule set `rg-main-v1-criteria`; the hand list becomes adjustments (L-9); core's exemplary
 list becomes the seed core label list. Matrix rows to add then. No v1 code is carried;
 `generate_annotation_guidelines.py` is evidence for L-2 and L-10.
+
+## As built
+
+The Library's Label lists tab offers New label list and Edit forms for the current
+`dmw-label-list/1` format: name, description and ordered labels with keys, display names,
+descriptions, guidelines, examples and ontology-term IRIs. Drafts pass the server's
+definition check and save into change sets for review. All current content fields are
+editable; file format and item identity are server-managed. Groups, generation rules
+and adjustment layers described above remain later work.

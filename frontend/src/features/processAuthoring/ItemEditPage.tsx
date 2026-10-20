@@ -9,11 +9,12 @@ import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ArtifactForm from "./artifacts/ArtifactForm";
 import AuthoringPage from "./AuthoringPage";
 import CapabilityOverridesForm from "./capabilities/CapabilityOverridesForm";
+import LabelListForm from "./labelLists/LabelListForm";
 import StepForm from "./steps/StepForm";
 
 /**
- * `/items/<item id>@<version>/edit`: a draft of the next version of a step, an artifact or
- * capability overrides, starting from this version (AU-5 "Edit"). Workflows are edited in
+ * `/items/<item id>@<version>/edit`: a draft of the next version of a step, artifact,
+ * label list or capability overrides, starting from this version (AU-5 "Edit"). Workflows are edited in
  * their graph; other kinds through the agent.
  */
 export default function ItemEditPage() {
@@ -33,6 +34,13 @@ export default function ItemEditPage() {
     return (
       <AuthoringPage key={item.reference} tab="steps" title={t("authoring.step.editPageTitle", { name: item.name })} intro={t("authoring.step.intro")}>
         {(projectId, options) => <StepForm projectId={projectId} options={options} base={{ reference: item.reference, itemId: item.itemId, definition: content.definition }} />}
+      </AuthoringPage>
+    );
+  }
+  if (content?.kind === "label_list") {
+    return (
+      <AuthoringPage key={item.reference} tab="labelLists" title={t("authoring.labelList.editPageTitle", { name: item.name })} intro={t("authoring.labelList.intro")}>
+        {(projectId) => <LabelListForm projectId={projectId} base={{ reference: item.reference, itemId: item.itemId, content: content.definition }} />}
       </AuthoringPage>
     );
   }

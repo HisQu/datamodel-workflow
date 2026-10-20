@@ -17,6 +17,7 @@ import ProfileLayout from "../features/profile/ProfileLayout";
 import ImportProposalPage from "../features/importProposals/ImportProposalPage";
 import ItemPage from "../features/items/ItemPage";
 import NewArtifactPage from "../features/processAuthoring/artifacts/NewArtifactPage";
+import NewLabelListPage from "../features/processAuthoring/labelLists/NewLabelListPage";
 import NewSkillPage from "../features/processAuthoring/skills/NewSkillPage";
 import NewCapabilityOverridesPage from "../features/processAuthoring/capabilities/NewCapabilityOverridesPage";
 import ItemEditPage from "../features/processAuthoring/ItemEditPage";
@@ -71,6 +72,7 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.newStep, element: <NewStepPage /> },
               { path: ROUTE_PATTERNS.newArtifact, element: <NewArtifactPage /> },
               { path: ROUTE_PATTERNS.newSkill, element: <NewSkillPage /> },
+              { path: ROUTE_PATTERNS.newLabelList, element: <NewLabelListPage /> },
               { path: ROUTE_PATTERNS.newCapabilityOverrides, element: <NewCapabilityOverridesPage /> },
               { path: ROUTE_PATTERNS.workflow, element: <WorkflowPage /> },
               { path: ROUTE_PATTERNS.reviews, element: <ReviewsIndexPage /> },

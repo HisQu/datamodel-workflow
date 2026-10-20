@@ -34,11 +34,12 @@ Prerequisite: DMW set up and running as in the [runbook](RUNBOOK.md), steps 1 to
    file it skipped or could not read. Choose *ready*; a curator of the corpus opens the
    import from the Thread and merges it. The documents appear under Sources, with their
    segment tree.
-7. **Make the label list yours.** *Corpus labels* starts with one label (`person`). The
-   web app has no form for label lists; a Thread's agent writes them: start a Thread
-   with no Workflow, go live, and ask it to propose a new version of *Corpus labels*
-   with your labels (key, name, description, a guideline each). Merge the change set
-   under Reviews.
+7. **Make the label list yours.** *Corpus labels* starts with one label (`person`). Open
+   Library → Label lists → *Corpus labels* → **Edit**. Set each label's
+   key, display name, description and guidelines; add examples or ontology-term IRIs if
+   useful. Add, remove or reorder labels. Wait for the server's checks, add the draft to
+   a change set, then review and merge it under Reviews. **New label list** in the same
+   Library tab starts a list from scratch.
 8. **Annotate**: open a document in Sources, **Start a Thread with this document**,
    choose "Annotate a document", go live with an agent (Claude Code or Codex). The agent
    marks the document; you review the marks; the annotations are proposed as a change

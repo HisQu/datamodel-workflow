@@ -104,14 +104,15 @@ def merge_that_introduced(
 def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
     raw_content: JsonValue,
     *,
-    store: VersionStore,
-    main_head: GitObjectId,
+    store: VersionStore | None,
+    main_head: GitObjectId | None,
     codec: ItemFileCodec,
     catalogue: StepCatalogue,
     item_id: ItemId,
 ) -> list[DefinitionProblem]:
     """Every problem saving `raw_content` as item `item_id` on top of `main` would report:
-    its shape, its size limits and the cross-item rules (W-12, P-12). Writes nothing."""
+    its shape, its size limits and the cross-item rules (W-12, P-12). With no repository
+    yet, every cross-item reference is missing. Writes nothing."""
     try:
         content = _ITEM_CONTENT_ADAPTER.validate_python(raw_content)
     except ValidationError as error:
@@ -128,8 +129,12 @@ def validation_problems(  # noqa: PLR0913 - the content, then keyword-only reads
     if not isinstance(content, PROCESS_CONTENT_TYPES):
         return []
     context = DefinitionContext(
-        resolve=lambda reference: resolve_item(store, codec, reference),
-        item_exists=lambda kind, existing: item_exists(store, main_head, kind, existing),
+        resolve=lambda reference: resolve_item(store, codec, reference) if store else None,
+        item_exists=lambda kind, existing: (
+            item_exists(store, main_head, kind, existing)
+            if store is not None and main_head is not None
+            else False
+        ),
         catalogue=catalogue,
         maximum_workflow_depth=codec.definition_limits.maximum_workflow_depth,
         vocabulary=codec.capability_vocabulary,

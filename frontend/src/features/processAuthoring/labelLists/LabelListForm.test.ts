@@ -1,0 +1,115 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { decodeProcessItemContent, type LabelListContent } from "../../../api/content/authoring/processContentDecoders";
+import type { CommitBuilder } from "../../changeSets/changeSetChoice";
+import type { DefinitionCheck } from "../draft/useDefinitionCheck";
+import LabelListForm from "./LabelListForm";
+import { listProjectItems } from "../../../api/content/authoring/processAuthoringApi";
+
+interface ObservedForm {
+  check: DefinitionCheck;
+  content: unknown;
+  itemId: string | null;
+  commits: (() => readonly CommitBuilder[]) | null;
+  blockedBy: string | null;
+}
+
+const observed = vi.hoisted<ObservedForm>(() => ({
+  check: { status: "checked", problems: [] },
+  content: null,
+  itemId: null,
+  commits: null,
+  blockedBy: null,
+}));
+
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("../draft/useDefinitionCheck", () => ({
+  useDefinitionCheck: (_project: string, content: unknown, itemId: string | null) => {
+    observed.content = content;
+    observed.itemId = itemId;
+    return observed.check;
+  },
+}));
+vi.mock("../draft/UnsavedDraftGuard", () => ({ default: () => null }));
+vi.mock("../draft/DefinitionPanel", () => ({ default: () => null }));
+vi.mock("../draft/FieldProblems", () => ({ default: () => null }));
+vi.mock("../draft/AddToChangeSet", () => ({
+  default: (props: { commits: () => readonly CommitBuilder[]; blockedBy: string | null }) => {
+    observed.commits = props.commits;
+    observed.blockedBy = props.blockedBy;
+    return null;
+  },
+}));
+
+const ITEM_ID = "0192f0e2-aaaa-7000-8000-000000000001";
+const BLOB = "a".repeat(40);
+const CONTENT: LabelListContent = {
+  kind: "label_list", name: "Fictional corpus labels", description: "For fictional letters.",
+  labels: [
+    { key: "person", name: "Person", description: "A named individual.", guidelines: "Mark **names** only.\nLeave titles out.", examples: ["Ada\nFictional", "Bo Fictional"], ontology_terms: ["urn:fictional:Person", "https://example.invalid/Actor"] },
+    { key: "place", name: "Place", description: "", guidelines: "", examples: [], ontology_terms: [] },
+  ],
+};
+
+beforeEach(() => {
+  observed.check = { status: "checked", problems: [] };
+  observed.content = null;
+  observed.commits = null;
+  vi.unstubAllGlobals();
+});
+
+describe("label-list authoring", () => {
+  it.each<DefinitionCheck>([
+    { status: "checking" },
+    { status: "failed", error: { kind: "serverUnreachable" } },
+    { status: "checked", problems: [{ path: "content.label_list.labels", message: "label keys must be unique" }] },
+  ])("blocks saving until the current server check passes: $status", (check) => {
+    observed.check = check;
+    renderToStaticMarkup(createElement(LabelListForm, { projectId: "fictional-project", base: null }));
+    expect(observed.blockedBy).toBe("authoring.labelList.blocked");
+    expect(observed.content).toEqual({ kind: "label_list", name: "", description: "", labels: [] });
+    expect(observed.itemId).toBeNull();
+  });
+
+  it("saves a new item with a stable identity into a change set", async () => {
+    renderToStaticMarkup(createElement(LabelListForm, { projectId: "fictional-project", base: null }));
+    const build = observed.commits?.()[0];
+    expect(build).toBeDefined();
+    const edits = await build?.(null);
+    expect(edits).toMatchObject([{ operation: "create", content: observed.content }]);
+    expect(edits?.[0]?.item_id).toBeTypeOf("string");
+    expect(observed.blockedBy).toBeNull();
+  });
+
+  it("round-trips every field into a replacement based on the version opened", async () => {
+    const decoded = decodeProcessItemContent("label_list", CONTENT);
+    if (decoded?.kind !== "label_list") throw new Error("fixture");
+    const html = renderToStaticMarkup(createElement(LabelListForm, { projectId: "fictional-project", base: { reference: `${ITEM_ID}@${BLOB}`, itemId: ITEM_ID, content: decoded.definition } }));
+    expect(observed.content).toEqual(CONTENT);
+    expect(observed.itemId).toBe(ITEM_ID);
+    expect(html).toContain("Ada\nFictional");
+    expect(html).toContain("urn:fictional:Person");
+    expect(html).toContain("https://example.invalid/Actor");
+    expect(html).toContain("authoring.labelList.moveUp");
+    expect(html).toContain("authoring.labelList.removeLabel");
+    const build = observed.commits?.()[0];
+    expect(await build?.(null)).toEqual([{ operation: "replace", item_id: ITEM_ID, based_on: BLOB, content: CONTENT }]);
+  });
+
+  it("bases an edit on the selected change set's current item version", async () => {
+    const headBlob = "b".repeat(40);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ total_item_count: 1, items: [{ item_id: ITEM_ID, reference: `${ITEM_ID}@${headBlob}` }] })));
+    renderToStaticMarkup(createElement(LabelListForm, { projectId: "fictional-project", base: { reference: `${ITEM_ID}@${BLOB}`, itemId: ITEM_ID, content: CONTENT } }));
+    const build = observed.commits?.()[0];
+    expect(await build?.("c".repeat(40))).toEqual([{ operation: "replace", item_id: ITEM_ID, based_on: headBlob, content: CONTENT }]);
+  });
+
+  it("opens authoring with no existing content, without hiding other missing resources", async () => {
+    const missing = (resource: string) => Response.json({ status: 404, code: "resource_not_found", details: { resource_kind: resource } }, { status: 404, headers: { "Content-Type": "application/problem+json" } });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(missing("project_content")).mockResolvedValueOnce(missing("project")).mockResolvedValueOnce(missing("project_content")));
+    expect(await listProjectItems("fictional-project", null)).toEqual({ version: null, items: [] });
+    await expect(listProjectItems("fictional-project", null)).rejects.toThrow();
+    await expect(listProjectItems("fictional-project", "a".repeat(40))).rejects.toThrow();
+  });
+});

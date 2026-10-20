@@ -14,7 +14,7 @@ import { decodeStepDefinition, type StepDefinition } from "./stepDecoders";
 /**
  * The process items the authoring forms start from (processes.md P-1): a step, a
  * Workflow, an artifact or a prompt whole; a tool's declared interface without its code;
- * a skill's and a label list's names. What the forms never edit is not read.
+ * a skill's name and description; a label list whole.
  */
 
 export type WorkflowContent = ApiSchema<"WorkflowContent">;
@@ -32,10 +32,7 @@ export interface ToolInterface {
   readonly outputs: Readonly<Record<string, { readonly kind: ValueKind; readonly description: string | null }>>;
 }
 
-export interface LabelListSummary {
-  readonly name: string;
-  readonly labels: readonly { readonly key: string; readonly name: string }[];
-}
+export type LabelListContent = ApiSchema<"LabelListContent">;
 
 export type ProcessItemContent =
   | { readonly kind: "step"; readonly definition: StepDefinition }
@@ -44,7 +41,7 @@ export type ProcessItemContent =
   | { readonly kind: "prompt"; readonly definition: PromptContent }
   | { readonly kind: "tool"; readonly definition: ToolInterface }
   | { readonly kind: "skill"; readonly definition: { readonly name: string; readonly description: string } }
-  | { readonly kind: "label_list"; readonly definition: LabelListSummary }
+  | { readonly kind: "label_list"; readonly definition: LabelListContent }
   | { readonly kind: "capability_overrides"; readonly definition: CapabilityOverridesContent };
 
 const ROLES = enumMembers<ApiSchema<"WorkflowRole">>({ main: true, input: true });
@@ -76,10 +73,19 @@ export function decodeProcessItemContent(kind: string, value: unknown): ProcessI
       return {
         kind,
         definition: {
+          kind: "label_list",
           name: readString(content, "name"),
+          description: readString(content, "description"),
           labels: readArray(content["labels"], "labels", (label) => {
             const entry = readObject(label, "label");
-            return { key: readString(entry, "key"), name: readString(entry, "name") };
+            return {
+              key: readString(entry, "key"),
+              name: readString(entry, "name"),
+              description: readString(entry, "description"),
+              guidelines: readString(entry, "guidelines"),
+              examples: readStrings(entry["examples"], "examples"),
+              ontology_terms: readStrings(entry["ontology_terms"], "ontology terms"),
+            };
           }),
         },
       };

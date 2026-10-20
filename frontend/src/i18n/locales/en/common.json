@@ -2013,6 +2013,35 @@
     }
   },
   "authoring": {
+    "labelList": {
+      "newTitle": "New label list",
+      "editPageTitle": "Edit label list: {{name}}",
+      "intro": "Labels for annotations, with guidelines and examples.",
+      "about": "About this label list",
+      "name": "Name",
+      "description": "Description",
+      "labels": "Labels",
+      "label": "Label {{position}}",
+      "addLabel": "Add label",
+      "removeLabel": "Remove label",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "remove": "Remove",
+      "removeValue": "Remove {{name}} {{position}}",
+      "addValue": "Add: {{name}}",
+      "fields": {
+        "key": "Key",
+        "name": "Display name",
+        "description": "Description",
+        "guidelines": "Guidelines",
+        "examples": "Examples (optional)",
+        "ontology_terms": "Ontology terms (optional IRIs)"
+      },
+      "addTitle": "Add label list: {{name}}",
+      "editTitle": "Change label list: {{name}}",
+      "unnamed": "unnamed",
+      "blocked": "The server must check this draft successfully before saving."
+    },
     "breadcrumb": "Library navigation",
     "loadingOptions": "Reading the project's process items…",
     "catalogueMissing": "The server's step catalogue could not be read, so selector kinds, DMW tools and built-in tools are offered only as far as the draft already names them.",
@@ -2026,6 +2055,7 @@
       "proposed": "proposed",
       "proposedIn": "In your open change set “{{title}}”",
       "tabs": {
+        "labelLists": "Label lists",
         "workflows": "Workflows",
         "steps": "Steps",
         "prompts": "Prompts",
@@ -2035,6 +2065,7 @@
         "capabilities": "Capabilities"
       },
       "new": {
+        "labelLists": "New label list…",
         "workflows": "New Workflow with the agent…",
         "steps": "New step",
         "prompts": "New prompt with the agent…",

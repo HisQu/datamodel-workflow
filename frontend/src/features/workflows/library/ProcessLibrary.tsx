@@ -17,6 +17,7 @@ const FORM_PATHS: Partial<Record<LibraryTab, () => string>> = {
   steps: appPaths.newStep,
   artifacts: appPaths.newArtifact,
   skills: appPaths.newSkill,
+  labelLists: appPaths.newLabelList,
   capabilities: () => appPaths.newCapabilityOverrides(null),
 };
 

@@ -202,13 +202,13 @@ class ProcessItemService:
     ) -> list[DefinitionProblem]:
         """Every problem saving `content` as item `item_id` on top of `main` would report;
         empty if none. Commits nothing (P-12)."""
-        collection = await self._project_content.project_content(project_id)
+        collection = await self._project_content.find_project_content(project_id)
         main_branch = self._context.main_branch
 
         def problems() -> list[DefinitionProblem]:
-            store = self._context.open_store(collection.collection_id)
-            head = store.read_reference(main_branch)
-            if head is None:
+            store = self._context.open_store(collection.collection_id) if collection else None
+            head = store.read_reference(main_branch) if store else None
+            if store is not None and head is None:
                 raise DmwError(
                     ErrorCode.RESOURCE_NOT_FOUND,
                     "The project content repository has no main branch.",

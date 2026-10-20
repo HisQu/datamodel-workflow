@@ -6,8 +6,8 @@ import { appPaths } from "../../app/appPaths";
 import AskTheAgentDialog from "../processAuthoring/agent/AskTheAgentDialog";
 import AppButton from "../../ui/buttons/AppButton";
 
-/** Kinds with a form for their next version: steps and artifacts (AU-4, AU-5). */
-const FORM_KINDS: ReadonlySet<ItemKind> = new Set<ItemKind>(["step", "artifact"]);
+/** Kinds with a form for their next version (AU-4, AU-5). */
+const FORM_KINDS: ReadonlySet<ItemKind> = new Set<ItemKind>(["step", "artifact", "label_list"]);
 /** Kinds the process library holds (AU-7): each has "Ask the agent". */
 const PROCESS_KINDS: ReadonlySet<ItemKind> = new Set<ItemKind>(["prompt", "label_list", "step", "workflow", "tool", "skill", "artifact"]);
 

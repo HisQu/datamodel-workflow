@@ -128,8 +128,8 @@ def test_a_draft_is_validated_without_being_saved(client: TestClient) -> None:
         headers=headers,
     )
 
-    assert before_content.status_code == 404, "a project has content from its first change set"
-    assert before_content.json()["code"] == "resource_not_found"
+    assert before_content.status_code == 200, before_content.text
+    assert before_content.json() == {"valid": True, "problems": []}
     assert proposed.status_code == 201, proposed.text
     assert valid.status_code == 200, valid.text
     assert valid.json() == {"valid": True, "problems": []}

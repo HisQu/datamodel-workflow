@@ -2,6 +2,7 @@ import type { ApiSchema } from "../../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../../http/httpClient";
 import { readArray, readInteger, readObject, readOneOf, readString } from "../../http/jsonDecoding";
 import { ITEM_KINDS, type ItemKind } from "../reviewDecoders";
+import { toUiError } from "../../../errors/uiError";
 import { decodeProcessItemContent, type ProcessItemContent } from "./processContentDecoders";
 
 /**
@@ -44,8 +45,8 @@ export interface ListedProjectItem {
 }
 
 export interface ProjectItemListing {
-  /** The commit listed. */
-  readonly version: string;
+  /** The commit listed; `null` before the project's first change set. */
+  readonly version: string | null;
   readonly items: readonly ListedProjectItem[];
 }
 
@@ -89,6 +90,18 @@ export function decodeMadeBy(value: unknown): ItemMadeBy | null {
 
 /** Every item of the project at a commit (a change set's head), or at `main` with `null`. */
 export async function listProjectItems(projectId: string, commit: string | null, signal?: AbortSignal): Promise<ProjectItemListing> {
+  try {
+    return await readProjectItemPages(projectId, commit, signal);
+  } catch (caught: unknown) {
+    const error = toUiError(caught);
+    if (commit === null && error.kind === "problem" && error.problem.code === "resource_not_found" && error.problem.details["resource_kind"] === "project_content") {
+      return { version: null, items: [] };
+    }
+    throw caught;
+  }
+}
+
+async function readProjectItemPages(projectId: string, commit: string | null, signal?: AbortSignal): Promise<ProjectItemListing> {
   const items: ListedProjectItem[] = [];
   for (let offset = 0; ; offset += LISTING_PAGE_SIZE) {
     const page = await requestJson({

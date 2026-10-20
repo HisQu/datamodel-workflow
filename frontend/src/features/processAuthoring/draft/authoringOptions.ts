@@ -15,7 +15,7 @@ import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 export interface AuthoringOptions {
   readonly items: readonly ListedProjectItem[];
   /** The commit of `main` the items were listed at. */
-  readonly mainVersion: string;
+  readonly mainVersion: string | null;
   readonly catalogue: { readonly status: "loaded"; readonly value: StepCatalogue } | { readonly status: "failed"; readonly error: UiError };
 }
 

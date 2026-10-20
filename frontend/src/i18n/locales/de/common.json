@@ -2013,6 +2013,35 @@
     }
   },
   "authoring": {
+    "labelList": {
+      "newTitle": "Neue Labelliste",
+      "editPageTitle": "Labelliste bearbeiten: {{name}}",
+      "intro": "Labels für Annotationen, mit Richtlinien und Beispielen.",
+      "about": "Über diese Labelliste",
+      "name": "Name",
+      "description": "Beschreibung",
+      "labels": "Labels",
+      "label": "Label {{position}}",
+      "addLabel": "Label hinzufügen",
+      "removeLabel": "Label entfernen",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten",
+      "remove": "Entfernen",
+      "removeValue": "{{name}} {{position}} entfernen",
+      "addValue": "Hinzufügen: {{name}}",
+      "fields": {
+        "key": "Schlüssel",
+        "name": "Anzeigename",
+        "description": "Beschreibung",
+        "guidelines": "Richtlinien",
+        "examples": "Beispiele (optional)",
+        "ontology_terms": "Ontologiebegriffe (optionale IRIs)"
+      },
+      "addTitle": "Labelliste hinzufügen: {{name}}",
+      "editTitle": "Labelliste ändern: {{name}}",
+      "unnamed": "unbenannt",
+      "blocked": "Der Server muss den Entwurf vor dem Speichern erfolgreich prüfen."
+    },
     "breadcrumb": "Navigation in der Bibliothek",
     "loadingOptions": "Prozesselemente des Projekts werden gelesen…",
     "catalogueMissing": "Der Schrittkatalog des Servers war nicht lesbar. Selektorarten, DMW-Werkzeuge und eingebaute Werkzeuge werden darum nur angeboten, soweit der Entwurf sie schon nennt.",
@@ -2026,6 +2055,7 @@
       "proposed": "vorgeschlagen",
       "proposedIn": "In Ihrem offenen Änderungspaket „{{title}}“",
       "tabs": {
+        "labelLists": "Labellisten",
         "workflows": "Workflows",
         "steps": "Schritte",
         "prompts": "Prompts",
@@ -2035,6 +2065,7 @@
         "capabilities": "Fähigkeiten"
       },
       "new": {
+        "labelLists": "Neue Labelliste…",
         "workflows": "Neuer Workflow mit dem Agenten…",
         "steps": "Neuer Schritt",
         "prompts": "Neuer Prompt mit dem Agenten…",
