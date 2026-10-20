@@ -29,6 +29,8 @@ export interface ThreadSubject {
 
 interface StartThreadDialogProps {
   subject: ThreadSubject | null;
+  /** A Workflow `VersionRef` to preselect, where the chosen model version lists it. */
+  workflow?: string;
   onClose: () => void;
 }
 
@@ -39,7 +41,7 @@ const FREE_THREAD = "";
  * FR-WF-4). The model version fixes which Workflow versions are offered, and is the
  * Thread's content binding (threads.md T-3); the corpus is the one chosen in Sources.
  */
-export default function StartThreadDialog({ subject, onClose }: StartThreadDialogProps) {
+export default function StartThreadDialog({ subject, workflow, onClose }: StartThreadDialogProps) {
   const { t } = useTranslation();
   const { selectedProjectId } = useProjects();
 
@@ -49,14 +51,14 @@ export default function StartThreadDialog({ subject, onClose }: StartThreadDialo
       {selectedProjectId === null ? (
         <p className="app-text-muted text-sm">{t("threads.list.chooseProject")}</p>
       ) : (
-        <StartThreadForm projectId={selectedProjectId} subject={subject} onClose={onClose} />
+        <StartThreadForm projectId={selectedProjectId} subject={subject} workflow={workflow} onClose={onClose} />
       )}
     </ModalShell>,
     document.body,
   );
 }
 
-function StartThreadForm({ projectId, subject, onClose }: { projectId: string } & StartThreadDialogProps) {
+function StartThreadForm({ projectId, subject, workflow, onClose }: { projectId: string } & StartThreadDialogProps) {
   const { t, i18n } = useTranslation();
   const loadVersions = useCallback((signal: AbortSignal) => listContentVersions(projectId, signal), [projectId]);
   const { state: versions, reload } = useLoad(loadVersions);
@@ -90,18 +92,27 @@ function StartThreadForm({ projectId, subject, onClose }: { projectId: string } 
           ))}
         </select>
       </label>
-      <WorkflowChoice key={commit} projectId={projectId} commit={commit} subject={subject} onClose={onClose} />
+      <WorkflowChoice key={commit} projectId={projectId} commit={commit} subject={subject} preset={workflow} onClose={onClose} />
     </div>
   );
 }
 
-function WorkflowChoice({ projectId, commit, subject, onClose }: { projectId: string; commit: string } & StartThreadDialogProps) {
+interface WorkflowChoiceProps {
+  projectId: string;
+  commit: string;
+  subject: ThreadSubject | null;
+  preset: string | undefined;
+  onClose: () => void;
+}
+
+function WorkflowChoice({ projectId, commit, subject, preset, onClose }: WorkflowChoiceProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { selectedCorpus } = useCorpusSelection();
   const loadWorkflows = useCallback((signal: AbortSignal) => listWorkflows(projectId, commit, signal), [projectId, commit]);
   const { state: listing, reload } = useLoad(loadWorkflows);
-  const [workflowReference, setWorkflowReference] = useState(FREE_THREAD);
+  // `null` until the user picks: the preset where this model version lists it, else a free Thread.
+  const [pickedReference, setWorkflowReference] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [clientRequestId] = useState(newClientKey);
   const { state: submission, submit } = useSubmission();
@@ -112,6 +123,7 @@ function WorkflowChoice({ projectId, commit, subject, onClose }: { projectId: st
   if (listing.status === "failed") {
     return <ErrorNotice error={listing.error} onRetry={reload} />;
   }
+  const workflowReference = pickedReference ?? (listing.value.workflows.some((candidate) => candidate.reference === preset) ? preset : undefined) ?? FREE_THREAD;
   const workflow: WorkflowSummary | undefined = listing.value.workflows.find((candidate) => candidate.reference === workflowReference);
   const baseTitle = workflow?.name ?? (subject === null ? t("threads.start.freeTitle") : t("threads.start.subjectTitle", { document: subject.label }));
   const suggestedTitle = (subject?.segmentPath === undefined ? baseTitle : workflow === undefined ? `${baseTitle} #${subject.segmentPath}` : `${baseTitle} · ${subject.label} #${subject.segmentPath}`).slice(0, 200);
