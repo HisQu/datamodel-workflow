@@ -6,7 +6,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
-import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import AskTheAgentDialog from "../../processAuthoring/agent/AskTheAgentDialog";
 import { useLibraryItems, type LibraryItem } from "./libraryItems";
 import { LIBRARY_TAB_KINDS, LIBRARY_TAB_PARAMETER, LIBRARY_TABS, libraryTabOf, type LibraryTab } from "./libraryTabs";
@@ -51,22 +51,36 @@ export default function ProcessLibrary({ projectId, compact = false }: { project
 
   return (
     <div className={compact ? "space-y-2 px-2 py-2" : "space-y-3"}>
-      <div className="flex flex-wrap gap-1" role="tablist" aria-label={t("authoring.library.title")}>
-        {LIBRARY_TABS.map((candidate) => (
-          <button
-            key={candidate}
-            type="button"
-            role="tab"
-            aria-selected={candidate === tab}
-            className={classNames("app-page-switcher-button rounded px-2 py-0.5", compact ? "text-[11px]" : "text-xs", candidate === tab ? "app-nav-item-active" : "")}
-            onClick={() => {
-              choose(candidate);
-            }}
-          >
-            {t(`authoring.library.tabs.${candidate}`)}
-          </button>
-        ))}
-      </div>
+      {compact ? (
+        // The sidebar's job is choosing a Workflow: the kinds take one row, not three.
+        <select
+          className={classNames(FORM_SELECT_CLASS, "text-sm")}
+          aria-label={t("authoring.library.title")}
+          value={tab}
+          onChange={(event) => {
+            choose(libraryTabOf(event.target.value));
+          }}
+        >
+          {LIBRARY_TABS.map((candidate) => <option key={candidate} value={candidate}>{t(`authoring.library.tabs.${candidate}`)}</option>)}
+        </select>
+      ) : (
+        <div className="flex flex-wrap gap-1" role="tablist" aria-label={t("authoring.library.title")}>
+          {LIBRARY_TABS.map((candidate) => (
+            <button
+              key={candidate}
+              type="button"
+              role="tab"
+              aria-selected={candidate === tab}
+              className={classNames("app-page-switcher-button rounded px-2 py-0.5 text-xs", candidate === tab ? "app-nav-item-active" : "")}
+              onClick={() => {
+                choose(candidate);
+              }}
+            >
+              {t(`authoring.library.tabs.${candidate}`)}
+            </button>
+          ))}
+        </div>
+      )}
       <AppButton
         variant="secondary"
         size={compact ? "xs" : "sm"}

@@ -75,7 +75,8 @@ function WorkflowRow({ workflow, compact }: { workflow: WorkflowSummary; compact
           <span className="app-chip shrink-0 px-2 py-0.5 text-[11px]">{t("workflows.node.steps", { count: workflow.stepCount })}</span>
         </span>
         {workflow.description === "" ? null : (
-          <span className={classNames("app-text-muted block text-xs", compact ? "line-clamp-2" : "")}>{workflow.description}</span>
+          // Two lines in the sidebar, the whole text on hover; `block` would undo the clamp.
+          <span className={classNames("app-text-muted text-xs", compact ? "line-clamp-2" : "block")} title={compact ? workflow.description : undefined}>{workflow.description}</span>
         )}
       </Link>
     </li>
