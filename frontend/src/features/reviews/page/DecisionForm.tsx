@@ -41,6 +41,21 @@ export default function DecisionForm({
     });
   };
 
+  const comment = (
+    <textarea
+      className={FORM_COMPACT_CONTROL_CLASS}
+      rows={2}
+      autoFocus={!needsNote}
+      required={commentRequired(action)}
+      value={input.comment}
+      aria-label={t(`reviews.decisions.commentFor.${action}`)}
+      placeholder={t(`reviews.decisions.commentFor.${action}`)}
+      onChange={(event) => {
+        setInput({ ...input, comment: event.target.value });
+      }}
+    />
+  );
+
   return (
     <form
       className="space-y-2 border-t border-[var(--app-border)] pt-2"
@@ -49,18 +64,7 @@ export default function DecisionForm({
         send();
       }}
     >
-      <textarea
-        className={FORM_COMPACT_CONTROL_CLASS}
-        rows={2}
-        autoFocus={true}
-        required={commentRequired(action)}
-        value={input.comment}
-        aria-label={t(`reviews.decisions.commentFor.${action}`)}
-        placeholder={t(`reviews.decisions.commentFor.${action}`)}
-        onChange={(event) => {
-          setInput({ ...input, comment: event.target.value });
-        }}
-      />
+      {needsNote ? null : comment}
       {needsNote ? (
         <>
           <label className="flex items-start gap-2 text-sm">
@@ -80,6 +84,7 @@ export default function DecisionForm({
           </label>
           <input
             className={FORM_COMPACT_CONTROL_CLASS}
+            autoFocus={true}
             value={input.note}
             aria-label={t("reviews.merge.note")}
             placeholder={t("reviews.merge.note")}
@@ -89,6 +94,7 @@ export default function DecisionForm({
           />
         </>
       ) : null}
+      {needsNote ? comment : null}
       <div className="flex justify-end gap-2">
         <AppButton size="sm" variant="ghost" onClick={onCancel}>
           {t("common.cancel")}

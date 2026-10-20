@@ -47,31 +47,33 @@ export default function DecisionBar({
   return (
     <section className="app-card sticky top-0 z-10 space-y-2 p-3 shadow-md" aria-label={t("reviews.decisions.barLabel")}>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 text-sm" role="status">
+        <p className="min-w-0 basis-full text-sm xl:basis-0 xl:flex-1" role="status">
           <span className={classNames("font-semibold", blocking > 0 ? "app-status-text-error" : "app-status-text-success")}>
             {blocking > 0 ? t("reviews.summary.blocking", { count: blocking }) : t("reviews.summary.nothingBlocking")}
           </span>
           {uncovered > 0 ? <span className="app-text-muted">. {t("reviews.summary.approvalsMissing", { count: uncovered })}</span> : null}
         </p>
-        <AppButton size="sm" variant="ghost" disabled={open === 0} title={t("reviews.summary.openItems", { count: open })} onClick={onNextOpen}>
-          {t("reviews.summary.nextOpen")}
-        </AppButton>
-        {actions.map((action) => (
-          <AppButton
-            key={action}
-            size="sm"
-            variant={action === primary ? "primary" : action === "scrap" ? "ghost" : "secondary"}
-            className={action === "scrap" ? "app-status-text-error" : undefined}
-            aria-expanded={pending === action}
-            disabled={busy || !actionAvailable(action, review, state)}
-            title={action === "merge" && !review.summary.callerCanMerge ? t("reviews.merge.waiting", { count: uncovered }) : undefined}
-            onClick={() => {
-              setPending(pending === action ? null : action);
-            }}
-          >
-            {t(ACTION_LABEL_KEYS[action])}
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
+          <AppButton size="sm" variant="ghost" disabled={open === 0} title={t("reviews.summary.openItems", { count: open })} onClick={onNextOpen}>
+            {t("reviews.summary.nextOpen")}
           </AppButton>
-        ))}
+          {actions.map((action) => (
+            <AppButton
+              key={action}
+              size="sm"
+              variant={action === primary ? "primary" : action === "scrap" ? "ghost" : "secondary"}
+              className={action === "scrap" ? "app-status-text-error" : undefined}
+              aria-expanded={pending === action}
+              disabled={busy || !actionAvailable(action, review, state)}
+              title={action === "merge" && !review.summary.callerCanMerge ? t("reviews.merge.waiting", { count: uncovered }) : undefined}
+              onClick={() => {
+                setPending(pending === action ? null : action);
+              }}
+            >
+              {t(ACTION_LABEL_KEYS[action])}
+            </AppButton>
+          ))}
+        </div>
       </div>
       {!callerCanDecide(review) ? <p className="app-text-muted text-sm">{t("reviews.decisions.notCurator")}</p> : null}
       {pending !== null ? (

@@ -126,7 +126,7 @@ function ReviewRow({ entry, compact }: { entry: ReviewListEntry; compact: boolea
           <ReviewStateBadge state={entry.changeSet.state} />
         </span>
         <span className="app-text-muted flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          <span>{meta.join(", ")}</span>
+          <span className="inline-block first-letter:uppercase">{meta.join(", ")}</span>
           {counts !== null && counts.conflict > 0 ? (
             <span className="app-chip app-chip-danger px-1.5 py-0.5">{t("reviews.index.conflicts", { count: counts.conflict })}</span>
           ) : null}
