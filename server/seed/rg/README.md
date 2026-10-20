@@ -16,15 +16,18 @@ own items. No server, connector or web app code knows the RG.
 | `label_list` | **RG labels**: v1's nine core labels and the campaign's (`rg-derived/items/label-lists/rg-core-labels.json`) |
 | `annotation_guideline` | **the guideline** rebuilt from them by "Build the annotation guideline" (`rg-derived/items/artifacts/annotation-guideline.md`) |
 | `corpus_description` | **Corpus description**: what the entries are, their languages, how segment paths look (`rg-derived/items/artifacts/corpus-description.md`) |
-| `term_properties` | **Term properties**: `stringInRG` and `stringInRGX` as triggers, `skos:example`, `skos:editorialNote` (`rg-derived/items/artifacts/term-properties.json`) |
+| `term_properties` | **Term properties**: `skos:altLabel` as the trigger, as RGO keeps register forms (the old `rg:stringInRG` and `rg:stringInRGX` until the old core retires), IAO's usage example and `skos:example`, `skos:scopeNote` and `skos:editorialNote` (`rg-derived/items/artifacts/term-properties.json`) |
 | `abbreviation_table` | **v1's 561 RG abbreviations** from the Embedding package (`rg-derived/items/artifacts/rg-abbreviations.json`) |
 | `reference_vocabularies` | **the historians' taxonomy** as a reference vocabulary for the term matcher (`rg-derived/items/artifacts/reference-vocabularies.json`) |
-| `ontology_conventions` | **RG modelling conventions** after v1's `docs/rg1-377.ttl` (`items/artifacts/modelling-conventions.md`) |
+| `ontology_conventions` | **RG modelling conventions** for FCO, FCX and RGO after Daniel Motz's worked regests and extraction guide (`items/artifacts/modelling-conventions.md`) |
+| `upstream_modules` | **Upstream ontology modules**: Daniel's six files, each pinned by repository, commit `d084bada`, path, SHA-256 and licence (`items/artifacts/upstream-ontology-modules.json`) |
 
-Besides: the ontology (the core `core@d9cb1be6` with the campaign's general Event and State
-classes, `items/ontology-modules/` and `rg-derived/items/ontology-modules/`), "RG core
-shapes", the campaign's competency questions, the few-shot examples with the starter set,
-the reviewed annotation sets, the historians' taxonomy (`rg-derived/items/artifacts/historians-taxonomy.md`,
+Besides: the ontology, which builds on Daniel Motz's stack (FCO 0.7.0, FCX 0.1.4, RGO 0.5.0, branch
+`rgo-0.5.0-rg-vi-02029` at `d084bada`; `rg-derived/items/ontology-modules/upstream-*.ttl`, his files'
+triples unchanged, CC BY 4.0) with the bridge "Old RG core 0.1.0 to FCO and RGO"; the old core
+(`core@d9cb1be6` and the campaign's classes) stays until the move retires it
+([ontology-move.md](../../../docs/demo/rg/ontology-move.md)); "RG core shapes", the campaign's
+competency questions, the few-shot examples with the starter set, the reviewed annotation sets, the historians' taxonomy (`rg-derived/items/artifacts/historians-taxonomy.md`,
 v1 `main@1390cd8`, reference only), and the host's checked context sizes. The corpus is RG
 1 to RG 10 from `HisQu/RG_data`, one document per Petentenvita, `head` and `subentry`
 segments (`corpus/segmentation.json`); a sample by default.

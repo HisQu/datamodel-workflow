@@ -29,6 +29,11 @@ from dmw.content.process.definition_checks import (
 )
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.term_alignment.upstream_modules import (
+    UPSTREAM_MODULES_ROLE,
+    UPSTREAM_MODULES_SCHEMA,
+    UpstreamModules,
+)
 from dmw.seeding import read_process_seed
 from dmw.seeding.saved_runs import SavedRun
 from dmw.threads import RecordedThread
@@ -62,6 +67,7 @@ DATA_KINDS: Final = frozenset(
 or skills, which come from the library."""
 OWL_CLASS: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#Class")
 RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
+DANIELS_COMMIT: Final = "d084badac5d580a3077d4bf033b3ecd6d304f35c"
 VERSION_REFERENCE: Final = re.compile(
     r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})@([0-9a-f]{40})"
 )
@@ -154,6 +160,39 @@ def test_every_label_names_a_class_of_the_ontology_modules() -> None:
         assert set(label.ontology_terms) <= classes, label.key
 
 
+def test_the_pinned_upstream_modules_are_bound_and_the_bridge_declares_no_term() -> None:
+    """Daniel Motz's modules enter unchanged, each pinned by commit and digest in the
+    artifact bound to `upstream_modules` (OM-P-2); the bridge only maps the old core."""
+    seed = read_process_seed(SEED_DIRECTORY)
+    artifacts = {
+        str(item.file.item_id): item.file.content
+        for item in seed.items
+        if isinstance(item.file.content, ArtifactContent)
+    }
+    (bindings,) = (a for a in artifacts.values() if a.schema_name == BINDINGS_SCHEMA)
+    pins = artifacts[bindings.content["roles"][UPSTREAM_MODULES_ROLE]]  # type: ignore[index, call-overload]
+    modules = {
+        str(item.file.item_id): item.path
+        for item in seed.items
+        if item.kind is ProjectItemKind.ONTOLOGY_MODULE
+    }
+
+    assert pins.schema_name == UPSTREAM_MODULES_SCHEMA
+    pinned = UpstreamModules.model_validate(pins.content).modules
+    assert {pin.commit for pin in pinned} == {DANIELS_COMMIT}
+    assert len(pinned) == 6
+    assert {pin.module for pin in pinned} <= modules.keys()
+    bridge = pyoxigraph.Store()
+    bridge.load(
+        (
+            RG_DERIVED_ITEMS / "ontology-modules" / "bridge-old-rg-core-to-fco-and-rgo.ttl"
+        ).read_bytes(),
+        format=pyoxigraph.RdfFormat.TURTLE,
+    )
+    declared = {quad.object for quad in bridge.quads_for_pattern(None, RDF_TYPE, None)}
+    assert declared == {pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#Ontology")}
+
+
 def test_the_historians_taxonomy_is_read_only_as_a_reference_vocabulary() -> None:
     naming = {
         path.name
@@ -171,7 +210,7 @@ def test_the_saved_runs_are_whole_recordings_with_their_change_sets() -> None:
     seed = read_process_seed(SEED_DIRECTORY)
     runs = [run for run in seed.saved_runs if isinstance(run, SavedRun)]
 
-    assert len(runs) == len(seed.saved_runs) == 7
+    assert len(runs) == len(seed.saved_runs) == 8
     for run in runs:
         recording = RecordedThread.model_validate(run.thread)
         require_recorded_digests(entries_as_recorded(recording))

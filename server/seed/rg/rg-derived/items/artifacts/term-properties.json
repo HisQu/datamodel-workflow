@@ -2,12 +2,15 @@
   "content": {
     "roles": {
       "example": [
+        "http://purl.obolibrary.org/obo/IAO_0000112",
         "http://www.w3.org/2004/02/skos/core#example"
       ],
       "note": [
+        "http://www.w3.org/2004/02/skos/core#scopeNote",
         "http://www.w3.org/2004/02/skos/core#editorialNote"
       ],
       "trigger": [
+        "http://www.w3.org/2004/02/skos/core#altLabel",
         "https://hisqu.de/ontology#stringInRG",
         "https://hisqu.de/ontology#stringInRGX"
       ]

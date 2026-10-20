@@ -1,8 +1,9 @@
 # Moving the RG project to Daniel Motz's ontology stack
 
-Status: **phase 1, inventory and plan, 2026-10-20.** Nothing has moved yet. Phase 2 runs the
-plan after Johannes or the orchestrator has answered the questions in section 5, because
-the mapping carries modelling decisions.
+Status: **phase 2 ran 2026-10-20/21** on the orchestrator's provisional answers (section 5):
+the prerequisites, OM-CS-1, OM-CS-2 and OM-CS-4 are merged, OM-CS-3 is an open proposal,
+OM-CS-5 to OM-CS-7 are left. What was built, decided on the way and found:
+[ontology-move-phase-2.md](ontology-move-phase-2.md). Phase 1 (inventory and plan) is below.
 
 Decision being carried out: the RG path builds on branch `rgo-0.5.0-rg-vi-02029` of
 `HisQu/Ontology-Development`, commit `d084badac5d580a3077d4bf033b3ecd6d304f35c` (Daniel

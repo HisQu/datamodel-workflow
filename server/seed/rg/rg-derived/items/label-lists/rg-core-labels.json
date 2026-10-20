@@ -10,7 +10,7 @@
       "key": "person",
       "name": "Person",
       "ontology_terms": [
-        "https://hisqu.de/ontology#Person"
+        "https://hisqu.de/fco#Person"
       ]
     },
     {
@@ -20,7 +20,7 @@
       "key": "group",
       "name": "Gruppe",
       "ontology_terms": [
-        "https://hisqu.de/ontology#Group"
+        "https://hisqu.de/fco#Group"
       ]
     },
     {
@@ -30,7 +30,7 @@
       "key": "institution",
       "name": "Institution",
       "ontology_terms": [
-        "https://hisqu.de/ontology#Institution"
+        "https://hisqu.de/fco#Institution"
       ]
     },
     {
@@ -40,7 +40,7 @@
       "key": "actor_role",
       "name": "Akteur-Rolle",
       "ontology_terms": [
-        "https://hisqu.de/ontology#ActorRole"
+        "https://hisqu.de/fco#ActorRole"
       ]
     },
     {
@@ -50,7 +50,7 @@
       "key": "place",
       "name": "Ort",
       "ontology_terms": [
-        "https://hisqu.de/ontology#Place"
+        "https://hisqu.de/fco#Place"
       ]
     },
     {
@@ -60,7 +60,7 @@
       "key": "diocese",
       "name": "Diözese",
       "ontology_terms": [
-        "https://hisqu.de/ontology#Diocesis"
+        "https://hisqu.de/rgo#Diocesis"
       ]
     },
     {
@@ -70,7 +70,7 @@
       "key": "event",
       "name": "Ereignis",
       "ontology_terms": [
-        "https://hisqu.de/ontology#Event"
+        "https://hisqu.de/fco#Event"
       ]
     },
     {
@@ -80,7 +80,7 @@
       "key": "state",
       "name": "Zustand",
       "ontology_terms": [
-        "https://hisqu.de/ontology#State"
+        "https://hisqu.de/fco#State"
       ]
     },
     {
@@ -90,7 +90,7 @@
       "key": "curial_unit_of_transmission",
       "name": "Kuriale Überlieferungseinheit",
       "ontology_terms": [
-        "https://hisqu.de/ontology#CurialUnitOfTransmission"
+        "https://hisqu.de/rgo#CurialUnitOfTransmission"
       ]
     },
     {
@@ -139,7 +139,7 @@
       "key": "dispensation",
       "name": "Dispens",
       "ontology_terms": [
-        "https://hisqu.de/ontology#Dispensation"
+        "https://hisqu.de/rgo#DispensationEvent"
       ]
     },
     {
@@ -164,7 +164,7 @@
       "key": "litigation",
       "name": "Rechtsstreit",
       "ontology_terms": [
-        "https://hisqu.de/ontology#Litigation"
+        "https://hisqu.de/rgo#LitigationEvent"
       ]
     },
     {
@@ -200,7 +200,7 @@
       "key": "provision_si_neutri",
       "name": "Provision si neutri",
       "ontology_terms": [
-        "https://hisqu.de/ontology#ProvisionSiNeutri"
+        "https://hisqu.de/rgo#ProvisionEvent"
       ]
     },
     {
@@ -212,7 +212,7 @@
       "key": "renewed_provision",
       "name": "Erneute Provision",
       "ontology_terms": [
-        "https://hisqu.de/ontology#RenewedProvision"
+        "https://hisqu.de/rgo#ProvisionEvent"
       ]
     },
     {
@@ -251,7 +251,7 @@
       "key": "benefice_holding",
       "name": "Pfründenbesitz",
       "ontology_terms": [
-        "https://hisqu.de/ontology#BeneficeHolding"
+        "https://hisqu.de/rgo#BeneficeHoldingState"
       ]
     },
     {
@@ -301,7 +301,7 @@
       "key": "expectative_entitlement",
       "name": "Expektanzberechtigung",
       "ontology_terms": [
-        "https://hisqu.de/ontology#ExpectativeEntitlement"
+        "https://hisqu.de/rgo#BeneficeExpectancyState"
       ]
     },
     {

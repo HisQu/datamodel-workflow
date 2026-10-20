@@ -1,0 +1,127 @@
+# dmw-ontology-module/1
+# item_id: 01a15b45-dd91-7656-b182-e984ab34e57e
+# name: RGO 0.5.0: core
+
+@prefix : <https://hisqu.de/rgo#> .
+@prefix bibo: <http://purl.org/ontology/bibo/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix doap: <http://usefulinc.com/ns/doap#> .
+@prefix fco: <https://hisqu.de/fco#> .
+@prefix hico: <http://purl.org/emmedi/hico/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rgo: <https://hisqu.de/rgo#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obo:IAO_0000112 a owl:AnnotationProperty ;
+    rdfs:label "Verwendungsbeispiel"@de , "example of usage"@en .
+
+obo:IAO_0000115 a owl:AnnotationProperty ;
+    rdfs:label "Definition"@de , "definition"@en .
+
+obo:IAO_0000118 a owl:AnnotationProperty ;
+    rdfs:label "Alternatives Label"@de , "alternative label"@en .
+
+obo:IAO_0100001 a owl:AnnotationProperty ;
+    obo:IAO_0000115 "Points from a deprecated (owl:deprecated) term to the term that replaces\r\nit."@en , "Verweist von einem veralteten (owl:deprecated) Begriff auf den Begriff, der\r\nihn ersetzt."@de ;
+    rdfs:label "ersetzender Begriff"@de , "term replaced by"@en .
+
+<https://hisqu.de/rgo> a owl:Ontology ;
+    dcterms:created "2026-05-17"^^xsd:date ;
+    dcterms:creator <https://orcid.org/0009-0005-5380-5464> ;
+    dcterms:description "Die Kernontologie des Repertorium Germanicum modelliert die grundlegenden Strukturelemente\r\npäpstlicher Kanzleiregister des 14. und 15. Jahrhunderts: Strukturelemente, Faktoide, Personen,\r\nEreignisse, Beteiligungen, Quellennachweise, Datumsangaben und Fundstellen. Sie bildet die semantische \r\nGrundlage für die digitale Edition und maschinelle Erschließung der RG-Bände.\r\n\r\nZukünftige Versionen werden formale Alignments zu CIDOC-CRM, der NFDIcore-Ontologie oder der\r\nnfdi4culture-Ontologie enthalten."@de , "The core ontology of the Repertorium Germanicum models the fundamental structural elements\r\nof 14th- and 15th-century papal chancery registers: structural elements, factoids, persons,\r\nevents, participations, source references, dates, and locations in sources. It provides the semantic \r\nfoundation for the digital edition and computational indexing of the RG volumes.\r\n\r\nFuture versions will include formal alignments to CIDOC-CRM, the NFDIcore ontology, and the\r\nnfdi4culture ontology."@en ;
+    dcterms:language <http://id.loc.gov/vocabulary/iso639-1/de> , <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    dcterms:modified "2026-10-14"^^xsd:date ;
+    dcterms:publisher <https://hisqu.de> ;
+    dcterms:title "Repertorium Germanicum - Core Ontology"@en , "Repertorium Germanicum - Kernontologie"@de ;
+    bibo:status "Ontology Specification Draft"@en ;
+    vann:preferredNamespacePrefix "rgo" ;
+    vann:preferredNamespaceUri "https://hisqu.de/rgo#" ;
+    doap:repository <https://github.com/HisQu/Ontology-Development> ;
+    rdfs:comment "Diese Ontologie befindet sich in aktiver Entwicklung. Alignments zu CIDOC-CRM, NFDIcore \r\nund nfdi4culture sind für eine spätere Version geplant. Die entsprechenden Mapping-Properties \r\n(owl:equivalentClass, skos:exactMatch, skos:closeMatch) werden dann ergänzt."@de , "This ontology is under active development. Alignments to CIDOC-CRM, NFDIcore, and \r\nnfdi4culture are planned for a future release. The corresponding mapping properties \r\n(owl:equivalentClass, skos:exactMatch, skos:closeMatch) will be added at that point."@en ;
+    rdfs:label "Repertorium Germanicum Core Ontology"@en , "Repertorium Germanicum Kernontologie"@de ;
+    owl:imports prov: , fco: , <https://viewsari.ise.fiz-karlsruhe.de/ontology/> ;
+    owl:versionIRI <https://hisqu.de/rgo/0.5.0> ;
+    owl:versionInfo "0.5.0" .
+
+:EcclesiasticalInstitution a owl:Class ;
+    obo:IAO_0000112 "Das Stift St. Severi in Erfurt, an das das Kanonikat\r\n\"can. et preb. eccl. s. Severi Erford.\" gebunden ist."@de , "The collegiate church of St Severus, Erfurt, to which the canonry\r\n\"can. et preb. eccl. s. Severi Erford.\" is attached."@en ;
+    obo:IAO_0000115 "An institution within the Christian church serving a spiritual\r\npurpose — collegiate church, cathedral chapter, monastery, parish church as\r\na corporate body. As an fco:Institution it is an actor, not a building or\r\nplace."@en , "Eine Institution innerhalb der christlichen Kirche, die einem\r\ngeistlichen Zweck dient — Stift, Domkapitel, Kloster, Pfarrkirche als\r\nKörperschaft. Als fco:Institution ist sie ein Akteur, nicht ein Gebäude\r\noder Ort."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Ecclesiastical Institution"@en , "Kirchliche Institution"@de ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Kirchliche_Institution> , <http://hisqu.de/rg_ontology/ontology/hat_Ort> , <http://hisqu.de/rg_ontology/ontology/hat_Patrozinium> ;
+    rdfs:subClassOf fco:Institution ;
+    skos:scopeNote "Mirrors Kirchliche_Institution of the historians' ontology.\r\nDeliberately NOT yet adopted (pay-as-you-go): hat_Patrozinium — the\r\npatrocinium (\"s. Severi\") is strictly its own entity, not to be conflated\r\nwith the institution — and hat_Ort (Erfurt as place). Each is one class +\r\nproperty away when needed."@en , "Spiegelt Kirchliche_Institution der Historiker-Ontologie.\r\nBewusst NOCH NICHT übernommen (pay-as-you-go): hat_Patrozinium — das\r\nPatrozinium (\"s. Severi\") ist streng genommen eine eigene Entität, nicht\r\nmit der Institution zu verwechseln — und hat_Ort (Erfurt als Ort). Beide\r\nsind bei Bedarf je eine Klasse + Property entfernt."@de .
+
+:algorithmic-extraction a hico:InterpretationCriterion , owl:NamedIndividual , skos:Concept ;
+    obo:IAO_0000115 "Begründungstyp: Output eines LLM- oder regelbasierten\r\nExtraktionslaufs. Modell-, Prompt- und Parameterdetails liegen als\r\nLaufmetadaten am fcx:ExtractionRun, nicht am Kriterium (CQ-H2:\r\nReview-Worklist = Aussagen, die AUSSCHLIESSLICH hierauf beruhen)."@de , "Criterion: output of an LLM-based or rule-based extraction run.\r\nModel, prompt, and parameter detail lives as run metadata on the\r\nfcx:ExtractionRun, not on the criterion (CQ-H2: review worklist = assertions\r\nresting SOLELY on this)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "algorithmic extraction"@en , "algorithmische Extraktion"@de ;
+    skos:inScheme :interpretation-criteria .
+
+:attachedToInstitution a owl:ObjectProperty ;
+    obo:IAO_0000115 "Assigns to a benefice the ecclesiastical institution to which it\r\nis attached. Mirrors bezieht_sich_auf_kirchliche_Institution of the\r\nhistorians' ontology."@en , "Weist einer Pfründe die kirchliche Institution zu, an die sie\r\ngebunden ist. Spiegelt bezieht_sich_auf_kirchliche_Institution der\r\nHistoriker-Ontologie."@de ;
+    rdfs:domain :Benefice ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "attached to institution"@en , "gebunden an Institution"@de ;
+    rdfs:range :EcclesiasticalInstitution ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/bezieht_sich_auf_kirchliche_Institution> ;
+    skos:scopeNote "Convention: the link is asserted on the CANONICAL benefice.\r\nSource-near proxy benefices stay unlinked; their institutional attachment\r\nfollows through the identification layer\r\n(EntityIdentificationAssertion)."@en , "Konvention: Die Zuweisung erfolgt an der KANONISCHEN Pfründe.\r\nQuellennahe Proxy-Pfründen bleiben unverknüpft; ihre Institutionsbindung\r\nergibt sich über die Identifikationsschicht\r\n(EntityIdentificationAssertion)."@de .
+
+:claim-inference a hico:InterpretationType , owl:NamedIndividual , skos:Concept ;
+    obo:IAO_0000112 "RG III 01482: aus der Provision (/1) und der Annatenzahlung (/2)\r\nwird geschlossen, dass die Annate für das Thesaurariat gezahlt wurde."@de , "RG III 01482: from the provision (/1) and the annate payment (/2)\r\nit is inferred that the annate was paid for the treasurership."@en ;
+    obo:IAO_0000115 "Interpretation type: derivation of new assertions from existing\r\nassertions (factoids or earlier inferences) rather than from source text.\r\nThe results are fco:Assertion nodes but not fco:Factoid nodes; they point\r\nto their premises via prov:wasDerivedFrom."@en , "Interpretationstyp: Ableitung neuer Aussagen aus bereits\r\nvorliegenden Aussagen (Faktoiden oder früheren Schlüssen) statt aus dem\r\nQuelltext. Die Ergebnisse sind fco:Assertion-Knoten, aber keine\r\nfco:Factoid-Knoten; sie verweisen über prov:wasDerivedFrom auf ihre\r\nPrämissen."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Schluss aus Aussagen"@de , "claim inference"@en ;
+    skos:inScheme :interpretation-types .
+
+:content-extraction a hico:InterpretationType , owl:NamedIndividual , skos:Concept ;
+    obo:IAO_0000115 "Interpretation type: derivation of mentions, attestations, and\r\nfactoids from source text fragments (fco:ExtractedContent artefacts)."@en , "Interpretationstyp: Gewinnung von Erwähnungen, Attestationen und\r\nFaktoiden aus Quelltextfragmenten (fco:ExtractedContent-Artefakte)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Inhaltsextraktion"@de , "content extraction"@en ;
+    skos:inScheme :interpretation-types .
+
+:contextual-inference a hico:InterpretationCriterion , owl:NamedIndividual , skos:Concept ;
+    obo:IAO_0000112 "A provision and a later annate payment in the same vita are\r\nrelated to each other (RG III 01482)."@en , "Eine Provision und eine spätere Annatenzahlung derselben Vita\r\nwerden aufeinander bezogen (RG III 01482)."@de ;
+    obo:IAO_0000115 "Begründungstyp: Schluss aus gemeinsam auftretenden Aussagen\r\ninnerhalb desselben Kohärenzkontexts (im RG: derselben Petentenvita), ohne\r\nexternes Wissen — im Unterschied zu :prosopographical-inference."@de , "Criterion: inference from co-occurring assertions within the same\r\ncoherence context (in the RG: the same petitioner's vita), without external\r\nknowledge — as opposed to :prosopographical-inference."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Schluss aus dem Kontext"@de , "contextual inference"@en ;
+    skos:inScheme :interpretation-criteria .
+
+:editorial-convention a hico:InterpretationCriterion , owl:NamedIndividual , skos:Concept ;
+    obo:IAO_0000115 "Begründungstyp: Schluss aus den formelhaften Abkürzungs- und\r\nDarstellungskonventionen der Edition (im RG z. B.: \"ux.\" unmittelbar nach\r\nName und Konjunktion referiert auf die vorangehende männliche Person) —\r\ndie typische Begründung hermeneutisch fundierter Adjudikationen (CQ-H3)."@de , "Criterion: inference from the edition's formulaic abbreviation and\r\npresentation conventions (in the RG e.g.: \"ux.\" immediately after a name\r\nand conjunction refers to the preceding male person) — the typical grounds\r\nof hermeneutically founded adjudications (CQ-H3)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "editorial convention"@en , "editorische Konvention"@de ;
+    skos:inScheme :interpretation-criteria .
+
+:editors-index a hico:InterpretationCriterion , owl:NamedIndividual , skos:Concept ;
+    obo:IAO_0000115 "Begründungstyp: Übernahme einer Zuordnung aus den Registern und\r\nIndizes der RG-Herausgeber (CQ-H1: Identifikation qua editorischem\r\nIndex, unterschieden vom eigenen prosopographischen Schluss)."@de , "Criterion: adoption of an assignment from the RG editors'\r\nregisters and indices (CQ-H1: identification via the editorial index, as\r\ndistinct from one's own prosopographical inference)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Herausgeber-Index"@de , "editors' index"@en ;
+    skos:inScheme :interpretation-criteria .
+
+:entity-identification a hico:InterpretationType , owl:NamedIndividual , skos:Concept ;
+    obo:IAO_0000115 "Interpretation type: identification of an entity evidence set with\r\na canonical or external entity (fco:EntityIdentificationAssertion)."@en , "Interpretationstyp: Identifikation einer Entitätsevidenzmenge mit\r\neiner kanonischen oder externen Entität\r\n(fco:EntityIdentificationAssertion)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Entitätsidentifikation"@de , "entity identification"@en ;
+    skos:inScheme :interpretation-types .
+
+:interpretation-criteria a owl:NamedIndividual , skos:ConceptScheme ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "RG interpretation criteria"@en , "RG-Interpretationskriterien"@de .
+
+:interpretation-types a owl:NamedIndividual , skos:ConceptScheme ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "RG interpretation types"@en , "RG-Interpretationstypen"@de .
+
+:prosopographical-inference a hico:InterpretationCriterion , owl:NamedIndividual , skos:Concept ;
+    obo:IAO_0000115 "Begründungstyp: Schluss aus externem prosopographischem Wissen\r\n(Ämterlaufbahnen, Normdaten, Forschungsliteratur) — die typische Begründung\r\nnicht-textgegründeter Interpretationen (CQ-H1)."@de , "Criterion: inference from external prosopographical knowledge\r\n(career patterns, authority files, scholarship) — the typical grounds of\r\nnon-text-grounded interpretations (CQ-H1)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "prosopographical inference"@en , "prosopographischer Schluss"@de ;
+    skos:inScheme :interpretation-criteria .

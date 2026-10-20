@@ -1,0 +1,62 @@
+{
+  "content": {
+    "description": "Daniel Motz's ontology stack for the RG path: FCO 0.7.0, FCX 0.1.4 and RGO 0.5.0, branch rgo-0.5.0-rg-vi-02029 of HisQu/Ontology-Development, pinned by commit until Daniel tags a release.",
+    "modules": [
+      {
+        "commit": "d084badac5d580a3077d4bf033b3ecd6d304f35c",
+        "licence": "CC BY 4.0",
+        "module": "01a15b45-dd91-7656-b182-e982153b13b2",
+        "path": "src/ontology/fco.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "7f3a503bc5a496eacd7f6ca4341cf661abd7ebe1dd7fd147f13ee89b4c1d5ff3"
+      },
+      {
+        "commit": "d084badac5d580a3077d4bf033b3ecd6d304f35c",
+        "licence": "CC BY 4.0",
+        "module": "01a15b45-dd91-7656-b182-e983d64b9d79",
+        "path": "src/ontology/fco_extraction.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "b19037137c3eeb53c6d728fd2027ff93503107f34a71f22397fae9c12cf45355"
+      },
+      {
+        "commit": "d084badac5d580a3077d4bf033b3ecd6d304f35c",
+        "licence": "CC BY 4.0",
+        "module": "01a15b45-dd91-7656-b182-e984ab34e57e",
+        "path": "src/ontology/rgo_core.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "fcf3e5d3e245c3e7df6edab0933fff0d827b2f02700125b9c7e9757b207b1afc"
+      },
+      {
+        "commit": "d084badac5d580a3077d4bf033b3ecd6d304f35c",
+        "licence": "CC BY 4.0",
+        "module": "01a15b45-dd91-7656-b182-e9858a5a9c54",
+        "path": "src/ontology/rgo_bibliography.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "372254fa94e3701b796e13596cc937c02603ef44915af6cbaa4e1c7842a4a15f"
+      },
+      {
+        "commit": "d084badac5d580a3077d4bf033b3ecd6d304f35c",
+        "licence": "CC BY 4.0",
+        "module": "01a15b45-dd91-7656-b182-e98661b97914",
+        "path": "src/ontology/rgo_events.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "948dbfcab66eb91511d3a92005a136010b001bd1f4118c0db15691f9abbac8d5"
+      },
+      {
+        "commit": "d084badac5d580a3077d4bf033b3ecd6d304f35c",
+        "licence": "CC BY 4.0",
+        "module": "01a15b45-dd91-7656-b182-e98739ed070e",
+        "path": "src/ontology/rgo_geo.ttl",
+        "repository": "https://github.com/HisQu/Ontology-Development",
+        "sha256": "8f82cbf655bbb9c2608936a89b3197b29d049e3eb23f75c06b3b68a3cd35d3d8"
+      }
+    ]
+  },
+  "derived_from": [],
+  "description": "Where each of Daniel Motz's module files comes from: repository, commit, path, SHA-256 and licence.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a15b45-dd91-7656-b182-e9889e3b91b3",
+  "media_type": "application/json",
+  "name": "Upstream ontology modules",
+  "schema": "dmw-upstream-modules/1"
+}

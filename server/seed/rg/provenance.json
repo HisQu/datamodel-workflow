@@ -3,84 +3,82 @@
   "items": {
     "01a15806-d722-75c5-a78e-28c64e2dc86f": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/label-lists/rg-core-labels.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@ad29334f1231e46b18894e8ffdf5a4bc4abb13f3",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@3b7880f7d291cec10c85602c17c53cf8a25a221c",
       "kind": "label_list",
       "made_by": {
-        "change_set_id": "01a1598d-0fad-731d-adb0-85a669645d58",
+        "change_set_id": "01a15b4f-6ee7-77fd-9a31-2136e89d9d46",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "RG core labels (v1)",
-      "reference": "01a15806-d722-75c5-a78e-28c64e2dc86f@433b64659a0bd6d25ea7258bdaea27f2835b863d"
+      "reference": "01a15806-d722-75c5-a78e-28c64e2dc86f@668fe458ca708e69d9207593a9385d057fd61b94"
     },
     "01a15806-d722-75c5-a78e-28c778ca98ac": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/artifacts/annotation-guideline.md",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@f969bdf76e366020851ba5f05441e9e500cd172d",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@42d8379e52c421295d7549b505f357c29e952f71",
       "kind": "artifact",
       "made_by": {
-        "change_set_id": "01a15990-f728-7227-9f66-7aca0af06003",
-        "origin_entries": [
-          "01a15990-f51e-741c-ab3b-de3e7c2f7c5e#4"
-        ],
-        "thread": "01a15990-f51e-741c-ab3b-de3e7c2f7c5e",
-        "workflow": "01a15806-d722-75c5-a78e-28bb2699dcbe@694d30b4cada405991b950da65a9202c65c42b48"
+        "change_set_id": "01a15b20-5f09-776b-8f17-dd19aed86893",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
       },
       "name": "Annotation guideline",
-      "reference": "01a15806-d722-75c5-a78e-28c778ca98ac@a8161ebbe81d51d863601b81f68b718ddb17b10b"
+      "reference": "01a15806-d722-75c5-a78e-28c778ca98ac@72fbf3b3093ee9c842a59a0b985934e9cb9ca421"
     },
     "01a15806-d722-75c5-a78e-28c8d9a4f8ba": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "items/artifacts/modelling-conventions.md",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@07786166a895ea41d7417e472d6bbc3d1da94e03",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
       "kind": "artifact",
       "made_by": {
-        "change_set_id": "01a158e4-8b4f-72ba-bf04-85f49da29fba",
+        "change_set_id": "01a15b65-bbb4-72de-8117-235d0f8f6c2d",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "Modelling conventions for the RG",
-      "reference": "01a15806-d722-75c5-a78e-28c8d9a4f8ba@8525b7b7f57ad1265257a95d2ce610e05f072ada"
+      "reference": "01a15806-d722-75c5-a78e-28c8d9a4f8ba@72fbd75e37a7e532a4a60453d8b544c97af0ead3"
     },
     "01a15806-d722-75c5-a78e-28c9948827b1": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/artifacts/rg-abbreviations.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@42d8379e52c421295d7549b505f357c29e952f71",
       "kind": "artifact",
       "made_by": {
-        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "change_set_id": "01a15b20-5f09-776b-8f17-dd19aed86893",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "RG abbreviations",
-      "reference": "01a15806-d722-75c5-a78e-28c9948827b1@1fae574580810634a4e38feb8ec19f18b4f970c4"
+      "reference": "01a15806-d722-75c5-a78e-28c9948827b1@736f0beadeddc0da387e5455fb2d34d5fdca0188"
     },
     "01a15806-d722-75c5-a78e-28ca80ecc384": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/ontology-modules/rgo-core.ttl",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@0fdeccc1d63d042466ee92e87640ff6a6b8b8d8c",
       "kind": "ontology_module",
       "made_by": {
-        "change_set_id": "01a158ef-6631-73fa-9424-7ad55e4d9b47",
+        "change_set_id": "01a15b1f-f3d2-73e5-a2ce-a76aac08ef68",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -90,14 +88,14 @@
     },
     "01a15806-d722-75c5-a78e-28cbd3a18305": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/ontology-modules/rgo-assertions.ttl",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@36a99aa3b5203ebc10a51c380f2210acfa6a8882",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@a8558ede4511bcf6e9aad9b931f330921164a3c9",
       "kind": "ontology_module",
       "made_by": {
-        "change_set_id": "01a1597f-765e-73a1-9b0e-563eb99c05b0",
+        "change_set_id": "01a15b20-401d-706b-892d-871cdf4a7322",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -107,14 +105,14 @@
     },
     "01a15806-d722-75c5-a78e-28cc6ab1ba44": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "items/ontology-modules/rgo-bibliography.ttl",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@cb91294eb8dc809a11b52a3494beb52b67fbe6cd",
       "kind": "ontology_module",
       "made_by": {
-        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "change_set_id": "01a15b1f-c55e-77e9-adfd-a78fec8e0a67",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -124,14 +122,14 @@
     },
     "01a15806-d722-75c5-a78e-28cd84a22a13": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "items/ontology-modules/rgo-persons.ttl",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@cb91294eb8dc809a11b52a3494beb52b67fbe6cd",
       "kind": "ontology_module",
       "made_by": {
-        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "change_set_id": "01a15b1f-c55e-77e9-adfd-a78fec8e0a67",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -141,14 +139,14 @@
     },
     "01a15806-d722-75c5-a78e-28ce36204c2f": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "items/ontology-modules/rgo-provenance.ttl",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@cb91294eb8dc809a11b52a3494beb52b67fbe6cd",
       "kind": "ontology_module",
       "made_by": {
-        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "change_set_id": "01a15b1f-c55e-77e9-adfd-a78fec8e0a67",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -158,14 +156,14 @@
     },
     "01a15806-d722-75c5-a78e-28cfd6581ca4": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "items/ontology-modules/rgo-geo.ttl",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@cb91294eb8dc809a11b52a3494beb52b67fbe6cd",
       "kind": "ontology_module",
       "made_by": {
-        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "change_set_id": "01a15b1f-c55e-77e9-adfd-a78fec8e0a67",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -175,14 +173,14 @@
     },
     "01a15806-d722-75c5-a78e-28d02b543784": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/few-shot-examples/rg1-377-voginelet.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@cb91294eb8dc809a11b52a3494beb52b67fbe6cd",
       "kind": "few_shot_example",
       "made_by": {
-        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "change_set_id": "01a15b1f-c55e-77e9-adfd-a78fec8e0a67",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -192,31 +190,31 @@
     },
     "01a15813-fcfe-71bb-91fa-90466cbea31c": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/artifacts/historians-taxonomy.md",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@abfcd8a4ae1beb28619d0d9ae84394a0897de6fc",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@42d8379e52c421295d7549b505f357c29e952f71",
       "kind": "artifact",
       "made_by": {
-        "change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
+        "change_set_id": "01a15b20-5f09-776b-8f17-dd19aed86893",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "Historians' taxonomy (reference, v1 main 1390cd8)",
-      "reference": "01a15813-fcfe-71bb-91fa-90466cbea31c@9c70c5e7db8ffcc5b1985293f011b2a795c31499"
+      "reference": "01a15813-fcfe-71bb-91fa-90466cbea31c@ad99d2650a13f7c0f2356f99ef9a29603b8d0ffd"
     },
     "01a1581a-fef2-7434-b873-cca1acb8c276": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/capability-overrides/context-sizes-the-host-checked.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@cc312b998f804ed537bdc115c55492b612ca583c",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@e3867e69401f9119a031c8b011f5036354d448e1",
       "kind": "capability_overrides",
       "made_by": {
-        "change_set_id": "01a1588c-1c28-7185-a46a-905fea8993dd",
+        "change_set_id": "01a15b1f-d943-7562-b786-cd9ff3225562",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -226,141 +224,133 @@
     },
     "01a158b0-3cd3-70b5-975c-0f5b1c20c838": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/artifacts/term-properties.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@8cc5b2bb48aff6e26c13e1604665415e04cb0152",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@3b7880f7d291cec10c85602c17c53cf8a25a221c",
       "kind": "artifact",
       "made_by": {
-        "change_set_id": "01a158b0-3cd7-73f6-a7f1-a7fce1edfa87",
+        "change_set_id": "01a15b4f-6ee7-77fd-9a31-2136e89d9d46",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "Term properties",
-      "reference": "01a158b0-3cd3-70b5-975c-0f5b1c20c838@c7d06e1682e77389dd723e66ea8b5f3354594b95"
+      "reference": "01a158b0-3cd3-70b5-975c-0f5b1c20c838@f9d552c7cecf5e42142e4077ea5ec597d3b51fd7"
     },
     "01a158b2-20e4-71fc-bd55-4139207cdec3": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/artifacts/corpus-description.md",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@b2e4da199233ff955d7719bb994fa83b7cc16604",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@42d8379e52c421295d7549b505f357c29e952f71",
       "kind": "artifact",
       "made_by": {
-        "change_set_id": "01a158c5-8604-7721-bb68-05755ead9991",
+        "change_set_id": "01a15b20-5f09-776b-8f17-dd19aed86893",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "Corpus description",
-      "reference": "01a158b2-20e4-71fc-bd55-4139207cdec3@42c004f797501604dfa138b4951d8f6bdf9b26bd"
+      "reference": "01a158b2-20e4-71fc-bd55-4139207cdec3@e93d94ceed494a62ff68c88a97dc14d6d6d22b99"
     },
     "01a158c8-088b-739e-9a96-da7135ceabc4": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/artifacts/annotations-of-10300058.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@7908312e364a3c93ccc183da8658ebcc45643002",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@42d8379e52c421295d7549b505f357c29e952f71",
       "kind": "artifact",
       "made_by": {
-        "change_set_id": "01a158c8-088e-76b7-a9c1-b7c85ffb7ee0",
-        "origin_entries": [
-          "01a158c5-e5e4-71e3-af9c-bf7576b9ae45#12"
-        ],
-        "thread": "01a158c5-e5e4-71e3-af9c-bf7576b9ae45",
-        "workflow": "01a15806-d722-75c5-a78e-28ba8305c95a@508be01c4f4831a191dd1b06303d7273b8ac408e"
+        "change_set_id": "01a15b20-5f09-776b-8f17-dd19aed86893",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
       },
       "name": "Annotations of 10300058",
-      "reference": "01a158c8-088b-739e-9a96-da7135ceabc4@f2abe5783775859c24ac507459f42e3aa53d9600"
+      "reference": "01a158c8-088b-739e-9a96-da7135ceabc4@3e956f4e4dae525590e9902326b5a0356a80c0f3"
     },
     "01a158e2-12df-7654-a0b9-a8537f281223": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/artifacts/annotations-of-10500240.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@9935f6aa30b1aba38d8d08b3c649023bc6d048f0",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@42d8379e52c421295d7549b505f357c29e952f71",
       "kind": "artifact",
       "made_by": {
-        "change_set_id": "01a158e2-12e4-70c9-bbd3-186c46fe073d",
-        "origin_entries": [
-          "01a158d6-7d5b-7153-a1c6-2c2d2bd3f182#8"
-        ],
-        "thread": "01a158d6-7d5b-7153-a1c6-2c2d2bd3f182",
-        "workflow": "01a15806-d722-75c5-a78e-28ba8305c95a@508be01c4f4831a191dd1b06303d7273b8ac408e"
+        "change_set_id": "01a15b20-5f09-776b-8f17-dd19aed86893",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
       },
       "name": "Annotations of 10500240",
-      "reference": "01a158e2-12df-7654-a0b9-a8537f281223@d8f30e5ce61bc6b9d8e0d066c4a23d976bc24cdb"
+      "reference": "01a158e2-12df-7654-a0b9-a8537f281223@d54b44a86496222ec0d15e751694d6c9df9f82d7"
     },
     "01a158e3-7313-7135-acd1-afebea5ce84e": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/artifacts/annotations-of-10700441.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@0f48db51a9a5367b79c247e2871af78915b9baca",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@42d8379e52c421295d7549b505f357c29e952f71",
       "kind": "artifact",
       "made_by": {
-        "change_set_id": "01a158e3-7317-77e0-85bb-4d83c45b51e0",
-        "origin_entries": [
-          "01a158d6-8635-70e0-b109-e0fa2bea0d94#8"
-        ],
-        "thread": "01a158d6-8635-70e0-b109-e0fa2bea0d94",
-        "workflow": "01a15806-d722-75c5-a78e-28ba8305c95a@508be01c4f4831a191dd1b06303d7273b8ac408e"
+        "change_set_id": "01a15b20-5f09-776b-8f17-dd19aed86893",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
       },
       "name": "Annotations of 10700441",
-      "reference": "01a158e3-7313-7135-acd1-afebea5ce84e@5a6354eb58037bda7b0ee4844e2c15196662630b"
+      "reference": "01a158e3-7313-7135-acd1-afebea5ce84e@fc5eda32d0bd9ea6a8aaadb7a3577c136bdf5e72"
     },
     "01a158e4-3391-71e0-b25f-7bdf4acfe89b": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/artifacts/annotations-of-10905046.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@ef656685512351278eeb546e6564775338ef7a5d",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@42d8379e52c421295d7549b505f357c29e952f71",
       "kind": "artifact",
       "made_by": {
-        "change_set_id": "01a158e4-33c2-7286-8ad1-2dcda65bb815",
-        "origin_entries": [
-          "01a158d6-8ccc-735c-a710-f51998d42a91#7"
-        ],
-        "thread": "01a158d6-8ccc-735c-a710-f51998d42a91",
-        "workflow": "01a15806-d722-75c5-a78e-28ba8305c95a@508be01c4f4831a191dd1b06303d7273b8ac408e"
+        "change_set_id": "01a15b20-5f09-776b-8f17-dd19aed86893",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
       },
       "name": "Annotations of 10905046",
-      "reference": "01a158e4-3391-71e0-b25f-7bdf4acfe89b@2e223030afb185d787447936cea93619e9c3cf25"
+      "reference": "01a158e4-3391-71e0-b25f-7bdf4acfe89b@e22187893275157bc4fe7147664700775ba53257"
     },
     "01a158e4-8b48-7344-8c09-037d18764b34": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/artifacts/reference-vocabularies.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@42d8379e52c421295d7549b505f357c29e952f71",
       "kind": "artifact",
       "made_by": {
-        "change_set_id": "01a1599f-b9b2-73ec-aa88-6ae6a025f846",
+        "change_set_id": "01a15b20-5f09-776b-8f17-dd19aed86893",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "Reference vocabularies",
-      "reference": "01a158e4-8b48-7344-8c09-037d18764b34@511698c85aa604f79455d69b5a6e66cb7f029f06"
+      "reference": "01a158e4-8b48-7344-8c09-037d18764b34@582392095bfde4611a55731b7ba510029db5106d"
     },
     "01a158ef-6628-7016-b3fd-5cf8da07f8e6": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/few-shot-examples/rg-3-58-mandate-to-provide-and-four-year-retention-dispensat.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@0fdeccc1d63d042466ee92e87640ff6a6b8b8d8c",
       "kind": "few_shot_example",
       "made_by": {
-        "change_set_id": "01a158ef-6631-73fa-9424-7ad55e4d9b47",
+        "change_set_id": "01a15b1f-f3d2-73e5-a2ce-a76aac08ef68",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -370,14 +360,14 @@
     },
     "01a158f0-2f76-7784-a947-d46c3eccb8e2": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/competency-questions/which-petitions-were-made-on-behalf-of-someone-other-than-th.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@acee83033889cb04189b0a0b6c40cb20e3aa3aa3",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@0fdeccc1d63d042466ee92e87640ff6a6b8b8d8c",
       "kind": "competency_question",
       "made_by": {
-        "change_set_id": "01a158ef-6631-73fa-9424-7ad55e4d9b47",
+        "change_set_id": "01a15b1f-f3d2-73e5-a2ce-a76aac08ef68",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -387,14 +377,14 @@
     },
     "01a15914-ff9f-767a-9573-ea8f8976952c": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/competency-questions/which-notice-claims-carry-a-dating-fragment-and-which-events.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@80426a0aa7822063b8d3960ed1b66dfc996f86b2",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@e2c50f30348e5c80d696e64162b317a0439a04cb",
       "kind": "competency_question",
       "made_by": {
-        "change_set_id": "01a15914-ffa7-729d-b67d-b0cdd2b5f3c4",
+        "change_set_id": "01a15b20-069b-7412-b44c-ed6e6e0c33d8",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -404,14 +394,14 @@
     },
     "01a15917-81a4-73b2-ba75-276cb2e12d28": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/few-shot-examples/rg-5-240-granted-dispensations-qualifications-and-benefice-h.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@c45b4a47a45971845821d9f44028053a9e9b9eb1",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@2e10af8065f535726232b88fafe09fd4b0ccac10",
       "kind": "few_shot_example",
       "made_by": {
-        "change_set_id": "01a15917-81b0-7269-a690-bb27125c4665",
+        "change_set_id": "01a15b1f-fe6f-722a-b537-7bef5951f404",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -421,14 +411,14 @@
     },
     "01a15917-81ad-7228-ba0e-48a3e54141e0": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/competency-questions/which-source-stated-academic-qualifications-birth-impediment.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@1dc9e391d0b76fa405f0287b7fc1017bcb123b52",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@cb8f6932f1dabe544b5e513703a32c1b47c39ac3",
       "kind": "competency_question",
       "made_by": {
-        "change_set_id": "01a1592a-fc1f-754c-bed3-a017fc68c1d4",
+        "change_set_id": "01a15b20-20ac-7268-91d3-0a668e188d15",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -438,14 +428,14 @@
     },
     "01a1591f-620b-7698-a2d2-bfce17696d4e": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/few-shot-examples/rg-7-441-three-notices-of-litigation-renewed-provision-and-v.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@36a99aa3b5203ebc10a51c380f2210acfa6a8882",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@a8558ede4511bcf6e9aad9b931f330921164a3c9",
       "kind": "few_shot_example",
       "made_by": {
-        "change_set_id": "01a1597f-765e-73a1-9b0e-563eb99c05b0",
+        "change_set_id": "01a15b20-401d-706b-892d-871cdf4a7322",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -455,14 +445,14 @@
     },
     "01a1591f-6210-7059-a644-888df8cd248a": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/competency-questions/can-a-regest-distinguish-an-existing-vacancy-from-a-prospect.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@3601ad77a7baac6d52b3bd1efad845667d022490",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@9705d432cdc7a6dbf856c4450dcbffc113191043",
       "kind": "competency_question",
       "made_by": {
-        "change_set_id": "01a1591f-6215-75f1-9b13-1f982963a503",
+        "change_set_id": "01a15b20-1730-71cf-beff-a2fcb2fa41a1",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -472,14 +462,14 @@
     },
     "01a1592a-fc14-7183-8c77-ae3544061e49": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/few-shot-examples/rg-9-5046-acceptance-under-an-expectative-grace-conditional.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@36a99aa3b5203ebc10a51c380f2210acfa6a8882",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@a8558ede4511bcf6e9aad9b931f330921164a3c9",
       "kind": "few_shot_example",
       "made_by": {
-        "change_set_id": "01a1597f-765e-73a1-9b0e-563eb99c05b0",
+        "change_set_id": "01a15b20-401d-706b-892d-871cdf4a7322",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -489,14 +479,14 @@
     },
     "01a1592a-fc1a-760f-ae03-84aeded54c2f": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/competency-questions/can-the-same-structural-element-preserve-benefice-acceptance.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@1dc9e391d0b76fa405f0287b7fc1017bcb123b52",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@cb8f6932f1dabe544b5e513703a32c1b47c39ac3",
       "kind": "competency_question",
       "made_by": {
-        "change_set_id": "01a1592a-fc1f-754c-bed3-a017fc68c1d4",
+        "change_set_id": "01a15b20-20ac-7268-91d3-0a668e188d15",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -506,14 +496,14 @@
     },
     "01a1592a-fc1b-721f-a2f1-2193fdafac63": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/competency-questions/can-a-regest-retain-separate-dating-fragments-and-archival-w.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@36a99aa3b5203ebc10a51c380f2210acfa6a8882",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@a8558ede4511bcf6e9aad9b931f330921164a3c9",
       "kind": "competency_question",
       "made_by": {
-        "change_set_id": "01a1597f-765e-73a1-9b0e-563eb99c05b0",
+        "change_set_id": "01a15b20-401d-706b-892d-871cdf4a7322",
         "origin_entries": [],
         "thread": null,
         "workflow": null
@@ -523,37 +513,190 @@
     },
     "01a15930-b46f-7598-9c3c-80bea99ea2aa": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/artifacts/starter-examples-modelling.json",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@36a99aa3b5203ebc10a51c380f2210acfa6a8882",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@42d8379e52c421295d7549b505f357c29e952f71",
       "kind": "artifact",
       "made_by": {
-        "change_set_id": "01a1597f-765e-73a1-9b0e-563eb99c05b0",
+        "change_set_id": "01a15b20-5f09-776b-8f17-dd19aed86893",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "Starter examples: modelling",
-      "reference": "01a15930-b46f-7598-9c3c-80bea99ea2aa@299694cfe4dac3571c1d01c5359729d20bb372a7"
+      "reference": "01a15930-b46f-7598-9c3c-80bea99ea2aa@456e4798fc09fd7dd2a9513a57b3b0c98a85271a"
     },
     "01a1598c-b66d-75ad-b410-1e7945d42ef7": {
       "exported_from": {
-        "model_version": "2b8326c0d4baad17dcf221d9b34fe245e42ffba8",
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
         "project": "RG"
       },
       "file": "rg-derived/items/shapes/rg-core-shapes.ttl",
-      "introduced_in": "01a15888-b3a3-7388-8a8c-ce93a1eb5169@3056535ed836752cd4c5d6879ddc5a565d33bef0",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@b06acd4cf08657d53aa6989067eb4e7803f8f065",
       "kind": "shapes",
       "made_by": {
-        "change_set_id": "01a1598c-b680-752b-9a76-66a323fe65d0",
+        "change_set_id": "01a15b20-52ae-7632-935a-b97867b9b62d",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "RG core shapes",
       "reference": "01a1598c-b66d-75ad-b410-1e7945d42ef7@cb0690dff634156d4bfdee14f559e57977e01cbb"
+    },
+    "01a159cd-064d-702c-94da-f28cd0a4cc88": {
+      "exported_from": {
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
+        "project": "RG"
+      },
+      "file": "items/artifacts/rg-bindings.json",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@7a3b7ad840b06babc02aa6259e1663f8316d9f4e",
+      "kind": "artifact",
+      "made_by": {
+        "change_set_id": "01a15b45-df95-75d1-b69f-7ecb6382276e",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "RG bindings",
+      "reference": "01a159cd-064d-702c-94da-f28cd0a4cc88@057e83405c283eb96a8a5944a14fbf0aadec3fec"
+    },
+    "01a15b45-dd91-7656-b182-e982153b13b2": {
+      "exported_from": {
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
+        "project": "RG"
+      },
+      "file": "rg-derived/items/ontology-modules/upstream-fco.ttl",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@7a3b7ad840b06babc02aa6259e1663f8316d9f4e",
+      "kind": "ontology_module",
+      "made_by": {
+        "change_set_id": "01a15b45-df95-75d1-b69f-7ecb6382276e",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "FCO 0.7.0",
+      "reference": "01a15b45-dd91-7656-b182-e982153b13b2@704cf6d72c9a6b663b62c72da626de97959cf606"
+    },
+    "01a15b45-dd91-7656-b182-e983d64b9d79": {
+      "exported_from": {
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
+        "project": "RG"
+      },
+      "file": "rg-derived/items/ontology-modules/upstream-fco-extraction.ttl",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@7a3b7ad840b06babc02aa6259e1663f8316d9f4e",
+      "kind": "ontology_module",
+      "made_by": {
+        "change_set_id": "01a15b45-df95-75d1-b69f-7ecb6382276e",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "FCX 0.1.4",
+      "reference": "01a15b45-dd91-7656-b182-e983d64b9d79@95202dbdead204a2c45928431aa2a491669f87ef"
+    },
+    "01a15b45-dd91-7656-b182-e984ab34e57e": {
+      "exported_from": {
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
+        "project": "RG"
+      },
+      "file": "rg-derived/items/ontology-modules/upstream-rgo-core.ttl",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@7a3b7ad840b06babc02aa6259e1663f8316d9f4e",
+      "kind": "ontology_module",
+      "made_by": {
+        "change_set_id": "01a15b45-df95-75d1-b69f-7ecb6382276e",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "RGO 0.5.0: core",
+      "reference": "01a15b45-dd91-7656-b182-e984ab34e57e@6ed7e9c210e2854b2231ec03380fd8ea3fecd448"
+    },
+    "01a15b45-dd91-7656-b182-e9858a5a9c54": {
+      "exported_from": {
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
+        "project": "RG"
+      },
+      "file": "rg-derived/items/ontology-modules/upstream-rgo-bibliography.ttl",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@7a3b7ad840b06babc02aa6259e1663f8316d9f4e",
+      "kind": "ontology_module",
+      "made_by": {
+        "change_set_id": "01a15b45-df95-75d1-b69f-7ecb6382276e",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "RGO: register structure",
+      "reference": "01a15b45-dd91-7656-b182-e9858a5a9c54@324ff7975f07f266d9dbacc70abccde7aa7ef498"
+    },
+    "01a15b45-dd91-7656-b182-e98661b97914": {
+      "exported_from": {
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
+        "project": "RG"
+      },
+      "file": "rg-derived/items/ontology-modules/upstream-rgo-events.ttl",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@7a3b7ad840b06babc02aa6259e1663f8316d9f4e",
+      "kind": "ontology_module",
+      "made_by": {
+        "change_set_id": "01a15b45-df95-75d1-b69f-7ecb6382276e",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "RGO: events and states",
+      "reference": "01a15b45-dd91-7656-b182-e98661b97914@6c6915598efe4c8da872a40bde9f817b176ef9b0"
+    },
+    "01a15b45-dd91-7656-b182-e98739ed070e": {
+      "exported_from": {
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
+        "project": "RG"
+      },
+      "file": "rg-derived/items/ontology-modules/upstream-rgo-geo.ttl",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@7a3b7ad840b06babc02aa6259e1663f8316d9f4e",
+      "kind": "ontology_module",
+      "made_by": {
+        "change_set_id": "01a15b45-df95-75d1-b69f-7ecb6382276e",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "RGO: geography",
+      "reference": "01a15b45-dd91-7656-b182-e98739ed070e@56add2cb67a46fcf059445c156488d680d4aa7dc"
+    },
+    "01a15b45-dd91-7656-b182-e9889e3b91b3": {
+      "exported_from": {
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
+        "project": "RG"
+      },
+      "file": "items/artifacts/upstream-ontology-modules.json",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@7a3b7ad840b06babc02aa6259e1663f8316d9f4e",
+      "kind": "artifact",
+      "made_by": {
+        "change_set_id": "01a15b45-df95-75d1-b69f-7ecb6382276e",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Upstream ontology modules",
+      "reference": "01a15b45-dd91-7656-b182-e9889e3b91b3@2c1c54f3653852d924376f9c1e8326ced0d4e7b1"
+    },
+    "01a15b49-f653-7154-9db3-d8cc47315245": {
+      "exported_from": {
+        "model_version": "4ffb9bc2ed8a0dff222c6e6fc3bd4528ab145b30",
+        "project": "RG"
+      },
+      "file": "rg-derived/items/ontology-modules/bridge-old-rg-core-to-fco-and-rgo.ttl",
+      "introduced_in": "01a15b1f-c4ba-712d-9bdc-7ea3a122096a@821ff6fcf69acf29b34a50fd9f8b07f202e93b1c",
+      "kind": "ontology_module",
+      "made_by": {
+        "change_set_id": "01a15b49-f66d-7088-b021-ccdeb01e7f5a",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Old RG core 0.1.0 to FCO and RGO",
+      "reference": "01a15b49-f653-7154-9db3-d8cc47315245@92b99d9845490514936dda8935e4ea4b13271e88"
     }
   }
 }

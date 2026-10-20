@@ -1,0 +1,642 @@
+# dmw-ontology-module/1
+# item_id: 01a15b45-dd91-7656-b182-e98661b97914
+# name: RGO: events and states
+
+@prefix : <https://hisqu.de/rgo#> .
+@prefix fco: <https://hisqu.de/fco#> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rgo: <https://hisqu.de/rgo#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+:AnnatePaymentEvent a owl:Class ;
+    obo:IAO_0000112 "\"solv. 25 fl. pro compositione ann. p.m. Alberti Forstenberc\r\n15. iul. 1435\" (RG V 05037); \"oblig. sup. annat. p. Hartlevum Conenkamp ...\r\n23 iun. 1430 A 4 172v\" (RG IV 06680)."@de , "\"solv. 25 fl. pro compositione ann. p.m. Alberti Forstenberc\r\n15. iul. 1435\" (RG V 05037); \"oblig. sup. annat. p. Hartlevum Conenkamp ...\r\n23 iun. 1430 A 4 172v\" (RG IV 06680)."@en ;
+    obo:IAO_0000115 "Die Verpflichtung zur oder Leistung der Annatenzahlung für eine\r\nPfründe an die apostolische Kammer (RG-Formeln: \"oblig. sup. annat.\",\r\n\"solv. ... pro compositione ann.\"). Annatenzahlungen sind starke Evidenz\r\ndafür, dass der Zahlende die Pfründe tatsächlich erlangt hat."@de , "The obligation for or payment of annates for a benefice to the\r\nApostolic Camera (RG formulas: \"oblig. sup. annat.\",\r\n\"solv. ... pro compositione ann.\"). Annate payments are strong evidence that\r\nthe payer actually obtained the benefice."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Annatenzahlung"@de , "annate payment"@en ;
+    rdfs:subClassOf fco:Event ;
+    skos:scopeNote "Currently covers both obligation (obligatio) and payment (solutio);\r\na later split into two subclasses is possible. Concluding actual possession of\r\nthe benefice from an annate payment is historical reality and out of scope for\r\nthe factoid ontology; it would be modelled as its own fco:Assertion\r\nsubclass."@en , "Umfasst derzeit Verpflichtung (obligatio) und Zahlung (solutio);\r\neine spätere Aufspaltung in zwei Unterklassen ist möglich. Die Schlussfolgerung\r\naus einer Annatenzahlung auf den tatsächlichen Pfründenbesitz ist historische\r\nRealität und liegt außerhalb des Geltungsbereichs der Faktoid-Ontologie; sie\r\nwäre als eigene fco:Assertion-Unterklasse zu modellieren."@de .
+
+:Benefice a owl:Class ;
+    obo:IAO_0000112 "\"can. et preb. eccl. s. Severi Erford.\"; \"prepos. eccl. b. Marie\r\nTraiect.\"; \"vicar. aepisc. nunc. in eccl. Magunt.\" (RG V 05037)."@la ;
+    obo:IAO_0000115 "An ecclesiastical office with attached revenues, tied to an\r\ninstitution, which only one person can hold at any given time (e.g. canonry\r\nand prebend, provostship, vicarage, parish church). Benefices are named\r\nentities: like persons and churches they are identified via mentions, entity\r\nattestations (fco:EntityAttestation), entity evidence sets\r\n(fco:EntityEvidenceSet), and reified identification assertions\r\n(fco:EntityIdentificationAssertion) — source-near proxy benefices per\r\nattestation context, canonical benefices as identification targets."@en , "Ein kirchliches Amt mit zugehörigen Einkünften, das an eine\r\nInstitution gebunden ist und zu einem gegebenen Zeitpunkt nur von einer Person\r\ngehalten werden kann (z. B. Kanonikat und Präbende, Propstei, Vikarie,\r\nPfarrkirche). Pfründen sind benannte Entitäten: sie werden wie Personen und\r\nKirchen über Erwähnungen, Entitätsattestationen (fco:EntityAttestation) und\r\nEntitätsevidenzmengen (fco:EntityEvidenceSet) sowie reifizierte\r\nIdentifikationsaussagen (fco:EntityIdentificationAssertion) identifiziert —\r\nquellennahe Proxy-Pfründen pro Attestationskontext, kanonische Pfründen als\r\nIdentifikationsziele."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Pfründe"@de , "benefice"@en ;
+    rdfs:subClassOf fco:ActorRole ;
+    skos:scopeNote "Die Ein-Inhaber-Exklusivität ist eine Aussage über die historische\r\nRealität und wird NICHT als OWL-Kardinalität axiomatisiert — konkurrierende\r\nProvisions- und Besitzbehauptungen müssen nebeneinander repräsentierbar\r\nbleiben (CQ-B3; Szenario S8). Operationalisierung als SHACL-Erkennungsregel:\r\nüberlappende validierte Besitzzustände derselben kanonischen Pfründe werden\r\nals Widerspruchsdossier gemeldet, nicht verboten. Die Pfründenidentifikation\r\nist zugleich Voraussetzung der Widerspruchserkennung: erst wenn zwei\r\nAttestationen auf dieselbe kanonische Pfründe identifiziert sind, wird die\r\nKonkurrenz abfragbar."@de , "One-holder exclusivity is a statement about historical reality and\r\nis NOT axiomatized as an OWL cardinality — competing provision and possession\r\nclaims must remain representable side by side (CQ-B3; scenario S8).\r\nOperationalized as a SHACL detection rule: overlapping validated holding\r\nstates of the same canonical benefice are reported as a contradiction\r\ndossier, not forbidden. Benefice identification is also the precondition of\r\ncontradiction detection: only once two attestations are identified with the\r\nsame canonical benefice does the competition become queryable."@en .
+
+:BeneficeExpectancyState a owl:Class ;
+    obo:IAO_0000112 "\"de benef. ad coll. abb. etc. mon. s. Galli\" (RG I 00038)."@de , "\"de benef. ad coll. abb. etc. mon. s. Galli\" (RG I 00038)."@en ;
+    obo:IAO_0000115 "Der Zustand, eine Anwartschaft auf eine noch nicht vakante oder noch\r\nnicht bestimmte Pfründe zu besitzen (Expektanz, Reservierung). Anders als ein\r\nTitel richtet sie sich auf eine künftige Vakanz; die Rolle kann daher eine nur\r\nder Art nach bestimmte Pfründe sein (z. B. eine Pfründe zur Kollatur eines\r\nAbtes)."@de , "The state of holding an expectancy to a benefice that is not yet vacant\r\nor not yet determined (expectancy, reservation). Unlike a title it is directed at\r\na future vacancy; the role may therefore be a benefice determined only by kind\r\n(e.g. a benefice in the collation of an abbot)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Benefice expectancy"@en , "Pfründenanwartschaft"@de ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Expektanz> , <http://hisqu.de/rg_ontology/ontology/Reservierung> ;
+    rdfs:subClassOf :BeneficeRelationState ;
+    skos:altLabel "gr. expect."@la , "gratia expectativa"@la .
+
+:BeneficeHoldingState a owl:Class ;
+    obo:IAO_0000112 "\"n. o. can. et maiore preb. eccl. Magdeburg., … vic. in eccl.\r\nBremen. ac Lubic.\" (RG III 01482): four holding states."@en , "\"n. o. can. et maiore preb. eccl. Magdeburg., … vic. in eccl.\r\nBremen. ac Lubic.\" (RG III 01482): vier Besitzzustände."@de ;
+    obo:IAO_0000115 "Der Zustand, dass eine Person eine Pfründe tatsächlich innehat (ius in\r\nre), wie er in einem RG-Strukturelement behauptet wird — typischerweise in der\r\nNon-obstantibus-Klausel (\"n. o.\") einer Provision oder in der Amtsbezeichnung\r\ndes Petenten. Der Inhaber wird über fco:hasParticipation in der Rolle der Pfründe\r\nangebunden."@de , "The state of a person actually holding a benefice (ius in re), as\r\nclaimed in an RG structural element — typically in the non-obstance clause\r\n(\"n. o.\") of a provision or in the petitioner's office title. The holder is\r\nattached via fco:hasParticipation in the role of the benefice."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Benefice holding"@en , "Pfründenbesitz"@de ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Einsetzung_in_den_Pfruendenbesitz> , <http://hisqu.de/rg_ontology/ontology/hat_Pfruende> ;
+    rdfs:subClassOf :BeneficeRelationState ;
+    skos:altLabel "ius in re"@la ;
+    skos:scopeNote "Der Beginn eines Besitzes (Einweisung, introductio in possessionem) ist\r\nselten belegt. Ein durch eine Non-Obstanz anerkannter Besitz bestand zum Datum des\r\nAktes: das Datum ist ein terminus ante quem für seinen Beginn. Nur für\r\nBesitzzustände gilt die SHACL-Erkennungsregel für konkurrierende Inhaber (siehe\r\nrgo:Benefice); die Ein-Inhaber-Regel ist keine OWL-Kardinalität."@de , "The beginning of a holding (induction, introductio in possessionem) is\r\nrarely attested. A holding acknowledged by a non-obstance existed at the date of\r\nthe act: the date is a terminus ante quem for its beginning. Only holding states\r\nfall under the SHACL detection rule for competing holders (see rgo:Benefice); the\r\none-holder rule is not an OWL cardinality."@en .
+
+:BeneficeLitigationState a owl:Class ;
+    obo:IAO_0000112 "\"sup. qua litig. contra Georgium de Pala\" (RG IV 06680)."@de , "\"sup. qua litig. contra Georgium de Pala\" (RG IV 06680)."@en ;
+    obo:IAO_0000115 "Der Zustand, einen umstrittenen Anspruch auf eine Pfründe vor Gericht zu\r\nverfolgen. Der Prozess selbst ist ein rgo:LitigationEvent; der Zustand ist das,\r\nwas eine Quelle behauptet, wenn sie einen anhängigen Streit nennt."@de , "The state of pursuing a contested claim to a benefice in court. The\r\nlawsuit itself is a rgo:LitigationEvent; the state is what a source asserts when\r\nit mentions a pending dispute."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Benefice litigation"@en , "Pfründenstreit"@de ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Gerichtsprozess> ;
+    rdfs:subClassOf :BeneficeRelationState .
+
+:BeneficeRelationState a owl:Class ;
+    obo:IAO_0000115 "A state in which a person stands in a legal relation to a benefice:\r\ntitle, expectancy, litigation, or holding. The person is attached via\r\nfco:hasParticipation in the role of the benefice; the kind of relation is given by\r\nthe subclass."@en , "Ein Zustand, in dem eine Person in einer rechtlichen Beziehung zu einer\r\nPfründe steht: Titel, Anwartschaft, Rechtsstreit oder Besitz. Die Person wird über\r\nfco:hasParticipation in der Rolle der Pfründe angebunden; die Art der Beziehung\r\nergibt sich aus der Unterklasse."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Benefice relation"@en , "Pfründenbeziehung"@de ;
+    rdfs:subClassOf fco:State ;
+    skos:scopeNote "Die Unterklassen sind paarweise disjunkt: ein Zustandsknoten ist genau\r\neine Art von Beziehung. Dieselbe Person kann aber zugleich in mehreren Beziehungen\r\nzu derselben Pfründe stehen (z. B. Titel und Rechtsstreit), jeweils als eigener\r\nZustand. Wegen der offenen Welt folgt aus einem Titel weder ein Besitz noch sein\r\nFehlen; ein nicht realisierter Anspruch wird nicht eigens modelliert."@de , "The subclasses are pairwise disjoint: a state node is exactly one kind\r\nof relation. The same person can still stand in several relations to the same\r\nbenefice at once (e.g. title and litigation), each as a state of its own. Under\r\nthe open world, a title implies neither a holding nor its absence; an unrealised\r\nclaim is not modelled as such."@en .
+
+:BeneficeTitleState a owl:Class ;
+    obo:IAO_0000112 "\"prov. super thesaur. eccl. … Magdeburg.\" (RG III 01482): Titel auf\r\ndas Thesaurariat von St. Gangolf."@de , "\"prov. super thesaur. eccl. … Magdeburg.\" (RG III 01482): title to\r\nthe treasurership of St Gangolf."@en ;
+    obo:IAO_0000115 "Der Zustand, einen Rechtstitel auf eine bestimmte Pfründe zu besitzen\r\n(ius ad rem): Die Person darf die Pfründe beanspruchen, hat sie aber dadurch noch\r\nnicht inne. Typischerweise durch eine Verleihung eingeleitet\r\n(rgo:ProvisionEvent fco:initiates)."@de , "The state of holding a legal title to a specific benefice (ius ad rem):\r\nthe person may claim the benefice but does not thereby hold it. Typically\r\ninitiated by a grant (rgo:ProvisionEvent fco:initiates)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Benefice title"@en , "Pfründentitel"@de ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Pfruendenvergabe> ;
+    rdfs:subClassOf :BeneficeRelationState ;
+    skos:altLabel "ius ad rem"@la ;
+    skos:scopeNote "Mehrere Personen können zugleich einen Titel auf dieselbe Pfründe\r\ninnehaben; das ist kein Widerspruch (vgl. rgo:BeneficeHoldingState)."@de , "Several persons can hold a title to the same benefice at the same\r\ntime; this is not a contradiction (cf. rgo:BeneficeHoldingState)."@en .
+
+:BeneficeValueState a owl:Class ;
+    obo:IAO_0000112 "\"par. eccl. in Womszheim Spiren. dioc. (8 m. arg.)\"\r\n(RG VI 02029)."@la ;
+    obo:IAO_0000115 "Der Zustand, dass eine Pfründe ein geschätztes jährliches Einkommen\r\nin bestimmter Höhe hat, wie er durch ein Faktoid behauptet wird. Die Pfründe\r\nwird mit rgo:valuedBenefice angegeben, die Höhe mit rgo:estimatedValue."@de , "The state of a benefice having an estimated annual income of a\r\ncertain amount, as asserted by a factoid. The benefice is given with\r\nrgo:valuedBenefice, the amount with rgo:estimatedValue."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Pfründenschätzwert"@de , "benefice valuation"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Pfruendenschaetzwert> , <http://hisqu.de/rg_ontology/ontology/hat_Pfruendenwert> ;
+    rdfs:subClassOf fco:State ;
+    skos:scopeNote "A state and not a property of the benefice, because different regesta\r\nname different values for the same benefice and all must stay queryable (CQ\r\nC.10, C.5). Unlike most states it has no participation of an actor: its\r\nsubject is the benefice itself. In the RG the value stands in brackets after\r\nthe benefice, non-obstance benefices included."@en , "Ein Zustand und keine Eigenschaft der Pfründe, weil verschiedene\r\nRegesten verschiedene Werte für dieselbe Pfründe nennen und alle abfragbar\r\nbleiben müssen (CQ C.10, C.5). Anders als die meisten Zustände hat er keine\r\nTeilnahme eines Akteurs: Gegenstand ist die Pfründe selbst. Der Wert steht im\r\nRG in Klammern hinter der Pfründe, auch bei Non-Obstanz-Pfründen."@de .
+
+:Currency a owl:Class ;
+    obo:IAO_0000112 "\"30 fl.\" (RG III 01482): Gulden; \"(8 m. arg.)\" (RG VI 02029):\r\nMark Silber."@de , "\"30 fl.\" (RG III 01482): florins; \"(8 m. arg.)\" (RG VI 02029):\r\nmarks of silver."@en ;
+    obo:IAO_0000115 "A money of account or coin currency in which payments are stated\r\nin the RG. Modelled as a value vocabulary of individuals (like\r\nrgo:MaritalStatus)."@en , "Eine Rechnungs- oder Münzwährung, in der Zahlungen im RG\r\nangegeben werden. Als Wertevokabular von Individuen modelliert (wie\r\nrgo:MaritalStatus)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Currency"@en , "Währung"@de ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Waehrung> ;
+    skos:closeMatch <http://www.cidoc-crm.org/cidoc-crm/E98_Currency> , <https://database.factgrid.de/entity/Q102029> .
+
+:DispensationEvent a owl:Class ;
+    obo:IAO_0000112 "\"cum disp. retin. thesaur. cum vic. par. eccl.\" (RG III 01482)."@de , "\"cum disp. retin. thesaur. cum vic. par. eccl.\" (RG III 01482)."@en ;
+    obo:IAO_0000115 "A papal exemption from a norm of canon law, as documented in an RG\r\nstructural element — in benefice matters typically the permission to retain\r\nincompatible benefices together (\"cum disp. retin.\"). The benefices\r\nconcerned are attached via fco:hasParticipation in their roles."@en , "Die päpstliche Befreiung von einer kirchenrechtlichen Norm, wie\r\nsie in einem RG-Strukturelement dokumentiert ist — im Pfründenwesen\r\ntypischerweise die Erlaubnis, inkompatible Pfründen gemeinsam zu behalten\r\n(\"cum disp. retin.\"). Die betroffenen Pfründen werden über\r\nfco:hasParticipation in ihrer Rolle angebunden."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Dispens"@de , "Dispensation"@en ;
+    rdfs:subClassOf fco:Event ;
+    skos:altLabel "disp."@la , "dispensatio"@la .
+
+:EcclesiasticalStatus a owl:Class ;
+    obo:IAO_0000115 "Die Einteilung der Gläubigen nach ihrer Stellung in der Kirche: Laie\r\noder Kleriker. Als Wertevokabular von Individuen modelliert (wie\r\nrgo:MaritalStatus)."@de , "The division of the faithful by their standing in the church: layman\r\nor cleric. Modelled as a value vocabulary of individuals (like\r\nrgo:MaritalStatus)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kirchlicher Stand"@de , "ecclesiastical status"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Kirchlicher_Stand> .
+
+:EcclesiasticalStatusState a owl:Class ;
+    obo:IAO_0000115 "Der Zustand, dass eine Person einem kirchlichen Stand angehört, wie er\r\ndurch ein Faktoid behauptet wird. Die Person wird über fco:hasParticipation\r\nangebunden, der Wert über rgo:ecclesiasticalStatus, eine genannte Diözese über\r\nrgo:incardinatedIn."@de , "The state of a person belonging to an ecclesiastical status, as\r\nasserted by a factoid. The person is attached via fco:hasParticipation, the\r\nvalue via rgo:ecclesiasticalStatus, a stated diocese via\r\nrgo:incardinatedIn."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kirchlicher Stand (Zustand)"@de , "ecclesiastical status state"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_kirchlichen_Stand> ;
+    rdfs:subClassOf fco:State .
+
+:HolyOrder a owl:Class ;
+    obo:IAO_0000115 "A grade of the ecclesiastical ordo by which a cleric receives the\r\ncapacity to exercise the power of orders. Modelled as a value vocabulary of\r\nindividuals, divided into major and minor orders."@en , "Eine Stufe des kirchlichen ordo, durch die ein Kleriker die Befähigung\r\nzur Ausübung von Weihegewalt erhält. Als Wertevokabular von Individuen\r\nmodelliert, unterteilt in höhere und niedere Weihen."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Weihegrad"@de , "holy order"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Weihegrad> ;
+    skos:altLabel "ordo"@la .
+
+:IndulgenceEvent a owl:Class ;
+    obo:IAO_0000112 "rgi:Event_Indulgence_1 — Plenarablass in mortis articulo für Albertus\r\ndux Saxonie und Anna ux. (Mockup-Fixture RG IX 00109/2)."@de , "rgi:Event_Indulgence_1 — plenary indulgence in mortis articulo for\r\nAlbertus dux Saxonie and Anna ux. (mockup fixture RG IX 00109/2)."@en ;
+    obo:IAO_0000115 "Die Gewährung eines Ablasses durch die päpstliche Kurie an einen oder\r\nmehrere Petenten, wie sie in einem RG-Strukturelement dokumentiert ist. Umfasst\r\nPlenarablässe (auch in mortis articulo) ebenso wie partielle Ablässe."@de , "The grant of an indulgence by the papal curia to one or more\r\npetitioners, as documented in an RG structural element. Covers plenary\r\nindulgences (including in mortis articulo) as well as partial indulgences."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Ablassgewährung"@de , "grant of indulgence"@en ;
+    rdfs:subClassOf fco:Event ;
+    skos:scopeNote "Events are typed via subclasses of fco:Event (not via labels or\r\nidentifier conventions). Further event types from rg_ontology.ttl (e.g.\r\nexpectancy, dispensation, absolution) will be added as needed; this also\r\naddresses the claim-typology gap (CQ-A4) on the event side."@en , "Typisierung von Ereignissen erfolgt über Unterklassen von fco:Event\r\n(nicht über Labels oder Bezeichner-Konventionen). Weitere Ereignistypen aus\r\nrg_ontology.ttl (z. B. Expektanz, Dispens, Absolution) werden nach Bedarf\r\nergänzt; dies adressiert zugleich die Claim-Typologie-Lücke (CQ-A4) auf\r\nEreignisseite."@de .
+
+:LegalClause a owl:Class ;
+    obo:IAO_0000115 "A clause of a legal act (e.g. a letter of grace) that qualifies its\r\nlegal effect, for instance by setting aside conflicting rules or facts."@en , "Eine Klausel eines Rechtsaktes (z. B. eines Gnadenbriefes), die dessen\r\nRechtswirkung näher bestimmt, etwa indem sie entgegenstehende Regelungen oder\r\nTatsachen aufhebt."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Legal clause"@en , "Rechtsklausel"@de ;
+    skos:scopeNote "Clauses are content of the act and are claimed by the factoid asserting\r\nthe act; they carry no status of their own."@en , "Klauseln sind Inhalt des Aktes und werden mit dem Faktoid behauptet, das\r\nden Akt behauptet; sie tragen keinen eigenen Status."@de .
+
+:LitigationEvent a owl:Class ;
+    obo:IAO_0000112 "\"proc. de vic. par. eccl. b. Marie Wismar. Razeburg. dioc.\"\r\n(RG III 01482); \"qui litig. sup. ea contra Friderichum Honneken\"\r\n(RG VI 02029)."@de , "\"proc. de vic. par. eccl. b. Marie Wismar. Razeburg. dioc.\"\r\n(RG III 01482); \"qui litig. sup. ea contra Friderichum Honneken\"\r\n(RG VI 02029)."@en ;
+    obo:IAO_0000115 "A lawsuit, as documented in an RG structural element (RG formulas:\r\n\"proc. de\", \"sup. qua litig. contra\", \"n. o. lite sup.\"). The subject\r\nof the dispute (usually a benefice) is given with rgo:hasLitigationSubject;\r\nthe parties are attached via fco:hasParticipation in the role rgo:litigant\r\nor, where the source says so, rgo:plaintiff or rgo:defendant."@en , "Ein Gerichtsverfahren, wie es in einem RG-Strukturelement\r\ndokumentiert ist (RG-Formeln: \"proc. de\", \"sup. qua litig. contra\",\r\n\"n. o. lite sup.\"). Der Streitgegenstand (meist eine Pfründe) wird mit\r\nrgo:hasLitigationSubject angegeben; die Parteien werden über\r\nfco:hasParticipation in der Rolle rgo:litigant oder, wenn die Quelle es\r\nsagt, rgo:plaintiff bzw. rgo:defendant angebunden."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Litigation"@en , "Rechtsstreit"@de ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Gerichtsprozess> , <http://hisqu.de/rg_ontology/ontology/hat_Prozessbeteiligten> ;
+    rdfs:subClassOf fco:Event ;
+    skos:altLabel "lis"@la , "litig."@la , "proc."@la , "processus"@la ;
+    skos:scopeNote "Seit rgo 0.5.0 nehmen die Parteien nicht mehr in der Rolle der\r\numstrittenen Pfründe teil, sondern in einer Parteirolle; die Pfründe wird\r\nStreitgegenstand. \"contra\" gibt die Richtung des Regestensatzes an, nicht,\r\nwer den Prozess eröffnet hat: ohne ausdrückliche Angabe ist rgo:litigant zu\r\nverwenden. Ein Ausgang wird nicht erschlossen (vgl. Extraktionsleitfaden,\r\nRegel 2.6)."@de , "Since rgo 0.5.0 the parties no longer take part in the role of the\r\ncontested benefice but in a party role; the benefice becomes the subject of\r\nthe dispute. \"contra\" gives the direction of the regest's sentence, not who\r\nopened the case: without an explicit statement use rgo:litigant. No outcome is\r\ninferred (cf. extraction guide, rule 2.6)."@en .
+
+:MajorOrder a owl:Class ;
+    obo:IAO_0000115 "Die höheren Weihen: Subdiakonat, Diakonat und Presbyterat."@de , "The major orders: subdiaconate, diaconate, and priesthood."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Höhere Weihe"@de , "major order"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Hoehere_Weihegrade> ;
+    rdfs:subClassOf :HolyOrder ;
+    skos:altLabel "ordines maiores"@la .
+
+:MaritalStatus a owl:Class ;
+    obo:IAO_0000115 "Angaben zum Ehestatus einer Person (nach rg_ontology :Familienstand).\r\nAls Wertevokabular von Individuen modelliert, damit Statusangaben als\r\nZustandsinhalte behauptet und als Wikibase-Werte exportiert werden können."@de , "Information on the marital status of a person (after rg_ontology\r\n:Familienstand). Modelled as a value vocabulary of individuals so that status\r\ninformation can be asserted as state content and exported as Wikibase\r\nvalues."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Familienstand"@de , "marital status"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Familienstand> ;
+    skos:scopeNote "Der Familienstand kann sich zwischen Auftritten im RG ändern (so\r\nbereits die editorialNote der Referenzontologie) — deshalb Zustand, nicht Typ:\r\nFamilienstandsangaben werden als rgo:MaritalStatusState behauptet, nie als\r\ndirekte Eigenschaft der Person. Das Individuum :Familienstand_unbekannt der\r\nReferenzontologie wird NICHT übernommen: unbekannter Familienstand ist\r\nOpen-World-Abwesenheit einer Behauptung, kein Null-Objekt."@de , "Marital status can change between attestations in the RG (so\r\nalready the editorialNote of the reference ontology) — hence state, not type:\r\nmarital-status information is asserted as rgo:MaritalStatusState, never as a\r\ndirect property of the person. The reference ontology's individual\r\n:Familienstand_unbekannt is NOT ported: unknown marital status is open-world\r\nabsence of a claim, not a null object."@en .
+
+:MaritalStatusState a owl:Class ;
+    obo:IAO_0000115 "Der Zustand, dass eine Person einen bestimmten Familienstand hat,\r\nwie er durch ein Faktoid behauptet wird. Die betroffene Person wird über\r\nfco:hasParticipation angebunden; der Statuswert über rgo:maritalStatus.\r\nFaktoid-gerechte Fassung der direkten Property :hat_Familienstand der\r\nReferenzontologie."@de , "The state of a person having a particular marital status, as\r\nasserted by a factoid. The person concerned is attached via\r\nfco:hasParticipation; the status value via rgo:maritalStatus. Factoid-ready\r\nversion of the reference ontology's direct property :hat_Familienstand."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Familienstandszustand"@de , "marital status state"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Familienstand> ;
+    rdfs:subClassOf fco:State .
+
+:Marriage a owl:Class ;
+    obo:IAO_0000112 "RG IX 00154: […] absol. a matrim. c. gentili et quasi pagano\r\ncontracto […]; RG V 01094: […] de decl. nullitatis d. matrim. […]"@la ;
+    obo:IAO_0000115 "Die Ehe ist eine kirchlich anerkannte und geregelte Verbindung\r\nzwischen einem Mann und einer Frau, die als dauerhaftes Personenverhältnis mit\r\nspezifischen Rechten und Pflichten verstanden wird (nach rg_ontology :Ehe).\r\nAls Zustand modelliert: die Ehegatten werden über fco:hasParticipation in den\r\nRollen Ehemann/Ehefrau angebunden."@de , "Marriage is an ecclesiastically recognised and regulated union\r\nbetween a man and a woman, understood as a lasting personal relationship with\r\nspecific rights and duties (after rg_ontology :Ehe). Modelled as a state: the\r\nspouses are attached via fco:hasParticipation in the husband/wife roles."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Ehe"@de , "marriage"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Ehe> ;
+    rdfs:subClassOf :MaritalStatusState , [
+        a owl:Restriction ;
+        owl:hasValue :married ;
+        owl:onProperty :maritalStatus
+    ] ;
+    skos:altLabel "matrim."@la , "matrimonialiter"@la , "matrimonium"@la ;
+    skos:scopeNote "Die direkte Ehegatten-Beziehung (:hat_Ehepartner der\r\nReferenzontologie) wird als materialisierte Abkürzung rgo:hasSpouse geführt,\r\ndie stets aus validierten Ehe-Zuständen abgeleitet wird (CQ-A2)."@de , "The direct spouse relation (:hat_Ehepartner of the reference\r\nontology) is carried as the materialized shortcut rgo:hasSpouse, always\r\nderived from validated marriage states (CQ-A2)."@en .
+
+:MinorOrder a owl:Class ;
+    obo:IAO_0000115 "Die niederen Weihen: Ostiariat, Lektorat, Exorzistat und\r\nAkolythat."@de , "The minor orders: porter, lector, exorcist, and acolyte."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Niedere Weihe"@de , "minor order"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Niedere_Weihegrade> ;
+    rdfs:subClassOf :HolyOrder ;
+    skos:altLabel "ordines minores"@la ;
+    skos:editorialNote "Im RG kommen nur Akolyth und seltener Lektor vor (Historiker-Ontologie).\r\nDie Historiker-Ontologie nennt den Lektor in ihrer Definition, führt ihn aber\r\nnicht als Individuum; rgo:lector wird hier dennoch übernommen."@de .
+
+:MonetaryAmount a owl:Class ;
+    obo:IAO_0000112 "\"pro annata 30 fl.\" (RG III 01482); \"(8 m. arg.)\"\r\n(RG VI 02029)."@de , "\"pro annata 30 fl.\" (RG III 01482); \"(8 m. arg.)\"\r\n(RG VI 02029)."@en ;
+    obo:IAO_0000115 "A sum of money stated in a currency: a number (rgo:amount) in a\r\ncurrency (rgo:currency)."@en , "Ein in einer Währung angegebener Geldbetrag: eine Zahl\r\n(rgo:amount) in einer Währung (rgo:currency)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Geldsumme"@de , "monetary amount"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Geldsumme> ;
+    skos:closeMatch <http://www.cidoc-crm.org/cidoc-crm/E97_Monetary_Amount> ;
+    skos:scopeNote "Reified so that payments, benefice valuations, and pensions share the\r\nsame structure. Amounts are taken as stated, not converted (extraction guide,\r\nrule 2.5)."@en , "Reifiziert, damit Zahlungen, Pfründenschätzwerte und Pensionen\r\ndieselbe Struktur teilen. Beträge werden wie angegeben übernommen, nicht\r\numgerechnet (Extraktionsleitfaden, Regel 2.5)."@de .
+
+:NonObstanceClause a owl:Class ;
+    obo:IAO_0000112 "\"n. o. can. et maiore preb. eccl. Magdeburg., … proc. de vic. par.\r\neccl. b. Marie Wismar.\" (RG III 01482); \"n. o. statutis\"."@de , "\"n. o. can. et maiore preb. eccl. Magdeburg., … proc. de vic. par.\r\neccl. b. Marie Wismar.\" (RG III 01482); \"n. o. statutis\"."@en ;
+    obo:IAO_0000115 "A clause by which conflicting rules or facts are set aside or declared\r\nirrelevant for the legal act concerned (rgo:setsAside). For facts, the issuer\r\nthereby acknowledges them as given: a petitioner whose benefices are named as\r\nnon-obstances held them at the date of the act and may claim the new benefice\r\nregardless."@en , "Eine Klausel, durch die entgegenstehende Regelungen oder Tatsachen für\r\nden betreffenden Rechtsakt außer Kraft gesetzt oder als unbeachtlich erklärt\r\nwerden (rgo:setsAside). Bei Tatsachen erkennt der Aussteller sie damit als\r\ngegeben an: Ein Petent, dessen Pfründen als Non-Obstanzen genannt werden, hatte\r\nsie zum Datum des Aktes inne und kann die neue Pfründe dennoch beanspruchen."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Non-Obstanz"@de , "Non-obstance clause"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Non-Obstanz> ;
+    rdfs:subClassOf :LegalClause ;
+    skos:altLabel "n. o."@la , "non obstantibus"@la .
+
+:OrdinationState a owl:Class ;
+    obo:IAO_0000112 "\"Friderichum Honneken presb. Spiren. dioc.\" (RG VI 02029): Priester,\r\ninkardiniert in der Diözese Speyer."@de , "\"Friderichum Honneken presb. Spiren. dioc.\" (RG VI 02029): priest,\r\nincardinated in the diocese of Speyer."@en ;
+    obo:IAO_0000115 "Der Zustand, dass eine Person einen bestimmten Weihegrad hat, wie er\r\ndurch ein Faktoid behauptet wird. Die Person wird über fco:hasParticipation\r\nangebunden, der Weihegrad über rgo:holyOrder, eine genannte Diözese über\r\nrgo:incardinatedIn."@de , "The state of a person having a particular holy order, as asserted by\r\na factoid. The person is attached via fco:hasParticipation, the order via\r\nrgo:holyOrder, a stated diocese via rgo:incardinatedIn."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Weihestand"@de , "ordination state"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Weihegrad> ;
+    rdfs:subClassOf fco:State ;
+    skos:scopeNote "A state, so that orders can be placed in time (CQ C.12: who paid an\r\nannate while a priest). Higher orders include the lower ones; this is neither\r\naxiomatized nor claimed as separate states."@en , "Ein Zustand, damit Weihegrade zeitlich verortet werden können (CQ C.12:\r\nwer zahlte eine Annate, als er Priester war). Höhere Weihegrade schließen die\r\nniederen ein; das wird nicht axiomatisiert und nicht als eigene Zustände\r\nbehauptet."@de .
+
+:ProvisionEvent a owl:Class ;
+    obo:IAO_0000112 "\"de prov. si neutri de prepos. eccl. b. Marie Traiect.\"\r\n(RG IV 06680); \"de prov. de can. et preb. Bremen.\" (ebd.)."@de , "\"de prov. si neutri de prepos. eccl. b. Marie Traiect.\"\r\n(RG IV 06680); \"de prov. de can. et preb. Bremen.\" (ibid.)."@en ;
+    obo:IAO_0000115 "Die päpstliche Verleihung (Provision) einer Pfründe oder eines Amtes\r\nan einen Petenten, wie sie in einem RG-Strukturelement dokumentiert ist\r\n(RG-Formeln: \"de prov.\", \"de prov. si neutri\", \"de nova prov.\"): Die\r\nSupplik wurde genehmigt bzw. der Gnadenbrief ausgefertigt. Die Provision\r\nverschafft dem Begünstigten einen Rechtstitel auf die Pfründe (ius ad rem;\r\nfco:initiates rgo:BeneficeTitleState), nicht deren Besitz (ius in re). Ob der\r\nTitel durchgesetzt wurde, sagt das Regest nicht; ein Besitz ist eigens zu belegen\r\noder als Inferenz zu erschließen."@de , "The papal grant (provision) of a benefice or office to a petitioner,\r\nas documented in an RG structural element (RG formulas: \"de prov.\",\r\n\"de prov. si neutri\", \"de nova prov.\"): the petition was granted or the\r\nletter of grace was issued. The provision gives the grantee a title to the\r\nbenefice (ius ad rem; fco:initiates rgo:BeneficeTitleState), not its possession\r\n(ius in re). Whether the title was ever enforced is not stated by the regest; a\r\nholding must be attested separately or inferred."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Provision"@de , "papal provision"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Einfache_Provision> , <http://hisqu.de/rg_ontology/ontology/Pfruendenvergabe> ;
+    rdfs:subClassOf fco:Event ;
+    skos:scopeNote "Because a provision only gives a title, competing provisions for the\r\nsame benefice are historically normal and NOT a content contradiction: several\r\npersons can hold a title at the same time. A contradiction in the sense of\r\nCQ-B3 arises only from overlapping holding states (rgo:BeneficeHoldingState).\r\nThe ground of the provision (the vacancy) is attached with fco:acknowledges, its\r\nnon-obstances with rgo:hasLegalClause. The grantor (the pope) is not modelled on\r\nthe act; it is inferred from the editorial and bibliographic information of the\r\nRG volume."@en , "Weil eine Provision nur einen Titel verschafft, sind konkurrierende\r\nProvisionen für dieselbe Pfründe historisch normal und KEIN inhaltlicher\r\nWiderspruch: mehrere Personen können zugleich einen Titel innehaben. Ein\r\nWiderspruch im Sinne von CQ-B3 entsteht erst bei überlappenden Besitzzuständen\r\n(rgo:BeneficeHoldingState). Die Begründung der Provision (Vakanz) wird mit\r\nfco:acknowledges, ihre Non-Obstanzen mit rgo:hasLegalClause angebunden. Der\r\nGnadengewährer (Papst) wird nicht am Akt modelliert, sondern aus den\r\neditorischen und bibliographischen Angaben des RG-Bandes erschlossen."@de .
+
+:VacancyByDeath a owl:Class ;
+    obo:IAO_0000112 "\"vac. per ob. Henrici de Wedderden\" (RG III 01482); \"vac. p. o.\r\nTheoderici de Bentem\" (RG IV 06680)."@de , "\"vac. per ob. Henrici de Wedderden\" (RG III 01482); \"vac. p. o.\r\nTheoderici de Bentem\" (RG IV 06680)."@en ;
+    obo:IAO_0000115 "A vacancy arising from the death of the previous holder of the\r\nbenefice. The death itself is not modelled as a separate event: the RG\r\nmentions it only as the ground of the vacancy."@en , "Eine Vakanz, die durch den Tod des bisherigen Pfründeninhabers\r\neintritt. Der Tod selbst wird nicht als eigenes Ereignis modelliert: das RG\r\nnennt ihn nur als Vakanzgrund."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vacancy by death"@en , "Vakanz durch Tod"@de ;
+    owl:deprecated "true"^^xsd:boolean ;
+    skos:altLabel "vac. p. o."@la , "vac. per ob."@la , "vacatio per obitum"@la ;
+    skos:editorialNote "Deprecated since rgo 0.4.0: use rgo:VacancyEvent with\r\nrgo:hasVacancyReason rgo:vacancy-by-death instead."@en , "Veraltet seit rgo 0.4.0: stattdessen rgo:VacancyEvent mit\r\nrgo:hasVacancyReason rgo:vacancy-by-death."@de .
+
+:VacancyEvent a owl:Class ;
+    obo:IAO_0000112 "\"thesaur. eccl. … Magdeburg. vac. per ob. Henrici de Wedderden\"\r\n(RG III 01482)."@de , "\"thesaur. eccl. … Magdeburg. vac. per ob. Henrici de Wedderden\"\r\n(RG III 01482)."@en ;
+    obo:IAO_0000115 "A benefice becoming vacant, as given in an RG structural element as\r\nthe ground of a provision (RG formulas: \"vac. per ob.\", \"vac. p. resign.\",\r\n\"vac. p. priv.\"). The previous holder is attached via fco:hasParticipation\r\nin the role of the vacated benefice."@en , "Das Freiwerden einer Pfründe, wie es in einem RG-Strukturelement\r\nals Grund einer Provision angegeben wird (RG-Formeln: \"vac. per ob.\",\r\n\"vac. p. resign.\", \"vac. p. priv.\"). Der bisherige Inhaber wird über\r\nfco:hasParticipation in der Rolle der frei gewordenen Pfründe angebunden."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vacancy"@en , "Vakanz"@de ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund> ;
+    rdfs:subClassOf fco:Event ;
+    skos:altLabel "vac."@la , "vacatio"@la ;
+    skos:scopeNote "Die Vakanz beendet den Besitz des bisherigen Inhabers\r\n(fco:terminates rgo:BeneficeHoldingState); der Vakanzgrund wird mit\r\nrgo:hasVacancyReason aus dem Wertevokabular rgo:VacancyReason angegeben. Eine\r\nProvision, die sich auf die Vakanz stützt, erkennt sie mit fco:acknowledges an.\r\nSeit rgo 0.4.0 ersetzt dies die Unterklasse rgo:VacancyByDeath und die\r\nEigenschaft rgo:fillsVacancy. Bei Vakanz durch Resignation sagt die Quelle oft\r\nnicht, was der Resignierende aufgab (Besitz, Titel oder bloß eine Prozessposition);\r\ndann wird kein fco:terminates behauptet (Extraktionsleitfaden, Regel 2.7; offene\r\nFrage in docs/caveats.md)."@de , "The vacancy terminates the previous holder's holding (fco:terminates\r\nrgo:BeneficeHoldingState); the reason for the vacancy is given with\r\nrgo:hasVacancyReason from the value vocabulary rgo:VacancyReason. A provision\r\ngrounded in the vacancy acknowledges it with fco:acknowledges. Since rgo 0.4.0\r\nthis replaces the subclass rgo:VacancyByDeath and the property\r\nrgo:fillsVacancy. For a vacancy by resignation the source often does not say\r\nwhat the resigner gave up (a holding, a title, or merely a position in a\r\nlawsuit); then no fco:terminates is asserted (extraction guide, rule 2.7; open\r\nquestion in docs/caveats.md)."@en .
+
+:VacancyReason a owl:Class ;
+    obo:IAO_0000115 "Der Grund, aus dem eine Pfründe frei geworden ist (vac.) oder frei werden\r\nwird (vacat.). Als Wertevokabular von Individuen modelliert (wie\r\nrgo:Currency)."@de , "The reason for which a benefice has become vacant (vac.) or will become\r\nvacant (vacat.). Modelled as a value vocabulary of individuals (like\r\nrgo:Currency)."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vacancy reason"@en , "Vakanzgrund"@de ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund> .
+
+:abbreviator a owl:NamedIndividual , fco:ActorRole ;
+    obo:IAO_0000112 "\"Henricus Sc(h)ulteti (Scultetus) et Johannes Pfluger presb. Spiren.\r\ndioc. litt. ap. abbrev.\" (RG VI 02029)."@la ;
+    obo:IAO_0000115 "Die Rolle eines Abbreviators der apostolischen Briefe, wie sie als\r\nAmtsbezeichnung einer Person im RG genannt wird."@de , "The role of an abbreviator of apostolic letters, as given as a\r\nperson's title in the RG."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Abbreviator"@de , "abbreviator"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Abbreviator> ;
+    skos:altLabel "abbr."@la , "abbrev."@la , "litt. ap. abbrev."@la , "litterarum apostolicarum abbreviator"@la ;
+    skos:scopeNote "Bewusst NICHT als kuriales Amt klassifiziert und nicht an die\r\npäpstliche Kanzlei gebunden: das Regest nennt nur die Amtsbezeichnung. Dass\r\nsie ein kuriales Amt bezeichnet, ist Fachwissen und wäre als solches\r\nhinzuzufügen, nicht zu extrahieren (Extraktionsleitfaden, Regel 3.1). Ein\r\nAmtsbesitz wird als fco:State mit Teilnahme in dieser Rolle behauptet. Wie in\r\nder Historiker-Ontologie vermerkt, ist \"abbrev.\" kontextabhängig zu prüfen."@de , "Deliberately NOT classified as a curial office and not tied to the\r\npapal chancery: the regest only gives the title. That it denotes a curial\r\noffice is domain knowledge and would be added as such, not extracted\r\n(extraction guide, rule 3.1). Holding the office is asserted as an fco:State\r\nwith participation in this role. As noted in the historians' ontology,\r\n\"abbrev.\" must be checked in context."@en .
+
+:acolyte a owl:NamedIndividual , :MinorOrder ;
+    obo:IAO_0000115 "Highest of the minor orders (acolythate)."@en , "Höchste der niederen Weihen (Akolythat)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Akolyth"@de , "acolyte"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Akolyth> ;
+    skos:altLabel "acol."@la , "acolitus"@la .
+
+:amount a owl:DatatypeProperty , owl:FunctionalProperty ;
+    obo:IAO_0000115 "Die Zahl einer Geldsumme, in der mit rgo:currency angegebenen\r\nWährung."@de , "The number of a monetary amount, in the currency given with\r\nrgo:currency."@en ;
+    rdfs:domain :MonetaryAmount ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has amount"@en , "hat Betrag"@de ;
+    rdfs:range xsd:decimal ;
+    skos:closeMatch <http://www.cidoc-crm.org/cidoc-crm/P181_has_amount> .
+
+:cleric a owl:NamedIndividual , :EcclesiasticalStatus ;
+    obo:IAO_0000112 "\"Conradus de Monte cler. Magunt. dioc.\" (RG IX 01234, synthetisch)."@la ;
+    obo:IAO_0000115 "A person who has received an ecclesiastical order or is called\r\nclericus, or given an ecclesiastical office, in the record."@en , "Eine Person, die eine kirchliche Weihe empfangen hat oder in der\r\nÜberlieferung als clericus bzw. mit einem kirchlichen Amt bezeichnet wird."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kleriker"@de , "cleric"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Kleriker> ;
+    skos:altLabel "cler."@la , "clericus"@la ;
+    skos:scopeNote "\"cler.\" names no order. Where an order is named (\"presb.\"), an\r\nrgo:OrdinationState is claimed, not \"cleric\" in addition: that a priest is a\r\ncleric is not in the text."@en , "\"cler.\" nennt keinen Weihegrad. Wird ein Weihegrad genannt\r\n(\"presb.\"), wird ein rgo:OrdinationState behauptet, nicht zusätzlich\r\n\"Kleriker\": dass ein Priester Kleriker ist, steht nicht im Text."@de .
+
+:currency a owl:FunctionalProperty , owl:ObjectProperty ;
+    obo:IAO_0000115 "Die Währung, in der der Betrag einer Geldsumme angegeben ist."@de , "The currency in which the amount of a monetary amount is stated."@en ;
+    rdfs:domain :MonetaryAmount ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has currency"@en , "hat Währung"@de ;
+    rdfs:range :Currency ;
+    skos:closeMatch <http://www.cidoc-crm.org/cidoc-crm/P180_has_currency> , <https://database.factgrid.de/entity/P1355> .
+
+:deacon a owl:NamedIndividual , :MajorOrder ;
+    obo:IAO_0000115 "Höhere Weihe des Diakons (Diakonat), Vorstufe zum Presbyterat."@de , "Major order of the deacon (diaconate), the step before the priesthood."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Diakon"@de , "deacon"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Diakon> ;
+    skos:altLabel "diac."@la , "diaconus"@la .
+
+:defendant a owl:NamedIndividual , fco:ActorRole ;
+    obo:IAO_0000115 "Die Prozesspartei, gegen die der Gerichtsprozess eröffnet wurde. Nur zu\r\nverwenden, wenn die Quelle das ausdrücklich sagt."@de , "The party to a lawsuit against whom the case was opened. To be used\r\nonly when the source says so explicitly."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Beklagter"@de , "defendant"@en ;
+    skos:altLabel "reus"@la ;
+    skos:broader :litigant .
+
+:ecclesiasticalStatus a owl:ObjectProperty ;
+    obo:IAO_0000115 "Links an ecclesiastical status state to the asserted status (cleric,\r\nlayperson)."@en , "Verknüpft einen Standeszustand mit dem behaupteten kirchlichen Stand\r\n(Kleriker, Laie)."@de ;
+    rdfs:domain :EcclesiasticalStatusState ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Standeswert"@de , "ecclesiastical status value"@en ;
+    rdfs:range :EcclesiasticalStatus .
+
+:estimatedValue a owl:FunctionalProperty , owl:ObjectProperty ;
+    obo:IAO_0000115 "Das geschätzte jährliche Einkommen der Pfründe als Geldsumme."@de , "The estimated annual income of the benefice as a monetary amount."@en ;
+    rdfs:domain :BeneficeValueState ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Schätzwert"@de , "estimated value"@en ;
+    rdfs:range :MonetaryAmount ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Pfruendenwert> .
+
+:exorcist a owl:NamedIndividual , :MinorOrder ;
+    obo:IAO_0000115 "Minor order of the exorcist (exorcistate)."@en , "Niedere Weihe des Exorzisten (Exorzistat)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Exorzist"@de , "exorcist"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Exorzist> ;
+    skos:altLabel "exorcista"@la ;
+    skos:editorialNote "Kommt im RG nach Kenntnis der Historiker nie vor."@de .
+
+:fillsVacancy a owl:ObjectProperty ;
+    obo:IAO_0000112 "\"prov. super thesaur. … vac. per ob. Henrici de Wedderden\"\r\n(RG III 01482): die Provision besetzt die Vakanz durch den Tod des\r\nHenricus."@de , "\"prov. super thesaur. … vac. per ob. Henrici de Wedderden\"\r\n(RG III 01482): the provision fills the vacancy by Henricus's death."@en ;
+    obo:IAO_0000115 "Links a provision to the vacancy it is grounded in, i.e. to the\r\nbenefice becoming vacant."@en , "Verbindet eine Provision mit der Vakanz, auf die sie sich\r\nstützt, d. h. mit dem Freiwerden der verliehenen Pfründe."@de ;
+    obo:IAO_0100001 fco:acknowledges ;
+    rdfs:domain :ProvisionEvent ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "besetzt Vakanz"@de , "fills vacancy"@en ;
+    rdfs:range :VacancyEvent ;
+    owl:deprecated "true"^^xsd:boolean ;
+    skos:editorialNote "Deprecated since rgo 0.4.0: an RG-specific shortcut. Instead, the\r\nprovision acknowledges the vacancy with fco:acknowledges; the vacancy terminates\r\nthe predecessor's holding with fco:terminates."@en , "Veraltet seit rgo 0.4.0: RG-spezifische Abkürzung. Stattdessen erkennt\r\ndie Provision die Vakanz mit fco:acknowledges an; die Vakanz beendet den Besitz des\r\nVorgängers mit fco:terminates."@de ;
+    skos:scopeNote "Asserted between the event contents of two factoids from the same\r\nsource unit; the link is part of what the source says and carries no\r\nreification of its own (pay-as-you-go: reify only once competing readings\r\nappear). Competing provisions for the same vacancy (CQ-B3) share the\r\ncanonical benefice after identification, not necessarily the same vacancy\r\nevent node."@en , "Wird zwischen den Ereignisinhalten zweier Faktoide derselben\r\nQuelleneinheit behauptet; die Verknüpfung ist Teil dessen, was die Quelle\r\nsagt, und trägt keine eigene Reifikation (Bezahl-nach-Bedarf: erst bei\r\nkonkurrierenden Lesarten zu reifizieren). Konkurrierende Provisionen auf\r\ndieselbe Vakanz (CQ-B3) teilen sich nach der Identifikation die kanonische\r\nPfründe, nicht notwendig dasselbe Vakanzereignis."@de .
+
+:florin a owl:NamedIndividual , :Currency ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Gulden"@de , "florin"@en ;
+    skos:altLabel "fl."@la , "florenus"@la ;
+    skos:closeMatch <https://database.factgrid.de/entity/Q393254> ;
+    skos:scopeNote "Das RG kürzt Gulden einheitlich \"fl.\" ab; die genaue Sorte\r\n(z. B. Kammergulden, fl. auri de camera) ist der Abkürzung nicht immer zu\r\nentnehmen. Weitere Sorten werden bei Bedarf als eigene Individuen\r\nergänzt."@de , "The RG abbreviates florins uniformly as \"fl.\"; the exact kind (e.g.\r\nthe cameral florin, fl. auri de camera) cannot always be read off the\r\nabbreviation. Further kinds will be added as separate individuals as\r\nneeded."@en .
+
+:hasLegalClause a owl:ObjectProperty ;
+    obo:IAO_0000115 "Links a legal act to one of its clauses."@en , "Verbindet einen Rechtsakt mit einer seiner Klauseln."@de ;
+    rdfs:domain fco:Event ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has legal clause"@en , "hat Rechtsklausel"@de ;
+    rdfs:range :LegalClause ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Rechtsklausel> .
+
+:hasLitigationSubject a owl:ObjectProperty ;
+    obo:IAO_0000112 "\"qui litig. sup. ea\" (RG VI 02029): die Pfarrkirche in\r\nWomszheim."@de , "\"qui litig. sup. ea\" (RG VI 02029): the parish church of\r\nWomszheim."@en ;
+    obo:IAO_0000115 "Links a lawsuit to what the parties dispute, usually a benefice."@en , "Verbindet einen Gerichtsprozess mit dem, worum die Parteien streiten,\r\nmeist einer Pfründe."@de ;
+    rdfs:domain :LitigationEvent ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has subject of litigation"@en , "hat Streitgegenstand"@de ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Streitgegenstand> ;
+    skos:scopeNote "Bewusst ohne Wertebereich, wie in der Historiker-Ontologie: neben\r\nPfründen können Institutionen, Rechte oder Zahlungen strittig sein (vgl.\r\nCQ 16 in src/cq/rg/rg_instutions_de.md)."@de , "Deliberately without a range, as in the historians' ontology: besides\r\nbenefices, institutions, rights, or payments can be in dispute (cf. CQ 16 in\r\nsrc/cq/rg/rg_instutions_de.md)."@en .
+
+:hasSpouse a owl:ObjectProperty , owl:SymmetricProperty ;
+    obo:IAO_0000115 "Materialisierte Abkürzung: verbindet zwei Personen, deren Ehe durch\r\nmindestens einen validierten rgo:Marriage-Zustand behauptet ist. Wird NIEMALS\r\ndirekt behauptet, sondern stets aus der Claim-Schicht abgeleitet (CQ-A2:\r\nAbkürzungseigenschaften ohne Faktoid-Rückhalt liefern stillschweigend\r\nunvollständige Antworten). Symmetrisch (ersetzt das fehlerhafte\r\n:owl:inverseOf-Pseudo-Axiom der Referenzontologie)."@de , "Materialized shortcut: connects two persons whose marriage is\r\nasserted by at least one validated rgo:Marriage state. NEVER asserted\r\ndirectly; always derived from the claim layer (CQ-A2: shortcut properties\r\nwithout factoid backing silently return incomplete answers). Symmetric\r\n(replacing the reference ontology's broken :owl:inverseOf pseudo-axiom)."@en ;
+    rdfs:domain fco:Person ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has spouse"@en , "hat Ehepartner"@de ;
+    rdfs:range fco:Person ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Ehepartner> .
+
+:hasVacancyReason a owl:ObjectProperty ;
+    obo:IAO_0000112 "\"vac. per ob. Henrici de Wedderden\" (RG III 01482):\r\nrgo:vacancy-by-death."@de , "\"vac. per ob. Henrici de Wedderden\" (RG III 01482):\r\nrgo:vacancy-by-death."@en ;
+    obo:IAO_0000115 "Gibt den Grund einer Vakanz an."@de , "States the reason for a vacancy."@en ;
+    rdfs:domain :VacancyEvent ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has vacancy reason"@en , "hat Vakanzgrund"@de ;
+    rdfs:range :VacancyReason ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Vakanzgrund> .
+
+:holyOrder a owl:ObjectProperty ;
+    obo:IAO_0000115 "Links an ordination state to the asserted holy order."@en , "Verknüpft einen Weihestand mit dem behaupteten Weihegrad."@de ;
+    rdfs:domain :OrdinationState ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Weihegradwert"@de , "holy order value"@en ;
+    rdfs:range :HolyOrder .
+
+:incardinatedIn a owl:ObjectProperty ;
+    obo:IAO_0000115 "Gibt die Diözese an, die im RG zusammen mit einem Weihegrad oder dem\r\nKlerikerstand genannt wird (\"presb. Spiren. dioc.\", \"cler. Colon. dioc.\"):\r\ndie Diözese, in der der Kleriker den Grad empfangen hat bzw. der er\r\nangehört."@de , "Gives the diocese that the RG names together with an order or the\r\nclerical status (\"presb. Spiren. dioc.\", \"cler. Colon. dioc.\"): the diocese\r\nin which the cleric received the order, or to which he belongs."@en ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( :OrdinationState :EcclesiasticalStatusState )
+    ] ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "incardinated in"@en , "inkardiniert in"@de ;
+    rdfs:range :Diocesis ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Priester> ;
+    skos:scopeNote "According to the historians' ontology (editorialNote on Priester) the\r\ndiocese does NOT necessarily denote residence, place of office, or place of\r\nactivity, and it is not a birthplace (Nico on CQ B.6). It is therefore not\r\nreinterpreted as an origin statement (extraction guide, rule 2.4)."@en , "Nach der Historiker-Ontologie (editorialNote zu Priester) bezeichnet die\r\nDiözese NICHT notwendig Aufenthalts-, Amts- oder Wirkungsort, und sie ist kein\r\nGeburtsort (Nico zu CQ B.6). Sie wird daher nicht in eine Herkunftsangabe\r\numgedeutet (Extraktionsleitfaden, Regel 2.4)."@de .
+
+:layperson a owl:NamedIndividual , :EcclesiasticalStatus ;
+    obo:IAO_0000115 "A person without an ecclesiastical order, or one expressly called a\r\nlayman in the record."@en , "Eine Person ohne kirchlichen Weihegrad oder eine, die in der\r\nÜberlieferung ausdrücklich als Laie bezeichnet wird."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Laie"@de , "layperson"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Laie> ;
+    skos:altLabel "laic."@la , "laicus"@la .
+
+:lector a owl:NamedIndividual , :MinorOrder ;
+    obo:IAO_0000115 "Second minor order, that of the liturgical reader (lectorate)."@en , "Zweite niedere Weihe, die des liturgischen Lesers (Lektorat)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Lektor"@de , "lector"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Niedere_Weihegrade> ;
+    skos:altLabel "lect."@la , "lector"@la ;
+    skos:editorialNote "\"lect.\" ist mehrdeutig: auch Lektor einer Ordensschule oder lectio\r\n(Verlesung) (Annotationsrichtlinien der Historiker)."@de .
+
+:litigant a owl:NamedIndividual , fco:ActorRole ;
+    obo:IAO_0000112 "\"qui litig. sup. ea contra Friderichum Honneken\" (RG VI 02029):\r\nHenricus and Friderichus are parties to the suit."@en , "\"qui litig. sup. ea contra Friderichum Honneken\" (RG VI 02029):\r\nHenricus und Friderichus sind Prozessparteien."@de ;
+    obo:IAO_0000115 "Die Rolle einer Partei in einem Gerichtsprozess (rgo:LitigationEvent),\r\nohne Festlegung, ob Kläger oder Beklagter."@de , "The role of a party in a lawsuit (rgo:LitigationEvent), without\r\ndetermining whether plaintiff or defendant."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Prozesspartei"@de , "party to a lawsuit"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Prozessbeteiligten> ;
+    skos:scopeNote "Allgemeine Rolle über rgo:plaintiff und rgo:defendant (skos:broader):\r\neine Abfrage nach Parteien findet auch Kläger und Beklagte. Sie ist zu\r\nverwenden, wenn die Quelle nicht sagt, wer den Prozess eröffnet hat — im RG der\r\nRegelfall, weshalb die Historiker-Ontologie die Unterscheidung ganz\r\nvermeidet."@de , "General role above rgo:plaintiff and rgo:defendant (skos:broader): a\r\nquery for parties also finds plaintiffs and defendants. To be used when the\r\nsource does not say who opened the case — the usual case in the RG, which is\r\nwhy the historians' ontology avoids the distinction altogether."@en .
+
+:maritalStatus a owl:ObjectProperty ;
+    obo:IAO_0000115 "Links a marital status state to the asserted marital status value\r\n(married, unmarried)."@en , "Verknüpft einen Familienstandszustand mit dem behaupteten\r\nFamilienstandswert (verheiratet, ledig)."@de ;
+    rdfs:domain :MaritalStatusState ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Familienstandswert"@de , "marital status value"@en ;
+    rdfs:range :MaritalStatus .
+
+:mark a owl:NamedIndividual , :Currency ;
+    obo:IAO_0000112 "\"par. eccl. in Womszheim Spiren. dioc. (8 m. arg.)\" (RG VI 02029)."@la ;
+    obo:IAO_0000115 "Die Mark als Rechnungseinheit, im RG meist als Mark Silber\r\n(\"m. arg.\") angegeben, besonders bei Pfründenschätzwerten."@de , "The mark as a money of account, in the RG mostly given as mark of\r\nsilver (\"m. arg.\"), especially in benefice valuations."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Mark"@de , "mark"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Mark> ;
+    skos:altLabel "m."@la , "m. arg."@la , "marc."@la , "marca"@la , "marca argenti"@la ;
+    skos:closeMatch <https://database.factgrid.de/entity/Q390970> ;
+    skos:scopeNote "As with rgo:florin, the exact kind is left open: the silver weight\r\nand conversion of the mark varied by region (e.g. the marks of Cologne and\r\nLübeck), and \"m.\" alone does not say whether a mark of silver is meant.\r\nFurther kinds will be added as separate individuals as needed."@en , "Wie bei rgo:florin bleibt die genaue Sorte offen: Silbergewicht und\r\nUmrechnung der Mark waren regional verschieden (z. B. Kölner, Lübecker Mark),\r\nund \"m.\" allein sagt nicht, ob Mark Silber gemeint ist. Weitere Sorten werden\r\nbei Bedarf als eigene Individuen ergänzt."@de .
+
+:married a owl:NamedIndividual , :MaritalStatus ;
+    obo:IAO_0000112 "RG IV 05832: Jacobus de Alphen cler. coniugatus Traiect. dioc. et uxor rem. plen. 3 nov. 1422 L 237 126v."@la ;
+    obo:IAO_0000115 "A person is married. RG formulas: coniugatus, coniug."@en , "Eine Person ist verheiratet. RG-Formeln: coniugatus, coniug."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "married"@en , "verheiratet"@de ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/verheiratet> ;
+    skos:altLabel "coniug."@la , "coniugatus"@la ;
+    skos:editorialNote "Ausgeschlossen für alle Kleriker mit höheren Weihen, Mönche und Nonnen (rg_ontology)."@de .
+
+:paidAmount a owl:FunctionalProperty , owl:ObjectProperty ;
+    obo:IAO_0000112 "\"pro annata 30 fl.\" (RG III 01482)."@de , "\"pro annata 30 fl.\" (RG III 01482)."@en ;
+    obo:IAO_0000115 "Die Geldsumme einer Annatenzahlung oder -verpflichtung."@de , "The monetary amount of an annate payment or obligation."@en ;
+    rdfs:domain :AnnatePaymentEvent ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "gezahlte Summe"@de , "paid amount"@en ;
+    rdfs:range :MonetaryAmount .
+
+:paymentAmount a owl:DatatypeProperty ;
+    obo:IAO_0000112 "\"pro annata 30 fl.\" (RG III 01482): 30."@de , "\"pro annata 30 fl.\" (RG III 01482): 30."@en ;
+    obo:IAO_0000115 "Der Betrag einer Annatenzahlung oder -verpflichtung, als Zahl in\r\nder über rgo:paymentCurrency angegebenen Währung."@de , "The amount of an annate payment or obligation, as a number in the\r\ncurrency given by rgo:paymentCurrency."@en ;
+    obo:IAO_0100001 :paidAmount ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Zahlungsbetrag"@de , "payment amount"@en ;
+    owl:deprecated "true"^^xsd:boolean ;
+    skos:editorialNote "Deprecated since rgo 0.5.0: amount and currency now form an\r\nrgo:MonetaryAmount, attached with rgo:paidAmount."@en , "Veraltet seit rgo 0.5.0: Betrag und Währung bilden jetzt einen\r\nrgo:MonetaryAmount, angebunden mit rgo:paidAmount."@de .
+
+:paymentCurrency a owl:ObjectProperty ;
+    obo:IAO_0000112 "\"pro annata 30 fl.\" (RG III 01482): rgo:florin."@de , "\"pro annata 30 fl.\" (RG III 01482): rgo:florin."@en ;
+    obo:IAO_0000115 "Die Währung, in der der Betrag (rgo:paymentAmount) einer\r\nAnnatenzahlung oder -verpflichtung angegeben ist."@de , "The currency in which the amount (rgo:paymentAmount) of an annate\r\npayment or obligation is stated."@en ;
+    obo:IAO_0100001 :paidAmount ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Zahlungswährung"@de , "payment currency"@en ;
+    owl:deprecated "true"^^xsd:boolean ;
+    skos:editorialNote "Deprecated since rgo 0.5.0: amount and currency now form an\r\nrgo:MonetaryAmount, attached with rgo:paidAmount."@en , "Veraltet seit rgo 0.5.0: Betrag und Währung bilden jetzt einen\r\nrgo:MonetaryAmount, angebunden mit rgo:paidAmount."@de .
+
+:petitioner a owl:NamedIndividual , fco:ActorRole ;
+    obo:IAO_0000112 "RG VI 02029: Henricus Schulteti and Johannes Pfluger petition\r\njointly; the provision is granted to Johannes only (\"de prov. Johannis\")."@en , "RG VI 02029: Henricus Schulteti und Johannes Pfluger sind gemeinsam\r\nPetenten; die Provision ergeht nur an Johannes (\"de prov. Johannis\")."@de ;
+    obo:IAO_0000115 "Die Rolle einer Person, die mit einer Supplik an die Kurie herantritt,\r\nin einem Gnadenerweis (z. B. rgo:ProvisionEvent). Der Petent ist nicht\r\nnotwendig der Begünstigte und nicht notwendig der Verfasser der Supplik."@de , "The role of a person who approaches the curia with a petition, in a\r\ngrant of grace (e.g. rgo:ProvisionEvent). The petitioner is not necessarily\r\nthe grantee and not necessarily the author of the petition."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Petent"@de , "petitioner"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/hat_Petenten> ;
+    skos:altLabel "Bittsteller"@de , "supplicant"@en ;
+    skos:scopeNote "Wer im Kopf einer Petentenvita steht, ist in der Regel Petent; das\r\nist aber eine Konvention des RG, keine Notwendigkeit (vgl. die Ablass-Notizen\r\nzu Petenten, die nicht im Kopf stehen). Die Rolle wird daher am Akt behauptet,\r\nnicht aus der Position im Kopf abgeleitet."@de , "Whoever stands in the head of a petitioner's vita is usually a\r\npetitioner; this is a convention of the RG, not a necessity (cf. the indulgence\r\nnotes on petitioners not named in the head). The role is therefore asserted on\r\nthe act, not derived from the position in the head."@en .
+
+:plaintiff a owl:NamedIndividual , fco:ActorRole ;
+    obo:IAO_0000115 "Die Prozesspartei, die den Gerichtsprozess eröffnet hat. Nur zu\r\nverwenden, wenn die Quelle das ausdrücklich sagt."@de , "The party to a lawsuit who opened the case. To be used only when the\r\nsource says so explicitly."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kläger"@de , "plaintiff"@en ;
+    skos:altLabel "actor"@la ;
+    skos:broader :litigant .
+
+:porter a owl:NamedIndividual , :MinorOrder ;
+    obo:IAO_0000115 "Minor order of the doorkeeper (ostiariate)."@en , "Niedere Weihe des Türhüters (Ostiariat)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Ostiarier"@de , "porter"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Ostiarier> ;
+    skos:altLabel "ostiarius"@la .
+
+:priest a owl:NamedIndividual , :MajorOrder ;
+    obo:IAO_0000112 "\"Friderichum Honneken presb. Spiren. dioc.\" (RG VI 02029)."@la ;
+    obo:IAO_0000115 "Highest of the major orders below the bishop (priesthood)."@en , "Höchste der höheren Weihen unterhalb des Bischofs (Presbyterat)."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Priester"@de , "priest"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Priester> ;
+    skos:altLabel "presb."@la , "presbiter"@la .
+
+:setsAside a owl:ObjectProperty ;
+    obo:IAO_0000115 "Links a non-obstance clause to a rule or fact that it sets aside or\r\ndeclares irrelevant for the legal act."@en , "Verbindet eine Non-Obstanz mit einer Regelung oder Tatsache, die sie für\r\nden Rechtsakt außer Kraft setzt oder für unbeachtlich erklärt."@de ;
+    rdfs:domain :NonObstanceClause ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "sets aside"@en , "setzt außer Kraft"@de ;
+    skos:scopeNote "Bewusst ohne Wertebereich: Gegenstand können Zustände (gehaltene\r\nPfründen), Ereignisse (anhängige Prozesse) oder Normen (Statuten) sein; Normen\r\nsind noch nicht modelliert. Keine Eigenschaftskette nach fco:acknowledges, da\r\ndiese auch Normen erfassen und als Ereignis oder Zustand typisieren würde. Ein\r\naußer Kraft gesetzter Zustand bestand zum Datum des Aktes."@de , "Deliberately without a range: objects can be states (benefices held),\r\nevents (pending lawsuits), or norms (statutes); norms are not modelled yet. No\r\nproperty chain into fco:acknowledges, since it would also catch norms and type\r\nthem as events or states. A state that is set aside held at the date of the\r\nact."@en .
+
+:subdeacon a owl:NamedIndividual , :MajorOrder ;
+    obo:IAO_0000115 "Lowest of the major orders (subdiaconate), with the obligation of celibacy."@en , "Unterste der höheren Weihen (Subdiakonat), mit Zölibatspflicht."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Subdiakon"@de , "subdeacon"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Subdiakon> ;
+    skos:altLabel "subdiac."@la , "subdiaconus"@la .
+
+:unmarried a owl:NamedIndividual , :MaritalStatus ;
+    obo:IAO_0000112 "RG I 02811: Nicolaus Blesi de Mers cler. Trever. dioc. S 57 74v cler. non coniugatus: tab. off. 1 dec. 1379 A 224 253."@la ;
+    obo:IAO_0000115 "A person is not married. RG formulas: non coniugatus, n. coniug."@en , "Eine Person ist nicht verheiratet. RG-Formeln: non coniugatus,\r\nn. coniug."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "ledig"@de , "unmarried"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/ledig> ;
+    skos:altLabel "n. coniug."@la , "n. coniugatus"@la , "non coniugatus"@la ;
+    skos:editorialNote "Anzunehmen für alle Mönche, Nonnen und Personen mit höheren Weihen (Zölibatspflicht) (rg_ontology)."@de .
+
+:vacancy-by-death a owl:NamedIndividual , :VacancyReason ;
+    obo:IAO_0000115 "Die Pfründe ist frei geworden oder wird frei, weil der bisherige Inhaber ist verstorben."@de , "The benefice has become or will become vacant because the previous holder has died."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vakanzgrund Tod"@de , "vacancy reason: death"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund_Tod> ;
+    skos:altLabel "vac. p. o."@la , "vac. per ob."@la , "vacat. p. o."@la .
+
+:vacancy-by-devolution a owl:NamedIndividual , :VacancyReason ;
+    obo:IAO_0000115 "Die Pfründe ist frei geworden oder wird frei, weil das Besetzungsrecht ist auf eine höhere kirchliche Instanz übergegangen."@de , "The benefice has become or will become vacant because the right of presentation has passed to a higher ecclesiastical authority."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vakanzgrund Devolution"@de , "vacancy reason: devolution"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund_Devolution> ;
+    skos:altLabel "vac. p. devol."@la .
+
+:vacancy-by-incompatibility a owl:NamedIndividual , :VacancyReason ;
+    obo:IAO_0000115 "Die Pfründe ist frei geworden oder wird frei, weil der bisherige Inhaber hat eine mit ihr unvereinbare Pfründe erlangt."@de , "The benefice has become or will become vacant because the previous holder has obtained a benefice incompatible with it."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vakanzgrund Inkompatibilität"@de , "vacancy reason: incompatibility"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund_Inkompatibilitaet> ;
+    skos:altLabel "vacat. p. assec."@la .
+
+:vacancy-by-marriage a owl:NamedIndividual , :VacancyReason ;
+    obo:IAO_0000115 "Die Pfründe ist frei geworden oder wird frei, weil der bisherige Inhaber hat geheiratet."@de , "The benefice has become or will become vacant because the previous holder has married."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vakanzgrund Ehe"@de , "vacancy reason: marriage"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund_Ehe> ;
+    skos:altLabel "vacat. p. contract. matrim."@la .
+
+:vacancy-by-non-promotion a owl:NamedIndividual , :VacancyReason ;
+    obo:IAO_0000115 "Die Pfründe ist frei geworden oder wird frei, weil der bisherige Inhaber hat die erforderlichen Weihen nicht fristgerecht empfangen."@de , "The benefice has become or will become vacant because the previous holder did not receive the required orders in time."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vakanzgrund fehlende Weihe"@de , "vacancy reason: lack of ordination"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund_fehlende_Weihe> ;
+    skos:altLabel "vacat. p. n. prom."@la .
+
+:vacancy-by-privation a owl:NamedIndividual , :VacancyReason ;
+    obo:IAO_0000115 "Die Pfründe ist frei geworden oder wird frei, weil der bisherige Inhaber wurde ihrer wegen eines Vergehens beraubt."@de , "The benefice has become or will become vacant because the previous holder was deprived of it for an offence."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vakanzgrund Aberkennung"@de , "vacancy reason: privation"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund_Aberkennung> ;
+    skos:altLabel "vac. p. priv."@la , "vacat. p. priv."@la .
+
+:vacancy-by-promotion a owl:NamedIndividual , :VacancyReason ;
+    obo:IAO_0000115 "Die Pfründe ist frei geworden oder wird frei, weil der bisherige Inhaber wurde zum Bischof erhoben."@de , "The benefice has become or will become vacant because the previous holder was raised to bishop."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vakanzgrund Erhebung"@de , "vacancy reason: promotion"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund_Erhebung> ;
+    skos:altLabel "vacat. p. prom."@la .
+
+:vacancy-by-religious-profession a owl:NamedIndividual , :VacancyReason ;
+    obo:IAO_0000115 "Die Pfründe ist frei geworden oder wird frei, weil der bisherige Inhaber ist einem Orden beigetreten."@de , "The benefice has become or will become vacant because the previous holder has entered a religious order."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vakanzgrund Ordenseintritt"@de , "vacancy reason: entry into a religious order"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund_Ordenseintritt> ;
+    skos:altLabel "vacat. p. ingr."@la .
+
+:vacancy-by-resignation a owl:NamedIndividual , :VacancyReason ;
+    obo:IAO_0000115 "Die Pfründe ist frei geworden oder wird frei, weil der bisherige Inhaber verzichtet auf sie, auch gegen eine Pension."@de , "The benefice has become or will become vacant because the previous holder renounces it, possibly in return for a pension."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vakanzgrund Resignation"@de , "vacancy reason: resignation"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund_Resignation> ;
+    skos:altLabel "vac. p. resign."@la , "vacat. p. resign."@la .
+
+:vacancy-by-transfer a owl:NamedIndividual , :VacancyReason ;
+    obo:IAO_0000115 "Die Pfründe ist frei geworden oder wird frei, weil der bisherige Inhaber hat eine andere Pfründe übernommen."@de , "The benefice has become or will become vacant because the previous holder has taken up another benefice."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vakanzgrund Übertritt"@de , "vacancy reason: transfer"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund_Uebertritt> ;
+    skos:altLabel "vacat. per transgr."@la .
+
+:vacancy-reason-other a owl:NamedIndividual , :VacancyReason ;
+    obo:IAO_0000115 "Die Pfründe ist frei geworden oder wird frei, weil der Grund lässt sich nicht formelhaft erfassen und wird frei beschrieben."@de , "The benefice has become or will become vacant because the reason does not fit a formula and is described freely."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vakanzgrund anderer Grund"@de , "vacancy reason: other reason"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund_anderer_Vakanzgrund> ;
+    skos:altLabel "vac. ex eo, quod"@la .
+
+:vacancy-reason-unclear a owl:NamedIndividual , :VacancyReason ;
+    obo:IAO_0000115 "Die Pfründe ist frei geworden oder wird frei, weil der Grund ist im RG nicht eindeutig bestimmt."@de , "The benefice has become or will become vacant because the reason is not clearly stated in the RG."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Vakanzgrund unklar"@de , "vacancy reason: unclear"@en ;
+    rdfs:seeAlso <http://hisqu.de/rg_ontology/ontology/Vakanzgrund_unklar> ;
+    skos:altLabel "certo modo vac."@la .
+
+:valuedBenefice a owl:FunctionalProperty , owl:ObjectProperty ;
+    obo:IAO_0000115 "Die Pfründe, deren Schätzwert ein Pfründenschätzwert-Zustand\r\nangibt."@de , "The benefice whose estimated value a benefice valuation state\r\ngives."@en ;
+    rdfs:domain :BeneficeValueState ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "bewertete Pfründe"@de , "valued benefice"@en ;
+    rdfs:range :Benefice .
+
+_:b1 a owl:AllDisjointClasses ;
+    owl:members ( :BeneficeTitleState :BeneficeExpectancyState :BeneficeLitigationState :BeneficeHoldingState ) .
+
+_:b2 a owl:AllDifferent ;
+    owl:distinctMembers ( :porter :lector :exorcist :acolyte :subdeacon :deacon :priest ) .
+
+_:b3 a owl:AllDifferent ;
+    owl:distinctMembers ( :florin :mark ) .
+
+_:b4 a owl:AllDifferent ;
+    owl:distinctMembers ( :petitioner :litigant :abbreviator ) .
+
+_:b5 a owl:AllDifferent ;
+    owl:distinctMembers ( :married :unmarried ) .
+
+_:b6 a owl:AllDifferent ;
+    owl:distinctMembers ( :litigant :plaintiff :defendant ) .
+
+_:b7 a owl:AllDisjointClasses ;
+    owl:members ( :MajorOrder :MinorOrder ) .
+
+_:b8 a owl:AllDifferent ;
+    owl:distinctMembers ( :cleric :layperson ) .

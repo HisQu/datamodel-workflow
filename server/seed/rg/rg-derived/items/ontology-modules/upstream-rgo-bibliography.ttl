@@ -1,0 +1,94 @@
+# dmw-ontology-module/1
+# item_id: 01a15b45-dd91-7656-b182-e9858a5a9c54
+# name: RGO: register structure
+
+@prefix : <https://hisqu.de/rgo#> .
+@prefix bibo: <http://purl.org/ontology/bibo/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix doap: <http://usefulinc.com/ns/doap#> .
+@prefix doco: <http://purl.org/spar/doco/> .
+@prefix fabio: <http://purl.org/spar/fabio/> .
+@prefix fco: <https://hisqu.de/fco#> .
+@prefix frbr: <http://purl.org/vocab/frbr/core#> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rgo: <https://hisqu.de/rgo#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+@prefix viewsari: <https://viewsari.ise.fiz-karlsruhe.de/ontology/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+fco:hasCoherenceContext owl:propertyChainAxiom ( fco:hasSource :belongsToVita ) .
+
+:CurialUnitOfTransmission a owl:Class ;
+    obo:IAO_0000112 "'fol. 15r, col. 2' as the location of an entry within the papal register volume\r\nReg. Lat. 234."@en , "fol. 15r, col. 2' als Fundstelle eines Eintrags im päpstlichen Registerband Reg. Lat.\r\n234."@de ;
+    obo:IAO_0000115 "A reference to a source or document that attests, supplements, or contradicts a matter\r\ndocumented in the Repertorium Germanicum. Source references may point to archival documents\r\n(e.g. original charters, copies), regesta works, printed editions, or secondary literature."@en , "Ein Dokument, auf das sich im Repertorium Germanicum bezogen wird, das eine Darstellung zu belegt,\r\nergänzt oder widerlegt. Quellennachweise können auf Archivdokumente (z. B. Originalurkunden, Kopien), \r\nRegestenwerke, gedruckte Editionen oder Sekundärliteratur verweisen."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Curial Unit of Transmission"@en , "Kuriale Überlieferungseinheit"@de ;
+    rdfs:subClassOf fco:Fragment .
+
+:PetitionerVita a owl:Class ;
+    obo:IAO_0000115 "\"Sammlung von Regesten für je einen Bittsteller/Gruppe von Bittstellern, incl. dem Kopf der Petentenvita"@de , "Collection of regesta for each petitioner/group of petitioners, including the head of the petitioner vita"@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Petentenvita"@de , "Petitioner Vita"@en ;
+    rdfs:subClassOf fco:CoherenceContext , :RGStructuralElement ;
+    skos:exactMatch viewsari:0001008 .
+
+:PetitionerVitaHead a owl:Class ;
+    obo:IAO_0000115 "A discrete structural element of the petitioner vita containing the biographical and social information about the petitioner."@en , "Ein abgrenzbares Strukturelement der Petentenvita, das die biographischen und sozialen Informationen über den Bittsteller enthält."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kopf der Petentenvita"@de , "head of petitioner vita"@en ;
+    rdfs:subClassOf :RGStructuralElement .
+
+:RGStructuralElement a owl:Class ;
+    obo:IAO_0000112 "Eintrag Nr. 1234 im RG-Band IV (Martin V.), der eine Provision für einen Kleriker aus dem\r\nBistum Köln dokumentiert."@de , "Entry no. 1234 in RG volume IV (Martin V.), documenting a provision for a cleric from the\r\ndiocese of Cologne."@en ;
+    obo:IAO_0000115 "A discrete structural element of the Repertorium Germanicum representing a single unit of\r\npapal chancery transmission - such as a supplication entry, an expedition note, a grace\r\nentry, or any other register entry. The RG structural element forms the central node to\r\nwhich factoids, persons, dates, and source references are attached."@en , "Ein abgrenzbares Strukturelement des Repertorium Germanicum, das eine einzelne Einheit der\r\npäpstlichen Kanzleiüberlieferung repräsentiert - etwa einen Supplikeneintrag, einen\r\nExpeditionsvermerk, eine Gratialeintragung oder einen sonstigen Registereintrag. Das\r\nRG-Strukturelement bildet den zentralen Knotenpunkt, an den Faktoide, Personen, Daten\r\nund Quellenbelege geknüpft werden."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "RG Structural Element"@en , "RG-Strukturelement"@de ;
+    rdfs:subClassOf fco:Fragment ;
+    skos:scopeNote "Geplantes Alignment (zukünftige Version): rdfs:subClassOf crm:E73_Information_Object\r\noder crm:E31_Document (CIDOC-CRM); Mapping zu nfdicore:Resource und prov:Entity vorgesehen."@de , "Im ViewSari-Vokabular entspricht das RG-Strukturelement der folgenden Hierarchie:\r\nviewsari:0001000 edition (das Gesamtwerk) → viewsari:0001006 volume (RG-Band)\r\n→ viewsari:0001008 biography (Petentenvita) → viewsari:0001009 page (Seite) → doco:Paragraph (Regest).\r\nEinzelne Band-Instanzen werden im A-Box-Bereich als fabio:Expression bzw. fabio:Book klassifiziert\r\nund über frbr:isPartOf verknüpft."@de , "In the ViewSari vocabulary, the RG structural element fits the following hierarchy:\r\nviewsari:0001000 edition (the whole work) → viewsari:0001006 volume (RG volume)\r\n→ viewsari:0001008 biography (petitioner vita) → viewsari:0001009 page → doco:Paragraph (regest).\r\nIndividual volume instances are typed as fabio:Expression or fabio:Book in the A-Box and linked\r\nvia frbr:isPartOf."@en .
+
+:Regesta a owl:Class ;
+    obo:IAO_0000115 "A compilation of statements from papal chancery transmissions, archives, registers and\r\nthe like about a petitioner."@en , "Ein abgrenzbares Strukturelement des Repertorium Germanicum, das eine Kompilation\r\nvon Aussagen aus kurialen Überlieferungen, Archiven, Register und dergleichen über einen Bittsteller\r\ndarstellt."@de ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Regest"@de , "Regest"@en ;
+    rdfs:subClassOf :RGStructuralElement ;
+    skos:closeMatch doco:Paragraph .
+
+:belongsToVita a owl:ObjectProperty ;
+    obo:IAO_0000115 "Links a structural element (head, regest) to the petitioner vita it\r\nis part of. Inverse of rgo:hasRGStructuralElement; second leg of the\r\ncoherence-context derivation chain (below)."@en , "Verknüpft ein Strukturelement (Kopf, Regest) mit der Petentenvita,\r\nderen Teil es ist. Inverse von rgo:hasRGStructuralElement; zweites Glied der\r\nKohärenzkontext-Ableitungskette (siehe unten)."@de ;
+    rdfs:domain :RGStructuralElement ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "belongs to vita"@en , "gehört zu Vita"@de ;
+    rdfs:range :PetitionerVita ;
+    owl:inverseOf :hasRGStructuralElement .
+
+:hasLocationInArchive a owl:ObjectProperty ;
+    obo:IAO_0000115 "Links an RG structural element to a concrete location within a source (e.g. folio,\r\ncolumn, line, scan page)."@en , "Verknüpft ein RG-Strukturelement mit einer konkreten Fundstelle innerhalb einer\r\nQuelle (z. B. Folio, Spalte, Zeile, Scan-Seite)."@de ;
+    rdfs:domain :RGStructuralElement ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has source in archive"@en , "hat Fundstelle in Archiv"@de ;
+    rdfs:range :CurialUnitOfTransmission ;
+    skos:scopeNote "Die Fundstellenangabe ist ein Verweis, KEINE Zusammenfassungsbeziehung: eine frühere\r\nUnterproperty-Beziehung zu frbr:summarizationOf wurde entfernt, da Fundstellenverweis und\r\nZusammenfassung sehr verschiedene Aussagen sind. Ableitungsbeziehungen werden separat über\r\nprov:wasDerivedFrom ausgedrückt. Die Domäne ist bewusst auf RG-Strukturelemente beschränkt;\r\nFundstellenverweise zwischen kurialen Überlieferungseinheiten sind für die Zwecke des\r\nProjekts nicht relevant."@de , "The Fundstelle reference is a pointer, NOT a summarization relation: an earlier\r\nsubproperty axiom to frbr:summarizationOf was removed because location reference and\r\nsummarization are very different statements. Derivation is expressed separately via\r\nprov:wasDerivedFrom. The domain is deliberately restricted to RG structural elements;\r\nlocation references between curial units of transmission are not relevant for the project's\r\npurposes.\r\n\r\nDeliberate non-reification (pay-as-you-go): the Fundstelle citation is itself an editorial\r\nassertion of the RG editors and could in principle be modelled as a factoid. It is asserted\r\nas a direct triple because it meets none of the reification triggers (no competing readings,\r\nsingle authority, no adjudication workflow, register entries largely inaccessible to\r\ncriticism). Editorial responsibility remains recoverable at named-graph level; should a\r\nspecific Fundstelle ever be contested, a factoid contesting that link can be minted and the\r\ndirect triple deprecated — local escalation without schema change."@en .
+
+:hasRGStructuralElement a owl:ObjectProperty ;
+    rdfs:domain :PetitionerVita ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has vita part"@en , "hat Vita-Teil"@de ;
+    rdfs:range :RGStructuralElement .
+
+:hasRegesta a owl:ObjectProperty ;
+    rdfs:domain :PetitionerVita ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "has regest"@en , "hat Regest"@de ;
+    rdfs:range :Regesta ;
+    rdfs:subPropertyOf :hasRGStructuralElement .
+
+:hasVitaHead a owl:ObjectProperty ;
+    rdfs:domain :PetitionerVita ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Kopf der Petentenvita"@de , "head of petitioner vita"@en ;
+    rdfs:range :PetitionerVitaHead ;
+    rdfs:subPropertyOf :hasRGStructuralElement .

@@ -1,0 +1,187 @@
+# dmw-ontology-module/1
+# item_id: 01a15b45-dd91-7656-b182-e983d64b9d79
+# name: FCX 0.1.4
+
+@prefix : <https://hisqu.de/fcx#> .
+@prefix cito: <http://purl.org/spar/cito/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix edtf: <http://id.loc.gov/datatypes/edtf/> .
+@prefix fco: <https://hisqu.de/fco#> .
+@prefix fcx: <https://hisqu.de/fcx#> .
+@prefix hico: <http://purl.org/emmedi/hico/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix time: <http://www.w3.org/2006/time#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+@prefix viewsari: <https://viewsari.ise.fiz-karlsruhe.de/ontology/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obo:IAO_0000112 a owl:AnnotationProperty ;
+    rdfs:label "Verwendungsbeispiel"@de , "example of usage"@en .
+
+obo:IAO_0000115 a owl:AnnotationProperty ;
+    rdfs:label "Definition"@de , "definition"@en .
+
+<https://hisqu.de/fcx> a owl:Ontology ;
+    dcterms:created "2026-07-08"^^xsd:date ;
+    dcterms:description "Draft supplement to the Factoid Core Ontology: status lifecycle,\r\nextraction runs, adjudication, and EDTF dating. Text content, source\r\nderivation, and corpus structure are not minted but reused from C4O, FRBR, and\r\nFaBiO. Created for the frontend feasibility study\r\n(Wikibase, Wikibase4Research, ResearchSpace); candidate for merger into\r\nfco."@en , "Entwurfs-Supplement zur Faktoid-Kern-Ontologie: Status-Lebenszyklus,\r\nExtraktionsläufe, Adjudikation und EDTF-Datierungen. Textinhalt,\r\nQuellenderivation und Korpusstruktur werden nicht neu geprägt, sondern aus\r\nC4O, FRBR und FaBiO nachgenutzt. Erstellt für die\r\nFrontend-Machbarkeitsstudie (Wikibase, Wikibase4Research, ResearchSpace);\r\nKandidat für die Übernahme in fco."@de ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    dcterms:publisher <https://hisqu.de> ;
+    dcterms:title "FCO Extraction and Adjudication Supplement"@en , "FCO-Extraktions- und Adjudikations-Supplement"@de ;
+    vann:preferredNamespacePrefix "fcx" ;
+    vann:preferredNamespaceUri "https://hisqu.de/fcx#" ;
+    rdfs:comment "Anchoring convention (CQ-A3): assertions carrying textual evidence\r\nare additionally typed oa:Annotation and anchored via oa:hasTarget →\r\noa:SpecificResource (oa:hasSource = the fco:Fragment; oa:hasSelector =\r\noa:TextQuoteSelector oa:refinedBy oa:TextPositionSelector). Multiple\r\noa:hasTarget values express discontinuous evidence spans. This follows the\r\nViewsari mention pattern (viewsari:0001026) and requires no new terms, hence\r\nno anchoring classes are declared here.\r\n\r\nAnchoring independence (decision 2026-07-08): with the fco 0.2.0 mention\r\nlayer in place, assertion anchoring and mention anchoring remain SEPARATE and\r\nindependent. Mentions anchor referential acts; assertions anchor their\r\npropositional evidence spans, which are not always entity mentions (verb\r\nphrases, date expressions — \"dux Saxonie\" carrying an office claim). Routing\r\nassertion evidence through mentions was considered and REJECTED; an optional\r\nassertion→mention evidence link may be added later if span-overlap queries\r\ndemand it (pay-as-you-go).\r\n\r\nDate convention (CQ-A5): fcx:statedDate (on source units) and fcx:contentDate\r\n(on assertions; not populated for the RG corpus — see the property comment)\r\nuse the Library of Congress EDTF datatype\r\n(http://id.loc.gov/datatypes/edtf/EDTF), permitting partial, uncertain, and\r\nranged dates. Reduced-precision values (e.g. \"1447-10\" for a regest dated\r\nonly \"oct. 1447\") assert exactly the stated precision — consumers MUST NOT\r\nnormalize them to the first day of the month or year. EDTF literals are\r\ncalendar-agnostic character data; the applicable calendar (e.g. Julian for\r\npre-1582 curial material) is stated via fcx:dateCalendar and dates MUST NOT\r\nbe silently reinterpreted as proleptic Gregorian.\r\n\r\nReuse decisions (v0.1.1): three terms of v0.1.0 were RETIRED in favour of\r\nexisting vocabulary — fcx:hasText → c4o:hasContent (SPAR C4O, textual content\r\nof an FRBR expression; cf. viewsari:0001002); fcx:isDerivedFromSource →\r\nprov:wasDerivedFrom, materialized on derived fragments so CQ-B2/B9\r\nindependence queries remain answerable without a reasoner. A subproperty\r\naxiom rgo:hasLocationInArchive ⊑ frbr:summarizationOf was considered and\r\nREJECTED: a Fundstelle pointer and a summarization relation are very\r\ndifferent statements (viewsari:0001030 isBasedOn was likewise rejected:\r\ndomain/range too narrow — translation/edition); fcx:Corpus → fabio:Work +\r\nFRBR structure\r\n(work → edition expression → volume → printed and online manifestations via\r\nfrbr:hasEmbodiment, following the Viewsari bibliographic pattern), which also\r\ncarries the printed-vs-online-edition distinction (CQ-B1 corpus resolution =\r\nfrbr:isPartOf*/frbr:realizationOf path)."@en ;
+    rdfs:seeAlso viewsari: ;
+    owl:imports <http://purl.org/emmedi/hico> , prov: , fco: ;
+    owl:versionIRI <https://hisqu.de/fcx/0.1.4> ;
+    owl:versionInfo "0.1.4-mockup" .
+
+:Adjudication a owl:Class ;
+    obo:IAO_0000115 "A documented decision over competing assertions (competing readings\r\nof the same text span, human–machine disagreement). Adjudication nodes are\r\nminted only on conflict (pay-as-you-go); the decision sets the status of the\r\nassertions involved (accepted → validated, others → rejected) without deleting\r\nthe losing assertions."@en , "Eine dokumentierte Entscheidung über konkurrierende Aussagen\r\n(konkurrierende Lesarten desselben Textbereichs, Mensch-Maschine-Differenzen).\r\nAdjudikationsknoten werden nur bei Konflikt erzeugt (pay-as-you-go); die\r\nEntscheidung setzt Status der beteiligten Aussagen (akzeptiert → validiert,\r\nübrige → verworfen) ohne die unterlegenen Aussagen zu löschen."@de ;
+    rdfs:comment "CQ-D2 (competing candidates over the same span, grouped by an\r\nadjudication node), CQ-D3 (who adjudicated, when, what was accepted; full\r\nhistory reconstructable — monotone graph, no deletion). Agent via\r\nprov:wasAssociatedWith, time via prov:endedAtTime."@en ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "Adjudication"@en , "Adjudikation"@de ;
+    rdfs:subClassOf prov:Activity ;
+    skos:scopeNote "BEWUSST NICHT hico:InterpretationAct per Klassenaxiom (Entscheidung\r\n2026-07-23): Eine Adjudikation ist primär eine Workflow-Entscheidung (setzt\r\nStatus), kein hermeneutischer Akt; viele Adjudikationen sind reine\r\nQualitätssicherung über unbestrittenem Maschinenoutput. WO die Entscheidung\r\nselbst hermeneutisch begründet ist, wird die Instanz zusätzlich als\r\nhico:InterpretationAct typisiert und kann per cito:agreesWith der\r\nakzeptierten Position beitreten (CQ-H3; instanzweise Typisierung analog\r\nfco:EntityIdentificationAssertion/ExtractedContent)."@de , "DELIBERATELY NOT hico:InterpretationAct by class axiom (decision\r\n2026-07-23): an adjudication is primarily a workflow decision (sets\r\nstatuses), not a hermeneutic act; many adjudications are pure QC over\r\nuncontested machine output. WHERE the decision itself is hermeneutically\r\ngrounded, the instance is additionally typed hico:InterpretationAct and may\r\njoin the discourse layer via cito:agreesWith with the accepted position\r\n(CQ-H3; per-instance typing analogous to\r\nfco:EntityIdentificationAssertion/ExtractedContent)."@en .
+
+:AssertionStatus a owl:Class ;
+    obo:IAO_0000115 "Controlled vocabulary for the lifecycle of an assertion: candidate,\r\nvalidated, rejected, superseded. Modelled as individuals so that status maps\r\nto Wikibase ranks or qualifier values on export."@en , "Kontrolliertes Vokabular für den Lebenszyklus einer Aussage:\r\nKandidat, validiert, verworfen, ersetzt. Als Individuen modelliert, damit der\r\nStatus in Wikibase als Rang bzw. Qualifikatorwert exportierbar ist."@de ;
+    rdfs:comment "CQ-D3, CQ-D4 (status distribution dashboard), CQ-G1 (status → rank\r\nmapping: validated → preferred/normal, rejected/superseded → deprecated; only\r\nvalidated exports by default)."@en ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "Assertion Status"@en , "Aussagenstatus"@de .
+
+:ExtractionRun a owl:Class ;
+    obo:IAO_0000115 "A single, configuration-identified run of an extraction pipeline\r\n(LLM inference, NER, entity linking, or human annotation) that generates\r\nassertions (fco:Assertion). Human and machine assertors are modelled uniformly\r\nas agents of extraction runs."@en , "Ein einzelner, konfigurationsidentifizierter Lauf einer\r\nExtraktionspipeline (LLM-Inferenz, NER, Entity Linking oder menschliche\r\nAnnotation), der Aussagen (fco:Assertion) erzeugt. Menschliche und maschinelle\r\nAssertoren werden einheitlich als Agenten von Extraktionsläufen modelliert."@de ;
+    rdfs:comment "CQ-D1 (run metadata: model, prompt version, parameters, module\r\nversions, date), CQ-D6 (run-scoped claim sets for regression diffs), CQ-D7\r\n(uniform human/machine assertors), CQ-B5 (ingestion record with ontology\r\nmodule versions). Every candidate assertion carries prov:wasGeneratedBy\r\npointing to exactly one run; the executing agent is linked via\r\nprov:wasAssociatedWith. Pattern source: viewsari:0001022 (named entity\r\nrecognition) and viewsari:0001023 (entity linking), generalized to a single\r\nconfigurable run class."@en ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "Extraction Run"@en , "Extraktionslauf"@de ;
+    rdfs:seeAlso viewsari:0001022 , viewsari:0001023 ;
+    rdfs:subClassOf hico:InterpretationAct , prov:Activity ;
+    skos:scopeNote "Granularity convention (2026-07-23): the run is the default\r\ninterpretation act (batch granularity). Fine-grained per-claim acts are NOT\r\nminted in advance (pay-as-you-go); CQ-D1's one-run invariant (exactly one\r\nprov:wasGeneratedBy per candidate) is untouched. Discourse relations\r\n(cito:agreesWith/disagreesWith) between runs are accordingly read at run\r\ngranularity."@en , "Granularitätskonvention (2026-07-23): Der Lauf ist der\r\nStandard-Interpretationsakt (Batch-Granularität). Feingranulare Akte pro\r\nEinzelbehauptung werden NICHT vorgeräumt (pay-as-you-go); CQ-D1s\r\nEin-Lauf-Invariante (genau ein prov:wasGeneratedBy pro Kandidat) bleibt\r\nunberührt. Diskursrelationen (cito:agreesWith/disagreesWith) zwischen Läufen\r\nsind entsprechend lauf-grob zu lesen."@de .
+
+:accepts a owl:ObjectProperty ;
+    obo:IAO_0000115 "Links an adjudication to the accepted assertion. As a subproperty of\r\nfcx:adjudicates the accepted assertion is automatically among those\r\nadjudicated."@en , "Verknüpft eine Adjudikation mit der akzeptierten Aussage. Als\r\nUnterproperty von fcx:adjudicates zählt die akzeptierte Aussage automatisch zu\r\nden adjudizierten."@de ;
+    rdfs:comment "CQ-D3."@en ;
+    rdfs:domain :Adjudication ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "accepts"@en , "akzeptiert"@de ;
+    rdfs:range [
+        a owl:Class ;
+        owl:unionOf ( fco:ExtractedContent fco:Assertion )
+    ] ;
+    rdfs:subPropertyOf :adjudicates .
+
+:adjudicates a owl:ObjectProperty ;
+    obo:IAO_0000115 "Links an adjudication to each of the competing assertions decided\r\nover (at least two)."@en , "Verknüpft eine Adjudikation mit jeder der konkurrierenden Aussagen,\r\nüber die entschieden wird (mindestens zwei)."@de ;
+    rdfs:comment "CQ-D2, CQ-D3."@en ;
+    rdfs:domain :Adjudication ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "adjudicates"@en , "adjudiziert"@de ;
+    rdfs:range [
+        a owl:Class ;
+        owl:unionOf ( fco:ExtractedContent fco:Assertion )
+    ] .
+
+:candidate a owl:NamedIndividual , :AssertionStatus ;
+    rdfs:comment "Birth status of every extracted assertion. Wikibase export: not\r\nexported by default (CQ-G1)."@en ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "Kandidat"@de , "candidate"@en .
+
+:contentDate a owl:DatatypeProperty ;
+    obo:IAO_0000115 "Das Datum, zu dem der behauptete Sachverhalt bestand oder eintrat,\r\nals EDTF-Literal. Für undatierte Inhalte erlaubt EDTF offene Intervalle\r\n(terminus ante/post quem)."@de , "The date at which the asserted event or state held or occurred, as\r\nan EDTF literal. For undated content EDTF permits open intervals (terminus\r\nante/post quem)."@en ;
+    rdfs:comment "CQ-A5. Same conventions as fcx:statedDate: reduced precision is\r\nnever normalized to the first day of a month/year; calendar context via\r\nfcx:dateCalendar. NOT POPULATED for the RG corpus: the RG transmits only the\r\nstated date of each regest; a content date could only be established by\r\nconsulting the underlying charters, and even then it would itself be a\r\nfurther fco:Assertion, not extraction output. Retained at core level for\r\ncorpora that do transmit content dating and for interpretation-level\r\nassertions."@en ;
+    rdfs:domain fco:Assertion ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "Inhaltsdatum"@de , "content date"@en .
+
+:dateCalendar a owl:ObjectProperty ;
+    obo:IAO_0000112 "rgi:Regest_RG_IX_00109_1 fcx:dateCalendar fcx:julianCalendar ."@en ;
+    obo:IAO_0000115 "Der Kalender (als temporales Referenzsystem, time:TRS aus OWL-Time),\r\nin dem die EDTF-Datumsangaben des Subjekts zu lesen sind (z. B. julianisch für\r\nkuriale Überlieferung vor 1582). EDTF-Literale sind kalenderagnostische\r\nZeichenketten; ohne diese Angabe darf ein Datum NICHT stillschweigend als\r\n(proleptisch) gregorianisch interpretiert oder umgerechnet werden."@de , "The calendar (as a temporal reference system, time:TRS from\r\nOWL-Time) in which the subject's EDTF date values are to be read (e.g. Julian\r\nfor curial material before 1582). EDTF literals are calendar-agnostic\r\ncharacter data; absent this statement a date MUST NOT be silently interpreted\r\nas (proleptic) Gregorian or converted."@en ;
+    rdfs:comment "CQ-A5, CQ-G1. Vocabulary reuse: the range is OWL-Time's time:TRS —\r\nthe pattern of time:hasTRS applied to EDTF-literal-bearing nodes; if dates are\r\never reified as time:TemporalPosition structures, time:hasTRS replaces this\r\nproperty. Calendar individuals are minted below because only the Gregorian\r\nTRS has a standard external IRI (OGC ISO-8601 register); the mapping to a\r\ntarget platform's calendar model (e.g. Wikibase) is an export-time concern\r\nand is deliberately not baked into the data. Scope: applies to all EDTF date\r\nvalues on the subject node; should stated and content dates on one node ever\r\nrequire different calendars, escalate to a structured date node\r\n(pay-as-you-go)."@en ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "Kalender der Datumsangaben"@de , "calendar of dates"@en ;
+    rdfs:range time:TRS ;
+    rdfs:seeAlso <https://www.w3.org/TR/owl-time/> .
+
+:hasStatus a owl:ObjectProperty ;
+    obo:IAO_0000115 "Links an assertion to its current lifecycle status. Every assertion\r\nis born a candidate; status transitions are documented by adjudication or\r\nvalidation activities."@en , "Verknüpft eine Aussage mit ihrem aktuellen Lebenszyklus-Status.\r\nJede Aussage wird als Kandidat geboren; Statusübergänge werden durch\r\nAdjudikationen oder Validierungsaktivitäten dokumentiert."@de ;
+    rdfs:comment "CQ-D3, CQ-D4, CQ-G1."@en ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( fco:ExtractedContent fco:Assertion )
+    ] ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "has status"@en , "hat Status"@de ;
+    rdfs:range :AssertionStatus .
+
+:julianCalendar a owl:NamedIndividual , time:TRS ;
+    rdfs:comment "The calendar in force for curial material before 1582. No standard\r\nexternal IRI exists outside Wikidata (deliberately not adopted for now);\r\nminted locally as a time:TRS individual."@en ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "Julian calendar"@en , "Julianischer Kalender"@de .
+
+:parameterSettings a owl:DatatypeProperty ;
+    obo:IAO_0000115 "Serialisierte Inferenz- bzw. Werkzeugparameter des Laufs\r\n(z. B. \"temperature=0.0; max_tokens=4096\")."@de , "Serialized inference or tool parameters of the run\r\n(e.g. \"temperature=0.0; max_tokens=4096\")."@en ;
+    rdfs:comment "CQ-D1."@en ;
+    rdfs:domain :ExtractionRun ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "Parametereinstellungen"@de , "parameter settings"@en ;
+    rdfs:range xsd:string .
+
+:promptVersion a owl:DatatypeProperty ;
+    obo:IAO_0000115 "Version identifier of the prompt template or annotation guideline\r\nof the run."@en , "Versionsbezeichner der Prompt-Vorlage bzw. Annotationsrichtlinie\r\ndes Laufs."@de ;
+    rdfs:comment "CQ-D1, CQ-D5 (calibration per prompt version)."@en ;
+    rdfs:domain :ExtractionRun ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "Prompt-Version"@de , "prompt version"@en ;
+    rdfs:range xsd:string .
+
+:rejected a owl:NamedIndividual , :AssertionStatus ;
+    rdfs:comment "Rejected by adjudication; retained in the graph (monotone history,\r\nCQ-D3). Wikibase export: not exported, or deprecated rank."@en ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "rejected"@en , "verworfen"@de .
+
+:sourceMarkedUncertain a owl:DatatypeProperty ;
+    obo:IAO_0000115 "True if the source itself marks the asserted matter as uncertain or\r\nconjectural (in the RG e.g. editorial angle brackets and question marks).\r\nSource-level uncertainty is claim content."@en , "Wahr, wenn die Quelle selbst den behaupteten Sachverhalt als\r\nunsicher oder konjektural kennzeichnet (im RG z. B. editorische Spitzklammern\r\nund Fragezeichen). Quellenseitige Unsicherheit ist Aussageninhalt."@de ;
+    rdfs:comment "CQ-E1, CQ-E2."@en ;
+    rdfs:domain fco:Assertion ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "marked uncertain by the source"@en , "quellenseitig als unsicher markiert"@de ;
+    rdfs:range xsd:boolean .
+
+:statedDate a owl:DatatypeProperty ;
+    obo:IAO_0000115 "Das Datum, das eine zitierfähige Quelleneinheit für den von ihr\r\ndokumentierten Sachverhalt angibt (im RG: das am Ende eines Regests genannte\r\nDatum des Rechtsakts), als EDTF-Literal\r\n(Datentyp http://id.loc.gov/datatypes/edtf/EDTF). Aussagen erben dieses Datum\r\nüber ihre Quellenverankerung (fco:hasSource); es wird nicht am Faktoid\r\nwiederholt."@de , "The date a citable source unit states for the matter it documents\r\n(in the RG: the date given at the end of a regest for the legal act), as an\r\nEDTF literal (datatype http://id.loc.gov/datatypes/edtf/EDTF). Assertions\r\ninherit this date through their source anchoring (fco:hasSource); it is not\r\nrepeated on the factoid."@en ;
+    rdfs:comment "CQ-A5 (the 'claim date' of a factoid is realized as the stated date\r\nof its source unit, distinct from fcx:contentDate), CQ-B7 (dossier ordered by\r\ndate: join assertion → fco:hasSource → fcx:statedDate), CQ-G1 (date →\r\nqualifier). Reduced precision is expressed by omitting EDTF components\r\n(\"1447-10\" = day unknown) and MUST NOT be normalized to the first day of the\r\nmonth or year. See fcx:dateCalendar for the calendar context.\r\n\r\nINDICATION SEMANTICS. The stated date indicates only that the events and\r\nstates asserted by the source unit held AROUND that date — never a start,\r\nend, or exact occurrence date of the asserted content. Dating in the\r\ntransmission may be artificially altered: charters can be predated, and the\r\nregesta creators may have conflated dates. For this reason the date is\r\ndeliberately kept ONLY on the source unit and is never materialized onto\r\nevents or states; the temporal indication of an event or state is obtained by\r\ninference over the claim layer:\r\n  ?event ^fco:assertsEvent/fco:hasSource/fcx:statedDate ?date\r\n  ?state ^fco:assertsState/fco:hasSource/fcx:statedDate ?date"@en ;
+    rdfs:domain fco:Fragment ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "angegebenes Datum"@de , "stated date"@en .
+
+:superseded a owl:NamedIndividual , :AssertionStatus ;
+    rdfs:comment "Replaced by a successor assertion (see fcx:supersededBy); retained\r\nin the graph. Wikibase export: deprecated rank."@en ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "ersetzt"@de , "superseded"@en .
+
+:supersededBy a owl:ObjectProperty ;
+    obo:IAO_0000115 "Links a superseded assertion to its successor. Supersession is\r\nrevision without deletion: the old assertion receives status fcx:superseded\r\nand remains in the graph."@en , "Verknüpft eine ersetzte Aussage mit ihrer Nachfolgerin. Ersetzung\r\nist Revision ohne Löschung: die alte Aussage erhält den Status\r\nfcx:superseded und bleibt im Graphen."@de ;
+    rdfs:comment "CQ-C3 (revisable identifications), CQ-D3 (monotone graph)."@en ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( fco:ExtractedContent fco:Assertion )
+    ] ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "ersetzt durch"@de , "superseded by"@en ;
+    rdfs:range [
+        a owl:Class ;
+        owl:unionOf ( fco:ExtractedContent fco:Assertion )
+    ] .
+
+:validated a owl:NamedIndividual , :AssertionStatus ;
+    rdfs:comment "Accepted by adjudication or validation. Wikibase export: normal or\r\npreferred rank (CQ-G1)."@en ;
+    rdfs:isDefinedBy : ;
+    rdfs:label "validated"@en , "validiert"@de .
+
+_:b1 a owl:AllDifferent ;
+    owl:distinctMembers ( :candidate :validated :rejected :superseded ) .

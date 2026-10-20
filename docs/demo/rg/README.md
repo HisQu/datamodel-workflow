@@ -45,9 +45,10 @@ or web app code knows the RG.
 
    `RG_DATA_DIRECTORY` points the seed at another clone. The first run converts the
    source and takes longer; changed source digests invalidate the conversion cache.
-   The seed loads the library project first, then RG with its bindings, then seven
-   saved runs: `01` (the annotation guideline) and the RG campaign's `03` to `08`, whose
-   generic items come from the library, not from copies. The old modelling run on RG 6
+   The seed loads the library project first, then RG with its bindings, then eight
+   saved runs: `01` (the annotation guideline), the RG campaign's `03` to `08`, whose
+   generic items come from the library, not from copies, and `09`, the open proposal of
+   the RG extension on Daniel Motz's stack ([the ontology move](ontology-move-phase-2.md)). The old modelling run on RG 6
    10600302 is gone: it no longer matched the updated text
    ([source review](../../research/rg-source-update.md#saved-runs)).
 2. **Start a stack** and set up the first administrator (the repository README, "Set up"

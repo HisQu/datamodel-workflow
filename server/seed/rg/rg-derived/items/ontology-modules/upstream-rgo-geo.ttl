@@ -1,0 +1,45 @@
+# dmw-ontology-module/1
+# item_id: 01a15b45-dd91-7656-b182-e98739ed070e
+# name: RGO: geography
+
+@prefix : <https://hisqu.de/rgo#> .
+@prefix bibo: <http://purl.org/ontology/bibo/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix doap: <http://usefulinc.com/ns/doap#> .
+@prefix fco: <https://hisqu.de/fco#> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rgo: <https://hisqu.de/rgo#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+:Diocesis a owl:Class ;
+    obo:IAO_0000112 "Johannes de Mera, Kleriker der Diözese Trier, als Supplikant in einem RG-Eintrag aus\r\ndem Jahr 1420."@de , "Johannes de Mera, cleric of the diocese of Trier, appearing as supplicant in an RG\r\nentry dated 1420."@en ;
+    obo:IAO_0000115 "Diese Klasse umfasst die Diözesen, die in den Regesten des Repertorium Germanicum als Herkunfts- oder Wirkungsorte von Personen oder als Orte von Ereignissen genannt werden."@de , "This class comprises the dioceses that are mentioned in the regesta of the Repertorium Germanicum as places of origin or activity of persons or as locations of events."@en ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "Diocese"@en , "Diözese"@de ;
+    rdfs:subClassOf fco:Place .
+
+:inDiocese a owl:ObjectProperty ;
+    obo:IAO_0000112 "\"Wismar. Razeburg. dioc.\" (RG III 01482): Wismar liegt in der\r\nDiözese Ratzeburg."@de , "\"Wismar. Razeburg. dioc.\" (RG III 01482): Wismar lies in the\r\ndiocese of Ratzeburg."@en ;
+    obo:IAO_0000115 "Assigns a place or an institution to the diocese it belongs to\r\necclesiastically (RG formula: \"… dioc.\")."@en , "Ordnet einen Ort oder eine Institution der Diözese zu, zu der er\r\nbzw. sie kirchlich gehört (RG-Formel: \"… dioc.\")."@de ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( fco:Place fco:Institution )
+    ] ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "in der Diözese"@de , "in diocese"@en ;
+    rdfs:range :Diocesis ;
+    skos:scopeNote "Diocesan boundaries changed; the assignment holds for the period of\r\nthe sources concerned and is asserted on the CANONICAL entity (like\r\nrgo:locatedIn)."@en , "Diözesangrenzen änderten sich; die Zuordnung gilt für den\r\nZeitraum der jeweiligen Quellen und wird an der KANONISCHEN Entität\r\nbehauptet (wie rgo:locatedIn)."@de .
+
+:locatedIn a owl:ObjectProperty ;
+    obo:IAO_0000112 "\"par. eccl. b. Marie Wismar.\" (RG III 01482): die Pfarrkirche\r\nSt. Marien befindet sich in Wismar."@de , "\"par. eccl. b. Marie Wismar.\" (RG III 01482): the parish church\r\nof St Mary is located in Wismar."@en ;
+    obo:IAO_0000115 "Locates an institution (e.g. a cathedral chapter or a parish\r\nchurch) at a place."@en , "Verortet eine Institution (z. B. ein Domstift oder eine\r\nPfarrkirche) an einem Ort."@de ;
+    rdfs:domain fco:Institution ;
+    rdfs:isDefinedBy <https://hisqu.de/rgo> ;
+    rdfs:label "befindet sich in"@de , "located in"@en ;
+    rdfs:range fco:Place ;
+    skos:scopeNote "Konvention wie bei rgo:attachedToInstitution: Die Verortung\r\nwird an der KANONISCHEN Institution behauptet; quellennahe\r\nProxy-Institutionen bleiben unverknüpft und erben die Verortung über die\r\nIdentifikationsschicht."@de , "Same convention as rgo:attachedToInstitution: the location is\r\nasserted on the CANONICAL institution; source-near proxy institutions stay\r\nunlinked and inherit the location through the identification layer."@en .
