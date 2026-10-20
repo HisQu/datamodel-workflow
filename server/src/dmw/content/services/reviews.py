@@ -1,11 +1,11 @@
 """Reviews of project change sets: decisions, the merge rule and the review list
 (reviews.md R-1 to R-4, R-9).
 
-Who curates which touched item is module A's answer; the API passes it in as covered
-items, and this service never checks permissions. Every decision names the exact head it
-was made on, and a head that moved makes it stale before anything is written. State
-transitions go through `ChangeSetService`, so the change-set history and the decisions
-always agree.
+Who curates which touched item, and whether the project has more than one member, are
+module A's answers; the API passes them in, and this service never checks permissions.
+Every decision names the exact head it was made on, and a head that moved makes it stale
+before anything is written. State transitions go through `ChangeSetService`, so the
+change-set history and the decisions always agree.
 """
 
 from __future__ import annotations
@@ -24,8 +24,10 @@ from dmw.content.reviews.model import (
     ReviewView,
 )
 from dmw.content.reviews.rules import (
+    counted_coverage,
     inconsistency_check_ids,
     open_findings,
+    requires_second_reviewer,
     review_summary,
     uncovered_items,
 )
@@ -68,19 +70,33 @@ class ReviewService:
         self._project_change_sets = project_change_sets
 
     async def review_view(
-        self, change_set_id: ChangeSetId, *, caller_covered: frozenset[ItemLocation]
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        caller_covered: frozenset[ItemLocation],
+        caller: UserId | None = None,
+        project_is_shared: bool = True,
     ) -> ReviewView:
+        """The review page. With `caller`, their coverage of executable items they wrote
+        does not count where four eyes apply (R-2)."""
         view = await self._project_change_sets.change_set_view(change_set_id)
         head = view.diff.head
         records = self._context.records
         conflict_check = await records.conflict_checks.latest_for(change_set_id, head)
         decisions = await records.review_decisions.list_for(change_set_id)
         touched = [ItemLocation(kind=item.kind, item_id=item.item_id) for item in view.diff.items]
+        barred = await self._barred_authors(
+            change_set_id, touched, project_is_shared=project_is_shared
+        )
+        if caller is not None:
+            caller_covered = counted_coverage(caller_covered, caller, barred_authors=barred)
         return ReviewView(
             change_set=view,
             conflict_check=conflict_check,
             decisions=tuple(reversed(decisions)),
-            summary=review_summary(touched, decisions, head, caller_covered=caller_covered),
+            summary=review_summary(
+                touched, decisions, head, caller_covered=caller_covered, barred_authors=barred
+            ),
             open_findings=open_findings(view.check_run, conflict_check),
         )
 
@@ -94,8 +110,11 @@ class ReviewService:
         comment: str,
         actor: UserId,
         reviewer_grants: tuple[str, ...] = (),
+        project_is_shared: bool = True,
     ) -> ReviewView:
-        """Approve, request changes (send back) or scrap, on exactly `reviewed_head`."""
+        """Approve, request changes (send back) or scrap, on exactly `reviewed_head`. An
+        author's approval is recorded, but does not count for executable items where four
+        eyes apply (R-2)."""
         if kind is ReviewDecisionKind.MERGE:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
@@ -124,7 +143,12 @@ class ReviewService:
             acknowledgement=None,
             reviewer_grants=reviewer_grants,
         )
-        return await self.review_view(change_set_id, caller_covered=covered_items)
+        return await self.review_view(
+            change_set_id,
+            caller_covered=covered_items,
+            caller=actor,
+            project_is_shared=project_is_shared,
+        )
 
     async def merge(  # noqa: PLR0913 - one merge, by keyword
         self,
@@ -136,13 +160,20 @@ class ReviewService:
         reason: str,
         actor: UserId,
         reviewer_grants: tuple[str, ...] = (),
+        project_is_shared: bool = True,
     ) -> ReviewView:
         """Merge exactly `reviewed_head` if every touched item is covered (R-2), the model
         at it is logically consistent (Q-40), and with an acknowledgement of whatever else
-        is open there (R-3). Nothing is written otherwise."""
+        is open there (R-3). Executable items need a curator other than the change set's
+        authors where `content.reviews` says so. Nothing is written otherwise."""
         record = await self._change_sets.change_set(change_set_id)
         if record.state is ChangeSetState.MERGED:
-            return await self.review_view(change_set_id, caller_covered=covered_items)
+            return await self.review_view(
+                change_set_id,
+                caller_covered=covered_items,
+                caller=actor,
+                project_is_shared=project_is_shared,
+            )
         await self._current(change_set_id, reviewed_head)
         decisions = await self._context.records.review_decisions.list_for(change_set_id)
         # A recorded merge decision is durable intent. Git and the state record can
@@ -162,20 +193,25 @@ class ReviewService:
                 actor=pending.reviewer,
                 reason=pending.comment,
             )
-            return await self.review_view(change_set_id, caller_covered=covered_items)
-        touched = await self._project_change_sets.touched_items(change_set_id)
-        uncovered = uncovered_items(touched, decisions, reviewed_head, merger_covered=covered_items)
-        if uncovered:
-            raise DmwError(
-                ErrorCode.REVIEW_APPROVALS_MISSING,
-                "Every touched item needs an approval by one of its curators on this head.",
-                details={
-                    "uncovered_items": [
-                        {"kind": item.kind.value, "item_id": str(item.item_id)}
-                        for item in uncovered
-                    ]
-                },
+            return await self.review_view(
+                change_set_id,
+                caller_covered=covered_items,
+                caller=actor,
+                project_is_shared=project_is_shared,
             )
+        touched = await self._project_change_sets.touched_items(change_set_id)
+        barred = await self._barred_authors(
+            change_set_id, touched, project_is_shared=project_is_shared
+        )
+        uncovered = uncovered_items(
+            touched,
+            decisions,
+            reviewed_head,
+            merger_covered=counted_coverage(covered_items, actor, barred_authors=barred),
+            barred_authors=barred,
+        )
+        if uncovered:
+            raise _approvals_missing(uncovered, barred_authors=barred)
         await self._require_consistent(change_set_id, reviewed_head)
         acknowledged = await self._acknowledged(change_set_id, reviewed_head, acknowledgement)
         await self._record(
@@ -191,9 +227,14 @@ class ReviewService:
         await self._change_sets.merge_change_set(
             change_set_id, reviewed_head=reviewed_head, actor=actor, reason=reason
         )
-        return await self.review_view(change_set_id, caller_covered=covered_items)
+        return await self.review_view(
+            change_set_id,
+            caller_covered=covered_items,
+            caller=actor,
+            project_is_shared=project_is_shared,
+        )
 
-    async def list_reviews(
+    async def list_reviews(  # noqa: PLR0913 - one listing, by keyword
         self,
         project_id: ProjectId,
         *,
@@ -201,6 +242,7 @@ class ReviewService:
         caller: UserId,
         coverage_of: CoverageOf,
         limit: int,
+        project_is_shared: bool = True,
     ) -> list[ReviewListEntry]:
         """The project's change sets for one view of the review list, newest first."""
         records: list[ChangeSetRecord] = []
@@ -213,7 +255,9 @@ class ReviewService:
         records.sort(key=lambda record: record.opened_at, reverse=True)
         entries: list[ReviewListEntry] = []
         for record in records[:limit]:
-            entry = await self._list_entry(project_id, record, caller, coverage_of)
+            entry = await self._list_entry(
+                project_id, record, caller, coverage_of, project_is_shared=project_is_shared
+            )
             if view is not ReviewListView.TO_REVIEW or (
                 entry.caller_covered and not entry.caller_approved_head
             ):
@@ -226,6 +270,8 @@ class ReviewService:
         record: ChangeSetRecord,
         caller: UserId,
         coverage_of: CoverageOf,
+        *,
+        project_is_shared: bool,
     ) -> ReviewListEntry:
         change_set_id = record.change_set_id
         _, collection = await self._project_change_sets.project_change_set(change_set_id)
@@ -235,16 +281,23 @@ class ReviewService:
         decisions = await records.review_decisions.list_for(change_set_id)
         check_run = await records.check_runs.latest_for(change_set_id, head)
         conflict_check = await records.conflict_checks.latest_for(change_set_id, head)
+        barred = await self._barred_authors(
+            change_set_id, touched, project_is_shared=project_is_shared
+        )
         return ReviewListEntry(
             record=record,
             head=head,
             touched_count=len(touched),
             uncovered_count=len(
-                uncovered_items(touched, decisions, head, merger_covered=frozenset())
+                uncovered_items(
+                    touched, decisions, head, merger_covered=frozenset(), barred_authors=barred
+                )
             ),
             check_status=check_run.report.status if check_run is not None else None,
             conflict_counts=conflict_check.outcome.counts if conflict_check is not None else None,
-            caller_covered=await coverage_of(project_id, touched),
+            caller_covered=counted_coverage(
+                await coverage_of(project_id, touched), caller, barred_authors=barred
+            ),
             caller_approved_head=any(
                 decision.reviewer == caller
                 and decision.kind is ReviewDecisionKind.APPROVE
@@ -253,6 +306,22 @@ class ReviewService:
             ),
             last_decision_at=decisions[-1].at if decisions else None,
         )
+
+    async def _barred_authors(
+        self,
+        change_set_id: ChangeSetId,
+        touched: Sequence[ItemLocation],
+        *,
+        project_is_shared: bool,
+    ) -> frozenset[UserId]:
+        """The authors whose coverage does not count for the change set's executable items
+        (R-2, four eyes); empty where the policy does not apply or nothing is executable."""
+        if not any(item.kind.is_executable for item in touched) or not requires_second_reviewer(
+            self._context.executable_items_require_second_reviewer,
+            project_is_shared=project_is_shared,
+        ):
+            return frozenset()
+        return await self._project_change_sets.authors(change_set_id)
 
     async def _current(
         self, change_set_id: ChangeSetId, reviewed_head: GitObjectId
@@ -361,6 +430,25 @@ class ReviewService:
                 reviewer_grants=reviewer_grants,
             )
         )
+
+
+def _approvals_missing(
+    uncovered: Sequence[ItemLocation], *, barred_authors: frozenset[UserId]
+) -> DmwError:
+    second_reviewer = [item for item in uncovered if item.kind.is_executable and barred_authors]
+    message = "Every touched item needs an approval by one of its curators on this head."
+    if second_reviewer:
+        message += " Tools need a curator who did not write the change set."
+    return DmwError(
+        ErrorCode.REVIEW_APPROVALS_MISSING,
+        message,
+        details={
+            "uncovered_items": [
+                {"kind": item.kind.value, "item_id": str(item.item_id)} for item in uncovered
+            ],
+            "second_reviewer_items": [str(item.item_id) for item in second_reviewer],
+        },
+    )
 
 
 def _acknowledgement_required(findings: OpenFindings) -> DmwError:

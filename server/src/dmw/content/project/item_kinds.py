@@ -61,6 +61,12 @@ class ProjectItemKind(StrEnum):
         W-1, processes.md) and capability overrides (capabilities.md CAP-4)."""
         return self in _PROCESS_DEFINITION_KINDS
 
+    @property
+    def is_executable(self) -> bool:
+        """Code a connector runs on a member's PC: tools (processes.md P-2). Skills pin
+        their tools, so a tool is reviewed as itself (reviews.md R-2, four eyes)."""
+        return self is ProjectItemKind.TOOL
+
 
 _RDF_GRAPH_KINDS: Final = frozenset({ProjectItemKind.ONTOLOGY_MODULE, ProjectItemKind.SHAPES})
 

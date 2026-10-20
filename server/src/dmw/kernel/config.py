@@ -258,6 +258,21 @@ class ConflictRuleSettings(SettingsSection):
     unused_term_changed: ConflictLevelName
 
 
+class SecondReviewerPolicy(StrEnum):
+    """When a change set's executable items need a curator other than its authors (H-1)."""
+
+    ALWAYS = "always"
+    WHEN_SHARED = "when_shared"
+    """When the project has more than one member; alone, its creator curates them."""
+    NEVER = "never"
+
+
+class ReviewSettings(SettingsSection):
+    """Who may approve what (docs/components/reviews.md, Configuration)."""
+
+    executable_items_require_second_reviewer: SecondReviewerPolicy
+
+
 class CapabilitySetting(SettingsSection):
     """One key of the capability vocabulary (capabilities.md CAP-5)."""
 
@@ -300,6 +315,7 @@ class ContentSettings(SettingsSection):
     maximum_comment_characters: PositiveInt
     maximum_listed_discussion_entries: PositiveInt
     conflict_rules: ConflictRuleSettings
+    reviews: ReviewSettings
     capability_vocabulary: dict[CapabilityKeySetting, CapabilitySetting]
     """The capability keys steps may require and overrides may assert (CAP-5)."""
 

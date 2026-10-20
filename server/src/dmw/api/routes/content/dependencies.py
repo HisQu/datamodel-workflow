@@ -84,6 +84,12 @@ class ContentCaller:
             self.principal, Action.REVIEW_CHANGE, _corpus_resource(project_id, corpus_id)
         )
 
+    async def project_is_shared(self, project_id: ProjectId) -> bool:
+        """Whether the project has more than one member: then executable items need a
+        curator other than their author (reviews.md R-2)."""
+        members = await self.accounts.members.list_members(self.principal, project_id)
+        return len(members) > 1
+
     async def coverage_of(
         self, project_id: ProjectId, items: Sequence[ItemLocation]
     ) -> frozenset[ItemLocation]:

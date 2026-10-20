@@ -362,7 +362,11 @@ existing permission check, not beside it:
   self-merge"). Each goes through `CuratorService.grant`, the step `assign` uses after
   its checks, and is recorded as `curation_granted` (Q-67). These are ordinary
   assignments: a project administrator can remove them, and administrators stay no
-  implicit curators (Q-29). Module B owns the kinds (`CURATABLE_ITEM_KINDS`: every
+  implicit curators (Q-29). For tools, module B adds four eyes once the project has a
+  second member: the author's own curation no longer approves their tool
+  ([reviews.md R-2](reviews.md#r-2--merge-needs-every-touched-items-curator),
+  `[content.reviews]`). The API reads the member count for it (`list_members`). Module
+  B owns the kinds (`CURATABLE_ITEM_KINDS`: every
   project item kind and `corpus`); the server hands them to A when it builds it, so A
   still imports only the kernel.
 - **Web app:** the session (`GET /accounts/sessions/current` and the login response)

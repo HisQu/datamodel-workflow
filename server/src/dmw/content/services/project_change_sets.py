@@ -9,7 +9,7 @@ and the conflict check (reviews.md R-5) follows each run on the same head.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.model.change_sets import ChangeSetState
 from dmw.content.model.collections import CollectionKind
@@ -45,6 +45,9 @@ if TYPE_CHECKING:
     from dmw.content.versioning.ports import ReferenceName, VersionStore
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
+
+_MAXIMUM_AUTHOR_COMMITS: Final = 100_000
+"""Commits walked to find a change set's authors; more is refused, never guessed."""
 
 
 @final
@@ -218,6 +221,29 @@ class ProjectChangeSetService:
             return _touched(store, self._diff_base(store, record, head), head)
 
         return await in_worker_thread(read_touched)
+
+    async def authors(self, change_set_id: ChangeSetId) -> frozenset[UserId]:
+        """Who opened the change set or committed to it: whoever wrote what it proposes
+        (reviews.md R-2, four eyes). A history too long to walk is refused, not guessed."""
+        record, collection = await self.project_change_set(change_set_id)
+
+        def read_authors() -> frozenset[UserId]:
+            store = self._context.open_store(collection.collection_id)
+            head = _displayed_head(store, record)
+            stops = {self._diff_base(store, record, head), record.base_commit}
+            authors = {record.opened_by}
+            for commit in store.first_parent_history(head, _MAXIMUM_AUTHOR_COMMITS):
+                if commit.commit in stops:
+                    return frozenset(authors)
+                if commit.author is not None:
+                    authors.add(commit.author)
+            raise DmwError(
+                ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                "The change set has too many commits to tell who wrote it.",
+                details={"change_set_id": str(change_set_id), "limit": _MAXIMUM_AUTHOR_COMMITS},
+            )
+
+        return await in_worker_thread(read_authors)
 
     async def project_change_set(
         self, change_set_id: ChangeSetId

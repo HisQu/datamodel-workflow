@@ -16,6 +16,7 @@ from dmw.content.reviews.model import (
     ReviewSummary,
 )
 from dmw.kernel.checks import CheckKind, CheckStatus
+from dmw.kernel.config import SecondReviewerPolicy
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -65,18 +66,39 @@ def inconsistency_check_ids(check_run: CheckRun | None) -> tuple[str, ...]:
     )
 
 
+def requires_second_reviewer(policy: SecondReviewerPolicy, *, project_is_shared: bool) -> bool:
+    """Whether executable items need a curator other than the change set's authors (R-2)."""
+    return policy is SecondReviewerPolicy.ALWAYS or (
+        policy is SecondReviewerPolicy.WHEN_SHARED and project_is_shared
+    )
+
+
+def counted_coverage(
+    covered: frozenset[ItemLocation], reviewer: UserId, *, barred_authors: frozenset[UserId]
+) -> frozenset[ItemLocation]:
+    """What a reviewer's coverage counts for: never the executable items of a change set
+    they wrote, where four eyes apply. `barred_authors` is empty where they do not."""
+    if reviewer not in barred_authors:
+        return covered
+    return frozenset(item for item in covered if not item.kind.is_executable)
+
+
 def uncovered_items(
     touched: Sequence[ItemLocation],
     decisions: Sequence[ReviewDecision],
     head: GitObjectId,
     *,
     merger_covered: frozenset[ItemLocation],
+    barred_authors: frozenset[UserId] = frozenset(),
 ) -> tuple[ItemLocation, ...]:
-    """Touched items no approval (or merge) on `head`, nor the merger, covers (R-2)."""
+    """Touched items no approval (or merge) on `head`, nor the merger, covers (R-2). The
+    caller counts `merger_covered` already."""
     covered = set(merger_covered)
     for decision in decisions:
         if decision.kind in _APPROVING and decision.reviewed_head == head:
-            covered |= decision.covered_items
+            covered |= counted_coverage(
+                decision.covered_items, decision.reviewer, barred_authors=barred_authors
+            )
     return tuple(item for item in touched if item not in covered)
 
 
@@ -86,7 +108,9 @@ def review_summary(
     head: GitObjectId,
     *,
     caller_covered: frozenset[ItemLocation],
+    barred_authors: frozenset[UserId] = frozenset(),
 ) -> ReviewSummary:
+    """`caller_covered` is counted already (`counted_coverage`)."""
     coverage = tuple(
         ItemCoverage(
             item=item,
@@ -96,7 +120,10 @@ def review_summary(
                     for decision in decisions
                     if decision.kind in _APPROVING
                     and decision.reviewed_head == head
-                    and item in decision.covered_items
+                    and item
+                    in counted_coverage(
+                        decision.covered_items, decision.reviewer, barred_authors=barred_authors
+                    )
                 )
             ),
         )
@@ -105,7 +132,9 @@ def review_summary(
     latest: dict[UserId, ReviewDecision] = {}
     for decision in sorted(decisions, key=lambda decision: decision.at, reverse=True):
         latest.setdefault(decision.reviewer, decision)
-    uncovered = uncovered_items(touched, decisions, head, merger_covered=frozenset())
+    uncovered = uncovered_items(
+        touched, decisions, head, merger_covered=frozenset(), barred_authors=barred_authors
+    )
     return ReviewSummary(
         head=head,
         coverage=coverage,
@@ -113,5 +142,11 @@ def review_summary(
         latest_by_reviewer=tuple(latest.values()),
         caller_covered=caller_covered,
         caller_can_merge=bool(caller_covered)
-        and not uncovered_items(touched, decisions, head, merger_covered=caller_covered),
+        and not uncovered_items(
+            touched,
+            decisions,
+            head,
+            merger_covered=caller_covered,
+            barred_authors=barred_authors,
+        ),
     )

@@ -149,6 +149,9 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         maximum_listed_conflict_findings=settings.maximum_listed_conflict_findings,
         maximum_comment_characters=settings.maximum_comment_characters,
         maximum_listed_discussion_entries=settings.maximum_listed_discussion_entries,
+        executable_items_require_second_reviewer=(
+            settings.reviews.executable_items_require_second_reviewer
+        ),
         now=now,
     )
     change_sets = ChangeSetService(context)

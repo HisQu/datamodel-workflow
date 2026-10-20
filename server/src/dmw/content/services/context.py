@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from dmw.content.search.ports import CorpusSearch
     from dmw.content.versioning.ports import ReferenceName, VersionStore, VersionStoreProvider
     from dmw.kernel.checks import CheckEngine
+    from dmw.kernel.config import SecondReviewerPolicy
     from dmw.kernel.ids import CollectionId
 
 
@@ -52,6 +53,7 @@ class ContentContext:
     maximum_listed_conflict_findings: int
     maximum_comment_characters: int
     maximum_listed_discussion_entries: int
+    executable_items_require_second_reviewer: SecondReviewerPolicy
     now: Callable[[], datetime]
 
     async def collection(

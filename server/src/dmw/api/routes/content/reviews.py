@@ -3,8 +3,9 @@ acknowledgement, the conflict check and the review list (docs/components/reviews
 
 Reading needs `read_project`. Deciding needs `review_change` on at least one touched item:
 module A answers item by item, and the covered items go to module B with the decision
-(R-1). Whether a merge may happen is B's rule (R-2, R-3). A change set that touches nothing
-has nothing to review: any contributor may scrap it, and it cannot be merged.
+(R-1), with whether the project has more than one member (four eyes on tools, R-2).
+Whether a merge may happen is B's rule (R-2, R-3). A change set that touches nothing has
+nothing to review: any contributor may scrap it, and it cannot be merged.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -57,7 +58,10 @@ async def read_review(change_set_id: str, caller: Caller) -> ReviewViewBody:
     change_set, project_id, touched = await _review_context(change_set_id, caller)
     await caller.require(Action.READ_PROJECT, project_id)
     view = await caller.content.reviews.review_view(
-        change_set, caller_covered=await caller.coverage_of(project_id, touched)
+        change_set,
+        caller_covered=await caller.coverage_of(project_id, touched),
+        caller=caller.principal.user_id,
+        project_is_shared=await caller.project_is_shared(project_id),
     )
     return ReviewViewBody.of(view)
 
@@ -79,6 +83,7 @@ async def decide(change_set_id: str, body: DecisionRequestBody, caller: Caller) 
         comment=body.comment,
         actor=caller.principal.user_id,
         reviewer_grants=await caller.curation_grants_for(project_id, tuple(covered)),
+        project_is_shared=await caller.project_is_shared(project_id),
     )
     return ReviewViewBody.of(view)
 
@@ -107,6 +112,7 @@ async def merge(change_set_id: str, body: MergeRequestBody, caller: Caller) -> R
         reason=body.reason,
         actor=caller.principal.user_id,
         reviewer_grants=await caller.curation_grants_for(project_id, tuple(covered)),
+        project_is_shared=await caller.project_is_shared(project_id),
     )
     return ReviewViewBody.of(view)
 
@@ -142,6 +148,7 @@ async def list_reviews(
         caller=caller.principal.user_id,
         coverage_of=caller.coverage_of,
         limit=limit,
+        project_is_shared=await caller.project_is_shared(project),
     )
     return [ReviewListEntryBody.of(entry, project) for entry in entries]
 

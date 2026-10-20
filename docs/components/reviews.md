@@ -82,6 +82,17 @@ Q-22).
 Coverage is fixed at decision time. If an assignment is removed later, earlier approvals
 still count; the decision names who approved and what they covered then (Q-67).
 
+**Four eyes on executable items (security review H-1, 2026-10-20).** A tool runs on the
+PC of whoever hosts a Thread, so in a shared project its author must not be its only
+reviewer. Where `[content.reviews] executable_items_require_second_reviewer` applies, an
+approval or merge by one of the change set's authors (who opened it or committed to it)
+does not cover its tool items; another curator of `tool` must approve them on the head.
+The author may still merge once that approval exists. `"when_shared"` (default) applies
+it when the project has more than one member, so a project of one still merges its own
+tools; `"always"` and `"never"` do what they say. `creator_curates` is unchanged for every
+other kind. `review_approvals_missing` then also lists `second_reviewer_items`. Skills pin
+their tools, so a tool is reviewed as itself.
+
 ### R-3 · Inconsistency blocks a merge; other open findings need an acknowledgement (Q-40)
 
 Johannes decided Q-40 on 2026-10-20: logical inconsistency blocks a merge; other failing
@@ -347,7 +358,8 @@ HTTP, all behind module A's session:
 
 `[content]`: `maximum_listed_conflict_findings` (2000), `maximum_comment_characters`
 (10000), `maximum_listed_discussion_entries` (500). `[content.conflict_rules]`: the
-table in R-5.
+table in R-5. `[content.reviews]`: `executable_items_require_second_reviewer`
+(`"when_shared"`; `"always"`, `"never"`), the four-eyes rule in R-2.
 
 ## Testing
 

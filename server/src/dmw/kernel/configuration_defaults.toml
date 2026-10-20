@@ -163,6 +163,14 @@ term_added = "info"
 check_regressed = "conflict"
 unused_term_changed = "info"
 
+# Who may approve what (reviews.md R-2).
+[content.reviews]
+# Tools run on members' PCs, so a curator other than the change set's authors must approve
+# a change to one (four eyes): "always", "when_shared" (when the project has more than one
+# member; a project of one may approve its own) or "never". creator_curates still covers
+# every other item kind.
+executable_items_require_second_reviewer = "when_shared"
+
 # The capability vocabulary (capabilities.md CAP-5): the keys steps may require and
 # capability overrides may assert. Facts come from agents, provider listings, probes, turns
 # and reviewed overrides, never from DMW's code. A new capability is one more entry here;
