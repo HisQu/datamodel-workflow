@@ -275,6 +275,7 @@ from dmw.content.reviews.model import (
 )
 from dmw.content.services.change_sets import ChangeSetService
 from dmw.content.services.collection_versions import CollectionVersionService, ItemChange
+from dmw.content.services.context import ProjectCurators
 from dmw.content.services.corpora import CorpusOverview, CorpusService, LatestDocumentVersion
 from dmw.content.services.corpus_change_sets import (
     CorpusChangeSetService,
@@ -289,7 +290,6 @@ from dmw.content.services.module import (
     ContentModule,
     build_content_module,
     build_content_module_from_parts,
-from dmw.content.services.context import ProjectCurators
 )
 from dmw.content.services.ontology import (
     OntologyModuleSummary,
@@ -476,6 +476,7 @@ __all__ = [
     "ProcessUsage",
     "ProjectChangeSetService",
     "ProjectContentService",
+    "ProjectCurators",
     "ProjectItemEntry",
     "ProjectItemKind",
     "ProjectItemListing",
@@ -495,7 +496,6 @@ __all__ = [
     "RequiredCapabilities",
     "RestrictionAxiom",
     "RestrictionConstraint",
-    "ProjectCurators",
     "ReviewDecision",
     "ReviewDecisionKind",
     "ReviewListEntry",

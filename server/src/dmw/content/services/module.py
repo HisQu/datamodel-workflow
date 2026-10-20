@@ -32,17 +32,17 @@ from dmw.content.services.project_content import ProjectContentService
 from dmw.content.services.reviews import ReviewService
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.content.versioning.repository_layout import branch_reference
+from dmw.kernel.instance_iris import InstanceIris
 
 if TYPE_CHECKING:
-from dmw.kernel.instance_iris import InstanceIris
     from collections.abc import Callable
 
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.records.ports import ContentRecords
     from dmw.content.search.ports import CorpusSearch
+    from dmw.content.services.context import ProjectCurators
     from dmw.content.versioning.ports import VersionStoreProvider
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
-    from dmw.content.services.context import ProjectCurators
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import ConflictRuleSettings, ContentSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -62,11 +62,11 @@ class ContentModule:
     project_change_sets: ProjectChangeSetService
     process_items: ProcessItemService
     process_discovery: ProcessDiscoveryService
+    process_graphs: ProcessGraphService
     item_usage: ItemUsageService
     ontology: OntologyService
     reviews: ReviewService
     discussions: DiscussionService
-    process_graphs: ProcessGraphService
     capability_vocabulary: CapabilityVocabulary
     """The capability keys steps may require and overrides may assert (CAP-5)."""
 
@@ -77,6 +77,8 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     *,
     check_engine: CheckEngine,
     step_catalogue: StepCatalogue,
+    iri_base: str,
+    project_curators: ProjectCurators,
 ) -> ContentModule:
     """The module over pygit2 repositories, MongoDB records and SQLite search indexes,
     checking change sets with `check_engine` (module D's) and definitions against
@@ -84,8 +86,6 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     `data.identifiers.iri_base`, the base of the IRIs the process graph writes, and
     `project_curators` (module A's) the curators it names. Does no I/O."""
     provider = Pygit2VersionStoreProvider(
-    iri_base: str,
-    project_curators: ProjectCurators,
         root_directory=settings.repositories_root_directory,
         main_branch_name=settings.main_branch_name,
         committer=CommitterIdentity(name=settings.committer_name, email=settings.committer_email),
@@ -98,13 +98,13 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
         check_engine=check_engine,
         step_catalogue=step_catalogue,
         corpus_search=SqliteCorpusSearch(settings.search_index_directory),
+        iri_base=iri_base,
+        project_curators=project_curators,
         now=_utc_now,
     )
 
 
 def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected by keyword
-        iri_base=iri_base,
-        project_curators=project_curators,
     settings: ContentSettings,
     *,
     provider: VersionStoreProvider,
@@ -112,13 +112,13 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     check_engine: CheckEngine,
     step_catalogue: StepCatalogue,
     corpus_search: CorpusSearch,
+    iri_base: str,
+    project_curators: ProjectCurators,
     now: Callable[[], datetime],
 ) -> ContentModule:
     """The module over any adapters, for tests and other compositions."""
     context = ContentContext(
         provider=provider,
-    iri_base: str,
-    project_curators: ProjectCurators,
         records=records,
         main_branch_name=settings.main_branch_name,
         main_branch=branch_reference(settings.main_branch_name),
@@ -167,13 +167,13 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         executable_items_require_second_reviewer=(
             settings.reviews.executable_items_require_second_reviewer
         ),
+        instance_iris=InstanceIris(iri_base),
+        project_curators=project_curators,
         now=now,
     )
     change_sets = ChangeSetService(context)
     project_content = ProjectContentService(context)
     ontology = OntologyService(context)
-        instance_iris=InstanceIris(iri_base),
-        project_curators=project_curators,
     project_change_sets = ProjectChangeSetService(
         context,
         change_sets=change_sets,
@@ -190,13 +190,13 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_change_sets=project_change_sets,
         process_items=process_items,
         process_discovery=ProcessDiscoveryService(context),
+        process_graphs=ProcessGraphService(context),
         item_usage=ItemUsageService(context, project_content, process_items),
         ontology=ontology,
         reviews=ReviewService(
             context, change_sets=change_sets, project_change_sets=project_change_sets
         ),
         discussions=DiscussionService(context),
-        process_graphs=ProcessGraphService(context),
         capability_vocabulary=context.item_files.capability_vocabulary,
     )
 

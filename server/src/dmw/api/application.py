@@ -123,10 +123,10 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 connection,
                 check_engine=data.check_engine,
                 step_catalogue=ThreadsStepCatalogue(),
-            )
-            session_tokens = AccountsSessionTokens(
                 iri_base=settings.data.identifiers.iri_base,
                 project_curators=AccountsProjectCurators(accounts),
+            )
+            session_tokens = AccountsSessionTokens(
                 accounts,
                 lifetime=timedelta(minutes=settings.threads.mcp_endpoint.token_lifetime_minutes),
             )
