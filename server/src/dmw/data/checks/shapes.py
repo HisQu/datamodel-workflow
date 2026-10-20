@@ -44,7 +44,7 @@ def run_shapes_check(check: ShapesCheck, graphs: CheckGraphs, limits: CheckLimit
         shapes = parse_turtle_graph(check.shapes)
     except CheckCannotRun as failure:
         raise CheckCannotRun(CannotRunReason.INVALID_SHAPES, failure.message) from failure
-    data = graphs.graph_for(check.inference)
+    data = graphs.shapes_graph_for(check.inference)
     try:
         _conforms, results_graph, _text = pyshacl.validate(
             data,

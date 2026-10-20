@@ -40,9 +40,13 @@ export function newSelector(choice: Pick<SelectorVersion, "kind" | "version">, f
   }
 }
 
-/** The item an item selector names: an item ID (floating) or a `VersionRef` (pinned). */
+/** The item an item selector names: an item ID (floating) or a `VersionRef` (pinned); none
+ * for a role, which the project's bindings fill (process-governance.md PG-5). */
 export function selectedItemId(selector: ItemSelector): string {
-  return "item" in selector ? selector.item : (selector.version.split("@")[0] ?? selector.version);
+  if ("item" in selector) {
+    return selector.item;
+  }
+  return "version" in selector ? (selector.version.split("@")[0] ?? selector.version) : "";
 }
 
 /** Floating reads the item as of the Thread's content version; pinned reads one version. */

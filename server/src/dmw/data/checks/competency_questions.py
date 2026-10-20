@@ -50,7 +50,9 @@ def run_competency_question_check(
     _refuse_federated_query(check.query)
     default_graph = graphs.sparql_graphs(check.inference)
     try:
-        answer = graphs.sparql_store().query(check.query, default_graph=default_graph)
+        answer = graphs.sparql_store().query(
+            check.query, default_graph=default_graph, named_graphs=graphs.context_graph_nodes()
+        )
     except SyntaxError as error:
         raise CheckCannotRun(
             CannotRunReason.INVALID_QUERY, f"The query does not parse: {error}"

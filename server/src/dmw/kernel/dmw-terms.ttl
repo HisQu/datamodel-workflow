@@ -1,0 +1,24 @@
+# DMW's terms vocabulary (identifiers.md ID-2): the alignment terms of checks.md TA-3.
+# The provenance terms move here with ID-6. Built provisionally, awaiting acceptance.
+
+@prefix dmwt: <https://w3id.org/hisqu/dmw/terms#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://w3id.org/hisqu/dmw/terms> a owl:Ontology ;
+    rdfs:label "DMW terms"@en .
+
+dmwt:noReferenceMatch a owl:AnnotationProperty ;
+    rdfs:label "no reference match"@en ;
+    rdfs:comment "Why a term has no counterpart in the reference vocabularies the project binds."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:attestedIn a owl:AnnotationProperty ;
+    rdfs:label "attested in"@en ;
+    rdfs:comment "On an axiom annotating a trigger value: a segment reference (document@version#path) where the form occurs in the original text."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .
+
+dmwt:parentDifference a owl:AnnotationProperty ;
+    rdfs:label "parent difference"@en ;
+    rdfs:comment "Why a term's parent differs from the parent of the reference concept it is mapped to."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/terms> .

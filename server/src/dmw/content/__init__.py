@@ -333,6 +333,13 @@ from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
 from dmw.content.services.project_libraries import pinned_projects
 from dmw.content.services.reviews import CoverageOf, ReviewService
+from dmw.content.services.term_alignments import ChangeSetAlignments, TermAlignmentService
+from dmw.content.term_alignment.alignments import (
+    ReferenceConcept,
+    TermAlignment,
+    TermMapping,
+    TriggerEvidence,
+)
 from dmw.content.versioning.ports import (
     CommitDescription,
     FileChangeKind,
@@ -375,6 +382,7 @@ __all__ = [
     "CatalogueCompactionMethod",
     "CatalogueSelectorVersion",
     "CatalogueTool",
+    "ChangeSetAlignments",
     "ChangeSetDiff",
     "ChangeSetEvent",
     "ChangeSetHistoryEntry",
@@ -524,6 +532,7 @@ __all__ = [
     "RankedItem",
     "RankedReference",
     "RdfItemVersion",
+    "ReferenceConcept",
     "RemoveFile",
     "RemoveItem",
     "RenderedSkill",
@@ -580,10 +589,13 @@ __all__ = [
     "SubjectTextSelector",
     "TaggedExamples",
     "TemplatePart",
+    "TermAlignment",
+    "TermAlignmentService",
     "TermChange",
     "TermChangeKind",
     "TermDetails",
     "TermLabel",
+    "TermMapping",
     "TermProperties",
     "TermRestriction",
     "TermSearchResult",
@@ -601,6 +613,7 @@ __all__ = [
     "ToolRuntime",
     "ToolStepDefinition",
     "ToolStepLimits",
+    "TriggerEvidence",
     "UnionScope",
     "ValueKind",
     "ValueUpload",

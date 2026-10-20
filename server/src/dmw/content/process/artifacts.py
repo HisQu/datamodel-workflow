@@ -48,6 +48,10 @@ from dmw.content.process.lifecycle import (
     OptionalLifecycle,
     lifecycle_from_header,
 )
+from dmw.content.process.reference_vocabularies import (
+    REFERENCE_VOCABULARIES_SCHEMA,
+    ReferenceVocabularies,
+)
 from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA, TermProperties
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -65,7 +69,11 @@ _HEADER_LINE: Final = re.compile(r"<!-- (?P<key>[a-z_]+): (?P<value>.*) -->")
 _SINGLE_KEYS: Final = ("item_id", "name", "description", "media_type", "schema")
 
 ARTIFACT_CONTENT_MODELS: Final[Mapping[str, type[DefinitionModel]]] = MappingProxyType(
-    {TERM_PROPERTIES_SCHEMA: TermProperties, BINDINGS_SCHEMA: ProjectBindings}
+    {
+        TERM_PROPERTIES_SCHEMA: TermProperties,
+        BINDINGS_SCHEMA: ProjectBindings,
+        REFERENCE_VOCABULARIES_SCHEMA: ReferenceVocabularies,
+    }
 )
 """The artifact schemas whose content DMW checks when an artifact is committed or read."""
 

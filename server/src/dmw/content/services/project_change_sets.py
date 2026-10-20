@@ -9,6 +9,7 @@ and the conflict check (reviews.md R-5) follows each run on the same head.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.model.change_sets import ChangeSetState
@@ -19,7 +20,7 @@ from dmw.content.project.item_diffs import diff_items
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
 from dmw.content.project.project_repository import required_blob
-from dmw.content.services.check_runs import ProcessCheckScope, run_checks_at
+from dmw.content.services.check_runs import ChangeScope, run_checks_at
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.project_libraries import (
     ProjectLibraryService,
@@ -57,6 +58,15 @@ if TYPE_CHECKING:
 
 _MAXIMUM_AUTHOR_COMMITS: Final = 100_000
 """Commits walked to find a change set's authors; more is refused, never guessed."""
+
+
+@dataclass(frozen=True, slots=True)
+class ComparedVersions:
+    """A change set's displayed head and the base its diff and checks compare it with."""
+
+    collection_id: CollectionId
+    base: GitObjectId
+    head: GitObjectId
 
 
 @final
@@ -154,18 +164,19 @@ class ProjectChangeSetService:
         record, collection = await self.project_change_set(change_set_id)
         head = await self.displayed_head(record, collection)
 
-        def read_touched() -> tuple[ItemLocation, ...]:
+        def read_change() -> ChangeScope:
             store = self._context.open_store(collection.collection_id)
-            return _touched(store, self._diff_base(store, record, head), head)
+            base = self._diff_base(store, record, head)
+            return ChangeScope(
+                project_id=collection.project_id, base=base, touched=_touched(store, base, head)
+            )
 
         run = await run_checks_at(
             self._context,
             change_set_id=change_set_id,
             collection_id=collection.collection_id,
             commit=head,
-            process=ProcessCheckScope(
-                project_id=collection.project_id, touched=await in_worker_thread(read_touched)
-            ),
+            change=await in_worker_thread(read_change),
         )
         await self._run_conflict_check(record, collection, head, run)
         return run
@@ -242,6 +253,21 @@ class ProjectChangeSetService:
         return await self._context.records.change_sets.list_for_collection(
             collection.collection_id, state, self._context.checked_page_size(limit)
         )
+
+    async def compared_versions(self, change_set_id: ChangeSetId) -> ComparedVersions:
+        """The head the change set shows and the base it is compared with."""
+        record, collection = await self.project_change_set(change_set_id)
+
+        def read() -> ComparedVersions:
+            store = self._context.open_store(collection.collection_id)
+            head = _displayed_head(store, record)
+            return ComparedVersions(
+                collection_id=collection.collection_id,
+                base=self._diff_base(store, record, head),
+                head=head,
+            )
+
+        return await in_worker_thread(read)
 
     async def touched_items(self, change_set_id: ChangeSetId) -> tuple[ItemLocation, ...]:
         """The items the change set changes, for checking who may review it."""

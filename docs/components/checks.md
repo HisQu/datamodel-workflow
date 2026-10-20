@@ -280,8 +280,9 @@ to its step use.
 The review page lists, for each new term at the head with a SKOS mapping into a bound
 reference vocabulary: the mapping, both labels, **both definitions side by side**, both
 parents, and the evidence for each trigger. The AL findings appear in the checks panel as
-any other finding. Read: `GET /api/projects/{project_id}/content/change-sets/{change_set_id}/term-alignments`
-(`read_project`), computed from the head's model and the bound vocabularies.
+any other finding. Read: `GET /api/content/change-sets/{change_set_id}/term-alignments`
+(`read_project`, beside the other change-set reads), computed from the head's model and the
+bound vocabularies.
 
 ### TA-7 · Module sketch
 

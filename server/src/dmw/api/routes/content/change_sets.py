@@ -28,6 +28,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
+from dmw.api.routes.content.term_alignment_bodies import ChangeSetAlignmentsBody
 from dmw.content import ChangeSetState
 from dmw.kernel.ids import ChangeSetId, ProjectId
 from dmw.kernel.refs import GitObjectId
@@ -98,6 +99,19 @@ async def read_change_set(change_set_id: str, caller: Caller) -> ChangeSetViewBo
     change_set = await _permitted_change_set(change_set_id, caller, Action.READ_PROJECT)
     return ChangeSetViewBody.of(
         await caller.content.project_change_sets.change_set_view(change_set)
+    )
+
+
+@change_sets_router.get(
+    "/content/change-sets/{change_set_id}/term-alignments",
+    summary="Each term the change set adds, with its mappings to the bound reference "
+    "vocabularies and its trigger evidence",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_term_alignments(change_set_id: str, caller: Caller) -> ChangeSetAlignmentsBody:
+    change_set = await _permitted_change_set(change_set_id, caller, Action.READ_PROJECT)
+    return ChangeSetAlignmentsBody.of(
+        await caller.content.term_alignments.change_set_alignments(change_set)
     )
 
 

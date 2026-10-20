@@ -5238,6 +5238,103 @@
         }
       }
     },
+    "/api/content/change-sets/{change_set_id}/term-alignments": {
+      "get": {
+        "tags": [
+          "change sets"
+        ],
+        "summary": "Each term the change set adds, with its mappings to the bound reference vocabularies and its trigger evidence",
+        "operationId": "read_term_alignments_api_content_change_sets__change_set_id__term_alignments_get",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeSetAlignmentsBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/content/change-sets/{change_set_id}/commits": {
       "post": {
         "tags": [
@@ -18153,6 +18250,52 @@
         ],
         "title": "CapabilityVocabularyBody"
       },
+      "ChangeSetAlignmentsBody": {
+        "properties": {
+          "base": {
+            "type": "string",
+            "title": "Base"
+          },
+          "head": {
+            "type": "string",
+            "title": "Head"
+          },
+          "vocabularies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Vocabularies",
+            "description": "The reference vocabularies the project binds."
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems",
+            "description": "Bound vocabularies that could not be read."
+          },
+          "alignments": {
+            "items": {
+              "$ref": "#/components/schemas/TermAlignmentBody"
+            },
+            "type": "array",
+            "title": "Alignments",
+            "description": "Every class and property the change set adds."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base",
+          "head",
+          "vocabularies",
+          "problems",
+          "alignments"
+        ],
+        "title": "ChangeSetAlignmentsBody"
+      },
       "ChangeSetBody": {
         "properties": {
           "change_set_id": {
@@ -24545,6 +24688,9 @@
           },
           {
             "$ref": "#/components/schemas/PinnedItemSelector"
+          },
+          {
+            "$ref": "#/components/schemas/RoleItemSelector"
           }
         ]
       },
@@ -27636,6 +27782,25 @@
         ],
         "title": "RecordingProvenanceBody"
       },
+      "ReferenceConceptBody": {
+        "properties": {
+          "vocabulary": {
+            "type": "string",
+            "title": "Vocabulary",
+            "description": "The bound reference vocabulary that declares it."
+          },
+          "term": {
+            "$ref": "#/components/schemas/TermCardBody"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "vocabulary",
+          "term"
+        ],
+        "title": "ReferenceConceptBody"
+      },
       "RegistrationBody": {
         "properties": {
           "email": {
@@ -28233,6 +28398,22 @@
           "open_findings"
         ],
         "title": "ReviewViewBody"
+      },
+      "RoleItemSelector": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "title": "RoleItemSelector",
+        "description": "The item the Thread's project binds to this role in its bindings artifact, as of\nthe Thread's bound content version (process-governance.md PG-5); the turn records\nwhat it resolved to. How a library item reads project data without naming an ID."
       },
       "RouteCondition": {
         "type": "string",
@@ -29962,6 +30143,59 @@
         "title": "TaggedExamples",
         "description": "The few-shot examples in the project's own content, at the Thread's bound version,\nthat carry every one of `tags`, in creation order."
       },
+      "TermAlignmentBody": {
+        "properties": {
+          "term": {
+            "$ref": "#/components/schemas/TermCardBody"
+          },
+          "mappings": {
+            "items": {
+              "$ref": "#/components/schemas/TermMappingBody"
+            },
+            "type": "array",
+            "title": "Mappings"
+          },
+          "no_reference_match": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Reference Match"
+          },
+          "parent_difference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Difference"
+          },
+          "triggers": {
+            "items": {
+              "$ref": "#/components/schemas/TriggerEvidenceBody"
+            },
+            "type": "array",
+            "title": "Triggers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "term",
+          "mappings",
+          "no_reference_match",
+          "parent_difference",
+          "triggers"
+        ],
+        "title": "TermAlignmentBody"
+      },
       "TermCardBody": {
         "properties": {
           "iri": {
@@ -30192,6 +30426,38 @@
           "language"
         ],
         "title": "TermLabelBody"
+      },
+      "TermMappingBody": {
+        "properties": {
+          "relation": {
+            "type": "string",
+            "title": "Relation",
+            "description": "`exactMatch`, `closeMatch`, `broadMatch` or `narrowMatch`."
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "concept": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceConceptBody"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The reference concept; null if no bound vocabulary declares the target."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "relation",
+          "target",
+          "concept"
+        ],
+        "title": "TermMappingBody"
       },
       "TermRestrictionBody": {
         "properties": {
@@ -32315,6 +32581,46 @@
           "reason"
         ],
         "title": "TransitionBody"
+      },
+      "TriggerEvidenceBody": {
+        "properties": {
+          "property": {
+            "type": "string",
+            "title": "Property"
+          },
+          "form": {
+            "type": "string",
+            "title": "Form"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "attested_in": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Attested In",
+            "description": "Segment references; empty if none is recorded."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "property",
+          "form",
+          "language",
+          "attested_in"
+        ],
+        "title": "TriggerEvidenceBody"
       },
       "TripleDiffBody": {
         "properties": {

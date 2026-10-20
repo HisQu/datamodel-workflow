@@ -33,6 +33,7 @@ from dmw.content.services.project_content import ProjectContentService
 from dmw.content.services.project_libraries import ProjectLibraryService
 from dmw.content.services.reviews import ReviewService
 from dmw.content.services.source_scopes import SourceScopeService
+from dmw.content.services.term_alignments import TermAlignmentService
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.instance_iris import InstanceIris
@@ -73,6 +74,7 @@ class ContentModule:
     """A project's bindings and the library versions it pins (PG-5)."""
     item_usage: ItemUsageService
     ontology: OntologyService
+    term_alignments: TermAlignmentService
     reviews: ReviewService
     discussions: DiscussionService
     capability_vocabulary: CapabilityVocabulary
@@ -206,6 +208,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_libraries=project_libraries,
         item_usage=ItemUsageService(context, project_content, process_items),
         ontology=ontology,
+        term_alignments=TermAlignmentService(context, project_change_sets),
         reviews=ReviewService(
             context, change_sets=change_sets, project_change_sets=project_change_sets
         ),

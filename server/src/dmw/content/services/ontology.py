@@ -288,29 +288,34 @@ class OntologyService:
         return model_graph(selected)
 
     def _read_model(self, content_version: CollectionVersionRef) -> ModelGraph:
-        store = self._context.open_store(content_version.collection_id)
-        if store.commit_summary(content_version.commit) is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "The project content has no version with this commit.",
-                details={
-                    "resource_kind": "collection_version",
-                    "version": str(content_version),
-                },
+        return read_model_graph(self._context, content_version)
+
+
+def read_model_graph(context: ContentContext, content_version: CollectionVersionRef) -> ModelGraph:
+    """Every ontology module of a version as one graph. Synchronous: run it in a worker."""
+    store = context.open_store(content_version.collection_id)
+    if store.commit_summary(content_version.commit) is None:
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "The project content has no version with this commit.",
+            details={
+                "resource_kind": "collection_version",
+                "version": str(content_version),
+            },
+        )
+    modules: list[ModuleGraph] = []
+    for item_file in list_item_files(store, content_version.commit):
+        if item_file.location.kind is not ProjectItemKind.ONTOLOGY_MODULE:
+            continue
+        stored = context.item_files.rdf.parse(required_blob(store, item_file.file.blob))
+        modules.append(
+            ModuleGraph(
+                reference=VersionRef(
+                    item_id=item_file.location.item_id, version=item_file.file.blob
+                ),
+                name=stored.header.name,
+                prefixes=stored.prefixes,
+                graph=stored.graph,
             )
-        modules: list[ModuleGraph] = []
-        for item_file in list_item_files(store, content_version.commit):
-            if item_file.location.kind is not ProjectItemKind.ONTOLOGY_MODULE:
-                continue
-            stored = self._context.item_files.rdf.parse(required_blob(store, item_file.file.blob))
-            modules.append(
-                ModuleGraph(
-                    reference=VersionRef(
-                        item_id=item_file.location.item_id, version=item_file.file.blob
-                    ),
-                    name=stored.header.name,
-                    prefixes=stored.prefixes,
-                    graph=stored.graph,
-                )
-            )
-        return model_graph(modules)
+        )
+    return model_graph(modules)

@@ -190,7 +190,7 @@ export function readOntologyTerm(
   });
 }
 
-function readTermCard(value: unknown): TermCard {
+export function readTermCard(value: unknown): TermCard {
   const card = readObject(value, "term card");
   return {
     iri: readString(card, "iri"),

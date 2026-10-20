@@ -1,4 +1,19 @@
 {
+  "alignment": {
+    "attestedIn": "attested in {{references}}",
+    "noDecision": "No mapping and no \"no reference match\" reason recorded.",
+    "noDefinition": "No definition.",
+    "noEvidence": "no original-text evidence",
+    "noReferenceMatch": "No reference match:",
+    "note": "Each new term beside the concepts it maps to in the bound reference vocabularies ({{vocabularies}}). Whether two definitions mean the same is your judgement: send the change back, or acknowledge a deliberate difference with a reason.",
+    "parentDifference": "Parent differs:",
+    "parents": "Parents: {{parents}}",
+    "proposed": "Proposed term",
+    "reference": "Reference concept",
+    "title": "Reference alignment",
+    "unknownConcept": "No bound reference vocabulary declares this concept.",
+    "unreadable": "Could not read a reference vocabulary: {{problem}}"
+  },
   "changes": {
     "added": "neu",
     "modified": "geändert",

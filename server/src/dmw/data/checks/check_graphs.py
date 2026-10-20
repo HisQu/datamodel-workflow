@@ -8,6 +8,10 @@
 - **SPARQL store:** an in-memory Oxigraph store with the asserted graph and the closure as
   two named graphs. A query picks its default graph by inference mode, and a finding can
   tell whether a triple was asserted.
+- **context graphs** (checks.md TA-2): named graphs checks may read with `GRAPH <iri>` but
+  never check. They are parsed apart from the asserted graph, so the closure leaves them
+  out; shapes see them through a dataset whose default graph is the checked graph, and
+  queries through the store, as named graphs.
 
 Every pyoxigraph and `reasonable` object of a run is created here, on the run's engine
 thread, and released there: the store by `close` when the run ends, the reasoner when
@@ -22,7 +26,7 @@ from typing import TYPE_CHECKING, Final, Self
 
 import pyoxigraph
 import reasonable
-from rdflib import OWL, RDF, Graph, URIRef
+from rdflib import OWL, RDF, Dataset, Graph, URIRef
 
 from dmw.data.checks.outcomes import CheckCannotRun
 from dmw.kernel.checks import CannotRunReason, InferenceMode
@@ -34,7 +38,7 @@ if TYPE_CHECKING:
     from rdflib.term import Node
 
     from dmw.data.checks.outcomes import CheckLimits, RunBudget
-    from dmw.kernel.checks import RdfGraphSource
+    from dmw.kernel.checks import ContextGraph, RdfGraphSource
 
 type QueryGraph = pyoxigraph.NamedNode | pyoxigraph.BlankNode | pyoxigraph.DefaultGraph
 """A graph a query may read as part of its default graph."""
@@ -62,23 +66,75 @@ def parse_turtle_graph(source: RdfGraphSource, into: Graph | None = None) -> Gra
     return graph
 
 
+class _ContextDataset(Dataset):
+    """The checked graph as the default graph, the context graphs named.
+
+    pySHACL sets `default_union` on a dataset so that it validates the union of its graphs;
+    here it stays off, so shapes target, and plain patterns match, the checked graph only.
+    """
+
+    def __init__(self, checked: Graph, context: dict[str, Graph]) -> None:
+        super().__init__(default_union=False)
+        default = self.graph(self.default_graph.identifier)
+        for triple in checked:
+            default.add(triple)
+        for iri, graph in context.items():
+            named = self.graph(URIRef(iri))
+            for triple in graph:
+                named.add(triple)
+
+    @property  # type: ignore[explicit-override]  # mypy misses @override on properties
+    def default_union(self) -> bool:
+        return False
+
+    @default_union.setter
+    def default_union(self, value: bool) -> None:
+        """Ignored: the context graphs are never part of the checked graph."""
+
+    @property  # type: ignore[explicit-override]  # as default_union
+    def default_context(self) -> Graph:
+        """rdflib 7.6's own `triples` reads this deprecated name when `default_union` is off,
+        and warns; it is the default graph."""
+        default: Graph = self.default_graph
+        return default
+
+    @default_context.setter
+    def default_context(self, value: Graph) -> None:
+        self.default_graph = value
+
+
 class CheckGraphs:
     """Use as a context manager: leaving it releases the run's native objects."""
 
     def __init__(
-        self, sources: Sequence[RdfGraphSource], limits: CheckLimits, budget: RunBudget
+        self,
+        sources: Sequence[RdfGraphSource],
+        limits: CheckLimits,
+        budget: RunBudget,
+        context_graphs: Sequence[ContextGraph] = (),
     ) -> None:
         self._limits = limits
         self._budget = budget
         self.asserted = Graph(bind_namespaces="none")
         for source in sources:
             parse_turtle_graph(source, into=self.asserted)
-            if len(self.asserted) > limits.maximum_input_triples:
+            _require_within_input_limit(len(self.asserted), limits)
+        self.context: dict[str, Graph] = {}
+        triple_count = len(self.asserted)
+        for context_graph in context_graphs:
+            if context_graph.problem is not None:
                 raise CheckCannotRun(
-                    CannotRunReason.INPUT_TOO_LARGE,
-                    f"The model and data hold more than {limits.maximum_input_triples} "
-                    "triples (data.checks.maximum_input_triples).",
+                    CannotRunReason.INVALID_INPUT,
+                    f"The context graph {context_graph.iri} cannot be built: "
+                    f"{context_graph.problem}",
                 )
+            graph = self.context.setdefault(context_graph.iri, Graph(bind_namespaces="none"))
+            for source in context_graph.sources:
+                before = len(graph)
+                parse_turtle_graph(source, into=graph)
+                triple_count += len(graph) - before
+                _require_within_input_limit(triple_count, limits)
+        self._shapes_graphs: dict[InferenceMode, Graph] = {}
         self._closure: Graph | None = None
         # The reason and message only: a stored exception would keep its traceback's
         # frames, and with them this object, in a reference cycle.
@@ -101,6 +157,7 @@ class CheckGraphs:
         """Release the SPARQL store now, on this thread."""
         self._store = None
         self._store_has_closure = False
+        self._shapes_graphs.clear()
 
     @property
     def closure_triple_count(self) -> int | None:
@@ -108,6 +165,22 @@ class CheckGraphs:
 
     def graph_for(self, inference: InferenceMode) -> Graph:
         return self.asserted if inference is InferenceMode.NONE else self.closure()
+
+    def shapes_graph_for(self, inference: InferenceMode) -> Graph:
+        """The graph shapes validate: the checked graph, with the context graphs beside it
+        as named graphs if there are any. Built once per inference mode."""
+        checked = self.graph_for(inference)
+        if not self.context:
+            return checked
+        graph = self._shapes_graphs.get(inference)
+        if graph is None:
+            graph = _ContextDataset(checked, self.context)
+            self._shapes_graphs[inference] = graph
+        return graph
+
+    def context_graph_nodes(self) -> list[pyoxigraph.NamedNode | pyoxigraph.BlankNode]:
+        """The context graphs a query may name (they are in the store)."""
+        return [pyoxigraph.NamedNode(iri) for iri in self.context]
 
     def closure(self) -> Graph:
         """The OWL 2 RL closure, computed on first use. A closure that could not be built
@@ -146,6 +219,12 @@ class CheckGraphs:
                 pyoxigraph.RdfFormat.N_TRIPLES,
                 to_graph=pyoxigraph.NamedNode(ASSERTED_GRAPH_IRI),
             )
+            for iri, graph in self.context.items():
+                self._store.load(
+                    graph.serialize(format="nt", encoding="utf-8"),
+                    pyoxigraph.RdfFormat.N_TRIPLES,
+                    to_graph=pyoxigraph.NamedNode(iri),
+                )
         return self._store
 
     def is_asserted(self, triple: pyoxigraph.Triple) -> bool:
@@ -168,6 +247,15 @@ class CheckGraphs:
             if triple in self.asserted or not _is_bookkeeping(triple):
                 closure.add(triple)
         return closure
+
+
+def _require_within_input_limit(triple_count: int, limits: CheckLimits) -> None:
+    if triple_count > limits.maximum_input_triples:
+        raise CheckCannotRun(
+            CannotRunReason.INPUT_TOO_LARGE,
+            f"The model, data and context graphs hold more than "
+            f"{limits.maximum_input_triples} triples (data.checks.maximum_input_triples).",
+        )
 
 
 def _owl_2_rl_triples(asserted: Graph) -> list[tuple[Node, Node, Node]]:

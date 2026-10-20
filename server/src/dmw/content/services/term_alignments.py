@@ -1,0 +1,236 @@
+"""Term alignment against the reference vocabularies a project binds (checks.md TA).
+
+Reads the bound vocabularies and the project's trigger properties at a content version,
+builds the model check's context graphs from them, and answers the review's read of each
+new term's alignment (TA-6). The rules themselves are reviewed shapes; nothing here
+decides whether an alignment is right.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from pydantic import ValidationError
+
+from dmw.content.model.collections import CollectionKind
+from dmw.content.ontology.model_graph import ModuleGraph, model_graph
+from dmw.content.process.artifacts import parse_artifact
+from dmw.content.process.reference_vocabularies import (
+    REFERENCE_VOCABULARIES_ROLE,
+    TRIGGER_PROPERTY_ROLE,
+    ReferenceVocabularies,
+    vocabulary_turtle,
+)
+from dmw.content.process.term_properties import TermProperties
+from dmw.content.project.item_kinds import ProjectItemKind, item_paths
+from dmw.content.rdf.canonical_graphs import canonical_graph
+from dmw.content.services.context import in_worker_thread
+from dmw.content.services.ontology import read_model_graph
+from dmw.content.services.project_libraries import bindings_at, library_closure
+from dmw.content.term_alignment.alignments import ReferenceVocabularyModel, term_alignments
+from dmw.content.term_alignment.context_graphs import (
+    BoundVocabulary,
+    change_context_graph,
+    new_terms,
+    reference_vocabularies_graph,
+)
+from dmw.kernel.errors import DmwError
+from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+if TYPE_CHECKING:
+    from dmw.content.ontology.model_graph import ModelGraph
+    from dmw.content.process.artifacts import StoredArtifact
+    from dmw.content.services.context import ContentContext
+    from dmw.content.services.project_change_sets import ProjectChangeSetService
+    from dmw.content.term_alignment.alignments import TermAlignment
+    from dmw.kernel.checks import ContextGraph
+    from dmw.kernel.ids import ChangeSetId
+    from dmw.kernel.refs import GitObjectId
+
+ROLE_TERM_PROPERTIES: Final = "term_properties"
+
+
+@dataclass(frozen=True, slots=True)
+class ChangeSetAlignments:
+    """The review's read: every term the change set adds, with its recorded alignment."""
+
+    base: GitObjectId
+    head: GitObjectId
+    vocabularies: tuple[str, ...]
+    problems: tuple[str, ...]
+    """Bound vocabularies that could not be read; their concepts show as unknown."""
+    alignments: tuple[TermAlignment, ...]
+
+
+def model_context_graphs(
+    context: ContentContext, version: CollectionVersionRef, base: GitObjectId | None
+) -> tuple[ContextGraph, ...]:
+    """The model check's context graphs (TA-2): the change context only for a change set's
+    head, compared with `base`. Synchronous."""
+    reference = reference_vocabularies_graph(bound_vocabularies(context, version))
+    if base is None:
+        return (reference,)
+    head_model = read_model_graph(context, version)
+    base_model = read_model_graph(
+        context, CollectionVersionRef(collection_id=version.collection_id, commit=base)
+    )
+    change = change_context_graph(
+        new_terms(base_model, head_model), project_trigger_properties(context, version)
+    )
+    return (reference, change)
+
+
+def bound_vocabularies(
+    context: ContentContext, version: CollectionVersionRef
+) -> tuple[BoundVocabulary, ...]:
+    """The vocabularies the project binds by role at `version`; none if it binds none.
+    Synchronous."""
+    bound = _bound_artifact(context, version, REFERENCE_VOCABULARIES_ROLE)
+    if bound is None:
+        return ()
+    descriptor_reference, descriptor = bound
+    try:
+        described = ReferenceVocabularies.model_validate(descriptor.content.content)
+    except ValidationError:
+        return (
+            BoundVocabulary(
+                name=descriptor.content.name,
+                reference=descriptor_reference,
+                turtle=None,
+                trigger_properties=(),
+                problem="the reference vocabularies artifact does not follow its schema",
+            ),
+        )
+    project_triggers: tuple[str, ...] | None = None
+    vocabularies: list[BoundVocabulary] = []
+    for described_vocabulary in described.vocabularies:
+        triggers = described_vocabulary.trigger_properties
+        if triggers is None:
+            if project_triggers is None:
+                project_triggers = project_trigger_properties(context, version)
+            triggers = project_triggers
+        found = _artifact(context, version, ItemId.parse(described_vocabulary.artifact))
+        turtle = None if found is None else vocabulary_turtle(found[1].content)
+        vocabularies.append(
+            BoundVocabulary(
+                name=described_vocabulary.name,
+                reference=None if found is None else found[0],
+                turtle=turtle,
+                trigger_properties=tuple(triggers),
+                problem=(
+                    "the artifact it names does not exist"
+                    if found is None
+                    else "the artifact holds no fenced turtle block"
+                    if turtle is None
+                    else None
+                ),
+            )
+        )
+    return tuple(vocabularies)
+
+
+def project_trigger_properties(
+    context: ContentContext, version: CollectionVersionRef
+) -> tuple[str, ...]:
+    """The properties the project's term properties list under `trigger`. Synchronous."""
+    bound = _bound_artifact(context, version, ROLE_TERM_PROPERTIES)
+    if bound is None:
+        return ()
+    try:
+        properties = TermProperties.model_validate(bound[1].content.content)
+    except ValidationError:
+        return ()
+    return properties.roles.get(TRIGGER_PROPERTY_ROLE, ())
+
+
+class TermAlignmentService:
+    __slots__ = ("_change_sets", "_context")
+
+    def __init__(self, context: ContentContext, change_sets: ProjectChangeSetService) -> None:
+        self._context = context
+        self._change_sets = change_sets
+
+    async def change_set_alignments(self, change_set_id: ChangeSetId) -> ChangeSetAlignments:
+        compared = await self._change_sets.compared_versions(change_set_id)
+        await self._context.collection(compared.collection_id, CollectionKind.PROJECT_CONTENT)
+        head = CollectionVersionRef(collection_id=compared.collection_id, commit=compared.head)
+        base = CollectionVersionRef(collection_id=compared.collection_id, commit=compared.base)
+
+        def read() -> ChangeSetAlignments:
+            head_model = read_model_graph(self._context, head)
+            added = new_terms(read_model_graph(self._context, base), head_model)
+            vocabularies = bound_vocabularies(self._context, head)
+            references = [
+                ReferenceVocabularyModel(
+                    name=vocabulary.name,
+                    model=self._parsed(vocabulary.name, vocabulary.reference, vocabulary.turtle),
+                )
+                for vocabulary in vocabularies
+                if vocabulary.reference is not None and vocabulary.turtle is not None
+            ]
+            return ChangeSetAlignments(
+                base=compared.base,
+                head=compared.head,
+                vocabularies=tuple(vocabulary.name for vocabulary in vocabularies),
+                problems=tuple(
+                    f"{vocabulary.name}: {vocabulary.problem}"
+                    for vocabulary in vocabularies
+                    if vocabulary.problem is not None
+                ),
+                alignments=term_alignments(
+                    head_model,
+                    added,
+                    references,
+                    project_trigger_properties(self._context, head),
+                ),
+            )
+
+        return await in_worker_thread(read)
+
+    def _parsed(self, name: str, reference: VersionRef, turtle: str) -> ModelGraph:
+        rdf = self._context.item_files.rdf
+        parsed = rdf.syntax.parse_turtle(
+            turtle.encode(), maximum_triples=rdf.limits.maximum_item_triples
+        )
+        return model_graph(
+            (
+                ModuleGraph(
+                    reference=reference,
+                    name=name,
+                    prefixes=parsed.prefixes,
+                    graph=canonical_graph(parsed.triples, rdf.syntax),
+                ),
+            )
+        )
+
+
+def _bound_artifact(
+    context: ContentContext, version: CollectionVersionRef, role: str
+) -> tuple[VersionRef, StoredArtifact] | None:
+    found = bindings_at(context, version)
+    item_id = None if found is None else found.bindings.bound_item(role)
+    return None if item_id is None else _artifact(context, version, item_id)
+
+
+def _artifact(
+    context: ContentContext, version: CollectionVersionRef, item_id: ItemId
+) -> tuple[VersionRef, StoredArtifact] | None:
+    """The artifact at `version`, or in a library version it pins, nearest first."""
+    searched = (version, *(library.version for library in library_closure(context, version)))
+    for module_version in searched:
+        store = context.open_store(module_version.collection_id)
+        for path in item_paths(ProjectItemKind.ARTIFACT, item_id):
+            stored = store.read_file(module_version.commit, path)
+            if stored is None:
+                continue
+            content = store.read_blob(stored.blob)
+            if content is None:
+                continue
+            try:
+                artifact = parse_artifact(content)
+            except DmwError:
+                return None
+            return VersionRef(item_id=item_id, version=stored.blob), artifact
+    return None

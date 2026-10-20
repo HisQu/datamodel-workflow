@@ -9,6 +9,7 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
 import { INITIAL_REVIEW_PAGE_STATE, itemCardElementId, nextOpenItemId, reviewPageReducer } from "../state/reviewPageState";
 import ChecksPanel from "./ChecksPanel";
+import TermAlignmentsPanel from "../alignment/TermAlignmentsPanel";
 import ConflictsPanel from "../conflicts/ConflictsPanel";
 import DecisionBar from "./DecisionBar";
 import DecisionHistory from "./DecisionHistory";
@@ -88,6 +89,7 @@ export default function ReviewPage() {
         ))}
       </section>
       <TermDiscussionsPanel review={value} discussion={preloaded} onChanged={discussion.refresh} />
+      <TermAlignmentsPanel key={value.head} changeSetId={value.changeSet.changeSetId} />
       <ConflictsPanel review={value} onFocusItem={focus} onChanged={reloadAll} />
       <ChecksPanel review={value} />
       <section className="app-card space-y-2 p-3" aria-labelledby="review-discussion">

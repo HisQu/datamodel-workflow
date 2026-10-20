@@ -111,14 +111,28 @@ class CompetencyQuestionCheck:
 
 
 @dataclass(frozen=True, slots=True)
+class ContextGraph:
+    """A named graph checks may read with `GRAPH <iri>` but never check (checks.md TA-2):
+    no shape targets its nodes and the OWL 2 RL closure leaves it out."""
+
+    iri: str
+    sources: tuple[RdfGraphSource, ...]
+    problem: str | None = None
+    """Why the graph could not be built; every check is then `cannot_run` (`invalid_input`),
+    never a pass that read a partial graph."""
+
+
+@dataclass(frozen=True, slots=True)
 class CheckRequest:
-    """What to check (`model` plus `data`) and which checks to run on it."""
+    """What to check (`model` plus `data`), which checks to run on it, and the read-only
+    context graphs they may consult."""
 
     model: tuple[RdfGraphSource, ...]
     data: tuple[RdfGraphSource, ...]
     shapes_checks: tuple[ShapesCheck, ...]
     competency_question_checks: tuple[CompetencyQuestionCheck, ...]
     run_consistency_checks: bool
+    context_graphs: tuple[ContextGraph, ...] = ()
 
     def requested_check_ids(self) -> tuple[str, ...]:
         """The IDs the report answers, in its order."""

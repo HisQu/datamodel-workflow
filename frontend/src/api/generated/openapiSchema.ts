@@ -836,6 +836,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/change-sets/{change_set_id}/term-alignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Each term the change set adds, with its mappings to the bound reference vocabularies and its trigger evidence */
+        get: operations["read_term_alignments_api_content_change_sets__change_set_id__term_alignments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/change-sets/{change_set_id}/commits": {
         parameters: {
             query?: never;
@@ -3135,6 +3152,28 @@ export interface components {
         CapabilityVocabularyBody: {
             /** Capabilities */
             capabilities: components["schemas"]["CapabilityDefinitionBody"][];
+        };
+        /** ChangeSetAlignmentsBody */
+        ChangeSetAlignmentsBody: {
+            /** Base */
+            base: string;
+            /** Head */
+            head: string;
+            /**
+             * Vocabularies
+             * @description The reference vocabularies the project binds.
+             */
+            vocabularies: string[];
+            /**
+             * Problems
+             * @description Bound vocabularies that could not be read.
+             */
+            problems: string[];
+            /**
+             * Alignments
+             * @description Every class and property the change set adds.
+             */
+            alignments: components["schemas"]["TermAlignmentBody"][];
         };
         /** ChangeSetBody */
         ChangeSetBody: {
@@ -5600,7 +5639,7 @@ export interface components {
             name: string;
             read: components["schemas"]["ItemReadBody"];
         };
-        ItemSelector: components["schemas"]["FloatingItemSelector"] | components["schemas"]["PinnedItemSelector"];
+        ItemSelector: components["schemas"]["FloatingItemSelector"] | components["schemas"]["PinnedItemSelector"] | components["schemas"]["RoleItemSelector"];
         /**
          * ItemToolsWorkspace
          * @description Whether reviewed item tools may use a profile's workspace (Q-81).
@@ -6803,6 +6842,15 @@ export interface components {
             /** Connector Version */
             connector_version: string;
         };
+        /** ReferenceConceptBody */
+        ReferenceConceptBody: {
+            /**
+             * Vocabulary
+             * @description The bound reference vocabulary that declares it.
+             */
+            vocabulary: string;
+            term: components["schemas"]["TermCardBody"];
+        };
         /** RegistrationBody */
         RegistrationBody: {
             /** Email */
@@ -7003,6 +7051,16 @@ export interface components {
             decisions: components["schemas"]["DecisionBody"][];
             summary: components["schemas"]["ReviewSummaryBody"];
             open_findings: components["schemas"]["OpenFindingsBody"];
+        };
+        /**
+         * RoleItemSelector
+         * @description The item the Thread's project binds to this role in its bindings artifact, as of
+         *     the Thread's bound content version (process-governance.md PG-5); the turn records
+         *     what it resolved to. How a library item reads project data without naming an ID.
+         */
+        RoleItemSelector: {
+            /** Role */
+            role: string;
         };
         /**
          * RouteCondition
@@ -7651,6 +7709,18 @@ export interface components {
             /** Tags */
             tags: string[];
         };
+        /** TermAlignmentBody */
+        TermAlignmentBody: {
+            term: components["schemas"]["TermCardBody"];
+            /** Mappings */
+            mappings: components["schemas"]["TermMappingBody"][];
+            /** No Reference Match */
+            no_reference_match: string | null;
+            /** Parent Difference */
+            parent_difference: string | null;
+            /** Triggers */
+            triggers: components["schemas"]["TriggerEvidenceBody"][];
+        };
         /** TermCardBody */
         TermCardBody: {
             /** Iri */
@@ -7731,6 +7801,18 @@ export interface components {
             text: string;
             /** Language */
             language: string | null;
+        };
+        /** TermMappingBody */
+        TermMappingBody: {
+            /**
+             * Relation
+             * @description `exactMatch`, `closeMatch`, `broadMatch` or `narrowMatch`.
+             */
+            relation: string;
+            /** Target */
+            target: string;
+            /** @description The reference concept; null if no bound vocabulary declares the target. */
+            concept: components["schemas"]["ReferenceConceptBody"] | null;
         };
         /** TermRestrictionBody */
         TermRestrictionBody: {
@@ -8519,6 +8601,20 @@ export interface components {
         TransitionBody: {
             /** Reason */
             reason: string;
+        };
+        /** TriggerEvidenceBody */
+        TriggerEvidenceBody: {
+            /** Property */
+            property: string;
+            /** Form */
+            form: string;
+            /** Language */
+            language: string | null;
+            /**
+             * Attested In
+             * @description Segment references; empty if none is recorded.
+             */
+            attested_in: string[];
         };
         /** TripleDiffBody */
         TripleDiffBody: {
@@ -13150,6 +13246,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChangeSetViewBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_term_alignments_api_content_change_sets__change_set_id__term_alignments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeSetAlignmentsBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

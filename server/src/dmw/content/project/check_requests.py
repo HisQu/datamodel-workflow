@@ -1,9 +1,12 @@
 """The check requests of a whole model version (D-11, D-13, process-governance.md PG-3).
 Synchronous.
 
-**Model.** Every ontology module is model; every few-shot example's output graph is data
-(reviews.md R-6); every shapes graph of the model is one shapes check; every competency
+**Model.** Every ontology module and DMW's terms vocabulary are model; every few-shot
+example's output graph is data (reviews.md R-6); every shapes graph of the model is one
+shapes check, the project's and its pinned libraries' (checks.md TA-2); every competency
 question of the model with a query is one query check; the consistency checks always run.
+The context graphs (the bound reference vocabularies, the change context) come from the
+caller.
 
 **Process.** The second request of a change set that touches process items: the process
 graph and the change context are data, the DMW process vocabulary is model, every shapes
@@ -28,10 +31,12 @@ from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.kernel.checks import (
     CheckRequest,
     CompetencyQuestionCheck,
+    ContextGraph,
     InferenceMode,
     RdfGraphSource,
     ShapesCheck,
 )
+from dmw.kernel.dmw_terms import DMW_TERMS_TURTLE, DMW_TERMS_VOCABULARY_NAME
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -51,8 +56,8 @@ class _VersionChecks:
 
 
 @dataclass(frozen=True, slots=True)
-class ProcessChecks:
-    """The shapes and questions of the process graph at one version."""
+class GraphChecks:
+    """The shapes and questions for one checked graph (model or process) at one version."""
 
     shapes_checks: tuple[ShapesCheck, ...]
     competency_question_checks: tuple[CompetencyQuestionCheck, ...]
@@ -60,9 +65,9 @@ class ProcessChecks:
     def __bool__(self) -> bool:
         return bool(self.shapes_checks or self.competency_question_checks)
 
-    def __add__(self, other: ProcessChecks) -> ProcessChecks:
+    def __add__(self, other: GraphChecks) -> GraphChecks:
         """Both sets of checks: a project's own and a pinned library's (PG-5)."""
-        return ProcessChecks(
+        return GraphChecks(
             shapes_checks=(*self.shapes_checks, *other.shapes_checks),
             competency_question_checks=(
                 *self.competency_question_checks,
@@ -71,28 +76,38 @@ class ProcessChecks:
         )
 
 
-def check_request_for(store: VersionStore, commit: GitObjectId) -> CheckRequest:
-    """The model's request."""
-    checks = _version_checks(store, commit)
+def check_request_for(
+    store: VersionStore,
+    commit: GitObjectId,
+    *,
+    library_checks: GraphChecks | None = None,
+    context_graphs: tuple[ContextGraph, ...] = (),
+) -> CheckRequest:
+    """The model's request: the version's own checks, then its libraries' model checks."""
+    version = _version_checks(store, commit)
+    checks = _graph_checks(version, CheckedGraph.MODEL)
+    if library_checks is not None:
+        checks = checks + library_checks
     return CheckRequest(
-        model=checks.model,
-        data=checks.data,
-        shapes_checks=tuple(checks.shapes_checks[CheckedGraph.MODEL]),
-        competency_question_checks=tuple(checks.question_checks[CheckedGraph.MODEL]),
+        model=(
+            *version.model,
+            RdfGraphSource(name=DMW_TERMS_VOCABULARY_NAME, turtle=DMW_TERMS_TURTLE),
+        ),
+        data=version.data,
+        shapes_checks=checks.shapes_checks,
+        competency_question_checks=checks.competency_question_checks,
         run_consistency_checks=True,
+        context_graphs=context_graphs,
     )
 
 
-def process_checks_for(store: VersionStore, commit: GitObjectId) -> ProcessChecks:
-    checks = _version_checks(store, commit)
-    return ProcessChecks(
-        shapes_checks=tuple(checks.shapes_checks[CheckedGraph.PROCESS]),
-        competency_question_checks=tuple(checks.question_checks[CheckedGraph.PROCESS]),
-    )
+def checks_for(store: VersionStore, commit: GitObjectId, graph: CheckedGraph) -> GraphChecks:
+    """The shapes and questions a version holds for `graph`."""
+    return _graph_checks(_version_checks(store, commit), graph)
 
 
 def process_check_request(
-    checks: ProcessChecks, process_graph: bytes, change_context: bytes
+    checks: GraphChecks, process_graph: bytes, change_context: bytes
 ) -> CheckRequest:
     """The process graph's request; both graphs are canonical N-Triples, which is Turtle."""
     return CheckRequest(
@@ -104,6 +119,13 @@ def process_check_request(
         shapes_checks=checks.shapes_checks,
         competency_question_checks=checks.competency_question_checks,
         run_consistency_checks=False,
+    )
+
+
+def _graph_checks(version: _VersionChecks, graph: CheckedGraph) -> GraphChecks:
+    return GraphChecks(
+        shapes_checks=tuple(version.shapes_checks[graph]),
+        competency_question_checks=tuple(version.question_checks[graph]),
     )
 
 

@@ -87,7 +87,9 @@ class EmbeddedCheckEngine:
         )
         planned = _planned_checks(request, self._limits)
         try:
-            graphs = CheckGraphs((*request.model, *request.data), self._limits, budget)
+            graphs = CheckGraphs(
+                (*request.model, *request.data), self._limits, budget, request.context_graphs
+            )
         except CheckCannotRun as failure:
             results = tuple(
                 cannot_run_result(check_id, kind, failure.reason, failure.message)

@@ -139,7 +139,7 @@ class ConflictChecker:
                 change_set_id=change_set_id,
                 collection_id=collection_id,
                 commit=base,
-                process=None,
+                change=None,
             )
         store = self._context.open_store(collection_id)
         codec = self._context.item_files

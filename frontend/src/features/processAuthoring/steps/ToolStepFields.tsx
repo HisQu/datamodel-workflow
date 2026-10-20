@@ -9,6 +9,7 @@ import { itemsOfKind, type AuthoringOptions } from "../draft/authoringOptions";
 import FieldProblems from "../draft/FieldProblems";
 import type { DefinitionCheck } from "../draft/useDefinitionCheck";
 import FormSection from "./FormSection";
+import { selectedItemId } from "./selectorChoices";
 import { parameterProblem, withParameter, withTool, withToolInputSource } from "./stepDefinitions";
 import SourceEditor from "./SourceEditor";
 import { readToolInterface, useToolInterface } from "./useToolInterface";
@@ -176,7 +177,7 @@ function ItemTargetFields({ propose, artifacts, onChange }: { propose: ProposeOu
       <select
         className={`${FORM_SELECT_CLASS} w-auto`}
         aria-label={t("authoring.step.tool.proposedAs")}
-        value={target.item === "new" ? "new" : "item" in target.item ? target.item.item : target.item.version}
+        value={target.item === "new" ? "new" : selectedItemId(target.item)}
         onChange={(event) => { onChange({ ...propose, as: { ...target, item: event.target.value === "new" ? "new" : { item: event.target.value } } }); }}
       >
         <option value="new">{t("authoring.step.tool.newArtifact")}</option>

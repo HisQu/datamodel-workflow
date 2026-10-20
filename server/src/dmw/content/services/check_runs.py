@@ -1,10 +1,13 @@
 """Run the checks of a whole model version at one commit of a change set (D-13), and store
 the report as a check run for that commit.
 
-A change set that touches a process item, or a shapes item or question that might check the
-process graph, also gets the second request on the process graph (process-governance.md
-PG-3) if the project or a library it pins has any process checks: a library's shapes and
-questions check every project that pins it (PG-5). Its report joins the same check run.
+The model's request holds the project's own model checks and every pinned library's, and
+the context graphs of checks.md TA-2: the bound reference vocabularies, and for a change
+set the terms it adds. A change set that touches a process item, or a shapes item or
+question that might check the process graph, also gets the second request on the process
+graph (process-governance.md PG-3) if the project or a library it pins has any process
+checks: a library's shapes and questions check every project that pins it (PG-5). Its
+report joins the same check run.
 """
 
 from __future__ import annotations
@@ -16,15 +19,18 @@ from dmw.content.model.project_items import CheckRun, CheckRunId
 from dmw.content.process.graph.item_triples import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import change_context
 from dmw.content.project.check_requests import (
+    GraphChecks,
     check_request_for,
+    checks_for,
     process_check_request,
-    process_checks_for,
 )
+from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process_graphs import module_curators, process_graph_at
 from dmw.content.services.project_libraries import library_closure
+from dmw.content.services.term_alignments import model_context_graphs
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
@@ -32,6 +38,7 @@ if TYPE_CHECKING:
 
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.context import ContentContext
+    from dmw.content.services.project_libraries import LibraryVersion
     from dmw.kernel.checks import CheckRequest
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId
     from dmw.kernel.refs import GitObjectId
@@ -44,11 +51,12 @@ PROCESS_CHECK_TRIGGERS: Final = PROCESS_ITEM_KINDS | {
 
 
 @dataclass(frozen=True, slots=True)
-class ProcessCheckScope:
-    """What the process checks of a change set's head need: its project and the items it
-    touches."""
+class ChangeScope:
+    """What the checks of a change set's head need beyond the head: its project, the base
+    it is compared with, and the items it touches."""
 
     project_id: ProjectId
+    base: GitObjectId
     touched: Sequence[ItemLocation]
 
 
@@ -58,38 +66,45 @@ async def run_checks_at(
     change_set_id: ChangeSetId,
     collection_id: CollectionId,
     commit: GitObjectId,
-    process: ProcessCheckScope | None,
+    change: ChangeScope | None,
 ) -> CheckRun:
-    """`process` is `None` where only the model's checks matter (a base the conflict check
-    compares with)."""
+    """`change` is `None` where only the model's checks matter (a base the conflict check
+    compares with): no change context, no process checks."""
     version = CollectionVersionRef(collection_id=collection_id, commit=commit)
-    wants_process_checks = process is not None and any(
-        item.kind in PROCESS_CHECK_TRIGGERS for item in process.touched
+    wants_process_checks = change is not None and any(
+        item.kind in PROCESS_CHECK_TRIGGERS for item in change.touched
     )
     curators = (
-        await module_curators(context, version, process.project_id)
-        if process is not None and wants_process_checks
+        await module_curators(context, version, change.project_id)
+        if change is not None and wants_process_checks
         else {}
     )
 
     def build_requests() -> tuple[CheckRequest, CheckRequest | None]:
         store = context.open_store(collection_id)
-        model_request = check_request_for(store, commit)
-        if process is None or not wants_process_checks:
+        libraries = library_closure(context, version)
+        model_request = check_request_for(
+            store,
+            commit,
+            library_checks=_library_checks(context, libraries, CheckedGraph.MODEL),
+            context_graphs=model_context_graphs(
+                context, version, None if change is None else change.base
+            ),
+        )
+        if change is None or not wants_process_checks:
             return model_request, None
-        checks = process_checks_for(store, commit)
-        for library in library_closure(context, version):
-            library_store = context.open_store(library.version.collection_id)
-            checks = checks + process_checks_for(library_store, library.version.commit)
+        checks = checks_for(store, commit, CheckedGraph.PROCESS) + _library_checks(
+            context, libraries, CheckedGraph.PROCESS
+        )
         if not checks:
             return model_request, None
-        touched_ids = {item.item_id for item in process.touched}
+        touched_ids = {item.item_id for item in change.touched}
         touched_versions = [
             VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob)
             for item_file in list_item_files(store, commit)
             if item_file.location.item_id in touched_ids
         ]
-        graph = process_graph_at(context, version, process.project_id, curators)
+        graph = process_graph_at(context, version, change.project_id, curators)
         context_graph = change_context(touched_versions, version, context.instance_iris)
         return model_request, process_check_request(checks, graph, context_graph)
 
@@ -110,3 +125,14 @@ async def run_checks_at(
     )
     await context.records.check_runs.insert(run)
     return run
+
+
+def _library_checks(
+    context: ContentContext, libraries: Sequence[LibraryVersion], graph: CheckedGraph
+) -> GraphChecks:
+    """Every pinned library's checks of `graph`, nearest library first (PG-5)."""
+    checks = GraphChecks(shapes_checks=(), competency_question_checks=())
+    for library in libraries:
+        library_store = context.open_store(library.version.collection_id)
+        checks = checks + checks_for(library_store, library.version.commit, graph)
+    return checks
