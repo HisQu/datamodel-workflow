@@ -151,7 +151,6 @@
     "pipeline": "Pipeline"
   },
   "view": {
-    "breadcrumb": "Workflow navigation",
     "collapseAll": "Collapse all inputs",
     "definition": "Show the definition",
     "display": "Display",
@@ -161,6 +160,7 @@
     },
     "expandAll": "Expand all inputs",
     "legend": "Solid lines: the pipeline in order. Dashed: inputs that feed a step.",
-    "loading": "Loading the Workflow…"
+    "loading": "Loading the Workflow…",
+    "run": "Run this Workflow…"
   }
 }

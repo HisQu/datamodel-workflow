@@ -151,7 +151,6 @@
     "pipeline": "Pipeline"
   },
   "view": {
-    "breadcrumb": "Workflow-Navigation",
     "collapseAll": "Alle Eingaben zuklappen",
     "definition": "Definition anzeigen",
     "display": "Ansicht",
@@ -161,6 +160,7 @@
     },
     "expandAll": "Alle Eingaben aufklappen",
     "legend": "Durchgezogene Linien: die Pipeline in ihrer Reihenfolge. Gestrichelt: Eingaben, die einen Schritt speisen.",
-    "loading": "Workflow wird geladen …"
+    "loading": "Workflow wird geladen …",
+    "run": "Run this Workflow…"
   }
 }
