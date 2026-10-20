@@ -588,3 +588,10 @@ After the screenshots of the review page:
 On the reply that the comparison and a proposal would come in the morning summary:
 
 > I would like that already implemented please nt just proposed!
+
+## A v1 parity report and the full-app plan, for the morning, verbatim
+
+> what i would like is a report on feature parity to v1 in the morning, what were omitted steps by design and reason, what were the replacements and why, waht do we do better7worse and what is the overall plan for full app implementation, how long will it take presumeably
+> (in the morning)
+
+> i think its better to send off that helper with that message in the mornign not to dublicate work, we don't want to waste tokens
