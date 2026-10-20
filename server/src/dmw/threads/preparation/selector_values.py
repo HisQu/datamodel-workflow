@@ -163,8 +163,6 @@ def _segments_of_type(
         found.append((segment, path))
     for child in segment.children:
         child_path = (*path, child.step)
-        if child.segment_type == segment_type:
-            found.append((child, child_path))
         found.extend(_segments_of_type(child, child_path, segment_type))
     return found
 
