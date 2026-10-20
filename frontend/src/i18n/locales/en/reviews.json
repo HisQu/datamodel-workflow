@@ -150,7 +150,7 @@
     "deprecatedNote": "Still runs, but new pins are flagged. Move to the replacement.",
     "noReplacement": "Nothing replaces it.",
     "reason": "Reason: {{reason}}",
-    "replacedBy": "Replaced by item {{itemId}}.",
+    "replacedBy": "Replaced by",
     "retiredNote": "Starts no new Thread or batch; work already running finishes, and its results stay valid.",
     "state": {
       "active": "Active",

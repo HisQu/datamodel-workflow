@@ -75,12 +75,7 @@ export default function DecisionForm({
                 dispatch({ type: "acknowledgementChanged", acknowledged: event.target.checked });
               }}
             />
-            <span>
-              {t("reviews.merge.acknowledge", {
-                conflicts: review.openFindings.conflictFindingCount,
-                checks: review.openFindings.failingCheckIds.length + review.openFindings.notRunnableCheckIds.length,
-              })}
-            </span>
+            <span>{t("reviews.merge.acknowledge")}</span>
           </label>
           <input
             className={FORM_COMPACT_CONTROL_CLASS}

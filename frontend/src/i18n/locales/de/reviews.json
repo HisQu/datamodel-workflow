@@ -150,7 +150,7 @@
     "deprecatedNote": "Läuft noch, aber neue Pins werden gemeldet. Wechsle zum Ersatz.",
     "noReplacement": "Nichts ersetzt es.",
     "reason": "Grund: {{reason}}",
-    "replacedBy": "Ersetzt durch Element {{itemId}}.",
+    "replacedBy": "Ersetzt durch",
     "retiredNote": "Startet keinen neuen Thread und keinen neuen Batch; laufende Arbeit endet normal, und ihre Ergebnisse bleiben gültig.",
     "state": {
       "active": "Aktiv",
@@ -162,7 +162,7 @@
     "withdrawnNote": "Als falsch oder unsicher zurückgezogen: nichts führt es mehr aus, und laufende Threads halten vor ihrem nächsten Turn an. Seine Ergebnisse stehen zur erneuten Prüfung an."
   },
   "merge": {
-    "acknowledge": "Ich habe die {{conflicts}} offenen Konflikte und {{checks}} fehlgeschlagenen oder fehlenden Prüfungen gesehen und übernehme trotzdem.",
+    "acknowledge": "Ich habe die offenen Konflikte und fehlgeschlagenen oder fehlenden Prüfungen gesehen und übernehme trotzdem.",
     "action": "Diese Version übernehmen",
     "defaultReason": "Von den Kuratorinnen und Kuratoren freigegeben.",
     "note": "Warum das Übernehmen trotzdem richtig ist (wird mit gespeichert)",

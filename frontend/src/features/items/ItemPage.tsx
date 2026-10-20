@@ -39,7 +39,7 @@ export default function ItemPage() {
           <span className="app-chip px-1.5 py-0.5 text-xs">{t(`reviews.kinds.${item.kind}`)}</span>
           <CopyReference value={item.reference} />
         </div>
-        <ItemLifecycleBadge definition={item.definition} />
+        <ItemLifecycleBadge projectId={projectId} definition={item.definition} />
         {projectId === null ? null : <ProcessItemActions projectId={projectId} kind={item.kind} name={item.name} reference={item.reference} />}
       </header>
       {item.kind === "artifact" && projectId !== null ? (
