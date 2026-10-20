@@ -160,6 +160,9 @@ The in-app campaign will record new runs on the new source and replace the old
 The local branch is based on `335bd2dcead037e54e0636458c79221afe72f275`.
 Code commits: `52fa050ffc09a28a567af3e5591ed86d7f06ad5c` (exporter) and
 `1147168aeac1d1201779a249fa6e856fbaa6e28c` (batch derivatives).
+Proposed upstream on 2026-10-20 as [HisQu/RG_data#31](https://github.com/HisQu/RG_data/pull/31),
+reviewer Maximilian Berens, as `b6d9a06` and `b5b325e`: the same trees with cleaned
+commit messages. The baseline manifest's `1147168` has the same tree as `b5b325e`.
 Final code diff: 13 files, 430 insertions, 21 deletions. Generated `rg_json/`
 changes and collision prose are deliberately excluded from all code commits.
 

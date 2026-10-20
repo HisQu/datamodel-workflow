@@ -35,8 +35,9 @@ or web app code knows the RG.
 1. **Choose the source.** The seed's default remains the read-only historical clone,
    `../legacy/corpus/RG_data` at `19056a1`, because the saved modelling run needs that
    text. The current component clone is based on `335bd2dcead037e54e0636458c79221afe72f275`,
-   with local branch `fix/json-from-unified-xml` at `1147168`. This converter patch
-   is proposed locally and has not been pushed upstream.
+   with branch `fix/json-from-unified-xml` at `1147168`. This converter patch is
+   proposed upstream as [HisQu/RG_data#31](https://github.com/HisQu/RG_data/pull/31)
+   (`b5b325e`: the same tree, with cleaned commit messages).
    From `v2/`, regenerate upstream JSON and prepare the deterministic sample with:
 
    ```powershell
