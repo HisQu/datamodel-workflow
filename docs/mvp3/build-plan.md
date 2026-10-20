@@ -1,129 +1,174 @@
 # MVP 3 · Build plan and acceptance scenario
 
-Status: proposed, 2026-10-20, for Johannes's sign-off · Part of [MVP 3](scope.md) · About
-16 person-days, six to seven working days with four lanes · Nothing is built before the
-decisions in [scope.md](scope.md#decisions-for-johannes) and the trial's open sections.
+Status: round 2, proposed 2026-10-20, revised to Johannes's decisions · Part of
+[MVP 3](scope.md) · About 32 person-days, nine to ten working days with four lanes.
 
-Spec changes below are **proposed**. Each milestone applies its own once Johannes agrees,
-and records departures as "As built" in the spec it names.
+Milestone IDs from round 1 keep their meaning (M3-2 is being built); new milestones take
+M3-10 onward. Spec changes below are **proposed**: each milestone applies its own and
+records departures as "As built" in the spec it names. A milestone that builds ADR-0022 or
+a default about who may push, merge or run something is "built provisionally, awaiting
+acceptance" until Johannes accepts it (AGENTS.md, Decisions).
 
 ## Order and lanes
 
 ```mermaid
 flowchart LR
-  T[Trial RS-2 to RS-7<br/>other helper] -.-> M36 & M37 & M38
-  subgraph S[Lane S · sources]
-    M31[M3-1 source connection<br/>and Update Workflow] --> M32[M3-2 segment changes<br/>and text diff]
-    M32 --> M33[M3-3 impact report<br/>and decisions]
+  subgraph S[Lane S · sources and workspaces]
+    M310[M3-10 Git host<br/>and source-control port] --> M311[M3-11 hosted<br/>workspaces]
+    M310 --> M31[M3-1 source connection,<br/>automatic update]
+    M32[M3-2 segment diff<br/>in progress] --> M33[M3-3 impact report,<br/>Q-115 b]
+    M31 --> M33
   end
-  subgraph X[Lane X · extraction and release]
-    M34[M3-4 instance-data<br/>extraction] --> M35[M3-5 model and source<br/>graphs, IRIs, guard]
+  subgraph X[Lane X · ontology, extraction, release]
+    M312[M3-12 ontology base<br/>FCO 0.7.0, RGO 0.5.0] --> M34[M3-4 instance-data<br/>extraction]
+    M34 --> M35[M3-5 release graphs,<br/>stable IRIs, guard]
   end
-  subgraph R[Lane R · ResearchSpace]
-    M36[M3-6 stack, target,<br/>entity pages, links]
-    M38[M3-8 editor identity]
+  subgraph R[Lane R · ResearchSpace, local]
+    M36[M3-6 stack on QLever,<br/>token, pages, forms] --> M313[M3-13 search on<br/>QLever text search]
   end
-  subgraph K[Lane K · backward]
-    M37[M3-7 importer, reconcile,<br/>imported revisions]
+  subgraph K[Lane K · ResearchSpace as a DMW process]
+    M37a[M3-7a Correct knowledge data,<br/>revisions] --> M37b[M3-7b ResearchSpace<br/>adapter, pending R5]
+    M38a[M3-8a subjects toward<br/>connected apps] --> M38b[M3-8b sign-in through DMW,<br/>pending R4]
+    M37b --> M314[M3-14 model edits<br/>to modelling mode]
   end
-  M35 --> M37
-  M36 --> M37
-  M38 --> M37
-  M33 & M37 --> M39[M3-9 round-trip test,<br/>click path, rehearsal]
+  M35 --> M37a
+  M36 --> M37b
+  M38b --> M37b
+  M311 & M33 & M313 & M314 --> M39[M3-9 round-trip test,<br/>click path, rehearsal]
 ```
 
-M3-7 starts on annotation graphs and fictional fixtures before M3-4 lands; the reconcile is
-generic over named graphs. Under Q-113 (a), M3-4 drops and M3-5 shrinks.
+M3-4's mechanics (output kind, MCP tool, evidence check) start on a fictional ontology
+while M3-12 runs; only its RG Workflow waits for M3-12. M3-7a starts on annotation results
+and fictional fixtures before M3-5 lands.
 
 ## Milestones
 
-| ID | What | Acceptance check | Effort | Spec it changes (proposed) | Folders (lane) | Needs |
+### Lane S · sources and workspaces
+
+| ID | What | Acceptance check | Effort | Spec it changes (proposed) | Folders | Needs |
 |---|---|---|---|---|---|---|
-| **M3-1** | Source connection: an artifact `dmw-source-connection/1` (remote, branch, converter tool, segmentation, bound corpus) in the project; the connector reports a workspace folder's Git facts (commit, branch, clean or dirty, remote URL without credentials) as a value kind, building on Q-97's `workspace_folder`; the last merged import's commit read from `corpus_import` provenance; upstream movement shown on the Sources page per Q-114; RG converter as a reviewed Python tool; the library Workflow "Update the source" (choose or pull the checkout, convert, check findings, propose) | A fictional two-commit Git fixture: the page says "upstream at B, imported A"; the Workflow proposes a change set whose provenance names A and B from the connector's facts; a dirty checkout is refused | 1.5 d | [processes.md](../components/processes.md) P-6 (value kind), [connector.md](../components/connector.md) (Git facts), [content.md](../components/content.md) (artifact schema, provenance fields) | `connector/src/tools/`, `server/src/dmw/content/corpus/`, `tools/rg/`, `server/seed/library/` (S) | Q-114, Q-97 |
-| **M3-2** | Segment-level changes in corpus change sets: per changed document, segments added, removed, changed (by path and text digest), and a text diff per changed segment; paginated, bounded, counts complete | The fixture's changed regest shows one changed segment with its diff, the unchanged one as unchanged; the full RG update lists within the existing limits | 1 d | content.md, As built: corpus change sets | `server/src/dmw/content/services/`, `frontend/src/features/importProposals/` (S) | — |
-| **M3-3** | Impact report on corpus change sets. Each module answers "what of mine is anchored to these document versions": B (annotation sets, few-shot examples' `source`), C (Thread subjects), D (extraction results). A pure kernel function classifies each anchor against the new segment: text unchanged, moved (quote found once), changed, removed. Findings join the review like conflict findings; the merge needs an acknowledgement (R-3). After merge, decisions per Q-115: carry forward as a proposed revision, re-run, keep as historical, or withdraw (Q-78) | Fixture: a result on the changed segment is listed as `changed`; one on the unchanged segment of the same document as `unchanged`; one on an untouched document is absent; every listed item ends with a recorded decision; old dataset versions keep their digests | 2 d | [reviews.md](../components/reviews.md) R-5 (a source-text input beside term changes), [knowledge-data.md](../components/knowledge-data.md) K-1 (generation `carried_forward`), [threads.md](../components/threads.md) (subject read) | `server/src/dmw/kernel/` (pure), `content/services/`, `data/knowledge/services/`, `frontend/src/features/reviews/` (S) | Q-115, Q-78 |
-| **M3-4** | Instance-data extraction: output kind `instance_data` in a step's output contract (workflows W-6); MCP `submit_instance_data` takes Turtle plus one evidence span (`SegmentRef`, quote) per statement, refuses a quote it cannot find; checked against shapes before recording; K-3 builds an instance graph in which each statement is an `rg:Assertion` with `rg:hasSource` to its fragment, and its provenance graph; the ABox view (abox-view.md) reviews it; library step and Workflow "Extract instance data from the entry" | A fictional entry yields a result with individuals, every statement traced to a span; a statement without evidence is refused; shapes violations show before acceptance; the package is byte-stable | 3 d | knowledge-data.md K-1, K-3; [workflows.md](../components/workflows.md) W-6; [mcp-endpoint.md](../components/mcp-endpoint.md); [abox-view.md](../components/abox-view.md) | `server/src/dmw/data/knowledge/graphs/`, `api/mcp/tools/`, `server/seed/library/` (X) | Q-113, Q-118 |
-| **M3-5** | Releases for a viewer: a dataset version's package adds the model graphs it was extracted with (ID-3's fixed name) and source graphs (document and segment versions: key, path, version; text per Q-119); individuals' IRIs per Q-118; a graph policy per target (named graphs, or a configured copy into a union graph, per RS-3); the export guard: before a `PUT`, `GET` the graph and compare with the last receipt's digest, refusing `export_target_changed` until a read-back covers it | The release loads into QLever and NRESE as before (exchange test extended); a changed target graph blocks the push with the new error; an unchanged one pushes | 1.5 d | knowledge-data.md K-5, K-7; [identifiers.md](../components/identifiers.md) ID-3 | `server/src/dmw/data/knowledge/` (X) | Q-118, Q-119, RS-3 |
-| **M3-6** | ResearchSpace: `compose.researchspace.yml` with the release build pinned by digest, the store per Q-120, `just rs-up` / `rs-down`, outside `just check`; the store as an export target in configuration; entity page templates generated from the release's model graphs by a reviewed tool (output: files for ResearchSpace's app folder), so no class is hand-written; a "Open in ResearchSpace" link in the Data view built from a configured URL pattern (v1's `entity-link`); pages link back to `/id` | An opt-in test pushes a release, then `GET`s the entity page of one class and one individual and finds its label and the DMW IRI; the stack stops and its volumes are removed | 2 d | knowledge-data.md K-7 (target kind stays `graph_store`), [identifiers.md](../components/identifiers.md) (link back) | `compose.researchspace.yml`, `justfile`, `tools/researchspace-templates/`, `frontend/src/features/data/` (R) | RS-2, RS-3, RS-7, Q-120 |
-| **M3-7** | Backward direction: `DatasetImporter` port with the Graph Store adapter (`GET ?graph=` for each graph a receipt names) and a bounded SELECT over the target's configured `edit_graphs` for statements whose subject a release issued; a pure reconcile (exported quads, read quads, edit-graph quads → per result: removed, added, unchanged; foreign statements listed); each affected result gets one revision, `generation: imported` (target, export record, interval, importing user, editor per M3-8), state `proposed`, `prov:wasRevisionOf`; the Data view shows the diff; curators accept or reject; `datasets.create_version` offers the latest accepted revision per lineage and refuses a version that holds a result and its revision | The fixture edit (one deleted triple in a DMW graph, one inserted in `g/data`) gives one proposal with both sides; a second read-back of the same state is a no-op; a foreign statement is listed only; after acceptance, version k+1 holds the revision and version k's digest is unchanged | 2.5 d | knowledge-data.md K-8 (rewritten), K-1 (generation), K-5 (lineage), ADR-0014 consequence note (fact) | `server/src/dmw/data/knowledge/importers/` (new), `services/`, `frontend/src/features/data/` (K) | Q-116, Q-121, RS-4 |
-| **M3-8** | Editor identity per Q-117: (b) an account link, a curator links a ResearchSpace user IRI to a DMW user ID; unlinked editors become an opaque `prov:Agent` keyed by a digest of the IRI; or (c) OIDC through the `IdentityProvider` port | An edit by a linked fictional historian names the DMW user ID; an unlinked one names the opaque agent; no name or e-mail in any graph | 0.5 d (b) · 3 d (c) | [accounts.md](../components/accounts.md) | `server/src/dmw/accounts/`, `frontend/src/features/profile/` (R) | Q-117, RS-5 |
-| **M3-9** | Acceptance: the opt-in round-trip test below; the click path on a local RG sample; a rehearsal; sanitized screenshots; `docs/demo/mvp3/` walkthrough | The test passes twice from a fresh stack; the click path runs without a fallback | 1.5 d | — (records facts in the specs' As built) | `server/tests/mvp3/`, `docs/demo/mvp3/` (all) | everything |
+| **M3-10** | DMW's Git host, per ADR-0022. A `RepositoryHost` port in module B beside `VersionStore`. Collections gain kinds `source` and `workspace` (same D-1 layout). Smart HTTP under `/git/<collection id>.git`, run by Git's own `git http-backend`; DMW authorizes each request through module A (`read_repository`, `push_repository`) with the connector's device token or a personal token. Push policy per kind: a workspace owner pushes any branch; a source accepts pushes to `main` from its maintainers only (when DMW is primary, Q-122); project content and corpora refuse pushes to `main`, and a pushed branch becomes a proposal (ADR-0003). Pushes land in a quarantine namespace and are moved by B, so B stays the only ref writer. `ref_updated(repository, ref, old, new, actor, at)` events, at least once, ordered per ref. A pull mirror (`mirror_in`: remote, refs, interval or webhook) through pygit2 fetch, public HTTPS, no credentials in MVP 3 | A fixture source repository is cloned and fetched by a fake connector with its token; a wrong token gets 401 and no pack; a push to a project's `main` is refused, a push to a branch becomes a proposal; a mirror fetch of a local "upstream" emits one `ref_updated`; limits refuse an oversized pack | 3 d | [content.md](../components/content.md) (D-1 kinds, ports, configuration), [accounts.md](../components/accounts.md) (two permissions, personal tokens), [architecture.md](../architecture.md) §2 and §4.1 (Git host, after acceptance) | `server/src/dmw/content/hosting/` (new), `content/versioning/`, `api/routes/git/` (new), `accounts/` | ADR-0022, Q-122, Q-125 |
+| **M3-11** | Hosted workspaces. A workspace record per user and project (Q-123): repository, mounted sources (`source`, `path`, pinned commit, `automatic` or `on_demand`). Connector `WorkspaceSync` port with one Git adapter (a pure-JS client such as isomorphic-git, or the user's Git; chosen in the connector spec): clone on a new PC; mount sources read-only at their commits; autosave (commit and fast-forward push after a turn that wrote, and on a timer; a diverged PC pushes `devices/<device>` and the app asks); move a source checkout only between turns. Server-to-connector messages `workspace.changed` and `workspace.source_moved` over the existing WebSocket (ADR-0011); the connector reports what it holds. Guided connector setup lists hosted workspaces and creates the `[workspaces]` entries. A turn's record names the source commits its workspace held | Connector data folder 1 writes a note; data folder 2, freshly paired as the same user, gets the note and the source at its commit; an `automatic` mount moves after an upstream commit, an `on_demand` one shows "update available"; nothing moves during a running turn; two offline edits end in a device branch, not a lost write | 3.5 d | [connector.md](../components/connector.md) CN-3, CN-8, CN-12; [connector-protocol.md](../components/connector-protocol.md) (two messages, the hold report); content.md (workspace records) | `connector/src/workspaces/` (new), `server/src/dmw/content/hosting/`, `server/src/dmw/threads/connector_hub/` (messages only, proposed to the engine lane), `frontend/src/features/connectors/` | M3-10, Q-123 |
+| **M3-1** | Source connection on the hosted source. An artifact `dmw-source-connection/1` in the project: source collection, branch, converter tool, segmentation, bound corpus, policy (`automatic` by default, or `on_demand`), host (Q-124). Module C subscribes to `ref_updated` and starts the library Workflow "Update the source" (convert, findings, propose) for each connection. A new value kind `source_version` (`<source>@<commit>`, the kernel's `CollectionVersionRef`): the connector materialises that exact commit into the run folder and checks the commit ID, so tools never resolve paths themselves (it covers Q-97 for sources). The RG converter as a reviewed Python tool. Provenance takes the old commit from the last merged import and the new one from the event | Two fixture commits: the Sources page says "upstream at B, imported A"; the event starts the Workflow on the host's connector; the change set's provenance names A and B as server facts; with `on_demand` nothing starts until someone asks; an offline host leaves the Thread waiting, and says so | 1.5 d | [processes.md](../components/processes.md) P-6 (value kind), [workflows.md](../components/workflows.md) (a ref-event trigger), content.md (artifact schema, provenance) | `server/src/dmw/content/corpus/`, `threads/` (trigger, proposed to the engine lane), `connector/src/tools/`, `tools/rg/`, `server/seed/library/`, `frontend/src/features/sources/` | M3-10, Q-124 |
+| **M3-2** | Segment-level changes and a text diff in corpus change sets (round 1, unchanged; being built) | as round 1: one changed segment with its diff, the unchanged one unchanged; the full RG update within limits | 1 d | content.md, As built M3-2 | `server/src/dmw/content/services/`, `frontend/src/features/importProposals/` | — |
+| **M3-3** | Impact report per Q-115 (b). Each module answers "what of mine rests on these document versions": B (annotation sets, few-shot `source`), C (Thread subjects), D (results). A pure kernel function classifies each anchor: text unchanged, moved (quote found once), changed, removed. Findings join the review; the merge needs an acknowledgement (R-3). After the merge: one bulk curator decision carries unchanged and moved anchors forward as proposed revisions (generation `carried_forward`, IRIs kept per Q-118); changed and removed ones are flagged for re-review, re-run or withdrawal (Q-78's `withdrawn` built here) | A result on the changed segment is `changed`; one on the unchanged segment of the same document `unchanged`; one on an untouched document absent; one bulk decision carries the easy ones; each changed one ends in a recorded decision; old dataset versions keep their digests | 2 d | [reviews.md](../components/reviews.md) R-5, [knowledge-data.md](../components/knowledge-data.md) K-1, [threads.md](../components/threads.md) | `server/src/dmw/kernel/` (pure), `content/services/`, `data/knowledge/services/` (a public read, owned by lane X), `frontend/src/features/reviews/` | M3-2, Q-78 |
 
-**Total:** about 16 person-days with (b) in M3-8; 13 under Q-113 (a); 18.5 with OIDC.
+### Lane X · ontology base, extraction and release
 
-**Critical path:** M3-4 → M3-5 → M3-7's last step → M3-9, about 6.5 working days, if the trial
-settles RS-2 to RS-4 by the time M3-6 starts.
+| ID | What | Acceptance check | Effort | Spec it changes (proposed) | Folders | Needs |
+|---|---|---|---|---|---|---|
+| **M3-12** | The ontology base, a prerequisite of M3-4. The pin is an input: Daniel's `rgo-0.5.0-rg-vi-02029` at `d084bada` (FCO 0.7.0, FCX 0.1.4, RGO 0.5.0, extraction rule 1.4), repinned when he tags. One reviewed ontology change set in the RG project: the modules, the namespace move (`rg:` to `fco:` and `rgo:`, including the three `dmw-provenance@1` terms), shapes and label list remapped, competency questions kept or mapped; Daniel's worked regests (`rgi_RG_III_01482.ttl`, `rgi_RG_VI_02029.ttl`, `rgi_instances.ttl`) as reference examples pinned to that version; the four starter examples aligned to their patterns; the evidence pattern instance data uses (FCO's factoid and source pattern) written down for M3-4 | The change set passes the conflict check and term alignment; the competency questions and shapes run green on Daniel's regests; no seed or code still names `core2duo`'s namespace except history | 3 d | the RG seed README; [identifiers.md](../components/identifiers.md) (namespaces); roadmap row "Move the RG project to FCO" | `server/seed/rg/` (lane X owns it for this milestone) | Johannes's pin (decided 2026-10-20) |
+| **M3-4** | Instance-data extraction (Q-113, in full). Output kind `instance_data` in a step's output contract (W-6). MCP `submit_instance_data`: Turtle plus one evidence span (`SegmentRef`, quote) per statement; refuses a quote it cannot find and a statement without evidence. Shapes of the pinned ontology gate it before recording. K-3 builds the instance graph in the pattern M3-12 wrote down, plus its provenance graph. Individuals' IRIs `{base}/extractions/{thread}/{entry}/entities/{local}`, kept by revisions (Q-118 (b)). The ABox view reviews it. Library step and Workflow "Extract instance data from the entry" | A fictional entry yields a result with individuals, every statement traced to a span; a statement without evidence is refused; a shapes violation shows before acceptance; the package is byte-stable | 3 d | knowledge-data.md K-1, K-3; workflows.md W-6; [mcp-endpoint.md](../components/mcp-endpoint.md); [abox-view.md](../components/abox-view.md); identifiers.md | `server/src/dmw/data/knowledge/graphs/`, `api/mcp/tools/`, `server/seed/library/` | M3-12 (RG Workflow only) |
+| **M3-5** | Releases for a viewer: model graphs (ID-3's fixed name) and source graphs (document and segment versions; text per Q-126); stable IRIs through `prov:wasRevisionOf` lineages; no union copy (RS-2: QLever's default graph is the union); the export guard: before a `PUT`, read the graph and compare with the last receipt's digest, refusing `export_target_changed` until the change has been captured | The release loads into QLever and NRESE (exchange test extended); a changed target graph blocks the push; an unchanged one pushes | 1.5 d | knowledge-data.md K-5, K-7; identifiers.md ID-3 | `server/src/dmw/data/knowledge/` | M3-4, Q-126 |
 
-**Parallel lanes, separate folders:**
+### Lane R · ResearchSpace, local
+
+| ID | What | Acceptance check | Effort | Spec it changes (proposed) | Folders | Needs |
+|---|---|---|---|---|---|---|
+| **M3-6** | `compose.researchspace.yml`: ResearchSpace v4.1.0 by digest, QLever as its only store (Q-120), the write token per Q-128, loopback only, 1 GB heaps, `just rs-up` / `rs-down`, outside `just check`. QLever is a `graph_store` export target as today. A reviewed tool generates ResearchSpace resource configurations, forms (for the types of Q-129) and a `preferredLabels` rule from the release's model graphs; model graphs get no forms (M3-14). "Open in ResearchSpace" in the Data view from a configured URL pattern; pages link back to `/id` | An opt-in test pushes a release and finds the class page and an individual's page with label and DMW IRI; ResearchSpace's own configuration survives a QLever restart; the stack stops and its volumes are removed | 2.5 d | knowledge-data.md K-7; identifiers.md (link back) | `compose.researchspace.yml`, `tools/researchspace-config/`, `frontend/src/features/data/`, `justfile` (proposed to its owner) | Q-128, Q-129 |
+| **M3-13** | Search on QLever. A spike first: does QLever's text index cover literals added by SPARQL Update? Then the 38 `bds:search` template queries rewritten to QLever's text search, as files the M3-6 tool ships; if updates are not covered, the local stack rebuilds QLever's index after a DMW push | Keyword search and the Finder find a fictional person's label and the dataset title | 2 d | none in DMW (ResearchSpace configuration) | `tools/researchspace-config/`, `compose.researchspace.yml` | M3-6 |
+
+### Lane K · ResearchSpace as a DMW process
+
+| ID | What | Acceptance check | Effort | Spec it changes (proposed) | Folders | Needs |
+|---|---|---|---|---|---|---|
+| **M3-7a** | Built now. Library Workflow "Correct knowledge data": a human step with response `review_output` on an accepted result (W-11), the checks (shapes, competency questions), a curator review. Module D: a result revision whose generation is `corrected`, with `prov:wasRevisionOf`, the step answer's author as `prov:wasAttributedTo`, the surface it came through as a `prov:SoftwareAgent` (the DMW web app or a connected app), IRIs kept; `datasets.create_version` takes the latest accepted revision per lineage and refuses a version holding both; the Data view shows the diff. The export guard of M3-5 refers to this Workflow | Run from the ABox view on a fictional result: the revision names the historian's user ID and the Workflow step; a second correction revises the first; version k+1 holds it, version k is byte-identical | 2 d | knowledge-data.md K-1, K-5, K-8 (rewritten: the backward direction is a Workflow), workflows.md W-11 | `server/src/dmw/data/knowledge/services/`, `server/seed/library/`, `frontend/src/features/data/` | — |
+| **M3-7b** | Pending R5. The ResearchSpace adapter answers M3-7a's step: capture per R5's pattern (candidates: forms for DMW's types writing into a DMW-owned edit graph via `targetGraphIri`; change records; a patch posted to DMW), turned into the step's answer with the editor's DMW account (M3-8b), the form and the time. Before R5: a per-resource read across DMW's graphs and ResearchSpace's `g/data` that *detects* edits about DMW-issued IRIs and opens a correction Thread for a person to confirm, marked "built provisionally" (Q-127). Statements about IRIs DMW never issued are listed, never merged | The fixture edit becomes one step answer with author, surface and interval; a second read of the same state adds nothing; a foreign statement is listed only; a push before capture is refused | 1 d after R5 | knowledge-data.md K-8; ADR-0014 (amendment, if R5 departs from it) | `server/src/dmw/data/knowledge/connected_apps/` (new) | R5, M3-6, M3-8b, Q-127 |
+| **M3-14** | Q-121. Model graphs are read-only in ResearchSpace (no forms, M3-6). A captured statement whose subject or predicate is a term of the project's model graphs, or which types something as a class or property, is not applied as data: it starts modelling mode's "Propose the model change" with the statement and its page as evidence and the editor as a participant; term alignment, shapes, competency questions and change-set review apply. A correction with no fitting term is recorded as a model gap (Q-112) | A fixture label change on an RGO class opens a modelling Thread, and its change set fails AL checks until aligned; no data result changes | 1 d | workflows.md (a Thread started from a captured edit), reviews.md | `server/src/dmw/data/knowledge/connected_apps/`, `server/seed/library/` | M3-7b |
+| **M3-8a** | Built now. Each DMW user gets a stable, non-personal subject toward each connected app (pairwise, never a name or e-mail), held in module A beside the user; ResearchSpace sees it as `preferred_username`. Every R4 option needs it | A subject is the same on every request, differs per connected app, and contains no personal data | 0.5 d | accounts.md (external subjects) | `server/src/dmw/accounts/` | — |
+| **M3-8b** | Pending R4. Sign-in through DMW by the chosen mechanism: DMW as OIDC provider for ResearchSpace (`config.environment.sso = oidc`), a separate identity provider both trust, or an authenticating proxy. ResearchSpace's local login hidden (`enableLocalLogin=false`) except its service account | A fictional historian signs in to ResearchSpace through DMW; the edit names the M3-8a subject, which maps to the DMW account | 1–3 d after R4 | accounts.md (`IdentityProvider`), a new ADR if DMW becomes a provider | `server/src/dmw/accounts/`, `compose.researchspace.yml` | R4 |
+
+### Lane-free
+
+| ID | What | Acceptance check | Effort | Spec it changes | Folders | Needs |
+|---|---|---|---|---|---|---|
+| **M3-9** | Acceptance: the opt-in round-trip test below; the click path on a local RG sample; a rehearsal; sanitized screenshots; `docs/demo/mvp3/` walkthrough | The test passes twice from a fresh stack; the click path runs without a fallback | 2 d | none (records facts in As built) | `server/tests/mvp3/`, `docs/demo/mvp3/` | everything |
+
+**Total:** about 31.5 person-days (M3-8b at 2 d): lane S 11, lane X 7.5, lane R 4.5, lane K
+6.5, M3-9 2.
+
+**Critical path:** M3-12 → M3-4's RG Workflow → M3-5 → M3-7a's release step → M3-9, about
+9 working days; lane S (M3-10 → M3-11, M3-1 → M3-3 → M3-9) is about as long. M3-7b and
+M3-8b add one to three days at the end if R4 and R5 come back after their lanes are
+otherwise done.
+
+**What does not wait for R4 or R5:** all of lanes S, X and R; M3-7a (the Workflow,
+revisions, lineage, the Data view diff, the export guard); M3-8a (subjects); M3-14's
+classification rule and its modelling Thread start (on fixtures); the round-trip test up
+to step 8. **What waits:** M3-7b's capture pattern and edit provenance vocabulary (R5);
+M3-8b's sign-in mechanism (R4); the final form of K-8 and any ADR-0014 amendment.
+
+**Lanes and ownership:**
 
 | Lane | Milestones | Owns | Coordination |
 |---|---|---|---|
-| S · sources | M3-1, M3-2, M3-3 | `server/src/dmw/content/`, `connector/src/tools/`, `tools/rg/`, `frontend/src/features/importProposals/` and `reviews/` | M3-3's D side is a public read in `data/knowledge/services/`; lane X owns that file, lane S proposes the function |
-| X · extraction and release | M3-4, M3-5 | `server/src/dmw/data/knowledge/graphs/`, `services/`, `api/mcp/tools/`, `server/seed/library/` | the library seed is shared with M3-1's Workflow: lane X owns `server/seed/library/`, lane S hands its Workflow over |
-| R · ResearchSpace | M3-6, M3-8 | `compose.researchspace.yml`, `tools/researchspace-templates/`, `server/src/dmw/accounts/` | `justfile` recipes proposed to whoever owns it at the time |
-| K · backward | M3-7 | `server/src/dmw/data/knowledge/importers/`, `frontend/src/features/data/` | starts on annotation graphs; rebases onto M3-5's graphs |
+| S | M3-10, M3-11, M3-1, M3-2, M3-3 | `server/src/dmw/content/hosting/`, `content/corpus/`, `api/routes/git/`, `connector/src/workspaces/`, `tools/rg/`, `frontend/src/features/importProposals/`, `reviews/`, `connectors/`, `sources/` | protocol messages and the ref-event trigger are proposed to the engine lane, which owns `threads/**` and the connector hub; M3-2 has its own helper now |
+| X | M3-12, M3-4, M3-5 | `server/seed/rg/`, `server/seed/library/`, `server/src/dmw/data/knowledge/graphs/`, `services/`, `api/mcp/tools/` | lanes S and K hand their library Workflows to lane X |
+| R | M3-6, M3-13 | `compose.researchspace.yml`, `tools/researchspace-config/` | `justfile` recipes proposed to whoever owns it |
+| K | M3-7a, M3-7b, M3-14, M3-8a, M3-8b | `server/src/dmw/data/knowledge/connected_apps/`, `server/src/dmw/accounts/`, `frontend/src/features/data/` | M3-7a's service changes in `data/knowledge/services/` are proposed to lane X |
 
 ## Acceptance scenario
 
 ### The round-trip test (opt-in, fictional data)
 
 `server/tests/mvp3/test_round_trip.py`, run like the exchange test
-([exchange.md](../demo/2026-10-21/exchange.md)): environment flags for MongoDB, the store and
-ResearchSpace; skipped with a message without them; Docker started by `just rs-up`, never by
-the test. Fixture: a local Git repository built by the test with three fictional register
+([exchange.md](../demo/2026-10-21/exchange.md)): environment flags for MongoDB, QLever and
+ResearchSpace; skipped with a message without them; Docker started by `just rs-up`, never
+by the test. Fixture: a local "upstream" Git repository with three fictional register
 entries (`Fabelbach`, invented names), commit A, and commit B that changes one regest of
-entry 1, adds entry 3 and leaves entry 2 alone. A fake connector runs the Workflows, as the
-M6 end-to-end run did.
+entry 1, adds entry 3 and leaves entry 2 alone. Two fake connectors with separate data
+folders stand for two PCs of the same user.
 
 | # | Step | Checks |
 |---|---|---|
-| 1 | Connect the fixture at A; first import (direct, empty corpus) | corpus version c1; provenance names commit A from the connector's facts |
-| 2 | Extract entries 1 and 2; accept; dataset version 1; export | three named graph kinds in the store (release, model, source); version 1's digest recorded |
-| 3 | Commit B upstream | Sources shows "upstream at B, imported A" |
-| 4 | Run "Update the source" | one corpus change set: entry 3 added, entry 1 changed (one segment, with diff), entry 2 unchanged with the same `ID @ version` |
-| 5 | Read the impact report | entry 1's result on the changed segment is `changed`; its other statements `unchanged`; entry 2's result absent; merge refused without acknowledgement |
-| 6 | Acknowledge, merge, decide: re-run entry 1, carry forward the rest | each decision recorded; the new result accepted; dataset version 2 exported; version 1's digest unchanged |
-| 7 | ResearchSpace | the entity pages of one class and one individual answer with their label and DMW IRI |
-| 8 | Edit in ResearchSpace (a form submission through its HTTP API as a linked fictional historian, *pending RS-4 runtime*; a SPARQL Update reproducing the form's two statements as fallback) | one triple gone from a DMW graph, one added in `g/data` |
-| 9 | Push version 2 again | refused: `export_target_changed` |
-| 10 | Read back | one proposed revision with both sides, the editor's DMW user ID, the interval, the export record; a foreign statement listed, not merged; a second read-back adds nothing |
-| 11 | Accept; dataset version 3; export | version 3 holds the revision, not the original; the store and the page show the corrected value; read-back finds no change; versions 1 and 2 byte-identical |
-| 12 | Clean up | the test's graphs removed; containers stopped by `just rs-down` |
+| 1 | Mirror the upstream into DMW's Git host at A; connect the corpus; first import | corpus version c1; provenance names A from the host's record |
+| 2 | Connector 1 opens its hosted workspace and writes a note; connector 2 pairs | connector 2 has the note and the source at A |
+| 3 | Extract entries 1 and 2 against the fixture ontology; accept; dataset version 1; export to QLever | model, source and release graphs in QLever; version 1's digest recorded |
+| 4 | Commit B upstream; the mirror fetches | one `ref_updated`; connector 1 (`automatic`) moves to B between turns; connector 2 (`on_demand`) reports "update available" |
+| 5 | "Update the source" starts by itself on the host | one corpus change set: entry 3 added, entry 1 changed (one segment, with diff), entry 2 unchanged with the same `ID @ version` |
+| 6 | Impact report; acknowledge; merge; bulk carry-forward; re-run entry 1 | entry 1's result on the changed segment is `changed`; the rest carried forward with their IRIs; dataset version 2 exported; version 1 unchanged |
+| 7 | ResearchSpace | class and individual pages answer with label and DMW IRI; a keyword search finds the individual |
+| 8 | Correct a statement through "Correct knowledge data" from DMW's own surface | one revision authored by the fictional historian; version 3; version 2 unchanged |
+| 9 | Edit a statement in ResearchSpace as the historian signed in through DMW (*pending R4, R5*; before them, the provisional detection of M3-7b) | one step answer naming the historian's account and ResearchSpace; push of version 3 refused until captured |
+| 10 | Edit an RGO class label in ResearchSpace | a modelling Thread opens with the edit as evidence; no data result changes |
+| 11 | Curator accepts the correction; dataset version 4; export | ResearchSpace shows the corrected value; a new read finds nothing; versions 1 to 3 byte-identical |
+| 12 | Clean up | the test's graphs and repositories removed; containers stopped by `just rs-down` |
 
 ### The click path (local RG sample)
 
-A fresh local stack, `just seed-rg` on the RG_data clone at an older commit, the RG sample,
-two browser profiles (author and curator), a paired connector, `just rs-up`. RG text stays on
-the PC (Q-119); screenshots are sanitized or fictional.
+A fresh local stack; RG_data mirrored into DMW's Git host at an older commit; the RG
+project on FCO 0.7.0 and RGO 0.5.0; two browser profiles (historian and curator); two
+paired connector data folders; `just rs-up`. RG text stays on the PC (Q-119); screenshots
+are sanitized or fictional.
 
-1. Sources: "Repertorium Germanicum, connected to HisQu/RG_data `main`, upstream ahead".
-2. Run "Update the source": pull to the newer commit, convert, read the findings, propose.
-3. Reviews: the corpus change set, segments changed per entry, the diff of one regest; the
-   impact report lists the saved modelling run on RG 6 `10600302` (its text changed,
-   [rg-source-update.md](../research/rg-source-update.md#saved-runs)), its few-shot example
-   and its annotation set. Decide; merge.
-4. Run extraction on two entries; review in the ABox view; accept; release; export.
-5. Open in ResearchSpace: the class page, the individual's page, the link back to DMW.
-6. As the historian in ResearchSpace: correct a date.
-7. Data: "Read back from the store": the proposal with the old and new value, who and when;
-   accept as curator; release; export; ResearchSpace shows the corrected date.
+1. Workspace: the historian's notes and RG_data on PC 1; pair PC 2; the same workspace.
+2. Sources: "Repertorium Germanicum, connected to RG_data `main`"; the mirror fetches the
+   newer commit; the workspace moves; "Update the source" runs by itself and proposes.
+3. Reviews: the change set, the diff of one regest, the impact report (the saved run on RG 6
+   `10600302`, its few-shot example and annotation set); bulk carry-forward; merge.
+4. Extract instance data on two entries; review in the ABox view; accept; release; export.
+5. Open in ResearchSpace: class page, individual page, search, the link back to DMW.
+6. As the historian, signed in through DMW: correct a date in ResearchSpace.
+7. DMW: the correction waits as a step answer in "Correct knowledge data", with who and
+   when; the checks pass; the curator accepts; release; export; ResearchSpace shows it.
 
 ## ADRs to propose
 
-Written after sign-off, as *Proposed*, for Johannes to accept:
-
-- **Source connections** (Q-114): where a corpus's upstream is recorded and who fetches it.
+- **[ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md)** (drafted):
+  hosted workspaces, DMW's own Git host, source control as a port.
 - **Instance data as knowledge data** (Q-113, Q-118): a second output kind in module D and
-  how its individuals are named; it amends the Q-43 decision's second kind of annotation.
-- **The backward reconcile** (Q-116): an amendment to ADR-0014 if Shape A (edit graphs are
-  read, not only DMW's graphs), a new ADR if Shape B.
+  how individuals are named; it amends Q-43's second kind. Written with M3-4.
+- **Editing layers as Workflow surfaces** (Q-116, Q-121): after R5; amends ADR-0014's
+  backward direction.
+- **Sign-in through DMW for connected apps** (Q-117): after R4.
 
 ## Risks to the plan
 
 | Risk | Effect | Fallback |
 |---|---|---|
-| The trial finds QLever unusable as ResearchSpace's store | M3-6 uses Blazegraph or NRESE per Q-120; DMW still exports to QLever and NRESE | the store choice is configuration |
-| ResearchSpace cannot render DMW's named graphs without a union graph (RS-3) | M3-5's graph policy copies into one configured graph per release | the policy is per target |
-| Form edits behave unlike the source reading (RS-4) | M3-7 changes its reconcile rule | Shape B |
-| Generated templates do not cover RG's patterns | entity pages show a generic property list | hand-tuned templates as reviewed tool output, never in code |
-| M3-4 runs long | M3-5 to M3-7 proceed on annotation graphs; A3-5 accepts an annotated segment page | Q-113 (a) |
+| `git http-backend` on Windows behaves differently from Linux | M3-10's local development is slower | run the host in the local Linux container stack; Windows runs the client side only |
+| A pure-JS Git client misses a feature on Windows (case-insensitive paths, long paths) | M3-11 slips | the user's own Git behind the same `WorkspaceSync` port |
+| The ontology move uncovers modelling gaps in RGO 0.5.0 for the starter regests | M3-12 runs long; M3-4's RG Workflow waits | M3-4 is accepted on the fictional ontology; gaps go to Daniel as issues |
+| QLever's text index ignores updates | M3-13 needs index rebuilds | rebuild after each DMW push on the local stack |
+| R5 recommends editing only inside DMW | M3-7b becomes "view in ResearchSpace, correct in DMW" | M3-7a already is that path |
+| R4 recommends a separate identity provider | memory and operations of one more service on the PC | the R4 report's lightest provider; local stack only for MVP 3 |
