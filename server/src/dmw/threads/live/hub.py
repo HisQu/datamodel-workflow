@@ -121,7 +121,7 @@ class LiveHub:
         subscription = _Subscription(last_sent=after_entry)
         connection.subscriptions[thread_id] = subscription
         async with subscription.lock:
-            backlog = await self._reads.entries(
+            backlog = await self._backlog(
                 thread_id, after=after_entry, limit=self._policy.maximum_backfill_entries + 1
             )
             if len(backlog) > self._policy.maximum_backfill_entries:
@@ -174,7 +174,7 @@ class LiveHub:
             async with subscription.lock:
                 if event.number <= subscription.last_sent:
                     continue
-                entries = await self._reads.entries(
+                entries = await self._backlog(
                     event.thread_id,
                     after=subscription.last_sent,
                     limit=event.number - subscription.last_sent,
@@ -227,6 +227,17 @@ class LiveHub:
                 await self._send(connection, message)
 
     # ------------------------------------------------------------ sending
+
+    async def _backlog(self, thread_id: ThreadId, *, after: int, limit: int) -> list[ThreadEntry]:
+        """Read through the public page cap up to the requested catch-up bound."""
+        entries: list[ThreadEntry] = []
+        while len(entries) < limit:
+            page = await self._reads.entries(thread_id, after=after, limit=limit - len(entries))
+            if not page:
+                break
+            entries.extend(page)
+            after = page[-1].number
+        return entries
 
     async def _send_entries(
         self,
