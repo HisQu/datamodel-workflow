@@ -599,15 +599,19 @@ runtime port (AUD-45). Lazy routes, a query cache and virtualisation in the fron
 
 Johannes ran the audit's two research tasks. The originals are filed unchanged in
 [research/2026-10-20-audit-research/](research/2026-10-20-audit-research/README.md).
-Their citations aren't audited yet, so the points below are working conclusions.
-AR-1 marks several of its own conclusions as inference.
+Their citations were audited the same day ([citation audit](research/literature/ar1-ar2-audit-research-citation-audit.md),
+[synthesis](research/literature/ar1-ar2-synthesis.md), LIT-894 to LIT-938, IMP-183 to
+IMP-189): 35 sources supported, 15 partly, two unreachable. The points below include
+its corrections. Conclusions marked inference are still inference.
 
 ### 9.1 AR-1: consumer subscriptions, team use and quotas
 
-**Finding.** Driving your *own* subscription from a local program for your *own* work
-is allowed: Claude Code and the Agent SDK on Pro/Max, Codex CLI and the SDK on
-ChatGPT Plus/Pro. Letting *other people's* prompts run on one person's consumer
-subscription is not:
+**Finding.** Driving your *own* subscription through the vendor's own agent for your
+*own* work is documented: Claude Code on Pro/Max, embedded unmodified with each user's
+own login; Codex CLI on ChatGPT Plus/Pro. This is narrower than "any program may use
+the login": products built on the Agent SDK are directed to API keys, and a sentence
+about individual usage limits is no general licence (citation audit C-X03). Letting
+*other people's* prompts run on one person's consumer subscription is not allowed:
 
 - **Anthropic** forbids it explicitly. Pro/Max credentials may not route requests
   "on behalf of" other users. Where Claude Code is embedded, every end user
@@ -638,12 +642,14 @@ are the documented path for multi-user use.
    provider). A user's consumer login never answers someone else's message.
    **Decision for Johannes (new D-7).** It touches Q-19, Q-42, overview §3,
    threads T-6, and fork/hand-off routing.
-3. **Gemini through ACP on a personal Google login is not allowed.** The connector
-   lists `gemini --experimental-acp` (connector spec). Under the current terms, a
-   third-party program that drives Google's consumer agent breaks them. Offer Gemini
-   only through the API-key route (GTA, already built; in the EEA it must be the paid
-   tier) or an Enterprise login. The Zed integration is Google's own exception, not a
-   general licence.
+3. **Gemini: Antigravity and Gemini CLI are different products** (corrected by the
+   citation audit, C-X01). Antigravity's FAQ forbids third-party access to
+   *Antigravity*. Gemini CLI documents its ACP mode for "IDE and other developer tool
+   integrations", and no source makes Zed a special exception. A user's own Gemini CLI
+   session over ACP for their own turns is therefore defensible (inference, not a
+   ruling on DMW). Wrapping Antigravity, or reusing Google's backend login directly, is
+   not. The current guide uses `gemini --acp`; the reference still lists
+   `--experimental-acp`. Q-102.
 4. **Mass extraction (AUD-59) has to respect quotas.** The Pro/Max limits assume
    "ordinary, individual usage". OpenAI recommends API keys for automation. KISSKI's
    base quota is 10 requests per minute, 200 per hour, 400 per day and 3,000 per month.
@@ -668,6 +674,13 @@ Rich, well-annotated output is not the same as good modelling:
 - Non-taxonomic relations are the weak spot: about 50 F1 (LLMs4OL).
 - A single gold graph penalises legitimate alternative designs.
 - Human review stays justified throughout.
+
+These numbers hold within each study's setting (citation audit): the two CQ
+proportions come from different experiments, OntoGenix's savings are effort estimates
+on six datasets, and the relation F1 is the 2023 UMLS task, not a general ceiling.
+AR-2's sample sizes, repetitions and thresholds below are its proposals, not
+requirements from the literature. The literature also doesn't show that local
+SHACL/SPARQL checks are equivalent to OOPS!.
 
 **What it means for DMW.**
 
@@ -715,3 +728,4 @@ Rich, well-annotated output is not the same as good modelling:
 | 2026-10-20 | D-1 decided by Johannes: C-3 stays (users make their own requests) | Johannes, Claude |
 | 2026-10-20 | §4.9 domain-core findings AUD-56 to AUD-59 added at Johannes's request | Claude |
 | 2026-10-20 | Johannes's decisions on D-2 to D-6 recorded in §1, §6, §7 and §8 (earlier text kept as the record); §9 adds research results AR-1 and AR-2; D-5 reopened on subscriptions as D-7 | Claude |
+| 2026-10-20 | §9 corrected after the citation audit of AR-1 and AR-2: Gemini CLI is not Antigravity; own-subscription use narrowed; AR-2's numbers scoped to their studies | Claude |
