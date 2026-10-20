@@ -57,11 +57,11 @@ cannot name its own address.
 
 `nginx.conf` sends the app's security headers on every path but `/api/` and `/id/`, where
 the server sends its own: a content policy (`default-src 'self'`; scripts from this origin
-only, with `'unsafe-eval'` because Ajv compiles the live-message validators at run time;
+only; Ajv standalone validators are precompiled by `npm run live:validators` as part of
+`api:generate`, with a drift check on every build;
 inline styles, which Monaco injects; the API and its WebSockets on this origin; no
 framing), `nosniff`, `Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`. HSTS
-(one year) goes out when the TLS proxy sends `X-Forwarded-Proto: https`. Precompiling the
-Ajv validators (Ajv standalone) would let the policy drop `'unsafe-eval'`.
+(one year) goes out when the TLS proxy sends `X-Forwarded-Proto: https`.
 
 ## Structure
 

@@ -1,7 +1,5 @@
-import { Ajv2020, type ValidateFunction } from "ajv/dist/2020";
-import addFormats from "ajv-formats";
-import { browserToServerSchema } from "../generated/threadLive/browserToServerSchema";
-import { serverToBrowserSchema } from "../generated/threadLive/serverToBrowserSchema";
+import type { ValidateFunction } from "ajv";
+import { validateServerMessage, validateEntry, validateSettings, validateBindings, validateListing } from "../generated/threadLive/validators.mjs";
 import type {
   ServerToBrowserMessage,
   ThreadBindings,
@@ -76,27 +74,6 @@ export type { BrowserToServerMessage } from "../generated/threadLive/browserToSe
 
 /** The kind of an entry's payload: `message`, `turn_requested`, … */
 export type EntryKind = ThreadEntry["payload"]["kind"];
-
-const SERVER_TO_BROWSER_ID = "urn:dmw:schema:thread-live:1:server-to-browser";
-
-const ajv = new Ajv2020({ allErrors: false, strict: false, validateFormats: true });
-addFormats(ajv);
-ajv.addSchema(serverToBrowserSchema);
-ajv.addSchema(browserToServerSchema);
-
-function compiled(reference: string): ValidateFunction {
-  const validate = ajv.getSchema(reference);
-  if (validate === undefined) {
-    throw new Error(`No live schema ${reference}.`);
-  }
-  return validate;
-}
-
-const validateServerMessage = compiled(SERVER_TO_BROWSER_ID);
-const validateEntry = compiled(`${SERVER_TO_BROWSER_ID}#/$defs/ThreadEntry`);
-const validateSettings = compiled(`${SERVER_TO_BROWSER_ID}#/$defs/ThreadSettings`);
-const validateBindings = compiled(`${SERVER_TO_BROWSER_ID}#/$defs/ThreadBindings`);
-const validateListing = compiled(`${SERVER_TO_BROWSER_ID}#/$defs/ThreadListing`);
 
 function violation(validate: ValidateFunction, context: string): JsonContractError {
   const first = validate.errors?.[0];

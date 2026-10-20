@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run live:validators:check && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --build --noEmit",
     "lint": "eslint --max-warnings 0 .",
@@ -22,7 +22,9 @@
     "api:generate": "npm run api:export && npm run api:types && npm run live:generate",
     "live:export": "uv run --directory ../server dmw-export-schemas ../schema",
     "live:types": "node scripts/generate-live-types.mjs",
-    "live:generate": "npm run live:export && npm run live:types"
+    "live:generate": "npm run live:export && npm run live:types && npm run live:validators",
+    "live:validators": "node scripts/generate-live-validators.mjs",
+    "live:validators:check": "node scripts/generate-live-validators.mjs --check"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.1",
@@ -53,6 +55,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "autoprefixer": "^10.6.1",
+    "esbuild": "^0.28.2",
     "eslint": "^10.13.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
