@@ -351,7 +351,8 @@ class ValidateDefinitionOutput(ToolModel):
 class ValidateDefinition(TypedTool[ValidateDefinitionInput]):
     name: ClassVar[str] = "validate_definition"
     description: ClassVar[str] = (
-        "Check a process item before proposing it: its format and every rule across items."
+        "Check a process item before proposing it: its format and every rule across items, "
+        "at the Thread's bound content version."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
 
@@ -371,7 +372,10 @@ class ValidateDefinition(TypedTool[ValidateDefinitionInput]):
             ItemId.parse(arguments.item_id) if arguments.item_id is not None else ItemId.generate()
         )
         problems = await context.content.process_items.validate_definition(
-            context.loaded.thread.project_id, item_id, arguments.content
+            context.loaded.thread.project_id,
+            item_id,
+            arguments.content,
+            at_commit=_content_version(context).commit,
         )
         kind = arguments.content.get("kind") if isinstance(arguments.content, dict) else None
         return ToolResult(

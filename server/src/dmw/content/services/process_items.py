@@ -208,16 +208,22 @@ class ProcessItemService:
         )
 
     async def validate_definition(
-        self, project_id: ProjectId, item_id: ItemId, content: JsonValue
+        self,
+        project_id: ProjectId,
+        item_id: ItemId,
+        content: JsonValue,
+        *,
+        at_commit: GitObjectId | None = None,
     ) -> list[DefinitionProblem]:
-        """Every problem saving `content` as item `item_id` on top of `main` would report;
-        empty if none. Commits nothing (P-12)."""
+        """Every problem saving `content` as item `item_id` on top of `main` would report,
+        or on top of `at_commit` (a Thread's bound content version, which may be a change
+        set's head); empty if none. Commits nothing (P-12)."""
         collection = await self._project_content.find_project_content(project_id)
         main_branch = self._context.main_branch
 
         def problems() -> list[DefinitionProblem]:
             store = self._context.open_store(collection.collection_id) if collection else None
-            head = store.read_reference(main_branch) if store else None
+            head = (at_commit or store.read_reference(main_branch)) if store else None
             if store is not None and head is None:
                 raise DmwError(
                     ErrorCode.RESOURCE_NOT_FOUND,

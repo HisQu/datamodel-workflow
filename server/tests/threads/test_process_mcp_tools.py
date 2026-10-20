@@ -37,9 +37,16 @@ from dmw.api.mcp.tools.term_reads import (
     TermCardsInput,
     TermUsageInput,
 )
-from dmw.content import OntologyModuleContent, PromptContent, StepContent, StepStart
+from dmw.content import (
+    ArtifactContent,
+    ArtifactMediaType,
+    OntologyModuleContent,
+    PromptContent,
+    StepContent,
+    StepStart,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, TurnId
+from dmw.kernel.ids import AgentSessionKey, ItemId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
 from tests.support import at, each
@@ -291,3 +298,31 @@ async def test_discovery_and_reverse_usages_record_exact_bound_versions(world: W
     assert usage["path"] == "definition.skills[0].skill"
     assert usage["target"] == skill
     assert usage["reference"] in used.references_read
+
+
+async def test_validation_sees_the_change_set_a_thread_is_bound_to(world: World) -> None:
+    """A skill bundling an artifact proposed in an open change set fails against `main` but
+    passes at the change set's head, the content version a revising Thread is bound to
+    (RG campaign finding RGC-5)."""
+    proposal = Proposal(world)
+    artifact = await proposal.add(
+        ArtifactContent(
+            kind="artifact",
+            name="Fictional conventions",
+            media_type=ArtifactMediaType.MARKDOWN,
+            schema="markdown",
+            derived_from=(),
+            content="# Conventions\n",
+        )
+    )
+    assert proposal.view is not None
+    head = proposal.view.diff.head
+    bundled = {"path": "references/conventions.md", "artifact": {"item": artifact.split("@")[0]}}
+    skill = {**lookup_skill().model_dump(mode="json", by_alias=True), "files": [bundled]}
+    service = world.content.process_items
+    item_id = ItemId.generate()
+
+    on_main = await service.validate_definition(world.project_id, item_id, skill)
+    assert [problem.message for problem in on_main] == ["No artifact has this item ID."]
+    at_head = await service.validate_definition(world.project_id, item_id, skill, at_commit=head)
+    assert at_head == []
