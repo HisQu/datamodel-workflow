@@ -1,3 +1,4 @@
+import { problemCodeSpecifications } from "./generated/problemSpecifications.js";
 import type { Problem, ProblemCode } from "./messages.js";
 
 /** The codes this connector raises (connector-protocol.md "Errors"). */
@@ -32,47 +33,6 @@ export type ConnectorProblemCode = Extract<
   | "tool_output_too_large"
   | "tool_output_upload_failed"
 >;
-
-interface ProblemCodeSpecification {
-  readonly status: number;
-  readonly title: string;
-}
-
-/**
- * Status and title per code, as in the server's one registry (`kernel/errors.py`), so a
- * problem means the same on every surface. The exported schema carries only the code
- * enum; Q-51 asks to export statuses and titles too, so this table can go.
- */
-const problemCodeSpecifications: Readonly<Record<ConnectorProblemCode, ProblemCodeSpecification>> = {
-  internal_error: { status: 500, title: "Internal error" },
-  protocol_message_invalid: { status: 400, title: "Invalid protocol message" },
-  message_type_unsupported: { status: 400, title: "Message type unsupported" },
-  connector_busy: { status: 503, title: "Connector busy" },
-  agent_unavailable: { status: 503, title: "Agent unavailable" },
-  model_unavailable: { status: 422, title: "Model unavailable" },
-  permission_profile_unknown: { status: 422, title: "Unknown permission profile" },
-  skill_server_unavailable: { status: 503, title: "Skill server unavailable" },
-  agent_session_unavailable: { status: 409, title: "Agent session unavailable" },
-  turn_input_digest_mismatch: { status: 400, title: "Turn input digest mismatch" },
-  agent_failed: { status: 502, title: "Agent failed" },
-  turn_interrupted: { status: 503, title: "Turn interrupted" },
-  turn_timed_out: { status: 504, title: "Turn timed out" },
-  permission_answer_impossible: { status: 502, title: "Permission answer impossible" },
-  provider_authentication_failed: { status: 502, title: "Provider authentication failed" },
-  provider_rate_limited: { status: 429, title: "Provider rate limited" },
-  provider_insufficient_credits: { status: 402, title: "Provider credit exhausted" },
-  provider_request_failed: { status: 502, title: "Provider request failed" },
-  context_limit_exceeded: { status: 422, title: "Context limit exceeded" },
-  item_tools_denied: { status: 403, title: "Item tools denied" },
-  workspace_access_denied: { status: 403, title: "Workspace access denied" },
-  tool_environment_failed: { status: 502, title: "Tool environment failed" },
-  tool_input_unavailable: { status: 422, title: "Tool input unavailable" },
-  tool_output_upload_failed: { status: 502, title: "Tool output upload failed" },
-  tool_runtime_unavailable: { status: 422, title: "Tool runtime unavailable" },
-  tool_timed_out: { status: 504, title: "Tool timed out" },
-  tool_failed: { status: 502, title: "Tool failed" },
-  tool_output_too_large: { status: 422, title: "Tool output too large" },
-};
 
 export type ProblemDetails = Readonly<Record<string, string | number | boolean | null | readonly string[]>>;
 
