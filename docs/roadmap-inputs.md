@@ -1,0 +1,262 @@
+# Roadmap inputs: from MVP 2 to the full app
+
+Status: input for a planning conversation, 2026-10-20 · Not a roadmap: it sets no
+priorities and no dates.
+
+This file collects what is still open after MVP 1 and MVP 2, with its source, so nothing
+gets lost when Johannes and Claude plan the roadmap. Items are sorted by area. Each row
+says where the item comes from, how far it is, and what it waits for.
+
+**Sources read:** [requirements](requirements.md) (§6, §7, §11), every spec in
+[components/](components/), [mvp2/](mvp2/), [ADR index](adr/README.md),
+[open questions](open-questions.md), [v1 branches](carry-over/v1-branches.md),
+[carry-over matrix](carry-over/carry-over-matrix.md), the demo READMEs and runbooks in
+[demo/](demo/), and [Johannes's statements of 2026-10-20](sources/johannes-intent-2026-10-20.md).
+Items marked *brief* come from this week's chat and are not yet written into a spec.
+
+**State:**
+
+| State | Meaning |
+|---|---|
+| not started | nothing built, maybe not even designed |
+| designed | a spec or ADR describes it; nothing built |
+| partial | some of it is built; the row says what is missing |
+| built, limited | built, but not verified for real use; the row says why |
+| decided, not built | Johannes decided; no spec or code yet |
+| open | a question waiting for Johannes (Q-…) or an ADR still `proposed` |
+
+Requirement rows met by MVP 1 or MVP 2 are left out. Status checks against code were
+done by reading the tree on 2026-10-20, not by running it.
+
+---
+
+## 1. Content and versioning
+
+| Item | Source | State | Depends on |
+|---|---|---|---|
+| FR-VERSION-8: mirror the Git repositories to an external host; pushes come back as proposals | requirements §6.3, §11 "after the MVP"; ADR-0003 | not started | deprecating v1 (§9); Q-5 |
+| FR-WF-5: one Workflow over many documents (batch) | requirements §6.4; [mvp2/scope.md](mvp2/scope.md) "out of scope" | partial: one runner for all; corpus-wide runs not built | the orchestrator (§5); source scopes (§4) |
+| FR-MODEL-3: import the CQ Manager's export once | requirements §6.2; [content.md D-10](components/content.md#d-10--competency-questions) | partial: competency questions built; the import is "a later step" | an export file from the CQ Manager |
+| Corpus agnosticism: check that the app works on any text corpus, against the original intent | [statement "On corpus agnosticism"](sources/johannes-intent-2026-10-20.md#on-corpus-agnosticism-before-testing-mvp-2-same-day-verbatim); FR-CORPUS-1; A2-7 | built for RG and annual reports; the check against the original intent is asked for | a third, differently shaped corpus |
+| ADR-0008: processes pin their definitions and bind data through typed selectors | [ADR index](adr/README.md) | open: proposed (revised 2026-10-20), built as described | Johannes's acceptance |
+| ADR-0012: every identifier is an IRI under one configured base | ADR index | open: proposed, built in M6 | Q-34, Q-77, Q-27 (FAIR details) |
+| ADR-0018: curated artifacts in Git; derived data content-addressed, local-first | ADR index | open: proposed | server-side FAISS index (§4) changes "local-first" |
+| Q-34: IRI form of references. Proposal: HTTP IRIs under one base (ADR-0012); a w3id.org redirect later | [open-questions](open-questions.md#q-34--iri-form-of-references) | open | Q-27 |
+| Q-41: merge two changes to one RDF item when their terms don't overlap; else decide per term | open-questions Q-41; [reviews.md](components/reviews.md#open-points) "merges stay item-level" | decided, not built | curation UI (§6) |
+| Q-10: migration from v1: import v1 data, or a fresh start with the corpus re-imported? | open-questions Q-10 | open, no proposal | deprecating v1 (§9) |
+| The pin cascade: an edit makes new versions of every step and Workflow that pins it, in one change set | [workflows.md W-5](components/workflows.md#w-5--definitions-pin-definitions-data-is-bound-at-run-time); [authoring-ui.md](mvp2/authoring-ui.md) | partial: the form and agent path cascade; seeds repin by script (`repin.py`) | *brief*: what remains is to be named |
+| W-12 "Use in my project": copy items between projects | [mvp2/scope.md](mvp2/scope.md) "out of scope"; workflows.md W-12 | not started | skill scopes S-4 (§5) reuse the same copy |
+| Q-92: page and position attributes on segments. Proposal: pages stay in metadata until a PDF view highlights evidence | open-questions Q-92; [ingestion.md IN-6](mvp2/ingestion.md) | open | a PDF view |
+| Annual-reports converter: tables split across pages are not merged; Docling as a later backend; no OCR | [ingestion.md](mvp2/ingestion.md); [mvp2/build-plan.md](mvp2/build-plan.md) "Risks" | not started | — |
+| Import proposals are all titled "Import an annual report"; outline paths sort as text (`10.1` before `2`) | [mvp2/RUNBOOK.md](demo/mvp2/RUNBOOK.md#known-limits-of-mvp-2) | known limit | — |
+| Annotation change sets name the document by ID, not key | mvp2/RUNBOOK.md, known limits | known limit | — |
+
+## 2. Threads and agents
+
+| Item | Source | State | Depends on |
+|---|---|---|---|
+| Agent sessions move into GTA (`session.*`: new, prompt with streamed updates, permissions by policy, cancel and close); GTA drives agents through the ACP Python SDK | [ADR-0020, Open points](adr/0020-llm-api-access-through-gta.md#open-points) | not started; needs its own decision against ADR-0019's runtime port | the ADR-0020 review trigger (§3); GTA owners (§11) |
+| T3 Code as a later runtime behind the agent-runtime port | ADR-0019; [statement "On building on T3 Code"](sources/johannes-intent-2026-10-20.md#on-building-on-t3-code-same-day-verbatim) | not started; deliberately deferred | the session decision above |
+| W2-4 session efficiency: native session IDs in the journal, ACP `session/load`, `seen_through_entry` and delta input, warm adapter pool, MCP auth memo | [processes-build-plan.md W2-4](components/processes-build-plan.md#wave-2-in-this-order-each-independent-once-the-slice-runs) | not started | may move into GTA with the sessions |
+| Q-47: a redact action hides content in the log, keeping a fingerprint, who and why | open-questions Q-47 | decided, not built (only secret screening exists) | — |
+| Q-49: one subject per Thread. Proposal: (a) one subject; several through batches or tools | open-questions Q-49 | open | the orchestrator (§5) |
+| Q-66: where "read up to" is kept. Proposal: browser now; server record when users work across devices | open-questions Q-66 | open | — |
+| Q-50: cost limits in tokens and calls; unknown usage is never 0 | open-questions Q-50 | decided; build state not checked | the orchestrator (§5) |
+| An `@agent` message gets a reply without DMW tools; process changes need "Improve this process" | [demo/2026-10-21/README.md](demo/2026-10-21/README.md#known-rough-edges-avoid-on-stage) | known limit, by design | — |
+| A host offer has no log entry kind; that part of Q-60 waits for Johannes | [threads.md, As built](components/threads.md#as-built-for-the-web-apps-gaps-q-57-q-60-to-q-65) | open | — |
+
+## 3. Connector and GTA
+
+| Item | Source | State | Depends on |
+|---|---|---|---|
+| FR-CONN-4 (second half): the optional end-to-end-encrypted account keychain | requirements §6.6; ADR-0010 (accepted); [connector.md CN-10](components/connector.md#cn-10--the-optional-account-keychain-end-to-end-encrypted) | not started: the `keychain` feature does not exist yet | — |
+| FR-CONN-6 (second half): model scores from reviewed outputs, as facts with source `measured` | requirements §11 "later"; [capabilities.md](components/capabilities.md#open-points) | not started | skill evaluation S-3 (§5) |
+| API-key routes (OpenAI, Anthropic, Gemini, KISSKI) tested only against a local fake through the real GTA | [mvp2/RUNBOOK.md, known limits](demo/mvp2/RUNBOOK.md#known-limits-of-mvp-2) | built, limited | Johannes's keys |
+| Gemini CLI route not installed on the build PC | mvp2/RUNBOOK.md, known limits | built, limited | — |
+| Agents' context sizes are asserted once per project in a reviewed override | mvp2/RUNBOOK.md, known limits | known limit, by design (no hardcoded model facts) | — |
+| OpenCode as a further provider | [statement on ADR-0019](sources/johannes-intent-2026-10-20.md#on-adr-0019-and-the-provider-scope-same-day-verbatim) | not started; "for after the MVP" | — |
+| ADR-0020 review trigger: after MVP 2, count DMW changes that also needed a GTA change; if routine, revisit the ADR | [ADR-0020, Acceptance](adr/0020-llm-api-access-through-gta.md#acceptance-2026-10-20) | due now | git history of MVP 2 |
+| GTA: lazy imports so the sidecar starts faster than about 3 s | *brief*; [connector.md, As built](components/connector.md#as-built-providers-and-capability-facts) ("about 3 s") | not started | GTA owners (§11) |
+| GTA `batch.*` namespace for bulk completions | ADR-0020, Open points | not started (reserved) | the orchestrator (§5) |
+| Q-96: choices made moving API routes to GTA. Proposal: keep (1) `tools = true` on API routes and (2) fallback routes as a Thread setting | open-questions Q-96 | open (3 is done: GTA PR 30) | — |
+| Q-81: reviewed tools on PCs by default. Proposal: ask once at pairing, "allow" preselected | open-questions Q-81; Johannes answered in direction in the [2026-10-20 statement](sources/johannes-intent-2026-10-20.md#answers-to-q-80-condensing-the-v1-workflow-and-q-81-same-day-verbatim) | open in the file | — |
+| Q-82: test tools before review. Proposal: merge-then-run now; a WASM runtime after the MVP; curator-approved trial runs on top | open-questions Q-82 | open | — |
+| Q-52: pairing routes in the OpenAPI document. Proposal: generate the connector's types from it | open-questions Q-52 | open | — |
+| Q-59: key fingerprint during pairing. Proposal: the connector prints it next to the code | open-questions Q-59 | open | — |
+| ADR-0015: item tools run on the host's connector, restricted; only reviewed versions run | ADR index | open: proposed, built | — |
+| W2-2 PC cache, lazy blob fetch, run memo (also the memo for Python tools) | processes-build-plan W2-2; [processes.md, As built](components/processes.md#as-built-python-tools-workspace-files-and-corpus-imports-mvp-2-2026-10-19) | not started | — |
+| W2-6 local MCP facade and `run_tool` for item tools named in skills | processes-build-plan W2-6 | not started | W2-2 |
+| Choosing the workspace file from a list (the participant types its path today) | processes.md, As built (MVP 2) | not started | — |
+| Signed installers; the connector as a background service | [connector.md, Open points](components/connector.md#open-points) | not started | Q-5 |
+| v1 take item "check a key when it is added" | [v1-branches.md, Take](carry-over/v1-branches.md#take) | built (`keys set` checks before storing) | — |
+| v1 take item "a length stop is final, never retried" | v1-branches.md, Take | built for API routes (`apiTurnRoute.ts`); ACP routes not checked | — |
+| v1 consider-later: an output cap per request from the measured prompt | v1-branches.md, Consider later | not started | — |
+
+## 4. Search and embeddings
+
+| Item | Source | State | Depends on |
+|---|---|---|---|
+| MongoDB Search (`mongot`) for full-text and expert search, building on PR #177 and MongoDBAPI's `feature/regest_search`; server-side, read-only | *brief*; [statements "Accepting NFR-17 and MongoDB search" and "On search"](sources/johannes-intent-2026-10-20.md#on-search-the-v1-branch-check-and-skills-same-day-verbatim) | decided, not built; [content.md D-16](components/content.md#d-16--corpus-search-m3) still says SQLite FTS5 and [v1-branches row 4](carry-over/v1-branches.md) still lists Atlas Search as a conflict | a revised D-16; PR #177's owner (§11); question 1 below |
+| A precomputed FAISS index per frozen corpus version, through the Embedding package; server-side, read-only | *brief* | decided, not built; [vector-search.md V-5](components/vector-search.md#v-5--indexes-are-derived-data-on-the-hosts-pc) and ADR-0018 still say indexes live on the host's PC | the Embedding FAISS backend with a manifest (§11); FR-CORPUS-3 versions |
+| W2-1 embedding and few-shot selection: Python seed tools over the pinned `embedding` package | processes-build-plan W2-1; [vector-search.md V-2 to V-5](components/vector-search.md#v-2--the-search-code-is-item-tools) (revised, awaiting Johannes) | partial: the package side is built; `embed_units.py` and `vector_query.py` wait in `server/seed/processes/upcoming/`; steps with `model_use = "embedding"` are refused | Johannes on the revised V-2 to V-5 |
+| V-1 source scopes: typed, composable, resolve to frozen units (document to any hierarchical subset) | vector-search.md V-1; [mvp2/scope.md](mvp2/scope.md) "W2-1 out of scope" | designed | W2-1 |
+| V-7 / Q-69 few-shot selection: a fixed selector plus a recorded similarity-search tool | vector-search.md V-7; open-questions Q-69 (decided) | decided, not built | W2-1; ABox view `few_shot_examples@2` (§6) |
+| V-8 equivalence checks; W2-7 `match_equivalent_terms` | vector-search.md V-8; processes-build-plan W2-7 | designed | W2-1 |
+| Q-83: a shared store for derived data. Proposal: PC only now; server store by digest when two hosts share an index | open-questions Q-83 | open; overlaps the server-side FAISS decision | — |
+| Q-84: corpus-wide similarity search. Proposal: an approximate index on the PC when a Workflow needs it | open-questions Q-84 | open; overlaps the server-side FAISS decision | — |
+| Search syntax and annotation-label filters (phrases, `OR`, fuzzy), with #177's parser tests as acceptance cases | [v1-branches.md, Consider later](carry-over/v1-branches.md#consider-later) | not started | MongoDB Search above |
+| B3: `search_corpus` limited by a key prefix (one report) | [mvp2/build-plan.md B3](mvp2/build-plan.md) (optional) | not started (not found in code) | — |
+
+## 5. Processes and skills
+
+| Item | Source | State | Depends on |
+|---|---|---|---|
+| FR-DATA-1, FR-DATA-2: vet on a few runs, then one call to an orchestrator that picks models and condenses context | requirements §6.7, §11 "after the MVP" | not started | Q-18; Q-49; Q-50; GTA `batch.*`; source scopes |
+| Q-18: what vetting must show, who signs off, stop conditions. Proposal: the orchestrator is a Workflow; budget and stop conditions in the one call; plan and cost shown first | open-questions Q-18 | open | — |
+| ADR-0016: skills as versioned Agent Skills, by folder sync and MCP | ADR index | open: proposed | — |
+| Skills S-1 cookbook and records; S-2 switches; S-3 model fit and evaluation; S-4 scopes; S-5 reflection; S-6 export and import; S-7 research-grade evaluation; later the MCP Skills extension | [skills.md, Build order](components/skills.md#build-order-after-mvp-2) | designed ("built after MVP 2") | a follow-up ADR for cookbooks and scopes; proposed edits to six other specs ([skills.md](components/skills.md#proposed-changes-to-other-specs)) |
+| W2-5 skill folder sync (`skills_directory` per agent) | processes-build-plan W2-5 | not started | — |
+| W2-7 remaining seed processes: `check_trigger_coverage`, `draft_competency_questions`, `guideline-lookup` | processes-build-plan W2-7 | partial: drafts sit in `upcoming/`; a "Draft competency questions" Workflow ships with MVP 2 | W2-1 |
+| W2-8 `rg_ontology_processor` as a pinned package instead of the JavaScript re-implementations (CO-4) | processes-build-plan W2-8; [carry-over CO-4](carry-over/carry-over-matrix.md) | not started; after the MVP 1 sign-off | the Python tool runtime (built); Ontology-Development owners (§11) |
+| Q-80 (e): a robust annotation setup that errors less, lets the LLM correct, checks annotated text exists | open-questions Q-80 | open: proposal rejected, Johannes asked what was meant | — |
+| Q-80 (c): seeding label lists from v1 | open-questions Q-80; [label-lists.md](components/label-lists.md#open-points) | decided in direction | label lists (§7) |
+| Q-91: structured figures in extraction mode. Proposal: an extraction output contract writing ABox statements with evidence, shape-checked; a table-to-values tool inside it | open-questions Q-91 | open | — |
+| ESEF / inline XBRL figures as a cross-check | mvp2/scope.md, out of scope | not started | Q-91 |
+| A2-6 "Analyse a chapter" end to end was not run with an agent in the rehearsal | [demo/mvp2/README.md](demo/mvp2/README.md#what-this-rehearsal-did-not-drive-by-hand) | built, limited | today's test |
+| Editing an existing skill, and tool code, in the browser (the agent does it today) | mvp2/scope.md; mvp2/RUNBOOK.md, known limits | not started | — |
+| Non-sequence Workflows | mvp2/scope.md, out of scope | not started | — |
+| Q-44 follow-up: DMW skills as MCP prompts or resources | [mcp-endpoint.md, Open points](components/mcp-endpoint.md#open-points) | not started | S-8 "later" |
+
+## 6. Curation and review UI
+
+| Item | Source | State | Depends on |
+|---|---|---|---|
+| Condensed review page: outline, focus and context panes; marks and inbox; candidate proposals ("may duplicate X"); presence and review requests | [curation-ui.md, Build order](components/curation-ui.md#build-order) (Q-80 (j)) | designed: today's page is the M5 card layout | — |
+| CU-4 label lists in review | curation-ui.md CU-4 | designed | label lists (§7) |
+| Q-85: are marks visible to the team before a decision? Proposal: (a) visible at once | open-questions Q-85 | open | — |
+| ABox view and explained examples (`dmw-few-shot-example/2`, comment anchors, view profile, selector `few_shot_examples@2`) | [abox-view.md, Build order](components/abox-view.md#build-order) (Daniel's issue #115) | designed | — |
+| Q-86: examples with open interpretation questions. Proposal: may merge and be used, `skip_example` per step | open-questions Q-86 | open | ABox view |
+| Q-87: a graph view of instance data. Proposal: after the MVP | open-questions Q-87 | open | ABox view |
+| FR-UI-2: combinable, linked views for Threads, Workflows, Ontology and Source | requirements §11 "later" | partial: the views exist, final design open | — |
+| FR-UI-3: Thread overview modelled on T3 Code, multitasking | requirements §11 "later" | partial: Thread list with live status | — |
+
+## 7. Knowledge data and RDF
+
+| Item | Source | State | Depends on |
+|---|---|---|---|
+| FR-DATA-4: export to QLever and NRESE, tested only against a pyoxigraph stand-in and a file hand-off | requirements §6.7; [knowledge-data.md, As built](components/knowledge-data.md#as-built-in-m6) | built, limited | Q-79 |
+| Q-79: run the exchange against real QLever (with `PERSIST_UPDATES`) and NRESE (Docker) | open-questions Q-79 | open | Q-27 scenarios; Docker on the test PC |
+| FR-DATA-5: the backward direction and the ResearchSpace connection | requirements §11 "after the MVP"; [knowledge-data.md K-8](components/knowledge-data.md#k-8--the-backward-direction-designed-not-built-fr-data-5) | designed | ADR-0014; A-6 |
+| FR-DATA-6: reduced export to FactGrid | requirements §11 "later" | not started | — |
+| FR-MODEL-5 and FR-DATA-7: full reasoning, NRESE as the check engine | requirements §11; [checks.md](components/checks.md#open-points); A-4 | partial: native OWL 2 RL and SHACL engine built | NRESE's own checkpoints |
+| NFR-10 / Q-39: checks in a separate, killable worker pool with a memory cap | requirements §11; open-questions Q-39 (decided) | partial: limits and one engine thread built; the worker pool not | — |
+| FR-MODEL-6: Protégé's main editing functions in the frontend | requirements §11 "after the MVP" | partial: browse, add definition, triple patches | Patrick's v1 frontend `dev` |
+| Label lists generated from the ontology by a rule set and adjusted by people (`dmw-label-rules/1`, `dmw-label-list/2`) | [label-lists.md](components/label-lists.md#build-in-one-day) | designed | — |
+| Q-88: do new ontology terms wait for a decision before they become labels? Proposal: (a) they wait | open-questions Q-88 | open | label lists |
+| Q-71: which property a new definition uses. Proposal: `skos:definition`; a project setting for OBO projects | open-questions Q-71 | open | — |
+| Q-74 (later part): load large ontologies' subtrees on demand | open-questions Q-74 | decided, not built | — |
+| ADR-0013: provenance graphs built deterministically from recorded facts | ADR index | open: proposed, built in M6 | — |
+| ADR-0014: exchange through one exporter port, by named graphs, staged backward direction | ADR index | open: proposed, forward built | Q-79 |
+| Q-75: who accepts extraction results. Proposal: a curator of the result's label list | open-questions Q-75 | open | — |
+| Q-76: which action creates datasets and exports. Proposal: `propose_change` now; `publish_data` when targets are shared | open-questions Q-76 | open | — |
+| Q-77: namespace of DMW's own terms. Proposal: a fixed w3id.org namespace before the first export leaves the team | open-questions Q-77 | open | publishing (§10) |
+| Q-78: withdrawing an accepted result. Proposal: `accepted → withdrawn` when a team asks | open-questions Q-78 | open | — |
+| Q-90: IFRS taxonomy. Proposal: cite concept names only; ask the IFRS Foundation only if the researcher needs the full taxonomy | open-questions Q-90 | open | — |
+| A-5: confirm the core ontology version used for provenance | requirements §9; [carry-over CO-7](carry-over/carry-over-matrix.md) | open (pinned to `d9cb1be`) | Q-27 |
+| v1 consider-later: the factoid pattern as a mapping test; each tool's revision in provenance | v1-branches.md, Consider later | not started | the RG real import (§9) |
+
+## 8. Accounts and permissions
+
+| Item | Source | State | Depends on |
+|---|---|---|---|
+| FR-ACCESS-2: shared login (OIDC) with sibling apps, and app-to-app transfer with scoped tokens | requirements §11 "after the MVP" | not started (a port names it) | A-6 |
+| J-2: personal skills in shared Threads, as the permission `use_personal_skills_in_shared_threads` | [skills.md J-2](components/skills.md#decided-by-johannes-2026-10-20); [accounts.md](components/accounts.md#as-built-members-create-projects-j-1) | decided, not built | skills S-4 (§5) |
+| Own password change; an administrator-issued reset link when no mail is configured | [accounts.md, Open points](components/accounts.md#open-points) | not started | — |
+| Login throttling in the app (only the web container's `limit_req` today) | accounts.md, Open points | not started | Q-5 |
+| Clean-up of registrations that never verify | accounts.md, Open points | not started | — |
+| History for account roles (only project roles and curations have one) | accounts.md, Open points | not started | — |
+| Session idle timeout and refresh | accounts.md, Open points | not started | — |
+| Transactions for acceptance and project creation once MongoDB runs as a replica set | accounts.md, Open points | not started | MongoDB Search (`mongot` needs a replica set) |
+| Q-29 follow-up: do curator scopes need "outputs of Workflow X"? | accounts.md, Open points | open | Q-75 |
+
+## 9. Operations and setup
+
+| Item | Source | State | Depends on |
+|---|---|---|---|
+| Q-5: deployment model. Options: one Compose stack as the reference; Helm later; local mode | open-questions Q-5 | open | — |
+| RG real import, and its speed | *brief*; Q-80 (l); [carry-over CO-5](carry-over/carry-over-matrix.md) | not started at full size | MongoDBAPI for the loader (§11); Q-10 |
+| The RG store on the server instead of v1, later; v1 is not replaced yet | Q-80 (l) | not started | RG real import; FR-VERSION-8; Q-5 |
+| Deprecate v1 once v2 covers it; merge or close v1 branches then | *brief*; [statement "On search"](sources/johannes-intent-2026-10-20.md#on-search-the-v1-branch-check-and-skills-same-day-verbatim) | not started | v2 covers v1 (FR-VERSION-8, RG on the server, Q-10) |
+| Split `server/src/dmw/kernel/config.py` (722 lines, over the 500-line rule) | *brief*; AGENTS.md | not started | — |
+| Q-27: measures for NFR-1 (usability), NFR-2 (FAIR), NFR-8 (cost), NFR-9 (scale), NFR-10 (memory); v2's acceptance scenarios and sign-off | open-questions Q-27; requirements §10 | open: users and corpus size answered; MVP sign-off by Johannes and Patrick 2026-10-21 | question 3 below |
+| NFR-11: architecture rules enforced in CI | requirements §7 | partial: the connector's provider-boundary check exists; no general module-boundary check found | — |
+| NFR-17: every reused HisQu component pinned, with a carry-over row | requirements §7 | partial: GTA pinned; Embedding pinned in waiting tools; CO-4 and CO-5 "to be replaced" | §11 |
+
+## 10. Research and publication
+
+| Item | Source | State | Depends on |
+|---|---|---|---|
+| Publish the repositories publicly | *brief* | not started | licences; a privacy check of history; owners' consent (question 5) |
+| ESWC and ISWC papers | *brief* | not started | question 4 |
+| IMP-182: publish only bounded process-learning claims; research-grade skill evaluation (S-7) | [implications-for-dmw.md](research/implications-for-dmw.md); skills.md SK-7 | designed | S-3, S-7 |
+| The annual-reports researcher: follow-up after the MVP 2 demo (structured figures, ESEF, IFRS) | mvp2/scope.md "Close"; Q-90, Q-91 | not started | Q-90, Q-91 |
+
+## 11. Coordination with HisQu repos and teammates
+
+| Item | Source | State | Depends on |
+|---|---|---|---|
+| Embedding: PRs on `dev` need the owners' review into `main`; a FAISS backend with a manifest | *brief*; [vector-search.md](components/vector-search.md) (package side built); CO-3 | partial: PRs open on `dev` | the Embedding owners |
+| GTA: `dev` PRs need the owners' review into `main`; DMW pins GTA `dev` today | *brief*; ADR-0020; connector.md, As built | partial: PRs open on `dev` | the GTA owners |
+| Ontology-Development: PRs for what `rg_ontology_processor` lacks (W2-8) | processes-build-plan W2-8; CO-4 | not started | MVP 1 sign-off |
+| MongoDBAPI for the RG loader instead of `tools/rg`'s own; a written trade-off for Johannes (CO-5) | processes-build-plan W2-8; CO-5 | not started | — |
+| MongoDBAPI `feature/regest_search` and PR #177 as the base for search | *brief*; v1-branches row 4 | decided, not built | PR #177's owner (PatrickStahl) and its commit author |
+| Tell PR #177's owner how v2 uses it; v1-branches still calls Atlas Search a conflict | *brief*; v1-branches.md, Conflicts | not started | the D-16 revision (§4) |
+| Tell `feature/dynamicUserOwnedAPIKey`'s author (FeSta; issue by Datenflix007) that server-side keys and Vault conflict with FR-CONN-3, FR-CONN-4, NFR-6 and ADR-0010; the UX is taken | *brief*; v1-branches row 5, Conflicts | not started | — |
+| INCEpTION (#132): Q-80 (g) is decided "drop", but v1-branches still says "consider later if (g) keeps it" | open-questions Q-80; v1-branches row 13 | doc out of date | tell SamuelGlowka when v1 is deprecated |
+| v1 consider-later items: historians' wording ("Petentenvita") as RG segment type names; CQ prompt wording from `refactor/prompt-library` | v1-branches.md, Consider later | not started | RG real import; RG competency-question Workflow |
+| Daniel's issue #115 and Nico's graph-view wish: feedback on the ABox view | abox-view.md; Q-87 | designed | ABox view (§6) |
+
+---
+
+## Dependencies that cross areas
+
+- **Search decision vs. written specs.** MongoDB Search (§4) contradicts content.md D-16
+  (SQLite FTS5), v1-branches row 4 and the "no Java, low memory" constraint C-2 (`mongot`
+  runs on the JVM). It also needs MongoDB as a replica set, which unlocks the account
+  transactions in §8. D-16 must be revised before it is built.
+- **Server-side FAISS vs. local-first.** The decided server-side index (§4) changes
+  ADR-0018 (proposed) and vector-search.md V-5, and settles part of Q-83 and Q-84. It needs
+  Embedding's FAISS backend and manifest (§11) and frozen corpus versions (§1).
+- **GTA as the hub.** Agent sessions (§2), lazy imports and `batch.*` (§3) and the
+  orchestrator (§5) all go through GTA's owners (§11). The ADR-0020 review trigger (§3)
+  should come first, since its numbers say whether the boundary is right.
+- **The RG chain.** The RG real import (§9) needs MongoDBAPI (§11) and Q-10 (§1); RG on
+  the server, Git mirroring (§1) and that import together are what deprecating v1 needs
+  (§9); deprecation is when teammates' v1 branches get closed (§11).
+- **W2-1 unblocks several areas.** Few-shot selection, source scopes and equivalence
+  checks (§4), the remaining seed processes (§5), the ABox selector `few_shot_examples@2`
+  (§6) and Q-84 all wait on it.
+- **Skills and permissions.** J-2 (§8) waits on skills S-4 (§5); S-3's evaluations feed
+  model scores (FR-CONN-6, §3) and research claims (§10).
+- **Label lists** (§7) feed the review page's CU-4 (§6) and the seeding from v1 in Q-80 (c)
+  (§5).
+- **Q-27** (§9) blocks real-target testing (Q-79, §7), IRIs and FAIR details (Q-34, §1)
+  and v2's acceptance.
+- **Publication** (§10) needs Q-77's fixed namespace (§7) before exported data leaves the
+  team, and public repos need the HisQu owners (§11).
+
+## Questions for Johannes before the roadmap
+
+1. **`mongot` and C-2.** MongoDB Search runs `mongot`, a separate JVM process, beside a
+   replica-set MongoDB. Is that an accepted exception to "no Java, low memory" on the
+   server, and how much memory may it take? Does a local install without it keep a simpler
+   search?
+2. **Q-10, v1 data.** Must v2 import v1's annotations, Threads and results, or does it
+   start fresh with only the RG corpus re-imported? This decides the RG import and when v1
+   can be deprecated.
+3. **The finish line.** Which end-to-end scenarios must pass for the full app, with which
+   targets for usability, cost and memory, and who signs them off (Q-27)?
+4. **Papers.** Which venue and deadline (ESWC or ISWC), and which results must the papers
+   show? That fixes what has to be built and measured first.
+5. **Going public.** Which repositories go public, under which licence, and with or
+   without their history? Do the RG data and teammates' code need consent first?
