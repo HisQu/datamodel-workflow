@@ -14,6 +14,7 @@ import { useThreadRowFacts } from "../data/useThreadRowFacts";
 import StartThreadDialog from "../start/StartThreadDialog";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import ThreadSubjectLink from "../page/ThreadSubjectLink";
+import ProjectBatches from "../../batches/ProjectBatches";
 
 /**
  * `/threads`: the project's Threads at a glance, each with its status (FR-UI-3: "several
@@ -37,7 +38,10 @@ export default function ThreadsIndexPage() {
       {projectId === null ? (
         <Link to={appPaths.projects()} className="app-link text-sm underline">{t("threads.list.chooseProject")}</Link>
       ) : (
-        <ThreadCards projectId={projectId} />
+        <>
+          <ProjectBatches projectId={projectId} />
+          <ThreadCards projectId={projectId} />
+        </>
       )}
       {starting ? <StartThreadDialog subject={null} onClose={() => { setStarting(false); }} /> : null}
     </div>

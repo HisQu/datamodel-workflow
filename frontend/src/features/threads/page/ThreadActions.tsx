@@ -5,6 +5,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import SaveAsWorkflowButton from "../../workflowSaving/SaveAsWorkflowButton";
+import StartBatchDialog from "../../batches/StartBatchDialog";
 import type { ThreadPageBeside } from "../beside/besidePanes";
 import type { MemberCandidate } from "../composer/mentions";
 import { notifyThreadListChanged } from "../data/threadListEvents";
@@ -19,7 +20,7 @@ interface ThreadActionsProps {
   beside: { readonly open: ThreadPageBeside | null; readonly toggle: (pane: ThreadPageBeside) => void } | null;
 }
 
-type OpenDialog = "attach" | "handOff" | null;
+type OpenDialog = "attach" | "handOff" | "batch" | null;
 
 /**
  * What can be done with the Thread: the host attaches or detaches their connector, hands
@@ -33,6 +34,20 @@ export default function ThreadActions({ lastEntryNumber, members, beside }: Thre
   const { state, submit } = useSubmission();
   const busy = state.status === "submitting";
   const closed = overview.state === "closed";
+  // A batch runs this Thread's vetted Workflow, route and profile on its connector (UC-8).
+  const batchSource =
+    viewerIsHost && overview.workflow !== null && overview.attachedConnector !== null && overview.bindings.corpus_version !== null && overview.settings.route !== null
+      ? {
+          projectId: overview.projectId,
+          threadId,
+          title: overview.title,
+          workflow: overview.workflow,
+          contentVersion: overview.bindings.content_version,
+          corpusVersion: overview.bindings.corpus_version,
+          threadSettings: overview.settings,
+          connectorId: overview.attachedConnector,
+        }
+      : null;
 
   const hosting = (action: (id: string) => Promise<unknown>) => {
     submit(async () => {
@@ -62,6 +77,9 @@ export default function ThreadActions({ lastEntryNumber, members, beside }: Thre
         <AppButton variant="secondary" size="sm" onClick={() => { onForkAt(lastEntryNumber); }}>{t("threads.fork.atLatest")}</AppButton>
       )}
       <SaveAsWorkflowButton threadId={threadId} />
+      {batchSource === null ? null : (
+        <AppButton variant="secondary" size="sm" onClick={() => { setDialog("batch"); }}>{t("batches.start.open")}</AppButton>
+      )}
       {beside === null ? null : (
         <>
           {overview.bindings.subject === null ? null : (
@@ -76,6 +94,7 @@ export default function ThreadActions({ lastEntryNumber, members, beside }: Thre
       )}
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} className="w-full text-xs" /> : null}
       {dialog === "attach" ? <AttachConnectorDialog lastEntryNumber={lastEntryNumber} onClose={() => { setDialog(null); }} /> : null}
+      {dialog === "batch" && batchSource !== null ? <StartBatchDialog source={batchSource} onClose={() => { setDialog(null); }} /> : null}
       {dialog === "handOff" ? <HandOffDialog members={members} lastEntryNumber={lastEntryNumber} onClose={() => { setDialog(null); }} /> : null}
     </>
   );

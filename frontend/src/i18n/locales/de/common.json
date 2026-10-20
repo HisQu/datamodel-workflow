@@ -946,6 +946,120 @@
       "skipped": "Turns überspringen diese Route und nehmen die nächste erlaubte Route des Threads."
     }
   },
+  "batches": {
+    "start": {
+      "open": "Auf viele Dokumente anwenden",
+      "title": "Diesen Workflow auf viele Dokumente anwenden",
+      "subtitle": "Ein Thread pro Dokument oder Segment, mit Workflow, Route und Profil dieses Threads, auf deinem Connector.",
+      "many": "viele Dokumente",
+      "documents": "Welche Dokumente",
+      "wholeCorpus": "Die ganze Korpusversion",
+      "chosenDocuments": "Ausgewählte Dokumente (nach Schlüssel)",
+      "metadata": "Dokumente mit einem Metadatenwert",
+      "keysPlaceholder": "Ein Dokumentschlüssel pro Zeile",
+      "field": "Feld",
+      "value": "Wert",
+      "segmentType": "Nur Segmente dieses Typs (optional)",
+      "segmentTypePlaceholder": "zum Beispiel scene",
+      "problem": {
+        "noDocuments": "Nenne mindestens einen Dokumentschlüssel.",
+        "noMetadata": "Nenne ein Metadatenfeld und seinen Wert.",
+        "segmentType": "Ein Segmenttyp besteht aus Kleinbuchstaben, Ziffern und Unterstrichen."
+      },
+      "preview": "Zeigen, worauf er läuft",
+      "units_one": "{{count}} Eintrag",
+      "units_other": "{{count}} Einträge",
+      "batchTitle": "Titel",
+      "concurrency": "Gleichzeitig",
+      "concurrencyDefault": "so viele der Connector erlaubt",
+      "humanSteps": "Schritte, die eine Person brauchen",
+      "changeSets": "Vorschläge",
+      "perItem": "Ein Änderungssatz pro Eintrag",
+      "chunked": "Änderungssätze zu je N Einträgen",
+      "chunkSize": "Einträge pro Änderungssatz",
+      "route": "Route",
+      "threadRoute": "Die Route des geprüften Threads",
+      "apiKeyRoute": "API-Schlüssel, für Läufe empfohlen",
+      "subscriptionRoute": "Abo-Agent",
+      "routeHint": "Ein API-Schlüssel hat ein eigenes, abgerechnetes Kontingent; ein Abo-Agent teilt deine persönlichen Limits. Beide laufen auf deinem Connector.",
+      "connectorHint": "Jeder Modellaufruf läuft auf deinem Connector. Geht er offline, pausiert der Lauf und setzt fort, sobald er zurück ist; fertige Aufrufe werden nie wiederholt.",
+      "submit": "Lauf starten",
+      "starting": "Wird gestartet…"
+    },
+    "humanSteps": {
+      "queue": "In jedem Thread auf eine Person warten",
+      "skip": "Überspringen: am Ende prüfen"
+    },
+    "state": {
+      "planned": "Geplant",
+      "running": "Läuft",
+      "paused": "Pausiert",
+      "completed": "Abgeschlossen",
+      "failed": "Mit Fehlern beendet",
+      "cancelled": "Abgebrochen"
+    },
+    "pauseReason": {
+      "requested": "von dir pausiert",
+      "connector_offline": "der Connector ist offline",
+      "route_blocked": "Schlüssel oder Guthaben der Route wurde abgelehnt",
+      "repeated_failures": "mehrere Einträge in Folge fehlgeschlagen; erst nachsehen, dann weiter"
+    },
+    "itemState": {
+      "pending": "Wartet",
+      "running": "Läuft",
+      "waiting_for_human": "Wartet auf eine Person",
+      "done": "Fertig",
+      "failed": "Fehlgeschlagen",
+      "cancelled": "Abgebrochen"
+    },
+    "chunkState": {
+      "proposing": "wird vorgeschlagen",
+      "proposed": "vorgeschlagen",
+      "failed": "fehlgeschlagen",
+      "empty": "keine Annotationen"
+    },
+    "control": {
+      "start": "Starten",
+      "pause": "Pausieren",
+      "resume": "Fortsetzen",
+      "cancel": "Lauf abbrechen"
+    },
+    "held": "wartet: der Anbieter bittet um Pause, oder das Budget der Route ist aufgebraucht",
+    "heldUntil": "bis {{time}}",
+    "connectorOnline": "Connector online",
+    "connectorOffline": "Connector offline",
+    "workflow": "Workflow",
+    "ofTotal_one": "von {{count}} Eintrag",
+    "ofTotal_other": "von {{count}} Einträgen",
+    "costSoFar": "Bisher verbraucht",
+    "eta": "Restzeit",
+    "unknown": "noch nicht bekannt",
+    "concurrencyInForce_one": "{{count}} gleichzeitig",
+    "concurrencyInForce_other": "{{count}} gleichzeitig",
+    "setConcurrency": "Setzen",
+    "chunks": "Änderungssätze zur Prüfung",
+    "chunk_one": "Änderungssatz {{number}} ({{count}} Eintrag)",
+    "chunk_other": "Änderungssatz {{number}} ({{count}} Einträge)",
+    "review": "Prüfen",
+    "items": "Einträge",
+    "filter": "Einträge zeigen",
+    "allItems": "Alle Einträge",
+    "column": {
+      "unit": "Dokument oder Segment",
+      "state": "Zustand",
+      "attempt": "Versuch",
+      "usage": "Verbraucht"
+    },
+    "previousPage": "Zurück",
+    "nextPage": "Weiter",
+    "openThread": "Thread",
+    "retry": "Erneut versuchen",
+    "list": {
+      "title": "Läufe",
+      "progress_one": "{{done}} fertig, {{failed}} fehlgeschlagen, von {{count}}",
+      "progress_other": "{{done}} fertig, {{failed}} fehlgeschlagen, von {{count}}"
+    }
+  },
   "threads": {
     "people": {
       "you": "Sie",

@@ -47,6 +47,7 @@ export const ROUTE_PATTERNS = {
   threads: "/threads",
   thread: "/threads/:threadId",
   threadHostOffer: "/threads/:threadId/host-offers/:offerId",
+  batch: "/batches/:batchId",
   workflows: "/workflows",
   newStep: "/workflows/new/step",
   newArtifact: "/workflows/new/artifact",
@@ -118,6 +119,8 @@ export const appPaths = {
   /** The page a host offer's recipient opens to accept or decline it (threads.md T-9). */
   threadHostOffer: (threadId: string, offerId: string) =>
     `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}/host-offers/${encodePathSegment(offerId)}`,
+  /** A batch run: one Workflow over many documents (FR-WF-5). */
+  batch: (batchId: string) => `/batches/${encodePathSegment(batchId)}`,
   /** The process library, on one of its tabs (`?tab=steps`; Workflows by default). */
   workflows: (tab: LibraryTab = "workflows") =>
     tab === "workflows" ? ROUTE_PATTERNS.workflows : `${ROUTE_PATTERNS.workflows}?${new URLSearchParams({ [LIBRARY_TAB_PARAMETER]: tab }).toString()}`,

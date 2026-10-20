@@ -946,6 +946,120 @@
       "skipped": "Turns skip this route and use the Thread's next allowed route."
     }
   },
+  "batches": {
+    "start": {
+      "open": "Run on many documents",
+      "title": "Run this Workflow on many documents",
+      "subtitle": "One Thread per document or segment, with this Thread's Workflow, route and profile, on your connector.",
+      "many": "many documents",
+      "documents": "Which documents",
+      "wholeCorpus": "The whole corpus version",
+      "chosenDocuments": "Chosen documents (by key)",
+      "metadata": "Documents with a metadata value",
+      "keysPlaceholder": "One document key per line",
+      "field": "Field",
+      "value": "Value",
+      "segmentType": "Only segments of this type (optional)",
+      "segmentTypePlaceholder": "for example scene",
+      "problem": {
+        "noDocuments": "Name at least one document key.",
+        "noMetadata": "Name a metadata field and its value.",
+        "segmentType": "A segment type is lowercase letters, digits and underscores."
+      },
+      "preview": "Show what it runs on",
+      "units_one": "{{count}} item",
+      "units_other": "{{count}} items",
+      "batchTitle": "Title",
+      "concurrency": "At once",
+      "concurrencyDefault": "as the connector allows",
+      "humanSteps": "Steps that need a person",
+      "changeSets": "Proposals",
+      "perItem": "One change set per item",
+      "chunked": "Change sets of N items",
+      "chunkSize": "Items per change set",
+      "route": "Route",
+      "threadRoute": "The vetted Thread's route",
+      "apiKeyRoute": "API key, suggested for batches",
+      "subscriptionRoute": "subscription agent",
+      "routeHint": "An API key has its own metered quota; a subscription agent shares your personal limits. Both run on your connector.",
+      "connectorHint": "Every model call runs on your connector. If it goes offline, the batch pauses and resumes when it is back; finished calls are never repeated.",
+      "submit": "Start the batch",
+      "starting": "Starting…"
+    },
+    "humanSteps": {
+      "queue": "Wait for a person in each Thread",
+      "skip": "Skip them: review at the end"
+    },
+    "state": {
+      "planned": "Planned",
+      "running": "Running",
+      "paused": "Paused",
+      "completed": "Completed",
+      "failed": "Finished with failures",
+      "cancelled": "Cancelled"
+    },
+    "pauseReason": {
+      "requested": "paused by you",
+      "connector_offline": "the connector is offline",
+      "route_blocked": "the route's key or credit was refused",
+      "repeated_failures": "several items in a row failed; look before more run"
+    },
+    "itemState": {
+      "pending": "Pending",
+      "running": "Running",
+      "waiting_for_human": "Waiting for a person",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "chunkState": {
+      "proposing": "being proposed",
+      "proposed": "proposed",
+      "failed": "failed",
+      "empty": "no annotations"
+    },
+    "control": {
+      "start": "Start",
+      "pause": "Pause",
+      "resume": "Resume",
+      "cancel": "Cancel the batch"
+    },
+    "held": "waiting: the provider asked to slow down, or the route's budget is spent",
+    "heldUntil": "until {{time}}",
+    "connectorOnline": "connector online",
+    "connectorOffline": "connector offline",
+    "workflow": "Workflow",
+    "ofTotal_one": "of {{count}} item",
+    "ofTotal_other": "of {{count}} items",
+    "costSoFar": "Used so far",
+    "eta": "Time left",
+    "unknown": "not known yet",
+    "concurrencyInForce_one": "{{count}} at once",
+    "concurrencyInForce_other": "{{count}} at once",
+    "setConcurrency": "Set",
+    "chunks": "Change sets for review",
+    "chunk_one": "Change set {{number}} ({{count}} item)",
+    "chunk_other": "Change set {{number}} ({{count}} items)",
+    "review": "Review",
+    "items": "Items",
+    "filter": "Show items",
+    "allItems": "All items",
+    "column": {
+      "unit": "Document or segment",
+      "state": "State",
+      "attempt": "Attempt",
+      "usage": "Used"
+    },
+    "previousPage": "Previous",
+    "nextPage": "Next",
+    "openThread": "Thread",
+    "retry": "Retry",
+    "list": {
+      "title": "Batch runs",
+      "progress_one": "{{done}} done, {{failed}} failed, of {{count}}",
+      "progress_other": "{{done}} done, {{failed}} failed, of {{count}}"
+    }
+  },
   "threads": {
     "people": {
       "you": "You",

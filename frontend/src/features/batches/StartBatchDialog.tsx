@@ -1,0 +1,214 @@
+import { useCallback, useState } from "react";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
+import { controlBatch, planBatch, previewScope, readBatch, type HumanStepHandling, type ScopePreview } from "../../api/threads/batchesApi";
+import type { ThreadSettings } from "../../api/threads/liveMessages";
+import { listRouteOptions } from "../../api/threads/routeOptions";
+import { newClientKey } from "../../api/threads/threadsApi";
+import { appPaths } from "../../app/appPaths";
+import ErrorNotice from "../../errors/ErrorNotice";
+import { useLoad } from "../../shared/loading/useLoad";
+import { useSubmission } from "../../shared/state/useSubmission";
+import { routeLabel } from "../threads/entries/routeLabels";
+import { batchRouteChoices, suggestedBatchRoute } from "./batchRoutes";
+import AppButton from "../../ui/buttons/AppButton";
+import ModalShell from "../../ui/overlays/ModalShell";
+import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
+import { scopeOf, type DocumentChoice, type ScopeForm } from "./scopeForm";
+
+/** What a batch takes from the Thread it was vetted in (UC-8): the same Workflow version,
+ * model version, corpus version, route and profile, on the same connector. */
+export interface BatchSource {
+  readonly projectId: string;
+  readonly threadId: string;
+  readonly title: string;
+  readonly workflow: string;
+  readonly contentVersion: string;
+  readonly corpusVersion: string;
+  readonly threadSettings: ThreadSettings;
+  readonly connectorId: string;
+}
+
+type DocumentKind = DocumentChoice["kind"];
+type Grouping = "per_item" | "chunked";
+const PREVIEW_SHOWN = 8;
+
+/**
+ * "Run on many documents" (FR-WF-5): the Workflow of a vetted Thread over the documents
+ * or segments of a scope, one child Thread each, on the host's own connector (C-3).
+ */
+export default function StartBatchDialog({ source, onClose }: { source: BatchSource; onClose: () => void }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [documentKind, setDocumentKind] = useState<DocumentKind>("corpus");
+  const [keysText, setKeysText] = useState("");
+  const [field, setField] = useState("");
+  const [value, setValue] = useState("");
+  const [segmentType, setSegmentType] = useState("");
+  const [title, setTitle] = useState(`${source.title} · ${t("batches.start.many")}`.slice(0, 200));
+  const [concurrency, setConcurrency] = useState("");
+  const [humanSteps, setHumanSteps] = useState<HumanStepHandling>("queue");
+  const [grouping, setGrouping] = useState<Grouping>("per_item");
+  const [chunkSize, setChunkSize] = useState("10");
+  const [preview, setPreview] = useState<ScopePreview | null>(null);
+  // One key per plan: changing the scope or settings plans a new batch; submitting the same
+  // plan again (after a lost answer) finds the batch planned before and starts it once.
+  const [clientRequestId, setClientRequestId] = useState(newClientKey);
+  const [plannedBatchId, setPlannedBatchId] = useState<string | null>(null);
+  const loadRoutes = useCallback((signal: AbortSignal) => listRouteOptions(source.threadId, source.connectorId, signal), [source.threadId, source.connectorId]);
+  const { state: routeOptions } = useLoad(loadRoutes);
+  const routeChoices = routeOptions.status === "loaded" ? batchRouteChoices(routeOptions.value.options) : [];
+  const [chosenRouteKey, setChosenRouteKey] = useState<string | null>(null);
+  const routeChoice = routeChoices.find((choice) => choice.key === (chosenRouteKey ?? suggestedBatchRoute(routeChoices, source.threadSettings.route)));
+  const previewing = useSubmission();
+  const starting = useSubmission();
+
+  const documents: DocumentChoice =
+    documentKind === "corpus" ? { kind: "corpus" } : documentKind === "documents" ? { kind: "documents", keysText } : { kind: "metadata", field, value };
+  const form: ScopeForm = { documents, segmentType };
+  const chosen = scopeOf(form);
+  const parsedConcurrency = concurrency.trim() === "" ? null : Number.parseInt(concurrency, 10);
+  const parsedChunk = Number.parseInt(chunkSize, 10);
+  const settingsValid = (parsedConcurrency === null || parsedConcurrency >= 1) && (grouping === "per_item" || parsedChunk >= 1);
+  const busy = previewing.state.status === "submitting" || starting.state.status === "submitting";
+
+  const changed = (update: () => void) => {
+    update();
+    setPreview(null);
+    replan();
+  };
+  const replan = () => {
+    setPlannedBatchId(null);
+    setClientRequestId(newClientKey());
+  };
+
+  const showPreview = () => {
+    if (!("scope" in chosen)) return;
+    previewing.submit(async () => {
+      setPreview(await previewScope(source.projectId, source.corpusVersion, chosen.scope));
+    });
+  };
+
+  const start = () => {
+    if (!("scope" in chosen) || !settingsValid) return;
+    starting.submit(async () => {
+      const batchId = plannedBatchId ?? (await plan());
+      setPlannedBatchId(batchId);
+      if ((await readBatch(batchId)).state === "planned") {
+        await controlBatch(batchId, "start");
+      }
+      onClose();
+      void navigate(appPaths.batch(batchId));
+    });
+  };
+
+  const plan = async (): Promise<string> => {
+    if (!("scope" in chosen)) throw new Error("A batch needs a scope.");
+    const planned = await planBatch({
+        projectId: source.projectId,
+        title: title.trim() === "" ? source.title : title.trim(),
+        workflow: source.workflow,
+        contentVersion: source.contentVersion,
+        corpusVersion: source.corpusVersion,
+        scope: chosen.scope,
+        settings: {
+          concurrency: parsedConcurrency,
+          human_steps: humanSteps,
+          change_sets: grouping === "per_item" ? { mode: "per_item" } : { mode: "chunked", items_per_change_set: parsedChunk },
+        },
+        threadSettings: { ...source.threadSettings, route: routeChoice?.route ?? source.threadSettings.route },
+        connectorId: source.connectorId,
+        clientRequestId,
+      });
+    return planned.batchId;
+  };
+
+  return createPortal(
+    <ModalShell title={t("batches.start.title")} subtitle={t("batches.start.subtitle")} onClose={onClose} size="xl">
+      <div className="space-y-4 text-sm">
+        <fieldset className="space-y-2">
+          <legend className={FORM_LABEL_WITH_SPACING_CLASS}>{t("batches.start.documents")}</legend>
+          <select className={FORM_SELECT_CLASS} value={documentKind} onChange={(event) => { changed(() => { setDocumentKind(event.target.value as DocumentKind); }); }}>
+            <option value="corpus">{t("batches.start.wholeCorpus")}</option>
+            <option value="documents">{t("batches.start.chosenDocuments")}</option>
+            <option value="metadata">{t("batches.start.metadata")}</option>
+          </select>
+          {documentKind === "documents" ? (
+            <textarea className={FORM_CONTROL_CLASS} rows={3} value={keysText} placeholder={t("batches.start.keysPlaceholder")} onChange={(event) => { changed(() => { setKeysText(event.target.value); }); }} />
+          ) : null}
+          {documentKind === "metadata" ? (
+            <div className="flex gap-2">
+              <input className={FORM_CONTROL_CLASS} value={field} placeholder={t("batches.start.field")} onChange={(event) => { changed(() => { setField(event.target.value); }); }} />
+              <input className={FORM_CONTROL_CLASS} value={value} placeholder={t("batches.start.value")} onChange={(event) => { changed(() => { setValue(event.target.value); }); }} />
+            </div>
+          ) : null}
+          <label className="block">
+            <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("batches.start.segmentType")}</span>
+            <input className={FORM_CONTROL_CLASS} value={segmentType} placeholder={t("batches.start.segmentTypePlaceholder")} onChange={(event) => { changed(() => { setSegmentType(event.target.value); }); }} />
+          </label>
+          {"problem" in chosen ? <p className={FORM_HELP_TEXT_CLASS}>{t(`batches.start.problem.${chosen.problem}`)}</p> : null}
+          <div className="flex items-center gap-2">
+            <AppButton variant="secondary" size="sm" disabled={busy || !("scope" in chosen)} onClick={showPreview}>{t("batches.start.preview")}</AppButton>
+            {preview === null ? null : (
+              <span className="app-text-muted text-xs">
+                {t("batches.start.units", { count: preview.unitCount })}:{" "}
+                {preview.units.slice(0, PREVIEW_SHOWN).map((unit) => (unit.segmentPath === null ? unit.documentKey : `${unit.documentKey} #${unit.segmentPath}`)).join(", ")}
+                {preview.unitCount > PREVIEW_SHOWN ? ", …" : ""}
+              </span>
+            )}
+          </div>
+          {previewing.state.status === "failed" ? <ErrorNotice error={previewing.state.error} compact={true} /> : null}
+        </fieldset>
+        <label className="block">
+          <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("batches.start.batchTitle")}</span>
+          <input className={FORM_CONTROL_CLASS} value={title} maxLength={200} onChange={(event) => { setTitle(event.target.value); replan(); }} />
+        </label>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block">
+            <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("batches.start.concurrency")}</span>
+            <input className={FORM_CONTROL_CLASS} type="number" min={1} value={concurrency} placeholder={t("batches.start.concurrencyDefault")} onChange={(event) => { setConcurrency(event.target.value); replan(); }} />
+          </label>
+          <label className="block">
+            <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("batches.start.humanSteps")}</span>
+            <select className={FORM_SELECT_CLASS} value={humanSteps} onChange={(event) => { setHumanSteps(event.target.value as HumanStepHandling); replan(); }}>
+              <option value="queue">{t("batches.humanSteps.queue")}</option>
+              <option value="skip">{t("batches.humanSteps.skip")}</option>
+            </select>
+          </label>
+          <label className="block">
+            <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("batches.start.changeSets")}</span>
+            <select className={FORM_SELECT_CLASS} value={grouping} onChange={(event) => { setGrouping(event.target.value as Grouping); replan(); }}>
+              <option value="per_item">{t("batches.start.perItem")}</option>
+              <option value="chunked">{t("batches.start.chunked")}</option>
+            </select>
+            {grouping === "chunked" ? (
+              <input className={`${FORM_CONTROL_CLASS} mt-1`} type="number" min={1} value={chunkSize} aria-label={t("batches.start.chunkSize")} onChange={(event) => { setChunkSize(event.target.value); replan(); }} />
+            ) : null}
+          </label>
+        </div>
+        <label className="block">
+          <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("batches.start.route")}</span>
+          <select className={FORM_SELECT_CLASS} value={routeChoice?.key ?? ""} disabled={routeChoices.length === 0} onChange={(event) => { setChosenRouteKey(event.target.value); replan(); }}>
+            {routeChoices.length === 0 ? <option value="">{t("batches.start.threadRoute")}</option> : null}
+            {routeChoices.map((choice) => (
+              <option key={choice.key} value={choice.key}>
+                {routeLabel(choice.route, t)} · {choice.route.kind === "api_key" ? t("batches.start.apiKeyRoute") : t("batches.start.subscriptionRoute")}
+              </option>
+            ))}
+          </select>
+          <span className={FORM_HELP_TEXT_CLASS}>{t("batches.start.routeHint")}</span>
+        </label>
+        <p className={FORM_HELP_TEXT_CLASS}>{t("batches.start.connectorHint")}</p>
+        {starting.state.status === "failed" ? <ErrorNotice error={starting.state.error} /> : null}
+        <div className="flex justify-end gap-2 pt-2">
+          <AppButton variant="secondary" size="sm" onClick={onClose} disabled={busy}>{t("common.cancel")}</AppButton>
+          <AppButton variant="primary" size="sm" onClick={start} disabled={busy || !("scope" in chosen) || !settingsValid}>
+            {starting.state.status === "submitting" ? t("batches.start.starting") : t("batches.start.submit")}
+          </AppButton>
+        </div>
+      </div>
+    </ModalShell>,
+    document.body,
+  );
+}
