@@ -36,6 +36,17 @@ def test_defaults_file_alone_gives_complete_settings() -> None:
     assert settings.server.host == _default_server_section()["host"]
 
 
+@pytest.mark.parametrize("prefix", ["__Host-", "__Secure-"])
+def test_prefixed_session_cookies_require_secure(tmp_path: Path, prefix: str) -> None:
+    configuration = f'[accounts.session_cookie]\nname = "{prefix}dmw_hosted"\n'
+    settings = settings_with_local_configuration(tmp_path, configuration)
+    assert settings.accounts.session_cookie.name == f"{prefix}dmw_hosted"
+    assert settings.accounts.session_cookie.secure is True
+    with pytest.raises(DmwError) as raised:
+        settings_with_local_configuration(tmp_path, configuration + "secure = false\n")
+    assert raised.value.code is ErrorCode.CONFIGURATION_INVALID
+
+
 def test_local_file_overrides_defaults_setting_by_setting(tmp_path: Path) -> None:
     settings = settings_with_local_configuration(tmp_path, "[server]\nport = 8101\n")
 
