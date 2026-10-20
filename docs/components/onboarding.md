@@ -227,6 +227,30 @@ anchor the DMW server cannot forge, and `npm update -g` gives updates. Signed pe
 installers that run the connector as a service follow, as already planned. At that point
 the server only *names* the version it expects.
 
+## OB-3a · Bring the user's own login and tools (Johannes, 2026-10-20)
+
+Johannes: "we should make that importable no? We want the best userexperience?"
+([statement](../sources/johannes-intent-2026-10-20.md#importable-agent-profiles-same-day-verbatim)).
+The dedicated profile keeps a Thread away from the user's own MCP servers, plugins and
+apps (RGC-1). It must not make the user start from nothing.
+
+- **Login.** The agents step offers "You're signed in to Codex on this PC → Use it for
+  DMW". On the user's own PC this is the agent's browser login with the browser already
+  signed in: one confirmation. Copying the login file into the dedicated profile is not
+  done: ChatGPT and Claude rotate refresh tokens, so two copies can sign each other out.
+  Whether both profiles can safely share one login file is checked first (a research task),
+  not assumed. The device code is only for a PC the user isn't sitting at.
+- **Tools.** The step lists the MCP servers, plugins and skills of the user's normal
+  profile. The user ticks which ones DMW Threads may use; only those are copied into the
+  dedicated profile and recorded in the connector configuration, with the tick time. Nothing
+  is imported silently, and the list can be changed later from Profile → Connectors.
+- **Who they serve.** Each person's turns run on their own agent (Q-101), so imported tools
+  only ever answer their owner's turns. In shared Threads they follow the J-2 permission
+  `use_personal_skills_in_shared_threads` (default: allowed), extended to imported MCP
+  servers and plugins.
+- **The connector reports** which profile each agent uses and which imported tools it holds,
+  so the web app can show it and warn when an agent still runs on the user's own profile.
+
 ## OB-4 · What can be checked live
 
 | Check | How | Cost | When |

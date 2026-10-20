@@ -464,3 +464,9 @@ Daniel then pointed to RGO 0.5.0 on branch `rgo-0.5.0-rg-vi-02029` (FCO 0.7.0 is
 ## Translations after the English text settles, same day, verbatim
 
 > also the i18n text translation stuff shoudl be done once we settle on the english version for the app so we don'T redo this overand over again, just make sure the texts are centralized and properly in the sorted heirarchical file setup for language that is userfacing
+
+## Importable agent profiles, same day, verbatim
+
+After Codex was moved to DMW's dedicated profile, which keeps the user's own MCP servers, plugins and apps out of Threads:
+
+> Ok but we should make that importable no? We want the best userexperience?
