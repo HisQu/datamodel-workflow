@@ -32,6 +32,12 @@ function call(kind: NonNullable<ToolCallUpdate["kind"]> | null, locations: strin
 }
 
 describe("permission answers (connector.md CN-8)", () => {
+  it.each(["read", "search"] as const)("denies %s without explicit locations", (kind) => {
+    expect(decidePermission(call(kind, []), context({ read: "allow" }))).toBe("deny");
+    expect(decidePermission({ toolCallId: "t", kind }, context({ read: "allow" }))).toBe("deny");
+    expect(decidePermission(call(kind, [], { locations: null }), context({ read: "allow" }))).toBe("deny");
+  });
+
   it("allows reads only inside the workspace and only when the profile allows reading", () => {
     expect(decidePermission(call("read", [inside]), context({ read: "allow" }))).toBe("allow");
     expect(decidePermission(call("search", [inside, outside]), context({ read: "allow" }))).toBe("deny");

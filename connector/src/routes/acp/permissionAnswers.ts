@@ -38,7 +38,7 @@ function isAgentConfiguration(workspace: WorkspaceBoundary, location: string): b
 
 /**
  * The profile's answer to one `session/request_permission` (connector.md CN-8). Locations
- * must all lie inside the workspace for read and write kinds; a write must name at least
+ * must all lie inside the workspace for read and write kinds; each must name at least
  * one, and none in the agents' own configuration (security review M-8). An MCP tool approval is
  * answered by the server the tool belongs to: allowed for `dmw` and the turn's skill
  * servers, denied otherwise, whatever kind the agent gives it.
@@ -49,7 +49,7 @@ export function decidePermission(toolCall: ToolCallUpdate, context: PermissionCo
     return server !== null && context.allowedMcpServers.has(server) ? "allow" : "deny";
   }
   const locations = (toolCall.locations ?? []).map((location) => location.path);
-  const insideWorkspace = locations.every((location) => context.workspace.contains(location));
+  const insideWorkspace = locations.length > 0 && locations.every((location) => context.workspace.contains(location));
   const kind = toolCall.kind ?? "other";
   switch (kind) {
     case "read":
