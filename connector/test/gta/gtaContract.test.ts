@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { gtaResponseSchemas, gtaEventSchema, gtaErrorSchema } from "../../src/gta/generated/runtimeSchemas.js";
 import { gtaContractVersion } from "../../src/gta/gtaContract.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 import { installTestGta, uvIsInstalled } from "../support/gtaTestInstallation.js";
@@ -25,4 +26,15 @@ describe.skipIf(!uvIsInstalled())("GTA's stdio contract (ADR-0020)", () => {
     const contract = JSON.parse(fs.readFileSync(path.join(committedSchemas, "contract.json"), "utf8")) as { contract_version: string };
     expect(contract.contract_version).toBe(gtaContractVersion);
   });
+});
+
+it("keeps runtime validation schemas aligned with GTA's committed export", () => {
+  const read = (name: string): unknown => JSON.parse(fs.readFileSync(path.join(committedSchemas, name), "utf8"));
+  const contract = read("contract.json") as { methods: Record<string, { result: string | null }>; notifications: Record<string, string>; error_data: string };
+  const expected = Object.fromEntries(Object.entries(contract.methods)
+    .filter((entry): entry is [string, { result: string }] => entry[1].result !== null)
+    .map(([method, entry]) => [method, read(entry.result)]));
+  expect(gtaResponseSchemas).toEqual(expected);
+  expect(gtaEventSchema).toEqual(read(contract.notifications["completion.event"] ?? ""));
+  expect(gtaErrorSchema).toEqual(read(contract.error_data));
 });

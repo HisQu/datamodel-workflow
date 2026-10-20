@@ -244,7 +244,7 @@ export class GtaSidecar {
         environment: pythonProcessEnvironment(),
       });
       const started = child;
-      const connection = new JsonRpcConnection(started.stdin, started.stdout);
+      const connection = new JsonRpcConnection(started.stdin, started.stdout, logger);
       started.stderr.resume();
       started.once("error", (error) => { connection.close(new GtaUnavailableError(`GTA could not be started: ${error.message}`)); });
       const routes = await this.dependencies.routes();

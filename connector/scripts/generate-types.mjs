@@ -26,7 +26,7 @@ const targets = {
     outputDirectory: "src/config/generated",
   },
   gta: {
-    // One module per exported schema; GTA's replies are not validated again at runtime.
+    // One module per exported schema, plus the runtime response validators.
     sources: () =>
       fs
         .readdirSync(path.join(projectDirectory, "schema/gta"))
@@ -76,7 +76,22 @@ async function generate(targetName) {
   }
 }
 
+function generateGtaRuntimeSchemas() {
+  const directory = path.join(projectDirectory, "schema/gta");
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(directory, name), "utf8"));
+  const contract = read("contract.json");
+  const results = Object.fromEntries(Object.entries(contract.methods)
+    .filter(([, method]) => method.result !== null)
+    .map(([name, method]) => [name, read(method.result)]));
+  const text = `${banner("schema/gta/")}\n\n` +
+    `export const gtaResponseSchemas: Readonly<Record<string, object>> = ${JSON.stringify(results, null, 2)};\n` +
+    `export const gtaEventSchema: object = ${JSON.stringify(read(contract.notifications["completion.event"]), null, 2)};\n` +
+    `export const gtaErrorSchema: object = ${JSON.stringify(read(contract.error_data), null, 2)};\n`;
+  fs.writeFileSync(path.join(projectDirectory, "src/gta/generated/runtimeSchemas.ts"), text, "utf8");
+}
+
 const requested = process.argv.slice(2);
 for (const targetName of requested.length > 0 ? requested : Object.keys(targets)) {
   await generate(targetName);
+  if (targetName === "gta") generateGtaRuntimeSchemas();
 }
