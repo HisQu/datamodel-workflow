@@ -25,6 +25,7 @@ from pydantic import JsonValue, ValidationError
 from dmw.accounts import ProjectResource
 from dmw.api.mcp.tool_framework import ToolContext
 from dmw.api.mcp.tools.registry import MCP_TOOLS
+from dmw.api.request_body import bounded_body
 from dmw.api.resources import resources_of
 from dmw.kernel.errors import DmwError, ErrorCode, problem_details_for
 from dmw.kernel.ids import AgentSessionKey, RequestId, ThreadId
@@ -101,9 +102,8 @@ async def _handle_post(request: Request) -> Response:  # noqa: PLR0911 - one ret
     accept = request.headers.get("accept", "")
     if "application/json" not in accept and "*/*" not in accept:
         return _http_error(HTTPStatus.BAD_REQUEST, "Accept must include application/json.")
-    body = await request.body()
-    if len(body) > settings.maximum_request_bytes:
-        return _http_error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "Request too large.")
+    # The token first, then a body read only up to the limit: an unauthenticated request
+    # costs no memory (security review L-7).
     grant = await _grant(request, resources)
     if grant is None:
         return _http_error(
@@ -111,6 +111,9 @@ async def _handle_post(request: Request) -> Response:  # noqa: PLR0911 - one ret
             "Invalid token.",
             **{"WWW-Authenticate": 'Bearer error="invalid_token"'},
         )
+    body = await bounded_body(request, settings.maximum_request_bytes)
+    if body is None:
+        return _http_error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "Request too large.")
     try:
         message: object = json.loads(body)
     except json.JSONDecodeError:

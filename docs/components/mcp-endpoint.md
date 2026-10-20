@@ -90,7 +90,9 @@ sequenceDiagram
   E-->>AG: result (or isError with a problem)
 ```
 
-1. Token valid → principal (the host), project, scope.
+1. Token valid → principal (the host), project, scope. The token is checked before the
+   body is read, and the body is read only up to `maximum_request_bytes`, so an
+   unauthenticated request costs no memory (security review L-7).
 2. The Thread's open turn is `running` and belongs to this agent session; otherwise
    `no_active_turn`. `tools/list` and `initialize` need no active turn.
 3. The tool is in the turn's DMW tools (`tool_not_allowed`), the turn has made fewer than

@@ -12,6 +12,7 @@ from typing import Annotated, Final
 from fastapi import APIRouter, Query, Request
 
 from dmw.accounts import Action
+from dmw.api.request_body import bounded_body
 from dmw.api.routes.content.bodies import (
     CorpusBody,
     CorpusCreationBody,
@@ -201,15 +202,11 @@ def _optional_commit(text: str | None) -> GitObjectId | None:
 
 async def _bounded_body(request: Request, maximum_bytes: int) -> bytes:
     """The request body, read only up to the limit, so an oversized import costs no memory."""
-    chunks: list[bytes] = []
-    size = 0
-    async for chunk in request.stream():
-        size += len(chunk)
-        if size > maximum_bytes:
-            raise DmwError(
-                ErrorCode.CONTENT_LIMIT_EXCEEDED,
-                f"The import exceeds the limit content.maximum_import_bytes = {maximum_bytes}.",
-                details={"setting": "content.maximum_import_bytes", "limit": maximum_bytes},
-            )
-        chunks.append(chunk)
-    return b"".join(chunks)
+    body = await bounded_body(request, maximum_bytes)
+    if body is None:
+        raise DmwError(
+            ErrorCode.CONTENT_LIMIT_EXCEEDED,
+            f"The import exceeds the limit content.maximum_import_bytes = {maximum_bytes}.",
+            details={"setting": "content.maximum_import_bytes", "limit": maximum_bytes},
+        )
+    return body
