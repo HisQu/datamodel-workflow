@@ -167,6 +167,7 @@ Details that matter:
 | `propose_change_set` | B `project_change_sets.propose_change_set` and `commit_item_edits`, with `ReplaceItem.expected_version` and a new `PatchRdfItem` edit | the two edit changes |
 | `run_checks` | B `project_change_sets.run_checks` | no |
 | `submit_annotations` | B label list read; C `tool_support.record_step_output`, which validates and anchors | in C |
+| `propose_term_candidates` | B `dmw.content.candidates` (curation-ui.md CU-6): candidate proposals for a change set's head, `source: tool_run` or `agent_turn` | registered 2026-10-21 |
 
 ## What is recorded
 

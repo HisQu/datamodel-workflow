@@ -7,6 +7,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.api.mcp.tools.corpus import ReadSourceText, SearchCorpus
+from dmw.api.mcp.tools.curation import ProposeTermCandidates
 from dmw.api.mcp.tools.model import (
     ReadCompetencyQuestions,
     ReadOntologySlice,
@@ -55,6 +56,7 @@ MCP_TOOLS: Final[Mapping[str, McpTool]] = MappingProxyType(
             ProposeChangeSet(),
             RunChecks(),
             SubmitAnnotations(),
+            ProposeTermCandidates(),
         )
     }
 )

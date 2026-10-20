@@ -59,6 +59,7 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
             CatalogueTool("propose_change_set", submits=ValueKind.CHANGE_SET),
             CatalogueTool("run_checks", submits=None),
             CatalogueTool("submit_annotations", submits=ValueKind.ANNOTATIONS),
+            CatalogueTool("propose_term_candidates", submits=None),
         )
     }
 )
