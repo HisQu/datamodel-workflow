@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { ApiCapabilitySource } from "../../src/capabilities/apiRouteReports.js";
 import { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
@@ -6,7 +6,7 @@ import { FactStore } from "../../src/capabilities/facts/factStore.js";
 import type { GtaRouteCapabilities } from "../../src/gta/gtaContract.js";
 import { JsonRpcError } from "../../src/gta/jsonRpcConnection.js";
 import { LocalFirstApiKeyResolver } from "../../src/secrets/apiKeyResolver.js";
-import { temporaryDirectory, testConfiguration } from "../support/fixtures.js";
+import { temporaryDirectory, testConfiguration, useFakeAgent } from "../support/fixtures.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
 
 /** GTA's discovery and route status, as the sidecar would answer them. */
@@ -19,7 +19,7 @@ function fakeGta(discovery: GtaRouteCapabilities | JsonRpcError): ApiCapabilityS
 }
 
 function reporterFor(extraToml: string, discovery: GtaRouteCapabilities | JsonRpcError, keys: Record<string, string>) {
-  vi.stubEnv("FAKE_ACP_SCENARIO", "normal");
+  useFakeAgent("normal");
   const dataDirectory = temporaryDirectory("reporter");
   const store = new InMemorySecretStore();
   for (const [name, value] of Object.entries(keys)) store.write(name, value);

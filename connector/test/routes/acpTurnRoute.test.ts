@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { AgentObservations } from "../../src/capabilities/agentObservations.js";
 import { silentLogger } from "../../src/logging/logger.js";
@@ -9,7 +9,7 @@ import type { ProgressEvent, TurnStart } from "../../src/protocol/messages.js";
 import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../../src/routes/acp/acpTurnRoute.js";
 import { TurnResultBuilder } from "../../src/turns/turnResultBuilder.js";
-import { eventually, isProcessAlive, required, temporaryDirectory, testConfiguration, turnStartMessage } from "../support/fixtures.js";
+import { eventually, isProcessAlive, required, temporaryDirectory, testConfiguration, turnStartMessage, useFakeAgent } from "../support/fixtures.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
 
 interface FakeAgentRecord {
@@ -20,6 +20,7 @@ interface FakeAgentRecord {
   permissionAnswers?: Record<string, { outcome: { outcome: string; optionId?: string } }>;
   cancelled?: boolean;
   grandchildPid?: number;
+  environmentNames?: string[];
 }
 
 function setUp(scenario: string, routeOverrides: Partial<TurnStart> = {}) {
@@ -27,8 +28,7 @@ function setUp(scenario: string, routeOverrides: Partial<TurnStart> = {}) {
   const workspace = path.join(directory, "workspace");
   fs.mkdirSync(workspace);
   const recordFile = path.join(directory, "record.json");
-  vi.stubEnv("FAKE_ACP_SCENARIO", scenario);
-  vi.stubEnv("FAKE_ACP_RECORD_FILE", recordFile);
+  useFakeAgent(scenario, recordFile);
   const configuration = testConfiguration(`
 [workspaces.notes]
 path = "${workspace.replaceAll("\\", "/")}"
@@ -86,10 +86,6 @@ fetch = "deny"
   return { run, result, progress, contact, stop, readRecord, registry, lostSessions, observations, workspace };
 }
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
-
 describe("the ACP route against a scripted fake agent", () => {
   it("runs a turn: no client file system or terminal, DMW's MCP over HTTP, mapped updates and usage", async () => {
     const test = setUp("complete");
@@ -118,6 +114,20 @@ describe("the ACP route against a scripted fake agent", () => {
     // Isolated sessions are closed after the turn; the server is not told it was lost.
     expect(test.registry.processCount).toBe(0);
     expect(test.lostSessions).toEqual([]);
+  });
+
+  it("starts the agent with an allow-list of the connector's environment: no key, token or SSH agent (security M-6)", async () => {
+    const secrets = { DMW_TEST_FICTIONAL_API_KEY: "sk-fictional-0000", GITHUB_TOKEN: "ghp_fictional", SSH_AUTH_SOCK: "/tmp/fictional-agent.sock" };
+    for (const [name, value] of Object.entries(secrets)) process.env[name] = value;
+    try {
+      const test = setUp("complete");
+      await test.run();
+      const names = (test.readRecord().environmentNames ?? []).map((name) => name.toUpperCase());
+      expect(names).toContain("PATH");
+      expect(names.filter((name) => Object.keys(secrets).includes(name))).toEqual([]);
+    } finally {
+      for (const name of Object.keys(secrets)) Reflect.deleteProperty(process.env, name);
+    }
   });
 
   it("answers permission requests from the profile, with once options only", async () => {

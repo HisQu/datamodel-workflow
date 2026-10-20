@@ -46,16 +46,26 @@ export function temporaryDirectory(prefix: string): string {
 /** Removes every temporary directory this test file made (see test/support/setup.ts). */
 export function removeTemporaryDirectories(): void {
   for (const directory of createdDirectories.splice(0)) fs.rmSync(directory, { recursive: true, force: true, maxRetries: 3 });
+  fs.rmSync(fakeAgentSettingsFile, { force: true });
+}
+
+/** The fake agent's settings, one file per test process: the agent is started with its path. */
+const fakeAgentSettingsFile = path.join(os.tmpdir(), `dmw-connector-fake-acp-${String(process.pid)}.json`);
+
+/** Picks what the fake agent of `testConfiguration` does next, and where it records what it got. */
+export function useFakeAgent(scenario: string, recordFile?: string): void {
+  fs.writeFileSync(fakeAgentSettingsFile, JSON.stringify({ scenario, recordFile }), "utf8");
 }
 
 /** A configuration with one scripted fake agent and one API route to a local fake server. */
 export function testConfiguration(extraToml = ""): ConnectorConfiguration {
   const nodePath = process.execPath.replaceAll("\\", "/");
   const scriptPath = fakeAgentScript.replaceAll("\\", "/");
+  const settingsPath = fakeAgentSettingsFile.replaceAll("\\", "/");
   return parseConfiguration(
     `
 [agents.fake]
-command = ["${nodePath}", "${scriptPath}"]
+command = ["${nodePath}", "${scriptPath}", "${settingsPath}"]
 profile = "user"
 
 [api_routes.local]

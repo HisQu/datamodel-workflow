@@ -177,6 +177,16 @@ cancel_grace_seconds = 10
   connector's data folder, so the user's other MCP servers, hooks and settings are not
   loaded into a Thread that other people steer (v1 Connect used dedicated `CODEX_HOME`
   and `GEMINI_CLI_HOME` profiles for the same reason). Q-46.
+- **An agent's environment is an allow-list** of the connector's (security review M-6;
+  `src/routes/acp/agentEnvironment.ts`): the operating system and program paths, home and
+  user, locale, temporary folders, proxies and certificate authorities, whether a browser
+  can open, and each pinned adapter's own variables (`CLAUDE_CONFIG_DIR`,
+  `CLAUDE_CODE_EXECUTABLE`, `CLAUDE_CODE_GIT_BASH_PATH`; `CODEX_HOME`, `CODEX_PATH`,
+  `CODEX_CA_CERTIFICATE`) or the configured `profile_environment_variable`. No
+  `*_API_KEY`, token, cloud credential, SSH agent or `NODE_OPTIONS` reaches an agent that
+  other participants steer, for either profile. An agent logs in with its own login
+  (`agents login`), which it keeps in its configuration folder; one that relied on a key
+  in the user's shell must be logged in instead. Tool runs get an empty environment (P-6).
 - Workspaces and profiles are reported to the server by name and access level only,
   never by path ([connector-protocol.md](connector-protocol.md#capability-report)).
 

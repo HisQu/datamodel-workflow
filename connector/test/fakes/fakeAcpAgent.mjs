@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // A scripted ACP agent for tests, built with the ACP SDK's agent side. It never contacts
-// a provider. FAKE_ACP_SCENARIO picks the behaviour; FAKE_ACP_RECORD_FILE receives what
-// the connector sent, so tests can check it.
+// a provider. The JSON file named by its first argument (test/support/fixtures.ts
+// `useFakeAgent`) picks the `scenario` and names the `recordFile` that receives what the
+// connector sent, so tests can check it. Not the environment: the connector passes agents
+// an allow-list of it only (security review M-6).
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -9,8 +11,10 @@ import { Readable, Writable } from "node:stream";
 
 import { agent, methods, ndJsonStream, PROTOCOL_VERSION, RequestError } from "@agentclientprotocol/sdk";
 
-const scenario = process.env.FAKE_ACP_SCENARIO ?? "complete";
-const recordFile = process.env.FAKE_ACP_RECORD_FILE;
+const settingsFile = process.argv[2];
+const settings = settingsFile && fs.existsSync(settingsFile) ? JSON.parse(fs.readFileSync(settingsFile, "utf8")) : {};
+const scenario = settings.scenario ?? "complete";
+const recordFile = settings.recordFile;
 const record = {};
 const sessions = new Map();
 
@@ -92,6 +96,7 @@ function waitForCancel(session) {
 agent({ name: "fake-acp-agent" })
   .onRequest(methods.agent.initialize, (context) => {
     remember("initialize", context.params);
+    remember("environmentNames", Object.keys(process.env).sort());
     return {
       protocolVersion: PROTOCOL_VERSION,
       agentInfo: { name: "fake-agent", title: "Fake agent", version: "0.0.1" },

@@ -5,6 +5,7 @@ import path from "node:path";
 import type { AgentConfiguration } from "../../config/generated/connectorConfiguration.js";
 import { resolveCommand } from "../../process/commandResolution.js";
 import type { ProcessLaunch } from "../../process/processTree.js";
+import { agentBaseEnvironment } from "./agentEnvironment.js";
 
 /** The configuration folder variable of the pinned adapters (CN-3, Q-46). */
 const knownProfileVariables: Readonly<Record<string, string>> = {
@@ -61,9 +62,10 @@ export function agentProfileDirectory(dataDirectory: string, agentId: string): s
 export class AgentProfileError extends Error {}
 
 /**
- * The environment an adapter starts with. A dedicated profile points the agent's own
- * configuration folder at the connector's data folder, so the user's other MCP servers,
- * hooks and settings are not loaded into a Thread other people steer (CN-3).
+ * The environment an adapter starts with: an allow-list of the connector's, never a key
+ * (`agentBaseEnvironment`, security review M-6). A dedicated profile points the agent's
+ * own configuration folder at the connector's data folder, so the user's other MCP
+ * servers, hooks and settings are not loaded into a Thread other people steer (CN-3).
  */
 export function adapterEnvironment(
   agentId: string,
@@ -71,9 +73,9 @@ export function adapterEnvironment(
   dataDirectory: string,
   baseEnvironment: NodeJS.ProcessEnv = process.env,
 ): NodeJS.ProcessEnv {
-  const environment: NodeJS.ProcessEnv = { ...baseEnvironment };
-  if (agent.profile === "user") return environment;
   const variable = agent.profile_environment_variable ?? knownProfileVariables[agent.adapter ?? ""];
+  const environment = agentBaseEnvironment(agent.adapter, variable, baseEnvironment);
+  if (agent.profile === "user") return environment;
   if (variable === undefined) {
     throw new AgentProfileError(`agents.${agentId}: a dedicated profile needs profile_environment_variable`);
   }
