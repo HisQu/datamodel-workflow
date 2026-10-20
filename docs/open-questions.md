@@ -1551,3 +1551,12 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (b) tests the loop MVP 3 is about at a bounded cost. (c) multiplies forms to check against FCO's patterns. (a) leaves ResearchSpace editing out of MVP 3.
 - **Proposal:** (b).
 - **Status:** open.
+
+### Q-130 · Splitting a change set during review
+
+- **Context:** a curator may want to merge the agreed part of a change set and keep discussing the rest. v1 had no split: one generated TBox was accepted or rejected as a whole, unit by unit only for its entities. v2 merges a change set all or nothing ([content.md](components/content.md), FR-VERSION-4), and [curation-ui.md](components/curation-ui.md) does not design a split. The comparison of 2026-10-20 found it missing; Johannes's parity note asks for v1's choices, which a split goes beyond.
+- **Options:** (a) no split: the curator sends back with "split the abbey part out", and the proposer (or an agent in the Thread) makes two change sets; (b) "Move to a new change set" on selected units: one commit removes their statements and items from this change set, and a new change set on the same base adds them, with a link both ways and the discussion of those units moved along; (c) partial merge: merge the approved units only, and leave the rest open on a rebased head.
+- **Input:** (a) needs nothing new and keeps "merge all or nothing" simple; it costs a round trip. (b) keeps all or nothing and the review record per change set; it needs unit-level extraction (the same statement grouping the term units use) and fails where units depend on each other (a new class and the property whose range it is), which the conflict check would then report. (c) breaks FR-VERSION-4 and the rule that a decision names one exact head.
+- **Proposal:** (a) for the MVP; (b) next, refused with the list of dependent units where a selection is not closed.
+- **Status:** open.
+

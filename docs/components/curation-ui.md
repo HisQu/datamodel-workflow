@@ -1,6 +1,7 @@
 # C-B3a · Curation and merge: one review page, candidate proposals, working together
 
-Status: proposed, 2026-10-20 · Owners: web app (`frontend/src/features/reviews/`), module B
+Status: proposed, 2026-10-20; build steps 1 to 3 and v1's remaining merge choices built
+provisionally, awaiting acceptance (2026-10-21, [As built](#as-built-2026-10-21)) · Owners: web app (`frontend/src/features/reviews/`), module B
 for the new records (`dmw.content.candidates`, `dmw.content.reviews` marks and requests) ·
 Revises the M5 review page ([reviews.md](reviews.md), "As built in M5"); keeps R-1 to R-9 ·
 Mockups: [curation-review.html](../mockups/curation-review.html),
@@ -35,7 +36,7 @@ review comes later": this is it), Q-80 (j).
 | Page | What it does well | Why it is hard to use |
 |---|---|---|
 | v2 M5 review (`frontend/src/features/reviews/page/`) | Every function: item cards with plain-language triples, conflicts by level, checks, discussions per item and per change set, decisions, merge with acknowledgement, a "next open item" button | One long column: a card per changed *item* (a whole module is one card), then separate panels for term discussions, conflicts, checks, discussion and decisions. A conflict is far from the change that causes it. Seven panels to scroll. |
-| v1 merge review (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/review/`) | Per entity: add, merge or reject; ranked candidates with lexical, synonym and structural scores; field-level add, replace or reject; an open-decisions counter; "jump to next unresolved"; blocking conflicts | A modal over a modal (UX-7); every entity a full card with every field; raw Turtle editing; one generated TBox against one ontology only (UX-25). |
+| v1 merge review (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/review/`) | Per entity: add, merge or reject; ranked candidates (its API sent lexical, synonym and structural scores; the page showed only the total); field-level add, replace or reject; an open-decisions counter; "jump to next unresolved"; blocking conflicts | A modal over a modal (UX-7); every entity a full card with every field; raw Turtle editing; one generated TBox against one ontology only (UX-25). |
 
 ## What is kept, and where it goes
 
@@ -53,7 +54,9 @@ Nothing is dropped. This table is the test of "the functionality still needs to 
 | Decisions list, approve, request changes, scrap, resubmit, merge with acknowledgement (`DecisionPanel`) | top-bar actions and the decide drawer (CU-7); history in the Conversation row |
 | v1: per entity add, merge, reject; ranked candidates; field choices | candidate proposals inside the term's unit (CU-6) |
 | v1: open-decisions counter, next unresolved, blocking | top bar counters, `n`, open findings (R-3) |
-| v1: Turtle editing of TBox and ABox | gone: send back to the Thread, edit with the ontology browser, or use the ABox view ([abox-view.md](abox-view.md)) |
+| v1: Turtle editing of TBox and ABox | a curator's Turtle edit of a module or shapes graph, and a term rename (IRI), committed onto the reviewed head, on someone else's change set too (`propose_change`); or send back to the Thread, edit with the ontology browser, or use the ABox view ([abox-view.md](abox-view.md)) |
+| v1: download of the proposal (txt, md, json: explanation, TBox, ABox) | "Download": the proposal as Markdown (origin, explanation and history, statements per term, duplicates and resolutions, decisions) and each changed module or shapes graph as Turtle |
+| v1: publish with a version bump and a commit message | merge with an optional release note and version label (major, minor, patch), recorded with the merge decision |
 
 ## Decisions
 
@@ -177,7 +180,7 @@ already exists at the diff base. Record `content_term_candidates`:
 |---|---|
 | `candidate_id`, `change_set_id`, `found_at_head` | identity |
 | `term`, `target` | the new term and the existing term it may duplicate |
-| `scores` | `total` and, where known, `lexical`, `semantic`, `structural` (0 to 1) |
+| `scores` | `total` and, where known, `lexical`, `semantic`, `structural` (0 to 1). v1's API carried a lexical, synonym and structural breakdown, but its page showed only the total; v2 shows the breakdown as evidence |
 | `evidence` | list of `{kind, text}`: `lexical` ("label 'Abtei'@de equals altLabel of Monastery"), `semantic` ("cosine 0.91 on the term cards"), `structural` ("same parent: Religious house"), `usage` ("Monastery is used by 4 examples, 2 questions"), `rationale` (an agent's or person's words) |
 | `source` | `builtin_lexical`, `tool_run` (`ThreadEntryRef` of the `match_equivalent_terms` result), `agent_turn` (`ThreadEntryRef`), or `person` (user ID) |
 | `state`, `resolution` | below |
@@ -186,7 +189,7 @@ already exists at the diff base. Record `content_term_candidates`:
 
 | Source | When | How |
 |---|---|---|
-| Built-in lexical matcher | every head, with the conflict check | normalised labels, alternative labels and local names in all languages, Jaro–Winkler as v1, plus a structural bonus for a shared parent, domain or range. Server-side, pure, no model. |
+| Built-in lexical matcher | every head, with the conflict check | normalised labels, alternative labels and local names in all languages, Jaro–Winkler as v1, plus a structural bonus for a shared parent, domain or range. Only terms of the same kind are compared. Server-side, pure, no model. |
 | The `match_equivalent_terms` sub-workflow | in the Thread, before proposing (Q-80 (j), V-8) | its `item_refs` with scores become proposals through the MCP tool `propose_term_candidates`; embeddings stay on the PC (C-3) |
 | The agent | any turn with the tool | the same tool, with a `rationale` |
 | A person | in review: "May duplicate…" on a term, then pick the target from term search | `source: person` |
@@ -199,15 +202,35 @@ or the curator), committed by the server as one commit:
 
 | Resolution | Edit |
 |---|---|
-| **Keep new** (not a duplicate) | none; optionally "as a narrower term of X" adds `rdfs:subClassOf X` (or `rdfs:subPropertyOf`) |
-| **Merge into X** | removes the new term's declaration; rewrites its IRI to X in every RDF item of the change set (modules, shapes, example output graphs), in competency-question SPARQL (R-5's IRI scanner) and in label-list adjustments; applies the field choices to X |
-| **Drop new** | removes every triple whose subject is the new term; refused with `invalid_value` and the list of uses if other items still use it (then merge, or edit) |
+| **Keep new** (not a duplicate) | none; optionally "as a narrower term of X" adds `rdfs:subClassOf X` (or `rdfs:subPropertyOf`); optionally **into module M**: the new term's statements move from the change set's modules into ontology module M (v1 refactor `merge/decisions.py`: an add names its target document) |
+| **Merge into X** | X must be of the same kind (below). The new term's declaration (`rdf:type`) goes. Each other statement about it follows the field choice of its predicate. Every use of its IRI in the change set's own items is rewritten to X in the same commit: statements of its modules and shapes that name it as object or predicate (inside blank-node axioms too), example output graphs, competency-question SPARQL (R-5's scanner: full IRIs and prefixed names, not strings or comments) and label-list term links |
+| **Drop new** | every statement that names the new term goes from the change set's RDF items (a blank-node axiom as a whole), and its label-list links go; refused with `invalid_value` and the list while a competency question of the change set asks about it, since a query cannot lose its term (merge instead, or edit the question) |
 
-**Field choices** (v1's add, replace, reject per predicate): for each annotation predicate
-where the new term has values X lacks or differs in, `add` to X, `replace` X's values, or
-`skip`. Defaults come from configuration (`[content.candidates.field_defaults]`: `skip`
-for labels and definitions, `add` for alternative labels and examples, so X's identity
-stays unless someone chooses otherwise). Collapsed by default: "Field choices · 2 differ".
+Uses outside the change set cannot name a term it adds; once another change set uses it,
+the conflict check reports those uses as for any changed term (R-5). The resolution keeps
+a **dropped-statements report**: per edited item, how many uses were rewritten and how
+many statements were added and removed, and the statements removed without a replacement
+(skipped fields, dropped uses) in N-Triples, up to the diff listing limit. v1 returned only
+a count and the dropped subjects of its ABox step (`abox_dropped_triples`,
+`abox_dropped_subjects` in `ontology_merge_review.py`), and its page never showed them.
+
+**Type compatibility.** A merge target must be a term of the same kind: a class onto a
+class, an object property onto an object property, a datatype property onto a datatype
+property, an annotation property onto an annotation property, an individual onto an
+individual. Otherwise `invalid_value` ("Incompatible kinds"), as v1's refactor refused
+(`merge/decisions.py`, `ontology.merge.target.incompatible_type`). v1 also allowed object
+onto datatype properties; v2 does not, since OWL keeps the two apart. The matcher and
+`propose_term_candidates` propose same-kind targets only.
+
+**Field choices** (v1's add, replace, reject per predicate): for each predicate but
+`rdf:type` where the new term has values X lacks, `add` to X, `replace` X's values in the
+same languages, or `skip`. As in v1, an added label (`rdfs:label`, `skos:prefLabel`)
+becomes an alternative label of X unless X has it already, and a replaced label replaces
+X's label in that language; identical fields have nothing to choose. Defaults come from
+configuration (`[content.candidates.field_defaults]`: `skip` for labels and definitions,
+`add` for alternative labels and examples, `other_fields` (`skip`) for the rest, so X's
+identity stays unless someone chooses otherwise; v1 defaulted to add). The page shows the
+two terms side by side, field by field, and folds identical fields away.
 
 The edits come from one pure function, `term_resolution_edits(head contents, term,
 target, resolution, field choices) → ItemEdit[]` (content D-17 patches), tested offline.
@@ -224,7 +247,7 @@ stateDiagram-v2
 - An open proposal stays open across heads while its term and target exist (the evidence
   is about the terms, not the head).
 - **At merge:** open proposals with `total` at or above `[content.candidates]
-  review_threshold` (0.75) are open findings: they need a resolution or the merge
+  review_threshold` (0.85; the spec proposed 0.75, raised provisionally on 2026-10-21 after the RG trial, where Jaro–Winkler gave unrelated labels 0.75 to 0.8) are open findings: they need a resolution or the merge
   acknowledgement (R-3), like a conflict. Below the threshold they show as `info`.
 
 ```mermaid
@@ -448,7 +471,7 @@ two pending terms; Ada merges with one acknowledgement.
 
 ## Open points
 
-New: Q-85 (are marks visible to the team before a decision?). Kept: Q-40 (answered:
+New: [Q-130](../open-questions.md#q-130--splitting-a-change-set-during-review) (splitting a change set during review: not designed, not built). Q-85 (are marks visible to the team before a decision?). Kept: Q-40 (answered:
 inconsistency blocks), Q-41 (answered: merge per term), Q-75. Thresholds and field
 defaults are configuration.
 
@@ -458,3 +481,44 @@ None. v1's merge review (`OntologyReviewPanel.tsx`, `OntologyMergeEntityCard.tsx
 `ontologyMergeDecisionState.ts`, types in `src/types/ontologyMergeReview.ts`) is design
 evidence for CU-6 (operations, ranked candidates with lexical, synonym and structural
 confidence, field actions) and CU-2 (counter, next unresolved). No code is carried.
+
+## As built (2026-10-21)
+
+Built provisionally, awaiting acceptance: build order steps 1 to 3 and v1's remaining merge
+choices (Johannes, 2026-10-20: "the merging is very important to be complete"). Step 4
+(presence, review requests), CU-4 and the CU-10 inbox are not built yet.
+
+- **Server:** `dmw.content.candidates` (the model and its state machine; the pure lexical
+  matcher `lexical.py`; `statements.py`; `comparison.py` for the side-by-side view;
+  `resolution.py` with `term_resolution_edits`, `require_compatible` and
+  `term_rename_edits`); `dmw.content.reviews.units` (unit keys and digests from the whole
+  diff) and `marks.py` (carry-over by digest); services `candidate_matching.py` (runs after
+  every conflict check of an open or sent-back change set), `candidates.py` (propose, list,
+  resolve, dismiss, rename) and `review_marks.py`; MongoDB records `content_term_candidates`
+  and `content_review_marks`. A resolution commits without checks, is recorded with its
+  proposal, and then the checks run, so the matcher on the new head finds it resolved.
+  Open proposals at or above `review_threshold` are open findings (R-3,
+  `open_candidate_count`): a merge needs their resolution or the acknowledgement. Settings:
+  `[content.candidates]`.
+- **Routes:** `GET|POST /content/change-sets/{id}/candidates`, `POST …/candidates/{c}/resolve`
+  and `…/dismiss`, `POST …/term-renames`, `GET …/units`, `PUT …/marks` (the unit key in the
+  body, since term keys hold IRIs). The merge takes an optional `release_note` and
+  `version_bump`.
+- **MCP:** `propose_term_candidates` (`dmw.api.mcp.tools.curation`): `tool_run` with the entry
+  of the `match_equivalent_terms` result, else `agent_turn`. It is not yet in the endpoint's
+  registry: the step catalogue (`dmw.threads.preparation.catalogue`, the engine lane's) must
+  list it in the same commit, and a test holds the two together.
+- **Web app:** `/reviews/<change set>?unit=<unit key>` (a query parameter, not a path segment:
+  unit keys hold IRIs). `outline/` (`reviewOutline.ts`: groups, order, filters, the
+  open-decisions counter, next unresolved), `focus/` (term, item, affected and check units,
+  the Turtle editor, rename, technical details), `candidates/` (targets with the score
+  breakdown and evidence, the side-by-side comparison, keep · merge into · drop with field
+  and module choices, dismiss, "may duplicate another term"), `context/` (who decides, marks,
+  the unit's discussion), `decide/` (download), `state/keyboard.ts`. The conversation unit is
+  the overview: decision history, term discussions, term alignments
+  (`TermAlignmentsPanel`), every conflict by level with rerun, and the checks. The change-set
+  picker offers other people's open change sets to anyone with `propose_change`. The M5
+  pieces that stay are in `page/`, and the inbox is still M5's `list/`.
+- **Not built:** CU-4 (label lists in review), the CU-10 inbox sections, presence and review
+  requests (step 4), bulk actions (CU-9), `usage` evidence from the matcher, and a split
+  (Q-130). Marks are visible to the team, as Q-85's proposal (a).

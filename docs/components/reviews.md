@@ -407,6 +407,16 @@ classification.
   remaining example conflict; a Thread's reply turn (answered by a fake connector) was saved
   as a Workflow, reviewed and merged into the library.
 
+- **Curation (2026-10-21, built provisionally, awaiting acceptance):** the review page is
+  [curation-ui.md](curation-ui.md)'s three panes over review units, with per-unit marks
+  (`content_review_marks`) and candidate proposals (`content_term_candidates`); see its
+  As built. R-3's open findings also count open possible duplicates at or above
+  `[content.candidates] review_threshold` (`open_candidate_count`), so a merge needs their
+  resolution or the acknowledgement. A merge decision may carry a release note and a
+  version label (`major`, `minor`, `patch`: v1's publish dialog), stored with the decision
+  (`release`); the merge reason stays the record. M5's browser-only "looked at" is gone;
+  marks replace it.
+
 ## Carry-over
 
 None. The v1 merge review (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/review/`:
