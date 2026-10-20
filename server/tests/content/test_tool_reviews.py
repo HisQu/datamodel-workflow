@@ -9,11 +9,14 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content import CreateItem, ItemLocation, ProjectItemKind, ReviewDecisionKind
+from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
+from dmw.content.process.definition_values import FloatingItemSelector
+from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.tools import parse_tool
 from dmw.content.reviews.rules import requires_second_reviewer
 from dmw.kernel.config import SecondReviewerPolicy
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.ids import ItemId, ProjectId, UserId
 from tests.content.test_process_item_formats import TOOL_FILE
 
 if TYPE_CHECKING:
@@ -122,3 +125,72 @@ def test_the_policy_decides_when_a_second_reviewer_is_needed(
 def test_the_shipped_default_is_when_shared(settings: DmwSettings) -> None:
     reviews = settings.content.reviews
     assert reviews.executable_items_require_second_reviewer is SecondReviewerPolicy.WHEN_SHARED
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "path",
+    [
+        "scripts/run.py",
+        "assets/run.js",
+        "references/run.ps1",
+        "scripts/run",
+        "references/guide.MD",
+        None,
+    ],
+)
+async def test_skill_review_depends_on_bundled_files(
+    content_module: ContentModule, path: str | None
+) -> None:
+    artifact_id = ItemId.generate()
+    artifact = ArtifactContent(
+        kind="artifact",
+        name="Fictional file",
+        media_type=ArtifactMediaType.MARKDOWN,
+        schema="markdown",
+        derived_from=(),
+        content="Fictional file.",
+    )
+    skill = SkillContent(
+        kind="skill",
+        name="fictional-skill",
+        description="Fictional instructions.",
+        body="Read the guide.",
+        files=()
+        if path is None
+        else (BundledArtifact(path=path, artifact=FloatingItemSelector(item=str(artifact_id))),),
+    )
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=ProjectId.generate(),
+        title="Fictional skill",
+        edits=[CreateItem(artifact, item_id=artifact_id), CreateItem(skill)],
+        actor=AUTHOR,
+    )
+    item = next(item for item in view.diff.items if item.kind is ProjectItemKind.SKILL)
+    location = ItemLocation(kind=item.kind, item_id=item.item_id)
+    review = await content_module.reviews.decide(
+        view.record.change_set_id,
+        kind=ReviewDecisionKind.APPROVE,
+        reviewed_head=view.diff.head,
+        covered_items=frozenset({location}),
+        comment="",
+        actor=AUTHOR,
+        project_is_shared=True,
+    )
+    executable = path is not None and not path.lower().endswith(".md")
+    assert (location in review.summary.uncovered) is executable
+    assert (location in review.summary.caller_covered) is not executable
+    if executable:
+        with pytest.raises(DmwError) as raised:
+            await _merge(content_module, view, location, actor=AUTHOR, shared=True)
+        assert raised.value.details["second_reviewer_items"] == [str(location.item_id)]
+        approved = await content_module.reviews.decide(
+            view.record.change_set_id,
+            kind=ReviewDecisionKind.APPROVE,
+            reviewed_head=view.diff.head,
+            covered_items=frozenset({location}),
+            comment="",
+            actor=OTHER_CURATOR,
+            project_is_shared=True,
+        )
+        assert location not in approved.summary.uncovered

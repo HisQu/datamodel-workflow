@@ -14,9 +14,11 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.model.change_sets import ChangeSetState
 from dmw.content.model.collections import CollectionKind
 from dmw.content.model.project_items import ChangeSetDiff, ChangeSetView
+from dmw.content.process.skills import parse_skill
 from dmw.content.project.item_diffs import diff_items
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
-from dmw.content.project.item_kinds import item_location_of_path
+from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
+from dmw.content.project.project_repository import required_blob
 from dmw.content.services.check_runs import run_checks_at
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.ports import CommitDescription
@@ -221,6 +223,35 @@ class ProjectChangeSetService:
             return _touched(store, self._diff_base(store, record, head), head)
 
         return await in_worker_thread(read_touched)
+
+    async def executable_skills(self, change_set_id: ChangeSetId) -> frozenset[ItemLocation]:
+        """Skills with any non-Markdown bundle, at either side of the reviewed diff.
+
+        Checking the base too covers removal of script files and deletion of a skill.
+        """
+        record, collection = await self.project_change_set(change_set_id)
+
+        def read_skills() -> frozenset[ItemLocation]:
+            store = self._context.open_store(collection.collection_id)
+            head = _displayed_head(store, record)
+            base = self._diff_base(store, record, head)
+            executable: set[ItemLocation] = set()
+            for change in store.changed_files(base, head):
+                item = item_location_of_path(change.path)
+                if item is None or item.kind is not ProjectItemKind.SKILL:
+                    continue
+                for revision in (base, head):
+                    stored = store.read_file(revision, change.path)
+                    if stored is not None:
+                        skill = parse_skill(required_blob(store, stored.blob)).content
+                        if any(
+                            not file.path.lower().endswith((".md", ".markdown"))
+                            for file in skill.files
+                        ):
+                            executable.add(item)
+            return frozenset(executable)
+
+        return await in_worker_thread(read_skills)
 
     async def authors(self, change_set_id: ChangeSetId) -> frozenset[UserId]:
         """Who opened the change set or committed to it: whoever wrote what it proposes

@@ -24,6 +24,7 @@ from dmw.content.reviews.model import (
     ReviewView,
 )
 from dmw.content.reviews.rules import (
+    ReviewRestrictions,
     counted_coverage,
     inconsistency_check_ids,
     open_findings,
@@ -85,17 +86,15 @@ class ReviewService:
         conflict_check = await records.conflict_checks.latest_for(change_set_id, head)
         decisions = await records.review_decisions.list_for(change_set_id)
         touched = [ItemLocation(kind=item.kind, item_id=item.item_id) for item in view.diff.items]
-        barred = await self._barred_authors(
-            change_set_id, touched, project_is_shared=project_is_shared
-        )
+        restrictions = await self._restrictions(change_set_id, project_is_shared=project_is_shared)
         if caller is not None:
-            caller_covered = counted_coverage(caller_covered, caller, barred_authors=barred)
+            caller_covered = counted_coverage(caller_covered, caller, restrictions=restrictions)
         return ReviewView(
             change_set=view,
             conflict_check=conflict_check,
             decisions=tuple(reversed(decisions)),
             summary=review_summary(
-                touched, decisions, head, caller_covered=caller_covered, barred_authors=barred
+                touched, decisions, head, caller_covered=caller_covered, restrictions=restrictions
             ),
             open_findings=open_findings(view.check_run, conflict_check),
         )
@@ -200,18 +199,16 @@ class ReviewService:
                 project_is_shared=project_is_shared,
             )
         touched = await self._project_change_sets.touched_items(change_set_id)
-        barred = await self._barred_authors(
-            change_set_id, touched, project_is_shared=project_is_shared
-        )
+        restrictions = await self._restrictions(change_set_id, project_is_shared=project_is_shared)
         uncovered = uncovered_items(
             touched,
             decisions,
             reviewed_head,
-            merger_covered=counted_coverage(covered_items, actor, barred_authors=barred),
-            barred_authors=barred,
+            merger_covered=counted_coverage(covered_items, actor, restrictions=restrictions),
+            restrictions=restrictions,
         )
         if uncovered:
-            raise _approvals_missing(uncovered, barred_authors=barred)
+            raise _approvals_missing(uncovered, restrictions=restrictions)
         await self._require_consistent(change_set_id, reviewed_head)
         acknowledged = await self._acknowledged(change_set_id, reviewed_head, acknowledgement)
         await self._record(
@@ -281,22 +278,20 @@ class ReviewService:
         decisions = await records.review_decisions.list_for(change_set_id)
         check_run = await records.check_runs.latest_for(change_set_id, head)
         conflict_check = await records.conflict_checks.latest_for(change_set_id, head)
-        barred = await self._barred_authors(
-            change_set_id, touched, project_is_shared=project_is_shared
-        )
+        restrictions = await self._restrictions(change_set_id, project_is_shared=project_is_shared)
         return ReviewListEntry(
             record=record,
             head=head,
             touched_count=len(touched),
             uncovered_count=len(
                 uncovered_items(
-                    touched, decisions, head, merger_covered=frozenset(), barred_authors=barred
+                    touched, decisions, head, merger_covered=frozenset(), restrictions=restrictions
                 )
             ),
             check_status=check_run.report.status if check_run is not None else None,
             conflict_counts=conflict_check.outcome.counts if conflict_check is not None else None,
             caller_covered=counted_coverage(
-                await coverage_of(project_id, touched), caller, barred_authors=barred
+                await coverage_of(project_id, touched), caller, restrictions=restrictions
             ),
             caller_approved_head=any(
                 decision.reviewer == caller
@@ -307,21 +302,24 @@ class ReviewService:
             last_decision_at=decisions[-1].at if decisions else None,
         )
 
-    async def _barred_authors(
+    async def _restrictions(
         self,
         change_set_id: ChangeSetId,
-        touched: Sequence[ItemLocation],
         *,
         project_is_shared: bool,
-    ) -> frozenset[UserId]:
+    ) -> ReviewRestrictions:
         """The authors whose coverage does not count for the change set's executable items
         (R-2, four eyes); empty where the policy does not apply or nothing is executable."""
-        if not any(item.kind.is_executable for item in touched) or not requires_second_reviewer(
+        if not requires_second_reviewer(
             self._context.executable_items_require_second_reviewer,
             project_is_shared=project_is_shared,
         ):
-            return frozenset()
-        return await self._project_change_sets.authors(change_set_id)
+            return ReviewRestrictions()
+        skills = await self._project_change_sets.executable_skills(change_set_id)
+        return ReviewRestrictions(
+            authors=await self._project_change_sets.authors(change_set_id),
+            executable_skills=skills,
+        )
 
     async def _current(
         self, change_set_id: ChangeSetId, reviewed_head: GitObjectId
@@ -433,12 +431,14 @@ class ReviewService:
 
 
 def _approvals_missing(
-    uncovered: Sequence[ItemLocation], *, barred_authors: frozenset[UserId]
+    uncovered: Sequence[ItemLocation], *, restrictions: ReviewRestrictions
 ) -> DmwError:
-    second_reviewer = [item for item in uncovered if item.kind.is_executable and barred_authors]
+    second_reviewer = [
+        item for item in uncovered if restrictions.is_executable(item) and restrictions.authors
+    ]
     message = "Every touched item needs an approval by one of its curators on this head."
     if second_reviewer:
-        message += " Tools need a curator who did not write the change set."
+        message += " Executable items need a curator who did not write the change set."
     return DmwError(
         ErrorCode.REVIEW_APPROVALS_MISSING,
         message,

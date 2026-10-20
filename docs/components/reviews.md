@@ -86,12 +86,14 @@ still count; the decision names who approved and what they covered then (Q-67).
 PC of whoever hosts a Thread, so in a shared project its author must not be its only
 reviewer. Where `[content.reviews] executable_items_require_second_reviewer` applies, an
 approval or merge by one of the change set's authors (who opened it or committed to it)
-does not cover its tool items; another curator of `tool` must approve them on the head.
+does not cover its executable items; another curator of that kind must approve them on the head.
 The author may still merge once that approval exists. `"when_shared"` (default) applies
 it when the project has more than one member, so a project of one still merges its own
 tools; `"always"` and `"never"` do what they say. `creator_curates` is unchanged for every
-other kind. `review_approvals_missing` then also lists `second_reviewer_items`. Skills pin
-their tools, so a tool is reviewed as itself.
+other kind. `review_approvals_missing` then also lists `second_reviewer_items`. Skills with any bundled file other than Markdown (`.md` or `.markdown`, case-insensitive)
+also count as executable. Both sides of the reviewed diff are checked, including deleted
+skills. Text-only skills retain ordinary review coverage. Bundled tools are also reviewed
+as tools themselves.
 
 ### R-3 · Inconsistency blocks a merge; other open findings need an acknowledgement (Q-40)
 
@@ -378,6 +380,11 @@ New: Q-67 (coverage when assignments change), Q-68 (per-project conflict rules),
 (a few-shot example selector), Q-70 (who resolves issues).
 
 ## As built in M5
+
+Security follow-up (2026-10-20): the four-eyes rule covers tools and skills with any
+non-Markdown bundled file, checked at both the base and head. Text-only skills retain
+ordinary coverage. Review details, lists, recorded approvals and merge use that same
+classification.
 
 - **Server:** `dmw.content.reviews` (model, pure rules), `dmw.content.conflicts` (model,
   term changes, SPARQL term scan, item usage, findings, the checker),

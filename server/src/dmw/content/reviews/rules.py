@@ -6,9 +6,11 @@ service gathers the inputs and enforces the outcomes; nothing here reads or writ
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.conflicts.model import ConflictLevel
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.reviews.model import (
     ItemCoverage,
     OpenFindings,
@@ -73,14 +75,26 @@ def requires_second_reviewer(policy: SecondReviewerPolicy, *, project_is_shared:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class ReviewRestrictions:
+    authors: frozenset[UserId] = frozenset()
+    executable_skills: frozenset[ItemLocation] = frozenset()
+
+    def is_executable(self, item: ItemLocation) -> bool:
+        return item.kind is ProjectItemKind.TOOL or item in self.executable_skills
+
+
+_NO_RESTRICTIONS: Final = ReviewRestrictions()
+
+
 def counted_coverage(
-    covered: frozenset[ItemLocation], reviewer: UserId, *, barred_authors: frozenset[UserId]
+    covered: frozenset[ItemLocation], reviewer: UserId, *, restrictions: ReviewRestrictions
 ) -> frozenset[ItemLocation]:
     """What a reviewer's coverage counts for: never the executable items of a change set
-    they wrote, where four eyes apply. `barred_authors` is empty where they do not."""
-    if reviewer not in barred_authors:
+    they wrote, where four eyes apply. `restrictions.authors` is empty where they do not."""
+    if reviewer not in restrictions.authors:
         return covered
-    return frozenset(item for item in covered if not item.kind.is_executable)
+    return frozenset(item for item in covered if not restrictions.is_executable(item))
 
 
 def uncovered_items(
@@ -89,7 +103,7 @@ def uncovered_items(
     head: GitObjectId,
     *,
     merger_covered: frozenset[ItemLocation],
-    barred_authors: frozenset[UserId] = frozenset(),
+    restrictions: ReviewRestrictions = _NO_RESTRICTIONS,
 ) -> tuple[ItemLocation, ...]:
     """Touched items no approval (or merge) on `head`, nor the merger, covers (R-2). The
     caller counts `merger_covered` already."""
@@ -97,7 +111,7 @@ def uncovered_items(
     for decision in decisions:
         if decision.kind in _APPROVING and decision.reviewed_head == head:
             covered |= counted_coverage(
-                decision.covered_items, decision.reviewer, barred_authors=barred_authors
+                decision.covered_items, decision.reviewer, restrictions=restrictions
             )
     return tuple(item for item in touched if item not in covered)
 
@@ -108,7 +122,7 @@ def review_summary(
     head: GitObjectId,
     *,
     caller_covered: frozenset[ItemLocation],
-    barred_authors: frozenset[UserId] = frozenset(),
+    restrictions: ReviewRestrictions = _NO_RESTRICTIONS,
 ) -> ReviewSummary:
     """`caller_covered` is counted already (`counted_coverage`)."""
     coverage = tuple(
@@ -122,7 +136,7 @@ def review_summary(
                     and decision.reviewed_head == head
                     and item
                     in counted_coverage(
-                        decision.covered_items, decision.reviewer, barred_authors=barred_authors
+                        decision.covered_items, decision.reviewer, restrictions=restrictions
                     )
                 )
             ),
@@ -133,7 +147,7 @@ def review_summary(
     for decision in sorted(decisions, key=lambda decision: decision.at, reverse=True):
         latest.setdefault(decision.reviewer, decision)
     uncovered = uncovered_items(
-        touched, decisions, head, merger_covered=frozenset(), barred_authors=barred_authors
+        touched, decisions, head, merger_covered=frozenset(), restrictions=restrictions
     )
     return ReviewSummary(
         head=head,
@@ -147,6 +161,6 @@ def review_summary(
             decisions,
             head,
             merger_covered=caller_covered,
-            barred_authors=barred_authors,
+            restrictions=restrictions,
         ),
     )
