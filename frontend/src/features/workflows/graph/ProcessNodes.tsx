@@ -30,9 +30,10 @@ function CardBody({ data }: { data: ProcessFlowNode["data"] }) {
         <span className="app-text-muted min-w-0 flex-1 truncate text-xs">{text.kind}</span>
         {state === null ? null : <StepStateChip state={state} />}
       </span>
-      <NodeTitle node={node} title={text.title} stretched={true} className="line-clamp-2 text-sm leading-snug" />
-      <span className="mt-auto min-w-0">
-        {text.detail === null ? null : <span className="app-text-muted block truncate text-xs" title={text.detail}>{text.detail}</span>}
+      <NodeTitle node={node} title={text.title} stretched={true} className="line-clamp-2 shrink-0 text-sm leading-snug" />
+      {/* One row, so that a long title keeps its two lines on the fixed-height card. */}
+      <span className="mt-auto flex min-w-0 items-baseline gap-2">
+        {text.detail === null ? null : <span className="app-text-muted min-w-0 flex-1 truncate text-xs" title={text.detail}>{text.detail}</span>}
         <NodeControls node={node} title={text.title} />
       </span>
     </>

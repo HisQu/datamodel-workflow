@@ -49,7 +49,7 @@ export function NodeControls({ node, title }: { node: GraphNode; title: string }
     return null;
   }
   return (
-    <span className="nodrag nopan relative z-10 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+    <span className="nodrag nopan relative z-10 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-0.5">
       {node.kind !== "step" && node.expandable ? (
         <button
           type="button"
