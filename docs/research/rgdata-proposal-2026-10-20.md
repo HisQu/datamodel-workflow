@@ -236,9 +236,9 @@ seed manifest/transport tests pass. The running baseline server has no auto-relo
 
 Cleanup: the owned `dmw-rg-baseline-verify` container and its disposable volumes
 were removed after testing (**204.6 MiB** allocated data reclaimed). The MongoDB
-image and final generation cache remain for reuse. Automatic approval review
-rejected deletion of the superseded `conversion-a992b731980fdf1a` cache with
-?blocked by policy?; it remains in place. Baseline data stores are retained.
+image and final generation cache remain for reuse. The superseded
+`conversion-a992b731980fdf1a` cache (52 MB) was removed afterwards by the
+orchestrator. Baseline data stores are retained.
 
 
 <!-- rg-baseline-timings:start -->
