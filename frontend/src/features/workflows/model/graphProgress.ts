@@ -10,7 +10,7 @@ export function graphProgress(graph: WorkflowGraph, progress: Readonly<Record<st
   const states = new Map<string, StepProgressState>();
   const entries = Object.entries(progress);
   for (const node of graph.nodes) {
-    if (node.kind === "artifact" || node.progressKey === null) {
+    if (node.kind === "artifact" || node.kind === "selection" || node.progressKey === null) {
       continue;
     }
     if (node.kind === "step") {

@@ -3,27 +3,43 @@ import type { ListedItem, ProcessItem } from "../../../api/content/processItemsA
 import {
   ANNOTATE_AND_MODEL,
   BUILD_GUIDELINE,
+  CORPUS_DESCRIPTION,
+  CORPUS_ITEM,
   GUIDELINE,
   GUIDELINE_ITEM,
+  LABEL_LIST,
+  LABEL_LIST_ITEM,
   PREPARE_SUBJECT,
   STEPS,
   WORKFLOWS,
 } from "../model/processFixtures";
 import { loadProcess, type ProcessReader } from "./processCatalogue";
 
-function fixtureReader(reads: string[]): ProcessReader {
+interface FixtureOptions {
+  readonly guideline?: typeof GUIDELINE;
+  readonly roles?: ReadonlyMap<string, string>;
+}
+
+function fixtureReader(reads: string[], { guideline = GUIDELINE, roles = new Map([["corpus_description", CORPUS_ITEM], ["label_list", LABEL_LIST_ITEM]]) }: FixtureOptions = {}): ProcessReader {
   const items = new Map<string, ProcessItem>([
     ...WORKFLOWS.map((workflow) => [workflow.reference, { kind: "workflow", workflow }] as const),
     ...STEPS.map((step) => [step.reference, { kind: "step", step }] as const),
-    [GUIDELINE.reference, { kind: "artifact", artifact: GUIDELINE }],
+    [guideline.reference, { kind: "artifact", artifact: guideline }],
+    [CORPUS_DESCRIPTION.reference, { kind: "artifact", artifact: CORPUS_DESCRIPTION }],
+  ]);
+  const listing = new Map<string, ListedItem>([
+    [GUIDELINE_ITEM, { kind: "artifact", reference: guideline.reference, name: guideline.name }],
+    [CORPUS_ITEM, { kind: "artifact", reference: CORPUS_DESCRIPTION.reference, name: CORPUS_DESCRIPTION.name }],
+    [LABEL_LIST_ITEM, { kind: "label_list", reference: LABEL_LIST.reference, name: LABEL_LIST.name }],
   ]);
   return {
     readItem: (reference) => {
       reads.push(reference);
-      return Promise.resolve(items.get(reference) ?? { kind: "other", reference });
+      return Promise.resolve(items.get(reference) ?? { kind: "other", item: { reference, name: reference, kind: "other" } });
     },
-    findLatestItems: (itemIds) =>
-      Promise.resolve(new Map<string, ListedItem>([...itemIds].filter((id) => id === GUIDELINE_ITEM).map((id) => [id, { kind: "artifact", reference: GUIDELINE.reference }]))),
+    findLatestItems: (itemIds) => Promise.resolve(new Map([...listing].filter(([id]) => itemIds.has(id)))),
+    findRoleBindings: () => Promise.resolve(roles),
+    listWorkflows: () => Promise.resolve(WORKFLOWS.map((workflow) => workflow.reference)),
   };
 }
 
@@ -34,9 +50,29 @@ describe("loadProcess", () => {
     expect(workflow.reference).toBe(ANNOTATE_AND_MODEL);
     expect([...catalogue.workflows.keys()].sort()).toEqual([ANNOTATE_AND_MODEL, BUILD_GUIDELINE, PREPARE_SUBJECT].sort());
     expect(catalogue.steps.has("step-render@1")).toBe(true);
-    // The floating guideline read is known by its item ID; the label list is not an artifact.
-    expect([...catalogue.artifacts.keys()]).toEqual([GUIDELINE_ITEM]);
+    expect(catalogue.artifacts.get(GUIDELINE_ITEM)).toEqual(GUIDELINE);
     expect(new Set(reads).size).toBe(reads.length);
+  });
+
+  it("resolves roles through the project's bindings, and knows non-artifacts from the listing alone", async () => {
+    const reads: string[] = [];
+    const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, fixtureReader(reads));
+    expect(catalogue.artifacts.get("role:corpus_description")).toEqual(CORPUS_DESCRIPTION);
+    expect(catalogue.namedItems.get("role:label_list")).toEqual(LABEL_LIST);
+    expect(reads).not.toContain(LABEL_LIST.reference);
+  });
+
+  it("leaves a role the project does not bind unresolved", async () => {
+    const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, fixtureReader([], { roles: new Map() }));
+    expect(catalogue.artifacts.has("role:corpus_description")).toBe(false);
+    expect(catalogue.namedItems.has("role:label_list")).toBe(false);
+  });
+
+  it("finds the Workflow that proposes an artifact made by hand", async () => {
+    const byHand = { ...GUIDELINE, madeBy: null };
+    const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, fixtureReader([], { guideline: byHand }));
+    expect([...catalogue.declaredProducers]).toEqual([[GUIDELINE_ITEM, BUILD_GUIDELINE]]);
+    expect(catalogue.workflows.has(BUILD_GUIDELINE)).toBe(true);
   });
 
   it("fails when the reference is not a Workflow", async () => {

@@ -6,7 +6,7 @@ import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "./stepNames";
 const stepUse = (key: string, step: string): StepUse => ({ kind: "step", key, role: "main", step, start: "automatic", inputBindings: {} });
 const subWorkflow = (key: string, workflow: string): SubWorkflowUse => ({ kind: "workflow", key, role: "main", workflow });
 const workflow = (reference: string, name: string, steps: WorkflowDefinition["steps"]): WorkflowDefinition => ({ reference, name, description: "", steps, exports: {} });
-const step = (reference: string, name: string): StepSummary => ({ reference, name, description: "", kind: "agent", tool: null, itemReads: [] });
+const step = (reference: string, name: string): StepSummary => ({ reference, name, description: "", kind: "agent", tool: null, selectorReads: [], proposes: null });
 
 const inner = workflow("prepare@1", "Prepare the document", [stepUse("expand", "expand@1")]);
 const root = workflow("modelling@1", "Modelling mode", [
@@ -19,6 +19,8 @@ const process: LoadedProcess = {
     workflows: new Map([["modelling@1", root], ["prepare@1", inner]]),
     steps: new Map([["expand@1", step("expand@1", "Expand the entry")], ["review@2", step("review@2", "Review the annotations")]]),
     artifacts: new Map(),
+    namedItems: new Map(),
+    declaredProducers: new Map(),
   },
 };
 

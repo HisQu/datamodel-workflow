@@ -75,7 +75,7 @@ export function useEditorCatalogue(draft: WorkflowContent, base: ProcessCatalogu
       }
     }
     const pending = [...requested].filter((reference) => !reads.has(reference)).length;
-    return { catalogue: { workflows, steps, artifacts: base.artifacts }, ports, pending };
+    return { catalogue: { ...base, workflows, steps }, ports, pending };
   }, [base, reads, requested]);
 }
 

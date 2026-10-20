@@ -25,8 +25,8 @@ export const GRAPH_LAYOUT = {
   nodeHeight: 88,
   /** Inside an expanded frame, around its content. */
   framePadding: 20,
-  /** Above an expanded frame's content: its title and the collapse button. */
-  frameHeader: 56,
+  /** Above an expanded frame's content: its kind, a title of up to two lines, the collapse button. */
+  frameHeader: 84,
   /** Between pipeline steps. */
   stepGap: 64,
   /** Between the input band and the pipeline. */

@@ -1,22 +1,32 @@
-import type {
-  ArtifactSummary,
-  OutputPartReference,
-  ProcessCatalogue,
-  StepSummary,
-  WorkflowDefinition,
-  WorkflowDefinitionStep,
-  WorkflowStepStart,
+import {
+  itemIdOf,
+  targetKey,
+  type ArtifactSummary,
+  type NamedItem,
+  type OutputPartReference,
+  type ProcessCatalogue,
+  type SelectorRead,
+  type StepSummary,
+  type WorkflowDefinition,
+  type WorkflowDefinitionStep,
+  type WorkflowStepStart,
 } from "../../../api/content/processDefinitions";
 
 /**
  * The Workflow view's graph, as plain data (processes.md P-14). The main pipeline is one
  * row; input steps, sub-workflows and artifact sources stay collapsed until the user
  * expands them, so the default view is the pipeline and each input opens to its actual
- * complexity. React Flow only draws what this returns; positions come from `graphLayout`.
+ * complexity. Item selections (a label list, the competency questions, few-shot examples)
+ * sit with the inputs too. React Flow only draws what this returns; positions come from
+ * `graphLayout`.
  *
  * Node IDs of steps are the runner's flattened keys (`<outer key>.<inner key>`, P-13), so a
  * Thread's step progress lands on the right node. Nodes inside an artifact's producing
  * Workflow belong to another Thread and carry no progress key.
+ *
+ * Steps are numbered by their place in their Workflow, in run order, and a sub-workflow's
+ * steps within it: `1`, `1.1`, `2`. The list view and a Thread's step list use the same
+ * numbers (`stepNumbers`). Steps of an artifact's producing Workflow are not numbered.
  */
 
 /** Which row of its level a node sits in: the pipeline, or the inputs above it. */
@@ -36,6 +46,8 @@ export interface StepGraphNode extends GraphNodeBase {
   readonly stepKey: string;
   /** The key of the step in a Thread's progress, or `null` outside the Thread's Workflow. */
   readonly progressKey: string | null;
+  /** Its place in the Workflow, such as `2` or `1.1`; `null` outside the Workflow shown. */
+  readonly number: string | null;
   readonly start: WorkflowStepStart;
   readonly reference: string;
   /** `null` when the step version could not be read. */
@@ -46,6 +58,7 @@ export interface SubWorkflowGraphNode extends GraphNodeBase {
   readonly kind: "sub_workflow";
   readonly stepKey: string;
   readonly progressKey: string | null;
+  readonly number: string | null;
   readonly reference: string;
   /** `null` when the Workflow version could not be read. */
   readonly workflow: WorkflowDefinition | null;
@@ -55,19 +68,40 @@ export interface SubWorkflowGraphNode extends GraphNodeBase {
 
 export interface ArtifactGraphNode extends GraphNodeBase {
   readonly kind: "artifact";
-  /** The read's `item`: an item ID or a `VersionRef`. */
+  /** The `targetKey` of the read: an item ID, a `VersionRef` or a role. */
   readonly item: string;
   readonly artifact: ArtifactSummary;
-  /** The Workflow version that made the artifact, if it was read. */
+  /** The Workflow version that made the artifact, or that has a step proposing it. */
   readonly producer: WorkflowDefinition | null;
+  /**
+   * `made`: a run of `producer` made the version shown; `declared`: the version was made
+   * by hand, and `producer` has a step that proposes it; `null` without a producer.
+   */
+  readonly producedBy: "made" | "declared" | null;
   readonly expandable: boolean;
   readonly expanded: boolean;
 }
 
-export type GraphNode = StepGraphNode | SubWorkflowGraphNode | ArtifactGraphNode;
+/** Selectors drawn as a source of their own: they pick items of a kind, not one artifact. */
+export const SELECTION_KINDS = ["label_list", "competency_questions", "few_shot_examples"] as const;
+export type SelectionKind = (typeof SELECTION_KINDS)[number];
 
-/** `sequence`: the pipeline's order; `data`: an input binding; `artifact`: an artifact read. */
-export type GraphEdgeKind = "sequence" | "data" | "artifact";
+export interface SelectionGraphNode extends GraphNodeBase {
+  readonly kind: "selection";
+  readonly selector: SelectionKind;
+  /** The item it names, such as the label list; `null` for one over the whole model version. */
+  readonly item: NamedItem | null;
+  readonly expandable: false;
+  readonly expanded: false;
+}
+
+export type GraphNode = StepGraphNode | SubWorkflowGraphNode | ArtifactGraphNode | SelectionGraphNode;
+
+/**
+ * `sequence`: the pipeline's order; `data`: an input binding; `artifact`: an artifact read;
+ * `selection`: an item selection read.
+ */
+export type GraphEdgeKind = "sequence" | "data" | "artifact" | "selection";
 
 export interface GraphEdge {
   readonly id: string;
@@ -79,7 +113,7 @@ export interface GraphEdge {
    * what it feeds; `skip`: under the pipeline, from a step to a later one that is not next.
    */
   readonly route: "flow" | "feed" | "skip";
-  /** The input slots or artifact inputs it fills; empty for `sequence`. */
+  /** The input slots or selector inputs it fills; empty for `sequence`. */
   readonly inputs: readonly string[];
 }
 
@@ -101,6 +135,8 @@ interface Level {
   readonly depth: number;
   /** Prefix of the progress keys at this level, or `null` outside the Thread's Workflow. */
   readonly progressPrefix: string | null;
+  /** Prefix of the step numbers at this level, or `null` where steps are not numbered. */
+  readonly numberPrefix: string | null;
   /** The Workflow references on the way here: one met again is not expanded (no cycles). */
   readonly ancestry: ReadonlySet<string>;
 }
@@ -121,7 +157,7 @@ type OutputNodeOf = (stepKey: string, part: string) => string | null;
  */
 export function workflowGraph(workflow: WorkflowDefinition, catalogue: ProcessCatalogue, expanded: ReadonlySet<string>): WorkflowGraph {
   const builder: GraphBuilder = { catalogue, expanded, nodes: [], edges: new Map() };
-  addLevel(builder, workflow, { prefix: "", parentId: null, depth: 0, progressPrefix: "", ancestry: new Set([workflow.reference]) });
+  addLevel(builder, workflow, { prefix: "", parentId: null, depth: 0, progressPrefix: "", numberPrefix: "", ancestry: new Set([workflow.reference]) });
   return { nodes: builder.nodes, edges: [...builder.edges.values()] };
 }
 
@@ -140,16 +176,30 @@ export function expandableNodeIds(workflow: WorkflowDefinition, catalogue: Proce
   }
 }
 
+/** Each step's number by its progress key, for a Thread's step list. */
+export function stepNumbers(workflow: WorkflowDefinition, catalogue: ProcessCatalogue): ReadonlyMap<string, string> {
+  const graph = workflowGraph(workflow, catalogue, expandableNodeIds(workflow, catalogue));
+  return new Map(
+    graph.nodes.flatMap((node): [string, string][] => (node.kind === "step" && node.progressKey !== null && node.number !== null ? [[node.progressKey, node.number]] : [])),
+  );
+}
+
+/** The Workflow step key a node stands for; `null` for an artifact or a selection. */
+export function stepKeyOf(node: GraphNode): string | null {
+  return node.kind === "step" || node.kind === "sub_workflow" ? node.stepKey : null;
+}
+
 function addLevel(builder: GraphBuilder, workflow: WorkflowDefinition, level: Level): OutputNodeOf {
   const hasMainStep = workflow.steps.some((step) => step.role === "main");
   // A Workflow of input steps only is drawn as its own pipeline.
   const bandOf = (step: WorkflowDefinitionStep): GraphBand => (!hasMainStep || step.role === "main" ? "main" : "input");
   const outputs = new Map<string, (part: string) => string>();
 
-  for (const step of workflow.steps) {
-    outputs.set(step.key, addStepNode(builder, step, bandOf(step), level));
-  }
-  addArtifactNodes(builder, workflow, level);
+  workflow.steps.forEach((step, index) => {
+    const number = level.numberPrefix === null ? null : `${level.numberPrefix}${String(index + 1)}`;
+    outputs.set(step.key, addStepNode(builder, step, bandOf(step), level, number));
+  });
+  addSourceNodes(builder, workflow, level);
 
   const outputNodeOf: OutputNodeOf = (stepKey, part) => outputs.get(stepKey)?.(part) ?? null;
   addSequenceEdges(builder, workflow.steps.filter((step) => bandOf(step) === "main"), level);
@@ -170,10 +220,10 @@ function addLevel(builder: GraphBuilder, workflow: WorkflowDefinition, level: Le
   return outputNodeOf;
 }
 
-function addStepNode(builder: GraphBuilder, step: WorkflowDefinitionStep, band: GraphBand, level: Level): (part: string) => string {
+function addStepNode(builder: GraphBuilder, step: WorkflowDefinitionStep, band: GraphBand, level: Level, number: string | null): (part: string) => string {
   const id = level.prefix + step.key;
   const progressKey = level.progressPrefix === null ? null : level.progressPrefix + step.key;
-  const common = { id, parentId: level.parentId, band, depth: level.depth, stepKey: step.key, progressKey };
+  const common = { id, parentId: level.parentId, band, depth: level.depth, stepKey: step.key, progressKey, number };
   if (step.kind === "step") {
     builder.nodes.push({ ...common, kind: "step", start: step.start, reference: step.step, step: builder.catalogue.steps.get(step.step) ?? null });
     return () => id;
@@ -190,6 +240,7 @@ function addStepNode(builder: GraphBuilder, step: WorkflowDefinitionStep, band: 
     parentId: id,
     depth: level.depth + 1,
     progressPrefix: progressKey === null ? null : progressKey + FLATTENED_KEY_SEPARATOR,
+    numberPrefix: number === null ? null : number + FLATTENED_KEY_SEPARATOR,
     ancestry: new Set([...level.ancestry, inner.reference]),
   });
   return (part) => exportedOutput(inner.exports[part], innerOutputOf) ?? id;
@@ -199,37 +250,67 @@ function exportedOutput(exported: OutputPartReference | undefined, innerOutputOf
   return exported === undefined ? null : innerOutputOf(exported.fromStep, exported.part);
 }
 
-/** One node per artifact a level's steps read, after the steps, with an edge to each reader. */
-function addArtifactNodes(builder: GraphBuilder, workflow: WorkflowDefinition, level: Level): void {
+/**
+ * One node per source a level's steps read, after the steps, with an edge to each reader:
+ * each artifact a selector names, and each item selection.
+ */
+function addSourceNodes(builder: GraphBuilder, workflow: WorkflowDefinition, level: Level): void {
   const added = new Set<string>();
   for (const step of workflow.steps) {
     const summary = step.kind === "step" ? builder.catalogue.steps.get(step.step) : undefined;
-    for (const read of summary?.itemReads ?? []) {
-      const artifact = builder.catalogue.artifacts.get(read.item);
-      if (artifact === undefined) {
-        continue;
+    for (const read of summary?.selectorReads ?? []) {
+      for (const source of sourcesOf(read, builder.catalogue)) {
+        const id = level.prefix + source.id;
+        if (!added.has(id)) {
+          added.add(id);
+          addSourceNode(builder, id, source, level);
+        }
+        addEdge(builder, source.kind, id, level.prefix + step.key, "feed", read.input);
       }
-      const id = `${level.prefix}artifact:${read.item}`;
-      if (!added.has(id)) {
-        added.add(id);
-        addArtifactNode(builder, id, read.item, artifact, level);
-      }
-      addEdge(builder, "artifact", id, level.prefix + step.key, "feed", read.input);
     }
   }
 }
 
-function addArtifactNode(builder: GraphBuilder, id: string, item: string, artifact: ArtifactSummary, level: Level): void {
-  const producer = artifact.madeBy === null ? null : (builder.catalogue.workflows.get(artifact.madeBy.workflow) ?? null);
+type Source =
+  | { readonly kind: "artifact"; readonly id: string; readonly item: string; readonly artifact: ArtifactSummary }
+  | { readonly kind: "selection"; readonly id: string; readonly selector: SelectionKind; readonly item: NamedItem | null };
+
+function sourcesOf(read: SelectorRead, catalogue: ProcessCatalogue): Source[] {
+  const keys = read.targets.map(targetKey);
+  const selection = SELECTION_KINDS.find((kind) => kind === read.selector);
+  if (selection !== undefined) {
+    const item = keys.map((key) => catalogue.namedItems.get(key)).find((named) => named !== undefined) ?? null;
+    return [{ kind: "selection", id: `selection:${selection}:${keys.join(",")}`, selector: selection, item }];
+  }
+  return keys.flatMap((key): Source[] => {
+    const artifact = catalogue.artifacts.get(key);
+    return artifact === undefined ? [] : [{ kind: "artifact", id: `artifact:${key}`, item: key, artifact }];
+  });
+}
+
+function addSourceNode(builder: GraphBuilder, id: string, source: Source, level: Level): void {
+  const common = { id, parentId: level.parentId, band: "input" as const, depth: level.depth };
+  if (source.kind === "selection") {
+    builder.nodes.push({ ...common, kind: "selection", selector: source.selector, item: source.item, expandable: false, expanded: false });
+    return;
+  }
+  const { artifact } = source;
+  const { workflows, declaredProducers } = builder.catalogue;
+  const made = artifact.madeBy === null ? null : (workflows.get(artifact.madeBy.workflow) ?? null);
+  const declaredReference = artifact.madeBy === null ? declaredProducers.get(itemIdOf(artifact.reference)) : undefined;
+  const declared = declaredReference === undefined ? null : (workflows.get(declaredReference) ?? null);
+  const producer = made ?? declared;
+  const producedBy = made !== null ? "made" : declared !== null ? "declared" : null;
   const expandable = producer !== null && !level.ancestry.has(producer.reference);
   const expanded = expandable && builder.expanded.has(id);
-  builder.nodes.push({ id, parentId: level.parentId, band: "input", depth: level.depth, kind: "artifact", item, artifact, producer, expandable, expanded });
+  builder.nodes.push({ ...common, kind: "artifact", item: source.item, artifact, producer, producedBy, expandable, expanded });
   if (producer !== null && expanded) {
     addLevel(builder, producer, {
       prefix: id + PRODUCER_SEPARATOR,
       parentId: id,
       depth: level.depth + 1,
       progressPrefix: null,
+      numberPrefix: null,
       ancestry: new Set([...level.ancestry, producer.reference]),
     });
   }

@@ -18,6 +18,7 @@
   font-size: var(--app-font-size-xs);
 }
 
+/* React Flow's controls, in edit mode. */
 .app-flow .react-flow__controls {
   border: var(--app-border-width) solid var(--app-border);
   border-radius: var(--app-radius-sm);
@@ -44,6 +45,27 @@
   fill: currentColor;
 }
 
+/* The read-only graph's zoom controls: a strip beside the canvas, so they never cover a node. */
+.app-flow-controls {
+  border-left: var(--app-border-width) solid var(--app-border);
+  background: var(--app-surface);
+}
+
+.app-flow-controls .app-flow-control {
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--app-text);
+}
+
+.app-flow-controls .app-flow-control:hover:not(:disabled) {
+  background: var(--app-surface-muted);
+  color: var(--app-accent);
+}
+
 .app-flow .react-flow__attribution a {
   color: var(--app-text-muted);
 }
@@ -67,6 +89,22 @@
   border-style: dashed;
 }
 
+/* Optional steps run only when someone starts them: a dotted border, no fill, and a chip. */
+.app-flow-card.app-flow-optional {
+  border-style: dotted;
+  background: color-mix(in srgb, var(--app-surface) 40%, transparent);
+}
+
+.app-flow-optional-chip {
+  border: 1px dotted var(--app-text-muted);
+  background: transparent;
+  color: var(--app-text-muted);
+}
+
+.app-flow-number {
+  color: var(--app-accent);
+}
+
 .app-flow-collapsed {
   background: var(--app-surface-muted);
 }
@@ -83,8 +121,14 @@
 }
 
 .app-flow-edge-data .react-flow__edge-path,
-.app-flow-edge-artifact .react-flow__edge-path {
+.app-flow-edge-artifact .react-flow__edge-path,
+.app-flow-edge-selection .react-flow__edge-path {
   stroke-dasharray: 5 4;
+}
+
+.app-flow-edge-optional .react-flow__edge-path {
+  stroke-dasharray: 1.5 4;
+  stroke-linecap: round;
 }
 
 .app-flow-edge-sequence .react-flow__edge-path {
@@ -127,6 +171,13 @@
   .app-flow .react-flow__viewport {
     transition: none;
   }
+}
+
+/* The Graph and List tabs: the selected one tinted and outlined with the accent, in every theme. */
+.app-flow-display-tabs .app-page-switcher-button[aria-selected="true"] {
+  border-color: var(--app-accent);
+  background: color-mix(in srgb, var(--app-accent) 24%, var(--app-surface));
+  color: var(--app-text);
 }
 
 /* The list view: an open node's own steps, indented under it. */

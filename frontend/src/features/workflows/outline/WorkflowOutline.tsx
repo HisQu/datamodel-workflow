@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
-import { NodeControls, NodeTitle, StepStateChip } from "../graph/NodeControls";
+import { NodeControls, NodeTitle, OptionalChip, StepNumber, StepStateChip } from "../graph/NodeControls";
 import { nodeText } from "../graph/nodeText";
 import { graphLevels, type GraphLevels } from "../model/graphLevels";
 import type { GraphNode, WorkflowGraph } from "../model/workflowGraph";
@@ -13,8 +13,9 @@ interface WorkflowOutlineProps {
 
 /**
  * The Workflow as nested lists: the same graph, the same open nodes, in reading order. Each
- * level lists its inputs, with the steps they feed, then its pipeline in order. This is the
- * view for keyboard and screen-reader use, and for printing.
+ * level lists its inputs, with the steps they feed, then its pipeline in order. Steps carry
+ * the graph's numbers (`workflowGraph`), so the two views and a Thread's step list agree.
+ * This is the view for keyboard and screen-reader use, and for printing.
  */
 export default function WorkflowOutline({ graph, states }: WorkflowOutlineProps) {
   const levels = useMemo(() => graphLevels(graph), [graph]);
@@ -59,7 +60,7 @@ function OutlineLevel({ parentId, levels, states, titles }: LevelProps) {
       )}
       <section aria-label={t("workflows.outline.pipeline")}>
         <h4 className="app-text-muted text-xs font-semibold">{t("workflows.outline.pipeline")}</h4>
-        <ol className="mt-1 list-decimal space-y-2 pl-5">
+        <ol className="mt-1 space-y-2">
           {pipeline.map((node) => (
             <OutlineItem key={node.id} node={node} feeds={[]} levels={levels} states={states} titles={titles} />
           ))}
@@ -79,8 +80,10 @@ function OutlineItem({ node, feeds, levels, states, titles }: { node: GraphNode;
   return (
     <li className="space-y-0.5 text-sm">
       <span className="flex flex-wrap items-baseline gap-2">
+        {text.number === null ? null : <StepNumber number={text.number} />}
         <span className="app-text-muted text-xs">{text.kind}</span>
         <NodeTitle node={node} title={text.title} className="underline" />
+        {text.optional === null ? null : <OptionalChip text={text.optional} />}
         {state === null ? null : <StepStateChip state={state} />}
       </span>
       {text.detail === null ? null : <span className="app-text-muted block text-xs">{text.detail}</span>}

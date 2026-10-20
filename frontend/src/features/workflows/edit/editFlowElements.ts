@@ -2,7 +2,7 @@ import { MarkerType, type Edge, type Node } from "@xyflow/react";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { WorkflowDefinition } from "../../../api/content/processDefinitions";
 import type { NodeBox } from "../model/graphLayout";
-import type { GraphNode, WorkflowGraph } from "../model/workflowGraph";
+import { stepKeyOf, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
 import { isStepUse } from "../model/workflowDraft";
 import type { StepPorts } from "../model/workflowPorts";
 import { HANDLES } from "../graph/flowElements";
@@ -80,7 +80,7 @@ export function editFlowElements(
       return [];
     }
     const described = describe(node);
-    const key = node.kind === "artifact" ? null : node.stepKey;
+    const key = stepKeyOf(node);
     return [
       {
         id: node.id,
@@ -92,8 +92,8 @@ export function editFlowElements(
         data: { node, ...described, bound: new Set(Object.keys(key === null ? {} : (bindings.get(key) ?? {}))), selected: key !== null && key === selectedKey },
         ariaLabel: described.text.label,
         // Main steps move along the row; the order is the draft's, not the position.
-        draggable: node.kind !== "artifact" && node.band === "main",
-        connectable: node.kind !== "artifact",
+        draggable: key !== null && node.band === "main",
+        connectable: key !== null,
         selectable: false,
         focusable: false,
       },
@@ -102,7 +102,7 @@ export function editFlowElements(
   const shown = new Set(nodes.map((node) => node.id));
   const edges: Edge[] = [];
   for (const edge of graph.edges) {
-    if ((edge.kind === "sequence" || edge.kind === "artifact") && shown.has(edge.source) && shown.has(edge.target)) {
+    if (edge.kind !== "data" && shown.has(edge.source) && shown.has(edge.target)) {
       edges.push({
         id: edge.id,
         source: edge.source,

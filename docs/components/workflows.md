@@ -614,3 +614,33 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
     them, and the calls it started, in its capability report; and a `RouteBudget` that
     reads them. GTA's `batch.*` is not used.
   - Chunked grouping covers content annotations only.
+
+## As built: the Workflow view shows the whole process (P-14; 2026-10-20)
+
+The Workflow page and a Thread's graph draw the same model (`workflowGraph`), read by the
+same loader, so the page shows everything the Thread shows.
+
+- **Inputs.** Each step's selectors are read with what they name: `{"item"}`, `{"version"}`
+  and `{"role"}` (W-5). A role resolves through the project's bindings artifact (PG-5) to
+  the item's latest version. Artifacts are drawn as before. A `label_list`,
+  `competency_questions` or `few_shot_examples` selector is an **item selection** node;
+  `subject_text` and `ontology_terms` read the Thread's bound content and get no node.
+- **Input Workflows.** An artifact opens to the Workflow whose run made its version. If a
+  person made it (seeded, or edited by hand), it opens to the project's Workflow whose step
+  proposes that item (`propose.as.item`), labelled "built by". So the RG guideline opens
+  to "Build the annotation guideline".
+- **Step numbers.** A step's number is its place in its Workflow, in run order. A
+  sub-workflow's steps are numbered within it: `1` Prepare the entry, `1.1` Expand
+  abbreviations, `2` Annotate … `7` Talk to the process assistant. The graph, the list view
+  and a Thread's step list use these numbers. Artifacts and selections are not steps and
+  have none; neither do the steps of an artifact's producing Workflow, which run in
+  another Thread.
+- **Optional steps.** A step started `on_request` has a dotted card, a dotted edge into it
+  and an "Optional, on request" chip, in both views.
+- **Canvas.** On the Workflow page the canvas fills the window below it. The graph opens
+  fitted, but never below 80 % zoom; a larger graph opens at its top left and pans. The
+  zoom controls sit in a strip beside the canvas, so they cover no node; "fit" returns to
+  the opening view.
+- **Open.** No route returns a project's bindings, so the view reads the project's
+  artifacts until it finds them. Roles resolve at the latest content version, also in a
+  Thread, where the run used its bound version.

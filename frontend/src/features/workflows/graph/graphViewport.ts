@@ -1,24 +1,26 @@
 import type { NodeBox } from "../model/graphLayout";
 
 /**
- * Where the read-only graph opens, and how tall its canvas is. The graph opens at a zoom
- * where the node text reads at its own size (about 12 px and more), not shrunk until all of
- * it fits: a wide Workflow starts at its first step and pans sideways. The canvas is as tall
- * as the graph at that zoom, within bounds, so a short pipeline leaves no empty canvas.
+ * Where the read-only graph opens, and how tall its canvas is. The graph opens fitted to
+ * the canvas, but never smaller than a zoom where the node text still reads (about 10 px
+ * and more): a graph too big for that starts at its first step, top left, and the user pans
+ * or zooms out from there. On the Workflow page the canvas fills the window below it; in a
+ * Thread it is as tall as the graph at its opening zoom, within bounds, so a short pipeline
+ * leaves no empty canvas.
  */
 export const GRAPH_VIEWPORT = {
   /** Around the graph, in screen pixels. */
   padding: 24,
   /** The node text is sized for 100 %; the graph never opens smaller than this. */
-  readableZoom: 1,
+  readableZoom: 0.8,
   maxZoom: 1.1,
   /** The canvas height, in screen pixels; the upper bound is the CSS `maxHeight` below. */
   minHeight: 176,
   maxHeight: "min(70vh, 44rem)",
+  /** A page-sized canvas: at least this tall, and this far from the window's bottom edge. */
+  pageMinHeight: 384,
+  pageBottomGap: 24,
 } as const;
-
-/** The zoom controls' "Show the whole Workflow": everything at once, however small. */
-export const SHOW_ALL_OPTIONS = { padding: 0.12, maxZoom: GRAPH_VIEWPORT.maxZoom } as const;
 
 export interface Bounds {
   readonly x: number;
@@ -67,9 +69,15 @@ export function fittedCanvasHeight(bounds: Bounds | null, canvasWidth: number): 
   return Math.max(GRAPH_VIEWPORT.minHeight, Math.ceil(bounds.height * widthZoom(bounds, canvasWidth) + 2 * GRAPH_VIEWPORT.padding));
 }
 
+/** The height of a canvas that fills the window below `top` (its distance from the window's top). */
+export function pageCanvasHeight(top: number, windowHeight: number): number {
+  return Math.max(GRAPH_VIEWPORT.pageMinHeight, Math.floor(windowHeight - top - GRAPH_VIEWPORT.pageBottomGap));
+}
+
 /**
- * The opening viewport for a canvas of `canvas` size: the graph centred where it fits,
- * its first step at the left edge where it is wider, and its top at the top where taller.
+ * The opening viewport for a canvas of `canvas` size: the graph centred across where it
+ * fits and its first step at the left edge where it is wider; its top at the top, where
+ * reading starts.
  */
 export function openingViewport(bounds: Bounds, canvas: Size): Viewport {
   const { padding, readableZoom, maxZoom } = GRAPH_VIEWPORT;
@@ -77,7 +85,7 @@ export function openingViewport(bounds: Bounds, canvas: Size): Viewport {
   const zoom = clamp(Math.min(widthZoom(bounds, canvas.width), heightFit), readableZoom, maxZoom);
   return {
     x: axisOffset(bounds.x, bounds.width, canvas.width, zoom),
-    y: axisOffset(bounds.y, bounds.height, canvas.height, zoom),
+    y: padding - bounds.y * zoom,
     zoom,
   };
 }

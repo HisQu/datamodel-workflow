@@ -44,7 +44,7 @@ export function NodeControls({ node, title }: { node: GraphNode; title: string }
   const { toggle, stepLinkInThread } = useGraphActions();
   const linkClass = "app-link text-xs underline";
   const threadLink = node.kind === "step" && node.progressKey !== null && stepLinkInThread !== null ? stepLinkInThread(node.progressKey) : null;
-  const hasControls = (node.kind !== "step" && node.expandable) || threadLink !== null || (node.kind === "artifact" && node.artifact.madeBy !== null);
+  const hasControls = (node.kind !== "step" && node.expandable) || threadLink !== null || (node.kind === "artifact" && producerOf(node) !== null);
   if (!hasControls) {
     return null;
   }
@@ -75,21 +75,37 @@ export function NodeControls({ node, title }: { node: GraphNode; title: string }
 
 function ArtifactLinks({ node, title, className }: { node: Extract<GraphNode, { kind: "artifact" }>; title: string; className: string }) {
   const { t } = useTranslation();
-  const madeBy = node.artifact.madeBy;
+  const producer = producerOf(node);
+  const thread = node.artifact.madeBy?.thread ?? null;
   return (
     <>
-      {madeBy === null ? null : (
-        <Link to={appPaths.workflow(madeBy.workflow)} className={className} aria-label={t("workflows.node.openProducerNamed", { name: title })}>
+      {producer === null ? null : (
+        <Link to={appPaths.workflow(producer)} className={className} aria-label={t("workflows.node.openProducerNamed", { name: title })}>
           {t("workflows.node.openProducer")}
         </Link>
       )}
-      {madeBy === null || madeBy.thread === null ? null : (
-        <Link to={appPaths.thread(madeBy.thread)} className={className} aria-label={t("workflows.node.openProducerThreadNamed", { name: title })}>
+      {thread === null ? null : (
+        <Link to={appPaths.thread(thread)} className={className} aria-label={t("workflows.node.openProducerThreadNamed", { name: title })}>
           {t("workflows.node.openProducerThread")}
         </Link>
       )}
     </>
   );
+}
+
+/** The Workflow that made the artifact, or that builds it; `null` if none is known. */
+function producerOf(node: Extract<GraphNode, { kind: "artifact" }>): string | null {
+  return node.producer?.reference ?? node.artifact.madeBy?.workflow ?? null;
+}
+
+/** A step's number in its Workflow, the same in the graph, the list and a Thread. */
+export function StepNumber({ number }: { number: string }) {
+  return <span className="app-flow-number shrink-0 font-mono text-xs font-semibold">{number}</span>;
+}
+
+/** Marks a step that runs only when someone starts it. */
+export function OptionalChip({ text }: { text: string }) {
+  return <span className="app-chip app-flow-optional-chip shrink-0 px-1.5 py-0 text-[11px]">{text}</span>;
 }
 
 /** A step's progress in a Thread, as a labelled chip. */

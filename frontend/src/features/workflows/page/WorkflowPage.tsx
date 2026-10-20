@@ -78,7 +78,7 @@ function WorkflowVersion({ reference }: { reference: string }) {
           {editing && projectId !== null ? (
             <WorkflowEditMode projectId={projectId} reference={reference} process={state.value} onClose={() => { setEditing(false); }} />
           ) : (
-            <ProcessView process={state.value} display={display} onDisplayChange={setDisplay} progress={null} stepLinkInThread={null} graphClassName="app-card overflow-hidden" graphFitsHeight={true} />
+            <ProcessView process={state.value} display={display} onDisplayChange={setDisplay} progress={null} stepLinkInThread={null} canvas="page" />
           )}
         </>
       ) : null}

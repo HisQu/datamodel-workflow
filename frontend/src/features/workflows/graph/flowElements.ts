@@ -33,6 +33,7 @@ export function flowElements(
   describe: (node: GraphNode, state: StepProgressState | null) => NodeText,
 ): { nodes: ProcessFlowNode[]; edges: Edge[] } {
   const depthOf = new Map(graph.nodes.map((node) => [node.id, node.depth]));
+  const optional = new Set(graph.nodes.filter((node) => node.kind === "step" && node.start === "on_request").map((node) => node.id));
   const nodes = graph.nodes.flatMap((node): ProcessFlowNode[] => {
     const box = boxes.get(node.id);
     if (box === undefined) {
@@ -59,18 +60,19 @@ export function flowElements(
       },
     ];
   });
-  const edges = graph.edges.map((edge) => flowEdge(edge, Math.max(depthOf.get(edge.source) ?? 0, depthOf.get(edge.target) ?? 0)));
+  const edges = graph.edges.map((edge) => flowEdge(edge, Math.max(depthOf.get(edge.source) ?? 0, depthOf.get(edge.target) ?? 0), optional.has(edge.target)));
   return { nodes, edges };
 }
 
-function flowEdge(edge: GraphEdge, depth: number): Edge {
+/** `toOptional`: the edge leads to a step that runs only on request. */
+function flowEdge(edge: GraphEdge, depth: number, toOptional: boolean): Edge {
   return {
     id: edge.id,
     source: edge.source,
     target: edge.target,
     ...EDGE_HANDLES[edge.route],
     type: "smoothstep",
-    className: `app-flow-edge app-flow-edge-${edge.kind}`,
+    className: `app-flow-edge app-flow-edge-${edge.kind}${toOptional && edge.kind === "sequence" ? " app-flow-edge-optional" : ""}`,
     markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
     ...(edge.inputs.length === 0 ? {} : { label: edge.inputs.join(", "), labelBgPadding: [4, 2] as [number, number], labelBgBorderRadius: 4 }),
     // Edges between steps inside an open frame are drawn above the frame.

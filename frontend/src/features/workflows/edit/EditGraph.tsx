@@ -6,7 +6,7 @@ import type { WorkflowContent } from "../../../api/content/authoring/processCont
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import { nodeText } from "../graph/nodeText";
 import { layoutWorkflowGraph } from "../model/graphLayout";
-import { workflowGraph, type GraphNode } from "../model/workflowGraph";
+import { stepKeyOf, workflowGraph, type GraphNode } from "../model/workflowGraph";
 import { referenceOf, type Binding, type WorkflowRole } from "../model/workflowDraft";
 import type { PortCatalogue } from "../model/workflowPorts";
 import { EditCard } from "./EditCard";
@@ -54,7 +54,7 @@ function EditCanvas({ draft, reference, catalogue, ports, selectedKey, problemsB
         boxes,
         draft,
         (node: GraphNode) => {
-          const key = node.kind === "artifact" ? null : node.stepKey;
+          const key = stepKeyOf(node);
           const pinned = key === null ? undefined : referenceByKey.get(key);
           return {
             text: nodeText(node, null, t),

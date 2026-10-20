@@ -1,3 +1,4 @@
+import { VERSION_SEPARATOR } from "../../shared/references/contentReferences";
 import type { ApiSchema } from "../apiSchema";
 
 /**
@@ -74,15 +75,41 @@ export interface StepSummary {
   readonly kind: StepKind;
   /** For tool steps: a tool `VersionRef` or `builtin:<name>@<version>`; otherwise `null`. */
   readonly tool: string | null;
-  /** The items its selectors read, in definition order. */
-  readonly itemReads: readonly ItemRead[];
+  /** What its selectors read, in definition order. */
+  readonly selectorReads: readonly SelectorRead[];
+  /** The item its `propose` makes a new version of, or `null` if it proposes no item. */
+  readonly proposes: ItemTarget | null;
 }
 
-export interface ItemRead {
-  /** The placeholder or tool input the item is read into. */
+/**
+ * How a selector names an item (W-4, W-5): floating by ID, pinned to one version, or
+ * floating through the role the project's bindings fill (PG-5).
+ */
+export type ItemTarget =
+  | { readonly by: "item"; readonly item: string }
+  | { readonly by: "version"; readonly version: string }
+  | { readonly by: "role"; readonly role: string };
+
+/** One key per target, for maps: the item ID, the `VersionRef`, or `role:<name>`. */
+export function targetKey(target: ItemTarget): string {
+  switch (target.by) {
+    case "item":
+      return target.item;
+    case "version":
+      return target.version;
+    case "role":
+      return `role:${target.role}`;
+  }
+}
+
+/** One selector a step's placeholder or tool input reads. */
+export interface SelectorRead {
+  /** The placeholder or tool input it fills. */
   readonly input: string;
-  /** An item ID (floating selector) or a `VersionRef` (pinned selector). */
-  readonly item: string;
+  /** The selector's `kind`, such as `item`, `label_list` or `competency_questions`. */
+  readonly selector: string;
+  /** The items it names; empty for a selector over the model version as a whole. */
+  readonly targets: readonly ItemTarget[];
 }
 
 /** An artifact a step reads, and the Workflow version whose run proposed it (P-13). */
@@ -94,13 +121,33 @@ export interface ArtifactSummary {
   readonly madeBy: { readonly workflow: string; readonly thread: string | null } | null;
 }
 
+/** An item other than an artifact that a selector names, such as a label list. */
+export interface NamedItem {
+  /** `VersionRef` of the version the view shows. */
+  readonly reference: string;
+  readonly name: string;
+  readonly kind: string;
+}
+
 /**
  * Everything a Workflow pins, read once: the Workflows (itself, sub-workflows and the
- * producers of its artifacts) and steps by `VersionRef`, and artifacts by the `item` of
- * the read that names them. Anything missing is drawn as unresolved, never guessed.
+ * producers of its artifacts) and steps by `VersionRef`, and the items selectors name by
+ * `targetKey`. Anything missing is drawn as unresolved, never guessed.
  */
 export interface ProcessCatalogue {
   readonly workflows: ReadonlyMap<string, WorkflowDefinition>;
   readonly steps: ReadonlyMap<string, StepSummary>;
   readonly artifacts: ReadonlyMap<string, ArtifactSummary>;
+  readonly namedItems: ReadonlyMap<string, NamedItem>;
+  /**
+   * By artifact item ID: the project's Workflow whose step proposes that artifact, for an
+   * artifact whose shown version no Workflow run made (seeded, or edited by hand).
+   */
+  readonly declaredProducers: ReadonlyMap<string, string>;
+}
+
+/** The item ID a `VersionRef` names. */
+export function itemIdOf(reference: string): string {
+  const at = reference.indexOf(VERSION_SEPARATOR);
+  return at === -1 ? reference : reference.slice(0, at);
 }

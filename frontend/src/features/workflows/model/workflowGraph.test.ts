@@ -4,14 +4,20 @@ import { combinedState, graphProgress } from "./graphProgress";
 import {
   ANNOTATE_AND_MODEL,
   BUILD_GUIDELINE,
+  CORPUS_DESCRIPTION,
   fixtureCatalogue,
   fixtureWorkflow,
+  GUIDELINE,
   GUIDELINE_ITEM,
+  LABEL_LIST,
   PREPARE_SUBJECT,
 } from "./processFixtures";
-import { expandableNodeIds, workflowGraph, type GraphNode } from "./workflowGraph";
+import { expandableNodeIds, stepNumbers, workflowGraph, type GraphNode } from "./workflowGraph";
 
 const ARTIFACT_NODE = `artifact:${GUIDELINE_ITEM}`;
+const CORPUS_NODE = "artifact:role:corpus_description";
+const LABELS_NODE = "selection:label_list:role:label_list";
+const QUESTIONS_NODE = "selection:competency_questions:";
 const annotateAndModel = fixtureWorkflow(ANNOTATE_AND_MODEL);
 
 function ids(nodes: readonly GraphNode[]) {
@@ -22,7 +28,7 @@ describe("workflowGraph", () => {
   it("shows the main pipeline in order with every input collapsed by default", () => {
     const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
     expect(ids(graph.nodes.filter((node) => node.band === "main"))).toEqual(["annotate", "review_annotations", "propose", "check", "assess"]);
-    expect(ids(graph.nodes.filter((node) => node.band === "input"))).toEqual(["prepare_subject", ARTIFACT_NODE]);
+    expect(ids(graph.nodes.filter((node) => node.band === "input"))).toEqual(["prepare_subject", ARTIFACT_NODE, CORPUS_NODE, LABELS_NODE, QUESTIONS_NODE]);
     expect(graph.nodes.every((node) => node.parentId === null)).toBe(true);
     expect(graph.edges.filter((edge) => edge.kind === "sequence").map((edge) => `${edge.source}>${edge.target}`)).toEqual([
       "annotate>review_annotations",
@@ -37,6 +43,10 @@ describe("workflowGraph", () => {
     const feeds = graph.edges.filter((edge) => edge.route === "feed");
     expect(feeds.map((edge) => [edge.kind, edge.source, edge.target, edge.inputs])).toEqual([
       ["artifact", ARTIFACT_NODE, "annotate", ["guideline"]],
+      ["artifact", CORPUS_NODE, "annotate", ["corpus"]],
+      ["selection", LABELS_NODE, "annotate", ["labels"]],
+      ["artifact", CORPUS_NODE, "propose", ["corpus"]],
+      ["selection", QUESTIONS_NODE, "propose", ["questions"]],
       ["data", "prepare_subject", "annotate", ["expanded"]],
     ]);
     // `propose` reads `annotate` (not its predecessor) and `review_annotations` (its predecessor).
@@ -58,6 +68,46 @@ describe("workflowGraph", () => {
     expect(artifact).toMatchObject({ kind: "artifact", expanded: true, producer: { reference: BUILD_GUIDELINE } });
     const render = graph.nodes.find((node) => node.parentId === ARTIFACT_NODE);
     expect(render).toMatchObject({ kind: "step", stepKey: "render", progressKey: null });
+  });
+
+  it("draws item selections as sources: a named label list, and the questions of the model version", () => {
+    const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
+    expect(graph.nodes.find((node) => node.id === LABELS_NODE)).toMatchObject({ kind: "selection", selector: "label_list", item: LABEL_LIST, expandable: false });
+    expect(graph.nodes.find((node) => node.id === QUESTIONS_NODE)).toMatchObject({ kind: "selection", selector: "competency_questions", item: null });
+  });
+
+  it("opens an artifact made by hand to the Workflow that declares it proposes it", () => {
+    const catalogue = fixtureCatalogue({
+      artifacts: new Map([
+        [GUIDELINE_ITEM, { ...GUIDELINE, madeBy: null }],
+        ["role:corpus_description", CORPUS_DESCRIPTION],
+      ]),
+      declaredProducers: new Map([[GUIDELINE_ITEM, BUILD_GUIDELINE]]),
+    });
+    const graph = workflowGraph(annotateAndModel, catalogue, new Set([ARTIFACT_NODE]));
+    expect(graph.nodes.find((node) => node.id === ARTIFACT_NODE)).toMatchObject({ producedBy: "declared", producer: { reference: BUILD_GUIDELINE }, expanded: true });
+    expect(graph.nodes.find((node) => node.id === CORPUS_NODE)).toMatchObject({ producedBy: null, expandable: false });
+  });
+
+  it("numbers steps in run order, a sub-workflow's within it, and not those of another Workflow", () => {
+    const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set(["prepare_subject", ARTIFACT_NODE]));
+    const numberOf = (id: string) => graph.nodes.find((node) => node.id === id);
+    expect(numberOf("prepare_subject")).toMatchObject({ number: "1" });
+    expect(numberOf("prepare_subject.expand")).toMatchObject({ number: "1.1" });
+    expect(numberOf("annotate")).toMatchObject({ number: "2" });
+    expect(numberOf("assess")).toMatchObject({ number: "6" });
+    expect(graph.nodes.find((node) => node.parentId === ARTIFACT_NODE)).toMatchObject({ stepKey: "render", number: null });
+  });
+
+  it("gives a Thread's step list the graph's numbers by progress key", () => {
+    expect([...stepNumbers(annotateAndModel, fixtureCatalogue())]).toEqual([
+      ["prepare_subject.expand", "1.1"],
+      ["annotate", "2"],
+      ["review_annotations", "3"],
+      ["propose", "4"],
+      ["check", "5"],
+      ["assess", "6"],
+    ]);
   });
 
   it("keeps unreadable items as unresolved nodes that cannot expand", () => {
@@ -84,7 +134,7 @@ describe("workflowGraph", () => {
       steps: annotateAndModel.steps.map((step) => ({ ...step, role: "input" as const })),
     };
     const graph = workflowGraph(inputsOnly, fixtureCatalogue(), new Set());
-    expect(graph.nodes.filter((node) => node.kind !== "artifact").every((node) => node.band === "main")).toBe(true);
+    expect(graph.nodes.filter((node) => node.kind === "step" || node.kind === "sub_workflow").every((node) => node.band === "main")).toBe(true);
   });
 
   it("lists every expandable node for 'expand all'", () => {

@@ -3,6 +3,7 @@ import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { classNames } from "../../../ui/styles/classNames";
 import { HANDLES } from "../graph/flowElements";
+import { stepKeyOf } from "../model/workflowGraph";
 import { EditCardContext } from "./editCardContext";
 import { portHandle, type EditFlowNode } from "./editFlowElements";
 
@@ -16,7 +17,7 @@ export function EditCard({ data }: NodeProps<EditFlowNode>) {
   const { t } = useTranslation();
   const context = useContext(EditCardContext);
   const { node, text, ports, bound, problemCount, selected, changed } = data;
-  const key = node.kind === "artifact" ? null : node.stepKey;
+  const key = stepKeyOf(node);
   const inputs = Object.entries(ports?.inputs ?? {});
   const outputs = Object.entries(ports?.outputs ?? {});
   return (

@@ -12,8 +12,10 @@ import {
 } from "../http/jsonDecoding";
 import type {
   ArtifactSummary,
-  ItemRead,
+  ItemTarget,
+  NamedItem,
   OutputPartReference,
+  SelectorRead,
   StepKind,
   StepSummary,
   WorkflowStepRole,
@@ -34,7 +36,7 @@ export type ProcessItem =
   | { readonly kind: "workflow"; readonly workflow: WorkflowDefinition }
   | { readonly kind: "step"; readonly step: StepSummary }
   | { readonly kind: "artifact"; readonly artifact: ArtifactSummary }
-  | { readonly kind: "other"; readonly reference: string };
+  | { readonly kind: "other"; readonly item: NamedItem };
 
 export const STEP_KINDS = enumMembers<StepKind>({ agent: true, human: true, tool: true });
 const ROLES = enumMembers<WorkflowStepRole>({ main: true, input: true });
@@ -43,7 +45,7 @@ const STARTS = enumMembers<WorkflowStepStart>({ automatic: true, on_request: tru
 export function readProcessItem(reference: string, signal?: AbortSignal): Promise<ProcessItem> {
   return requestJson({
     method: "GET",
-    path: `/content/items/${encodeURIComponent(reference).replaceAll("%40", "@")}`,
+    path: itemPath(reference),
     signal,
     decodeResponse: decodeProcessItem,
   });
@@ -53,17 +55,73 @@ export function readProcessItem(reference: string, signal?: AbortSignal): Promis
 export interface ListedItem {
   readonly kind: string;
   readonly reference: string;
+  readonly name: string;
 }
 
 /**
- * The latest version and kind of each wanted item, for selectors that float (`{item}`).
- * Reads the project's item listing page by page and stops once every item is found; an
- * item missing from the result has no version.
+ * The latest version, kind and name of each wanted item, for selectors that float
+ * (`{item}`, `{role}`). Reads the project's item listing page by page and stops once every
+ * item is found; an item missing from the result has no version.
  */
 export async function findLatestItems(projectId: string, itemIds: ReadonlySet<string>, signal?: AbortSignal): Promise<ReadonlyMap<string, ListedItem>> {
   const found = new Map<string, ListedItem>();
+  await readListing(projectId, signal, (itemId, item) => {
+    if (itemIds.has(itemId)) {
+      found.set(itemId, item);
+    }
+    return found.size < itemIds.size;
+  });
+  return found;
+}
+
+/** The schema of a project's bindings artifact (process-governance.md PG-5). */
+const BINDINGS_SCHEMA = "dmw-bindings/1";
+/** Artifacts read at once while looking for the bindings. */
+const BINDINGS_READ_BATCH = 8;
+
+/**
+ * Which item fills each role in the project (role name → item ID), from its bindings
+ * artifact: at most one per project. No route names that artifact, so this reads the
+ * project's artifacts a batch at a time until it finds it; empty if the project has none.
+ */
+export async function findRoleBindings(projectId: string, signal?: AbortSignal): Promise<ReadonlyMap<string, string>> {
+  const artifacts: string[] = [];
+  await readListing(projectId, signal, (_itemId, item) => {
+    if (item.kind === "artifact") {
+      artifacts.push(item.reference);
+    }
+    return true;
+  });
+  for (let start = 0; start < artifacts.length; start += BINDINGS_READ_BATCH) {
+    const batch = artifacts.slice(start, start + BINDINGS_READ_BATCH);
+    const roles = await Promise.all(
+      batch.map((reference) => requestJson({ method: "GET", path: itemPath(reference), signal, decodeResponse: decodeRoleBindings })),
+    );
+    const found = roles.find((candidate) => candidate !== null);
+    if (found !== undefined) {
+      return found;
+    }
+  }
+  return new Map();
+}
+
+/** The roles of a bindings artifact; `null` for any other item. */
+function decodeRoleBindings(body: unknown): ReadonlyMap<string, string> | null {
+  const definition = readObject(body, "item version")["definition"];
+  if (!isJsonObject(definition) || definition["schema"] !== BINDINGS_SCHEMA || !isJsonObject(definition["content"])) {
+    return null;
+  }
+  const roles = definition["content"]["roles"];
+  if (!isJsonObject(roles)) {
+    return new Map();
+  }
+  return new Map(Object.entries(roles).flatMap(([role, item]) => (typeof item === "string" ? [[role, item] as const] : [])));
+}
+
+/** Calls `visit` for each listed item, page by page, until it returns `false` or the listing ends. */
+async function readListing(projectId: string, signal: AbortSignal | undefined, visit: (itemId: string, item: ListedItem) => boolean): Promise<void> {
   let offset = 0;
-  while (found.size < itemIds.size) {
+  for (;;) {
     const page = await requestJson({
       method: "GET",
       path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/items`, { offset }),
@@ -74,22 +132,25 @@ export async function findLatestItems(projectId: string, itemIds: ReadonlySet<st
           total: readInteger(listing, "total_item_count"),
           items: readArray(listing["items"], "items", (item) => {
             const entry = readObject(item, "item");
-            return { itemId: readString(entry, "item_id"), kind: readString(entry, "kind"), reference: readString(entry, "reference") };
+            return { itemId: readString(entry, "item_id"), item: { kind: readString(entry, "kind"), reference: readString(entry, "reference"), name: readString(entry, "name") } };
           }),
         };
       },
     });
-    for (const item of page.items) {
-      if (itemIds.has(item.itemId)) {
-        found.set(item.itemId, { kind: item.kind, reference: item.reference });
+    for (const { itemId, item } of page.items) {
+      if (!visit(itemId, item)) {
+        return;
       }
     }
     offset += page.items.length;
     if (page.items.length === 0 || offset >= page.total) {
-      break;
+      return;
     }
   }
-  return found;
+}
+
+function itemPath(reference: string): `/${string}` {
+  return `/content/items/${encodeURIComponent(reference).replaceAll("%40", "@")}`;
 }
 
 export function decodeProcessItem(body: unknown): ProcessItem {
@@ -107,7 +168,7 @@ export function decodeProcessItem(body: unknown): ProcessItem {
   if (kind === "artifact") {
     return { kind: "artifact", artifact: { reference, name, madeBy: decodeMadeBy(item["made_by"]) } };
   }
-  return { kind: "other", reference };
+  return { kind: "other", item: { reference, name, kind } };
 }
 
 function decodeWorkflow(reference: string, content: JsonObject): WorkflowDefinition {
@@ -161,40 +222,46 @@ function decodeStep(reference: string, definition: JsonObject): StepSummary {
     kind,
     tool: kind === "tool" && typeof tool === "string" ? tool : null,
     // Agent steps fill placeholders; tool steps fill tool inputs. Both use selector sources.
-    itemReads: [...itemReadsOf(definition["placeholders"]), ...(kind === "tool" ? itemReadsOf(definition["inputs"]) : [])],
+    selectorReads: [...selectorReadsOf(definition["placeholders"]), ...(kind === "tool" ? selectorReadsOf(definition["inputs"]) : [])],
+    proposes: proposedTarget(definition["propose"]),
   };
 }
 
-/** Every selector source that names an item (floating `{item}` or pinned `{version}`). */
-function itemReadsOf(sources: unknown): readonly ItemRead[] {
+/** Every selector source, with the items it names (floating `{item}`, pinned `{version}`, or `{role}`). */
+function selectorReadsOf(sources: unknown): readonly SelectorRead[] {
   if (!isJsonObject(sources)) {
     return [];
   }
-  const reads: ItemRead[] = [];
+  const reads: SelectorRead[] = [];
   for (const [input, source] of Object.entries(sources)) {
-    if (!isJsonObject(source) || source["source"] !== "selector" || !isJsonObject(source["selector"])) {
+    const selector = isJsonObject(source) && source["source"] === "selector" ? source["selector"] : null;
+    if (!isJsonObject(selector) || typeof selector["kind"] !== "string") {
       continue;
     }
-    for (const value of Object.values(source["selector"])) {
-      const item = itemSelectorTarget(value);
-      if (item !== null) {
-        reads.push({ input, item });
-      }
-    }
+    const targets = Object.values(selector).flatMap((value) => (Array.isArray(value) ? value : [value]).map(itemTargetOf).filter((target) => target !== null));
+    reads.push({ input, selector: selector["kind"], targets });
   }
   return reads;
 }
 
-function itemSelectorTarget(value: unknown): string | null {
-  if (!isJsonObject(value)) {
+/** The item a step's `propose.as.item` names, if it proposes one. */
+function proposedTarget(propose: unknown): ItemTarget | null {
+  const as = isJsonObject(propose) ? propose["as"] : null;
+  return isJsonObject(as) ? itemTargetOf(as["item"]) : null;
+}
+
+function itemTargetOf(value: unknown): ItemTarget | null {
+  if (!isJsonObject(value) || Object.keys(value).length !== 1) {
     return null;
   }
-  const keys = Object.keys(value);
-  if (keys.length === 1 && typeof value["item"] === "string") {
-    return value["item"];
+  if (typeof value["item"] === "string") {
+    return { by: "item", item: value["item"] };
   }
-  if (keys.length === 1 && typeof value["version"] === "string") {
-    return value["version"];
+  if (typeof value["version"] === "string") {
+    return { by: "version", version: value["version"] };
+  }
+  if (typeof value["role"] === "string") {
+    return { by: "role", role: value["role"] };
   }
   return null;
 }

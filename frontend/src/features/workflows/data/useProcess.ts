@@ -1,8 +1,8 @@
 import { useCallback } from "react";
-import { findLatestItems, readProcessItem } from "../../../api/content/processItemsApi";
 import { useProjects } from "../../../projects/projectContext";
 import { useLoad, type LoadHandle } from "../../../shared/loading/useLoad";
-import { loadProcess, type LoadedProcess, type ProcessReader } from "./processCatalogue";
+import { loadProcess, type LoadedProcess } from "./processCatalogue";
+import { projectProcessReader } from "./projectProcessReader";
 
 /**
  * A Workflow version and everything the view can open from it. Floating artifact reads
@@ -10,15 +10,6 @@ import { loadProcess, type LoadedProcess, type ProcessReader } from "./processCa
  */
 export function useProcess(reference: string): LoadHandle<LoadedProcess> {
   const projectId = useProjects().selectedProjectId;
-  const load = useCallback(
-    (signal: AbortSignal) => {
-      const reader: ProcessReader = {
-        readItem: (item) => readProcessItem(item, signal),
-        findLatestItems: (itemIds) => (projectId === null ? Promise.resolve(new Map()) : findLatestItems(projectId, itemIds, signal)),
-      };
-      return loadProcess(reference, reader);
-    },
-    [reference, projectId],
-  );
+  const load = useCallback((signal: AbortSignal) => loadProcess(reference, projectProcessReader(projectId, signal)), [reference, projectId]);
   return useLoad(load);
 }

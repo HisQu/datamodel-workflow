@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import { classNames } from "../../../ui/styles/classNames";
 import type { LoadedProcess } from "../data/processCatalogue";
+import type { CanvasSizing } from "../graph/WorkflowGraphView";
 import { GraphActionsContext, type GraphActions } from "../graph/graphActions";
 import { graphProgress } from "../model/graphProgress";
 import { expandableNodeIds, workflowGraph } from "../model/workflowGraph";
@@ -19,9 +19,8 @@ interface ProcessViewProps {
   progress: Readonly<Record<string, StepProgressState>> | null;
   /** In a Thread: the address of a step's latest entry, or `null` while it has none. */
   stepLinkInThread: ((progressKey: string) => string | null) | null;
-  graphClassName?: string;
-  /** The graph canvas is as tall as the graph, within bounds; otherwise `graphClassName` sizes it. */
-  graphFitsHeight?: boolean;
+  /** How tall the graph's canvas is (`WorkflowGraphView`). */
+  canvas: CanvasSizing;
 }
 
 const NO_PROGRESS = new Map<string, StepProgressState>();
@@ -33,7 +32,7 @@ const WorkflowGraphView = lazy(() => import("../graph/WorkflowGraphView"));
  * A Workflow as the user first sees it: the main pipeline, every input closed (P-14).
  * The user opens inputs one by one, or all at once, and can switch to the list view.
  */
-export default function ProcessView({ process, display, onDisplayChange, progress, stepLinkInThread, graphClassName, graphFitsHeight = false }: ProcessViewProps) {
+export default function ProcessView({ process, display, onDisplayChange, progress, stepLinkInThread, canvas }: ProcessViewProps) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const graph = useMemo(() => workflowGraph(process.workflow, process.catalogue, expanded), [process, expanded]);
@@ -56,14 +55,14 @@ export default function ProcessView({ process, display, onDisplayChange, progres
     <GraphActionsContext.Provider value={actions}>
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex gap-1" role="tablist" aria-label={t("workflows.view.display")}>
+          <div className="app-page-switcher app-flow-display-tabs flex" role="tablist" aria-label={t("workflows.view.display")}>
             {PROCESS_DISPLAYS.map((candidate) => (
               <button
                 key={candidate}
                 type="button"
                 role="tab"
                 aria-selected={candidate === display}
-                className={classNames("app-page-switcher-button rounded px-3 py-1 text-xs", candidate === display ? "app-nav-item-active" : "")}
+                className="app-page-switcher-button px-3 py-1 text-xs"
                 onClick={() => {
                   onDisplayChange(candidate);
                 }}
@@ -74,7 +73,7 @@ export default function ProcessView({ process, display, onDisplayChange, progres
           </div>
           {allExpandable.size === 0 ? null : (
             <AppButton
-              variant="ghost"
+              variant="secondary"
               size="xs"
               onClick={() => {
                 setExpanded(allOpen ? new Set() : allExpandable);
@@ -83,11 +82,11 @@ export default function ProcessView({ process, display, onDisplayChange, progres
               {allOpen ? t("workflows.view.collapseAll") : t("workflows.view.expandAll")}
             </AppButton>
           )}
-          <span className="app-text-muted text-xs">{t("workflows.view.legend")}</span>
+          {display === "graph" ? <span className="app-text-muted text-xs">{t("workflows.view.legend")}</span> : null}
         </div>
         {display === "graph" ? (
           <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
-            <WorkflowGraphView graph={graph} states={states} className={graphClassName ?? "app-card h-[32rem] overflow-hidden"} fitHeight={graphFitsHeight} />
+            <WorkflowGraphView graph={graph} states={states} className="app-card overflow-hidden" sizing={canvas} />
           </Suspense>
         ) : (
           <WorkflowOutline graph={graph} states={states} />

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
@@ -9,6 +9,7 @@ import type { LoadHandle } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
 import { classNames } from "../../../ui/styles/classNames";
 import type { LoadedProcess } from "../../workflows/data/processCatalogue";
+import { stepNumbers } from "../../workflows/model/workflowGraph";
 import { STEP_PROGRESS_CHIP } from "../status/stepProgressChip";
 import { useThreadContext } from "./threadPageContext";
 import type { StepRunner } from "./useStepRunner";
@@ -32,6 +33,9 @@ export default function WorkflowSteps({ progress, entries, process, runner }: Wo
   const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, workflowName } = useThreadContext();
   const [showGraph, setShowGraph] = useState(false);
   const graphId = useId();
+  // The Workflow view's numbers (`1.1` inside a sub-workflow), once the Workflow is read.
+  const loaded = process.state.status === "loaded" ? process.state.value : null;
+  const numbers = useMemo(() => (loaded === null ? new Map<string, string>() : stepNumbers(loaded.workflow, loaded.catalogue)), [loaded]);
   if (overview.workflow === null) {
     return null;
   }
@@ -60,9 +64,9 @@ export default function WorkflowSteps({ progress, entries, process, runner }: Wo
         </div>
       ) : null}
       <ol className="flex flex-wrap gap-2">
-        {Object.entries(progress).map(([stepKey, stepState], index) => (
+        {Object.entries(progress).map(([stepKey, stepState]) => (
           <li key={stepKey} className="app-card flex items-center gap-2 px-2 py-1 text-xs">
-            <span className="app-text-muted">{index + 1}.</span>
+            {numbers.has(stepKey) ? <span className="app-text-muted font-mono">{numbers.get(stepKey)}</span> : null}
             <span title={stepKey}>{stepName(stepKey)}</span>
             <span className={classNames("app-chip px-1.5 py-0 text-[10px]", STEP_PROGRESS_CHIP[stepState])}>{t(`threads.workflow.states.${stepState}`)}</span>
             {mayWrite && stepState !== "in_progress" ? (

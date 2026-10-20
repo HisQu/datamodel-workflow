@@ -65,11 +65,14 @@ describe("decodeProcessItem", () => {
           tool: "builtin:run_checks@1",
           inputs: {
             table: { source: "selector", selector: { kind: "item", version: 1, item: { item: "0192f0e2-bbbb-7000-8000-000000000001" } } },
+            corpus: { source: "selector", selector: { kind: "item", version: 1, item: { role: "corpus_description" } } },
+            terms: { source: "selector", selector: { kind: "ontology_terms", version: 3, modules: [{ version: "0192f0e2-bbbb-7000-8000-000000000002@c0ffee" }], annotation_properties_from: { role: "term_properties" } } },
+            questions: { source: "selector", selector: { kind: "competency_questions", version: 1, tags: [] } },
             text: { source: "input", input: "subject" },
           },
           input_slots: {},
           parameters: {},
-          propose: null,
+          propose: { output: "result", title: "A table", as: { kind: "artifact", name: "Table", item: { role: "abbreviation_table" } } },
           requirements: [],
           limits: null,
         },
@@ -77,7 +80,24 @@ describe("decodeProcessItem", () => {
     );
     expect(item).toMatchObject({
       kind: "step",
-      step: { kind: "tool", tool: "builtin:run_checks@1", itemReads: [{ input: "table", item: "0192f0e2-bbbb-7000-8000-000000000001" }] },
+      step: {
+        kind: "tool",
+        tool: "builtin:run_checks@1",
+        selectorReads: [
+          { input: "table", selector: "item", targets: [{ by: "item", item: "0192f0e2-bbbb-7000-8000-000000000001" }] },
+          { input: "corpus", selector: "item", targets: [{ by: "role", role: "corpus_description" }] },
+          {
+            input: "terms",
+            selector: "ontology_terms",
+            targets: [
+              { by: "version", version: "0192f0e2-bbbb-7000-8000-000000000002@c0ffee" },
+              { by: "role", role: "term_properties" },
+            ],
+          },
+          { input: "questions", selector: "competency_questions", targets: [] },
+        ],
+        proposes: { by: "role", role: "abbreviation_table" },
+      },
     });
   });
 
@@ -89,7 +109,10 @@ describe("decodeProcessItem", () => {
     expect(decodeProcessItem(itemBody("artifact", null, { made_by: byHand }))).toMatchObject({ kind: "artifact", artifact: { madeBy: null } });
   });
 
-  it("names every other kind only by its reference", () => {
-    expect(decodeProcessItem(itemBody("label_list", { kind: "label_list" }))).toEqual({ kind: "other", reference: "0192f0e2-aaaa-7000-8000-000000000001@c0ffee1" });
+  it("names every other kind by its reference, name and kind", () => {
+    expect(decodeProcessItem(itemBody("label_list", { kind: "label_list" }))).toMatchObject({
+      kind: "other",
+      item: { reference: "0192f0e2-aaaa-7000-8000-000000000001@c0ffee1", kind: "label_list" },
+    });
   });
 });

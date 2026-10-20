@@ -1,7 +1,7 @@
 import { appPaths } from "../../../app/appPaths";
 import type { GraphNode } from "../model/workflowGraph";
 
-/** The page a node's title opens: the step, the sub-workflow or the artifact; `null` if none. */
+/** The page a node's title opens: the step, sub-workflow, artifact or selected item; `null` if none. */
 export function nodeAddress(node: GraphNode): string | null {
   switch (node.kind) {
     case "step":
@@ -10,5 +10,7 @@ export function nodeAddress(node: GraphNode): string | null {
       return node.workflow === null ? null : appPaths.workflow(node.reference);
     case "artifact":
       return appPaths.item(node.artifact.reference);
+    case "selection":
+      return node.item === null ? null : appPaths.item(node.item.reference);
   }
 }
