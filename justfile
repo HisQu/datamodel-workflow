@@ -174,6 +174,10 @@ ci-cloud branch="v2":
 check-ci:
     python scripts/check_workflow_actions.py
 
+# Fail if the server, connector or web app name a feature-specific library or model (scripts/core_boundary.toml).
+check-core-boundary:
+    python scripts/check_core_boundary.py
+
 # Lint, format check, types, import rules and tests of the server.
 check-server:
     uv run --directory server ruff check
@@ -181,10 +185,6 @@ check-server:
     uv run --directory server mypy
     uv run --directory server lint-imports
     uv run --directory server pytest
-# Fail if the server, connector or web app name a feature-specific library or model (scripts/core_boundary.toml).
-check-core-boundary:
-    python scripts/check_core_boundary.py
-
 
 # Type check, lint, tests, size checks and build of the web app.
 check-web:
