@@ -78,7 +78,7 @@ function endingOf({ turn, result, startMessageId }: ToolTurnConclusion): Ending 
         return failed(createProblem("tool_runtime_unavailable", "This PC does not offer the tool's runtime.", startMessageId));
       }
       if (outcome.reason === "environment_failed") {
-        return failed(createProblem("tool_environment_failed", "The tool's environment could not be installed on this PC; the connector's log says why.", startMessageId));
+        return failed(createProblem("tool_environment_failed", outcome.detail ?? "The tool's environment could not be installed on this PC; the connector's log says why.", startMessageId));
       }
       if (outcome.reason === "input_unavailable") {
         return failed(createProblem("tool_input_unavailable", outcome.detail ?? "A workspace file the tool needs is not available.", startMessageId));

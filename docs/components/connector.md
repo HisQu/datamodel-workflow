@@ -598,6 +598,19 @@ proxy variables only, never a key. `[tool_runtimes.python]`: `enabled`, `uv`,
 converter), `install_timeout_seconds`, `uv_cache_directory`. Without uv the PC offers no
 Python, and its turns are refused with `tool_runtime_unavailable`.
 
+**Wheels only, no credentials (security review H-2).** Building a source distribution runs
+its `setup.py` or build backend as the user, outside the launcher. So tool environments
+resolve and install with `--only-binary :all:`, and uv gets no SSH agent or Git variables
+(`SSH_AUTH_SOCK`, `GIT_SSH`, `GIT_SSH_COMMAND`). A first-party package from a private Git
+repository, such as `embedding`, reaches a tool as a wheel in `find_links`: `just
+tool-wheels` builds every package in `scripts/tool_wheels.toml` once, from its pinned
+commit, with the user's own SSH and outside every sandbox, into `.local/dmw/wheels`, and
+checks that the wheel has the version tools pin. A tool that pins a package with no wheel
+fails before it runs, with `tool_environment_failed` and a message that names the package
+and the fix, never a local path. The connector's own GTA environment (`gta-environments/`)
+is different: the connector installs it, not a tool, from `git+ssh` with the SSH variables,
+and it may build; the GTA process itself runs without them.
+
 **Workspace files.** A `workspace_file` input needs the profile's `item_tools_workspace`
 (else `workspace_access_denied`). The file is resolved inside the workspace (links
 included), copied into `inputs/<name>/` and hashed while copied, so the tool reads exactly

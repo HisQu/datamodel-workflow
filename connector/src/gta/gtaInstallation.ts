@@ -33,6 +33,7 @@ export function gtaInstaller(configuration: ConnectorConfiguration, dataDirector
     configuration.tool_runtimes.python,
     gtaEnvironmentsDirectory(dataDirectory),
     logger.child({ component: "gta_environment" }),
+    "connector",
     [],
   );
   const { gta } = configuration;

@@ -23,9 +23,11 @@ export function pythonEnvironmentsOf(
   python: PythonRuntimeConfiguration,
   directory: string,
   logger: Logger,
+  purpose: EnvironmentPurpose,
   findLinks: readonly string[] = python.find_links,
 ): PythonEnvironments {
   return new PythonEnvironments({
+    purpose,
     uv: python.uv,
     pythonPreference: python.python_preference,
     findLinks: findLinks.map((folder) => path.resolve(folder)),
@@ -36,8 +38,18 @@ export function pythonEnvironmentsOf(
   });
 }
 
+/**
+ * Whose environments these are (security review H-2). `tools`: reviewed item tools, whose
+ * every dependency comes as a binary wheel (`--only-binary :all:`), so no package's build
+ * code runs outside the tool's limits, and uv gets no SSH agent or Git credentials;
+ * first-party packages come prebuilt from `find_links` (`just tool-wheels`). `connector`:
+ * the connector's own pinned GTA, installed from Git with the user's SSH.
+ */
+export type EnvironmentPurpose = "tools" | "connector";
+
 /** How tool environments are installed on this PC (`[tool_runtimes.python]`). */
 export interface PythonEnvironmentOptions {
+  readonly purpose: EnvironmentPurpose;
   readonly uv: string;
   readonly pythonPreference: "only-managed" | "managed" | "system" | "only-system";
   /** Absolute folders of wheels, such as DMW's own converters. */
@@ -61,17 +73,47 @@ export interface PythonEnvironment {
 
 const readyFileName = "ready.json";
 const lockFileName = "requirements.lock";
-/** What uv and the connector's own Python processes need: paths, home, proxies, the SSH agent for Git. No keys. */
-const passedToPython = ["PATH", "PATHEXT", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "TMPDIR", "XDG_CACHE_HOME", "XDG_DATA_HOME", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy", "SSL_CERT_FILE", "SSL_CERT_DIR", "SSH_AUTH_SOCK", "GIT_SSH", "GIT_SSH_COMMAND"];
+/** What uv and the connector's own Python processes need: paths, home, proxies. No keys, no credentials. */
+const passedToPython = ["PATH", "PATHEXT", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "TMPDIR", "XDG_CACHE_HOME", "XDG_DATA_HOME", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy", "SSL_CERT_FILE", "SSL_CERT_DIR"];
+/** Added only when uv installs the connector's own Git-pinned GTA: the SSH agent for Git. */
+const passedForGitInstalls = ["SSH_AUTH_SOCK", "GIT_SSH", "GIT_SSH_COMMAND"];
 
 /**
  * The connector's environment reduced to `passedToPython`, for uv and for the Python
- * processes the connector itself starts (GTA). Tools get an empty one instead.
+ * processes the connector itself starts (GTA); `with_ssh` adds `passedForGitInstalls`, for
+ * uv installing the connector's own Git-pinned environments. Tools get an empty one instead.
  */
-export function pythonProcessEnvironment(): NodeJS.ProcessEnv {
+export function pythonProcessEnvironment(gitCredentials: "none" | "with_ssh" = "none", connectorEnvironment: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const names = gitCredentials === "with_ssh" ? [...passedToPython, ...passedForGitInstalls] : passedToPython;
   const environment: NodeJS.ProcessEnv = {};
-  for (const name of passedToPython) if (process.env[name] !== undefined) environment[name] = process.env[name];
+  for (const name of names) if (connectorEnvironment[name] !== undefined) environment[name] = connectorEnvironment[name];
   return environment;
+}
+
+/**
+ * A tool's environment that uv refused to install for a reason the tool's author can fix.
+ * The message names packages only, never a local path, so it may go to the server.
+ */
+export class ToolEnvironmentRefused extends Error {
+  override readonly name = "ToolEnvironmentRefused";
+}
+
+/** uv's resolver message for a wheel-only install, as a problem for the tool's author; `null` for any other failure. */
+export function wheelOnlyRefusal(uvMessage: string): ToolEnvironmentRefused | null {
+  const message = uvMessage.replace(/\s+/g, " ");
+  const sourceOnly = /Because ([A-Za-z0-9][A-Za-z0-9._[\],-]*)==([A-Za-z0-9.+!_-]+) has no usable wheels/.exec(message);
+  if (sourceOnly !== null) {
+    return new ToolEnvironmentRefused(
+      `The tool pins ${sourceOnly[1] ?? ""}==${sourceOnly[2] ?? ""}, which has no wheel for this PC. Tool environments install binary wheels only (security review H-2): pin a version with a wheel, or for a first-party package build it with \`just tool-wheels\`.`,
+    );
+  }
+  const unknown = /Because ([A-Za-z0-9][A-Za-z0-9._[\],-]*) was not found in the package registry/.exec(message);
+  if (unknown !== null) {
+    return new ToolEnvironmentRefused(
+      `The tool pins ${unknown[1] ?? ""}, which is neither on the package index nor among this PC's first-party wheels: for a first-party package run \`just tool-wheels\`, then try again.`,
+    );
+  }
+  return null;
 }
 
 /**
@@ -117,6 +159,7 @@ export class PythonEnvironments {
     const venv = path.join(folder, "venv");
     const interpreter = process.platform === "win32" ? path.join(venv, "Scripts", "python.exe") : path.join(venv, "bin", "python");
     const findLinks = this.options.findLinks.flatMap((directory) => ["--find-links", directory]);
+    const binaryOnly = this.options.purpose === "tools" ? ["--only-binary", ":all:"] : [];
     await this.uv(["venv", venv, "--python", metadata.requiresPython, "--python-preference", this.options.pythonPreference, "--no-project", "--no-config", "--quiet"], signal);
     const lockFile = path.join(folder, lockFileName);
     if (metadata.dependencies.length === 0) {
@@ -124,9 +167,9 @@ export class PythonEnvironments {
     } else {
       const requirementsFile = path.join(folder, "requirements.in");
       fs.writeFileSync(requirementsFile, `${metadata.dependencies.join("\n")}\n`, "utf8");
-      await this.uv(["pip", "compile", requirementsFile, "--output-file", lockFile, "--python", interpreter, "--generate-hashes", "--exclude-newer", metadata.excludeNewer, "--no-header", "--no-config", "--quiet", ...findLinks], signal);
+      await this.uv(["pip", "compile", requirementsFile, "--output-file", lockFile, "--python", interpreter, "--generate-hashes", "--exclude-newer", metadata.excludeNewer, "--no-header", "--no-config", "--quiet", ...binaryOnly, ...findLinks], signal);
       const hashCheck = metadata.hashCheck === "verify" ? "--verify-hashes" : "--require-hashes";
-      await this.uv(["pip", "sync", lockFile, "--python", interpreter, hashCheck, "--compile-bytecode", "--no-config", "--quiet", ...findLinks], signal);
+      await this.uv(["pip", "sync", lockFile, "--python", interpreter, hashCheck, "--compile-bytecode", "--no-config", "--quiet", ...binaryOnly, ...findLinks], signal);
     }
     const environment: PythonEnvironment = {
       interpreter,
@@ -139,7 +182,8 @@ export class PythonEnvironments {
   }
 
   private uv(args: readonly string[], signal: AbortSignal): Promise<void> {
-    const environment: NodeJS.ProcessEnv = { ...pythonProcessEnvironment(), UV_NO_PROGRESS: "1" };
+    const gitCredentials = this.options.purpose === "connector" ? "with_ssh" : "none";
+    const environment: NodeJS.ProcessEnv = { ...pythonProcessEnvironment(gitCredentials), UV_NO_PROGRESS: "1" };
     if (this.options.uvCacheDirectory !== null) environment["UV_CACHE_DIR"] = this.options.uvCacheDirectory;
     return new Promise((resolve, reject) => {
       execFile(this.options.uv, [...args], { env: environment, signal, timeout: this.options.installTimeoutMilliseconds, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, _stdout, stderr) => {
@@ -147,7 +191,8 @@ export class PythonEnvironments {
           resolve();
           return;
         }
-        reject(new Error(`uv ${args.slice(0, 2).join(" ")} failed: ${stderr.trim().slice(-2000) || error.message}`));
+        const refusal = this.options.purpose === "tools" ? wheelOnlyRefusal(stderr) : null;
+        reject(refusal ?? new Error(`uv ${args.slice(0, 2).join(" ")} failed: ${stderr.trim().slice(-2000) || error.message}`));
       });
     });
   }

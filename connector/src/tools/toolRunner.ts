@@ -63,7 +63,7 @@ export class ToolRunner {
     if (preparation.kind === "failed") {
       this.options.logger.log("warn", "tool_runtime_not_ready", { turn_id: specification.runId, runtime: runtime.kind, detail: preparation.detail });
       if (stopSignal.aborted) return { outcome: { kind: "stopped" }, runtime: runtime.identity, inputFiles: noInputFiles };
-      return { outcome: failed("environment_failed", null, preparation.detail), runtime: runtime.identity, inputFiles: noInputFiles };
+      return { outcome: failed("environment_failed", null, preparation.problem), runtime: runtime.identity, inputFiles: noInputFiles };
     }
     const prepared = preparation.prepared;
     const folder = prepareRunFolder(this.options.dataDirectory, specification.runId, {

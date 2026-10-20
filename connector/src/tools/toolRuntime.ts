@@ -41,7 +41,8 @@ export interface PreparedRuntime {
 
 export type RuntimePreparation =
   | { readonly kind: "ready"; readonly prepared: PreparedRuntime }
-  | { readonly kind: "failed"; readonly detail: string };
+  /** `detail` stays in the local log; `problem`, when set, names no local path and goes to the server. */
+  | { readonly kind: "failed"; readonly detail: string; readonly problem?: string };
 
 /**
  * One way of running a tool process (processes.md P-2 `runtime`). Everything around the

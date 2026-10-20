@@ -21,8 +21,8 @@ local := justfile_directory() / ".local" / "dmw"
 setup := "uv run --no-project --python 3.13 scripts/local_setup.py"
 connector := "node connector/dist/cli/main.js"
 connector_config := local / "connector.toml"
-# The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools.
-embedding_package_commit := "7144980daa9232c85c7efe5f08cb27fd3ee4aed4"
+# The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels` (commit in scripts/tool_wheels.toml).
+embedding_package_version := "0.5.0"
 huggingface_hub_version := "0.36.0"
 
 # List the recipes.
@@ -105,9 +105,13 @@ text-corpus-prepare folder:
 seed-text-corpus email project="texts" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/text-corpus {{flags}}
 
+# Build the first-party wheels tools pin (scripts/tool_wheels.toml) from Git, with your SSH, into the connector's find_links folder; tool installs get no SSH (security H-2).
+tool-wheels *flags:
+    uv run --no-project --python 3.13 scripts/tool_wheels.py {{flags}}
+
 # Fetch an embedding model once into the connector's model folder, for tools that run it on this PC without network (README "Vector search"). Default: the embedding package's default model.
-embedding-model-fetch model="" revision="main":
-    uvx --python 3.12 --from "embedding @ git+ssh://git@github.com/HisQu/Embedding.git@{{embedding_package_commit}}" --with "huggingface-hub=={{huggingface_hub_version}}" embedding model fetch --model-cache "{{local / "connector-data" / "models"}}" --model-revision {{revision}} {{ if model == "" { "" } else { "--model-id " + model } }}
+embedding-model-fetch model="" revision="main": tool-wheels
+    uvx --python 3.12 --find-links "{{local / "wheels"}}" --from "embedding=={{embedding_package_version}}" --with "huggingface-hub=={{huggingface_hub_version}}" embedding model fetch --model-cache "{{local / "connector-data" / "models"}}" --model-revision {{revision}} {{ if model == "" { "" } else { "--model-id " + model } }}
 
 # Build the connector.
 connector-build:

@@ -59,6 +59,7 @@ function userFolder(): { folder: string; note: string } {
 describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () => {
   beforeAll(async () => {
     const environments = new PythonEnvironments({
+      purpose: "tools",
       uv: "uv",
       pythonPreference: "managed",
       findLinks: [],

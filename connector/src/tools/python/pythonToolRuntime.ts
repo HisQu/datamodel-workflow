@@ -7,7 +7,7 @@ import type { RunFolder } from "../runFolder.js";
 import { toolEnvironment } from "../toolEnvironment.js";
 import type { FailureMarkers, PreparedRuntime, RunAccess, RunFolderSupportFile, RuntimePreparation, ToolRuntime } from "../toolRuntime.js";
 import type { ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "../toolRunTypes.js";
-import type { PythonEnvironment, PythonEnvironments } from "./pythonEnvironments.js";
+import { ToolEnvironmentRefused, type PythonEnvironment, type PythonEnvironments } from "./pythonEnvironments.js";
 import { readScriptMetadata } from "./scriptMetadata.js";
 
 /** The version `tool-sdk/python/dmw_tool_sdk.py` declares as `sdk_version`. */
@@ -67,7 +67,8 @@ export class PythonToolRuntime implements ToolRuntime {
     try {
       return { kind: "ready", prepared: preparedRuntime(await this.environments.ensure(reading.metadata, stopSignal)) };
     } catch (error) {
-      return { kind: "failed", detail: (error as Error).message };
+      const { message } = error as Error;
+      return error instanceof ToolEnvironmentRefused ? { kind: "failed", detail: message, problem: message } : { kind: "failed", detail: message };
     }
   }
 }

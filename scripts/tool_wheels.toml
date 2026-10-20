@@ -1,0 +1,15 @@
+# First-party packages that DMW tools pin as `name==version` but that are not on PyPI.
+#
+# Tool environments install from binary wheels only and without the user's SSH (security
+# review H-2, connector.md "Environments"), so a package that lives in a private Git
+# repository reaches a tool as a wheel in the connector's `find_links` folder.
+# `just tool-wheels` builds each package below from its Git commit, once, with the user's
+# own SSH and outside every sandbox, into that folder (.local/dmw/wheels), and checks that
+# the wheel has the version tools pin.
+
+[[packages]]
+name = "embedding"
+version = "0.5.0"
+git = "ssh://git@github.com/HisQu/Embedding.git"
+commit = "7144980daa9232c85c7efe5f08cb27fd3ee4aed4"
+# Tools pin `embedding[encode,faiss]==0.5.0` (vector-search.md, As built: the framework).

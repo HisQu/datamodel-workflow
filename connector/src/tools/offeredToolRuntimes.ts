@@ -21,7 +21,7 @@ export async function offeredToolRuntimes(configuration: ConnectorConfiguration,
   const runtimes: ToolRuntime[] = [new NodeToolRuntime()];
   const python = configuration.tool_runtimes.python;
   if (!python.enabled) return runtimes;
-  const environments = pythonEnvironmentsOf(python, toolEnvironmentsDirectory(dataDirectory), logger.child({ component: "python_environments" }));
+  const environments = pythonEnvironmentsOf(python, toolEnvironmentsDirectory(dataDirectory), logger.child({ component: "python_environments" }), "tools");
   const runtime = await PythonToolRuntime.detect(python.uv, environments);
   if (runtime === null) {
     logger.log("warn", "python_runtime_unavailable", { reason: "uv_not_found" });
