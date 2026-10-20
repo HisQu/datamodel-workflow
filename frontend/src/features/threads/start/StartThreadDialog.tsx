@@ -12,6 +12,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { formatCollectionVersionRef, formatDocumentVersionRef, formatSegmentRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import CopyReference from "../../../ui/content/CopyReference";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ModalShell from "../../../ui/overlays/ModalShell";
@@ -206,8 +207,8 @@ function WorkflowOption({ checked, onChoose, title, description, reference }: Wo
       <span className="min-w-0 space-y-0.5">
         <span className="app-choice-title block text-sm">{title}</span>
         {description === "" ? null : <span className="app-choice-description block text-xs">{description}</span>}
-        {reference === undefined ? null : <span className="app-text-muted block truncate font-mono text-[11px]" title={reference}>{reference}</span>}
       </span>
+      {reference === undefined ? null : <CopyReference value={reference} className="ml-auto shrink-0" />}
     </label>
   );
 }

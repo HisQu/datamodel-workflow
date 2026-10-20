@@ -419,6 +419,7 @@
     "newItem": "A new {{kind}}, to be proposed for review",
     "onRuntime": "on the connector ({{runtime}})",
     "onServer": "on the server",
+    "openItem": "Open the item",
     "output": "Output {{part}}",
     "outputs": "Outputs:",
     "parameters": "Parameters",

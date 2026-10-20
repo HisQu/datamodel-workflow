@@ -20,6 +20,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import CopyReference from "../../../ui/content/CopyReference";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { useThreadContext } from "../page/threadPageContext";
@@ -52,10 +53,11 @@ export function ForkOriginBody({ payload }: { payload: ForkOriginPayload }) {
       {parent === null ? (
         payload.parent
       ) : (
-        <Link className="app-link font-mono" to={appPaths.thread(parent.threadId, parent.number)}>
-          {payload.parent}
+        <Link className="app-link" to={appPaths.thread(parent.threadId, parent.number)} title={payload.parent}>
+          {t("threads.header.forkOfEntry", { number: parent.number })}
         </Link>
       )}
+      <CopyReference value={payload.parent} className="ml-1 inline-flex align-middle" />
       {payload.offer_entry === null ? null : ` ${t("threads.events.fromOffer", { entry: payload.offer_entry })}`}
       {payload.continue_with_step === null ? null : ` ${t("threads.events.continuesWith", { step: payload.continue_with_step })}`}
     </>

@@ -419,6 +419,7 @@
     "newItem": "Neues Element ({{kind}}), zur Prüfung vorzuschlagen",
     "onRuntime": "auf dem Connector ({{runtime}})",
     "onServer": "auf dem Server",
+    "openItem": "Open the item",
     "output": "Ergebnis {{part}}",
     "outputs": "Ergebnisse:",
     "parameters": "Parameter",

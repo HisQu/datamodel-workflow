@@ -52,7 +52,8 @@ export default function WorkflowGraphPanel({ threadId, process, progress, entrie
       onDisplayChange={setDisplay}
       progress={progress}
       stepLinkInThread={stepLinkInThread}
-      graphClassName="app-card h-80 overflow-hidden"
+      graphClassName="app-card overflow-hidden"
+      graphFitsHeight={true}
     />
   );
 }

@@ -6,6 +6,7 @@ import type { CheckRun, CheckStatus } from "../../../api/content/reviewDecoders"
 import type { ToolTurnFinishedPayload, ToolTurnRequestedPayload, ToolValueOutput } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import CopyReference from "../../../ui/content/CopyReference";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { classNames } from "../../../ui/styles/classNames";
@@ -241,7 +242,10 @@ export function ToolValuePreview({ output, summary = false }: { output: ToolValu
           {preview.reference === null ? (
             t("threads.toolTurn.newItem", { kind: preview.itemKind ?? "" })
           ) : (
-            <Link to={appPaths.item(preview.reference)} className="app-link break-all font-mono underline">{preview.reference}</Link>
+            <>
+              <Link to={appPaths.item(preview.reference)} className="app-link underline">{t("threads.toolTurn.openItem")}</Link>
+              <CopyReference value={preview.reference} className="ml-1 inline-flex align-middle" />
+            </>
           )}
         </p>
       ) : null}
