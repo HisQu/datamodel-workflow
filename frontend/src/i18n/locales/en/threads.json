@@ -1,11 +1,14 @@
 {
   "actions": {
-    "changeAgent": "Agent and connector…",
+    "answerStep": "Answer the waiting step",
+    "changeAgent": "Agent…",
     "close": "Close",
-    "detach": "Save (go offline)",
+    "detach": "Go offline",
     "goLive": "Go live…",
     "handOff": "Hand off…",
-    "reopen": "Reopen"
+    "more": "More",
+    "reopen": "Reopen",
+    "runStep": "Run {{step}}"
   },
   "answering": {
     "failed": "Not changed",
@@ -16,13 +19,12 @@
     }
   },
   "beside": {
-    "closeOntology": "Close ontology",
-    "closeSource": "Close document",
+    "label": "Show beside the Thread",
     "noSubject": "This Thread has no document.",
+    "ontology": "Ontology",
     "openDocumentPage": "Open the document page with this Thread beside it",
-    "openOntology": "Ontology beside",
-    "openSource": "Document beside",
-    "resize": "Resize the Thread and the pane beside it"
+    "resize": "Resize the Thread and the pane beside it",
+    "source": "Document"
   },
   "composer": {
     "agentCandidate": "the agent",
@@ -132,16 +134,26 @@
     "withdraw": "Withdraw"
   },
   "header": {
-    "connectorOffline": "Connector offline",
-    "connectorOnline": "Connector online",
     "forkOf": "Fork of",
+    "forkOfEntry": "the original Thread, at #{{number}}",
     "forks_one": "{{count}} fork:",
     "forks_other": "{{count}} forks:",
     "host": "Host: {{host}}",
-    "importedExample": "Saved example run, recorded {{date}} with {{model}} (connector {{connector}}). Its turns ran when it was recorded; nothing here ran them again.",
-    "noConnector": "No connector attached",
-    "noRoute": "No agent chosen",
-    "referenceHint": "Copy this reference to cite the Thread as it is now."
+    "hosting": {
+      "others": {
+        "detached": "Hosted by {{host}}",
+        "offline": "{{host}}'s connector is offline",
+        "online": "On {{host}}'s connector"
+      },
+      "withRoute": "{{hosting}}, with {{route}}",
+      "yours": {
+        "detached": "Hosted by you",
+        "offline": "Your connector is offline",
+        "online": "On your connector"
+      }
+    },
+    "importedExample": "Example run, recorded {{date}} with {{model}}. Nothing here runs again.",
+    "referenceHint": "Copy the reference to this Thread as it is now"
   },
   "hostOffer": {
     "accept": "Accept",
@@ -429,6 +441,7 @@
     }
   },
   "turn": {
+    "agentOnly": "agent {{agent}}",
     "agentRoute": "agent {{agent}}, {{model}}",
     "answers": "Answers request",
     "apiRoute": "API {{route}}, {{model}}",
@@ -499,7 +512,6 @@
     "workflow": "Workflow"
   },
   "workflow": {
-    "active": "Following",
     "completed": "Completed",
     "hideGraph": "Hide graph",
     "label": "Workflow progress",

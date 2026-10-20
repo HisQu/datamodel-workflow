@@ -25,6 +25,10 @@ export interface ThreadContextValue {
   /** Whether the viewer may append now (T-8). */
   readonly mayWrite: boolean;
   readonly openTurn: OpenTurnView | null;
+  /** A step's name from the Thread's Workflow; the key while it isn't known. */
+  readonly stepName: (stepKey: string | null, step?: string | null) => string;
+  /** The Workflow's name, once read; `null` before or without one. */
+  readonly workflowName: string | null;
 }
 
 export const ThreadContext = createContext<ThreadContextValue | null>(null);

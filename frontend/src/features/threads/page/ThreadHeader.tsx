@@ -1,16 +1,17 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { listForks } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../app/appPaths";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { formatThreadEntryRef, parseThreadEntryRef } from "../../../shared/references/threadReferences";
-import AppButton from "../../../ui/buttons/AppButton";
+import CopyReference from "../../../ui/content/CopyReference";
 import { routeLabel } from "../entries/routeLabels";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
-import ThreadSubjectLink from "./ThreadSubjectLink";
 import type { ThreadDisplayStatus } from "../status/threadStatus";
+import ThreadSubjectLink from "./ThreadSubjectLink";
 import { useThreadContext } from "./threadPageContext";
 
 interface ThreadHeaderProps {
@@ -20,19 +21,12 @@ interface ThreadHeaderProps {
   actions: ReactNode;
 }
 
-/** Title, status, host and connector, where the Thread came from and what forked from it. */
+/** Title and status, who hosts it on what, where the Thread came from and what forked from it. */
 export default function ThreadHeader({ status, connectorOnline, lastEntryNumber, actions }: ThreadHeaderProps) {
   const { t, i18n } = useTranslation();
-  const { threadId, overview, nameOf } = useThreadContext();
+  const { threadId, overview } = useThreadContext();
   const imported = overview.importedExample;
   const parent = overview.parent === null ? null : parseThreadEntryRef(overview.parent);
-  const route = overview.settings.route;
-  const connector =
-    overview.attachedConnector === null
-      ? t("threads.header.noConnector")
-      : connectorOnline
-        ? t("threads.header.connectorOnline")
-        : t("threads.header.connectorOffline");
 
   return (
     <header className="space-y-2">
@@ -41,11 +35,9 @@ export default function ThreadHeader({ status, connectorOnline, lastEntryNumber,
         <ThreadStatusBadge status={status} />
       </div>
       {overview.bindings.subject === null ? null : <ThreadSubjectLink subject={overview.bindings.subject} />}
-      <p className="app-text-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-        <span>{t("threads.header.host", { host: nameOf(overview.host) })}</span>
-        <span>{connector}</span>
-        <span>{route === null ? t("threads.header.noRoute") : routeLabel(route, t)}</span>
-        <CopyReference reference={formatThreadEntryRef({ threadId, number: lastEntryNumber })} />
+      <p className="app-text-muted flex flex-wrap items-center gap-x-2 text-xs">
+        <HostingSentence overview={overview} connectorOnline={connectorOnline} />
+        <CopyReference value={formatThreadEntryRef({ threadId, number: lastEntryNumber })} label={t("threads.header.referenceHint")} />
       </p>
       {imported === null ? null : (
         <p className="app-text-muted text-xs" role="note">
@@ -59,34 +51,44 @@ export default function ThreadHeader({ status, connectorOnline, lastEntryNumber,
       {parent === null ? null : (
         <p className="app-text-muted text-xs">
           {t("threads.header.forkOf")}{" "}
-          <Link to={appPaths.thread(parent.threadId, parent.number)} className="app-link font-mono">{overview.parent}</Link>
+          <Link to={appPaths.thread(parent.threadId, parent.number)} className="app-link" title={overview.parent ?? undefined}>
+            {t("threads.header.forkOfEntry", { number: parent.number })}
+          </Link>
         </p>
       )}
       <ForkLinks threadId={threadId} />
-      <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      <div className="flex flex-wrap items-center gap-2 pt-1">{actions}</div>
     </header>
   );
 }
 
-function CopyReference({ reference }: { reference: string }) {
+/**
+ * Who hosts the Thread and what runs it, in one sentence: "On your connector, with agent
+ * claude-code". An offline connector runs nothing, so it names no agent.
+ */
+function HostingSentence({ overview, connectorOnline }: { overview: ThreadOverview; connectorOnline: boolean }) {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-  return (
-    <AppButton
-      variant="ghost"
-      size="xs"
-      title={t("threads.header.referenceHint")}
-      onClick={() => {
-        void navigator.clipboard.writeText(reference).then(() => {
-          setCopied(true);
-          setTimeout(() => { setCopied(false); }, 1500);
-        });
-      }}
-    >
-      <span className="font-mono">{copied ? t("threads.entry.copied") : reference}</span>
-    </AppButton>
-  );
+  const { viewerIsHost, nameOf } = useThreadContext();
+  const keys = viewerIsHost ? HOSTING_KEYS.yours : HOSTING_KEYS.others;
+  const host = nameOf(overview.host);
+  const connection = overview.attachedConnector === null ? "detached" : connectorOnline ? "online" : "offline";
+  const hosting = t(keys[connection], { host });
+  const route = overview.settings.route;
+  return <span>{route === null || connection === "offline" ? hosting : t("threads.header.hosting.withRoute", { hosting, route: routeLabel(route, t) })}</span>;
 }
+
+const HOSTING_KEYS = {
+  yours: {
+    online: "threads.header.hosting.yours.online",
+    offline: "threads.header.hosting.yours.offline",
+    detached: "threads.header.hosting.yours.detached",
+  },
+  others: {
+    online: "threads.header.hosting.others.online",
+    offline: "threads.header.hosting.others.offline",
+    detached: "threads.header.hosting.others.detached",
+  },
+} as const;
 
 function ForkLinks({ threadId }: { threadId: string }) {
   const { t } = useTranslation();

@@ -1,11 +1,14 @@
 {
   "actions": {
+    "answerStep": "Answer the waiting step",
     "changeAgent": "Agent und Connector …",
     "close": "Schließen",
     "detach": "Speichern (offline gehen)",
     "goLive": "Live schalten …",
     "handOff": "Übergeben …",
-    "reopen": "Wieder öffnen"
+    "more": "More",
+    "reopen": "Wieder öffnen",
+    "runStep": "Run {{step}}"
   },
   "answering": {
     "failed": "Nicht geändert",
@@ -16,13 +19,12 @@
     }
   },
   "beside": {
-    "closeOntology": "Ontologie schließen",
-    "closeSource": "Dokument schließen",
+    "label": "Show beside the Thread",
     "noSubject": "Dieser Thread hat kein Dokument.",
+    "ontology": "Ontology",
     "openDocumentPage": "Dokumentseite mit diesem Thread daneben öffnen",
-    "openOntology": "Ontologie daneben",
-    "openSource": "Dokument daneben",
-    "resize": "Thread und Bereich daneben in der Größe anpassen"
+    "resize": "Thread und Bereich daneben in der Größe anpassen",
+    "source": "Document"
   },
   "composer": {
     "agentCandidate": "der Agent",
@@ -132,15 +134,25 @@
     "withdraw": "Zurückziehen"
   },
   "header": {
-    "connectorOffline": "Connector offline",
-    "connectorOnline": "Connector online",
     "forkOf": "Abgezweigt aus",
+    "forkOfEntry": "the original Thread, at #{{number}}",
     "forks_one": "{{count}} Abzweigung:",
     "forks_other": "{{count}} Abzweigungen:",
     "host": "Host: {{host}}",
+    "hosting": {
+      "others": {
+        "detached": "Hosted by {{host}}",
+        "offline": "{{host}}'s connector is offline",
+        "online": "On {{host}}'s connector"
+      },
+      "withRoute": "{{hosting}}, with {{route}}",
+      "yours": {
+        "detached": "Hosted by you",
+        "offline": "Your connector is offline",
+        "online": "On your connector"
+      }
+    },
     "importedExample": "Gespeicherter Beispiellauf, aufgezeichnet am {{date}} mit {{model}} (Connector {{connector}}). Seine Züge liefen bei der Aufzeichnung; hier wurde nichts erneut ausgeführt.",
-    "noConnector": "Kein Connector verbunden",
-    "noRoute": "Kein Agent gewählt",
     "referenceHint": "Diese Referenz kopieren, um den Thread in seinem jetzigen Stand zu zitieren."
   },
   "hostOffer": {
@@ -429,6 +441,7 @@
     }
   },
   "turn": {
+    "agentOnly": "agent {{agent}}",
     "agentRoute": "Agent {{agent}}, {{model}}",
     "answers": "Antwortet auf Anforderung",
     "apiRoute": "API {{route}}, {{model}}",
@@ -499,7 +512,6 @@
     "workflow": "Workflow"
   },
   "workflow": {
-    "active": "Wird befolgt",
     "completed": "Abgeschlossen",
     "hideGraph": "Graph ausblenden",
     "label": "Workflow-Fortschritt",

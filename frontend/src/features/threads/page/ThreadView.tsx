@@ -7,7 +7,9 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import type { ThreadPageBeside } from "../beside/besidePanes";
 import Composer from "../composer/Composer";
 import { useMemberNames } from "../data/useMemberNames";
+import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "../data/stepNames";
 import { useThreadOverview } from "../data/useThreadOverview";
+import { useThreadProcess } from "../data/useThreadProcess";
 import EntryLog from "../entries/EntryLog";
 import ForkDialog from "../hosting/ForkDialog";
 import HostOfferPanel from "../hosting/HostOfferPanel";
@@ -18,6 +20,7 @@ import { threadDisplayStatus, threadStatusFacts } from "../status/threadStatus";
 import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
 import { ThreadContext, type OpenTurnView, type ThreadContextValue } from "./threadPageContext";
+import { useStepRunner } from "./useStepRunner";
 import WorkflowSteps from "./WorkflowSteps";
 
 /** Entries read when a Thread opens; earlier ones on request. */
@@ -58,10 +61,14 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, beside, ove
   const client = useThreadLiveClient();
   const people = useMemberNames(overview.projectId);
   const [forkAt, setForkAt] = useState<number | null>(null);
+  const process = useThreadProcess(overview.workflow, overview.projectId);
+  const loadedProcess = process.state.status === "loaded" ? process.state.value : null;
+  const stepNames = useMemo(() => (loadedProcess === null ? NO_STEP_NAMES : stepNamesOf(loadedProcess)), [loadedProcess]);
   const entries = useMemo(() => live?.log.entries ?? [], [live?.log.entries]);
   const facts = threadStatusFacts(overview, live?.state ?? null, entries);
   const lastEntryNumber = Math.max(overview.lastEntryNumber, live === undefined ? 0 : lastNumberOf(live.log));
   const viewerIsHost = people.currentUserId === overview.host;
+  const runner = useStepRunner(threadId, lastEntryNumber);
   const mayFork = projects.selectedProjectId !== overview.projectId || chosenProjectPermits(projects, "propose_change");
   const state = facts.state;
   const mayWrite = state === "live" || (state === "saved" && viewerIsHost);
@@ -92,6 +99,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, beside, ove
     openHumanStepEntry: facts.openHumanStepEntry,
     mayWrite,
     openTurn,
+    stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
+    workflowName: loadedProcess?.workflow.name ?? null,
   };
 
   return (
@@ -102,9 +111,9 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, beside, ove
           status={threadDisplayStatus(facts)}
           connectorOnline={live?.state?.connector_online ?? overview.connectorOnline}
           lastEntryNumber={lastEntryNumber}
-          actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} beside={beside} />}
+          actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} progress={facts.workflowProgress} runner={runner} beside={beside} />}
         />
-        <WorkflowSteps progress={facts.workflowProgress} lastEntryNumber={lastEntryNumber} entries={entries} />
+        <WorkflowSteps progress={facts.workflowProgress} entries={entries} process={process} runner={runner} />
         <div className="flex-1">
           <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
         </div>

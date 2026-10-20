@@ -1,0 +1,37 @@
+import { expect, it } from "vitest";
+import type { StepSummary, StepUse, SubWorkflowUse, WorkflowDefinition } from "../../../api/content/processDefinitions";
+import type { LoadedProcess } from "../../workflows/data/processCatalogue";
+import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "./stepNames";
+
+const stepUse = (key: string, step: string): StepUse => ({ kind: "step", key, role: "main", step, start: "automatic", inputBindings: {} });
+const subWorkflow = (key: string, workflow: string): SubWorkflowUse => ({ kind: "workflow", key, role: "main", workflow });
+const workflow = (reference: string, name: string, steps: WorkflowDefinition["steps"]): WorkflowDefinition => ({ reference, name, description: "", steps, exports: {} });
+const step = (reference: string, name: string): StepSummary => ({ reference, name, description: "", kind: "agent", tool: null, itemReads: [] });
+
+const inner = workflow("prepare@1", "Prepare the document", [stepUse("expand", "expand@1")]);
+const root = workflow("modelling@1", "Modelling mode", [
+  subWorkflow("prepare_subject", "prepare@1"),
+  stepUse("review_annotations", "review@2"),
+]);
+const process: LoadedProcess = {
+  workflow: root,
+  catalogue: {
+    workflows: new Map([["modelling@1", root], ["prepare@1", inner]]),
+    steps: new Map([["expand@1", step("expand@1", "Expand the entry")], ["review@2", step("review@2", "Review the annotations")]]),
+    artifacts: new Map(),
+  },
+};
+
+it("names steps by progress key, into sub-workflows", () => {
+  const names = stepNamesOf(process);
+  expect(nameOfStep(names, "review_annotations")).toBe("Review the annotations");
+  expect(nameOfStep(names, "prepare_subject")).toBe("Prepare the document");
+  expect(nameOfStep(names, "prepare_subject.expand")).toBe("Expand the entry");
+});
+
+it("prefers the step's exact version, and falls back to the key", () => {
+  const names = stepNamesOf(process);
+  expect(nameOfStep(names, "renamed_key", "review@2")).toBe("Review the annotations");
+  expect(nameOfStep(names, "unknown_step")).toBe("unknown_step");
+  expect(nameOfStep(NO_STEP_NAMES, "review_annotations", "review@2")).toBe("review_annotations");
+});
