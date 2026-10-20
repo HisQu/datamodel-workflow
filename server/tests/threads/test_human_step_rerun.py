@@ -165,3 +165,32 @@ async def test_concurrent_answers_commit_only_one_valid_answer(
     assert final.view.open_human_step is None
     assert final.view.step_progress["describe"].state is StepProgressState.DONE
     assert sum(entry.kind.value == "human_input" for entry in final.path) == 1
+
+
+async def test_fork_at_waiting_human_step_keeps_an_answerable_request(world: World) -> None:
+    source = await _start_on_human_steps(world, ["describe", "confirm"])
+    waiting = source.view.open_human_step
+    assert waiting is not None
+    fork = await world.threads.starts.fork(
+        source.thread.thread_id,
+        at_entry=waiting.request_entry,
+        title="Fictional fork",
+        bindings=None,
+        workflow=None,
+        continue_with_step=None,
+        actor=world.host,
+        client_key="fork-human",
+    )
+    assert fork.view.open_human_step == waiting
+    with pytest.raises(DmwError) as error:
+        await _run_step(world, fork, "describe", "request-again")
+    assert error.value.code is ErrorCode.THREAD_BUSY
+    await _answer(world, fork, "The fork's answer.", "fork-answer")
+    resumed = await world.threads.runner.load(fork.thread.thread_id)
+    assert resumed.view.step_progress["describe"].state is StepProgressState.DONE
+    assert resumed.view.open_human_step is not None
+    assert resumed.view.open_human_step.step_key == "confirm"
+    parent = await world.threads.runner.load(source.thread.thread_id)
+    assert parent.view.open_human_step == waiting
+    await _answer(world, source, "The parent's answer.", "parent-answer")
+    assert sum(entry.kind.value == "human_input" for entry in resumed.path) == 1

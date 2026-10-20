@@ -199,14 +199,15 @@ class _Fold:
         header.workflow = payload.workflow
         header.workflow_active = payload.workflow is not None
         header.workflow_completed = header.workflow_completed and same_workflow
-        header.open_human_step = None
         if same_workflow:
-            # Nothing runs at a fork: progress stays, but no step starts by itself.
+            # Keep a waiting human request answerable on this branch. Nothing new
+            # runs at a fork: progress stays, but no step starts by itself.
             self.progress = {
                 key: replace(progress, automatic_eligible=False)
                 for key, progress in self.progress.items()
             }
             return
+        header.open_human_step = None
         self._reset_progress(payload.workflow)
         if not self.progress or self.outline is None:
             return
