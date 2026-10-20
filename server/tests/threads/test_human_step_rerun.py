@@ -5,6 +5,7 @@ second one is refused. Fictional data only."""
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -15,9 +16,11 @@ from dmw.kernel.refs import VersionRef
 from dmw.threads.connector_hub.protocol.turns import TurnKind
 from dmw.threads.domain.entries import HumanStepRequestedPayload, UserAuthor
 from dmw.threads.domain.lifecycles import StepProgressState
+from dmw.threads.service.runner import Runner
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
+    from dmw.kernel.ids import ThreadId
     from dmw.threads import LoadedThread
     from tests.threads.support import World
 
@@ -119,3 +122,46 @@ async def test_a_human_step_is_not_requested_while_another_one_waits(world: Worl
         await _run_step(world, loaded, "describe", "rerun-while-waiting")
 
     assert raised.value.code is ErrorCode.THREAD_BUSY
+
+
+async def test_concurrent_answers_commit_only_one_valid_answer(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loaded = await _start_on_human_steps(world, ["describe"])
+    waiting = (await world.threads.runner.load(loaded.thread.thread_id)).view.open_human_step
+    assert waiting is not None
+    original = Runner.load
+    barrier = asyncio.Barrier(2)
+    reads = 0
+
+    async def load(self: Runner, thread_id: ThreadId) -> LoadedThread:
+        nonlocal reads
+        snapshot = await original(self, thread_id)
+        reads += 1
+        if reads <= 2:
+            await barrier.wait()
+        return snapshot
+
+    monkeypatch.setattr(Runner, "load", load)
+    outcomes = await asyncio.gather(
+        *(
+            world.threads.conversation.record_human_input(
+                loaded.thread.thread_id,
+                answers_entry=waiting.request_entry,
+                comment=f"Fictional answer {index}",
+                choice=None,
+                result=None,
+                client_key=f"answer-{index}",
+                actor=world.host,
+            )
+            for index in range(2)
+        ),
+        return_exceptions=True,
+    )
+    errors = [outcome for outcome in outcomes if isinstance(outcome, DmwError)]
+    assert len(errors) == 1
+    assert errors[0].code is ErrorCode.THREAD_LOG_CONFLICT
+    final = await original(world.threads.runner, loaded.thread.thread_id)
+    assert final.view.open_human_step is None
+    assert final.view.step_progress["describe"].state is StepProgressState.DONE
+    assert sum(entry.kind.value == "human_input" for entry in final.path) == 1

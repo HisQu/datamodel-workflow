@@ -282,7 +282,7 @@ class Conversation:
                 idempotency_key=key,
                 search_text=comment,
             ),
-            expected_last=None,
+            expected_last=loaded.view.last_number,
         )
         await context.runner.advance(thread_id)
         return appended.entry
