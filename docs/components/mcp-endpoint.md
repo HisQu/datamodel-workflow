@@ -100,7 +100,13 @@ sequenceDiagram
    message started still acts with the host's rights; the turn records whose messages it
    covered (Q-42).
 5. The tool runs. Reads use the Thread's bindings unless the input names an exact
-   version, and every result names the exact versions it read (NFR-16).
+   version, and every result names the exact versions it read (NFR-16). An exact
+   version the agent names (`read_source_text`'s reference, `submit_annotations`'
+   `document`) must belong to the Thread's project; another project's is
+   `resource_not_found`, as if it did not exist (security review M-3,
+   `collection_versions.require_in_project`). Thread starts, forks, attached Workflows,
+   ad hoc steps and agent instructions pass the same check in module C, next to the
+   bindings check.
 6. Module C appends the `tool_call` entry, and a `step_output` entry for a valid
    submission.
 

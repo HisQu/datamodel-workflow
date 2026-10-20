@@ -264,6 +264,12 @@ class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
 
     @override
     async def run(self, context: ToolContext, arguments: SubmitAnnotationsInput) -> ToolResult:
+        document = VersionRef.parse(arguments.document) if arguments.document else None
+        if document is not None:
+            # The agent named it: it must be this project's (security review M-3).
+            await context.content.collection_versions.require_in_project(
+                context.loaded.thread.project_id, document
+            )
         output, entry = await context.threads.tool_support.submit_annotations(
             context.active,
             [
@@ -276,7 +282,7 @@ class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
                 )
                 for item in arguments.annotations
             ],
-            document=VersionRef.parse(arguments.document) if arguments.document else None,
+            document=document,
         )
         return ToolResult(
             output=SubmitAnnotationsOutput(accepted=len(output.annotations), annotations=output),

@@ -12,13 +12,15 @@ from typing import TYPE_CHECKING, final
 from dmw.content.model.collections import CollectionVersion
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import CollectionVersionRef
+from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 
 if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import CommitSummary, FileChangeKind
-    from dmw.kernel.ids import CollectionId
+    from dmw.kernel.ids import CollectionId, ProjectId
     from dmw.kernel.refs import GitObjectId
+
+type ExactReference = VersionRef | SegmentRef | CollectionVersionRef
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +56,36 @@ class CollectionVersionService:
             _collection_version(collection_id, summary)
             for summary in await in_worker_thread(read_history)
         ]
+
+    async def require_in_project(self, project_id: ProjectId, reference: ExactReference) -> None:
+        """Return if `reference` names an item, document or version of one of the project's
+        own collections (its content or a corpus); `RESOURCE_NOT_FOUND` otherwise, as if it
+        did not exist. Every reference a caller or an agent supplies passes here before it
+        is read, so another project's references are neither read nor confirmed (security
+        review M-3). Pins inside reviewed items are the project's own content."""
+        await self._context.records.ensure_ready()
+        match reference:
+            case CollectionVersionRef():
+                collection_id: CollectionId | None = reference.collection_id
+            case SegmentRef():
+                collection_id = await self._context.records.item_locations.collection_of(
+                    reference.document.item_id
+                )
+            case VersionRef():
+                collection_id = await self._context.records.item_locations.collection_of(
+                    reference.item_id
+                )
+        record = (
+            None
+            if collection_id is None
+            else await self._context.records.collections.find(collection_id)
+        )
+        if record is None or record.project_id != project_id:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "Nothing in this project has this reference.",
+                details={"resource_kind": "version_reference", "reference": str(reference)},
+            )
 
     async def resolve_version(
         self, collection_id: CollectionId, commit: GitObjectId

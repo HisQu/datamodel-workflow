@@ -1,0 +1,305 @@
+"""References from another project are refused at every entry point (security review M-3):
+Thread start and fork, attaching a Workflow, settings, an ad hoc step, and the MCP tools
+that take a document. Project B is complete and usable on its own, so only the project
+check refuses it. Fictional projects and texts only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+from fastapi.testclient import TestClient
+
+from dmw.api.application import create_app
+from tests.api.test_threads_routes import _problem_code, _started_turn, _tool
+from tests.api.threads_setup import (
+    ENTRY,
+    SEGMENTATION,
+    SERVER_ORIGIN,
+    ApiWorld,
+    _new,
+    build_api_world,
+    connected_connector,
+    message,
+)
+from tests.content.mongo_support import (
+    THREADS_TEST_DATABASE_PREFIX,
+    drop_test_database,
+    mongo_test_settings,
+)
+from tests.support import at
+from tests.threads.fictional_threads import (
+    ANNOTATION_PROMPT,
+    LABELS,
+    annotation_step,
+    one_step_workflow,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from httpx2 import Response
+    from pydantic import JsonValue
+
+pytestmark = pytest.mark.mongo_integration
+
+FOREIGN: Final = "version_reference"
+"""The guard's `resource_kind`: what tells it apart from any other not-found."""
+
+
+@pytest.fixture
+def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
+    settings = mongo_test_settings(
+        tmp_path,
+        database_prefix=THREADS_TEST_DATABASE_PREFIX,
+        extra_configuration=(
+            f'[threads]\n[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
+        ),
+    )
+    try:
+        with TestClient(create_app(settings)) as client:
+            yield build_api_world(client)
+    finally:
+        drop_test_database(settings)
+
+
+def _json(response: Response, status: int = 200) -> dict[str, JsonValue]:
+    assert response.status_code == status, response.text
+    body: dict[str, JsonValue] = response.json()
+    return body
+
+
+def _project_b(world: ApiWorld) -> dict[str, str]:
+    """Another project of the same user, with its own document and annotation Workflow."""
+    client, headers = world.client, world.headers
+    project = _json(client.post("/api/projects", json={"name": "Project B"}, headers=headers), 201)
+    project_id = str(project["id"])
+    corpus = _json(
+        client.post(
+            f"/api/projects/{project_id}/corpora",
+            json={"name": "B register", "segmentation": SEGMENTATION},
+            headers=headers,
+        ),
+        201,
+    )
+    imported = _json(
+        client.post(
+            f"/api/corpora/{corpus['corpus_id']}/imports",
+            json={
+                "mode": "upsert",
+                "expected_version": None,
+                "segmentation": None,
+                "documents": [{"key": "b/1", "text": ENTRY, "metadata": {}}],
+            },
+            headers=headers,
+        )
+    )
+    version = str(imported["version"])
+    listing = _json(
+        client.get(
+            f"/api/corpora/{corpus['corpus_id']}/versions/{version.split('@')[1]}/documents",
+            headers=headers,
+        )
+    )
+    documents = listing["documents"]
+    assert isinstance(documents, list)
+    assert isinstance(documents[0], dict)
+    document = str(documents[0]["reference"])
+    view = _json(
+        client.post(
+            f"/api/projects/{project_id}/content/change-sets",
+            json={
+                "title": "B's Workflow",
+                "edits": [
+                    {"operation": "create", "content": ANNOTATION_PROMPT.model_dump(mode="json")},
+                    {"operation": "create", "content": LABELS.model_dump(mode="json")},
+                ],
+            },
+            headers=headers,
+        ),
+        201,
+    )
+    change_set = view["change_set"]
+    assert isinstance(change_set, dict)
+    commits = f"/api/content/change-sets/{change_set['change_set_id']}/commits"
+    prompt = _new(view, "prompt")
+    step = annotation_step(prompt, _new(view, "label_list").split("@")[0], required=False)
+    view = _json(
+        client.post(
+            commits,
+            json={
+                "expected_head": view["head"],
+                "edits": [{"operation": "create", "content": step.model_dump(mode="json")}],
+            },
+            headers=headers,
+        )
+    )
+    step_reference = _new(view, "step")
+    workflow = one_step_workflow(step_reference, start="automatic")
+    view = _json(
+        client.post(
+            commits,
+            json={
+                "expected_head": view["head"],
+                "edits": [{"operation": "create", "content": workflow.model_dump(mode="json")}],
+            },
+            headers=headers,
+        )
+    )
+    return {
+        "document": document,
+        "segment": f"{document}#head",
+        "prompt": prompt,
+        "step": step_reference,
+        "workflow": _new(view, "workflow"),
+    }
+
+
+def _assert_foreign(response: Response) -> None:
+    assert response.status_code == 404, response.text
+    assert at(response.json(), "details", "resource_kind") == FOREIGN
+
+
+def _start_body(world: ApiWorld, **changes: JsonValue) -> dict[str, JsonValue]:
+    started = world.thread_body
+    body: dict[str, JsonValue] = {
+        "title": "Another fictional Thread",
+        "workflow": None,
+        "bindings": started["bindings"],
+        "settings": started["settings"],
+        "client_request_id": "start-foreign",
+    }
+    return {**body, **changes}
+
+
+def test_thread_start_refuses_another_projects_workflow_and_instructions(
+    api_world: ApiWorld,
+) -> None:
+    world = api_world
+    b = _project_b(world)
+    url = f"/api/projects/{world.project_id}/threads"
+    settings = world.thread_body["settings"]
+    assert isinstance(settings, dict)
+
+    _assert_foreign(
+        world.client.post(
+            url, json=_start_body(world, workflow=b["workflow"]), headers=world.headers
+        )
+    )
+    _assert_foreign(
+        world.client.post(
+            url,
+            json=_start_body(world, settings={**settings, "agent_instructions": b["prompt"]}),
+            headers=world.headers,
+        )
+    )
+    own = world.client.post(url, json=_start_body(world), headers=world.headers)
+    assert own.status_code == 201, own.text
+
+
+def test_fork_and_attaching_a_workflow_refuse_another_projects_workflow(
+    api_world: ApiWorld,
+) -> None:
+    world = api_world
+    b = _project_b(world)
+
+    _assert_foreign(
+        world.client.post(
+            f"/api/threads/{world.thread_id}/fork",
+            json={
+                "at_entry": 1,
+                "title": "Fork",
+                "bindings": None,
+                "workflow": b["workflow"],
+                "continue_with_step": None,
+                "client_request_id": "fork-foreign",
+            },
+            headers=world.headers,
+        )
+    )
+    free = _json(
+        world.client.post(
+            f"/api/projects/{world.project_id}/threads",
+            json=_start_body(world),
+            headers=world.headers,
+        ),
+        201,
+    )
+    _assert_foreign(
+        world.client.post(
+            f"/api/threads/{free['thread_id']}/workflow-actions",
+            json={
+                "event": "started",
+                "step_key": None,
+                "workflow": b["workflow"],
+                "expected_last_entry_number": free["last_entry_number"],
+            },
+            headers=world.headers,
+        )
+    )
+
+
+def test_settings_and_ad_hoc_steps_refuse_another_projects_items(api_world: ApiWorld) -> None:
+    world = api_world
+    b = _project_b(world)
+    thread = world.thread_body
+    settings = thread["settings"]
+    assert isinstance(settings, dict)
+
+    _assert_foreign(
+        world.client.patch(
+            f"/api/threads/{world.thread_id}/settings",
+            json={
+                "expected_last_entry_number": thread["last_entry_number"],
+                "settings": {**settings, "agent_instructions": b["prompt"]},
+                "bindings": thread["bindings"],
+            },
+            headers=world.headers,
+        )
+    )
+    _assert_foreign(
+        world.client.post(
+            f"/api/threads/{world.thread_id}/turns",
+            json={
+                "kind": "step",
+                "step_key": None,
+                "step": b["step"],
+                "input_entries": {},
+                "client_request_id": "turn-foreign",
+            },
+            headers=world.headers,
+        )
+    )
+
+
+def test_mcp_tools_refuse_another_projects_documents_and_segments(api_world: ApiWorld) -> None:
+    world = api_world
+    b = _project_b(world)
+    with connected_connector(world) as connector:
+        start = _started_turn(world, connector)
+        mcp = start["mcp"]
+        assert isinstance(mcp, dict)
+        token = str(mcp["token"])
+        connector.send_text(
+            message("turn.accepted", {"turn_id": start["turn_id"], "attempt": start["attempt"]})
+        )
+
+        for reference in (b["document"], b["segment"]):
+            read = _tool(world, token, "read_source_text", {"reference": reference})
+            assert _problem_code(read) == "resource_not_found"
+            assert at(read, "structuredContent", "problem", "details", "resource_kind") == FOREIGN
+        own = _tool(world, token, "read_source_text", {"reference": "1/1"})
+        assert own["isError"] is False, own
+
+        submitted = _tool(
+            world,
+            token,
+            "submit_annotations",
+            {
+                "document": b["document"],
+                "annotations": [{"segment_path": "head", "quote": "Ortwin", "label": "person"}],
+            },
+        )
+        assert _problem_code(submitted) == "resource_not_found"
+        assert at(submitted, "structuredContent", "problem", "details", "resource_kind") == FOREIGN

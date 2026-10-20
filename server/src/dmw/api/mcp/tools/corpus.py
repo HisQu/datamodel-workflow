@@ -119,10 +119,13 @@ async def _resolve(
 ) -> tuple[DocumentVersion, SegmentRef | None]:
     corpora = context.content.corpora
     if "@" in reference:
-        if "#" in reference:
-            segment = SegmentRef.parse(reference)
-            return await corpora.open_document(segment.document), segment
-        return await corpora.open_document(VersionRef.parse(reference)), None
+        # The agent names an exact version: it must be this project's (security review M-3).
+        project_id = context.loaded.thread.project_id
+        exact = SegmentRef.parse(reference) if "#" in reference else VersionRef.parse(reference)
+        await context.content.collection_versions.require_in_project(project_id, exact)
+        if isinstance(exact, SegmentRef):
+            return await corpora.open_document(exact.document), exact
+        return await corpora.open_document(exact), None
     corpus_text = context.loaded.view.bindings.corpus_version
     if corpus_text is None:
         raise DmwError(

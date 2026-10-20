@@ -125,6 +125,7 @@ class Hosting:
         if loaded.view.state is ThreadState.CLOSED:
             raise DmwError(ErrorCode.THREAD_NOT_LIVE, "The Thread is closed.")
         check_preamble_method(settings.history_preamble)
+        await self._starts.check_references(loaded.thread.project_id, settings=settings)
         if bindings != loaded.view.bindings:
             await self._starts.check_bindings(loaded.thread.project_id, bindings)
         appended = await self._context.log.append(
@@ -180,6 +181,7 @@ class Hosting:
                         "A Workflow can be attached only to a free Thread, by its version.",
                         details={"field": "workflow"},
                     )
+                await self._starts.check_references(loaded.thread.project_id, workflow)
                 await self._context.outlines.outline(str(workflow))
             case WorkflowEventKind.COMPLETED:
                 raise DmwError(

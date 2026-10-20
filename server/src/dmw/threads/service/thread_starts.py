@@ -73,6 +73,7 @@ class ThreadStarts:
         chosen = settings or self.default_settings()
         check_preamble_method(chosen.history_preamble)
         await self.check_bindings(project_id, bindings)
+        await self.check_references(project_id, workflow, settings=chosen)
         await context.outlines.outline(str(workflow) if workflow is not None else None)
         thread_id = ThreadId.generate()
         record = await self._insert(
@@ -138,6 +139,7 @@ class ThreadStarts:
         chosen_bindings = bindings or point.bindings
         project_id = ProjectId.parse(point.project_id)
         await self.check_bindings(project_id, chosen_bindings)
+        await self.check_references(project_id, workflow)
         chosen_workflow = str(workflow) if workflow is not None else point.workflow
         await context.outlines.outline(chosen_workflow)
         new_id = ThreadId.generate()
@@ -174,6 +176,22 @@ class ThreadStarts:
         )
         await context.runner.advance(record.thread_id)
         return await context.runner.load(record.thread_id)
+
+    async def check_references(
+        self,
+        project_id: ProjectId,
+        *references: VersionRef | None,
+        settings: ThreadSettings | None = None,
+    ) -> None:
+        """A Workflow, step or agent instructions a caller names belong to this project
+        (security review M-3); `RESOURCE_NOT_FOUND` otherwise."""
+        named = [reference for reference in references if reference is not None]
+        if settings is not None and settings.agent_instructions is not None:
+            named.append(VersionRef.parse(settings.agent_instructions))
+        for reference in named:
+            await self._context.content.collection_versions.require_in_project(
+                project_id, reference
+            )
 
     async def check_bindings(self, project_id: ProjectId, bindings: ThreadBindings) -> None:
         """Bindings name exact versions of this project's content and corpora."""

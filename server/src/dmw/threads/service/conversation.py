@@ -126,6 +126,11 @@ class Conversation:
                 return existing.entry()
             require_writer(loaded.view, actor)
             require_no_open_turn(loaded.view)
+            if step is not None:
+                # A step version ad hoc must be this project's (security review M-3).
+                await context.content.collection_versions.require_in_project(
+                    loaded.thread.project_id, step
+                )
             if turn_kind is TurnKind.STEP and step_key is None and step is None:
                 raise DmwError(
                     ErrorCode.INVALID_VALUE,
