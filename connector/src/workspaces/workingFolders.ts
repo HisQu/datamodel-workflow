@@ -31,7 +31,14 @@ export function prepareWorkingFolder(
 }
 
 export function releaseWorkingFolder(folder: WorkingFolder): void {
-  if (folder.temporary) fs.rmSync(folder.path, { recursive: true, force: true });
+  if (!folder.temporary) return;
+  try {
+    // On Windows an agent that has just exited can hold its folder a moment longer.
+    fs.rmSync(folder.path, { recursive: true, force: true, maxRetries: 3 });
+  } catch {
+    // Still held: closing the session must not fail for it, and the next start removes
+    // leftover session folders (removeLeftoverSessionFolders).
+  }
 }
 
 /** Removes temporary folders left by a connector that stopped without cleaning up. */
