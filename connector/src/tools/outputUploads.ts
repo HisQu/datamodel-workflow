@@ -13,7 +13,10 @@ export type UploadedOutputs =
  * Uploads the files of outputs declared with an upload (processes.md P-7), while the run
  * folder still exists. The tool names each file as `{"file": <path under out/>}` in the
  * declared field; once the server has stored it, and its SHA-256 matches the bytes here,
- * the field holds `{sha256, size_bytes}` instead. Nothing else of the result changes.
+ * the field holds `{sha256, size_bytes}` instead. Nothing else of the result changes. The
+ * file must be a regular file really inside `out/`: not a link, not reached through a
+ * linked folder, and with no second hard link, so a tool cannot make the connector upload
+ * a file of the user's (security review L-6).
  */
 export async function uploadOutputFiles(
   folder: RunFolder,
@@ -33,12 +36,9 @@ export async function uploadOutputFiles(
     const file = path.resolve(folder.outputDirectory, ...relative.split("/"));
     const inside = path.relative(folder.outputDirectory, file);
     if (inside === "" || inside.startsWith("..") || path.isAbsolute(inside)) return failed("The file is not under out/.");
-    let size: number;
-    try {
-      size = (await fs.promises.stat(file)).size;
-    } catch {
-      return failed("The named file does not exist.");
-    }
+    const regular = await regularFileInside(folder.outputDirectory, file);
+    if (regular.kind === "refused") return failed(regular.detail);
+    const size = regular.size;
     if (size > plan.maximumBytes) return failed(`The file is larger than the server takes (${String(plan.maximumBytes)} bytes).`);
     if (uploader === null) return failed("The server gave this turn no upload address.");
     const local = await sha256Of(file);
@@ -52,6 +52,21 @@ export async function uploadOutputFiles(
     replaced[output] = { ...value, [plan.field]: { sha256: stored.sha256, size_bytes: stored.size_bytes } };
   }
   return { kind: "uploaded", outputs: replaced };
+}
+
+async function regularFileInside(directory: string, file: string): Promise<{ readonly kind: "regular"; readonly size: number } | { readonly kind: "refused"; readonly detail: string }> {
+  let status: fs.Stats;
+  try {
+    status = await fs.promises.lstat(file);
+  } catch {
+    return { kind: "refused", detail: "The named file does not exist." };
+  }
+  if (!status.isFile()) return { kind: "refused", detail: "The named file is a link or not a regular file." };
+  if (status.nlink > 1) return { kind: "refused", detail: "The named file has another hard link." };
+  const [realDirectory, realFile] = await Promise.all([fs.promises.realpath(directory), fs.promises.realpath(file)]);
+  const inside = path.relative(realDirectory, realFile);
+  if (inside === "" || inside.startsWith("..") || path.isAbsolute(inside)) return { kind: "refused", detail: "The file is not under out/." };
+  return { kind: "regular", size: status.size };
 }
 
 async function sha256Of(file: string): Promise<string> {

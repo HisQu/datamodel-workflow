@@ -637,7 +637,10 @@ the bytes whose SHA-256 `turn.finished` reports in `input_files`. Limit:
 **Uploads.** An output declared with `upload` names a file under `out/`; before reporting
 the turn the connector PUTs it to `output_upload.url/<output>` with the turn's token,
 checks that the server stored the same SHA-256, and puts `{sha256, size_bytes}` into the
-value. A failure fails the turn with `tool_output_upload_failed`.
+value. A failure fails the turn with `tool_output_upload_failed`. The file must be a regular
+file really inside `out/`: a symbolic link, a file reached through a linked folder or one
+with a second hard link is refused, so a tool cannot make the connector upload a file of
+the user's (security review L-6).
 
 ## As built: derived data and models on the PC
 
