@@ -20,6 +20,8 @@ interface ProcessViewProps {
   /** In a Thread: the address of a step's latest entry, or `null` while it has none. */
   stepLinkInThread: ((progressKey: string) => string | null) | null;
   graphClassName?: string;
+  /** The graph canvas is as tall as the graph, within bounds; otherwise `graphClassName` sizes it. */
+  graphFitsHeight?: boolean;
 }
 
 const NO_PROGRESS = new Map<string, StepProgressState>();
@@ -31,7 +33,7 @@ const WorkflowGraphView = lazy(() => import("../graph/WorkflowGraphView"));
  * A Workflow as the user first sees it: the main pipeline, every input closed (P-14).
  * The user opens inputs one by one, or all at once, and can switch to the list view.
  */
-export default function ProcessView({ process, display, onDisplayChange, progress, stepLinkInThread, graphClassName }: ProcessViewProps) {
+export default function ProcessView({ process, display, onDisplayChange, progress, stepLinkInThread, graphClassName, graphFitsHeight = false }: ProcessViewProps) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const graph = useMemo(() => workflowGraph(process.workflow, process.catalogue, expanded), [process, expanded]);
@@ -85,7 +87,7 @@ export default function ProcessView({ process, display, onDisplayChange, progres
         </div>
         {display === "graph" ? (
           <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
-            <WorkflowGraphView graph={graph} states={states} className={graphClassName ?? "app-card h-[32rem] overflow-hidden"} />
+            <WorkflowGraphView graph={graph} states={states} className={graphClassName ?? "app-card h-[32rem] overflow-hidden"} fitHeight={graphFitsHeight} />
           </Suspense>
         ) : (
           <WorkflowOutline graph={graph} states={states} />

@@ -88,7 +88,7 @@ function WorkflowVersion({ reference, title }: { reference: string; title: strin
           {editing && projectId !== null ? (
             <WorkflowEditMode projectId={projectId} reference={reference} process={state.value} onClose={() => { setEditing(false); }} />
           ) : (
-            <ProcessView process={state.value} display={display} onDisplayChange={setDisplay} progress={null} stepLinkInThread={null} graphClassName="app-card h-[min(70vh,44rem)] overflow-hidden" />
+            <ProcessView process={state.value} display={display} onDisplayChange={setDisplay} progress={null} stepLinkInThread={null} graphClassName="app-card overflow-hidden" graphFitsHeight={true} />
           )}
           {asking && projectId !== null ? (
             <AskTheAgentDialog projectId={projectId} subject={{ kind: "item", itemKind: "workflow", name: state.value.workflow.name, reference }} onClose={() => { setAsking(false); }} />

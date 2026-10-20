@@ -1,26 +1,29 @@
-import { Background, Controls, ReactFlow, ReactFlowProvider, useReactFlow, type AriaLabelConfig } from "@xyflow/react";
+import { Background, Controls, ReactFlow, ReactFlowProvider, useReactFlow, useStore, type AriaLabelConfig } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
-import { layoutWorkflowGraph } from "../model/graphLayout";
+import { layoutWorkflowGraph, type NodeBox } from "../model/graphLayout";
 import type { WorkflowGraph } from "../model/workflowGraph";
 import { flowElements } from "./flowElements";
+import { fittedCanvasHeight, graphBounds, GRAPH_VIEWPORT, openingViewport, SHOW_ALL_OPTIONS } from "./graphViewport";
 import { nodeText } from "./nodeText";
 import { ExpandableNode, StepNode } from "./ProcessNodes";
 
 const NODE_TYPES = { processStep: StepNode, processExpandable: ExpandableNode };
-const FIT_VIEW_OPTIONS = { padding: 0.12, maxZoom: 1.1 };
 
 interface WorkflowGraphViewProps {
   graph: WorkflowGraph;
   states: ReadonlyMap<string, StepProgressState>;
   className?: string;
+  /** The canvas is as tall as the graph (see `graphViewport`); otherwise `className` sizes it. */
+  fitHeight?: boolean;
 }
 
 /**
- * The Workflow as a graph (P-14): read-only, with the zoom controls of React Flow. The
- * nodes' own buttons and links are the keyboard path; the list view says the same in text.
+ * The Workflow as a graph (P-14): read-only, with the zoom controls of React Flow. It opens
+ * at a readable zoom (`graphViewport`). The nodes' own buttons and links are the keyboard
+ * path; the list view says the same in text.
  */
 export default function WorkflowGraphView(props: WorkflowGraphViewProps) {
   return (
@@ -30,13 +33,15 @@ export default function WorkflowGraphView(props: WorkflowGraphViewProps) {
   );
 }
 
-function GraphCanvas({ graph, states, className }: WorkflowGraphViewProps) {
+function GraphCanvas({ graph, states, className, fitHeight = false }: WorkflowGraphViewProps) {
   const { t } = useTranslation();
-  const { fitView } = useReactFlow();
-  const { nodes, edges } = useMemo(
-    () => flowElements(graph, layoutWorkflowGraph(graph), states, (node, state) => nodeText(node, state, t)),
-    [graph, states, t],
-  );
+  const { setViewport } = useReactFlow();
+  const canvasWidth = useStore((store) => store.width);
+  const canvasHeight = useStore((store) => store.height);
+  const boxes = useMemo(() => layoutWorkflowGraph(graph), [graph]);
+  const bounds = useMemo(() => graphBounds(topLevelBoxes(graph, boxes)), [graph, boxes]);
+  const { nodes, edges } = useMemo(() => flowElements(graph, boxes, states, (node, state) => nodeText(node, state, t)), [graph, boxes, states, t]);
+  const opened = useRef(false);
   const ariaLabelConfig = useMemo<Partial<AriaLabelConfig>>(
     () => ({
       "controls.ariaLabel": t("workflows.graph.controls"),
@@ -51,25 +56,30 @@ function GraphCanvas({ graph, states, className }: WorkflowGraphViewProps) {
     [t],
   );
 
-  // Opening or closing a node changes the graph's size: show all of it again.
+  // Opening or closing a node, or resizing the canvas, changes what fits: open it again,
+  // moving there smoothly after the first time.
   useEffect(() => {
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (bounds === null || canvasWidth === 0 || canvasHeight === 0) {
+      return undefined;
+    }
+    const animate = opened.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const frame = window.requestAnimationFrame(() => {
-      void fitView({ ...FIT_VIEW_OPTIONS, duration: reduceMotion ? 0 : 200 });
+      opened.current = true;
+      void setViewport(openingViewport(bounds, { width: canvasWidth, height: canvasHeight }), { duration: animate ? 200 : 0 });
     });
     return () => {
       window.cancelAnimationFrame(frame);
     };
-  }, [graph, fitView]);
+  }, [bounds, canvasWidth, canvasHeight, setViewport]);
 
+  const style = fitHeight ? { height: fittedCanvasHeight(bounds, canvasWidth), maxHeight: GRAPH_VIEWPORT.maxHeight } : undefined;
   return (
-    <div className={className} role="region" aria-label={t("workflows.graph.label")}>
+    <div className={className} style={style} role="region" aria-label={t("workflows.graph.label")}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
         nodeTypes={NODE_TYPES}
-        fitView={true}
-        fitViewOptions={FIT_VIEW_OPTIONS}
+        fitViewOptions={SHOW_ALL_OPTIONS}
         minZoom={0.2}
         nodesDraggable={false}
         nodesConnectable={false}
@@ -81,8 +91,17 @@ function GraphCanvas({ graph, states, className }: WorkflowGraphViewProps) {
         className="app-flow"
       >
         <Background gap={24} size={1} />
-        <Controls showInteractive={false} />
+        {/* Top right: in view whenever the canvas is, however tall it is. */}
+        <Controls position="top-right" showInteractive={false} />
       </ReactFlow>
     </div>
   );
+}
+
+/** The boxes of the nodes outside any frame: together they are the whole graph. */
+function topLevelBoxes(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox>): NodeBox[] {
+  return graph.nodes.flatMap((node) => {
+    const box = node.parentId === null ? boxes.get(node.id) : undefined;
+    return box === undefined ? [] : [box];
+  });
 }

@@ -1,12 +1,13 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { classNames } from "../../../ui/styles/classNames";
 import { HANDLES, type ProcessFlowNode } from "./flowElements";
-import { NodeControls, StepStateChip } from "./NodeControls";
+import { NodeControls, NodeTitle, StepStateChip } from "./NodeControls";
 
 /**
  * The two node types of the Workflow graph: a step card, and a node that opens in place
  * (a sub-workflow or an artifact source). Open, the second becomes a frame whose own
  * steps React Flow draws inside it. Inputs have a dashed border, as in P-14's sketch.
+ * A card is one link to what it names; a frame's title is.
  */
 
 function NodeHandles() {
@@ -26,12 +27,14 @@ function CardBody({ data }: { data: ProcessFlowNode["data"] }) {
   return (
     <>
       <span className="flex items-start gap-2">
-        <span className="app-text-muted min-w-0 flex-1 truncate text-[10px] font-semibold uppercase">{text.kind}</span>
+        <span className="app-text-muted min-w-0 flex-1 truncate text-xs">{text.kind}</span>
         {state === null ? null : <StepStateChip state={state} />}
       </span>
-      <span className="app-title block truncate text-sm font-semibold" title={text.title}>{text.title}</span>
-      {text.detail === null ? null : <span className="app-text-muted block truncate text-[11px]" title={text.detail}>{text.detail}</span>}
-      <NodeControls node={node} title={text.title} />
+      <NodeTitle node={node} title={text.title} stretched={true} className="line-clamp-2 text-sm leading-snug" />
+      <span className="mt-auto min-w-0">
+        {text.detail === null ? null : <span className="app-text-muted block truncate text-xs" title={text.detail}>{text.detail}</span>}
+        <NodeControls node={node} title={text.title} />
+      </span>
     </>
   );
 }
@@ -40,7 +43,7 @@ export function StepNode({ data }: NodeProps<ProcessFlowNode>) {
   return (
     <div
       className={classNames(
-        "app-card app-flow-card flex h-full flex-col justify-between px-3 py-2",
+        "app-card app-flow-card relative flex h-full flex-col gap-0.5 px-3 py-2",
         data.node.band === "input" ? "app-flow-input" : "",
         data.state === "in_progress" ? "app-flow-running" : "",
       )}
@@ -56,7 +59,7 @@ export function ExpandableNode({ data }: NodeProps<ProcessFlowNode>) {
   const expanded = node.kind !== "step" && node.expanded;
   if (!expanded) {
     return (
-      <div className={classNames("app-card app-flow-card app-flow-collapsed flex h-full flex-col justify-between px-3 py-2", node.band === "input" ? "app-flow-input" : "")}>
+      <div className={classNames("app-card app-flow-card app-flow-collapsed relative flex h-full flex-col gap-0.5 px-3 py-2", node.band === "input" ? "app-flow-input" : "")}>
         <NodeHandles />
         <CardBody data={data} />
       </div>
@@ -66,8 +69,8 @@ export function ExpandableNode({ data }: NodeProps<ProcessFlowNode>) {
     <div className={classNames("app-flow-frame h-full px-3 py-2", node.band === "input" ? "app-flow-input" : "")}>
       <NodeHandles />
       <span className="flex items-baseline gap-2">
-        <span className="app-text-muted shrink-0 text-[10px] font-semibold uppercase">{data.text.kind}</span>
-        <span className="app-title min-w-0 truncate text-sm font-semibold" title={data.text.title}>{data.text.title}</span>
+        <span className="app-text-muted shrink-0 text-xs">{data.text.kind}</span>
+        <NodeTitle node={node} title={data.text.title} className="min-w-0 truncate text-sm" />
         {data.state === null ? null : <StepStateChip state={data.state} />}
       </span>
       <NodeControls node={node} title={data.text.title} />

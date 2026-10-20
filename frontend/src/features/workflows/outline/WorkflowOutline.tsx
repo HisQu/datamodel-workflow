@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
-import { NodeControls, StepStateChip } from "../graph/NodeControls";
+import { NodeControls, NodeTitle, StepStateChip } from "../graph/NodeControls";
 import { nodeText } from "../graph/nodeText";
 import { graphLevels, type GraphLevels } from "../model/graphLevels";
 import type { GraphNode, WorkflowGraph } from "../model/workflowGraph";
@@ -49,7 +49,7 @@ function OutlineLevel({ parentId, levels, states, titles }: LevelProps) {
     <div className="space-y-3">
       {inputs.length === 0 ? null : (
         <section aria-label={t("workflows.outline.inputs")}>
-          <h4 className="app-text-muted text-xs font-semibold uppercase">{t("workflows.outline.inputs")}</h4>
+          <h4 className="app-text-muted text-xs font-semibold">{t("workflows.outline.inputs")}</h4>
           <ul className="mt-1 space-y-2">
             {inputs.map((node) => (
               <OutlineItem key={node.id} node={node} feeds={feedsOf(node.id)} levels={levels} states={states} titles={titles} />
@@ -58,7 +58,7 @@ function OutlineLevel({ parentId, levels, states, titles }: LevelProps) {
         </section>
       )}
       <section aria-label={t("workflows.outline.pipeline")}>
-        <h4 className="app-text-muted text-xs font-semibold uppercase">{t("workflows.outline.pipeline")}</h4>
+        <h4 className="app-text-muted text-xs font-semibold">{t("workflows.outline.pipeline")}</h4>
         <ol className="mt-1 list-decimal space-y-2 pl-5">
           {pipeline.map((node) => (
             <OutlineItem key={node.id} node={node} feeds={[]} levels={levels} states={states} titles={titles} />
@@ -79,8 +79,8 @@ function OutlineItem({ node, feeds, levels, states, titles }: { node: GraphNode;
   return (
     <li className="space-y-0.5 text-sm">
       <span className="flex flex-wrap items-baseline gap-2">
-        <span className="app-text-muted text-[10px] font-semibold uppercase">{text.kind}</span>
-        <span className="app-title font-semibold">{text.title}</span>
+        <span className="app-text-muted text-xs">{text.kind}</span>
+        <NodeTitle node={node} title={text.title} className="underline" />
         {state === null ? null : <StepStateChip state={state} />}
       </span>
       {text.detail === null ? null : <span className="app-text-muted block text-xs">{text.detail}</span>}
