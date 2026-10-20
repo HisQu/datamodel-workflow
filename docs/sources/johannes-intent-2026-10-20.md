@@ -422,3 +422,13 @@ On the recommendation that a retired item stops running Threads (Q-99 (a)):
 
 > Only if the stopped running is with the intent of the user. if they sent up multiple jobs to work on thigns and merge a result while one other job is still running, woudl that deprecate it? The resutls coudl still be valid?
 > We need to only sort for bad apples
+
+## Answers on shared Threads and vocabulary hosting, same day, verbatim
+
+On Q-101, whose account answers a colleague's message in a shared Thread:
+
+> (b) for sure so i ll take your recommendation here!
+
+On where the vocabulary files are hosted, recommendation (a) the public HisQu website:
+
+> Ye we can do that, i lla sk Daniel Motz for the maintaining part of it

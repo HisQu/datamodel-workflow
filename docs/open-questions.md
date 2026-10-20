@@ -1366,7 +1366,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) as built: the host's agent answers every turn, and colleagues' turns may use only DMW's tools; (b) each participant's turn runs on that participant's own connector and agent, with the Thread context relayed. The host route stays for the host's own turns, and for API-key or institutional credentials whose terms allow serving authorised users.
 - **Input:** (b) follows C-3 (each user makes their own requests) and Johannes's expectation. The Slack integrations of Anthropic and OpenAI also have each user connect their own account. (b) means a participant without a running connector gets no answer; the turn waits and says so. It touches Q-19, Q-42, overview §3, threads T-6, and fork and hand-off routing.
 - **Proposal:** (b). Nothing is built until Johannes confirms.
-- **Status:** open.
+- **Status:** decided 2026-10-20: (b) ([statement](sources/johannes-intent-2026-10-20.md#answers-on-shared-threads-and-vocabulary-hosting-same-day-verbatim)). Not built yet; it changes Q-19, Q-42, overview §3, threads T-6, and fork and hand-off routing.
 
 ### Q-102 · Gemini over ACP on a personal Google login
 

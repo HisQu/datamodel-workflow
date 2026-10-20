@@ -146,7 +146,7 @@ the same under every base.
 | IRI | Now | Later |
 |---|---|---|
 | `…/hisqu/` | `https://www.hisqu.de/` (302) | unchanged |
-| `…/hisqu/dmw/process`, `…/process/{n}` | the Turtle file of the latest or that release, on GitHub Pages (303). Johannes chooses the host: (a) the public `HisQu/hisqu.github.io` (`https://www.hisqu.de/dmw/process.ttl`, `…/dmw/process/{n}.ttl`) or (b) Pages of the private DMW repository | the same, or the DMW server, if it ever serves its vocabularies |
+| `…/hisqu/dmw/process`, `…/process/{n}` | the Turtle file of the latest or that release, on GitHub Pages (303): the public `HisQu/hisqu.github.io` (`https://www.hisqu.de/dmw/process.ttl`, `…/dmw/process/{n}.ttl`), chosen by Johannes 2026-10-20 over Pages of the private DMW repository | the same, or the DMW server, if it ever serves its vocabularies |
 | `…/hisqu/dmw/terms…` | none until ID-6 | as `process` |
 | `…/hisqu/data/{path}` | none: the hosted server is not running yet | `https://{DMW host}/id/{path}` (303) |
 
@@ -161,6 +161,6 @@ Never use 301: caches keep it forever.
   `KnowledgeIris`; the `dmwp:` namespace and `dmw-process@1` (ADR-0021, GW-1).
 - Prepared, not opened: the w3id.org registration (`ids/hisqu/.htaccess` and `README.md`
   on a fork, checked with w3id's checker and its local Apache), and a branch of a fork of
-  `HisQu/hisqu.github.io` that publishes `dmw-process@1` under `public/dmw/`. Both wait for
-  Johannes's choice of host (ID-7) and the maintainer contact.
+  `HisQu/hisqu.github.io` that publishes `dmw-process@1` under `public/dmw/`. The host is
+  chosen (ID-7); both wait for the maintainer contact (Johannes asks Daniel Motz).
 - Held: ID-6.
