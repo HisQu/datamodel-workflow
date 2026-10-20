@@ -78,6 +78,9 @@ export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext
   if (turn.output_upload != null && !isOnServerOrigin(turn.output_upload.url, context.serverOrigin)) {
     return reject("protocol_message_invalid", "The turn's upload URL is not on the paired server's origin.");
   }
+  if (turn.source_read != null && !isOnServerOrigin(turn.source_read.url, context.serverOrigin)) {
+    return reject("protocol_message_invalid", "The turn's source read URL is not on the paired server's origin.");
+  }
 
   const profile = configuration.permission_profiles[turn.permission_profile];
   if (profile === undefined) return reject("permission_profile_unknown", "No permission profile of that name on this PC.");

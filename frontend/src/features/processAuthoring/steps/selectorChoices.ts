@@ -13,7 +13,7 @@ export function selectorChoiceKey(selector: Pick<SelectorVersion, "kind" | "vers
 }
 
 export function selectorChoices(catalogue: StepCatalogue | null, accepts: readonly ValueKind[] | null, current: Selector | null): readonly SelectorVersion[] {
-  const offered = (catalogue?.selectors ?? []).filter((selector) => accepts === null || (selector.valueKind !== null && accepts.includes(selector.valueKind)));
+  const offered = (catalogue?.selectors ?? []).filter((selector) => accepts === null ? selector.kind !== "source_scope" : selector.valueKind !== null && accepts.includes(selector.valueKind));
   // A selector the draft already uses stays choosable, so a stored step can be shown as it is.
   if (current !== null && !offered.some((selector) => selector.kind === current.kind && selector.version === current.version)) {
     return [...offered, { kind: current.kind, version: current.version, valueKind: null }];
@@ -25,6 +25,7 @@ export function selectorChoices(catalogue: StepCatalogue | null, accepts: readon
 export function newSelector(choice: Pick<SelectorVersion, "kind" | "version">, firstItem: string | null, firstLabelList: string | null): Selector {
   const { kind, version } = choice;
   switch (kind) {
+    case "source_scope": return { kind, version: 1, scope: { corpus: "bound" } };
     case "item":
       return { kind, version, item: { item: firstItem ?? "" } };
     case "subject_text":

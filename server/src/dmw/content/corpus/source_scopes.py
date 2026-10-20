@@ -2,9 +2,9 @@
 selector `source_scope@1`).
 
 A scope is one value of a closed grammar. This module holds the grammar's document and
-segment forms and their pure resolution: the units in reference order (document order in
-the corpus version, then segments in reading order) and the digest of that list. The item
-and term forms of V-1 are not built yet; they are refused when parsed.
+segment forms and their batch resolution: document order in the corpus version, then
+segments in reading order. Item and term forms are tool inputs; their lazy delivery uses
+the frozen-manifest resolver, without changing existing batch digest semantics.
 """
 
 from __future__ import annotations
@@ -15,6 +15,8 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from dmw.content.process.definition_values import ItemSelector
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.refs import SegmentPath, SegmentRef, VersionRef
 
 if TYPE_CHECKING:
@@ -32,7 +34,14 @@ MetadataText = Annotated[str, StringConstraints(min_length=1, max_length=500)]
 
 
 class _ScopeModel(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid", use_attribute_docstrings=True)
+    # Scopes have the same JSON shape for reads and writes. Pin the schema mode so
+    # recursive scope aliases do not split Selector and StepDefinition component names.
+    model_config = ConfigDict(
+        frozen=True,
+        extra="forbid",
+        use_attribute_docstrings=True,
+        json_schema_mode_override="validation",
+    )
 
 
 class CorpusScope(_ScopeModel):
@@ -83,6 +92,34 @@ class ExceptScope(_ScopeModel):
     """The first scope's units that are not in the second."""
 
 
+class ScopeItemFilter(_ScopeModel):
+    tags: tuple[MetadataText, ...] = Field(default=(), max_length=20)
+    accepted: Literal[True] | None = Field(default=None, exclude_if=lambda value: value is None)
+
+
+class ItemsOf(_ScopeModel):
+    kind: ProjectItemKind
+    filter: ScopeItemFilter = Field(default_factory=ScopeItemFilter)
+
+
+class ItemsScope(_ScopeModel):
+    items: ItemsOf
+
+
+class TermsOf(_ScopeModel):
+    term_kinds: tuple[
+        Literal[
+            "class", "object_property", "datatype_property", "annotation_property", "individual"
+        ],
+        ...,
+    ] = Field(min_length=1, max_length=5)
+    modules: tuple[ItemSelector, ...] = Field(default=(), max_length=100)
+
+
+class TermsScope(_ScopeModel):
+    terms: TermsOf
+
+
 type SourceScope = (
     CorpusScope
     | DocumentsScope
@@ -92,6 +129,8 @@ type SourceScope = (
     | UnionScope
     | IntersectionScope
     | ExceptScope
+    | ItemsScope
+    | TermsScope
 )
 
 

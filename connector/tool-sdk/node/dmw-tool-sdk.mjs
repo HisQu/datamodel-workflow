@@ -8,6 +8,7 @@
 //   writeResult({ expanded: expand(inputs.units, parameters.case_sensitive) });
 import fs from "node:fs";
 import path from "node:path";
+import { StringDecoder } from "node:string_decoder";
 
 // Data a tool derives and keeps on the PC across runs (an index) goes into
 // derivedData(digest), named by the digest its `derived` value records, so a later run
@@ -44,8 +45,53 @@ if (!process.stdin.isTTY) {
  */
 export function readRequest() {
   const request = requestDocument();
-  const inputs = Object.fromEntries(Object.entries(request.inputs).map(([name, input]) => [name, input.value]));
+  const inputs = Object.fromEntries(Object.entries(request.inputs).map(([name, input]) => [name, input.source_scope === true ? localInput(input.value) : input.value]));
   return { tool: request.tool, parameters: request.parameters, inputs, workspace: request.workspace };
+}
+
+/** Iterate inline or scoped text units. Scoped values are repeatable and have `length`. */
+export function* iterTextUnits(name) {
+  yield* readRequest().inputs[name];
+}
+
+/** The frozen scope's digest, or null for an inline input. */
+export function scopeDigest(name) {
+  const input = requestDocument().inputs[name];
+  return input?.source_scope === true ? input.value.scope_digest : null;
+}
+
+function localInput(value) {
+  if (value?.format !== "dmw-local-source/1") return value;
+  return {
+    length: value.unit_count,
+    scope_digest: value.scope_digest,
+    *[Symbol.iterator]() {
+      for (const line of sourceLines(value.manifest)) {
+        const unit = JSON.parse(line);
+        yield { unit: unit.unit, text: fs.readFileSync(unit.file, "utf8"), text_sha256: unit.text_sha256, source_map: unit.source_map };
+      }
+    },
+  };
+}
+
+function* sourceLines(file) {
+  const handle = fs.openSync(file, "r");
+  const buffer = Buffer.alloc(64 * 1024);
+  const decoder = new StringDecoder("utf8");
+  let pending = "";
+  try {
+    for (let size = fs.readSync(handle, buffer); size > 0; size = fs.readSync(handle, buffer)) {
+      pending += decoder.write(buffer.subarray(0, size));
+      let newline;
+      while ((newline = pending.indexOf("\n")) >= 0) {
+        if (newline > 16 * 1024) throw new Error("A source manifest line exceeds its bound.");
+        yield pending.slice(0, newline);
+        pending = pending.slice(newline + 1);
+      }
+      if (pending.length > 16 * 1024) throw new Error("A source manifest line exceeds its bound.");
+    }
+    if (pending !== "" || decoder.end() !== "") throw new Error("Incomplete source manifest.");
+  } finally { fs.closeSync(handle); }
 }
 
 /**

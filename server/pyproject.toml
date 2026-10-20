@@ -272,12 +272,12 @@ ignore_imports = ["dmw.accounts.adapters.ed25519_signatures -> cryptography"]
 
 [[tool.importlinter.contracts]]
 id = "sqlite-behind-corpus-search"
-name = "sqlite3 is used only by content's corpus search adapter"
+name = "sqlite3 is used only by corpus search and frozen source manifest adapters"
 type = "forbidden"
 source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["sqlite3"]
 allow_indirect_imports = true
-ignore_imports = ["dmw.content.search.sqlite_corpus_search -> sqlite3"]
+ignore_imports = ["dmw.content.search.sqlite_corpus_search -> sqlite3", "dmw.threads.source_inputs.manifests -> sqlite3"]
 
 [[tool.importlinter.contracts]]
 id = "re2-behind-boundary-patterns"

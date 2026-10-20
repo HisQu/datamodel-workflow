@@ -24,6 +24,7 @@ import type { TurnRoute, TurnStopReason } from "../routes/turnRoute.js";
 import type { ToolRunner } from "../tools/toolRunner.js";
 import type { ToolRunResult } from "../tools/toolRunTypes.js";
 import { httpOutputUploader } from "./toolOutputUpload.js";
+import { httpSourceInputReader } from "./sourceInputRead.js";
 import { ProgressBatcher } from "./progressBatcher.js";
 import { admitToolTurn } from "./toolTurnAdmission.js";
 import { interruptedToolTurnResult, toolTurnFinished, withModel } from "./toolTurnResult.js";
@@ -220,7 +221,8 @@ export class TurnRunner {
       if (running.state === "accepted") running.state = "running";
       const upload = turn.output_upload;
       const uploader = upload === undefined || upload === null ? null : httpOutputUploader(upload, turn.tool.limits.timeout_seconds * 1000);
-      result = await tools.run(toolRunSpecificationOf(turn, configuration), running.stop.signal, uploader);
+      const reader = turn.source_read == null ? null : httpSourceInputReader(turn.source_read, turn.tool.limits.timeout_seconds * 1000);
+      result = await tools.run(toolRunSpecificationOf(turn, configuration), running.stop.signal, uploader, reader);
     } catch (error) {
       logger.log("error", "tool_runner_threw", { turn_id: turn.turn_id, error_name: (error as Error).name });
     }

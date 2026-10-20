@@ -60,6 +60,7 @@ if TYPE_CHECKING:
     from pydantic.config import JsonDict
 
 TOOL_RUNS_FEATURE: Final = "tool_runs/1"
+SOURCE_INPUTS_FEATURE: Final = "source_inputs/1"
 
 ToolValueName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}$")]
 """The name of a tool's input, parameter or output, as its header declares it."""
@@ -163,12 +164,12 @@ class ToolOutputDeclaration(ProtocolModel):
 
 
 class ToolOutputUpload(ProtocolModel):
-    """Where the connector puts uploaded outputs of this turn, and its credential."""
+    """A turn-scoped connector data URL and its credential (uploads or source reads)."""
 
     url: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
-    """`PUT <url>/<output name>` with the file as the body."""
+    """Upload base (`PUT <url>/<output>`) or source read base (`GET` pages, `POST` misses)."""
     token: Annotated[str, StringConstraints(min_length=1, max_length=500)]
-    """A bearer token for this turn's uploads only; revoked when the turn is recorded.
+    """A bearer grant for one turn and connector; revoked when the turn is recorded.
     Never logged."""
 
 
@@ -230,6 +231,11 @@ class ToolTurnStart(ProtocolModel):
     input_digest: Sha256Digest
     """`sha256:` of the RFC 8785 (JCS) form of `tool`; the connector checks it before use."""
     output_upload: ToolOutputUpload | None = None
+    source_read: ToolOutputUpload | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """Turn-scoped authenticated source input reads: GET pages and POST missing units.
+    The credential stays in the connector and is revoked with the turn's upload grant."""
     """Set when an output is declared with an `upload`. Outside `tool`, so the frozen input's
     digest does not change with each attempt's token."""
     provenance: ToolProvenance | None = None

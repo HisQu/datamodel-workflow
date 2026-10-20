@@ -77,8 +77,57 @@ which units, as one value of a closed, versioned grammar (selector `source_scope
 
 As built (2026-10-20): the document and segment forms resolve in module B for batch runs
 ([workflows.md, As built: batch runs](workflows.md#as-built-batch-runs-fr-wf-5-aud-59-2026-10-20)).
-The `items` and `terms` forms, the selector rendering and `maximum_scope_units` are not
-built yet.
+The tool-input extension below adds the `items` and `terms` forms, selector
+rendering and `maximum_scope_units`.
+
+**As built: scoped tool inputs (v1 parity engine lane, 2026-10-20).** The implementation
+brief authorizes this slice of V-1 without another design sign-off. `source_scope@1`
+is a tool-input selector. For example, a Workflow step declares:
+
+```json
+{"inputs":{"corpus":{"source":"selector","selector":{"kind":"source_scope","version":1,"scope":{"corpus":"bound"}}}}}
+```
+
+The documents, metadata, segments-within, explicit segment references, union,
+intersection and except forms resolve at the Thread's bound corpus version. Item scopes
+select every matching few-shot example (all requested tags), with no 20-example display
+cap, or text artifacts. Terms select by kind and bound ontology modules; text rendering
+version 1 is `labels · definition · parents`. Unsupported item text fields and
+`accepted: true` fail explicitly: annotation-set items do not yet exist in project
+content. They must not be silently treated as accepted examples.
+
+Resolution retains one document body at a time and uses a disk-backed SQLite reference
+set for ordering, deduplication and set algebra. New public corpus/item iterators walk
+Git lazily, avoiding the existing paged listing APIs' whole-tree reference allocation.
+The published immutable manifest holds
+reference, kind, SHA-256 of UTF-8 text and byte count. Its digest covers these records in
+reference order, both exact collection bindings and rendering version. The turn records
+the original scope, digest, complete count and bindings in the input value; its ordinary
+input digest and run digest cover that descriptor. Existing batch scope digests retain
+their previous semantics. Advancing the corpus produces a new tool scope digest even
+when most unit texts are unchanged.
+
+Sketch comparison: (a) immutable digest-addressed manifests, reused across turns;
+(b) separately sealed per-turn manifest chunks. Both bound memory and transport.
+Shape (a) is the base: it avoids duplicating manifests on reruns and keeps the turn
+record small. Shape (b)'s explicit turn-membership authorization is retained at the read
+boundary. Inline JSON and re-resolving a live scope per page were rejected because they
+respectively defeat bounded consumption and frozen membership.
+
+Local departures: delivery resolution lives in `threads/source_inputs` using module B's
+public reads, rather than extending B's existing in-memory batch resolver; this keeps
+the batch contract and concurrent corpus change-set work intact. The scope-unit limit
+is `[threads.tools] maximum_scope_units` (200000), rather than `[content]`. A unit is at
+most 1 MiB of UTF-8 text; larger units fail before dispatch. Reads use bounded pages
+(128 references, 4 MiB text responses), not one whole-corpus blob. The connector stages
+verified local files and both SDKs expose repeatable unit iterators and the scope digest.
+The form uses its existing JSON selector editor. See processes.md's scoped-input note
+for authorization and cache bounds.
+
+Open follow-ups: a module B streaming-resolution port can replace the delivery-local
+resolver without changing the descriptor; annotation-set text needs its content model;
+chunked oversized units and retention of historical manifests need policy. W2-2's run
+memo, derived-data size bound and connection-wide read token remain separate work.
 
 ### V-2 · The search code is item tools
 

@@ -1,4 +1,5 @@
 import { enumMembers, type ApiSchema } from "../../apiSchema";
+import { decodeSourceScope } from "./sourceScopeDecoding";
 import {
   JsonContractError,
   readArray,
@@ -29,6 +30,7 @@ export const SELECTOR_KINDS = enumMembers<SelectorKind>({
   competency_questions: true,
   item: true,
   few_shot_examples: true,
+  source_scope: true,
 });
 
 export const VALUE_KINDS = enumMembers<ValueKind>({
@@ -73,6 +75,9 @@ export function decodeSelector(value: unknown): Selector {
   const kind = readOneOf(selector, "kind", SELECTOR_KINDS);
   const version = readInteger(selector, "version");
   switch (kind) {
+    case "source_scope":
+      if (version !== 1) throw new JsonContractError("Unknown source_scope version.");
+      return { kind, version, scope: decodeSourceScope(selector["scope"]) };
     case "subject_text":
       return { kind, version, scope: decodeScope(selector["scope"]), render: readOneOf(selector, "render", SUBJECT_RENDERINGS) };
     case "label_list":

@@ -207,6 +207,11 @@ class Pygit2VersionStore:
             return stored_object.data
 
     def list_files(self, commit: GitObjectId, directory: RepositoryPath | None) -> list[StoredFile]:
+        return sorted(self.iter_files(commit, directory), key=lambda stored_file: stored_file.path)
+
+    def iter_files(
+        self, commit: GitObjectId, directory: RepositoryPath | None
+    ) -> Iterator[StoredFile]:
         with _git_errors("list files"):
             tree = self._commit(commit).tree
             prefix: _PathSegments = ()
@@ -214,12 +219,11 @@ class Pygit2VersionStore:
                 try:
                     subtree = tree[directory.text]
                 except KeyError:
-                    return []
+                    return
                 if not isinstance(subtree, pygit2.Tree):
-                    return []
+                    return
                 tree, prefix = subtree, directory.segments
-            files = list(self._walk_files(tree, prefix))
-        return sorted(files, key=lambda stored_file: stored_file.path)
+            yield from self._walk_files(tree, prefix)
 
     def changed_files(
         self, from_commit: GitObjectId | None, to_commit: GitObjectId

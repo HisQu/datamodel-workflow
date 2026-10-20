@@ -308,6 +308,7 @@
       "item": "Element",
       "label_list": "Label-Liste",
       "ontology_terms": "Ontologiebegriffe",
+      "source_scope": "Quellenauswahl",
       "subject_text": "Text des Gegenstands"
     },
     "labelList": "Label-Liste, die in {{name}} gelesen wird",

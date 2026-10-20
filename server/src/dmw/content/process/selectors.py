@@ -14,6 +14,14 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import Field, StringConstraints, model_validator
 
+from dmw.content.corpus.source_scopes import (
+    ExceptScope,
+    IntersectionScope,
+    SegmentsScope,
+    SourceScope,
+    TermsScope,
+    UnionScope,
+)
 from dmw.content.process.definition_values import (
     DefinitionModel,
     ItemSelector,
@@ -36,6 +44,7 @@ class SelectorKind(StrEnum):
     ITEM = "item"
     """One project item: an artifact, a label list or any other kind (processes.md P-6)."""
     FEW_SHOT_EXAMPLES = "few_shot_examples"
+    SOURCE_SCOPE = "source_scope"
     """Few-shot example items: ranked by an earlier step, tagged, or pinned (V-7, Q-69)."""
 
 
@@ -193,13 +202,22 @@ class FewShotExamplesSelector(DefinitionModel):
     include_notes: bool
 
 
+class SourceScopeSelector(DefinitionModel):
+    """Frozen, lazily read text units for a tool input (V-1)."""
+
+    kind: Literal["source_scope"]
+    version: Literal[1]
+    scope: SourceScope
+
+
 type Selector = Annotated[
     SubjectTextSelector
     | LabelListSelector
     | OntologyTermsSelector
     | CompetencyQuestionsSelector
     | ItemValueSelector
-    | FewShotExamplesSelector,
+    | FewShotExamplesSelector
+    | SourceScopeSelector,
     Field(discriminator="kind"),
 ]
 
@@ -212,6 +230,7 @@ SELECTOR_MODELS: Final[Mapping[SelectorKind, type[DefinitionModel]]] = MappingPr
         SelectorKind.COMPETENCY_QUESTIONS: CompetencyQuestionsSelector,
         SelectorKind.ITEM: ItemValueSelector,
         SelectorKind.FEW_SHOT_EXAMPLES: FewShotExamplesSelector,
+        SelectorKind.SOURCE_SCOPE: SourceScopeSelector,
     }
 )
 """The model of each selector kind: its fields are what a form asks for (authoring-ui
@@ -229,5 +248,23 @@ def item_selectors_of(selector: Selector) -> tuple[ItemSelector, ...]:
             return (item,)
         case FewShotExamplesSelector(examples=PinnedExamples(items=items)):
             return items
+        case SourceScopeSelector(scope=scope):
+            return _scope_items(scope)
+        case _:
+            return ()
+
+
+def _scope_items(scope: SourceScope) -> tuple[ItemSelector, ...]:
+    match scope:
+        case TermsScope():
+            return scope.terms.modules
+        case SegmentsScope():
+            return _scope_items(scope.segments.within)
+        case UnionScope():
+            return tuple(item for part in scope.union for item in _scope_items(part))
+        case IntersectionScope():
+            return tuple(item for part in scope.intersection for item in _scope_items(part))
+        case ExceptScope():
+            return tuple(item for part in scope.except_ for item in _scope_items(part))
         case _:
             return ()

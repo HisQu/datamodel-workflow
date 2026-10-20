@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 
 import type { Logger } from "../logging/logger.js";
 import { ensureToolLocalData, localModelSnapshot, toolLocalData, type ToolLocalData } from "./localData.js";
@@ -20,6 +21,9 @@ import type {
   ToolRuntimeKind,
 } from "./toolRunTypes.js";
 import { stageWorkspaceFiles } from "./workspaceInputs.js";
+import { SourceInputCache } from "./sourceInputs/cache.js";
+import { stageSourceInputs } from "./sourceInputs/stage.js";
+import type { SourceInputReader } from "./sourceInputs/types.js";
 
 export interface ToolRunnerOptions {
   readonly dataDirectory: string;
@@ -30,6 +34,7 @@ export interface ToolRunnerOptions {
   readonly logger: Logger;
   /** How often `out/` is measured while the tool runs. */
   readonly outputCheckMilliseconds?: number;
+  readonly maximumSourceCacheBytes?: number;
 }
 
 const defaultOutputCheckMilliseconds = 250;
@@ -45,11 +50,13 @@ const noInputFiles: Readonly<Record<string, ToolInputFileReport>> = {};
 export class ToolRunner {
   private readonly runtimes: ReadonlyMap<ToolRuntimeKind, ToolRuntime>;
   private readonly localData: ToolLocalData;
+  private readonly sourceCache: SourceInputCache;
 
   constructor(private readonly options: ToolRunnerOptions) {
     this.runtimes = new Map(options.runtimes.map((runtime) => [runtime.kind, runtime]));
     this.localData = toolLocalData(options.dataDirectory);
     ensureToolLocalData(this.localData);
+    this.sourceCache = new SourceInputCache(path.join(options.dataDirectory, "source-cache"), options.maximumSourceCacheBytes ?? 512 * 1024 * 1024);
   }
 
   /** Whether a model's exact checkpoint is in this PC's model folder (fetched at install time). */
@@ -62,7 +69,7 @@ export class ToolRunner {
     return this.runtimes.get(kind)?.identity;
   }
 
-  async run(specification: ToolRunSpecification, stopSignal: AbortSignal, uploader: ToolOutputUploader | null = null): Promise<ToolRunResult> {
+  async run(specification: ToolRunSpecification, stopSignal: AbortSignal, uploader: ToolOutputUploader | null = null, sourceReader: SourceInputReader | null = null): Promise<ToolRunResult> {
     const runtime = this.runtimes.get(specification.runtime);
     if (runtime === undefined) return { outcome: failed("runtime_unavailable"), runtime: null, inputFiles: noInputFiles };
     const preparation = await runtime.prepare(specification.tool.source, stopSignal);
@@ -72,6 +79,7 @@ export class ToolRunner {
       return { outcome: failed("environment_failed", null, preparation.problem), runtime: runtime.identity, inputFiles: noInputFiles };
     }
     const prepared = preparation.prepared;
+    const runSignal = AbortSignal.any([stopSignal, AbortSignal.timeout(specification.limits.timeoutMilliseconds)]);
     const folder = prepareRunFolder(this.options.dataDirectory, specification.runId, {
       toolFileName: specification.tool.fileName,
       toolFileSuffix: runtime.toolFileSuffix,
@@ -83,9 +91,16 @@ export class ToolRunner {
       if (staged.kind === "unavailable") {
         return { outcome: failed("input_unavailable", null, `Input '${staged.input}': ${staged.detail}`), runtime: prepared.identity, inputFiles: noInputFiles };
       }
-      writeRunRequest(folder, buildToolRequest(specification, this.localData, staged.values));
-      const outcome = await this.runProcess(specification, runtime, prepared, folder, stopSignal);
-      const uploaded = outcome.kind === "completed" ? await this.upload(specification, folder, outcome.outputs, uploader, stopSignal) : outcome;
+      let sources: Readonly<Record<string, JsonValue>>;
+      try {
+        sources = await stageSourceInputs(folder, specification.inputs, sourceReader, this.sourceCache, runSignal);
+      } catch (error) {
+        return { outcome: runSignal.aborted ? { kind: stopSignal.aborted ? "stopped" : "timed_out" } : failed("input_unavailable", null, (error as Error).message), runtime: prepared.identity, inputFiles: staged.reports };
+      }
+      writeRunRequest(folder, buildToolRequest(specification, this.localData, { ...staged.values, ...sources }, Object.keys(sources)));
+      const executed = await this.runProcess(specification, runtime, prepared, folder, runSignal);
+      const outcome = runSignal.aborted && !stopSignal.aborted ? { kind: "timed_out" as const } : executed;
+      const uploaded = outcome.kind === "completed" ? await this.upload(specification, folder, outcome.outputs, uploader, runSignal) : outcome;
       return { outcome: uploaded, runtime: prepared.identity, inputFiles: staged.reports };
     } finally {
       removeRunFolder(folder);

@@ -21,6 +21,23 @@ export const connectorConfigurationSchema: object = {
     "tool_consent"
   ],
   "properties": {
+    "cache": {
+      "type": "object",
+      "additionalProperties": false,
+      "default": {},
+      "properties": {
+        "maximum_megabytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1048576,
+          "default": 512,
+          "description": "Byte bound of the immutable source input cache; active runs keep their own copies."
+        }
+      },
+      "required": [
+        "maximum_megabytes"
+      ]
+    },
     "servers": {
       "type": "array",
       "default": [],

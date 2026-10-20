@@ -15,6 +15,7 @@ from dmw.content.corpus.corpus_repository import (
     create_corpus_repository,
     document_reference_in_version,
     indexed_documents,
+    iter_document_versions,
     list_documents,
     read_corpus_manifest,
     read_corpus_state,
@@ -37,6 +38,8 @@ from dmw.kernel.ids import CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator, Iterator
+
     from dmw.content.corpus.import_input import CorpusImportRecord
     from dmw.content.corpus.import_planning import CorpusImportPlan, CorpusImportRequest
     from dmw.content.model.documents import DocumentListing, DocumentVersion
@@ -249,6 +252,22 @@ class CorpusService:
                 limit=page_size,
             )
         )
+
+    async def iter_documents(self, version: CollectionVersionRef) -> AsyncIterator[DocumentVersion]:
+        """Walk a bound corpus with one body and a lazy Git tree cursor in memory."""
+        await self._context.collection(version.collection_id, CollectionKind.CORPUS)
+        documents: Iterator[DocumentVersion] | None = None
+
+        def read_next() -> DocumentVersion | None:
+            nonlocal documents
+            if documents is None:
+                documents = iter_document_versions(
+                    self._context.open_store(version.collection_id), version
+                )
+            return next(documents, None)
+
+        while (document := await in_worker_thread(read_next)) is not None:
+            yield document
 
     async def open_document(self, reference: VersionRef) -> DocumentVersion:
         """The exact document version a reference names (FR-CORPUS-4, NFR-16)."""

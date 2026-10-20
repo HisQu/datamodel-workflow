@@ -125,6 +125,6 @@ async def test_the_digest_is_stable_and_the_size_is_bounded(content_module: Cont
 
 def test_unknown_forms_are_refused() -> None:
     with pytest.raises(ValidationError):
-        SCOPES.validate_python({"items": {"kind": "few_shot_example"}})
+        SCOPES.validate_python({"unknown_scope": {"kind": "few_shot_example"}})
     with pytest.raises(ValidationError):
         SCOPES.validate_python({"corpus": "bound", "documents": ["1/1"]})

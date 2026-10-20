@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.model.collections import CollectionKind, CollectionRecord
 from dmw.content.model.project_items import ProjectItemEntry, ProjectItemListing
 from dmw.content.project.item_files import display_name
+from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, item_location_of_path
 from dmw.content.project.project_repository import (
     create_project_content_repository,
     list_item_files,
@@ -22,7 +23,10 @@ from dmw.kernel.ids import CollectionId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator, Iterator
+
     from dmw.content.model.project_items import ProjectItemVersion
+    from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.project.project_repository import StoredItemFile
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore
@@ -123,6 +127,29 @@ class ProjectContentService:
             )
 
         return await in_worker_thread(read_page)
+
+    async def iter_item_references(
+        self, version: CollectionVersionRef, kind: ProjectItemKind
+    ) -> AsyncIterator[VersionRef]:
+        """References of one kind without a whole-project item list; bodies stay lazy."""
+        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
+        references: Iterator[VersionRef] | None = None
+
+        def walk() -> Iterator[VersionRef]:
+            store = self._context.open_store(version.collection_id)
+            for stored in store.iter_files(version.commit, ITEM_KIND_LAYOUTS[kind].directory):
+                location = item_location_of_path(stored.path)
+                if location is not None and location.kind is kind:
+                    yield VersionRef(item_id=location.item_id, version=stored.blob)
+
+        def read_next() -> VersionRef | None:
+            nonlocal references
+            if references is None:
+                references = walk()
+            return next(references, None)
+
+        while (reference := await in_worker_thread(read_next)) is not None:
+            yield reference
 
     async def open_item(self, reference: VersionRef) -> ProjectItemVersion:
         """The exact item version a reference names (NFR-16)."""

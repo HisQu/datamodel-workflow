@@ -20,6 +20,7 @@ export const protocolMajorVersion = 1;
 export const webSocketSubprotocol = "dmw-connector.v1";
 /** The features this connector lists in `auth.response` (connector-protocol.md "Versioning and features"). */
 export const toolRunsFeature = "tool_runs/1";
+export const sourceInputsFeature = "source_inputs/1";
 
 /** A tool turn is told apart by its required `tool` field (schema/README-tool-runs.md). */
 export function isToolTurnStart(payload: TurnStartPayload): payload is ToolTurnStart {

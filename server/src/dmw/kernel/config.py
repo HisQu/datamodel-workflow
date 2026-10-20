@@ -457,6 +457,7 @@ class ToolRunSettings(SettingsSection):
     """Tool turns (processes.md P-6)."""
 
     maximum_inline_input_bytes: PositiveInt
+    maximum_scope_units: PositiveInt = 200_000
     maximum_inline_output_bytes: PositiveInt
     default_tool_timeout_seconds: PositiveInt
     upload_path: str = Field(pattern=r"^/[a-z0-9/_-]*[a-z0-9]$")

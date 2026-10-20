@@ -48,9 +48,43 @@ def read_request() -> dict[str, Any]:
     return {
         "tool": request["tool"],
         "parameters": request["parameters"],
-        "inputs": {name: entry["value"] for name, entry in request["inputs"].items()},
+        "inputs": {name: _local_input(entry["value"]) if entry.get("source_scope") is True else entry["value"] for name, entry in request["inputs"].items()},
         "workspace": request["workspace"],
     }
+
+
+def iter_text_units(name: str):
+    """Iterate inline or scoped text units, one body at a time, without network."""
+    yield from read_request()["inputs"][name]
+
+
+def scope_digest(name: str) -> str | None:
+    """The frozen scope digest, or None for an inline input."""
+    entry = _request_document()["inputs"][name]
+    return entry["value"]["scope_digest"] if entry.get("source_scope") is True else None
+
+
+class _SourceUnits:
+    def __init__(self, value: dict[str, Any]) -> None:
+        self._value = value
+        self.scope_digest = value["scope_digest"]
+
+    def __len__(self) -> int:
+        return self._value["unit_count"]
+
+    def __iter__(self):
+        with Path(self._value["manifest"]).open(encoding="utf-8") as manifest:
+            while line := manifest.readline(16 * 1024 + 1):
+                if len(line) > 16 * 1024 or not line.endswith("\n"):
+                    raise ValueError("A source manifest line exceeds its bound or is incomplete.")
+                unit = json.loads(line)
+                with Path(unit["file"]).open(encoding="utf-8", newline="") as body:
+                    text = body.read()
+                yield {"unit": unit["unit"], "text": text, "text_sha256": unit["text_sha256"], "source_map": unit["source_map"]}
+
+
+def _local_input(value: Any) -> Any:
+    return _SourceUnits(value) if isinstance(value, dict) and value.get("format") == "dmw-local-source/1" else value
 
 
 def write_result(outputs: dict[str, Any]) -> None:

@@ -15,6 +15,7 @@ export const toolIoFormat = "dmw-tool-io/1";
  */
 export interface ToolRequestInput {
   readonly value: JsonValue;
+  readonly source_scope?: true;
 }
 
 export interface ToolRequestDocument {
@@ -42,13 +43,13 @@ export interface ToolRequestDocument {
  * The request for one run. A `workspace_file` input's value is replaced by what the tool
  * reads: `{path, sha256, size_bytes, file}`, `file` being its copy in the run folder.
  */
-export function buildToolRequest(specification: ToolRunSpecification, localData: ToolLocalData, stagedInputs: Readonly<Record<string, JsonValue>> = {}): ToolRequestDocument {
+export function buildToolRequest(specification: ToolRunSpecification, localData: ToolLocalData, stagedInputs: Readonly<Record<string, JsonValue>> = {}, sourceInputNames: readonly string[] = []): ToolRequestDocument {
   const inputs = { ...specification.inputs, ...stagedInputs };
   return {
     format: toolIoFormat,
     tool: { name: specification.tool.name, ref: specification.tool.reference },
     parameters: specification.parameters,
-    inputs: Object.fromEntries(Object.entries(inputs).map(([name, value]) => [name, { value }])),
+    inputs: Object.fromEntries(Object.entries(inputs).map(([name, value]) => [name, { value, ...(sourceInputNames.includes(name) ? { source_scope: true as const } : {}) }])),
     workspace: specification.workspace,
     derived_data_folder: localData.derivedDataDirectory,
     model_folder: localData.modelDirectory,

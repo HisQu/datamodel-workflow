@@ -59,6 +59,7 @@ from dmw.threads.service.tool_support import ToolSupport
 from dmw.threads.service.tool_turn_results import ToolTurnResults
 from dmw.threads.service.tool_uploads import ToolUploads
 from dmw.threads.service.turn_results import TurnResults, turn_finished_key
+from dmw.threads.source_inputs.service import SourceInputs
 from dmw.threads.workflow_saving.service import WorkflowSaving
 
 if TYPE_CHECKING:
@@ -109,6 +110,7 @@ class ThreadsModule:
     runner: Runner
     results: TurnResults
     tool_uploads: ToolUploads
+    source_inputs: SourceInputs
     """Large tool outputs a connector uploads (processes.md P-7)."""
     tool_upload_tokens: ToolUploadTokens
     workflow_saving: WorkflowSaving
@@ -168,6 +170,12 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     )
     outlines = OutlineReader(content)
     selectors = SelectorReader(content)
+    source_inputs = SourceInputs(
+        content,
+        storage,
+        directory=Path(settings.tools.upload_directory).parent / "source-inputs",
+        maximum_units=settings.tools.maximum_scope_units,
+    )
     runner = Runner(
         RunnerParts(
             storage=storage,
@@ -176,7 +184,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
             tool_builder=ToolTurnBuilder(
                 content,
                 selectors,
-                SelectorValueReader(content),
+                SelectorValueReader(content, source_inputs),
                 ToolPreparationPolicy(
                     maximum_inline_input_bytes=settings.tools.maximum_inline_input_bytes,
                     default_tool_timeout_seconds=settings.tools.default_tool_timeout_seconds,
@@ -369,6 +377,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         runner=runner,
         results=results,
         tool_uploads=tool_uploads,
+        source_inputs=source_inputs,
         tool_upload_tokens=upload_tokens,
         workflow_saving=WorkflowSaving(context),
         imports=ThreadImports(context),

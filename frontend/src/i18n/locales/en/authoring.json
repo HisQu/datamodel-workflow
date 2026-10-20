@@ -308,6 +308,7 @@
       "item": "Item",
       "label_list": "Label list",
       "ontology_terms": "Ontology terms",
+      "source_scope": "Source scope",
       "subject_text": "Subject text"
     },
     "labelList": "Label list read into {{name}}",

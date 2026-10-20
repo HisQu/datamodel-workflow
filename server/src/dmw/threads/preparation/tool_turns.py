@@ -6,7 +6,8 @@ corpus, render each selector input as a value, bind each
 slot input to the latest output of its step on the path (or the entry a participant
 picked), fill the parameters with their declared defaults, take the lower of the tool's
 and the step's limits, and record every input's digest, the run digest and every version
-used. Inputs travel inline, so their total must fit `maximum_inline_input_bytes`.
+used. Small values and frozen scope descriptors travel inline, so their total must fit
+`maximum_inline_input_bytes`; source scope bodies are fetched in bounded pages.
 
 An embedding tool (`model_use = "embedding"`) runs when its `[model]` table names a local
 model: the tool loads it from the connector's model folder, so it needs no route, no key

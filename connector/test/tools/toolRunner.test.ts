@@ -66,7 +66,8 @@ describe("the tool runner with the Node runtime", () => {
 
   it("runs a tool on its inputs and returns its outputs; the run folder is gone afterwards", async () => {
     const test = setUp();
-    const spec = specification("echo");
+    const base = specification("echo");
+    const spec = { ...base, inputs: { ...base.inputs, plain: { format: "dmw-local-source/1", manifest: "ordinary-inline-data" } } };
     const outputs = outputsOf(await test.run(spec));
     expect(outputs["echoed"]).toEqual(spec.inputs);
     expect(outputs["tool"]).toEqual({ name: "fake_tool", ref: spec.tool.reference });

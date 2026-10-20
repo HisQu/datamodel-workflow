@@ -25,6 +25,7 @@ from dmw.api.request_context import RequestContextMiddleware
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
 from dmw.api.routes.connectors import CONNECTORS_ROUTERS
+from dmw.api.routes.connectors.source_inputs import source_input_router
 from dmw.api.routes.connectors.tool_uploads import tool_upload_router
 from dmw.api.routes.content import CONTENT_ROUTERS
 from dmw.api.routes.data import DATA_ROUTERS, identifiers_router
@@ -209,4 +210,5 @@ def create_app(settings: DmwSettings) -> FastAPI:
     application.include_router(mcp_router(settings.threads.mcp_endpoint.path))
     # Configured in full too: module C hands the upload URL to connectors (P-7).
     application.include_router(tool_upload_router(settings.threads.tools.upload_path))
+    application.include_router(source_input_router(settings.threads.tools.upload_path))
     return application

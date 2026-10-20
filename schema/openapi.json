@@ -16229,6 +16229,158 @@
           }
         }
       }
+    },
+    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}": {
+      "get": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "Source Page",
+        "operationId": "source_page_api_connector_tool_uploads__turn_id__inputs__input_name__get",
+        "parameters": [
+          {
+            "name": "turn_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Turn Id"
+            }
+          },
+          {
+            "name": "input_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Input Name"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 128,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitPage"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "Source Texts",
+        "operationId": "source_texts_api_connector_tool_uploads__turn_id__inputs__input_name__post",
+        "parameters": [
+          {
+            "name": "turn_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Turn Id"
+            }
+          },
+          {
+            "name": "input_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Input Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextRead"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextPage"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -23262,6 +23414,44 @@
         "title": "ForkOriginPayload",
         "description": "Always the first own entry of a fork; it continues numbering after `parent`."
       },
+      "FrozenUnit": {
+        "properties": {
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "document",
+              "segment",
+              "item",
+              "term"
+            ],
+            "title": "Kind"
+          },
+          "text_sha256": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Text Sha256"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "maximum": 1048576.0,
+            "minimum": 0.0,
+            "title": "Size Bytes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit",
+          "kind",
+          "text_sha256",
+          "size_bytes"
+        ],
+        "title": "FrozenUnit"
+      },
       "Generation": {
         "oneOf": [
           {
@@ -25391,6 +25581,35 @@
           "made_by"
         ],
         "title": "ItemVersionOriginBody"
+      },
+      "ItemsOf": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ProjectItemKind"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/ScopeItemFilter"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ItemsOf"
+      },
+      "ItemsScope": {
+        "properties": {
+          "items": {
+            "$ref": "#/components/schemas/ItemsOf"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ItemsScope"
       },
       "JsonValue": {},
       "Label": {
@@ -29134,6 +29353,36 @@
         ],
         "title": "SavedWorkflowBody"
       },
+      "ScopeItemFilter": {
+        "properties": {
+          "tags": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Tags",
+            "default": []
+          },
+          "accepted": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScopeItemFilter"
+      },
       "ScopePreviewBody": {
         "properties": {
           "unit_count": {
@@ -29554,6 +29803,9 @@
           },
           {
             "$ref": "#/components/schemas/FewShotExamplesSelector"
+          },
+          {
+            "$ref": "#/components/schemas/SourceScopeSelector"
           }
         ],
         "discriminator": {
@@ -29564,6 +29816,7 @@
             "item": "#/components/schemas/ItemValueSelector",
             "label_list": "#/components/schemas/LabelListSelector",
             "ontology_terms": "#/components/schemas/OntologyTermsSelector",
+            "source_scope": "#/components/schemas/SourceScopeSelector",
             "subject_text": "#/components/schemas/SubjectTextSelector"
           }
         }
@@ -29576,7 +29829,8 @@
           "ontology_terms",
           "competency_questions",
           "item",
-          "few_shot_examples"
+          "few_shot_examples",
+          "source_scope"
         ],
         "title": "SelectorKind"
       },
@@ -30037,8 +30291,40 @@
           },
           {
             "$ref": "#/components/schemas/ExceptScope"
+          },
+          {
+            "$ref": "#/components/schemas/ItemsScope"
+          },
+          {
+            "$ref": "#/components/schemas/TermsScope"
           }
         ]
+      },
+      "SourceScopeSelector": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "source_scope",
+            "title": "Kind"
+          },
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/SourceScope"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "version",
+          "scope"
+        ],
+        "title": "SourceScopeSelector",
+        "description": "Frozen, lazily read text units for a tool input (V-1)."
       },
       "SparqlRequestBody": {
         "properties": {
@@ -31186,6 +31472,54 @@
         ],
         "title": "TermUsageBody"
       },
+      "TermsOf": {
+        "properties": {
+          "term_kinds": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "class",
+                "object_property",
+                "datatype_property",
+                "annotation_property",
+                "individual"
+              ]
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Term Kinds"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/ItemSelector"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Modules",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "term_kinds"
+        ],
+        "title": "TermsOf"
+      },
+      "TermsScope": {
+        "properties": {
+          "terms": {
+            "$ref": "#/components/schemas/TermsOf"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "terms"
+        ],
+        "title": "TermsScope"
+      },
       "TextOutput": {
         "properties": {
           "kind": {
@@ -31200,6 +31534,44 @@
           "kind"
         ],
         "title": "TextOutput"
+      },
+      "TextPage": {
+        "properties": {
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/UnitText"
+            },
+            "type": "array",
+            "title": "Units"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "units"
+        ],
+        "title": "TextPage"
+      },
+      "TextRead": {
+        "properties": {
+          "units": {
+            "items": {
+              "type": "string",
+              "maxLength": 2000,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 128,
+            "minItems": 1,
+            "title": "Units"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "units"
+        ],
+        "title": "TextRead"
       },
       "TextReplacementBody": {
         "properties": {
@@ -33960,6 +34332,80 @@
           "union"
         ],
         "title": "UnionScope"
+      },
+      "UnitPage": {
+        "properties": {
+          "scope_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Scope Digest"
+          },
+          "unit_count": {
+            "type": "integer",
+            "title": "Unit Count"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/FrozenUnit"
+            },
+            "type": "array",
+            "title": "Units"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scope_digest",
+          "unit_count",
+          "offset",
+          "next_offset",
+          "units"
+        ],
+        "title": "UnitPage"
+      },
+      "UnitText": {
+        "properties": {
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "text_sha256": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Text Sha256"
+          },
+          "source_map": {
+            "type": "null",
+            "title": "Source Map"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit",
+          "text",
+          "text_sha256"
+        ],
+        "title": "UnitText"
       },
       "UsageBody": {
         "properties": {

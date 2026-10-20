@@ -24,6 +24,7 @@ from dmw.kernel.ids import AgentSessionKey
 from dmw.kernel.refs import VersionRef
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.protocol.tool_turns import (
+    SOURCE_INPUTS_FEATURE,
     TOOL_RUNS_FEATURE,
     ToolFile,
     ToolOutputDeclaration,
@@ -207,6 +208,21 @@ class TurnSender:
         reference = VersionRef.parse(request.run.tool)
         text = (await self._tool_files.tool_file(reference)).decode()
         run = request.run
+        has_scopes = any(
+            isinstance(value.value, dict) and value.value.get("format") == "dmw-source-scope/1"
+            for value in run.inputs.values()
+        )
+        if has_scopes and SOURCE_INPUTS_FEATURE not in connection.features:
+            await self._results.fail(
+                turn,
+                DmwError(
+                    ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
+                    "Update the connector to one that supports source_inputs/1 "
+                    "to read a source scope.",
+                ),
+                provider_contact=ProviderContact.NONE,
+            )
+            return
         if run.limits is None or request.permission_profile is None:
             raise DmwError(
                 ErrorCode.THREAD_LOG_INVALID, "An item tool turn names no limits or profile."
@@ -244,6 +260,11 @@ class TurnSender:
             turn = moved
         else:
             await self._storage.turns.update_details(turn.turn_id, {"dispatched_at": now}, now)
+        access = (
+            await self._output_upload(turn, connection)
+            if has_scopes or any(kind in UPLOADED_VALUE_KINDS for kind in run.outputs.values())
+            else None
+        )
         start = ToolTurnStart(
             turn_id=str(turn.turn_id),
             attempt=turn.attempt,
@@ -256,11 +277,12 @@ class TurnSender:
             permission_profile=request.permission_profile,
             tool=tool,
             input_digest=tool_input_digest(tool),
-            output_upload=(
-                await self._output_upload(turn, connection)
-                if any(kind in UPLOADED_VALUE_KINDS for kind in run.outputs.values())
-                else None
-            ),
+            output_upload=access
+            if any(kind in UPLOADED_VALUE_KINDS for kind in run.outputs.values())
+            else None,
+            source_read=ToolOutputUpload(url=f"{access.url}/inputs", token=access.token)
+            if has_scopes and access is not None
+            else None,
             provenance=await self._provenance(reference),
         )
         await connection.send(outbound.turn_start(now, start))

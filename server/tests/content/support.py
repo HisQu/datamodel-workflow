@@ -9,7 +9,7 @@ from dmw.kernel.ids import CollectionId
 
 if TYPE_CHECKING:
     import threading
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterator, Mapping, Sequence
     from pathlib import Path
 
     from dmw.content.project.item_kinds import ProjectItemKind
@@ -76,6 +76,11 @@ class StoreWithBarrierBeforeMerges:
 
     def list_files(self, commit: GitObjectId, directory: RepositoryPath | None) -> list[StoredFile]:
         return self._store.list_files(commit, directory)
+
+    def iter_files(
+        self, commit: GitObjectId, directory: RepositoryPath | None
+    ) -> Iterator[StoredFile]:
+        return self._store.iter_files(commit, directory)
 
     def changed_files(
         self, from_commit: GitObjectId | None, to_commit: GitObjectId

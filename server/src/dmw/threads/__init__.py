@@ -121,6 +121,7 @@ from dmw.threads.service.route_options import RouteOption, RouteOptionListing, T
 from dmw.threads.service.runner import LoadedThread
 from dmw.threads.service.tool_support import ActiveTurn, AnnotationDraft, ToolCallRecord
 from dmw.threads.service.tool_uploads import StoredUpload, ToolUploads
+from dmw.threads.source_inputs.models import TextPage, TextRead, UnitPage
 from dmw.threads.workflow_saving.planning import WorkflowPick
 from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, WorkflowSaving
 
@@ -196,6 +197,8 @@ __all__ = [
     "Subscribe",
     "SubscribeProject",
     "TextFrame",
+    "TextPage",
+    "TextRead",
     "ThreadBindings",
     "ThreadEntry",
     "ThreadImportRequest",
@@ -222,6 +225,7 @@ __all__ = [
     "TurnSkill",
     "TurnState",
     "TurnTools",
+    "UnitPage",
     "Unsubscribe",
     "UnsubscribeProject",
     "UsageSum",

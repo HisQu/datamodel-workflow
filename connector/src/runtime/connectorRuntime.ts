@@ -123,6 +123,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       logger: logger.child({ component: "turns" }),
       tools: new ToolRunner({
         dataDirectory: input.dataDirectory,
+        ...(configuration.cache === undefined ? {} : { maximumSourceCacheBytes: configuration.cache.maximum_megabytes * 1024 * 1024 }),
         runtimes: await offeredToolRuntimes(configuration, input.dataDirectory, logger),
         stderrLogBytes: configuration.limits.maximum_tool_stderr_log_bytes,
         logger: logger.child({ component: "tools" }),

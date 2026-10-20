@@ -28,6 +28,7 @@ from dmw.content import (
     RankedExamples,
     SegmentTypeScope,
     SelectorKind,
+    SourceScopeSelector,
     SubjectTextSelector,
     TermProperties,
     ValueKind,
@@ -46,6 +47,7 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import SegmentStep
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.preparation.selector_reads import Subject
+    from dmw.threads.source_inputs.service import SourceInputs
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,11 +59,12 @@ class RenderedValue:
 
 @final
 class SelectorValueReader:
-    __slots__ = ("_content", "_examples")
+    __slots__ = ("_content", "_examples", "_source_inputs")
 
-    def __init__(self, content: ContentModule) -> None:
+    def __init__(self, content: ContentModule, source_inputs: SourceInputs | None = None) -> None:
         self._content = content
         self._examples = FewShotExampleReader(content)
+        self._source_inputs = source_inputs
 
     async def render(
         self, selector: Selector, bindings: ThreadBindings, subject: Subject | None
@@ -75,6 +78,16 @@ class SelectorValueReader:
             )
         version = CollectionVersionRef.parse(bindings.content_version)
         match selector:
+            case SourceScopeSelector():
+                if self._source_inputs is None:
+                    raise DmwError(
+                        ErrorCode.DEFINITION_INVALID, "Source scope delivery is unavailable."
+                    )
+                frozen = await self._source_inputs.freeze(selector, bindings)
+                references = (bindings.content_version,) + (
+                    (bindings.corpus_version,) if bindings.corpus_version else ()
+                )
+                return RenderedValue(kind, frozen.model_dump(mode="json"), references)
             case SubjectTextSelector():
                 return _text_units(selector, subject)
             case LabelListSelector():

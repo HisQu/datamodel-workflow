@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Final, Protocol, override
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
     from datetime import datetime
 
     from dmw.kernel.ids import CollectionId, UserId
@@ -194,6 +194,12 @@ class VersionStore(Protocol):
 
     def list_files(self, commit: GitObjectId, directory: RepositoryPath | None) -> list[StoredFile]:
         """Every file under `directory` (the whole tree for `None`), sorted by path."""
+        ...
+
+    def iter_files(
+        self, commit: GitObjectId, directory: RepositoryPath | None
+    ) -> Iterator[StoredFile]:
+        """Walk files without materializing the tree's file-reference list."""
         ...
 
     def changed_files(

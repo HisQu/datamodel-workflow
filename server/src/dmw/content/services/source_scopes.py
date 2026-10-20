@@ -105,6 +105,12 @@ class _Reading:
             case ExceptScope():
                 kept, removed = scope.except_
                 return await self.units(kept) - await self.units(removed)
+            case _:
+                raise DmwError(
+                    ErrorCode.DEFINITION_INVALID,
+                    "Batch subjects require document or segment scopes; "
+                    "item and term scopes are tool inputs.",
+                )
 
     async def _segments(self, scope: SegmentsScope) -> set[ScopeUnit]:
         found: set[ScopeUnit] = set()

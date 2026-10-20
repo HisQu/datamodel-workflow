@@ -2384,6 +2384,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Source Page */
+        get: operations["source_page_api_connector_tool_uploads__turn_id__inputs__input_name__get"];
+        put?: never;
+        /** Source Texts */
+        post: operations["source_texts_api_connector_tool_uploads__turn_id__inputs__input_name__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5005,6 +5023,20 @@ export interface components {
              */
             offer_entry: number | null;
         };
+        /** FrozenUnit */
+        FrozenUnit: {
+            /** Unit */
+            unit: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "document" | "segment" | "item" | "term";
+            /** Text Sha256 */
+            text_sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
         Generation: components["schemas"]["AgentGeneration"] | components["schemas"]["HumanGeneration"];
         /**
          * GraphReceipt
@@ -5787,6 +5819,15 @@ export interface components {
             introduced_in: string;
             /** @description The merged change set that brought it, with the Thread and Workflow its origin names (both null for a change set a person made); null if no merge brought it. */
             made_by: components["schemas"]["ItemMadeByBody"] | null;
+        };
+        /** ItemsOf */
+        ItemsOf: {
+            kind: components["schemas"]["ProjectItemKind"];
+            filter?: components["schemas"]["ScopeItemFilter"];
+        };
+        /** ItemsScope */
+        ItemsScope: {
+            items: components["schemas"]["ItemsOf"];
         };
         JsonValue: unknown;
         /** Label */
@@ -7199,6 +7240,16 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["SavedStepBody"][];
         };
+        /** ScopeItemFilter */
+        ScopeItemFilter: {
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /** Accepted */
+            accepted?: true | null;
+        };
         /** ScopePreviewBody */
         ScopePreviewBody: {
             /** Unit Count */
@@ -7352,12 +7403,12 @@ export interface components {
              */
             segments: components["schemas"]["SegmentsOf"];
         };
-        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"];
+        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"];
         /**
          * SelectorKind
          * @enum {string}
          */
-        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples";
+        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope";
         /** SelectorKindBody */
         SelectorKindBody: {
             kind: components["schemas"]["SelectorKind"];
@@ -7539,7 +7590,24 @@ export interface components {
             /** Rows */
             rows: (string | null)[][];
         };
-        SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"];
+        SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"];
+        /**
+         * SourceScopeSelector
+         * @description Frozen, lazily read text units for a tool input (V-1).
+         */
+        SourceScopeSelector: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "source_scope";
+            /**
+             * Version
+             * @constant
+             */
+            version: 1;
+            scope: components["schemas"]["SourceScope"];
+        };
         /** SparqlRequestBody */
         SparqlRequestBody: {
             /**
@@ -7966,6 +8034,20 @@ export interface components {
              */
             via: string | null;
         };
+        /** TermsOf */
+        TermsOf: {
+            /** Term Kinds */
+            term_kinds: ("class" | "object_property" | "datatype_property" | "annotation_property" | "individual")[];
+            /**
+             * Modules
+             * @default []
+             */
+            modules: components["schemas"]["ItemSelector"][];
+        };
+        /** TermsScope */
+        TermsScope: {
+            terms: components["schemas"]["TermsOf"];
+        };
         /** TextOutput */
         TextOutput: {
             /**
@@ -7973,6 +8055,16 @@ export interface components {
              * @enum {string}
              */
             kind: "text";
+        };
+        /** TextPage */
+        TextPage: {
+            /** Units */
+            units: components["schemas"]["UnitText"][];
+        };
+        /** TextRead */
+        TextRead: {
+            /** Units */
+            units: string[];
         };
         /** TextReplacementBody */
         TextReplacementBody: {
@@ -8967,6 +9059,30 @@ export interface components {
         UnionScope: {
             /** Union */
             union: components["schemas"]["SourceScope"][];
+        };
+        /** UnitPage */
+        UnitPage: {
+            /** Scope Digest */
+            scope_digest: string;
+            /** Unit Count */
+            unit_count: number;
+            /** Offset */
+            offset: number;
+            /** Next Offset */
+            next_offset: number | null;
+            /** Units */
+            units: components["schemas"]["FrozenUnit"][];
+        };
+        /** UnitText */
+        UnitText: {
+            /** Unit */
+            unit: string;
+            /** Text */
+            text: string;
+            /** Text Sha256 */
+            text_sha256: string;
+            /** Source Map */
+            source_map?: null;
         };
         /** UsageBody */
         UsageBody: {
@@ -21993,6 +22109,97 @@ export interface operations {
                 content: {
                     "application/problem+json": unknown;
                     "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    source_page_api_connector_tool_uploads__turn_id__inputs__input_name__get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                turn_id: string;
+                input_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    source_texts_api_connector_tool_uploads__turn_id__inputs__input_name__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+                input_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextRead"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextPage"];
                 };
             };
             /** @description Validation Error */

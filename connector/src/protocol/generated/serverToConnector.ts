@@ -391,11 +391,11 @@ export type RunDigest = string;
  */
 export type InputDigest1 = string;
 /**
- * `PUT <url>/<output name>` with the file as the body.
+ * Upload base (`PUT <url>/<output>`) or source read base (`GET` pages, `POST` misses).
  */
 export type Url1 = string;
 /**
- * A bearer token for this turn's uploads only; revoked when the turn is recorded.
+ * A bearer grant for one turn and connector; revoked when the turn is recorded.
  * Never logged.
  */
 export type Token1 = string;
@@ -703,11 +703,12 @@ export interface ToolTurnStart {
   permission_profile: PermissionProfile1;
   tool: ToolRunRequest;
   input_digest: InputDigest1;
-  /**
-   * Set when an output is declared with an `upload`. Outside `tool`, so the frozen input's
-   * digest does not change with each attempt's token.
-   */
   output_upload?: ToolOutputUpload | null;
+  /**
+   * Turn-scoped authenticated source input reads: GET pages and POST missing units.
+   * The credential stays in the connector and is revoked with the turn's upload grant.
+   */
+  source_read?: ToolOutputUpload | null;
   /**
    * Who wrote and reviewed the tool version, for the PC owner's consent; outside `tool`,
    * as display names may change. `None` from a server that does not send it.
@@ -810,7 +811,7 @@ export interface ToolRunLimits {
   output_megabytes: OutputMegabytes;
 }
 /**
- * Where the connector puts uploaded outputs of this turn, and its credential.
+ * A turn-scoped connector data URL and its credential (uploads or source reads).
  */
 export interface ToolOutputUpload {
   url: Url1;

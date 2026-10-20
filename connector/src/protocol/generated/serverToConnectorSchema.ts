@@ -1275,17 +1275,17 @@ export const serverToConnectorSchema: object = {
       "type": "object"
     },
     "ToolOutputUpload": {
-      "description": "Where the connector puts uploaded outputs of this turn, and its credential.",
+      "description": "A turn-scoped connector data URL and its credential (uploads or source reads).",
       "properties": {
         "url": {
-          "description": "`PUT <url>/<output name>` with the file as the body.",
+          "description": "Upload base (`PUT <url>/<output>`) or source read base (`GET` pages, `POST` misses).",
           "maxLength": 2000,
           "minLength": 1,
           "title": "Url",
           "type": "string"
         },
         "token": {
-          "description": "A bearer token for this turn's uploads only; revoked when the turn is recorded.\nNever logged.",
+          "description": "A bearer grant for one turn and connector; revoked when the turn is recorded.\nNever logged.",
           "maxLength": 500,
           "minLength": 1,
           "title": "Token",
@@ -1560,8 +1560,19 @@ export const serverToConnectorSchema: object = {
               "type": "null"
             }
           ],
+          "default": null
+        },
+        "source_read": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolOutputUpload"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "default": null,
-          "description": "Set when an output is declared with an `upload`. Outside `tool`, so the frozen input's\ndigest does not change with each attempt's token."
+          "description": "Turn-scoped authenticated source input reads: GET pages and POST missing units.\nThe credential stays in the connector and is revoked with the turn's upload grant."
         },
         "provenance": {
           "anyOf": [

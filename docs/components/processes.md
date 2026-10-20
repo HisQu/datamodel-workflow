@@ -563,6 +563,48 @@ New error codes: `tool_not_reviewed` (422), `tool_runtime_unavailable` (422),
 5. A step depends only on versioned items: no skill or tool is referenced by a local name.
 6. Flattening a Workflow version always gives the same sequence.
 
+## As built: frozen source scopes and bounded PC input cache (2026-10-20)
+
+Tool inputs may use `source_scope@1` (vector-search V-1). Preparation records a small
+`dmw-source-scope/1` descriptor with the original scope, exact content/corpus bindings,
+rendering version, complete unit count and frozen manifest digest. Bodies stay outside
+the Thread and connector frames. Inline tool values continue through the existing path.
+
+The additional negotiated feature is `source_inputs/1`; an older connector is refused
+clearly for scoped runs. `turn.start.source_read` carries a turn-scoped read URL and
+credential outside the frozen input digest. `GET <url>/<input>?offset=…&limit=…` returns
+up to 128 frozen references. `POST <url>/<input>` with `{"units":[reference,…]}` fetches
+only cache misses, at most 128 requested units and 4 MiB of text per response. A unit is
+at most 1 MiB. Every requested reference must belong to that input's immutable manifest,
+including references beyond the current response's byte budget. The service checks the
+assigned connector, dispatched/running turn, input selector provenance and bindings.
+
+Local departure from E-8: this slice reuses the existing turn-scoped upload grant for
+the read URL. It expires and is revoked by the existing turn lifecycle; a new dispatch
+attempt revokes its predecessor. It is not the planned connection-wide hello token.
+Tokens stay in the connector's HTTP reader and never enter `request.json` or a tool.
+Redirects and URLs outside the paired server origin are refused.
+
+The connector verifies reference order, complete count, manifest digest, body sizes and
+text hashes before launching a tool. It copies files into the run folder, independent of
+cache eviction. The shared source-input cache is content-addressed and bounded by
+`[cache] maximum_megabytes` (512 by default; zero disables retention), with disk LRU and
+an explicitly bounded 200000-entry in-memory index. Manifest cache hits avoid reference
+fetches too; unchanged text hashes are reused across corpus versions. Run folders are
+removed by the existing cleanup. Staging and execution share the tool's timeout.
+
+The Node SDK's `iterTextUnits(name)` and `scopeDigest(name)`, and Python's
+`iter_text_units(name)` and `scope_digest(name)`, read locally without network. Scoped
+inputs from `readRequest`/`read_request` are repeatable iterables with a complete
+`length`/`len`; inline lists retain their original shape. Tools must iterate rather than
+materialize a corpus with spread/list conversion. The seeded trigger-coverage tool
+currently spreads its inputs into an array: its next reviewed version should scan units
+incrementally. This lane does not change seed code.
+
+This is the source-input slice of W2-2. It does not claim a run-output memo, an LRU bound
+for existing mutable derived data, or a server manifest-retention policy. Historical
+manifests are retained for reproducible reads; failed builds remove their partial files.
+
 ## Configuration
 
 `[content]`: `maximum_skill_description_characters` (200), `maximum_tool_file_bytes`

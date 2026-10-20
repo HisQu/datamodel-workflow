@@ -20,6 +20,7 @@ from dmw.content import (
     OntologyTermRendering,
     OntologyTermsSelector,
     ProjectItemKind,
+    SourceScopeSelector,
     SubjectTextSelector,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -122,6 +123,11 @@ class SelectorReader:
         content_version = CollectionVersionRef.parse(bindings.content_version)
         subject_text_or_none = subject.text if subject is not None else None
         match selector:
+            case SourceScopeSelector():
+                raise DmwError(
+                    ErrorCode.DEFINITION_INVALID,
+                    "A source scope is a tool input; use a tool step to consume it.",
+                )
             case SubjectTextSelector():
                 if subject is None:
                     raise DmwError(

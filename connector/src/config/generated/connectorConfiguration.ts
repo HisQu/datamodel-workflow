@@ -22,6 +22,12 @@ export type ApiKind = "openai" | "anthropic" | "gemini" | "openai_compatible";
  * connector.toml (connector.md CN-3). Nothing in it is secret: keys are named, never written. Every default lives here (NFR-13).
  */
 export interface ConnectorConfiguration {
+  cache?: {
+    /**
+     * Byte bound of the immutable source input cache; active runs keep their own copies.
+     */
+    maximum_megabytes: number;
+  };
   servers: ServerConfiguration[];
   agents: {
     [k: string]: AgentConfiguration | undefined;

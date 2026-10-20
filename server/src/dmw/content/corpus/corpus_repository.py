@@ -34,6 +34,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from dmw.content.corpus.import_planning import CorpusImportPlan
     from dmw.content.model.documents import CorpusDocument
     from dmw.content.model.segmentation import SegmentationConfiguration
@@ -176,6 +178,19 @@ def list_documents(
         documents=entries,
         total_document_count=len(stored_files),
     )
+
+
+def iter_document_versions(
+    store: VersionStore, version: CollectionVersionRef
+) -> Iterator[DocumentVersion]:
+    """One exact document at a time, with no complete file list or retained bodies."""
+    for stored in store.iter_files(version.commit, DOCUMENTS_DIRECTORY):
+        yield DocumentVersion(
+            reference=VersionRef(
+                item_id=item_id_of_document_path(stored.path), version=stored.blob
+            ),
+            document=_parse_document_file(store, stored),
+        )
 
 
 def indexed_documents(store: VersionStore, commit: GitObjectId) -> list[IndexedDocument]:
