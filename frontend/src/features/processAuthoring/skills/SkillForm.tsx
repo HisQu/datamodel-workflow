@@ -12,6 +12,7 @@ import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
 import UnsavedDraftGuard from "../draft/UnsavedDraftGuard";
+import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import { CONTROL_ROW_CLASS } from "../shared/authoringStyles";
 import MarkdownField from "../shared/MarkdownField";
 import FormSection from "../steps/FormSection";
@@ -66,6 +67,7 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
         </FormSection>
       </div>
       <div className="space-y-4">
+        <SimilarItemsPanel projectId={projectId} kind="skill" name={draft.name} description={draft.description} />
         <DefinitionPanel content={content} base={null} check={check} />
         <AddToChangeSet
           projectId={projectId}

@@ -19,9 +19,9 @@ import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../features/workflows/view/pr
  * The project is chosen in the shell and not part of addresses yet (Q-37 is open). Document
  * references are unique across projects, so document addresses need none.
  *
- * One exception to "query parameters hold view state": the connector pairing page takes
- * the code in `?user_code=`, because the server and the connector build that address
- * (RFC 8628 `verification_uri_complete`; `server/src/dmw/api/routes/connectors/pairing.py`).
+ * Action handoffs also use query parameters: pairing takes `?user_code=` from the
+ * connector (RFC 8628), and Workflow edit mode consumes `?add=<exact item version>`
+ * into its local draft. The Workflow being edited remains in the path.
  */
 export const ROUTE_PATTERNS = {
   landing: "/",
@@ -65,6 +65,9 @@ export const ROUTE_PATTERNS = {
 
 /** Where the app opens after sign-in, and for `/` once signed in. */
 export const HOME_PATH = ROUTE_PATTERNS.sources;
+
+/** An exact item version to add to the Workflow editor's local draft. */
+export const WORKFLOW_ADD_PARAMETER = "add";
 
 /** The query parameter of the pairing page that carries the user code. */
 export const PAIRING_USER_CODE_PARAMETER = "user_code";
@@ -127,9 +130,12 @@ export const appPaths = {
     query === null ? ROUTE_PATTERNS.newCapabilityOverrides : `${ROUTE_PATTERNS.newCapabilityOverrides}?${query}`,
   /** One Workflow version (`<item id>@<version>`) in the Workflow view (processes.md P-14). */
   workflow: (reference: string) => `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}`,
-  /** The same Workflow version in edit mode (authoring-ui.md AU-6). */
-  workflowEdit: (reference: string) =>
-    `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}?${new URLSearchParams({ [PROCESS_MODE_PARAMETER]: EDIT_MODE }).toString()}`,
+  /** Edit this Workflow version, optionally adding an exact step/sub-workflow to the draft. */
+  workflowEdit: (reference: string, addReference: string | null = null) => {
+    const parameters = new URLSearchParams({ [PROCESS_MODE_PARAMETER]: EDIT_MODE });
+    if (addReference !== null) parameters.set(WORKFLOW_ADD_PARAMETER, addReference);
+    return `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}?${parameters.toString()}`;
+  },
   reviews: () => ROUTE_PATTERNS.reviews,
   /** The full-page review of one change set. */
   review: (changeSetId: string) => `${ROUTE_PATTERNS.reviews}/${encodePathSegment(changeSetId)}`,

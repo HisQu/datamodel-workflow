@@ -2016,6 +2016,15 @@
     }
   },
   "authoring": {
+    "similar": {
+      "title": "Ähnliche vorhandene Elemente",
+      "loading": "Ähnliche Elemente suchen…",
+      "empty": "Keine ähnlichen Elemente gefunden.",
+      "open": "Öffnen",
+      "use": "In einem Workflow verwenden",
+      "noWorkflows": "Keine anderen Workflows verfügbar.",
+      "invalidUse": "Dieses Element kann diesem Workflow nicht hinzugefügt werden."
+    },
     "labelList": {
       "newTitle": "Neue Labelliste",
       "editPageTitle": "Labelliste bearbeiten: {{name}}",

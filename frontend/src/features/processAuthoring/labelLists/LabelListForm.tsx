@@ -11,6 +11,7 @@ import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
 import UnsavedDraftGuard from "../draft/UnsavedDraftGuard";
+import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import FormSection from "../steps/FormSection";
 import LabelFields from "./LabelFields";
 
@@ -80,6 +81,7 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
         </FormSection>
       </div>
       <div className="space-y-4">
+        <SimilarItemsPanel projectId={projectId} kind="label_list" name={content.name} description={content.description} excludeItemId={base?.itemId} />
         <DefinitionPanel content={content} base={base?.content ?? null} check={check} />
         <AddToChangeSet
           projectId={projectId}

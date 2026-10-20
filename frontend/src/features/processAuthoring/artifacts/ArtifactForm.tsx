@@ -15,6 +15,7 @@ import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
 import UnsavedDraftGuard from "../draft/UnsavedDraftGuard";
+import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import MarkdownField from "../shared/MarkdownField";
 import FormSection from "../steps/FormSection";
 import { CHECKLIST_SCHEMA, checklistContent, checklistHints, checklistRows, editorOf, GLOSSARY_SCHEMA, glossaryContent, glossaryHints, glossaryRows, MARKDOWN_SCHEMA } from "./artifactTables";
@@ -127,6 +128,7 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
         </FormSection>
       </div>
       <div className="space-y-4">
+        <SimilarItemsPanel projectId={projectId} kind="artifact" name={artifact.name} excludeItemId={base?.itemId} />
         <DefinitionPanel content={artifact} base={base?.content ?? null} check={check} />
         <AddToChangeSet
           projectId={projectId}

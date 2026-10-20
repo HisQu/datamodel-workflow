@@ -29,6 +29,7 @@ import NodeInspector from "./NodeInspector";
 import type { PaletteItem } from "./paletteDrag";
 import { useEditorCatalogue } from "./useEditorCatalogue";
 import WorkflowChangeList from "./WorkflowChangeList";
+import { useCarriedItem } from "./useCarriedItem";
 
 // React Flow loads with the first graph shown, not with the app.
 const EditGraph = lazy(() => import("./EditGraph"));
@@ -104,6 +105,9 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
     },
     [dispatch, t],
   );
+
+  const invalidCarriedItem = useCallback(() => { setMessage(t("authoring.similar.invalidUse")); }, [t]);
+  useCarriedItem(base.itemId, add, invalidCarriedItem);
 
   const openStepForm = (forKey: string | null, reference: string | null) => {
     if (reference === null) {

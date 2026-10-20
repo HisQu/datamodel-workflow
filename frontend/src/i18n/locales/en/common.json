@@ -2016,6 +2016,15 @@
     }
   },
   "authoring": {
+    "similar": {
+      "title": "Similar existing items",
+      "loading": "Finding similar items…",
+      "empty": "No similar items found.",
+      "open": "Open",
+      "use": "Use in a Workflow",
+      "noWorkflows": "No other Workflows are available.",
+      "invalidUse": "This item cannot be added to this Workflow."
+    },
     "labelList": {
       "newTitle": "New label list",
       "editPageTitle": "Edit label list: {{name}}",

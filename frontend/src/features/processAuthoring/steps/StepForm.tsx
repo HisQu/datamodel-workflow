@@ -15,6 +15,7 @@ import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt, referenceInChangeSet, type ItemTarget } from "../draft/itemEdits";
 import { definitionPath, useDefinitionCheck, type DefinitionCheck } from "../draft/useDefinitionCheck";
 import UnsavedDraftGuard from "../draft/UnsavedDraftGuard";
+import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import AgentStepFields from "./AgentStepFields";
 import FormSection from "./FormSection";
 import HumanStepFields from "./HumanStepFields";
@@ -141,6 +142,7 @@ export default function StepForm({ projectId, options, base, onAdded, guardNavig
       </div>
       <div className="space-y-4">
         {/* The stored file holds the step's own fields; the item content wraps them. */}
+        <SimilarItemsPanel projectId={projectId} kind="step" name={step.name} description={step.description} excludeItemId={base?.itemId} />
         <DefinitionPanel content={step} base={base?.definition ?? null} check={check} />
         <AddToChangeSet
           projectId={projectId}
