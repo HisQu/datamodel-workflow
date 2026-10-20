@@ -52,10 +52,19 @@ fictional data reproduced it. No real data, database, provider or secret was tou
    the work" as why v1 stalled. Still, there are real differences from v1: frozen
    requirements, enforced boundaries, and small commits at the end (§6.5).
 
-**My recommendation in one line:** freeze new platform features. Fix the five or six
+**My recommendation in one line (as first written):** freeze new platform features. Fix the five or six
 integrity and trust bugs that a demo can hit. Then spend the next week on one
 complete bottom-up journey with a real historian, and on a short decision docket for
 Johannes.
+
+> **Johannes decided otherwise on 2026-10-20** ([verbatim](sources/johannes-intent-2026-10-20.md#decisions-on-the-audit-and-the-docket-same-day-verbatim)):
+> no freeze; the agreed scope is built in full, sequenced rather than cut. ADR-0021 is
+> accepted in full: SHACL/RDF is the semantic gate, and Pydantic and the definition
+> checks are syntactic only. Configuration stays "to the core", with one owner per
+> setting and no split brain. Starter examples, pinned to versions, replace a gold set.
+> MVP 2 is shown as a preview, built for real and not mocked. Where §6 and §7 below
+> argue otherwise, they are kept as the record of what was weighed. §8 lists the
+> decisions, and §9 adds the research results.
 
 ---
 
@@ -343,9 +352,11 @@ and least measured part. They belong on the same list as the bugs.
 **Smallest useful versions.** AUD-56: highlight annotations on the source segment, and
 let the reviewer move a span or change its label, submitted as a new version with
 provenance. AUD-57: create class or property, set its parent, label and definition,
-domain and range, as structured proposals beside the Turtle editor. AUD-58: a gold set
-of 20–50 fictional or released RG entries, plus one score table per Workflow version
-and fork. AUD-59: "run this Workflow over these N documents" as N child Threads on the
+domain and range, as structured proposals beside the Turtle editor. AUD-58 (as
+decided by Johannes): starter examples built by Opus, pinned to content versions,
+audited by Johannes with the historians, and updated or dropped as the model evolves.
+Each Workflow version and fork gets a score table against the pinned example version.
+That table has several layers, not one score (§9.2). AUD-59: "run this Workflow over these N documents" as N child Threads on the
 user's connector, with a progress list, a concurrency limit, and resume.
 
 ---
@@ -414,8 +425,9 @@ are thin or unproven:
 - **Ontology work is about 1,000 lines on the server, all reads**; editing is term-edit proposals or raw Turtle (AUD-57). The
   consistency check has false passes (AUD-12), and RG's core has no shapes yet.
 - **No one measures whether a Workflow version is better than another.** "Forks are
-  how good prompts win" needs a comparison. That means a small gold set per corpus,
-  plus per-version scores for annotation precision and recall and for CQ pass rate.
+  how good prompts win" needs a comparison. I first proposed a small gold set per corpus.
+  Johannes decided on pinned starter examples instead (§8, §9.2), with per-version scores
+  for annotation precision and recall and for CQ pass rate.
   Without it, "the Workflow is a result" can't be evaluated, and FR-CONN-6's "scores
   from reviewed outputs" has no data to come from.
 - **Mass extraction (UC-8)** is the stated payoff and has no corpus-wide execution at
@@ -447,7 +459,9 @@ The original concern: it is the most expensive decision in the design:
   prompts on the host's PC, with the host's workspace and hooks.
 - It may conflict with the providers' subscription terms. Personal Claude or ChatGPT
   plans may not allow serving other people's requests, or driving the CLI
-  programmatically for a team. This needs checking (research task R-1).
+  programmatically for a team. This needs checking (research task R-1). **Answered by
+  AR-1 (§9.1): they don't allow it.** This affects the host model of shared Threads,
+  not only C-3.
 
 **Suggestion, without breaking the architecture:** allow a *headless connector*. That
 is the same connector, run by an operator on a server, with an institutional key (for
@@ -459,7 +473,11 @@ personal PC". This is your call, so I list it as a decision, not a fix (D-1 belo
 
 **b) "Configurable to the core, no hardcoded defaults."** Taken literally it has
 produced 185 settings and still left the deployment facts scattered. The real goal is
-*no hidden behaviour, one owner per setting*. See §4.7.
+*no hidden behaviour, one owner per setting*. See §4.7. *Decided by Johannes: keep
+configuration to the core. The fix is single sources of truth: each setting is owned
+and configurable at the right level, and each component declares which settings it
+accepts. "Stop adding settings" is rejected. The §4.7 fixes stand under that intent:
+one owner for deployment facts, cross-field validation, and derived bounds as checks.*
 
 **c) "Everything users version goes through Git and review."** Right for identity and
 immutability. But two stores (Git and MongoDB) with no publication protocol cause most
@@ -475,11 +493,18 @@ be a *third* rule authority next to Pydantic and the definition checks, before t
 is a second team or a pilot failure that needs it. **Defer it.** Keep a read-only
 derived process graph for FAIR export and impact queries if it's cheap. Library
 bindings and lifecycle can come when a second project actually pins a library.
+*Decided by Johannes: ADR-0021 is accepted in full and built properly the first time.
+SHACL/RDF is the semantic gate, and no corpus gets copies of generic items. The
+remaining risk is the "third authority" one. It is avoided by giving each rule one
+owner: syntax in Pydantic, semantics in SHACL. A semantic rule that today lives in
+Python definition checks moves to a shape instead of being kept twice.*
 
 **e) MVP 2 before MVP 1 is accepted.** The annual-reports demo is a good test of
 corpus neutrality (A2-7 is the right criterion). But it doubles the surface to rehearse
 the day before sign-off, and some MVP 1 rows are open (AUD-50). Present it as a
-preview, not as acceptance.
+preview, not as acceptance. *Decided by Johannes: a preview ("where it's heading,
+and how corpus-agnostic it is"). Everything shown must really work, not be mocked up.
+All of §11 is built, even if acceptance shifts.*
 
 **f) Rust/PyO3, T3 Code, more components.** I agree with the auditors: not now. None of
 the bottlenecks is language speed, and T3's ACP layer doesn't solve the isolation
@@ -505,8 +530,10 @@ lower documents, carry-over rows added afterwards, and an acceptance status that
 the code. It doesn't mean the code is bad. It means **validated shared understanding
 is the scarce resource**, not model output. Concretely:
 
-1. **Freeze platform features until sign-off and one real-user session.** Only
-   correctness, security and the core loop.
+1. ~~**Freeze platform features until sign-off and one real-user session.**~~
+   *Rejected by Johannes: don't wait for historians; show them the best version.*
+   What remains is sequencing: correctness, security and the core loop go first in
+   each batch.
 2. **A one-page decision docket** for the eight proposed ADRs and the provisional
    policies built into code (Q-34/77 IRIs, Q-75/76 curation and publication
    authority, Q-81 consent). For each: what exists, what it would cost to change, a
@@ -541,9 +568,10 @@ colleagues' PCs.
    AUD-22).
 4. Bounded socket senders; backfill paging; screening of streamed text; redaction of
    exception text (RC-5, AUD-16, AUD-32).
-5. The domain core (§4.9): annotation correction in the source text (AUD-56), a gold
-   set plus a score per Workflow version for RG (AUD-58), corpus-wide execution on the
-   user's connector (AUD-59), and structured class and property proposals (AUD-57).
+5. The domain core (§4.9): annotation correction in the source text (AUD-56), pinned
+   starter examples plus a layered score per Workflow version for RG (AUD-58, §9.2),
+   corpus-wide execution on the user's connector within provider quotas (AUD-59, §9.1),
+   and structured class and property proposals (AUD-57).
 6. The decision docket and the acceptance ledger.
 
 **After that:** Thread checkpoints, the journal store, streaming exports and a killable
@@ -558,11 +586,124 @@ runtime port (AUD-45). Lazy routes, a query cache and virtualisation in the fron
 | ID | Decision | My recommendation |
 |---|---|---|
 | D-1 | Allow a *headless connector* on an operator's server with an institutional key, as the home for mass extraction and for users without a local install? | **Decided 2026-10-20 (Johannes): no.** Users make their own requests from their own connector; server-side calls risk bans of users, the connector and the IP. C-3 stays as written. |
-| D-2 | Freeze new platform work (ADR-0021, further MVP 2 authoring) until MVP 1 acceptance and one historian session? | Yes. |
-| D-3 | Accept, reject or delegate the eight proposed ADRs, starting with the built ones (0008, 0012, 0013, 0015)? | Use a one-page docket. |
-| D-4 | For the MVP, require a proposal to be refreshed onto current `main` before merge (simple), or check the merged candidate (complete)? | Refresh first; candidate check later. |
-| D-5 | What may a shared-Thread participant cause on the host's PC? Proposed: DMW tools only by default; workspace access only for the host's own turns. | Conservative default. |
-| D-6 | CQ Manager import, QLever/NRESE target proof and corpus-wide execution: build them for MVP 1, or amend §11 explicitly? | Amend §11 for corpus-wide execution; build the CQ import from a fictional fixture; run QLever in a disposable container. |
+| D-2 | Freeze new platform work (ADR-0021, further MVP 2 authoring) until MVP 1 acceptance and one historian session? | **Decided 2026-10-20 (Johannes): no freeze.** Build the agreed scope in full; MVP 2 is a preview that really works. ADR-0021 is accepted in full (SHACL is the semantic gate). Configuration stays to the core, with one owner per setting. Starter examples replace a gold set (AUD-58). |
+| D-3 | Accept, reject or delegate the eight proposed ADRs, starting with the built ones (0008, 0012, 0013, 0015)? | **Decided: all accepted** (133d04bd). |
+| D-4 | For the MVP, require a proposal to be refreshed onto current `main` before merge (simple), or check the merged candidate (complete)? | **Decided: refresh first.** Bringing a change set up to date must itself be a process that DMW can run. |
+| D-5 | What may a shared-Thread participant cause on the host's PC? Proposed: DMW tools only by default; workspace access only for the host's own turns. | **Decided for tools: DMW tools only by default.** **Reopened by AR-1 (§9.1):** whose *subscription* answers a participant's message. Johannes's own expectation ("they would run the thread relayed to their own agents if they share the context") is what the providers' terms require. |
+| D-6 | CQ Manager import, QLever/NRESE target proof and corpus-wide execution: build them for MVP 1, or amend §11 explicitly? | **Decided: build all three** (scope as agreed). CQ import (0374cdab) and the real-container QLever/NRESE proof (e5f50823) have landed. Corpus-wide execution (AUD-59) is open. |
+| D-7 | In a shared Thread, whose model account answers a participant's message? Today: the host's (Q-19, Q-42). AR-1: a consumer login (Claude Pro/Max, ChatGPT Plus/Pro, Google AI) may not answer other people's prompts. | Each participant's turn runs on their own connector and agent, with the Thread context relayed. This is what Johannes expected in his D-5 reply. The host route stays for the host's own turns and for credentials whose terms allow serving authorised users. Drop Gemini over ACP on personal logins. |
+
+---
+
+## 9. Research results AR-1 and AR-2
+
+Johannes ran the audit's two research tasks. The originals are filed unchanged in
+[research/2026-10-20-audit-research/](research/2026-10-20-audit-research/README.md).
+Their citations aren't audited yet, so the points below are working conclusions.
+AR-1 marks several of its own conclusions as inference.
+
+### 9.1 AR-1: consumer subscriptions, team use and quotas
+
+**Finding.** Driving your *own* subscription from a local program for your *own* work
+is allowed: Claude Code and the Agent SDK on Pro/Max, Codex CLI and the SDK on
+ChatGPT Plus/Pro. Letting *other people's* prompts run on one person's consumer
+subscription is not:
+
+- **Anthropic** forbids it explicitly. Pro/Max credentials may not route requests
+  "on behalf of" other users. Where Claude Code is embedded, every end user
+  authenticates with their own credentials.
+- **Google** forbids third-party wrappers around Antigravity on consumer plans.
+- **OpenAI** forbids making an account "available to anyone else". That this covers a
+  team bot is the report's inference.
+- **KISSKI/SAIA:** "DO NOT share your API key". Group use should be declared in the
+  application.
+
+The PC owner being present at the machine doesn't change any of this. What decides is
+who the end user is, not where the process runs. API keys and organisation contracts
+are the documented path for multi-user use.
+
+**What it means for DMW.**
+
+1. **C-3 is confirmed.** Johannes's ban-risk reasoning matches the terms. Each user
+   makes their own requests from their own connector.
+2. **The shared-Thread host model conflicts with the terms on consumer logins.**
+   Q-19 says "the host runs it", and Q-42 records that the agent "runs on the host's
+   subscription". So a participant's message becomes a request on the host's Claude
+   Pro/Max or ChatGPT plan, which is the case the terms exclude. "DMW tools only"
+   limits what such a turn may *do*, not *whose account pays*. Johannes's reply to D-5
+   already points to the compliant design: each participant's turn runs on that
+   participant's own connector and agent, with the shared Thread context relayed to it.
+   The host model can stay for turns the host writes, and for API-key or institutional
+   credentials whose terms allow serving authorised users (to be checked for each
+   provider). A user's consumer login never answers someone else's message.
+   **Decision for Johannes (new D-7).** It touches Q-19, Q-42, overview §3,
+   threads T-6, and fork/hand-off routing.
+3. **Gemini through ACP on a personal Google login is not allowed.** The connector
+   lists `gemini --experimental-acp` (connector spec). Under the current terms, a
+   third-party program that drives Google's consumer agent breaks them. Offer Gemini
+   only through the API-key route (GTA, already built; in the EEA it must be the paid
+   tier) or an Enterprise login. The Zed integration is Google's own exception, not a
+   general licence.
+4. **Mass extraction (AUD-59) has to respect quotas.** The Pro/Max limits assume
+   "ordinary, individual usage". OpenAI recommends API keys for automation. KISSKI's
+   base quota is 10 requests per minute, 200 per hour, 400 per day and 3,000 per month.
+   A corpus run on the user's connector therefore needs a per-provider rate budget and
+   must run over several days with resume. API-key routes are the default for batches,
+   and subscription agents the default for interactive work.
+5. **KISSKI terms:** non-commercial research only, no personal data, and a short
+   usage report. The RG application should name DMW's use, including group use if
+   shared Threads ever use one key.
+
+### 9.2 AR-2: how to tell whether one Workflow version is better
+
+**Finding.** The literature has no single "ontology quality" score. It also has no
+benchmark yet that runs the whole chain from raw corpus to OWL against one frozen
+reference: corpus → terms → concepts → taxonomy → relations → axioms → CQs → pitfalls.
+Rich, well-annotated output is not the same as good modelling:
+
+- High CQ coverage can coexist with pitfalls: 0.91 strict coverage, yet wrong domains
+  and ranges (ESWC 2025).
+- OntoGenix has more pitfalls than human-built ontologies (59 against 38) but saves
+  8–58 % of modelling time.
+- Non-taxonomic relations are the weak spot: about 50 F1 (LLMs4OL).
+- A single gold graph penalises legitimate alternative designs.
+- Human review stays justified throughout.
+
+**What it means for DMW.**
+
+1. **It supports Johannes's starter-example decision.** A fixed gold set is naive in
+   the literature as well. Pinned starter examples, audited with the historians and
+   updated or dropped as the model evolves, are the right reference. Each comparison
+   then runs against one pinned example version. Reviewers grade a deviation as
+   *wrong*, *incomplete* or *different but defensible*. The third grade is not an error.
+2. **Score in layers, never as one number.** Formal validity: parses, SHACL
+   violations, reasoner consistency. Span and term precision and recall against the
+   examples, which needs AUD-56's offsets to be right. Taxonomy F1 on direct edges
+   after transitive reduction, plus an ancestor F1. Relation F1. Per axiom type.
+   Strict CQ coverage, separate from "minor-fix" coverage; CQ import has landed.
+   Pitfalls per 100 axioms, done as local SHACL/SPARQL checks rather than sending
+   data to the external OOPS! service. Cost, tokens and wall-clock time.
+3. **The cheapest real signal is already in the review flow:** how often a result is
+   accepted unchanged, edited or rejected, and how long the repair takes. OntoGenix
+   shows that the time saved is the benefit that can actually be measured. Record
+   this per Workflow version from reviews. It is FR-CONN-6's missing data source.
+4. **A run manifest per run:** exact model ID and revision, parameters, prompt and
+   skill hashes, corpus and example versions, Workflow commit, tokens, cost and time.
+   DMW has most of this through pinned versions and frozen turn input. AUD-23
+   (incomplete usage) is the gap. Subscription agents over ACP expose neither
+   temperature nor seed. Comparisons therefore repeat each run (5–10 times) or use
+   the API-key route.
+5. **Keep the reference examples out of the evaluated context.** If starter examples
+   also serve as few-shot examples (RG examples are picked by tag today), the
+   comparison measures recall of the examples. Split the examples into a development
+   part and an evaluation part.
+6. **Two tiers.** In the product, a per-version score table is enough. For a paper
+   (R3 related work, IMP-177/182): paired tests (McNemar on CQ outcomes, paired
+   permutation or bootstrap), primary endpoints fixed in advance, and a
+   10–15-percentage-point practical threshold.
+7. **A publication opening.** DMW's span-anchored chain from evidence to term, class,
+   axiom and CQ is exactly the raw-corpus-to-ontology benchmark the literature says
+   is missing.
 
 ---
 
@@ -573,3 +714,4 @@ runtime port (AUD-45). Lazy routes, a query cache and virtualisation in the fron
 | 2026-10-20 | First version, from seven review slices | Claude |
 | 2026-10-20 | D-1 decided by Johannes: C-3 stays (users make their own requests) | Johannes, Claude |
 | 2026-10-20 | §4.9 domain-core findings AUD-56 to AUD-59 added at Johannes's request | Claude |
+| 2026-10-20 | Johannes's decisions on D-2 to D-6 recorded in §1, §6, §7 and §8 (earlier text kept as the record); §9 adds research results AR-1 and AR-2; D-5 reopened on subscriptions as D-7 | Claude |
