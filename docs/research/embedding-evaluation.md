@@ -421,3 +421,28 @@ Retained logical size is 10.40 GiB: model snapshots 5.37 GiB, the reusable CUDA 
 Recorded encoding/diagnostic-stage elapsed time across successful retained logs, including exploratory reruns, is 7.5 minutes. These timers include some CPU diagnostics and exclude checkpoint loading/downloads and CPU latency measurement; they are not pure GPU kernel time. The run remained within the 45-GPU-minute pilot allowance. Only final serial passes supply the reported results.
 
 Automatic approval review rejected deletion of the verified disposable `uv-cache` path, with reason “blocked by policy.” It remains at 342.9 MiB. No alternate deletion was attempted. **Reclaimed space: 0 bytes.** No owned container remains; none was created. Full-corpus phase 2 was not started.
+
+## Phase 2
+
+2026-10-20. **Retain MPNet provisionally:** raw text, normalized 128-token chunk means, equal-weight lexical RRF (`k=60`, depth 100). No semantic winner is established. E5 is the strongest challenger, but the paired 95% bootstrap interval for E5 minus MPNet is -0.6 to +7.3 Recall@10 percentage points; its CPU median is 3.3x higher. Granite is faster, with weaker labelled ranks.
+
+All six models encoded 72,696 documents raw and expanded, discarding zero tokens. The same 5,000 query IDs search the full corpus, excluding self. Expert controls use 725 labels and ten selected passages; nine normalize identically, RG 5/1 changed. These are not annotation-utility or identity gold labels.
+
+| Model | Expert R@10/MRR | Anchor Hit@5 %, dense → hybrid (name/diocese/church) | Hub % | CPU s median/p95 | Licence |
+|---|---:|---|---:|---:|---|
+| [MPNet](https://huggingface.co/sentence-transformers/paraphrase-multilingual-mpnet-base-v2/blob/4328cf26390c98c5e3c738b4460a05b95f4911f5/README.md) | 3.1%/0.154 | 26.7/88.1/50.6 → 40.0/94.9/65.2 | 17.4 | 0.105/0.670 | Apache-2.0 |
+| [BGE-M3](https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md) | 2.0%/0.088 | 60.0/89.7/54.5 → 52.5/93.0/67.4 | 16.3 | 0.202/1.638 | MIT |
+| [E5-instruct](https://huggingface.co/intfloat/multilingual-e5-large-instruct/blob/274baa43b0e13e37fafa6428dbc7938e62e5c439/README.md) | 6.1%/0.277 | 53.3/90.3/60.6 → 49.2/95.6/71.6 | 57.3 | 0.346/2.537 | MIT |
+| [Granite97M-R2](https://huggingface.co/ibm-granite/granite-embedding-97m-multilingual-r2/blob/835ad14087e140460703cf0fae09f97d469d65c2/README.md) | 1.7%/0.047 | 82.5/83.7/40.8 → 64.2/94.5/65.4 | 21.4 | 0.064/0.205 | Apache-2.0 |
+| [SPhilBERTa](https://huggingface.co/bowphs/SPhilBerta/blob/5d0736d2df4063b862e186e7224e3066cd16ad2c/README.md) | 0.0%/0.022 | 11.7/70.0/30.4 → 28.3/90.6/62.5 | 14.4 | 0.079/0.488 | Apache-2.0 |
+| [Qwen0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B/blob/97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/README.md) | 2.4%/0.187 | 55.0/90.7/58.1 → 49.2/95.3/68.1 | 48.9 | 0.749/2.723 | Apache-2.0 |
+| Lexical | 5.9%/0.401 | 35.0/92.8/71.1 → — | 20.7 | — | n/a |
+
+Hubness: top 1% of documents' share of top-fives. CPU: 20 warm queries, fp32, eight 7800X3D threads; load/search excluded. RRF gains MPNet 6.8/14.6 points for diocese/church; lexical-only church remains better. Expansion lowers MPNet church hits 4.3 points and retains the demonstrated conjunction corruption.
+
+[Source manifest](../../../.local/embedding-eval/phase2/conversion/manifest.json): XML `335bd2dc`, converter 1.1.0, SHA-256 `878b035110102508fc6505b7e21c3245a5e9a238af3d7f861bf50cb71d210d20`.
+[Deliverable manifest](../../../.local/embedding-eval/deliverable/rg.manifest.json): `.local/embedding-eval/deliverable/rg.faiss`; Embedding 0.5.0/`7144980` plus local chunk CLI; MPNet revision `4328cf26390c98c5e3c738b4460a05b95f4911f5`, 768d Flat/IP, all per-document SHA-256s, source commit and preprocessing. Expansion is disabled; frozen table digest `c9dbf88f92ee47729982ffeeee8ecfb8ca5bfc4fd4efc4448b0090f404ea6737` is recorded as unused. All package vectors agree with evaluation vectors (minimum cosine 0.999998).
+
+[Review](../../../.local/embedding-eval/review/human-review.html): ten queries, 200 primary candidates, 162 optional extras; four categories blank. It must settle useful annotation analogues versus topic/name matches, and E5's value. Unrated extras are unknown. [Five searches/top-fives](../../../.local/embedding-eval/phase2/example-searches.json), [diagnostics](../../../.local/embedding-eval/phase2/metrics.json), [reproduction](../../../components/Embedding/scripts/RG_PHASE2.md).
+
+GPU-stage budget: **44.7 minutes** (41.8 encoding, 3.0 package-build wall time); conservative timers include CPU preparation, not kernel-only time. Cleanup: **9.01 GiB logical removed**; 6.46 GiB retained including runtime. No container created.
