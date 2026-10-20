@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router";
 import { listDatasets } from "../../api/data/knowledgeDataApi";
@@ -31,7 +31,13 @@ function DatasetList({ projectId }: { projectId: string }) {
   const load = useCallback((signal: AbortSignal) => listDatasets(projectId, signal), [projectId]);
   const datasets = useLoad(load);
   const { refresh } = datasets;
-  useEffect(() => { refresh(); }, [pathname, refresh]);
+  const shownAt = useRef(pathname);
+  useEffect(() => {
+    if (shownAt.current !== pathname) {
+      shownAt.current = pathname;
+      refresh();
+    }
+  }, [pathname, refresh]);
   if (datasets.state.status === "loading") {
     return <LoadingIndicator label={t("common.loading")} className="px-4 py-3" />;
   }
