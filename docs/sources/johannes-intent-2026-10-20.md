@@ -456,3 +456,7 @@ Daniel then pointed to RGO 0.5.0 on branch `rgo-0.5.0-rg-vi-02029` (FCO 0.7.0 is
 > ok but at least we know the repo versions are the current ones, i can talk about it later in peson
 
 > he said it has already some example regestas that would be good for first examples so we can make sure our first exampels align with it
+
+## Guided connector setup, same day, verbatim
+
+> one thign we need for the fronend, is a guided connector setup step for when you first create an accoutn so you get guided through the setup process
