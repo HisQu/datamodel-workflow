@@ -26,13 +26,13 @@ the web app and the connector.
 | # | Command | What it does | Time |
 |---|---|---|---|
 | 1 | `winget install …` (README, A1), then a new terminal; `just check-prerequisites` | Git, uv, Node 24, just, MongoDB; also says whether your SSH key reaches `HisQu/GTA` (`GTA access ok`) | 10 min |
-| 2 | `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`; `cd dmw-v2`; `just install` | the code and its packages | 1 min (5 min without caches) |
+| 2 | `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`; `cd dmw-v2`; `just install` | the code and its packages | 1.5 min (5 min without caches) |
 | 3 | `just configure-local` | writes `.local/dmw/` with the setup token, every provider, the workspace and the profile `annual-reports` | 5 s |
 | 4 | `just mvp2-prepare` | builds the converter's wheel and puts the six reports into the workspace, each checked against its SHA-256 | 5 s with the PDFs present; about 1 min to download 60 MB |
 | 5 | `just db-start` | MongoDB (the service, or a container) | 5 s |
 | 6 | `just server` (window 1), `just web` (window 2) | ready when the server logs `Application startup complete` | 10 s |
 | 7 | `just setup-token`, `just open`: **Set up the first administrator** | your account | 1 min |
-| 8 | `just seed-mvp2 <your email>` | project **reports**: the starter, the empty corpus "Annual reports", you as curator of every kind | 10 s |
+| 8 | `just seed-mvp2 <your email>` | project **reports**: the starter and the empty corpus "Annual reports". As the project's creator you curate every kind already, so it prints `Curator of: nothing new` | 15 s |
 | 9 | `just connector-status` | every agent and API route, with its state and next step | 10 s |
 | 10 | `just connector-pair`, then **Approve pairing** in the browser | pairs this PC | 1 min |
 | 11 | `just connector-run` (window 3) | serves turns; at start it opens one session of each ready agent, without a prompt, to learn its models | 30 s |
@@ -44,7 +44,14 @@ Optional: `just seed-mvp1 <your email>` loads MVP 1's example as project **demo*
 Mercedes-Benz from the Bundestag lobby register (the companies' own servers refuse scripts),
 SAP from `sap.com`. A download broken off is tried three times. If one still fails, save
 the PDF by hand as `.local/dmw/workspace/annual-reports/<report id>.pdf` and run it again;
-the SHA-256 check decides whether it is the right file.
+the SHA-256 check decides whether it is the right file. On 2026-10-20 `sap.com` closed
+both SAP downloads after about 1 MB (`IncompleteRead`), from scripts and from curl; save
+them from a browser, or leave SAP out: the walkthrough needs only Bayer 2025 live.
+
+**Who can do what.** The project's creator curates every item kind and the corpus
+(`creator_curates`, on by default), so you approve and merge your own change sets. People
+you invite as contributors can propose and comment; approving and merging stays with
+curators.
 
 ## 2. Check before the demo
 
@@ -107,9 +114,13 @@ provider and the real, pinned GTA; **no real key was used**. To check one:
 - **Gemini CLI** was not installed on the build PC; `status` says what to install.
 - **Context sizes of agents** are asserted once per project in a reviewed override (see
   the table above); DMW hardcodes no model facts.
-- **Import proposals** are all titled "Import an annual report"; the proposal page names the
-  PDF and its SHA-256. Their document list sorts outline paths as text (`10.1` before `2`).
-- **Annotation change sets** name the document by its ID, not its key.
+- **Annotation outputs in a Thread** ("12 annotations of …", the review step's input)
+  still name the document by its ID; the change set in **Reviews** names it by its key.
+- **SAP downloads** may break off (see "The PDFs"); the four other reports download.
+- **Not clicked through by hand yet:** the graph editor, the glossary form and "Analyse a
+  chapter" with an agent (walkthrough, last section). Their tests pass.
+- **Passwords piped from PowerShell** (`"…" | just seed-mvp2 … --password-stdin`) arrive
+  wrong; type the password when asked, or pipe from Git Bash.
 - **Editing an existing skill** is done with the agent; a new skill has a form.
 - **Real reports never leave the PC**: the PDFs and the converted text stay in `.local/`
   and the local database. Screenshots show short excerpts of public reports only.

@@ -1,9 +1,12 @@
-# Walkthrough: MVP 2, annual reports
+# Walkthrough: MVP 2, annual reports as one example corpus
 
-What MVP 2 shows: setting DMW up from scratch with a new source (six public annual
-reports), creating process steps, skills and versioned artifacts, linking Workflows, and
+DMW works on any corpus of text documents (FR-CORPUS-1). This walkthrough uses one
+example: six public annual reports. It shows setting DMW up from scratch with a new
+source, creating process steps, skills and versioned artifacts, linking Workflows, and
 running agents on the result. Nothing in the server, connector or web app is about annual
 reports; the domain is data and one external converter ([scope](../../mvp2/scope.md)).
+To show DMW on your own documents instead, see
+[Bring your own text corpus](own-corpus.md).
 
 Set up with [RUNBOOK.md](RUNBOOK.md) first (about 25 minutes, mostly waiting). The
 screenshots come from the rehearsal on 2026-10-19 on a fresh clone, with Claude Code and
@@ -45,9 +48,12 @@ Five reports go in beforehand, Bayer 2025 live. Each is one Thread on **Ingest a
    persons (the letter, the boards, the remuneration report, Bayer's note 34), no page
    that needs OCR, tables split across pages. Nothing is fixed silently. Choose **Ready for
    a curator to merge**, **Answer**.
-6. **Reviews → Corpus imports → Import an annual report** ([02](02-import-proposal.png)):
-   the source file by SHA-256, the tool and runtime, 35 documents with their printed and
-   PDF pages and their segments. Write why, **Merge: new corpus version**.
+6. **Reviews → Corpus imports → Import: bayer-2025-de.pdf (35 documents)**
+   ([02](02-import-proposal.png); the screenshot shows the older title): the source file
+   by SHA-256, the tool and runtime, 35 documents in the report's order with their
+   printed and PDF pages and their segments. As the project's creator you curate the
+   corpus, so you see **Merge: new corpus version** and **Scrap**; a contributor sees the
+   page but cannot merge. Write why, **Merge: new corpus version**.
 7. **Sources**: open a Bayer 2025 chapter; a segment shows its page and links to the public
    PDF at that page.
 
@@ -78,8 +84,9 @@ DMW does not guess. The annual-report steps need 32,000 to 128,000 tokens.
 3. In about 30 seconds the agent marks the chapters that probably discuss intangibles
    ([03](03-map-a-report.png)); in the rehearsal it found 12, among them "Immaterielle
    Ressourcen" in the management report and note 14 on goodwill and other intangibles.
-4. *Review the map*: correct a mark if you like, **Confirm**. **Reviews**: approve and merge
-   the annotations; they are the reading plan.
+4. *Review the map*: correct a mark if you like, **Confirm**. **Reviews**: the change set
+   "Annotations of bayer-2025-de/outline, from step map_report"; approve and merge the
+   annotations; they are the reading plan.
 
 ## 4. Start the model (6 min)
 
@@ -150,9 +157,27 @@ through the real, pinned GTA. To try one with your key, see
 the key with `just connector-key <provider>` (checked with the provider first, free), run
 two turns in one Thread, and look at the second turn's **cached input** figure.
 
-## What this rehearsal did not drive by hand
+## What the rehearsals did not drive by hand
 
-- The graph editor (section 7) and the glossary form (5.1) were built and tested in the
-  MVP 2 work packages; the rehearsal checked them through the prepared layer and their
-  tests, not by clicking.
-- "Analyse a chapter" end to end (build plan step 15) was not run with an agent.
+On 2026-10-20 a fresh clone was driven again through sections 0 to 3: the seed, Bayer
+2025 ingested (1 min) and merged, the context assertion approved and merged, and "Map a
+report" with Claude Code (about 1 min, 12 marks). Not yet driven by hand:
+
+- the graph editor (section 7) and the glossary form (5.1): built and tested in the MVP 2
+  work packages, checked through the prepared layer and their tests, not by clicking;
+- "Analyse a chapter" end to end (build plan step 15) with an agent.
+
+## Report back
+
+While you test, note for the roadmap, with the section number and the time:
+
+- **What broke:** the step, what you saw (an error, a problem entry, a button that did
+  nothing), and what you did next.
+- **Where it was slow:** anything that took much longer than the times above, or where you
+  waited without knowing whether something was happening.
+- **What was unclear:** a word, a button or a page you had to think about, and what you
+  expected instead.
+- **What you missed:** something you wanted to do and could not, on this corpus or with
+  your own documents.
+
+A line each is enough. Screenshots only of public report content.
