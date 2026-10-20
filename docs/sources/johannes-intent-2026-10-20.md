@@ -484,3 +484,17 @@ On whether the proposed classes `BullReading` and `GraceExtension` match the his
 On the proposed design (reference vocabularies bound by role, candidates as a required input, mappings and evidence in the ontology, SHACL checks against the reference graph, the decision in review):
 
 > then do that and upgrade the workflow step that way ;)
+
+## Term alignment as built: workflows, the terms, DMW's own model, same day, verbatim
+
+On the result that the original proposal for RG 6 10605564 now fails the checks by itself:
+
+> Well that depends on if it was the extraction workflow or if it was the workflow that asked for suggestions to add things, so we need to ofc differentiate those
+
+On the three annotation properties `dmwt:noReferenceMatch`, `dmwt:attestedIn` and `dmwt:parentDifference`, built provisionally:
+
+> accepted
+
+On the role being named `reference_vocabularies` (lane B's name) instead of the brief's `reference_vocabulary`:
+
+> Why did that happen? Can we trace the problems here, the names are both fine but we don't want incosistant datamodels so we need to make sure the DMW kidna uses its own rules also for its own datamodel changes and the same kind of self auditing rules and introspection applies as to its projects that are manag3ed by it, DMW kidna becoming a project for the reference vocabulary managed by the DMW xD that soudns cool

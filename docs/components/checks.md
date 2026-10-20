@@ -241,8 +241,9 @@ Reviewable RDF in the proposed module, next to the term:
 `dmwt:` is DMW's terms vocabulary at its final namespace `https://w3id.org/hisqu/dmw/terms#`
 (identifiers.md ID-2; the provenance graphs move there with ID-6). No provenance or core
 term fits: `rgo:hasSource` relates assertions to fragments, IAO's definition source cites a
-definition, and both live in a project's model. **Built provisionally, awaiting
-acceptance:** the three annotation properties and their names.
+definition, and both live in a project's model. **Accepted by Johannes 2026-10-20**
+([statement](../sources/johannes-intent-2026-10-20.md#term-alignment-as-built-workflows-the-terms-dmws-own-model-same-day-verbatim)):
+the three annotation properties and their names.
 
 ### TA-4 · Alignment shapes on every change set
 
@@ -323,6 +324,7 @@ Built after Johannes accepted the design (above). Departures and additions:
   matcher's settings artifact (`dmw-reference-vocabularies/1`); the brief said
   `reference_vocabulary`. One artifact names one to four vocabularies, so the role stays
   one binding. DMW now validates that schema at commit (`content/process/reference_vocabularies.py`).
+  Why the names differed, and how DMW's own model gets DMW's own checks: [Q-111](../open-questions.md#q-111--dmws-own-data-model-as-a-project-dmw-manages).
 - **The vocabulary's Turtle** is the first fenced `turtle` block of its Markdown artifact.
   The descriptor's `sha256` names the workspace file the matcher reads (RGC-14); the
   artifact's block does not hash to it, so the checks do not compare the two.
