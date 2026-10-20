@@ -172,3 +172,98 @@ are sanitized or fictional.
 | QLever's text index ignores updates | M3-13 needs index rebuilds | rebuild after each DMW push on the local stack |
 | R5 recommends editing only inside DMW | M3-7b becomes "view in ResearchSpace, correct in DMW" | M3-7a already is that path |
 | R4 recommends a separate identity provider | memory and operations of one more service on the PC | the R4 report's lightest provider; local stack only for MVP 3 |
+
+
+## As built: lane R, M3-6 and M3-13 (2026-10-20)
+
+Built provisionally, awaiting acceptance for Q-128 and Q-129. Q-119, Q-120 and Q-121
+are followed: local loopback endpoints, QLever as the only store, no forms on model
+term pages. No exporter, API, connector, library seed or upstream repository changed.
+
+- `compose.researchspace.yml` starts the trial's v4.1.0 image by digest, the pinned
+  QLever and nginx token proxy. ResearchSpace has a 1 GiB JVM heap; QLever has a 1 GiB
+  query budget and a 256 MiB index build budget. Container limits total 4 GiB plus
+  64 MiB. `just rs-up` prepares local template overrides; `just rs-down` removes the
+  stack and both volumes. Both stay outside `just check`.
+- `tools/researchspace-config` is a versioned Python package and has a `dmw-tool/1`
+  entrypoint, with pinned dependencies. It reads explicitly named release model
+  graphs and a configurable type/label list, generates resource configurations,
+  Finder entries, read-only model pages, datatype fields and forms for configured
+  instance types only, and writes `preferredLabels`. Model-declared subproperties of
+  `rdfs:label` also become label paths. The tool's generated files are host derived
+  data; its manifest alone enters a Thread. See the package README for local install
+  commands and the reviewed-tool entrypoint, ready for import into a project.
+- The Data view links extraction IRIs and individual dataset version IRIs through
+  `VITE_DMW_RESEARCHSPACE_URL_PATTERN` (URL-encoded `{iri}`). Generated pages link back
+  to the DMW `/id` IRI. External ontology terms link to their containing release
+  model graph (the module item version, ID-3), rather than the ontology website. The German key deliberately holds the English
+  placeholder and remains flagged by `npm run i18n:stale`.
+
+**M3-13 spike.** On the pinned QLever image, a SPARQL Update inserted one fictional
+`Moonquillfictional` label. Ordinary SPARQL found 1 row immediately. Both
+`ql:contains-word`/`ql:contains-entity` and `ql:has-word` found 0. The built-in
+`cmd=rebuild-index` returned success but text search still found 0. Rebuilding the
+RDF and text indexes with `qlever-index -W` made the updated acceptance label
+`Moonquill fictional person` searchable (1 matching person). This follows the separation described in QLever's
+[text search documentation](https://docs.qlever.dev/text-search/).
+
+The local gateway therefore waits five seconds after successful writes settle,
+blocks requests while exporting all named graphs and rebuilding RDF plus text, and
+then resumes them. It stops only its own QLever child process, has no Docker socket,
+keeps the persisted old index on a failed build, and recovers a partial directory
+swap on restart. DMW continues to push with its unchanged Bearer `graph_store`
+exporter to port 10216. Nothing needs a ResearchSpace Basic-auth exporter.
+
+The pinned release WAR contains **30** `bds:search` occurrences in **22 files**
+(26 HTML occurrences and four LDP configuration queries), rather than the trial's
+38. All 30 are inventoried in the package's `search/manifest.json` and rewritten,
+including help/tutorial examples. Upstream template structure and AGPL attribution
+are retained. Prefix/all-word matching works; constant scores provisionally replace
+Blazegraph's relevance ranking and cutoff. Large or long-lived datasets and concurrent
+editing remain unmeasured; this is the local MVP stack, not a production index service.
+
+**Acceptance evidence.** In a clean `git archive HEAD` snapshot plus lane R files,
+using only fictional fixtures and `dmw-lane-r-mongo` on loopback port 27101:
+
+- The opt-in `test_real_researchspace.py` pushed a genuine DMW release plus fixture
+  model/entity graphs through `GraphStoreExporter`: **5 graphs, 134 quads**, every
+  graph count checked at the target. It installed **7 configuration graphs**.
+- Class and individual templates contained their DMW IRIs and backlinks; ResearchSpace's
+  own label resolver returned `Fictional person` and `Moonquill fictional person`.
+  Keyword queries through ResearchSpace found **1 row each** for the person, the
+  fictional dataset and the release title `Fictional register persons`. The Finder's
+  navigation/configuration/type join also found **1 row each**.
+- A QLever restart preserved **96 resource configurations**, including the generated
+  three. The test's `finally` stopped the stack and asserted **0 owned containers and
+  0 owned volumes** afterwards. It refuses occupied ports or an existing stack.
+- A browser pass selected the generated Finder entries. `neverfoundfictional` gave
+  **0** results; `moonquill` gave **1** person; `register` gave **1** released dataset.
+  The class page linked to its DMW IRI and exposed **0 forms**.
+- Memory after browser use: ResearchSpace **1.122 GiB**, QLever **127 MiB**, proxy
+  **12.83 MiB**, about **1.26 GiB** total. After the final acceptance restart: **1.137 GiB**,
+  **26.08 MiB**, **12.64 MiB** respectively. These are samples, not peak measurements.
+- The five generator/entrypoint tests pass, including deterministic configuration,
+  removing stale forms, explicit model graph selection and every search override.
+  Both live ACP turns used the real connector setup: Claude Code and Codex completed,
+  each called `doc-1` once and answered with Sonstwo. `just check` passed on the clean
+  snapshot: **1,041 server tests**, **413 web tests**, **247 connector tests**, and all
+  tool gates passed (four server opt-in skips and one connector opt-in skip).
+
+**Provisional decisions.** Q-128 uses the local nginx proxy now. No upstream issue or
+pull request was opened. Proposed upstream fix: set the Bearer repository's writable
+flag in `SPARQLBearerTokenAuthRepositoryFactory` (`result.setWritable(...);`, using
+its configured writable value). Johannes decides whether and under whose name to
+submit it. Q-129 uses only the two fictional editable fixture types, `Person` and
+`Dataset`, supplied as configuration. Their forms write to an isolated local fixture
+edit graph; this is not the R5 correction adapter and cannot modify model/release
+graphs. Johannes still chooses the real RG edit types after M3-12 and accepts or
+replaces the provisional settings. Search relevance ranking is a further reversible
+local default, recorded above.
+
+Images retained for reuse (`docker image ls` sizes): ResearchSpace **646 MB**, QLever
+**759 MB**, nginx **73.6 MB**, and test MongoDB 8.0 **1.27 GB**. No image pruning.
+
+Cleanup removed the owned stack and its volumes, the test MongoDB and its anonymous
+volumes (213 MB of fixture data), and 2.14 GB of snapshot/source scratch (logical file
+sizes). The reusable wheel and tool dependency caches remain. Local gate, live-turn and
+acceptance logs remain under `../.local/lane-r-*.log`.

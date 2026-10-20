@@ -13,6 +13,7 @@ import CopyReference from "../../../ui/content/CopyReference";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { useMemberNames } from "../../threads/data/useMemberNames";
+import ResearchSpaceLink from "../ResearchSpaceLink";
 import DatasetMetadataForm from "./DatasetMetadataForm";
 import ExportDialog from "./ExportDialog";
 import NewVersionForm from "./NewVersionForm";
@@ -124,6 +125,7 @@ function VersionList({ dataset, onExport }: { dataset: Dataset; onExport: (versi
               })}
             </span>
           </span>
+          <ResearchSpaceLink iri={version.iri} />
           <AppButton size="sm" onClick={() => { onExport(version); }}>
             {t("data.dataset.export")}
           </AppButton>

@@ -100,6 +100,7 @@
     "versionsWithLicence_one": "{{count}} version, {{licence}}",
     "versionsWithLicence_other": "{{count}} versions, {{licence}}"
   },
+  "openResearchSpace": "Open in ResearchSpace",
   "provenance": {
     "recordedOnly": "Every value here was recorded by DMW when it happened; none comes from what the model wrote.",
     "rows": {

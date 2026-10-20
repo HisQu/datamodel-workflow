@@ -10,6 +10,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import CopyReference from "../../../ui/content/CopyReference";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
+import ResearchSpaceLink from "../ResearchSpaceLink";
 import ProvenancePanel from "../provenance/ProvenancePanel";
 import CurationActions from "./CurationActions";
 import CurationStateBadge from "./CurationStateBadge";
@@ -84,6 +85,7 @@ function ExtractionHeader({ extraction }: { extraction: Extraction }) {
         <h2 className="app-title text-xl font-bold">{t("data.extraction.title")}</h2>
         <CurationStateBadge state={extraction.state} />
         <CopyReference value={extraction.iri} label={t("data.extraction.copyIri")} />
+        <ResearchSpaceLink iri={extraction.iri} />
       </div>
       <p className="app-text-muted flex flex-wrap gap-x-3 text-sm">
         <span>
