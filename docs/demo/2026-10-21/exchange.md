@@ -73,7 +73,8 @@ On 2026-10-20, all three real-engine tests passed with both target URLs and
 the run. The knowledge-data suite without target flags passed 36 tests and
 skipped the three real-engine tests with explicit setup messages. Ruff and mypy
 pass for the new test module. NRESE's locally built image ID is
-`sha256:28e62d30716d88a005ae592b4c8d3d5ea51b7f0c2fba8a3a2661b4c4f9f83b3c`.
+`sha256:789bddfa744ce2f4166d4bcedfe17d95b70ba9e35793bf53f48d858da399d6fc`
+(`docker image inspect`, Docker's containerd image store).
 
 `test_real_release_exchange` creates an accepted fictional extraction and an
 immutable dataset release through DMW services. The production package builder
@@ -110,10 +111,12 @@ deployment question; the acceptance uses explicit named graphs.
 The final real-target run passed all three tests in 6.26 seconds. The 36 existing
 knowledge-data tests, new-module ruff/mypy checks, frontend checks (320 tests),
 converter checks and live Codex ACP probe also passed. `just verify` was run with
-a disposable MongoDB but stopped on unrelated shared-checkout lint/type errors:
-the last attempt found a long line in `content/process/lifecycle.py:71`; earlier
-attempts found `tests/api/test_account_approval_routes.py:10` importing `PASSWORD`
-through a module that does not explicitly export it. A separate connector check failed in its ACP
+a disposable MongoDB. The final retry passed server lint, formatting, typing and
+import contracts, then finished with 692 passing tests, 15 failures, 164 setup
+errors and three skips. The shared configuration acquired a `[threads.batches]`
+section during the run; the already imported settings model rejected it as extra
+input. Earlier retries stopped at unrelated shared-checkout lint/type errors.
+A separate connector check failed in its ACP
 timeout fixture (`acpTurnRoute.test.ts`); the live Claude probe failed because its
 OAuth session expired and could not refresh. The full gate is therefore not green.
 
