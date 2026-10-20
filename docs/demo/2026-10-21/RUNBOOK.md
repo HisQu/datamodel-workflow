@@ -205,3 +205,16 @@ The top bar of the web app shows "Server connected"; "Go live…" in a Thread li
 | "Put live" is disabled with "text unknown" | The chosen agent is not in the model capability list; use Claude Code. |
 | Port 5180 or 8031 is taken | Pick other ports and change them in `dmw.local.toml`, `connector.toml`, the Vite command and `DMW_DEV_SERVER_URL`. |
 | The agent says a DMW tool is not available | Check the Thread's turn note ("DMW tools in this turn"); a step names its tools in its definition. |
+
+## Known limitations for the sign-off
+
+- **AUD-06:** A pinned ontology module is read at the Thread's bound version, which may
+  differ from the pinned version. Avoid relying on a separate pinned module version.
+- **AUD-11:** Checks cover the proposal, but the merged result is never checked. Two
+  passing proposals can produce an inconsistent merged model.
+- **AUD-12:** The implemented OWL RL contradiction rules are a subset. Treat the result
+  as **incomplete**, not **pass**; a pass does not establish consistency.
+- **Audit §4.3, host-PC trust boundary:** Shared-Thread participants can steer the agent
+  on the host's PC. Workspace settings and hooks may load, and reviewed tools run with
+  the PC owner's rights. Use one developer host for the demo; do not run tools on
+  colleagues' PCs. Tool consent is not an isolation boundary.
