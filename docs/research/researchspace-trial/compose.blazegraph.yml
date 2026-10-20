@@ -1,0 +1,33 @@
+# RS-trial option A: official ResearchSpace v4.1.0 on its own Blazegraph.
+# Fictional data only, loopback ports. Mirrors researchspace-docker-desktop@047fcb2 (digilib left out).
+name: dmw-rs-trial
+services:
+  researchspace:
+    container_name: dmw-rs-platform
+    image: researchspace/platform-ci@sha256:ebf5a6498014f37d89d16e3d358182661ba61f7a3c1bd7a3743e4c7e680d8448  # tag 2025-05-21_6150c87 = v4.1.0
+    mem_limit: 4g
+    ports: ["127.0.0.1:10214:8080"]
+    environment:
+      PLATFORM_OPTS: >-
+        -Dconfig.environment.sparqlEndpoint=http://blazegraph:8080/blazegraph/sparql
+        -Dconfig.global.loadDefaultConfig=1
+        -Dlog4j.configurationFile=classpath:org/researchspace/logging/log4j2.xml
+        -Dconfig.storage.images.type=nonVersionedFile -Dconfig.storage.images.mutable=true -Dconfig.storage.images.root=/images
+        -Dconfig.storage.media.type=nonVersionedFile -Dconfig.storage.media.mutable=true -Dconfig.storage.media.root=/media
+        -Dconfig.storage.tmp.type=nonVersionedFile -Dconfig.storage.tmp.mutable=true -Dconfig.storage.tmp.root=/tmp-data
+      JAVA_OPTS: ${RS_HEAP:--Xms1g -Xmx3g} -Dlog4j2.formatMsgNoLookups=true
+    volumes:
+      - rs-runtime:/runtime-data
+      - rs-images:/images
+      - rs-media:/media
+      - rs-tmp:/tmp-data
+    depends_on: [blazegraph]
+  blazegraph:
+    container_name: dmw-rs-blazegraph
+    image: researchspace/blazegraph@sha256:6561a9970259d41d990535d24dec70282405aa0e5eb7687ab41c3ff58b9fd316  # tag latest = 2.2.0-20160908
+    mem_limit: 4g
+    ports: ["127.0.0.1:10215:8080"]
+    environment:
+      JAVA_OPTS: ${RS_HEAP:--Xms1g -Xmx3g} -Dlog4j2.formatMsgNoLookups=true
+    volumes: [bg-data:/blazegraph-data]
+volumes: {rs-runtime: {}, rs-images: {}, rs-media: {}, rs-tmp: {}, bg-data: {}}

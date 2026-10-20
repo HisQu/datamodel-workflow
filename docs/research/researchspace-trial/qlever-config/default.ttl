@@ -1,0 +1,17 @@
+@prefix rep: <http://www.openrdf.org/config/repository#> .
+@prefix sparqlr: <http://www.openrdf.org/config/repository/sparql#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix mph: <http://www.researchspace.org/resource/system/repository#> .
+# RS-trial option B: ResearchSpace's default repository on QLever, through a proxy that
+# adds QLever's (fictional) access token. The bearer-token repository type ignores
+# mph:writable in v4.1.0, so the plain type is used.
+[] a rep:Repository ;
+   rep:repositoryID "default" ;
+   rdfs:label "QLever (DMW RS trial)" ;
+   rep:repositoryImpl [
+      rep:repositoryType "researchspace:SPARQLRepository" ;
+      sparqlr:query-endpoint <http://qlever-token-proxy:8080/> ;
+      sparqlr:update-endpoint <http://qlever-token-proxy:8080/> ;
+      mph:quadMode true ;
+      mph:writable true
+   ] .

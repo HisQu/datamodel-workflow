@@ -1,0 +1,2 @@
+<http://127.0.0.1:8000/id/trial/persons/beta> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.cidoc-crm.org/cidoc-crm/E21_Person> .
+<http://127.0.0.1:8000/id/trial/persons/beta> <https://hisqu.de/ontology#hasSource> <http://127.0.0.1:8000/id/extractions/trial-thread/1/annotations/1/target> .

@@ -1,0 +1,6 @@
+<http://127.0.0.1:8000/id/trial/persons/beta> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.cidoc-crm.org/cidoc-crm/E21_Person> .
+<http://127.0.0.1:8000/id/trial/persons/beta> <http://www.cidoc-crm.org/cidoc-crm/P1_is_identified_by> <http://127.0.0.1:8000/id/trial/persons/beta/primary_appellation> .
+<http://127.0.0.1:8000/id/trial/persons/beta/primary_appellation> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.cidoc-crm.org/cidoc-crm/E41_Appellation> .
+<http://127.0.0.1:8000/id/trial/persons/beta/primary_appellation> <http://www.cidoc-crm.org/cidoc-crm/P2_has_type> <http://www.researchspace.org/resource/system/vocab/resource_type/primary_appellation> .
+<http://127.0.0.1:8000/id/trial/persons/beta/primary_appellation> <http://www.cidoc-crm.org/cidoc-crm/P190_has_symbolic_content> "Fictional Trial Person Beta" .
+<http://127.0.0.1:8000/id/trial/persons/beta> <https://hisqu.de/ontology#hasSource> <http://127.0.0.1:8000/id/extractions/trial-thread/1/annotations/1/target> .
