@@ -5,6 +5,7 @@ import type { OntologyModule } from "../../../api/content/ontologyApi";
 import { getItemVersion } from "../../../api/content/itemsApi";
 import { appPaths } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import CopyReference from "../../../ui/content/CopyReference";
 import { useLoad } from "../../../shared/loading/useLoad";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import OntologyRawPanel from "../viewer/OntologyRawPanel";
@@ -24,11 +25,11 @@ function LoadedModuleTurtle({ module }: { module: OntologyModule }) {
   const { state, reload } = useLoad(load);
   return (
     <div className="space-y-2">
-      <p className="app-text-muted text-xs">
-        {t("ontologyViewer.modules.turtleOf", { name: module.name })}{" "}
-        <Link className="app-action-link break-all font-mono" to={appPaths.item(module.reference)}>
-          {module.reference}
+      <p className="app-text-muted flex flex-wrap items-center gap-1 text-xs">
+        <Link className="app-action-link" to={appPaths.item(module.reference)}>
+          {t("ontologyViewer.modules.turtleOf", { name: module.name })}
         </Link>
+        <CopyReference value={module.reference} label={t("ontologyViewer.copyModule")} />
       </p>
       {state.status === "loading" ? <LoadingIndicator label={t("ontologyViewer.loading")} className="py-10" /> : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}

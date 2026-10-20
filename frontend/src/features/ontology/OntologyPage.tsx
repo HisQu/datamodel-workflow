@@ -30,7 +30,7 @@ export default function OntologyPage() {
   return (
     <div className="flex-1 space-y-5 p-4">
       <h2 className="app-title text-xl font-semibold">{t("ontologyViewer.title")}</h2>
-      <OntologyBrowser selection={selection} onSelectionChange={handleSelectionChange} storageScope="page" />
+      <OntologyBrowser selection={selection} onSelectionChange={handleSelectionChange} storageScope="page" versionPicker={false} />
     </div>
   );
 }

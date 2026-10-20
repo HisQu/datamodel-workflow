@@ -114,6 +114,8 @@ export default function OntologyViewer({
                   type="button"
                   variant={entityType === nextEntityType ? "primary" : "secondary"}
                   size="sm"
+                  aria-pressed={entityType === nextEntityType}
+                  title={t(`ontologyViewer.entityTypeHints.${nextEntityType}`)}
                   onClick={() => {
                     onEntityTypeChange(nextEntityType);
                   }}

@@ -107,6 +107,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
             iri={entity.iri}
             canPropose={isLatest}
             knownIris={whole.terms.map((term) => term.iri)}
+            modules={whole.modules}
             lookup={lookup}
           />
         )}

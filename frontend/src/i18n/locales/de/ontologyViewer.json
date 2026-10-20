@@ -2,10 +2,19 @@
   "children": "Untergeordnet",
   "chooseVersion": "Version wählen …",
   "collapseEntity": "{{name}} zuklappen",
+  "copyModule": "Copy the exact reference of this module",
   "cycleReference": "Zyklus",
   "declaredIn": "Deklariert in",
   "definitions": "Definitionen",
   "domain": "Gilt für (Domain)",
+  "entityTypeHints": {
+    "annotationProperties": "OWL annotation properties: notes and labels",
+    "classes": "OWL classes: kinds of things",
+    "dataProperties": "OWL data properties: values of things",
+    "individuals": "OWL individuals: things and examples",
+    "objectProperties": "OWL object properties: relations between things",
+    "relations": "How the classes connect"
+  },
   "entityTypes": {
     "annotationProperties": "Hinweise (Annotation Properties)",
     "classes": "Klassen",
@@ -48,6 +57,16 @@
   "openEntity": "{{name}} öffnen",
   "outgoingRelations": "Ausgehende Relationen",
   "parents": "Übergeordnet",
+  "predicates": {
+    "altLabel": "other label",
+    "comment": "comment",
+    "definition": "definition",
+    "editorialNote": "editorial note",
+    "hiddenLabel": "hidden label",
+    "label": "label",
+    "prefLabel": "preferred label",
+    "scopeNote": "scope note"
+  },
   "proposals": {
     "addDefinition": "Definition hinzufügen",
     "addLabel": "Bezeichnung hinzufügen",

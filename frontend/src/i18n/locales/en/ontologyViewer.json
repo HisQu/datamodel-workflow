@@ -2,23 +2,32 @@
   "children": "Children",
   "chooseVersion": "Choose a version…",
   "collapseEntity": "Collapse {{name}}",
+  "copyModule": "Copy the exact reference of this module",
   "cycleReference": "Cycle",
-  "declaredIn": "Declared in",
+  "declaredIn": "In module",
   "definitions": "Definitions",
   "domain": "Applies to (domain)",
+  "entityTypeHints": {
+    "annotationProperties": "OWL annotation properties: notes and labels",
+    "classes": "OWL classes: kinds of things",
+    "dataProperties": "OWL data properties: values of things",
+    "individuals": "OWL individuals: things and examples",
+    "objectProperties": "OWL object properties: relations between things",
+    "relations": "How the classes connect"
+  },
   "entityTypes": {
-    "annotationProperties": "Notes and labels (annotation properties)",
+    "annotationProperties": "Annotations",
     "classes": "Classes",
-    "dataProperties": "Values of things (data properties)",
-    "individuals": "Things and examples (individuals)",
-    "objectProperties": "Relations between things (object properties)",
+    "dataProperties": "Values",
+    "individuals": "Individuals",
+    "objectProperties": "Relations",
     "relations": "Relation map"
   },
-  "exactReference": "Exact reference of this model version",
+  "exactReference": "Copy the exact reference of this version",
   "expandEntity": "Expand {{name}}",
   "incomingRelations": "Incoming relations",
   "labels": "Labels",
-  "latestVersion": "Latest version",
+  "latestVersion": "Latest",
   "loading": "Loading ontology…",
   "loadingEditor": "Loading the Turtle editor…",
   "loadingTerm": "Loading the term…",
@@ -28,7 +37,7 @@
     "allHint": "Show the terms of every module",
     "none": "This version has no ontology module.",
     "title": "Modules",
-    "turtleOf": "Turtle of the module {{name}}, exact version"
+    "turtleOf": "Turtle of the module {{name}}"
   },
   "noChildren": "No children.",
   "noDefinitions": "No definitions.",
@@ -42,12 +51,22 @@
   "noProjectBody": "The ontology belongs to a project. Choose one in the top bar.",
   "noProjectTitle": "Choose a project first",
   "noRange": "Not restricted.",
-  "noVersionBody": "This project has no ontology version yet.",
+  "noVersionBody": "Nothing here yet. The ontology arrives with the project's first merged change set.",
   "noVersionTitle": "No ontology version yet",
   "olderVersion": "Older version, read only",
   "openEntity": "Open {{name}}",
   "outgoingRelations": "Outgoing relations",
   "parents": "Parents",
+  "predicates": {
+    "altLabel": "other label",
+    "comment": "comment",
+    "definition": "definition",
+    "editorialNote": "editorial note",
+    "hiddenLabel": "hidden label",
+    "label": "label",
+    "prefLabel": "preferred label",
+    "scopeNote": "scope note"
+  },
   "proposals": {
     "addDefinition": "Add definition",
     "addLabel": "Add label",
@@ -87,7 +106,7 @@
     }
   },
   "range": "Values (range)",
-  "raw": "Turtle (raw)",
+  "raw": "Turtle",
   "relationProperty": "Relation: {{name}}",
   "relationSource": "from",
   "relationTarget": "to",
@@ -131,6 +150,6 @@
     "title": "Where it is used",
     "via": "through"
   },
-  "version": "Ontology version",
-  "versions": "Model versions"
+  "version": "Version",
+  "versions": "Versions"
 }

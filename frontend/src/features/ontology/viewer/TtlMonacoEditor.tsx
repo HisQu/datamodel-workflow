@@ -2,11 +2,21 @@ import Editor from "@monaco-editor/react";
 import type * as MonacoApi from "monaco-editor/editor/editor.api";
 import "./monacoSetup";
 import { useTheme } from "../../../theme/themeContext";
+import type { AppTheme } from "../../../theme/themeTypes";
 import { classNames } from "../../../ui/styles/classNames";
 
 const TTL_LANGUAGE_ID = "ttl";
 const TTL_LIGHT_THEME = "app-ttl-light";
 const TTL_DARK_THEME = "app-ttl-dark";
+const TTL_RETRO_THEME = "app-ttl-retro";
+
+/** The editor theme per app theme: Monaco takes colours as values, not CSS variables. */
+const EDITOR_THEMES: Readonly<Record<AppTheme, string>> = {
+  light: TTL_LIGHT_THEME,
+  dark: TTL_DARK_THEME,
+  neon: TTL_DARK_THEME,
+  retro: TTL_RETRO_THEME,
+};
 
 interface TtlMonacoEditorProps {
   rawTtl?: string;
@@ -128,6 +138,33 @@ const registerTtlLanguage = (monaco: typeof MonacoApi): void => {
     },
   });
 
+  // The retro palette (theme/themes/retro.css): olive keywords, rust names, ochre numbers on paper.
+  monaco.editor.defineTheme(TTL_RETRO_THEME, {
+    base: "vs",
+    inherit: true,
+    rules: [
+      { token: "comment", foreground: "7b7262", fontStyle: "italic" },
+      { token: "keyword", foreground: "5e7246", fontStyle: "bold" },
+      { token: "namespace", foreground: "8f5a45" },
+      { token: "string", foreground: "4e7a5f" },
+      { token: "string.uri", foreground: "537285" },
+      { token: "string.escape", foreground: "8f742f" },
+      { token: "type.identifier", foreground: "8f5a45" },
+      { token: "number", foreground: "8f742f" },
+      { token: "delimiter", foreground: "5c5548" },
+      { token: "delimiter.bracket", foreground: "5c5548" },
+    ],
+    colors: {
+      "editor.background": "#fbf7ea",
+      "editor.foreground": "#3f382b",
+      "editorLineNumber.foreground": "#7b7262",
+      "editorCursor.foreground": "#768f59",
+      "editor.selectionBackground": "#e3ebd7",
+      "editor.lineHighlightBackground": "#ebe3cc",
+      "editorIndentGuide.background1": "#b8ad8e",
+    },
+  });
+
   monaco.editor.defineTheme(TTL_DARK_THEME, {
     base: "vs-dark",
     inherit: true,
@@ -165,7 +202,7 @@ export default function TtlMonacoEditor({
 }: TtlMonacoEditorProps) {
   const { theme } = useTheme();
   const value = rawValue ?? rawTtl;
-  const editorTheme = theme === "dark" || theme === "neon" ? TTL_DARK_THEME : TTL_LIGHT_THEME;
+  const editorTheme = EDITOR_THEMES[theme];
 
   return (
     <div className={classNames("app-code-panel overflow-hidden", className)}>

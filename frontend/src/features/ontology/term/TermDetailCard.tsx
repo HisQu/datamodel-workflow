@@ -1,12 +1,13 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { readOntologyTerm, type TermDetails } from "../../../api/content/ontologyApi";
+import { readOntologyTerm, type OntologyModule, type TermDetails } from "../../../api/content/ontologyApi";
 import { appPaths } from "../../../app/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import AppButton from "../../../ui/buttons/AppButton";
+import CopyReference from "../../../ui/content/CopyReference";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
@@ -16,6 +17,7 @@ import { DetailSection, EntityChipList, EntityHeader, type EntityLookup } from "
 import { orderedLabels } from "../viewer/ontologyModel";
 import { compactIri } from "../viewer/types";
 import TermRestrictionList from "./TermRestrictionList";
+import { USUAL_DEFINITION_PREDICATES, USUAL_LABEL_PREDICATES } from "./statementText";
 import TermStatementList from "./TermStatementList";
 import TermUsageList from "./TermUsageList";
 
@@ -27,12 +29,14 @@ interface TermDetailCardProps {
   canPropose: boolean;
   /** Every term IRI of the version, so a new term gets a free IRI. */
   knownIris: readonly string[];
+  /** The modules of the version, to name the ones the term is declared in. */
+  modules: readonly OntologyModule[];
   lookup: EntityLookup;
 }
 
 /** One term at one model version, read from all its modules: what it is, how it relates,
  * where it is used, its Turtle, its discussion, and simple edits proposed for review. */
-export default function TermDetailCard({ projectId, commit, iri, canPropose, knownIris, lookup }: TermDetailCardProps) {
+export default function TermDetailCard({ projectId, commit, iri, canPropose, knownIris, modules, lookup }: TermDetailCardProps) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readOntologyTerm(projectId, commit, iri, signal), [projectId, commit, iri]);
   const { state, reload } = useLoad(load);
@@ -42,14 +46,16 @@ export default function TermDetailCard({ projectId, commit, iri, canPropose, kno
   if (state.status === "failed") {
     return <ErrorNotice error={state.error} onRetry={reload} />;
   }
-  return <TermDetailsView projectId={projectId} details={state.value} canPropose={canPropose} knownIris={knownIris} lookup={lookup} />;
+  return (
+    <TermDetailsView projectId={projectId} details={state.value} canPropose={canPropose} knownIris={knownIris} modules={modules} lookup={lookup} />
+  );
 }
 
 interface TermDetailsViewProps extends Omit<TermDetailCardProps, "commit" | "iri"> {
   details: TermDetails;
 }
 
-function TermDetailsView({ projectId, details, canPropose, knownIris, lookup }: TermDetailsViewProps) {
+function TermDetailsView({ projectId, details, canPropose, knownIris, modules, lookup }: TermDetailsViewProps) {
   const { t, i18n } = useTranslation();
   const projects = useProjects();
   const [request, setRequest] = useState<TermEditRequest | null>(null);
@@ -75,12 +81,15 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, lookup }: 
   return (
     <div className="space-y-4">
       <EntityHeader name={name} iri={term.iri} badge={<span className="app-chip px-1.5 py-0.5 text-xs">{t(`ontologyViewer.termKinds.${term.kind}`)}</span>}>
-        <p className="app-text-muted text-xs">
-          {t("ontologyViewer.declaredIn")}{" "}
+        <p className="app-text-muted flex flex-wrap items-center gap-x-1 text-xs">
+          {t("ontologyViewer.declaredIn")}
           {details.declaredIn.map((module) => (
-            <Link key={module} className="app-action-link mr-2 break-all font-mono" to={appPaths.item(module)}>
-              {module}
-            </Link>
+            <span key={module} className="inline-flex items-center">
+              <Link className="app-action-link" to={appPaths.item(module)}>
+                {modules.find((candidate) => candidate.reference === module)?.name ?? module}
+              </Link>
+              <CopyReference value={module} label={t("ontologyViewer.copyModule")} />
+            </span>
           ))}
         </p>
       </EntityHeader>
@@ -100,6 +109,7 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, lookup }: 
         <TermStatementList
           statements={details.labels}
           emptyText={t("ontologyViewer.noLabels")}
+          usualPredicates={USUAL_LABEL_PREDICATES}
           editLabel={proposing ? t("ontologyViewer.proposals.rename") : undefined}
           onEdit={(statement) => {
             setRequest({ kind: "renameLabel", statement });
@@ -113,6 +123,7 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, lookup }: 
         <TermStatementList
           statements={details.definitions}
           emptyText={t("ontologyViewer.noDefinitions")}
+          usualPredicates={USUAL_DEFINITION_PREDICATES}
           editLabel={proposing ? t("ontologyViewer.proposals.edit") : undefined}
           onEdit={(statement) => {
             setRequest({ kind: "editDefinition", statement });
