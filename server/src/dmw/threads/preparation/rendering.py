@@ -216,7 +216,11 @@ def structured_output_text(output: StructuredOutput) -> str:
     if isinstance(output, ToolValueOutput):
         if output.value_kind is ValueKind.TEXT_UNITS and isinstance(output.value, list):
             return "\n\n".join(
-                str(unit.get("text", "")) for unit in output.value if isinstance(unit, dict)
+                f"[{unit['unit']}] {unit.get('text', '')}"
+                if isinstance(unit.get("unit"), str)
+                else str(unit.get("text", ""))
+                for unit in output.value
+                if isinstance(unit, dict)
             )
         if isinstance(output.value, str):
             return output.value
