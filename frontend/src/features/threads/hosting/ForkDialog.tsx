@@ -67,7 +67,7 @@ export default function ForkDialog({ threadId, threadTitle, projectId, current, 
             <span>
               <span className="block">{t("threads.fork.onNewest")}</span>
               <span className={FORM_HELP_TEXT_CLASS}>
-                {t("threads.fork.onNewestDetail", { workflow: newest.workflow ?? "–", model: newest.bindings.content_version })}
+                {t("threads.fork.onNewestDetail")}
               </span>
             </span>
           </label>

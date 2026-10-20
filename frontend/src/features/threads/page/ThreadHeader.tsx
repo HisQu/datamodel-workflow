@@ -44,7 +44,6 @@ export default function ThreadHeader({ status, connectorOnline, lastEntryNumber,
           {t("threads.header.importedExample", {
             date: formatDateTime(imported.recordedAt, i18n.resolvedLanguage),
             model: imported.model,
-            connector: imported.connectorVersion,
           })}
         </p>
       )}

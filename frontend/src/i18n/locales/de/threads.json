@@ -41,7 +41,7 @@
       "answersNow": "Der Agent wird antworten.",
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
       "needsRoute": "Der Host hat noch keinen Agenten gewählt.",
-      "notAddressed": "Nur Menschen lesen das. Schreiben Sie {{mention}}, um den Agenten zu fragen.",
+      "notAddressed": "Nur Menschen lesen das.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
     },
     "placeholder": "Nachricht schreiben. {{mention}} fragt den Agenten; @ nennt ein Mitglied.",
@@ -84,7 +84,7 @@
     "problem": "Problem",
     "problemConcerns": "Betrifft {{concern}}",
     "settingsChanged": "Einstellungen geändert: antwortet {{policy}}, läuft über {{route}}, Profil {{profile}}.",
-    "started": "„{{title}}“ gestartet, Host: {{host}}.",
+    "started": "„{{title}}“ gestartet.",
     "withWorkflow": "Workflow {{workflow}}.",
     "workflow": {
       "completed": "Workflow abgeschlossen.",
@@ -99,7 +99,7 @@
     "defaultTitle": "{{title}} (abgezweigt bei #{{entry}})",
     "explanation": "Die Abzweigung teilt den Verlauf bis zu diesem Eintrag. Sie hosten sie; sie ist gespeichert, bis Sie sie live schalten. Nichts läuft von selbst, und das Original bleibt unberührt.",
     "onNewest": "Die Abzweigung mit den neuesten Versionen des Modells und dieses Workflows ausführen",
-    "onNewestDetail": "Workflow {{workflow}} auf Modellversion {{model}}. Übernommene Änderungen an Schritten, Prompts und Labels gelten in der Abzweigung; dieser Thread bleibt, wie er ist.",
+    "onNewestDetail": "Übernommene Änderungen an Schritten, Prompts und Labels gelten in der Abzweigung; dieser Thread bleibt, wie er ist.",
     "submit": "Abzweigen",
     "title": "Bei Eintrag #{{entry}} abzweigen"
   },
@@ -151,7 +151,7 @@
         "online": "On your connector"
       }
     },
-    "importedExample": "Gespeicherter Beispiellauf, aufgezeichnet am {{date}} mit {{model}} (Connector {{connector}}). Seine Züge liefen bei der Aufzeichnung; hier wurde nichts erneut ausgeführt.",
+    "importedExample": "Gespeicherter Beispiellauf, aufgezeichnet am {{date}} mit {{model}}. Seine Züge liefen bei der Aufzeichnung; hier wurde nichts erneut ausgeführt.",
     "referenceHint": "Diese Referenz kopieren, um den Thread in seinem jetzigen Stand zu zitieren."
   },
   "hostOffer": {

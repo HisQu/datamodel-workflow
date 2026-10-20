@@ -31,12 +31,12 @@ import { routeLabel } from "./routeLabels";
 
 export function ThreadStartedBody({ payload }: { payload: ThreadStartedPayload }) {
   const { t } = useTranslation();
-  const { nameOf, overview, workflowName } = useThreadContext();
+  const { overview, workflowName } = useThreadContext();
   // The Thread's own Workflow by name; another (a fork's origin) by its reference.
   const workflow = payload.workflow !== null && payload.workflow === overview.workflow && workflowName !== null ? workflowName : payload.workflow;
   return (
     <>
-      {t("threads.events.started", { title: payload.title, host: nameOf(payload.host) })}
+      {t("threads.events.started", { title: payload.title })}
       {workflow === null ? ` ${t("threads.events.free")}` : ` ${t("threads.events.withWorkflow", { workflow })}`}
       <BindingsDetails bindings={payload.bindings} workflow={payload.workflow} />
     </>
