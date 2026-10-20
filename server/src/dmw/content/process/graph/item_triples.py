@@ -269,15 +269,19 @@ def _workflow(
             for slot, binding in sorted(use.input_bindings.items()):
                 sink = _port(triples, step_use.child("inputs", slot), slot)
                 triples.add(step_use, P_PLAN["hasInputVar"], sink)
-                source = _step_use(subject, binding.from_step).child("outputs", binding.part)
+                producer = _step_use(subject, binding.from_step)
+                source = producer.child("outputs", binding.part)
                 _data_link(triples, sink.child("link"), source, sink, binding.part)
+                triples.add(source, P_PLAN["isOutputVarOf"], producer)
         else:
             _pin(triples, step_use, "runs", use.workflow, iris)
     for name, export in sorted(workflow.exports.items()):
         port = _port(triples, subject.child("exports", name), name)
         triples.add(subject, DMWP.term("exports"), port)
-        source = _step_use(subject, export.from_step).child("outputs", export.part)
+        producer = _step_use(subject, export.from_step)
+        source = producer.child("outputs", export.part)
         _data_link(triples, port.child("link"), source, port, export.part)
+        triples.add(source, P_PLAN["isOutputVarOf"], producer)
     if workflow.derived_from is not None:
         entry = ThreadEntryRef.parse(workflow.derived_from)
         triples.add(subject, PROV["wasDerivedFrom"], iris.thread_entry(entry))

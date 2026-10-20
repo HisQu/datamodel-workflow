@@ -244,6 +244,9 @@ def test_a_workflow_is_a_plan_of_its_step_uses_with_pins_and_data_links() -> Non
     assert f"{step_use} <http://purl.org/net/p-plan#isStepOfPlan> <{subject}> ." in text
     assert f"{step_use} <{DMWP.term('runs').value}> " in text
     assert f"<{subject}> {RDF_TYPE} <http://purl.org/wf4ever/wfdesc#Workflow> ." in text
+    # A data link's source names the step use that produces it (checks.md TA-5, PS-13).
+    assert "/outputs/" in text
+    assert f"<http://purl.org/net/p-plan#isOutputVarOf> <{subject}/steps/" in text
 
 
 def test_every_written_term_is_declared_and_every_declared_term_is_written() -> None:

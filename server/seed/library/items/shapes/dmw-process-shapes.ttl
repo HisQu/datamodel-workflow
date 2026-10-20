@@ -4,7 +4,7 @@
 # inference: none
 # graph: process
 
-# The base shapes of the process graph (process-governance.md PG-3, PS-1 to PS-12). They
+# The base shapes of the process graph (process-governance.md PG-3, PS-1 to PS-13). They
 # say what a team wants of its process items: conventions, reuse and lifecycle. What the
 # runner needs to run an item is a definition check in code and refuses a commit, so it is
 # not repeated here: formats, placeholders, interfaces, pins that resolve, no cycles,
@@ -283,4 +283,63 @@ dmwps:PS-12 a sh:NodeShape ;
         sh:minCount 1 ;
         sh:severity sh:Warning ;
         sh:message "PS-12: nobody curates items of this kind in the project." ;
+    ] .
+
+# PS-13 · A step that can change the ontology takes term candidates: one of its required inputs
+# is fed from a step that reads the role reference_vocabularies (checks.md TA-5). A violation
+# where the change set touches the Workflow or the step, a warning where it does not.
+dmwps:PS-13 a sh:NodeShape ;
+    sh:targetClass dmwp:Workflow ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-13: step {?key} proposes ontology changes without term candidates; feed a required input from a step that reads the role reference_vocabularies." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?key WHERE {
+                ?use p-plan:isStepOfPlan $this ;
+                    dmwp:key ?key ;
+                    dmwp:runs ?step .
+                ?step dmwp:proposes dmwp:OntologyModule .
+                FILTER(EXISTS { $this dmwp:touchedIn ?head } || EXISTS { ?step dmwp:touchedIn ?other })
+                FILTER NOT EXISTS {
+                    ?use p-plan:hasInputVar ?sink .
+                    ?sink dmwp:key ?slot .
+                    ?step p-plan:hasInputVar ?slotPort .
+                    ?slotPort dmwp:key ?slot ;
+                        dmwp:required true .
+                    ?link wfdesc:hasSink ?sink ;
+                        wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:runs ?producer .
+                    ?producer dmwp:binds/dmwp:bindsRole/dmwp:key "reference_vocabularies" .
+                }
+            }
+        """ ;
+    ] .
+
+dmwps:PS-13-untouched a sh:NodeShape ;
+    sh:targetClass dmwp:Workflow ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-13: step {?key} proposes ontology changes without term candidates; feed a required input from a step that reads the role reference_vocabularies." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?key WHERE {
+                ?use p-plan:isStepOfPlan $this ;
+                    dmwp:key ?key ;
+                    dmwp:runs ?step .
+                ?step dmwp:proposes dmwp:OntologyModule .
+                FILTER NOT EXISTS { $this dmwp:touchedIn ?head }
+                FILTER NOT EXISTS { ?step dmwp:touchedIn ?other }
+                FILTER NOT EXISTS {
+                    ?use p-plan:hasInputVar ?sink .
+                    ?sink dmwp:key ?slot .
+                    ?step p-plan:hasInputVar ?slotPort .
+                    ?slotPort dmwp:key ?slot ;
+                        dmwp:required true .
+                    ?link wfdesc:hasSink ?sink ;
+                        wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:runs ?producer .
+                    ?producer dmwp:binds/dmwp:bindsRole/dmwp:key "reference_vocabularies" .
+                }
+            }
+        """ ;
     ] .

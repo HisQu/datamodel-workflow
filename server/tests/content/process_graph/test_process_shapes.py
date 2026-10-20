@@ -1,4 +1,4 @@
-"""The base process shapes (PS-1 to PS-12) and questions (PCQ-1 to PCQ-7, PCQ-9) of the seed's
+"""The base process shapes (PS-1 to PS-13) and questions (PCQ-1 to PCQ-7, PCQ-9) of the seed's
 library part, each on a passing and a failing fictional case, through the real request
 builder and check engine (process-governance.md PG-3, PG-4, Testing)."""
 
@@ -24,13 +24,14 @@ from dmw.content.process.prompts import PromptContent
 from dmw.content.process.steps import AgentStepDefinition, HumanStepDefinition, StepContent
 from dmw.content.process.tools import ModelUse
 from dmw.content.process.workflows import (
+    InputBinding,
     SequenceStructure,
     StepStart,
     StepUse,
     WorkflowContent,
     WorkflowRole,
 )
-from dmw.content.project.check_requests import ProcessChecks, process_check_request
+from dmw.content.project.check_requests import GraphChecks, process_check_request
 from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.data import build_check_engine
@@ -44,6 +45,7 @@ from dmw.kernel.checks import (
 from dmw.kernel.ids import CollectionId, ItemId, ProjectId, UserId
 from dmw.kernel.instance_iris import InstanceIris
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
+from tests.seed.annual_reports_files import loaded_items
 from tests.seed.seed_files import seed_items
 
 if TYPE_CHECKING:
@@ -84,7 +86,7 @@ def _questions() -> tuple[CompetencyQuestionCheck, ...]:
     return tuple(checks)
 
 
-CHECKS: Final = ProcessChecks(
+CHECKS: Final = GraphChecks(
     shapes_checks=(
         ShapesCheck(
             SHAPES_ID,
@@ -405,3 +407,38 @@ async def test_pcq9_lists_the_results_of_a_withdrawn_item_for_re_review(
             "Fictional: it writes wrong maps.",
         )
     ]
+
+
+@pytest.mark.asyncio
+async def test_ps13_an_ontology_proposal_takes_term_candidates(settings: DmwSettings) -> None:
+    library = [
+        item.version
+        for item in loaded_items(LIBRARY)
+        if isinstance(item.version, ProcessItemVersion) and item.kind in PROCESS_ITEM_KINDS
+    ]
+    modelling = next(
+        version
+        for version in library
+        if isinstance(version.content, WorkflowContent)
+        and version.content.name == "Modelling mode: annotate and model"
+    )
+    assert isinstance(modelling.content, WorkflowContent)
+    steps = tuple(
+        use.model_copy(
+            update={
+                "input_bindings": {
+                    **use.input_bindings,
+                    "candidates": InputBinding(from_step="review_annotations", part="comment"),
+                }
+            }
+        )
+        if use.key == "propose" and isinstance(use, StepUse)
+        else use
+        for use in modelling.content.steps
+    )
+    without = modelling.content.model_copy(update={"steps": steps})
+    touched, untouched = _new(without), _new(without)
+    report = await _report(settings, _graph([*library, touched, untouched]), touched=[touched])
+    assert _findings(report, "PS-13", touched) == ["violation"]
+    assert _findings(report, "PS-13", untouched) == ["warning"]
+    assert _findings(report, "PS-13", modelling) == []
