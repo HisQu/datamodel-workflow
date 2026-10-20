@@ -303,3 +303,7 @@ What i would expect is you using the app to build the process tools with the wor
 ## RG shapes, same day, verbatim
 
 Yes please draft these while checking with the source material and the old taxonomy that was present on main as the reference material provided by the historians
+
+On the historians' taxonomy:
+
+We don't want to carry the main ontology/taxonomy over it is just used for reference for the historian thoughts when new classes or properties are invented during workflow runs we might have some advantage/edge if we can take a peek while tho now making sure we work more in the line of the new provenence and core basis
