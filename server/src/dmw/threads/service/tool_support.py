@@ -184,6 +184,12 @@ class ToolSupport:
         )
         if target is None:
             raise _invalid([{"index": None, "reason": "The Thread binds no subject document."}])
+        subject = active.request.versions_used.subject
+        scope = SegmentRef.parse(subject) if subject is not None and "#" in subject else None
+        if scope is not None and target != scope.document:
+            raise _invalid(
+                [{"index": None, "reason": "The document differs from the subject segment."}]
+            )
         if len(drafts) > self._maximum_annotations:
             raise _invalid(
                 [{"index": None, "reason": f"At most {self._maximum_annotations} annotations."}]
@@ -193,7 +199,7 @@ class ToolSupport:
         labels = (
             await content.process_items.open_label_list(VersionRef.parse(expected.label_list))
         ).label_keys()
-        annotations, problems = _anchor(version.document, target, drafts, labels)
+        annotations, problems = _anchor(version.document, target, drafts, labels, scope=scope)
         if problems:
             raise _invalid(problems)
         output = AnnotationSet(
@@ -260,6 +266,8 @@ def _anchor(
     reference: VersionRef,
     drafts: Sequence[AnnotationDraft],
     labels: frozenset[str],
+    *,
+    scope: SegmentRef | None = None,
 ) -> tuple[list[Annotation], list[JsonValue]]:
     annotations: list[Annotation] = []
     problems: list[JsonValue] = []
@@ -273,7 +281,12 @@ def _anchor(
                 reason = "The segment path is not a valid path."
             else:
                 segment = document.root_segment.descendant(path)
-                if segment is None:
+                if scope is not None and (
+                    reference != scope.document
+                    or path.steps[: len(scope.segment_path.steps)] != scope.segment_path.steps
+                ):
+                    reason = "The annotation path is outside the subject segment."
+                elif segment is None:
                     reason = "The document version has no segment at this path."
                 else:
                     start = _nth(document.text_of(segment), draft.quote, draft.occurrence)

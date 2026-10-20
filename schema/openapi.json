@@ -14926,7 +14926,7 @@
           "derived_from": {
             "items": {
               "type": "string",
-              "maxLength": 200,
+              "maxLength": 4096,
               "minLength": 1
             },
             "type": "array",
@@ -26725,6 +26725,17 @@
           "title": {
             "type": "string",
             "title": "Title"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
           },
           "parent": {
             "anyOf": [

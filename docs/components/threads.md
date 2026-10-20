@@ -692,3 +692,23 @@ open, or differs, it is listed here.
   check; unknown counts as missing (Q-45 option (a)).
 - **Agent mention (Q-64).** `GET /threads/{t}` names `agent_mention`.
 - **Connectors (Q-57, Q-65).** See [connector-protocol.md](connector-protocol.md#as-built-in-m3-server).
+
+## As built: segment subjects (2026-10-20)
+
+A Thread may bind a document `VersionRef` or a `SegmentRef`. Starting, forking and
+changing bindings validate the segment against the pinned document and corpus version.
+`subject_text` renders only that subtree and keeps its document paths; plain rendering
+also identifies the subject path. A segment-type scope includes the subject itself when
+its type matches. Whole-document subjects keep their existing rendering.
+
+The frozen turn records the full segment reference in `versions_used.subject` and in
+the selector's `references_read`. Annotation submissions use full document paths and
+quotes within those segments. A segment-bound turn rejects sibling paths and another
+document. The server anchors quotes to absolute, half-open Unicode code-point offsets
+in the original document; exports and annotation review keep that same coordinate system.
+
+Sources links parent segment paths as well as leaves. A segment's detail view offers
+**Start a Workflow on this segment**, using the document's existing start dialog. The
+suggested Thread title includes the document title and segment path. The list projection
+also carries the exact subject independently of the editable title. Both Thread lists
+and the header show the document title and segment path at the pinned version.

@@ -146,6 +146,7 @@ class ThreadListing(LiveModel):
     thread_id: str
     project_id: str
     title: str
+    subject: str | None = None
     parent: str | None
     """The fork point `<thread id>#<number>`, or `None` for a started Thread."""
     state: ThreadState

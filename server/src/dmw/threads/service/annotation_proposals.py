@@ -94,11 +94,14 @@ class ContentAnnotationProposals:
     ) -> None:
         sources = tuple(
             dict.fromkeys(
-                (
+                reference
+                for reference in (
                     request.versions_used.content_version,
                     annotations.document,
                     annotations.label_list,
+                    request.versions_used.subject,
                 )
+                if reference is not None
             )
         )
         opened = await self._context.content.corpora.open_document(

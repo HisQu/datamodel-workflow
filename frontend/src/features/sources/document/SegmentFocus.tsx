@@ -8,15 +8,17 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import IconButton from "../../../ui/buttons/IconButton";
+import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 
 interface SegmentFocusProps {
   document: DocumentVersionRef;
   segmentPath: string;
+  onStartWorkflow?: () => void;
 }
 
 /** The segment a segment reference names, opened from the server by that reference (FR-CORPUS-4). */
-export default function SegmentFocus({ document, segmentPath }: SegmentFocusProps) {
+export default function SegmentFocus({ document, segmentPath, onStartWorkflow }: SegmentFocusProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { documentId, version } = document;
@@ -48,6 +50,7 @@ export default function SegmentFocus({ document, segmentPath }: SegmentFocusProp
       {segment.status === "failed" ? <ErrorNotice error={segment.error} onRetry={reload} compact={true} /> : null}
       {segment.status === "loaded" ? (
         <>
+          {onStartWorkflow === undefined ? null : <AppButton variant="secondary" size="sm" onClick={onStartWorkflow}>{t("sources.segment.startWorkflow")}</AppButton>}
           <p className="app-text whitespace-pre-line text-sm">{segment.value.text}</p>
           <p className="app-text-muted break-all font-mono text-xs">
             {t("sources.segment.reference", { reference: segment.value.reference })}

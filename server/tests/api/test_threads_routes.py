@@ -13,6 +13,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from dmw.api.application import create_app
 from tests.api.threads_setup import (
+    ENTRY,
     SERVER_ORIGIN,
     ApiWorld,
     build_api_world,
@@ -93,6 +94,67 @@ def _started_turn(world: ApiWorld, connector: WebSocketTestSession) -> dict[str,
     start = receive_until(connector, "turn.start")["payload"]
     assert isinstance(start, dict)
     return start
+
+
+def test_start_thread_on_segment_and_reject_missing_path(api_world: ApiWorld) -> None:
+    world = api_world
+    bindings = world.thread_body["bindings"]
+    assert isinstance(bindings, dict)
+    document = str(bindings["subject"])
+    for path, status in (("subentry.1", 201), ("subentry.999", 404)):
+        response = world.client.post(
+            f"/api/projects/{world.project_id}/threads",
+            headers=world.headers,
+            json={
+                "title": "One segment",
+                "workflow": world.thread_body["workflow"],
+                "bindings": {**bindings, "subject": f"{document}#{path}"},
+                "settings": world.thread_body["settings"],
+                "client_request_id": f"start-{path}",
+            },
+        )
+        assert response.status_code == status, response.text
+        if status == 201:
+            assert response.json()["bindings"]["subject"] == f"{document}#{path}"
+            world.thread_body = response.json()
+
+    listed = world.client.get(
+        f"/api/projects/{world.project_id}/threads", headers=world.headers
+    ).json()
+    assert any(t["subject"] == f"{document}#subentry.1" for t in listed)
+    with connected_connector(world) as connector:
+        start = _started_turn(world, connector)
+        token = str(at(start, "mcp", "token"))
+        connector.send_text(
+            message("turn.accepted", {"turn_id": start["turn_id"], "attempt": start["attempt"]})
+        )
+        outside = _tool(
+            world,
+            token,
+            "submit_annotations",
+            {"annotations": [{"segment_path": "head", "quote": "Ortwin", "label": "person"}]},
+        )
+        assert _problem_code(outside) == "output_invalid"
+        wrong_version = _tool(
+            world,
+            token,
+            "submit_annotations",
+            {
+                "document": f"{document.partition('@')[0]}@{'a' * 40}",
+                "annotations": [],
+            },
+        )
+        assert _problem_code(wrong_version) == "output_invalid"
+        accepted = _tool(
+            world,
+            token,
+            "submit_annotations",
+            {"annotations": [{"segment_path": "subentry.1", "quote": "Sonstwo", "label": "place"}]},
+        )
+        assert accepted["isError"] is False, accepted
+        assert at(
+            accepted, "structuredContent", "annotations", "annotations", 0, "start"
+        ) == ENTRY.index("Sonstwo")
 
 
 def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorld) -> None:

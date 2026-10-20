@@ -44,7 +44,8 @@ Prerequisite: DMW set up and running as in the [runbook](RUNBOOK.md), steps 1 to
    choose "Annotate a document", go live with an agent (Claude Code or Codex). The agent
    marks the document; you review the marks; the annotations are proposed as a change
    set. The step reads the whole document, up to about 24,000 tokens (some 90,000
-   characters); cut longer documents into several with the rules' `documents` split.
+   characters). To annotate one scene: start the Workflow on a segment, using
+   **Start a Workflow on this segment** in its detail view.
 9. **Draft the data model** from what the annotations show. The text-corpus starter has
    no modelling Workflow yet; load MVP 1's (`just seed-mvp1`) or the annual-reports
    seed's "Start the data model" into the same server to see how it is built, and adapt
@@ -109,10 +110,11 @@ Result in Sources: 6 documents (786,020 characters), cut into 30 acts, 109 scene
 digests as metadata. The converter on its own, from the command line: 2.5 s for the six
 plays. The only finding: one speech in *The Tempest* longer than 6,000 characters.
 
-Not run: the annotation step. "Annotate the document" renders the whole subject document,
-and a play (97,000 to 178,000 characters) is larger than the step's 24,000-token budget;
-this server version offers no Thread started on one scene. Shorter documents, such as
-letters or articles, fit; for plays the step needs `scope: {"segment_type": "scene"}`.
+Segment annotation checked on a disposable stack (2026-10-20): the starter's
+"Annotate a document" Workflow ran with Codex (`gpt-6.1-sol`) on *The Tempest*,
+`act.1/scene.1`. The document had 148,133 characters, the scene 5,176, and the frozen
+input 7,705. It produced 55 annotations; every quote and absolute document span matched
+the pinned scene. The temporary database and repository were removed after the check.
 
 ## Appendix: corpus-agnostic check
 

@@ -45,7 +45,7 @@ from dmw.content import (
     fitted_name,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.domain.turn_entries import ChangeSetResult
 
 if TYPE_CHECKING:
@@ -271,11 +271,11 @@ def _proposed_content(
 
 
 def _derivation_sources(request: ToolTurnRequestedPayload) -> tuple[str, ...]:
-    """The content version and every item version the run read."""
+    """The content version and every item version or segment the run read."""
     sources = [request.versions_used.content_version]
     for use in request.versions_used.inputs:
         for reference in use.references_read:
-            for parse in (VersionRef.parse, CollectionVersionRef.parse):
+            for parse in (VersionRef.parse, CollectionVersionRef.parse, SegmentRef.parse):
                 try:
                     parse(reference)
                 except DmwError:

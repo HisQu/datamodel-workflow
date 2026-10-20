@@ -46,6 +46,10 @@ export default function DocumentSegments({ document, segments, focusedSegmentPat
                   {t("sources.document.segment", { segmentPath: segment.segmentPath })}
                 </Link>
                 <span className="block">
+                  {segment.segmentPath.split("/").slice(0, -1).map((part, index, parts) => {
+                    const path = parts.slice(0, index + 1).join("/");
+                    return <Link key={path} to={appPaths.sourceDocument(document, path)} className="app-link mr-2 text-xs">{part}</Link>;
+                  })}
                   <SegmentPages pages={pages} sourceUrl={metadata[SOURCE_URL_METADATA_KEY]} start={segment.start} end={segment.end} />
                 </span>
                 </>

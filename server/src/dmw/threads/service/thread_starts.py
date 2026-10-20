@@ -14,7 +14,7 @@ from dmw.content import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.kernel.persistence.documents import InsertOutcome
-from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, SegmentRef, ThreadEntryRef, VersionRef
 from dmw.threads.connector_hub.protocol.turns import TurnTools
 from dmw.threads.domain.entries import ForkOriginPayload, ThreadStartedPayload, user_author
 from dmw.threads.domain.lifecycles import ThreadState
@@ -200,6 +200,8 @@ class ThreadStarts:
                 raise _invalid_binding(
                     field="subject", rule="is not the document's version in the corpus"
                 )
+            if bindings.subject is not None and "#" in bindings.subject:
+                await content.corpora.open_segment(SegmentRef.parse(bindings.subject))
 
     async def _owner_of(self, thread: ThreadRecord, number: int) -> ThreadId:
         for segment in reversed(await self._context.log.path_segments(thread)):

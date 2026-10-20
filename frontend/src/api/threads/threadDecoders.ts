@@ -104,6 +104,7 @@ export interface ThreadOverview {
  * without reading the Thread.
  */
 export interface ThreadSummary {
+  readonly subject?: string | null;
   readonly threadId: string;
   readonly projectId: string;
   readonly title: string;
@@ -194,6 +195,7 @@ export function threadSummaryOf(listing: ThreadListing): ThreadSummary {
     threadId: listing.thread_id,
     projectId: listing.project_id,
     title: listing.title,
+    subject: listing.subject ?? null,
     parent: listing.parent,
     state: listing.state,
     host: listing.host,

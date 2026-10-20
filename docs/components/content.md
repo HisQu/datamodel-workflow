@@ -736,3 +736,19 @@ being one example. As built, without a server change:
   documents" (a reviewed tool reads a folder of the host's workspace; a participant checks
   the findings; a curator merges) and a generic "Annotate a document".
   Walkthrough: [docs/demo/mvp2/own-corpus.md](../demo/mvp2/own-corpus.md).
+
+## As built: segment subjects and annotation offsets (2026-10-20)
+
+A Workflow Thread can bind `<item>@<blob>#path`. The blob pins the document text and
+segment tree together: replacing or resegmenting the corpus does not change an existing
+subject. The binding is checked against its exact corpus version, and a missing path
+is rejected before a Thread starts. No corpus-specific segment types are assumed.
+
+`subject_text` and `text_units` read only the selected subtree. Paths remain relative to
+the original document root. Quote occurrences count within the named segment; anchoring
+adds that segment's document start to the quote's local code-point offset. Annotation
+records, review artifacts and exports retain document-relative `[start, end)` spans and
+the exact `SegmentRef`, with no second translation during export. A turn bound to one
+segment cannot submit annotations outside that subtree.
+Annotation artifacts also name the subject segment in `derived_from`, alongside the
+document and label-list versions.

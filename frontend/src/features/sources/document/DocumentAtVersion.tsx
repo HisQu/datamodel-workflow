@@ -32,7 +32,7 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
   const { t } = useTranslation();
   const projects = useProjects();
   const [query, setQuery] = useSearchParams();
-  const [starting, setStarting] = useState(false);
+  const [starting, setStarting] = useState<{ segmentPath?: string } | null>(null);
   const besideThreadId = query.get(BESIDE_QUERY_KEY) === "thread" ? query.get(BESIDE_THREAD_QUERY_KEY) : null;
   const beside: DocumentBeside = query.get(BESIDE_QUERY_KEY) === "ontology" ? "ontology" : besideThreadId === null ? null : "thread";
   const { documentId, version } = reference;
@@ -65,7 +65,7 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
   } else {
     documentContent = <DocumentView document={document.value} focusedSegmentPath={segmentPath} />;
   }
-  const documentKey = document.status === "loaded" ? document.value.key : null;
+  const documentKey = document.status === "loaded" ? document.value.metadata["title"] ?? document.value.key : null;
   const documentPane = (
     <div className="space-y-4">
       <DocumentHeader
@@ -74,12 +74,12 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
         beside={beside}
         onToggleOntologyBeside={toggleOntologyBeside}
         onCloseThreadBeside={() => { setQuery(closeBeside()); }}
-        onStartThread={chosenProjectPermits(projects, "propose_change") ? () => { setStarting(true); } : null}
+        onStartThread={chosenProjectPermits(projects, "propose_change") ? () => { setStarting({}); } : null}
       />
-      {segmentPath === null ? null : <SegmentFocus document={reference} segmentPath={segmentPath} />}
+      {segmentPath === null ? null : <SegmentFocus document={reference} segmentPath={segmentPath} onStartWorkflow={chosenProjectPermits(projects, "propose_change") ? () => { setStarting({ segmentPath }); } : undefined} />}
       {documentContent}
-      {starting ? (
-        <StartThreadDialog subject={{ document: reference, label: documentKey ?? documentId }} onClose={() => { setStarting(false); }} />
+      {starting !== null ? (
+        <StartThreadDialog subject={{ document: reference, label: documentKey ?? documentId, ...starting }} onClose={() => { setStarting(null); }} />
       ) : null}
     </div>
   );

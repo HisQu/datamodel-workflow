@@ -159,6 +159,8 @@ def _segments_of_type(
     segment: Segment, path: tuple[SegmentStep, ...], segment_type: str
 ) -> list[tuple[Segment, tuple[SegmentStep, ...]]]:
     found: list[tuple[Segment, tuple[SegmentStep, ...]]] = []
+    if path and segment.segment_type == segment_type:
+        found.append((segment, path))
     for child in segment.children:
         child_path = (*path, child.step)
         if child.segment_type == segment_type:

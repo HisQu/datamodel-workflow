@@ -6931,6 +6931,8 @@ export interface components {
             project_id: string;
             /** Title */
             title: string;
+            /** Subject */
+            subject?: string | null;
             /**
              * Parent
              * @description The fork point `<thread id>#<number>`, or `None` for a started Thread.

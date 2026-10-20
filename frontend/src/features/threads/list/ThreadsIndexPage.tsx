@@ -13,6 +13,7 @@ import { useProjectThreads } from "../data/useProjectThreads";
 import { useThreadRowFacts } from "../data/useThreadRowFacts";
 import StartThreadDialog from "../start/StartThreadDialog";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
+import ThreadSubjectLink from "../page/ThreadSubjectLink";
 
 /**
  * `/threads`: the project's Threads at a glance, each with its status (FR-UI-3: "several
@@ -75,6 +76,7 @@ function ThreadCard({ summary, hostName }: { summary: ThreadSummary; hostName: s
           <span className="app-title min-w-0 flex-1 text-sm font-semibold">{summary.title}</span>
           <ThreadStatusBadge status={facts.status} />
         </span>
+        {summary.subject == null ? null : <ThreadSubjectLink subject={summary.subject} link={false} />}
         <span className="app-text-muted block text-xs">
           {t("threads.header.host", { host: hostName })} · {formatTimeAgo(facts.lastActivityAt, i18n.resolvedLanguage)}
           {facts.unread ? ` · ${t("threads.list.unread")}` : ""}

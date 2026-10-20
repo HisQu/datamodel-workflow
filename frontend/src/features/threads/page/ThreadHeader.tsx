@@ -8,6 +8,7 @@ import { formatThreadEntryRef, parseThreadEntryRef } from "../../../shared/refer
 import AppButton from "../../../ui/buttons/AppButton";
 import { routeLabel } from "../entries/routeLabels";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
+import ThreadSubjectLink from "./ThreadSubjectLink";
 import type { ThreadDisplayStatus } from "../status/threadStatus";
 import { useThreadContext } from "./threadPageContext";
 
@@ -37,6 +38,7 @@ export default function ThreadHeader({ status, connectorOnline, lastEntryNumber,
         <h2 className="app-title min-w-0 flex-1 text-xl font-bold">{overview.title}</h2>
         <ThreadStatusBadge status={status} />
       </div>
+      {overview.bindings.subject === null ? null : <ThreadSubjectLink subject={overview.bindings.subject} />}
       <p className="app-text-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         <span>{t("threads.header.host", { host: nameOf(overview.host) })}</span>
         <span>{connector}</span>

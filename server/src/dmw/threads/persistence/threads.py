@@ -68,6 +68,7 @@ class StoredThread(StoredDocument):
     last_entry_number: int
     """The newest entry's number on the path, whether or not projected yet."""
     last_entry_at: datetime
+    subject: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +91,7 @@ class ThreadRecord:
     workflow_step_failed: bool
     last_entry_number: int
     last_entry_at: datetime
+    subject: str | None = None
 
     @classmethod
     def of(cls, stored: StoredThread) -> ThreadRecord:
@@ -110,6 +112,7 @@ class ThreadRecord:
                 else None
             ),
             workflow=stored.workflow,
+            subject=stored.subject,
             open_turn_id=stored.open_turn_id,
             open_human_step_entry=stored.open_human_step_entry,
             last_turn_failed=stored.last_turn_failed,
@@ -212,6 +215,7 @@ class ThreadRepository:
                         else None
                     ),
                     "workflow": view.workflow,
+                    "subject": view.bindings.subject,
                     "open_turn_id": (
                         uuid.UUID(view.open_turn.turn_id) if view.open_turn is not None else None
                     ),

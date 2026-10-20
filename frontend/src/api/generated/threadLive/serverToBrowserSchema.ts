@@ -2024,6 +2024,18 @@ export const serverToBrowserSchema: object = {
           "title": "Title",
           "type": "string"
         },
+        "subject": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subject"
+        },
         "parent": {
           "anyOf": [
             {

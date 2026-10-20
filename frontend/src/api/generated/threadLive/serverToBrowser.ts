@@ -630,6 +630,7 @@ export type ProjectId2 = string;
 export type ThreadId7 = string;
 export type ProjectId3 = string;
 export type Title6 = string;
+export type Subject3 = string | null;
 /**
  * The fork point `<thread id>#<number>`, or `None` for a started Thread.
  */
@@ -1448,6 +1449,7 @@ export interface ThreadListing {
   thread_id: ThreadId7;
   project_id: ProjectId3;
   title: Title6;
+  subject?: Subject3;
   parent: Parent1;
   state: ThreadState;
   host: Host2;

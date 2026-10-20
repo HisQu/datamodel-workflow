@@ -46,7 +46,7 @@ from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA, TermProp
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -70,19 +70,18 @@ ArtifactSchema = Annotated[
 
 
 def _is_derivation_source(text: str) -> str:
-    for parse in (VersionRef.parse, CollectionVersionRef.parse):
+    for parse in (VersionRef.parse, CollectionVersionRef.parse, SegmentRef.parse):
         try:
             parse(text)
         except DmwError:
             continue
         return text
-    message = f"'{text}' is neither an item version nor a content version"
+    message = f"'{text}' is neither an item version, a content version nor a segment reference"
     raise ValueError(message)
 
 
-DerivationSource = Annotated[str, StringConstraints(min_length=1, max_length=200)]
-"""An item version (`<item id>@<blob id>`) or a content version
-(`<collection id>@<commit id>`) the artifact was made from."""
+DerivationSource = Annotated[str, StringConstraints(min_length=1, max_length=4096)]
+"""An item version, content version or pinned segment the artifact was made from."""
 
 
 class ArtifactMediaType(StrEnum):

@@ -8,6 +8,7 @@ import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { classNames } from "../../../ui/styles/classNames";
 import { useThreadRowFacts } from "../data/useThreadRowFacts";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
+import ThreadSubjectLink from "../page/ThreadSubjectLink";
 
 interface ThreadListRowProps {
   summary: ThreadSummary;
@@ -49,6 +50,7 @@ export default function ThreadListRow({ summary, hostName, selected }: ThreadLis
             {formatTimeAgo(facts.lastActivityAt, i18n.resolvedLanguage)}
           </time>
         </span>
+        {summary.subject == null ? null : <ThreadSubjectLink subject={summary.subject} link={false} />}
       </Link>
     </li>
   );

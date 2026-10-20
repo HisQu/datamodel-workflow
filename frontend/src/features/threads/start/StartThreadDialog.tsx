@@ -9,7 +9,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useProjects } from "../../../projects/projectContext";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { formatCollectionVersionRef, formatDocumentVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
+import { formatCollectionVersionRef, formatDocumentVersionRef, formatSegmentRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
@@ -24,6 +24,7 @@ import { BESIDE_SOURCE_QUERY } from "../beside/besidePanes";
 export interface ThreadSubject {
   readonly document: DocumentVersionRef;
   readonly label: string;
+  readonly segmentPath?: string;
 }
 
 interface StartThreadDialogProps {
@@ -44,7 +45,7 @@ export default function StartThreadDialog({ subject, onClose }: StartThreadDialo
 
   // A portal: the sidebar that opens it is transformed, which would confine a fixed overlay.
   return createPortal(
-    <ModalShell title={t("threads.start.title")} subtitle={subject === null ? undefined : t("threads.start.onDocument", { document: subject.label })} onClose={onClose} size="xl">
+    <ModalShell title={t("threads.start.title")} subtitle={subject === null ? undefined : t("threads.start.onDocument", { document: `${subject.label}${subject.segmentPath === undefined ? "" : ` #${subject.segmentPath}`}` })} onClose={onClose} size="xl">
       {selectedProjectId === null ? (
         <p className="app-text-muted text-sm">{t("threads.list.chooseProject")}</p>
       ) : (
@@ -112,7 +113,8 @@ function WorkflowChoice({ projectId, commit, subject, onClose }: { projectId: st
     return <ErrorNotice error={listing.error} onRetry={reload} />;
   }
   const workflow: WorkflowSummary | undefined = listing.value.workflows.find((candidate) => candidate.reference === workflowReference);
-  const suggestedTitle = workflow?.name ?? (subject === null ? t("threads.start.freeTitle") : t("threads.start.subjectTitle", { document: subject.label }));
+  const baseTitle = workflow?.name ?? (subject === null ? t("threads.start.freeTitle") : t("threads.start.subjectTitle", { document: subject.label }));
+  const suggestedTitle = (subject?.segmentPath === undefined ? baseTitle : workflow === undefined ? `${baseTitle} #${subject.segmentPath}` : `${baseTitle} · ${subject.label} #${subject.segmentPath}`).slice(0, 200);
   const chosenTitle = title.trim() === "" ? suggestedTitle : title.trim();
   const starting = submission.status === "submitting";
 
@@ -125,7 +127,7 @@ function WorkflowChoice({ projectId, commit, subject, onClose }: { projectId: st
         bindings: {
           content_version: listing.value.version,
           corpus_version: selectedCorpus === null ? null : formatCollectionVersionRef(selectedCorpus.latestVersion),
-          subject: subject === null ? null : formatDocumentVersionRef(subject.document),
+          subject: subject === null ? null : subject.segmentPath === undefined ? formatDocumentVersionRef(subject.document) : formatSegmentRef(subject.document, subject.segmentPath),
         },
         clientRequestId,
       });

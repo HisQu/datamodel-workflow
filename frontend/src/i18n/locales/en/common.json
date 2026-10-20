@@ -422,6 +422,7 @@
       "import": "Import documents"
     },
     "segment": {
+      "startWorkflow": "Start a Workflow on this segment",
       "title": "Segment {{segmentPath}}",
       "close": "Close segment",
       "reference": "Reference: {{reference}}"

@@ -12,13 +12,23 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from tests.api.test_knowledge_data_routes import _annotated
-from tests.api.threads_setup import SERVER_ORIGIN, ApiWorld, build_api_world
+from tests.api.test_threads_routes import _started_turn, _tool
+from tests.api.threads_setup import (
+    ENTRY,
+    SERVER_ORIGIN,
+    ApiWorld,
+    build_api_world,
+    connected_connector,
+    message,
+    receive_until,
+)
 from tests.content.mongo_support import (
     THREADS_TEST_DATABASE_PREFIX,
     drop_test_database,
     mongo_test_settings,
 )
 from tests.support import at
+from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -59,3 +69,55 @@ def test_an_annotation_change_set_names_the_document_by_its_key(api_world: ApiWo
     )
     assert view.status_code == 200, view.text
     assert '"Annotations of 1/1"' in json.dumps(view.json(), ensure_ascii=False)
+
+
+def test_segment_annotation_artifact_keeps_subject_provenance_and_document_offsets(
+    api_world: ApiWorld,
+) -> None:
+    world = api_world
+    bindings = world.thread_body["bindings"]
+    assert isinstance(bindings, dict)
+    subject = f"{bindings['subject']}#subentry.1"
+    started = world.client.post(
+        f"/api/projects/{world.project_id}/threads",
+        headers=world.headers,
+        json={
+            "title": "One petition",
+            "workflow": world.thread_body["workflow"],
+            "bindings": {**bindings, "subject": subject},
+            "settings": world.thread_body["settings"],
+            "client_request_id": "segment-artifact",
+        },
+    )
+    assert started.status_code == 201, started.text
+    world.thread_body = started.json()
+    with connected_connector(world) as connector:
+        start = _started_turn(world, connector)
+        connector.send_text(
+            message("turn.accepted", {"turn_id": start["turn_id"], "attempt": start["attempt"]})
+        )
+        accepted = _tool(
+            world,
+            str(at(start, "mcp", "token")),
+            "submit_annotations",
+            {"annotations": [{"segment_path": "subentry.1", "quote": "Sonstwo", "label": "place"}]},
+        )
+        assert accepted["isError"] is False, accepted
+        connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))
+        receive_until(connector, "turn.finished.ack")
+    listed = world.client.get(
+        f"/api/projects/{world.project_id}/content/change-sets", headers=world.headers
+    ).json()
+    proposal = next(c for c in listed if c["title"] == "Annotations of 1/1, from step annotate")
+    view = world.client.get(
+        f"/api/content/change-sets/{proposal['change_set_id']}", headers=world.headers
+    ).json()
+    artifact_ref = next(item["new"] for item in view["items"] if item["kind"] == "artifact")
+    artifact = world.client.get(f"/api/content/items/{artifact_ref}", headers=world.headers).json()[
+        "definition"
+    ]
+    assert subject in artifact["derived_from"]
+    annotation = artifact["content"]["annotations"][0]
+    assert annotation["segment"] == subject
+    assert annotation["start"] == ENTRY.index("Sonstwo")
+    assert ENTRY[annotation["start"] : annotation["end"]] == annotation["quote"]

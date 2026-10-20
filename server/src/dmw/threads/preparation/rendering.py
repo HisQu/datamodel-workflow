@@ -58,12 +58,17 @@ def subject_text(
     else:
         scoped = [(subject_segment, subject_path)]
     parts = [_render_segment(document, segment, path, selector.render) for segment, path in scoped]
-    return "\n\n".join(part for part in parts if part)
+    text = "\n\n".join(part for part in parts if part)
+    if subject_path and selector.render is SubjectRendering.PLAIN and text:
+        return f"[{SegmentPath(subject_path)}] {text}"
+    return text
 
 
 def _segments_of_type(
     segment: Segment, path: tuple[SegmentStep, ...], segment_type: str
 ) -> list[tuple[Segment, tuple[SegmentStep, ...]]]:
+    if path and segment.segment_type == segment_type:
+        return [(segment, path)]
     found: list[tuple[Segment, tuple[SegmentStep, ...]]] = []
     for child in segment.children:
         child_path = (*path, child.step)
