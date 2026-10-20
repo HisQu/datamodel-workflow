@@ -1,0 +1,125 @@
+{
+  "agentStatus": {
+    "failed": "funktioniert nicht",
+    "not_installed": "nicht installiert",
+    "not_logged_in": "nicht angemeldet",
+    "ready": "bereit"
+  },
+  "device": {
+    "keyFingerprint": "Schlüssel-Fingerabdruck",
+    "label": "PC-Name",
+    "platform": "System",
+    "version": "Connector-Version"
+  },
+  "explanation": {
+    "keysStay": "Anmeldungen und API-Schlüssel bleiben auf diesem PC. Sie erreichen den DMW-Server nie in lesbarer Form.",
+    "limits": "Was ein Agent auf dem PC darf, etwa Ordner lesen oder Programme ausführen, legt die Konfiguration des Connectors auf diesem PC fest.",
+    "revoke": "Sie können einen Connector jederzeit unter Profil → Connectors widerrufen. Er kann sich dann nicht mehr verbinden.",
+    "runsAgents": "Ein Connector ist ein kleines Programm auf einem PC. Sobald er mit Ihrem Konto gekoppelt ist, schickt DMW ihm Arbeit aus Threads, und er führt KI-Agenten auf diesem PC aus.",
+    "title": "Was ein Connector tut",
+    "usesSubscriptions": "Er arbeitet mit den Agent-Anmeldungen, Abonnements und API-Schlüsseln der Person, die ihn auf diesem PC eingerichtet hat. Nutzung und Kosten gehen also zu deren Lasten."
+  },
+  "list": {
+    "activeLabel": "Aktive Connectors",
+    "empty": "Mit Ihrem Konto ist noch kein Connector gekoppelt.",
+    "enterCode": "Code eingeben",
+    "intro": "Die mit Ihrem Konto gekoppelten Connectors. Jeder führt Agenten auf einem PC aus.",
+    "lastSeen": "Zuletzt gesehen {{when}}",
+    "neverSeen": "Noch nicht verbunden",
+    "noReport": "Noch kein Bericht",
+    "noneActive": "Kein Connector ist aktiv. Widerrufene stehen unten.",
+    "online": "Jetzt online",
+    "pairHint": "Um einen PC zu koppeln, führen Sie dort Folgendes aus und bestätigen den angezeigten Code:",
+    "pairedAt": "Gekoppelt",
+    "presence": "Erreichbarkeit",
+    "reported": "Agenten",
+    "revoke": "Widerrufen",
+    "revokeConfirm": "Connector widerrufen",
+    "revokeConfirmMessage": "„{{label}}“ widerrufen? Die Verbindung wird getrennt und kann nicht wieder aufgebaut werden. Das lässt sich nicht rückgängig machen; um den PC wieder zu nutzen, koppeln Sie ihn neu.",
+    "revokeConfirmTitle": "„{{label}}“ widerrufen",
+    "revokedAt": "Widerrufen",
+    "revokedTitle_one": "{{count}} widerrufener Connector",
+    "revokedTitle_other": "{{count}} widerrufene Connectors",
+    "revoking": "Wird widerrufen …",
+    "title": "Connectors"
+  },
+  "pairCommand": {
+    "notConfigured": "Dieser Server hat keine Connector-Adresse eingestellt (threads.connector_hub.public_origin), daher können Connectoren noch nicht koppeln. Fragen Sie die Administration."
+  },
+  "pairing": {
+    "account": "Ihr Konto",
+    "accountValue": "{{displayName}} ({{email}})",
+    "approve": "Kopplung bestätigen",
+    "approvedMessage": "„{{label}}“ ist jetzt mit Ihrem Konto gekoppelt. Der Connector bemerkt das bei seiner nächsten Abfrage von selbst; Sie können diese Seite schließen.",
+    "approvedTitle": "Connector gekoppelt",
+    "approving": "Wird bestätigt …",
+    "closed": {
+      "approved": {
+        "message": "Die Kopplung von „{{label}}“ wurde schon bestätigt. Wenn Sie das waren, steht der Connector in Ihrer Liste der Connectors.",
+        "title": "Dieser Code wurde bereits bestätigt"
+      },
+      "denied": {
+        "message": "Die Kopplung von „{{label}}“ wurde abgelehnt. Um diesen PC zu koppeln, starten Sie die Kopplung dort erneut.",
+        "title": "Dieser Code wurde bereits abgelehnt"
+      },
+      "expired": {
+        "message": "Codes gelten nur wenige Minuten. Um „{{label}}“ zu koppeln, starten Sie die Kopplung auf diesem PC erneut.",
+        "title": "Dieser Code ist abgelaufen"
+      }
+    },
+    "code": "Code",
+    "codeHelp": "Acht Buchstaben. Groß- und Kleinschreibung und der Bindestrich spielen keine Rolle.",
+    "codeInvalidCharacter": "„{{character}}“ kommt in Codes nie vor. Codes bestehen nur aus diesen Buchstaben: {{alphabet}}.",
+    "codeLabel": "Code vom Connector",
+    "codeWrongLength": "Ein Code hat acht Buchstaben, dieser hat {{letterCount}}.",
+    "deniedMessage": "Es wurde nichts gekoppelt. Der Connector auf „{{label}}“ erfährt, dass die Kopplung abgelehnt wurde.",
+    "deniedTitle": "Kopplung abgelehnt",
+    "deny": "Ablehnen",
+    "denying": "Wird abgelehnt …",
+    "expiresAt": "Code gültig bis",
+    "intro": "Ihr Connector zeigt einen Code wie WDJB-MJHT. Geben Sie ihn hier ein, um zu sehen, welcher PC gekoppelt werden möchte, und bestätigen oder lehnen Sie ab.",
+    "lookUp": "Anfrage anzeigen",
+    "lookingUp": "Code wird nachgeschlagen …",
+    "otherCode": "Anderen Code eingeben",
+    "requestTitle": "Dieser PC möchte mit Ihrem Konto gekoppelt werden",
+    "requestedAt": "Angefragt",
+    "selfReported": "PC-Name, System und Version sind Angaben des Connectors über sich selbst.",
+    "server": "DMW-Server",
+    "showConnectors": "Ihre Connectors anzeigen",
+    "title": "Connector koppeln",
+    "warningMessage": "Bestätigen Sie nur, wenn Sie den Connector gerade selbst auf Ihrem PC gestartet haben und er den Code {{userCode}} zeigt. Wenn Ihnen jemand diesen Link oder Code geschickt hat, lehnen Sie ab: Eine Bestätigung ließe dessen PC unter Ihrem Konto arbeiten.",
+    "warningTitle": "Bestätigen Sie nur eine Kopplung, die Sie selbst gestartet haben"
+  },
+  "routes": {
+    "agent": "Agent (ACP)",
+    "apiKinds": {
+      "anthropic": "Anthropic",
+      "gemini": "Gemini",
+      "openai": "OpenAI",
+      "openai_compatible": "OpenAI-kompatibel"
+    },
+    "gta": "API-Routen laufen über GTA {{version}} ({{revision}}).",
+    "gtaNotStarted": "GTA, über das die API-Routen laufen, ist noch nicht gestartet.",
+    "kind": "Läuft über",
+    "missingKey": "Schlüssel fehlt",
+    "models": "Modelle",
+    "noFacts": "noch keine",
+    "none": "Keine eingerichtet",
+    "providerStates": {
+      "insufficient_credits": "kein Guthaben",
+      "invalid_key": "Schlüssel abgelehnt",
+      "ok": "bereit",
+      "rate_limited": "Ratenlimit",
+      "unavailable": "Anbieter nicht erreichbar"
+    },
+    "route": "Route",
+    "skipped": "Turns überspringen diese Route und nehmen die nächste erlaubte Route des Threads.",
+    "sources": "Fähigkeiten",
+    "status": "Status",
+    "title": "Agenten und API-Routen"
+  },
+  "states": {
+    "active": "Aktiv",
+    "revoked": "Widerrufen"
+  }
+}

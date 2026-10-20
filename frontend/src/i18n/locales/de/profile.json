@@ -1,0 +1,29 @@
+{
+  "accountRole": "Kontorolle",
+  "accountRoles": {
+    "administrator": "Administration",
+    "member": "Mitglied"
+  },
+  "displayName": "Name",
+  "email": "E-Mail",
+  "issueBodyHelp": "Markdown wird unterstützt. Ihr Benutzername wird automatisch ergänzt.",
+  "issueBodyLabel": "Beschreibung",
+  "issueBodyPlaceholder": "Was haben Sie getan, was ist passiert und was hatten Sie erwartet?",
+  "issueReportHint": "Melden Sie dem DMW-Team einen Fehler oder etwas, das schwer zu bedienen ist.",
+  "issueReportSending": "Wird gesendet …",
+  "issueReportSent": "Danke. Ihre Meldung wurde gesendet.",
+  "issueReportSubmit": "Meldung senden",
+  "issueReportTitle": "Problem melden",
+  "issueTitleLabel": "Titel",
+  "issueTitlePlaceholder": "Kurze Zusammenfassung des Problems",
+  "logout": "Abmelden",
+  "notifySignUps": "E-Mail bei neuen Registrierungen (wenn für diese Installation aktiviert)",
+  "pages": {
+    "account": "Konto",
+    "accounts": "Registrierungen",
+    "connectors": "Connectors",
+    "label": "Profilseiten"
+  },
+  "reportIssue": "Problem melden",
+  "title": "Profil"
+}

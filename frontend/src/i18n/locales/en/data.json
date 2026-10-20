@@ -1,0 +1,129 @@
+{
+  "curation": {
+    "accept": "Accept into the knowledge data",
+    "by": "by {{name}}, {{time}}",
+    "comment": "Comment (needed to reject)",
+    "kinds": {
+      "accept": "Accepted",
+      "reject": "Rejected"
+    },
+    "none": "No decision yet: this result is a proposal.",
+    "notCurator": "A curator of this result's label list decides on it.",
+    "reject": "Reject",
+    "title": "Curation"
+  },
+  "dataset": {
+    "createVersion_one": "Create version {{number}} with {{count}} result",
+    "createVersion_other": "Create version {{number}} with {{count}} results",
+    "edit": "Edit",
+    "export": "Export",
+    "fields": {
+      "description": "Description",
+      "keywords": "Keywords",
+      "keywordsHelp": "Separated by commas.",
+      "licence": "Licence",
+      "licenceHelp": "An SPDX identifier, such as CC-BY-4.0, or the address of a licence.",
+      "title": "Title"
+    },
+    "metadata": "Metadata",
+    "newVersion": "New version",
+    "noAccepted": "No accepted results yet. Accept results first.",
+    "noVersions": "No version yet.",
+    "save": "Save for the next version",
+    "version": "Version {{number}}",
+    "versions": "Versions",
+    "versionsImmutable": "A version never changes: it downloads as the same bytes every time."
+  },
+  "export": {
+    "digest": "Digest {{digest}} · {{quads}} quads",
+    "download": "Download",
+    "formats": {
+      "nquads": "N-Quads",
+      "trig": "TriG"
+    },
+    "graphs_one": "{{count}} graph",
+    "graphs_other": "{{count}} graphs",
+    "history": "Earlier exports",
+    "kinds": {
+      "directory": "files",
+      "graph_store": "Graph Store"
+    },
+    "noTargets": "No export target is configured on this server.",
+    "none": "Not exported yet.",
+    "push": "Send to a target",
+    "pushAction": "Export",
+    "states": {
+      "failed": "Failed",
+      "requested": "Requested",
+      "running": "Running",
+      "succeeded": "Exported"
+    },
+    "subtitle": "With every statement's provenance",
+    "target": "Target",
+    "title": "Export version {{number}}"
+  },
+  "extraction": {
+    "openThread": "Open in the Thread",
+    "pickStatement": "Pick a statement to see where it comes from.",
+    "statements_one": "{{count}} extracted statement",
+    "statements_other": "{{count}} extracted statements",
+    "title": "Extraction result"
+  },
+  "generation": {
+    "agent_turn": "Agent step",
+    "human_review": "Reviewed by a participant"
+  },
+  "index": {
+    "all": "All",
+    "createDataset": "Create dataset",
+    "datasets": "Datasets",
+    "extractions": "Extraction results",
+    "intro": "Knowledge data comes from Thread outputs. Each result names its exact source spans and carries provenance built from what DMW recorded. A curator of the label list accepts it; accepted results are released in licensed, immutable dataset versions and exported to QLever or NRESE.",
+    "newDataset": "New dataset",
+    "noDatasets": "No dataset yet.",
+    "noExtractions": "No extraction results here.",
+    "statementsResults_one": "{{count}} result",
+    "statementsResults_other": "{{count}} results",
+    "statements_one": "{{count}} statement",
+    "statements_other": "{{count}} statements",
+    "versions_one": "{{count}} version",
+    "versions_other": "{{count}} versions"
+  },
+  "provenance": {
+    "recordedOnly": "Every value here was recorded by DMW when it happened; none comes from what the model wrote.",
+    "rows": {
+      "agent": "Agent",
+      "contentVersion": "Content version",
+      "corpusVersion": "Corpus version",
+      "curator": "Curator",
+      "finished": "Finished",
+      "generatedBy": "Produced by",
+      "host": "Host",
+      "inputDigest": "Input digest",
+      "label": "Label",
+      "mapping": "Provenance mapping",
+      "model": "Model",
+      "ontologyTerms": "Ontology terms",
+      "prompt": "Prompt version",
+      "quote": "Quote",
+      "referencesRead": "Versions read",
+      "requestedBy": "Requested by",
+      "reviewedOutput": "Reviewed output",
+      "reviewer": "Reviewer",
+      "route": "Route",
+      "segment": "Source segment",
+      "span": "Characters",
+      "started": "Started",
+      "step": "Step version",
+      "stepKey": "Step",
+      "threadEntry": "Thread entry",
+      "workflow": "Workflow version"
+    },
+    "title": "Provenance of statement {{number}}"
+  },
+  "states": {
+    "accepted": "Accepted",
+    "proposed": "Proposed",
+    "rejected": "Rejected"
+  }
+}

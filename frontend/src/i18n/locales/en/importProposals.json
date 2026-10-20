@@ -1,0 +1,35 @@
+{
+  "changes": {
+    "added": "added",
+    "modified": "changed",
+    "removed": "removed"
+  },
+  "list": {
+    "title": "Corpus imports"
+  },
+  "page": {
+    "columns": {
+      "change": "Change",
+      "characters": "Characters",
+      "document": "Document",
+      "pages": "Pages",
+      "segments": "Segments"
+    },
+    "corpusMoved": "The corpus has a newer version than this import was planned on, so it cannot be merged. Scrap it and run the import again.",
+    "decision": "Your decision as curator of the corpus",
+    "documents_one": "{{count}} document",
+    "documents_other": "{{count}} documents",
+    "fileStays": "The source file stayed on the host's PC; DMW keeps its SHA-256, so this version names exactly that file.",
+    "importFile": "Import file",
+    "into": "Import into {{corpus}}",
+    "madeIn": "Made by the tool run in",
+    "merge": "Merge: new corpus version",
+    "provenance": "Where the documents come from",
+    "reason": "Why",
+    "runtime": "Runtime",
+    "scrap": "Scrap",
+    "segmentationChanged": "The import also changes the corpus's segmentation.",
+    "sourceFile": "Source file",
+    "tool": "Tool"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "checkEmail": "Bestätigen Sie Ihre E-Mail-Adresse über den zugesandten Link. Falls erforderlich, braucht Ihr Konto außerdem die Freigabe der Installation.",
+  "intro": "Geben Sie das Einladungs-Token ein, das Sie erhalten haben, und wählen Sie Namen und Passwort. Damit entsteht Ihr Konto.",
+  "submit": "Konto anlegen",
+  "title": "Einladung annehmen",
+  "token": "Einladungs-Token"
+}

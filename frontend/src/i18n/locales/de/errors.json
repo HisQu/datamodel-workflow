@@ -1,0 +1,301 @@
+{
+  "featureUnavailable": {
+    "message": "Das kommt mit Meilenstein {{milestone}}.",
+    "title": "Noch nicht verfügbar",
+    "unscheduledMessage": "Dafür ist noch kein Meilenstein festgelegt."
+  },
+  "invalidAddress": {
+    "message": "„{{address}}“ bezeichnet keine Seite und kein Element von DMW. Prüfen Sie den Link oder nutzen Sie die Bereiche oben.",
+    "title": "Unter dieser Adresse gibt es nichts zu öffnen"
+  },
+  "problem": {
+    "account_disabled": {
+      "message": "Die Administration hat dieses Konto gesperrt. Fragen Sie dort nach, wenn Sie wieder Zugang brauchen.",
+      "title": "Dieses Konto ist gesperrt"
+    },
+    "account_pending": {
+      "message": "Bestätigen Sie Ihre E-Mail-Adresse mit dem Link, den wir gesendet haben, oder warten Sie, bis eine Administratorin oder ein Administrator Ihr Konto freigibt.",
+      "title": "Konto noch nicht aktiv"
+    },
+    "agent_failed": {
+      "message": "Der Agent hat mit einem Fehler aufgehört. Die Details sagen, was er gemeldet hat.",
+      "title": "Der Agent ist gescheitert"
+    },
+    "agent_session_unavailable": {
+      "message": "Die Sitzung des Agenten auf dem PC des Hosts ist weg. Der Zug läuft in einer neuen Sitzung erneut; es wurde nichts bezahlt.",
+      "title": "Agentensitzung beendet"
+    },
+    "agent_unavailable": {
+      "message": "Der gewählte Agent ist auf dem PC des Hosts nicht installiert, nicht angemeldet oder funktioniert nicht.",
+      "title": "Agent nicht verfügbar"
+    },
+    "authentication_required": {
+      "message": "Ihre Sitzung ist abgelaufen oder Sie sind nicht angemeldet. Melden Sie sich an und versuchen Sie es erneut.",
+      "title": "Bitte anmelden"
+    },
+    "capability_mismatch": {
+      "message": "Dem gewählten Modell fehlt, was der Schritt braucht. Wählen Sie für diesen Thread einen anderen Agenten oder ein anderes Modell.",
+      "title": "Das Modell kann diesen Schritt nicht"
+    },
+    "configuration_invalid": {
+      "message": "Seine Konfiguration enthält einen Fehler. Bitte informieren Sie die Person, die diese DMW-Installation betreut.",
+      "title": "Der Server ist falsch eingerichtet"
+    },
+    "connector_busy": {
+      "message": "Der Connector führt so viele Züge aus, wie er darf. Der Zug wird erneut gesendet, sobald einer fertig ist.",
+      "title": "Connector ausgelastet"
+    },
+    "connector_limit_reached": {
+      "message": "Ihr Konto hat bereits so viele aktive Connectors, wie erlaubt sind. Widerrufen Sie unter Profil → Connectors einen, den Sie nicht mehr nutzen, und bestätigen Sie dann erneut.",
+      "title": "Zu viele Connectors"
+    },
+    "connector_lost": {
+      "message": "Der Connector hat während des Zugs nicht mehr geantwortet. Der Zug hat den Anbieter vielleicht erreicht, deshalb wird er nicht von selbst wiederholt.",
+      "title": "Connector verloren"
+    },
+    "connector_offline": {
+      "message": "Dieser Connector läuft nicht. Starten Sie ihn auf Ihrem PC und versuchen Sie es erneut.",
+      "title": "Connector offline"
+    },
+    "content_limit_exceeded": {
+      "message": "Das ist größer, als der Server erlaubt. Teilen Sie es auf, oder bitten Sie die Person, die DMW betreibt, die Grenze zu erhöhen.",
+      "title": "Zu groß"
+    },
+    "content_store_failed": {
+      "message": "Der Server konnte nicht in seinen Inhaltsspeicher schreiben. Es wurde nichts geändert. Versuchen Sie es erneut; wenn es wieder passiert, melden Sie es bitte.",
+      "title": "Der Inhalt konnte nicht gespeichert werden"
+    },
+    "content_version_conflict": {
+      "message": "Es gibt eine neuere Version als die, von der Sie ausgegangen sind. Laden Sie neu, prüfen Sie die neueste Version und versuchen Sie es erneut.",
+      "title": "Inzwischen hat jemand etwas geändert"
+    },
+    "context_limit_exceeded": {
+      "message": "Die Eingabe des Schritts ist größer, als das Modell aufnehmen kann. Grenzen Sie die Eingabe ein oder wählen Sie ein Modell mit größerem Kontext.",
+      "title": "Zu viel Eingabe"
+    },
+    "corpus_import_invalid": {
+      "message": "Jede Zeile muss ein JSON-Objekt mit Schlüssel und Text sein, und Schlüssel müssen eindeutig sein. Die Erklärung unten nennt die Zeile.",
+      "title": "Die Importdatei wurde nicht angenommen"
+    },
+    "csrf_token_invalid": {
+      "message": "Ihre Sitzung hat sich vielleicht in einem anderen Tab geändert. Laden Sie die Seite neu und versuchen Sie es erneut.",
+      "title": "Die Anfrage wurde nicht angenommen"
+    },
+    "dataset_member_invalid": {
+      "message": "Nur angenommene Extraktionsergebnisse dieses Projekts können Teil einer Datensatzversion sein.",
+      "title": "Kein zulässiger Bestandteil"
+    },
+    "dataset_version_conflict": {
+      "message": "Inzwischen hat jemand eine Version dieses Datensatzes angelegt. Lade ihn neu und versuche es noch einmal.",
+      "title": "Eine andere Version kam zuerst"
+    },
+    "definition_invalid": {
+      "message": "Workflow, Schritt oder Prompt passen nicht zu ihrem Format. Die Details sagen, was zu ändern ist.",
+      "title": "Definition ungültig"
+    },
+    "dependency_unavailable": {
+      "message": "Das ist meist vorübergehend. Warten Sie einen Moment und versuchen Sie es erneut.",
+      "title": "Der Server erreicht seine Datenbank nicht"
+    },
+    "email_link_invalid": {
+      "message": "Der Link ist unvollständig, wurde schon benutzt, durch einen neueren ersetzt oder ist abgelaufen. Fordern Sie einen neuen an.",
+      "title": "Dieser Link funktioniert nicht"
+    },
+    "export_target_failed": {
+      "message": "Das Exportziel hat die Daten abgelehnt oder war nicht erreichbar. Der Export ist als fehlgeschlagen vermerkt; versuche es noch einmal.",
+      "title": "Das Ziel hat die Daten nicht angenommen"
+    },
+    "first_administrator_setup_closed": {
+      "message": "Diese Installation hat schon ihre erste Administration, oder es ist kein Einrichtungs-Token konfiguriert. Melden Sie sich stattdessen an.",
+      "title": "Die Einrichtung ist geschlossen"
+    },
+    "idempotency_key_conflict": {
+      "message": "Diese Aktion wurde schon mit anderem Inhalt gesendet. Laden Sie den Thread neu und führen Sie sie erneut aus.",
+      "title": "Zweimal mit Änderungen gesendet"
+    },
+    "illegal_state_transition": {
+      "message": "Das Element hat sich geändert, seit Sie es geöffnet haben. Laden Sie es neu, um den aktuellen Stand zu sehen.",
+      "title": "Dieser Schritt ist gerade nicht möglich"
+    },
+    "internal_error": {
+      "message": "Das liegt nicht an Ihnen. Versuchen Sie es erneut und melden Sie den Fehler, wenn er bestehen bleibt.",
+      "title": "Auf dem Server ist ein Fehler aufgetreten"
+    },
+    "invalid_credentials": {
+      "message": "E-Mail-Adresse, Passwort oder Token stimmen nicht.",
+      "title": "Anmeldung fehlgeschlagen"
+    },
+    "invalid_fork_point": {
+      "message": "Eine Abzweigung kann nicht mitten in einem laufenden Zug beginnen. Zweigen Sie bei einer Nachricht oder einem fertigen Ergebnis ab.",
+      "title": "Hier kann nicht abgezweigt werden"
+    },
+    "invalid_identifier": {
+      "message": "Der Link oder die Eingabe enthält eine ID in einer Form, die DMW nicht verwendet. Prüfen Sie sie und versuchen Sie es erneut.",
+      "title": "Diese ID ist ungültig"
+    },
+    "invalid_value": {
+      "message": "Einer der Werte erfüllt die Regeln des Servers nicht. Korrigieren Sie ihn und versuchen Sie es erneut.",
+      "title": "Ein Wert wurde nicht angenommen"
+    },
+    "invalid_version_reference": {
+      "message": "Eine Version wird als ID@Version geschrieben. Prüfen Sie den Link oder die Eingabe und versuchen Sie es erneut.",
+      "title": "Diese Versionsangabe ist ungültig"
+    },
+    "last_project_administrator": {
+      "message": "Jedes Projekt braucht mindestens eine Projektadministration. Ernennen Sie zuerst jemand anderen.",
+      "title": "Die letzte Projektadministration muss bleiben"
+    },
+    "malformed_request": {
+      "message": "Die App hat etwas gesendet, das der Server nicht lesen konnte. Laden Sie die Seite neu und versuchen Sie es erneut.",
+      "title": "Die Anfrage war nicht lesbar"
+    },
+    "method_not_allowed": {
+      "message": "App und Server passen womöglich nicht zusammen. Laden Sie die Seite neu und versuchen Sie es erneut.",
+      "title": "Der Server erlaubt diese Aktion nicht"
+    },
+    "model_unavailable": {
+      "message": "Der Agent oder die API auf dem PC des Hosts bietet das gewählte Modell nicht an. Der Host kann ein anderes wählen.",
+      "title": "Modell nicht verfügbar"
+    },
+    "output_invalid": {
+      "message": "Das Ergebnis passt nicht zum Ausgabeformat des Schritts. Die Details sagen, was falsch ist.",
+      "title": "Ergebnis ungültig"
+    },
+    "permission_denied": {
+      "message": "Ihre Rolle erlaubt das in diesem Projekt nicht. Fragen Sie die Projektadministration, wenn Sie es brauchen.",
+      "title": "Nicht erlaubt"
+    },
+    "permission_profile_unknown": {
+      "message": "Der Connector des Hosts hat kein Berechtigungsprofil dieses Namens. Der Host kann eines wählen, das er meldet.",
+      "title": "Unbekanntes Berechtigungsprofil"
+    },
+    "project_creation_not_allowed": {
+      "message": "Diese Installation lässt Mitglieder keine Projekte anlegen. Bitten Sie eine Administratorin oder einen Administrator, eines anzulegen und Sie aufzunehmen.",
+      "title": "Hier legen nur Administratoren Projekte an"
+    },
+    "project_limit_reached": {
+      "message": "Sie haben so viele Projekte angelegt, wie diese Installation erlaubt. Bitten Sie eine Administratorin oder einen Administrator, ein weiteres für Sie anzulegen.",
+      "title": "Projektgrenze erreicht"
+    },
+    "provider_rate_limited": {
+      "message": "Der Modellanbieter bittet, langsamer zu machen. Versuchen Sie es gleich noch einmal.",
+      "title": "Anbieterlimit erreicht"
+    },
+    "provider_request_failed": {
+      "message": "Der Modellanbieter hat mit einem Fehler geantwortet. Die Details sagen, was er gemeldet hat.",
+      "title": "Anfrage an den Anbieter fehlgeschlagen"
+    },
+    "rate_limited": {
+      "message": "Warten Sie einige Minuten und versuchen Sie es dann erneut.",
+      "title": "Zu viele Anfragen"
+    },
+    "request_validation_failed": {
+      "message": "Einige Werte fehlen oder haben die falsche Form. Prüfen Sie die Eingabe und versuchen Sie es erneut.",
+      "title": "Die Eingabe wurde nicht angenommen"
+    },
+    "resource_already_exists": {
+      "message": "Etwas mit diesem Namen oder dieser Adresse gibt es bereits. Wählen Sie einen anderen oder nutzen Sie das Vorhandene.",
+      "title": "Gibt es schon"
+    },
+    "resource_not_found": {
+      "message": "Das Gesuchte gibt es nicht, oder nicht in dieser Version. Prüfen Sie den Link oder die Referenz.",
+      "resourceKinds": {
+        "connector": "Diesen Connector gibt es nicht, oder er gehört nicht Ihnen. Laden Sie die Liste der Connectors neu.",
+        "device_authorization": "Zu diesem Code gibt es keine Kopplung. Vergleichen Sie ihn mit dem Code, den Ihr Connector zeigt. Wurde der Connector beendet oder neu gestartet, starten Sie die Kopplung auf dem PC erneut.",
+        "entry": "Der Thread hat keinen Eintrag mit dieser Nummer.",
+        "host_offer": "Dieses Host-Angebot gibt es nicht, oder es ist nicht für Sie. Bitten Sie den Host, es erneut zu senden.",
+        "ontology_term": "Diese Version der Ontologie enthält diesen Begriff nicht. Er wurde vielleicht später hinzugefügt oder entfernt; wählen Sie eine andere Version.",
+        "thread": "Es gibt keinen Thread mit dieser ID, oder Sie dürfen ihn nicht lesen. Prüfen Sie den Link oder die Referenz.",
+        "turn": "Diesen Zug gibt es in dem Thread nicht. Laden Sie den Thread neu."
+      },
+      "title": "Nicht gefunden"
+    },
+    "review_acknowledgement_required": {
+      "message": "In dieser Version schlagen Prüfungen fehl oder Konflikte sind offen. Setze die Bestätigung und begründe, warum das Übernehmen richtig ist.",
+      "title": "Offene Befunde brauchen deine Bestätigung"
+    },
+    "review_approvals_missing": {
+      "message": "Jedes geänderte Element braucht in dieser Version die Freigabe einer seiner Kuratorinnen oder Kuratoren, bevor es übernommen werden kann.",
+      "title": "Freigaben fehlen"
+    },
+    "review_decision_stale": {
+      "message": "Seit du ihn geöffnet hast, wurde etwas hinzugefügt oder neu geprüft. Lade neu, sieh dir die neue Version an und entscheide erneut.",
+      "title": "Der Änderungssatz hat sich geändert"
+    },
+    "route_not_found": {
+      "message": "Dieser Server hat für diese Aktion keinen Endpunkt. Womöglich ist die App neuer als der Server.",
+      "title": "Der Server bietet das noch nicht an"
+    },
+    "secret_detected": {
+      "message": "Der Text enthält etwas, das wie ein Schlüssel, ein Token oder ein Passwort aussieht. Entfernen Sie es und senden Sie erneut; Geheimnisse kommen nie in einen Thread.",
+      "title": "Sieht nach einem Geheimnis aus"
+    },
+    "segmentation_configuration_invalid": {
+      "message": "Die Segmentierungskonfiguration enthält einen Fehler. Die Erklärung unten nennt die Regel oder das Muster.",
+      "title": "Die Segmentierung wurde nicht angenommen"
+    },
+    "self_registration_closed": {
+      "message": "Diese Installation legt Konten nur auf Einladung an. Fragen Sie eine Administratorin oder einen Administrator.",
+      "title": "Registrierung geschlossen"
+    },
+    "stored_content_invalid": {
+      "message": "Der Server hat gespeicherten Inhalt gefunden, den er nicht lesen kann. Bitte melden Sie das mit der Referenz unten.",
+      "title": "Gespeicherter Inhalt ist nicht lesbar"
+    },
+    "stored_data_invalid": {
+      "message": "DMW gibt diese Daten nicht aus, weil sie nicht mehr zu ihrer aufgezeichneten Prüfsumme passen. Melde das einer Administratorin oder einem Administrator.",
+      "title": "Gespeicherte Daten sind beschädigt"
+    },
+    "thread_busy": {
+      "message": "Ein Zug des Agenten läuft oder ein Schritt wartet auf eine Antwort. Warten Sie den Zug ab oder brechen Sie ihn ab, oder beantworten Sie den Schritt, und versuchen Sie es erneut.",
+      "title": "Der Thread ist beschäftigt"
+    },
+    "thread_log_conflict": {
+      "message": "Jemand hat im Thread geschrieben, während Sie ihn geändert haben. Sehen Sie sich die neuesten Einträge an und versuchen Sie es erneut.",
+      "title": "Der Thread ist weitergelaufen"
+    },
+    "thread_log_invalid": {
+      "message": "Der Server hat Einträge gefunden, die nicht zusammenpassen. Bitte melden Sie das mit der Anfragereferenz.",
+      "title": "Thread-Protokoll beschädigt"
+    },
+    "thread_not_live": {
+      "message": "Der Connector des Hosts ist offline, also kann gerade nur der Host schreiben. Zweigen Sie den Thread ab, um selbst weiterzumachen.",
+      "title": "Der Thread ist nicht live"
+    },
+    "tool_call_limit_exceeded": {
+      "message": "Der Agent hat öfter Werkzeuge aufgerufen, als dieser Zug erlaubt, und wurde gestoppt.",
+      "title": "Zu viele Werkzeugaufrufe"
+    },
+    "tool_not_allowed": {
+      "message": "Der Agent wollte ein DMW-Werkzeug nutzen, das dieser Zug nicht nutzen darf.",
+      "title": "Werkzeug nicht erlaubt"
+    },
+    "turn_interrupted": {
+      "message": "Der Connector wurde während des Zugs neu gestartet. Der Zug hat den Anbieter vielleicht erreicht, deshalb wird er nicht von selbst wiederholt; führen Sie ihn bei Bedarf erneut aus.",
+      "title": "Zug unterbrochen"
+    },
+    "turn_timed_out": {
+      "message": "Der Zug lief länger als erlaubt und wurde gestoppt.",
+      "title": "Zug dauerte zu lange"
+    },
+    "unknown": {
+      "message": "Der Server meldet den Code „{{code}}“ (HTTP {{status}}), den diese Version der App noch nicht kennt.",
+      "title": "Der Server meldet ein Problem"
+    }
+  },
+  "requestReference": "Wenn Sie das melden, nennen Sie bitte die Referenz {{requestId}}.",
+  "retry": "Erneut versuchen",
+  "serverUnreachable": {
+    "message": "Prüfen Sie, ob der DMW-Server läuft und dieser Rechner online ist, und versuchen Sie es erneut.",
+    "title": "Der Server antwortet nicht"
+  },
+  "technicalDetail": "Erklärung des Servers: {{detail}}",
+  "unexpected": {
+    "message": "Der Fehler wurde in der Browser-Konsole protokolliert. Laden Sie die Seite neu und melden Sie den Fehler, wenn er wieder auftritt.",
+    "title": "In der App ist etwas schiefgegangen"
+  },
+  "unexpectedResponse": {
+    "message": "Der Server hat geantwortet (HTTP {{status}}), aber nicht in der Form, die diese App erwartet. App und Server passen womöglich nicht zusammen.",
+    "title": "Die Antwort des Servers ist nicht lesbar"
+  }
+}

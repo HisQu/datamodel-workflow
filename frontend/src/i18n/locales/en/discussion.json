@@ -1,0 +1,23 @@
+{
+  "asIssue": "Open as an issue (first line is the title)",
+  "empty": "No comments yet.",
+  "issueActions": {
+    "reopen": "Reopen",
+    "resolve": "Resolve"
+  },
+  "issueReasons": {
+    "reopen": "Reopened.",
+    "resolve": "Resolved."
+  },
+  "issueStates": {
+    "open": "Open",
+    "resolved": "Resolved"
+  },
+  "openIssue": "Open issue",
+  "openedBy": "Opened by {{name}}",
+  "placeholder": "Write a comment (Markdown)",
+  "replyPlaceholder": "Reply to this issue",
+  "send": "Comment",
+  "termTitle": "Comments and issues on this term",
+  "title": "Comments and issues"
+}

@@ -1,0 +1,66 @@
+{
+  "cta": {
+    "action": "Anmelden",
+    "desc": "Machen Sie gemeinsam mit Ihren Kolleginnen und Kollegen aus Ihren Quellen strukturiertes, wiederverwendbares Wissen.",
+    "title": "Bereit?"
+  },
+  "features": {
+    "items": [
+      {
+        "desc": "Gehen Sie das Korpus Dokument für Dokument durch oder öffnen Sie ein Dokument in einer genauen Version.",
+        "title": "Dokumente finden"
+      },
+      {
+        "desc": "Markieren Sie Entitäten einheitlich nach gemeinsamen Richtlinien. Jede Annotation hält fest, wie sie entstand.",
+        "title": "Präzise annotieren"
+      },
+      {
+        "desc": "Erstellen Sie eine formale Ontologie der Strukturen und Beziehungen in Ihren Dokumenten.",
+        "title": "Wissen modellieren"
+      },
+      {
+        "desc": "Teilen Sie Threads mit Kolleginnen und Kollegen, prüfen Sie Änderungen vor der Übernahme und behalten Sie jede Version.",
+        "title": "Zusammenarbeiten"
+      }
+    ],
+    "title": "Das können Sie tun"
+  },
+  "footer": {
+    "project": "Teil des HisQu-Projekts für Digital Humanities"
+  },
+  "header": {
+    "subtitle": "Wissen aus Ihren Quellen modellieren, gemeinsam und Schritt für Schritt",
+    "title": "DMW"
+  },
+  "hero": {
+    "line1": "Arbeiten Sie mit Ihrem Korpus in einer gemeinsamen, versionierten Umgebung.",
+    "line2": "Annotieren Sie Dokumente, bauen Sie eine Ontologie auf und prüfen Sie sie an den Quellen, unterstützt von Agenten bei jedem Schritt.",
+    "more": "Mehr erfahren",
+    "start": "Jetzt starten",
+    "title": "Aus Dokumenten strukturiertes Wissen machen"
+  },
+  "heroCard": {
+    "annotatedDesc": "Personen, Orte, Daten …",
+    "annotatedTitle": "Annotierte Entitäten",
+    "doc": "Ein Dokument",
+    "modelDesc": "Beziehungen und Struktur",
+    "modelTitle": "Wissensmodell"
+  },
+  "workflow": {
+    "steps": [
+      {
+        "desc": "Holen Sie ein Korpus herein und teilen Sie es in die Abschnitte, mit denen Sie arbeiten. Jedes Dokument behält seine Versionen.",
+        "title": "Quellen importieren"
+      },
+      {
+        "desc": "Markieren Sie Personen, Orte, Daten und Ereignisse, von Hand oder mit einem Agenten, nach gemeinsamen Richtlinien.",
+        "title": "Entitäten annotieren"
+      },
+      {
+        "desc": "Modellieren Sie Klassen und Relationen, prüfen Sie sie mit Kompetenzfragen und begutachten Sie jede Änderung gemeinsam.",
+        "title": "Ontologie aufbauen"
+      }
+    ],
+    "title": "So funktioniert es"
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "allItems": "Alle Einträge",
+  "chunkState": {
+    "empty": "keine Annotationen",
+    "failed": "fehlgeschlagen",
+    "proposed": "vorgeschlagen",
+    "proposing": "wird vorgeschlagen"
+  },
+  "chunk_one": "Änderungssatz {{number}} ({{count}} Eintrag)",
+  "chunk_other": "Änderungssatz {{number}} ({{count}} Einträge)",
+  "chunks": "Änderungssätze zur Prüfung",
+  "column": {
+    "attempt": "Versuch",
+    "state": "Zustand",
+    "unit": "Dokument oder Segment",
+    "usage": "Verbraucht"
+  },
+  "concurrencyInForce_one": "{{count}} gleichzeitig",
+  "concurrencyInForce_other": "{{count}} gleichzeitig",
+  "connectorOffline": "Connector offline",
+  "connectorOnline": "Connector online",
+  "control": {
+    "cancel": "Lauf abbrechen",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "start": "Starten"
+  },
+  "costSoFar": "Bisher verbraucht",
+  "eta": "Restzeit",
+  "filter": "Einträge zeigen",
+  "held": "wartet: der Anbieter bittet um Pause, oder das Budget der Route ist aufgebraucht",
+  "heldUntil": "bis {{time}}",
+  "humanSteps": {
+    "queue": "In jedem Thread auf eine Person warten",
+    "skip": "Überspringen: am Ende prüfen"
+  },
+  "itemState": {
+    "cancelled": "Abgebrochen",
+    "done": "Fertig",
+    "failed": "Fehlgeschlagen",
+    "pending": "Wartet",
+    "running": "Läuft",
+    "waiting_for_human": "Wartet auf eine Person"
+  },
+  "items": "Einträge",
+  "list": {
+    "progress_one": "{{done}} fertig, {{failed}} fehlgeschlagen, von {{count}}",
+    "progress_other": "{{done}} fertig, {{failed}} fehlgeschlagen, von {{count}}",
+    "title": "Läufe"
+  },
+  "nextPage": "Weiter",
+  "ofTotal_one": "von {{count}} Eintrag",
+  "ofTotal_other": "von {{count}} Einträgen",
+  "openThread": "Thread",
+  "pauseReason": {
+    "connector_offline": "der Connector ist offline",
+    "item_withdrawn": "ein Element, das der Workflow ausführt, wurde zurückgezogen; kein weiterer Eintrag kann laufen",
+    "repeated_failures": "mehrere Einträge in Folge fehlgeschlagen; erst nachsehen, dann weiter",
+    "requested": "von dir pausiert",
+    "route_blocked": "Schlüssel oder Guthaben der Route wurde abgelehnt"
+  },
+  "previousPage": "Zurück",
+  "retry": "Erneut versuchen",
+  "review": "Prüfen",
+  "setConcurrency": "Setzen",
+  "start": {
+    "apiKeyRoute": "API-Schlüssel, für Läufe empfohlen",
+    "batchTitle": "Titel",
+    "changeSets": "Vorschläge",
+    "chosenDocuments": "Ausgewählte Dokumente (nach Schlüssel)",
+    "chunkSize": "Einträge pro Änderungssatz",
+    "chunked": "Änderungssätze zu je N Einträgen",
+    "concurrency": "Gleichzeitig",
+    "concurrencyDefault": "so viele der Connector erlaubt",
+    "connectorHint": "Jeder Modellaufruf läuft auf deinem Connector. Geht er offline, pausiert der Lauf und setzt fort, sobald er zurück ist; fertige Aufrufe werden nie wiederholt.",
+    "documents": "Welche Dokumente",
+    "field": "Feld",
+    "humanSteps": "Schritte, die eine Person brauchen",
+    "keysPlaceholder": "Ein Dokumentschlüssel pro Zeile",
+    "many": "viele Dokumente",
+    "metadata": "Dokumente mit einem Metadatenwert",
+    "open": "Auf viele Dokumente anwenden",
+    "perItem": "Ein Änderungssatz pro Eintrag",
+    "preview": "Zeigen, worauf er läuft",
+    "problem": {
+      "noDocuments": "Nenne mindestens einen Dokumentschlüssel.",
+      "noMetadata": "Nenne ein Metadatenfeld und seinen Wert.",
+      "segmentType": "Ein Segmenttyp besteht aus Kleinbuchstaben, Ziffern und Unterstrichen."
+    },
+    "route": "Route",
+    "routeHint": "Ein API-Schlüssel hat ein eigenes, abgerechnetes Kontingent; ein Abo-Agent teilt deine persönlichen Limits. Beide laufen auf deinem Connector.",
+    "segmentType": "Nur Segmente dieses Typs (optional)",
+    "segmentTypePlaceholder": "zum Beispiel scene",
+    "starting": "Wird gestartet…",
+    "submit": "Lauf starten",
+    "subscriptionRoute": "Abo-Agent",
+    "subtitle": "Ein Thread pro Dokument oder Segment, mit Workflow, Route und Profil dieses Threads, auf deinem Connector.",
+    "threadRoute": "Die Route des geprüften Threads",
+    "title": "Diesen Workflow auf viele Dokumente anwenden",
+    "units_one": "{{count}} Eintrag",
+    "units_other": "{{count}} Einträge",
+    "value": "Wert",
+    "wholeCorpus": "Die ganze Korpusversion"
+  },
+  "state": {
+    "cancelled": "Abgebrochen",
+    "completed": "Abgeschlossen",
+    "failed": "Mit Fehlern beendet",
+    "paused": "Pausiert",
+    "planned": "Geplant",
+    "running": "Läuft"
+  },
+  "unknown": "noch nicht bekannt",
+  "workflow": "Workflow"
+}

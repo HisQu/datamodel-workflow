@@ -1,0 +1,221 @@
+{
+  "changes": {
+    "added": "neu",
+    "modified": "geändert",
+    "removed": "entfernt"
+  },
+  "checks": {
+    "kinds": {
+      "competency_question": "Frage",
+      "consistency": "Konsistenz",
+      "shapes": "Shapes",
+      "unsatisfiable_classes": "Unerfüllbare Klassen"
+    },
+    "notRun": "Diese Version wurde nicht geprüft.",
+    "process": "Prozessprüfungen",
+    "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Eine Verletzung musst du beim Zusammenführen bestätigen.",
+    "status": {
+      "cannot_run": "Nicht ausführbar",
+      "fail": "Fehlgeschlagen",
+      "pass": "Bestanden"
+    },
+    "title": "Prüfungen dieser Version"
+  },
+  "conflicts": {
+    "none": "Diese Änderung berührt nichts, worauf sich andere Elemente stützen.",
+    "notRun": "Die Konfliktprüfung ist für diese Version noch nicht gelaufen.",
+    "regressed": "Die Prüfung {{check}} war erfolgreich und schlägt jetzt fehl.",
+    "renamedTo": "Jetzt vermutlich {{term}}.",
+    "rerun": "Erneut prüfen",
+    "rules": "Regeln {{version}}",
+    "title": "Konflikte mit früheren Entscheidungen",
+    "unused": "{{term}}: {{changes}}; nichts Verbundenes verwendet es.",
+    "uses": "verwendet {{term}} ({{changes}}).",
+    "via": "über das, was es festlegt"
+  },
+  "decisions": {
+    "acknowledged": "bestätigt: {{note}}",
+    "actions": {
+      "approve": "Freigeben",
+      "request_changes": "Änderungen erbitten",
+      "scrap": "Verwerfen"
+    },
+    "by": "von {{name}} {{time}}",
+    "comment": "Dein Kommentar (nötig, um Änderungen zu erbitten oder zu verwerfen)",
+    "kinds": {
+      "approve": "Freigegeben",
+      "merge": "Übernommen",
+      "request_changes": "Änderungen erbeten",
+      "scrap": "Verworfen"
+    },
+    "none": "Noch hat niemand entschieden.",
+    "notCurator": "Du kuratierst keines der geänderten Elemente: Du kannst mitdiskutieren, aber nicht entscheiden.",
+    "outdated": "zu einer früheren Version",
+    "resubmit": "Erneut zur Prüfung einreichen",
+    "resubmitReason": "Änderungen wie erbeten vorgenommen.",
+    "title": "Entscheidungen"
+  },
+  "graphDiff": {
+    "binding": "Verbindung {{target}} ← {{source}}",
+    "bindings": "Verbindungen",
+    "inputs": "Eingaben",
+    "pipeline": "Ablauf",
+    "status": {
+      "added": "hinzugefügt",
+      "changed": "geändert",
+      "removed": "entfernt",
+      "same": "unverändert"
+    },
+    "subWorkflow": "Unter-Workflow"
+  },
+  "index": {
+    "conflicts_one": "{{count}} Konflikt",
+    "conflicts_other": "{{count}} Konflikte",
+    "empty": {
+      "merged": "Noch nichts wurde übernommen.",
+      "open": "Kein Änderungssatz ist offen.",
+      "to_review": "Nichts wartet auf deine Entscheidung."
+    },
+    "intro": "Jede Änderung an versionierten Inhalten wird als Änderungssatz vorgeschlagen. Die Kuratorinnen und Kuratoren der geänderten Elemente entscheiden; DMW zeigt, mit welchen früheren Entscheidungen eine Änderung kollidiert.",
+    "items_one": "{{count}} Element",
+    "items_other": "{{count}} Elemente",
+    "views": {
+      "merged": "Zuletzt übernommen",
+      "open": "Offen",
+      "to_review": "Wartet auf dich"
+    },
+    "yourTurn": "deine Entscheidung"
+  },
+  "item": {
+    "added_one": "{{count}} Aussage hinzugefügt",
+    "added_other": "{{count}} Aussagen hinzugefügt",
+    "approvedBy": "freigegeben von {{names}}",
+    "axiom": "ein Axiom",
+    "changedFields": "Geänderte Felder: {{fields}}",
+    "discussion": "Diskussion dieses Elements",
+    "fieldDiff": "Geänderte Felder",
+    "graphDiff": "Workflow-Graph",
+    "loadingDefinition": "Beide Versionen werden gelesen…",
+    "loadingText": "Die Texte werden geladen …",
+    "lookedAt": "Habe ich angesehen",
+    "notApproved": "noch nicht freigegeben",
+    "openNew": "Vorgeschlagene Version öffnen",
+    "openOld": "Vorherige Version öffnen",
+    "removed_one": "{{count}} Aussage entfernt",
+    "removed_other": "{{count}} Aussagen entfernt",
+    "textFields": {
+      "body": "Anleitung",
+      "content": "Inhalt",
+      "description": "Beschreibung",
+      "text": "Text"
+    },
+    "wholeAdded": "Neues Element: Öffnen Sie es, um die ganze Definition zu lesen.",
+    "wholeRemoved": "Entferntes Element: Öffnen Sie die frühere Version, um es zu lesen."
+  },
+  "kinds": {
+    "artifact": "Artefakt",
+    "capability_overrides": "Capability-Overrides",
+    "competency_question": "Kompetenzfrage",
+    "few_shot_example": "Few-Shot-Beispiel",
+    "label_list": "Labelliste",
+    "ontology_module": "Ontologiemodul",
+    "prompt": "Prompt",
+    "shapes": "Shapes",
+    "skill": "Skill",
+    "step": "Schritt",
+    "tool": "Werkzeug",
+    "workflow": "Workflow"
+  },
+  "levels": {
+    "check": "Prüfen",
+    "checkExplained_one": "{{count}} zum Ansehen: etwas, worauf es sich stützt, hat seine Bedeutung geändert",
+    "checkExplained_other": "{{count}} zum Ansehen: etwas, worauf sie sich stützen, hat seine Bedeutung geändert",
+    "conflict": "Konflikt",
+    "conflictExplained_one": "{{count}} braucht eine Prüfung: etwas, worauf es sich stützt, fehlt oder widerspricht",
+    "conflictExplained_other": "{{count}} brauchen eine Prüfung: etwas, worauf sie sich stützen, fehlt oder widerspricht",
+    "info": "Info",
+    "infoExplained_one": "{{count}} zur Information: nichts Verbundenes verwendet es",
+    "infoExplained_other": "{{count}} zur Information: nichts Verbundenes verwendet sie"
+  },
+  "lifecycle": {
+    "deprecatedNote": "Läuft noch, aber neue Pins werden gemeldet. Wechsle zum Ersatz.",
+    "noReplacement": "Nichts ersetzt es.",
+    "reason": "Grund: {{reason}}",
+    "replacedBy": "Ersetzt durch Element {{itemId}}.",
+    "retiredNote": "Startet keinen neuen Thread und keinen neuen Batch; laufende Arbeit endet normal, und ihre Ergebnisse bleiben gültig.",
+    "state": {
+      "active": "Aktiv",
+      "deprecated": "Veraltet",
+      "draft": "Entwurf",
+      "retired": "Stillgelegt",
+      "withdrawn": "Zurückgezogen"
+    },
+    "withdrawnNote": "Als falsch oder unsicher zurückgezogen: nichts führt es mehr aus, und laufende Threads halten vor ihrem nächsten Turn an. Seine Ergebnisse stehen zur erneuten Prüfung an."
+  },
+  "merge": {
+    "acknowledge": "Ich habe die {{conflicts}} offenen Konflikte und {{checks}} fehlgeschlagenen oder fehlenden Prüfungen gesehen und übernehme trotzdem.",
+    "action": "Diese Version übernehmen",
+    "defaultReason": "Von den Kuratorinnen und Kuratoren freigegeben.",
+    "note": "Warum das Übernehmen trotzdem richtig ist (wird mit gespeichert)",
+    "title": "Übernehmen",
+    "waiting_one": "{{count}} Element braucht noch die Freigabe seiner Kuratorin oder seines Kurators.",
+    "waiting_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren."
+  },
+  "page": {
+    "back": "Alle Reviews",
+    "changes_one": "{{count}} geändertes Element",
+    "changes_other": "{{count}} geänderte Elemente",
+    "discussion": "Diskussion des ganzen Änderungssatzes",
+    "proposed": "Vorgeschlagen von {{name}} {{time}}",
+    "savedFrom": "Gespeichert aus Thread",
+    "termDiscussions": "Kommentare und Issues zu den berührten Begriffen",
+    "threadEntry": "Eintrag {{number}}"
+  },
+  "predicates": {
+    "allValuesFrom": "auf nur",
+    "comment": "wird beschrieben als",
+    "disjointWith": "ist nie zugleich",
+    "domain": "gilt für",
+    "equivalentClass": "ist dasselbe wie",
+    "inverseOf": "ist die Umkehrung von",
+    "label": "heißt",
+    "onProperty": "schränkt ein",
+    "range": "verweist auf",
+    "someValuesFrom": "auf mindestens ein",
+    "subClassOf": "ist eine Art von",
+    "subPropertyOf": "ist eine engere Form von",
+    "type": "ist ein"
+  },
+  "states": {
+    "merged": "Übernommen",
+    "open": "Offen",
+    "scrapped": "Verworfen",
+    "sent_back": "Zurückgeschickt"
+  },
+  "summary": {
+    "approvalsMissing_one": "{{count}} Element braucht noch die Freigabe einer Kuratorin oder eines Kurators",
+    "approvalsMissing_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren",
+    "blocking_one": "{{count}} Befund braucht Aufmerksamkeit vor dem Übernehmen",
+    "blocking_other": "{{count}} Befunde brauchen Aufmerksamkeit vor dem Übernehmen",
+    "closed": {
+      "merged": "Dieser Änderungssatz ist übernommen: Seine Elemente sind neue feste Versionen. Die Befunde unten zeigen den Stand der übernommenen Version.",
+      "scrapped": "Dieser Änderungssatz ist verworfen. Beitragende können ihn wieder öffnen."
+    },
+    "levels": "{{conflict}} Konflikte · {{check}} zu prüfen · {{info}} zur Information",
+    "nextOpen": "Nächstes offenes Element",
+    "notConflictChecked": "Noch nicht auf Konflikte geprüft",
+    "nothingBlocking": "Keine Konflikte und keine fehlgeschlagenen Prüfungen",
+    "openItems_one": "{{count}} Element zum Ansehen",
+    "openItems_other": "{{count}} Elemente zum Ansehen"
+  },
+  "termChanges": {
+    "added": "neu",
+    "definition_changed": "Definition geändert",
+    "hierarchy_changed": "Ober- oder Unterklassen geändert",
+    "label_changed": "Bezeichnung geändert",
+    "other_changed": "geändert",
+    "removed": "entfernt",
+    "renamed": "umbenannt",
+    "signature_changed": "Domäne, Wertebereich oder Einschränkung geändert"
+  }
+}

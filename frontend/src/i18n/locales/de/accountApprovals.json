@@ -1,0 +1,9 @@
+{
+  "approve": "Freigeben",
+  "emailConfirmed": "E-Mail bestätigt",
+  "emailNotConfirmed": "E-Mail nicht bestätigt",
+  "empty": "Keine Registrierung wartet.",
+  "registeredAt": "registriert {{time}}",
+  "reject": "Ablehnen",
+  "title": "Ausstehende Konten"
+}

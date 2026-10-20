@@ -1,0 +1,20 @@
+{
+  "description": "Aus einem Thread gespeichert.",
+  "kinds": {
+    "human_step": "Menschlicher Schritt",
+    "reply_turn": "Antwort",
+    "step_turn": "Schritt"
+  },
+  "name": "Name des Workflows",
+  "nothing": "Dieser Thread hat noch keinen abgeschlossenen Schritt und keine Antwort.",
+  "open": "Als Workflow speichern",
+  "pick": "Eintrag {{number}} verwenden",
+  "save": "Workflow vorschlagen",
+  "start": "Wie der Schritt startet",
+  "starts": {
+    "automatic": "Direkt nach dem vorigen Schritt",
+    "on_request": "Wenn ihn jemand startet"
+  },
+  "subtitle": "Die gewählten Schritte und Antworten werden ein Workflow, der zur Prüfung vorgeschlagen wird.",
+  "title": "Diesen Pfad als Workflow speichern"
+}

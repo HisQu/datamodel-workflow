@@ -1,0 +1,17 @@
+{
+  "chosen": "gewählt",
+  "create": {
+    "name": "Name",
+    "submit": "Projekt anlegen",
+    "title": "Neues Projekt"
+  },
+  "emptyForAdministrator": "Es gibt noch keine Projekte. Legen Sie unten das erste an.",
+  "emptyForMember": "Sie sind noch in keinem Projekt Mitglied. Bitten Sie die Projektadministration, Sie aufzunehmen.",
+  "emptyForProjectCreator": "Sie sind noch in keinem Projekt Mitglied. Legen Sie unten eines an, oder bitten Sie die Projektadministration, Sie aufzunehmen.",
+  "manage": "Projekte verwalten",
+  "picker": {
+    "choose": "Projekt wählen…",
+    "label": "Projekt"
+  },
+  "title": "Projekte"
+}

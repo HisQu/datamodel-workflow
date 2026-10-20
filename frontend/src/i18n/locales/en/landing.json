@@ -1,0 +1,66 @@
+{
+  "cta": {
+    "action": "Sign in",
+    "desc": "Join your colleagues in turning your sources into structured, reusable knowledge.",
+    "title": "Ready to start?"
+  },
+  "features": {
+    "items": [
+      {
+        "desc": "Browse the corpus document by document, or open any document at an exact version.",
+        "title": "Find your documents"
+      },
+      {
+        "desc": "Mark entities consistently with shared guidelines. Every annotation records how it was made.",
+        "title": "Annotate precisely"
+      },
+      {
+        "desc": "Create a formal ontology of the structure and relations in your documents.",
+        "title": "Model knowledge"
+      },
+      {
+        "desc": "Share Threads with colleagues, review changes before they are merged, and keep every version.",
+        "title": "Work together"
+      }
+    ],
+    "title": "What you can do"
+  },
+  "footer": {
+    "project": "Part of the HisQu project for Digital Humanities"
+  },
+  "header": {
+    "subtitle": "Model knowledge from your sources, together and step by step",
+    "title": "DMW"
+  },
+  "hero": {
+    "line1": "Work with your corpus in a shared, versioned environment.",
+    "line2": "Annotate documents, build an ontology, and check it against the sources, with agents that help at every step.",
+    "more": "Learn more",
+    "start": "Get started",
+    "title": "Turn documents into structured knowledge"
+  },
+  "heroCard": {
+    "annotatedDesc": "People, places, dates…",
+    "annotatedTitle": "Annotated entities",
+    "doc": "A document",
+    "modelDesc": "Relations and structure",
+    "modelTitle": "Knowledge model"
+  },
+  "workflow": {
+    "steps": [
+      {
+        "desc": "Bring in a corpus and split it into the segments you work with. Every document keeps its versions.",
+        "title": "Import your sources"
+      },
+      {
+        "desc": "Mark people, places, dates and events, by hand or with an agent, following shared guidelines.",
+        "title": "Annotate entities"
+      },
+      {
+        "desc": "Model classes and relations, check them against competency questions, and review every change together.",
+        "title": "Build the ontology"
+      }
+    ],
+    "title": "How it works"
+  }
+}

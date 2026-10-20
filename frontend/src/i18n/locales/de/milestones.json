@@ -1,0 +1,10 @@
+{
+  "comingIn": "Kommt mit Meilenstein {{milestone}}",
+  "features": {
+    "issueReports": {
+      "details": "Meldungen und Kommentare lassen sich dann an jedes Element hängen: ein Dokument, einen Ontologie-Begriff, einen Thread-Eintrag oder eine Version.",
+      "summary": "Problemmeldungen gehen dann in DMWs eigene Liste."
+    }
+  },
+  "notScheduled": "Noch nicht eingeplant"
+}

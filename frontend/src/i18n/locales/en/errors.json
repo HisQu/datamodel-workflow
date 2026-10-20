@@ -1,0 +1,301 @@
+{
+  "featureUnavailable": {
+    "message": "This arrives with milestone {{milestone}}.",
+    "title": "Not available yet",
+    "unscheduledMessage": "No milestone is set for this yet."
+  },
+  "invalidAddress": {
+    "message": "“{{address}}” does not name a page or an item of DMW. Check the link, or use the sections above.",
+    "title": "Nothing to open at this address"
+  },
+  "problem": {
+    "account_disabled": {
+      "message": "An administrator has disabled this account. Ask them if you need access again.",
+      "title": "This account is disabled"
+    },
+    "account_pending": {
+      "message": "Confirm your email address with the link we sent, or wait until an administrator approves your account.",
+      "title": "Account not active yet"
+    },
+    "agent_failed": {
+      "message": "The agent stopped with an error. The details say what it reported.",
+      "title": "The agent failed"
+    },
+    "agent_session_unavailable": {
+      "message": "The agent's session on the host's PC is gone. The turn runs again in a fresh session; nothing was paid.",
+      "title": "Agent session ended"
+    },
+    "agent_unavailable": {
+      "message": "The chosen agent is not installed, not logged in or not working on the host's PC.",
+      "title": "Agent not available"
+    },
+    "authentication_required": {
+      "message": "Your session has ended or you are not signed in. Sign in and try again.",
+      "title": "Please sign in"
+    },
+    "capability_mismatch": {
+      "message": "The chosen model lacks what the step needs. Choose another agent or model for this Thread.",
+      "title": "The model cannot do this step"
+    },
+    "configuration_invalid": {
+      "message": "Its configuration has an error. Please tell the person who runs this DMW installation.",
+      "title": "The server is set up incorrectly"
+    },
+    "connector_busy": {
+      "message": "The connector runs as many turns as it may. The turn is sent again when one finishes.",
+      "title": "Connector busy"
+    },
+    "connector_limit_reached": {
+      "message": "Your account has as many active connectors as it may have. Revoke one you no longer use under Profile → Connectors, then approve again.",
+      "title": "Too many connectors"
+    },
+    "connector_lost": {
+      "message": "The connector stopped answering during the turn. The turn may have reached the provider, so it is not repeated by itself.",
+      "title": "Connector lost"
+    },
+    "connector_offline": {
+      "message": "That connector is not running. Start it on your PC, then try again.",
+      "title": "Connector offline"
+    },
+    "content_limit_exceeded": {
+      "message": "This is larger than the server allows. Split it into smaller parts, or ask the person who runs DMW to raise the limit.",
+      "title": "Too large"
+    },
+    "content_store_failed": {
+      "message": "The server could not write to its content store. Nothing was changed. Try again; if it keeps happening, please report it.",
+      "title": "The content could not be saved"
+    },
+    "content_version_conflict": {
+      "message": "A newer version exists than the one you started from. Reload, check the latest version and try again.",
+      "title": "Someone changed this in the meantime"
+    },
+    "context_limit_exceeded": {
+      "message": "The step's input is larger than the model can take. Narrow the step's input or choose a model with a larger context.",
+      "title": "Too much input"
+    },
+    "corpus_import_invalid": {
+      "message": "Each line must be one JSON object with a key and a text, and keys must be unique. The explanation below names the line.",
+      "title": "The import file was not accepted"
+    },
+    "csrf_token_invalid": {
+      "message": "Your session may have changed in another tab. Reload the page and try again.",
+      "title": "The request was not accepted"
+    },
+    "dataset_member_invalid": {
+      "message": "Only accepted extraction results of this project can be part of a dataset version.",
+      "title": "Not a member"
+    },
+    "dataset_version_conflict": {
+      "message": "Someone created a version of this dataset meanwhile. Reload it and try again.",
+      "title": "Another version came first"
+    },
+    "definition_invalid": {
+      "message": "The Workflow, step or prompt does not fit its format. The details say what to fix.",
+      "title": "Definition not valid"
+    },
+    "dependency_unavailable": {
+      "message": "This is usually temporary. Wait a moment and try again.",
+      "title": "The server cannot reach its database"
+    },
+    "email_link_invalid": {
+      "message": "The link is incomplete, was used already, was replaced by a newer one, or has expired. Ask for a new one.",
+      "title": "This link does not work"
+    },
+    "export_target_failed": {
+      "message": "The export target refused the data or could not be reached. The export is recorded as failed; try again.",
+      "title": "The target did not take the data"
+    },
+    "first_administrator_setup_closed": {
+      "message": "This installation has its first administrator already, or no setup token is configured. Sign in instead.",
+      "title": "Setup is closed"
+    },
+    "idempotency_key_conflict": {
+      "message": "This action was already sent with other content. Reload the Thread and do it again.",
+      "title": "Sent twice with changes"
+    },
+    "illegal_state_transition": {
+      "message": "The item has changed since you opened it. Reload it to see its current state.",
+      "title": "This step is not possible right now"
+    },
+    "internal_error": {
+      "message": "Nothing you did caused this. Try again; if it keeps happening, please report it.",
+      "title": "The server ran into an error"
+    },
+    "invalid_credentials": {
+      "message": "The email address, the password or the token is not correct.",
+      "title": "Sign-in failed"
+    },
+    "invalid_fork_point": {
+      "message": "A fork cannot start inside a running turn. Fork at a message or at a finished result.",
+      "title": "Cannot fork here"
+    },
+    "invalid_identifier": {
+      "message": "The link or input contains an ID in a form DMW does not use. Check it and try again.",
+      "title": "This ID is not valid"
+    },
+    "invalid_value": {
+      "message": "One of the values does not meet the server's rules. Correct it and try again.",
+      "title": "A value was not accepted"
+    },
+    "invalid_version_reference": {
+      "message": "A version is written as ID@version. Check the link or input and try again.",
+      "title": "This version reference is not valid"
+    },
+    "last_project_administrator": {
+      "message": "Every project needs at least one project administrator. Make someone else one first.",
+      "title": "The last project administrator must stay"
+    },
+    "malformed_request": {
+      "message": "The app sent something the server could not read. Reload the page and try again.",
+      "title": "The request could not be read"
+    },
+    "method_not_allowed": {
+      "message": "The app and the server may be out of step. Reload the page and try again.",
+      "title": "The server does not allow this action"
+    },
+    "model_unavailable": {
+      "message": "The agent or API on the host's PC does not offer the chosen model. The host can choose another.",
+      "title": "Model not available"
+    },
+    "output_invalid": {
+      "message": "The result does not fit the step's output format. The details say what is wrong.",
+      "title": "Result not valid"
+    },
+    "permission_denied": {
+      "message": "Your role does not allow this in this project. Ask a project administrator if you need it.",
+      "title": "Not allowed"
+    },
+    "permission_profile_unknown": {
+      "message": "The host's connector has no permission profile of that name. The host can choose one it reports.",
+      "title": "Unknown permission profile"
+    },
+    "project_creation_not_allowed": {
+      "message": "This installation does not let members create projects. Ask an administrator to create one and add you.",
+      "title": "Only administrators create projects here"
+    },
+    "project_limit_reached": {
+      "message": "You have created as many projects as this installation allows. Ask an administrator to create another one for you.",
+      "title": "Project limit reached"
+    },
+    "provider_rate_limited": {
+      "message": "The model provider asks to slow down. Try again in a moment.",
+      "title": "Provider limit reached"
+    },
+    "provider_request_failed": {
+      "message": "The model provider answered with an error. The details say what it reported.",
+      "title": "Provider request failed"
+    },
+    "rate_limited": {
+      "message": "Wait a few minutes, then try again.",
+      "title": "Too many requests"
+    },
+    "request_validation_failed": {
+      "message": "Some values are missing or have the wrong form. Check the input and try again.",
+      "title": "The input was not accepted"
+    },
+    "resource_already_exists": {
+      "message": "Something with this name or address exists already. Choose another one, or use the existing one.",
+      "title": "It exists already"
+    },
+    "resource_not_found": {
+      "message": "What you asked for does not exist, or not in this version. Check the link or the reference.",
+      "resourceKinds": {
+        "connector": "This connector does not exist, or it is not yours. Reload the list of connectors.",
+        "device_authorization": "No pairing has this code. Compare it with the code your connector shows. If the connector has stopped or restarted, start pairing again on the PC.",
+        "entry": "The Thread has no entry with this number.",
+        "host_offer": "This host offer does not exist, or it is not for you. Ask the host to send it again.",
+        "ontology_term": "This version of the ontology declares no such term. It may have been added later or removed; choose another version.",
+        "thread": "No Thread has this ID, or you may not read it. Check the link or the reference.",
+        "turn": "This turn does not exist in the Thread. Reload the Thread."
+      },
+      "title": "Not found"
+    },
+    "review_acknowledgement_required": {
+      "message": "Checks fail or conflicts are open on this version. Tick the acknowledgement and say why merging is right.",
+      "title": "Open findings need your acknowledgement"
+    },
+    "review_approvals_missing": {
+      "message": "Every changed item needs an approval by one of its curators on this version before it can be merged.",
+      "title": "Approvals are missing"
+    },
+    "review_decision_stale": {
+      "message": "Someone added to the change set or ran its checks again since you opened it. Reload, look at the new version and decide again.",
+      "title": "The change set has changed"
+    },
+    "route_not_found": {
+      "message": "This server has no endpoint for this action. The app may be newer than the server.",
+      "title": "The server does not offer this yet"
+    },
+    "secret_detected": {
+      "message": "The text contains something that looks like a key, a token or a password. Remove it and send again; secrets never enter a Thread.",
+      "title": "Looks like a secret"
+    },
+    "segmentation_configuration_invalid": {
+      "message": "The segmentation configuration has an error. The explanation below says which rule or pattern.",
+      "title": "The segmentation was not accepted"
+    },
+    "self_registration_closed": {
+      "message": "This installation creates accounts by invitation only. Ask an administrator.",
+      "title": "Registration is closed"
+    },
+    "stored_content_invalid": {
+      "message": "The server found stored content it cannot read. Please report this with the reference below.",
+      "title": "Stored content cannot be read"
+    },
+    "stored_data_invalid": {
+      "message": "DMW will not serve this data, because it no longer matches its recorded digest. Report this to an administrator.",
+      "title": "Stored data is damaged"
+    },
+    "thread_busy": {
+      "message": "An agent turn is running or a human step waits for an answer. Wait for the turn or cancel it, or answer the step, and try again.",
+      "title": "The Thread is busy"
+    },
+    "thread_log_conflict": {
+      "message": "Someone wrote in the Thread while you were changing it. Look at the latest entries and try again.",
+      "title": "The Thread moved on"
+    },
+    "thread_log_invalid": {
+      "message": "The server found entries that do not fit together. Please report this with the request reference.",
+      "title": "Thread log damaged"
+    },
+    "thread_not_live": {
+      "message": "The host's connector is offline, so only the host can write now. Fork the Thread to continue on your own.",
+      "title": "The Thread is not live"
+    },
+    "tool_call_limit_exceeded": {
+      "message": "The agent called tools more often than this turn allows, and was stopped.",
+      "title": "Too many tool calls"
+    },
+    "tool_not_allowed": {
+      "message": "The agent asked for a DMW tool this turn may not use.",
+      "title": "Tool not allowed"
+    },
+    "turn_interrupted": {
+      "message": "The connector restarted during the turn. It may have reached the provider, so it is not repeated by itself; run it again if needed.",
+      "title": "Turn interrupted"
+    },
+    "turn_timed_out": {
+      "message": "The turn ran longer than allowed and was stopped.",
+      "title": "Turn took too long"
+    },
+    "unknown": {
+      "message": "The server answered with the code “{{code}}” (HTTP {{status}}), which this version of the app does not know yet.",
+      "title": "The server reported a problem"
+    }
+  },
+  "requestReference": "If you report this, quote the reference {{requestId}}.",
+  "retry": "Try again",
+  "serverUnreachable": {
+    "message": "Check that the DMW server is running and that this computer is online, then try again.",
+    "title": "The server does not answer"
+  },
+  "technicalDetail": "Server explanation: {{detail}}",
+  "unexpected": {
+    "message": "The error was logged in the browser console. Reload the page; if it happens again, please report it.",
+    "title": "Something went wrong in the app"
+  },
+  "unexpectedResponse": {
+    "message": "The server answered (HTTP {{status}}), but not in the form this app expects. The app and the server may be out of step.",
+    "title": "The server's answer could not be read"
+  }
+}

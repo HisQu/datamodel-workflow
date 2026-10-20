@@ -1,0 +1,21 @@
+{
+  "by": "durch {{name}}",
+  "changes": {
+    "curation_granted": "ist Kuratorin oder Kurator {{scope}}",
+    "curation_revoked": "ist nicht mehr Kuratorin oder Kurator {{scope}}",
+    "membership_granted": "ist beigetreten als {{role}}",
+    "membership_revoked": "hat das Projekt verlassen",
+    "project_role_changed": "ist jetzt {{role}}"
+  },
+  "empty": "Noch hat sich keine Berechtigung geändert.",
+  "everyItemOf": "jedes Elements der Art {{kind}}",
+  "oneItemOf": "des Elements {{item}} ({{kind}})",
+  "reconstructed": "aus Einträgen, die älter sind als der Verlauf",
+  "removedAccount": "Ein entferntes Konto",
+  "roles": {
+    "contributor": "Mitwirkende Person",
+    "project_administrator": "Projektadministration",
+    "reader": "Lesende Person"
+  },
+  "title": "Verlauf der Berechtigungen"
+}

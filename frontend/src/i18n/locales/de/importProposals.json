@@ -1,0 +1,35 @@
+{
+  "changes": {
+    "added": "neu",
+    "modified": "geändert",
+    "removed": "entfernt"
+  },
+  "list": {
+    "title": "Korpusimporte"
+  },
+  "page": {
+    "columns": {
+      "change": "Änderung",
+      "characters": "Zeichen",
+      "document": "Dokument",
+      "pages": "Seiten",
+      "segments": "Segmente"
+    },
+    "corpusMoved": "Das Korpus hat eine neuere Version als die, für die dieser Import geplant wurde; er kann nicht übernommen werden. Verwirf ihn und führe den Import erneut aus.",
+    "decision": "Deine Entscheidung als Kuratorin oder Kurator des Korpus",
+    "documents_one": "{{count}} Dokument",
+    "documents_other": "{{count}} Dokumente",
+    "fileStays": "Die Quelldatei ist auf dem PC des Hosts geblieben; DMW hält ihre SHA-256 fest, damit diese Version genau diese Datei nennt.",
+    "importFile": "Importdatei",
+    "into": "Import in {{corpus}}",
+    "madeIn": "Erstellt vom Werkzeuglauf in",
+    "merge": "Übernehmen: neue Korpusversion",
+    "provenance": "Woher die Dokumente stammen",
+    "reason": "Begründung",
+    "runtime": "Laufzeit",
+    "scrap": "Verwerfen",
+    "segmentationChanged": "Der Import ändert auch die Segmentierung des Korpus.",
+    "sourceFile": "Quelldatei",
+    "tool": "Werkzeug"
+  }
+}

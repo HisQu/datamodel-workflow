@@ -1,0 +1,125 @@
+{
+  "agentStatus": {
+    "failed": "not working",
+    "not_installed": "not installed",
+    "not_logged_in": "not logged in",
+    "ready": "ready"
+  },
+  "device": {
+    "keyFingerprint": "Key fingerprint",
+    "label": "PC name",
+    "platform": "System",
+    "version": "Connector version"
+  },
+  "explanation": {
+    "keysStay": "Logins and API keys stay on that PC. They never reach the DMW server in readable form.",
+    "limits": "What an agent may do on the PC, such as reading folders or running programs, is set in the connector's configuration on that PC.",
+    "revoke": "You can revoke a connector at any time under Profile → Connectors. It can then no longer connect.",
+    "runsAgents": "A connector is a small program on a PC. Once it is paired with your account, DMW sends it work from Threads, and it runs AI agents on that PC.",
+    "title": "What a connector does",
+    "usesSubscriptions": "It works with the agent logins, subscriptions and API keys of the person who set it up on that PC, so any usage and cost falls on those."
+  },
+  "list": {
+    "activeLabel": "Active connectors",
+    "empty": "No connector is paired with your account yet.",
+    "enterCode": "Enter a code",
+    "intro": "The connectors paired with your account. Each one runs agents on one PC.",
+    "lastSeen": "Last seen {{when}}",
+    "neverSeen": "Not connected yet",
+    "noReport": "No report yet",
+    "noneActive": "No connector is active. Revoked ones are listed below.",
+    "online": "Online now",
+    "pairHint": "To pair a PC, run this on it and approve the code it shows:",
+    "pairedAt": "Paired",
+    "presence": "Presence",
+    "reported": "Agents",
+    "revoke": "Revoke",
+    "revokeConfirm": "Revoke connector",
+    "revokeConfirmMessage": "Revoke “{{label}}”? It is disconnected and can no longer connect. This cannot be undone; to use the PC again, pair it anew.",
+    "revokeConfirmTitle": "Revoke “{{label}}”",
+    "revokedAt": "Revoked",
+    "revokedTitle_one": "{{count}} revoked connector",
+    "revokedTitle_other": "{{count}} revoked connectors",
+    "revoking": "Revoking…",
+    "title": "Connectors"
+  },
+  "pairCommand": {
+    "notConfigured": "This server has no connector address configured (threads.connector_hub.public_origin), so connectors cannot pair yet. Ask its administrator."
+  },
+  "pairing": {
+    "account": "Your account",
+    "accountValue": "{{displayName}} ({{email}})",
+    "approve": "Approve pairing",
+    "approvedMessage": "“{{label}}” is now paired with your account. The connector notices this on its own at its next check; you can close this page.",
+    "approvedTitle": "Connector paired",
+    "approving": "Approving…",
+    "closed": {
+      "approved": {
+        "message": "The pairing of “{{label}}” has been approved before. If you approved it, the connector is in your list of connectors.",
+        "title": "This code was approved already"
+      },
+      "denied": {
+        "message": "The pairing of “{{label}}” has been denied. To pair this PC, start pairing again on it.",
+        "title": "This code was denied already"
+      },
+      "expired": {
+        "message": "Codes are valid for a few minutes only. To pair “{{label}}”, start pairing again on that PC.",
+        "title": "This code has expired"
+      }
+    },
+    "code": "Code",
+    "codeHelp": "Eight letters. Upper or lower case and the hyphen do not matter.",
+    "codeInvalidCharacter": "“{{character}}” never appears in a code. Codes use only these letters: {{alphabet}}.",
+    "codeLabel": "Code from the connector",
+    "codeWrongLength": "A code has eight letters; this one has {{letterCount}}.",
+    "deniedMessage": "Nothing was paired. The connector on “{{label}}” is told that the pairing was denied.",
+    "deniedTitle": "Pairing denied",
+    "deny": "Deny",
+    "denying": "Denying…",
+    "expiresAt": "Code valid until",
+    "intro": "Your connector shows a code such as WDJB-MJHT. Enter it here to see which PC asks to be paired, then approve or deny it.",
+    "lookUp": "Show the request",
+    "lookingUp": "Looking up the code…",
+    "otherCode": "Enter another code",
+    "requestTitle": "This PC asks to be paired with your account",
+    "requestedAt": "Requested",
+    "selfReported": "The PC name, system and version are what the connector reports about itself.",
+    "server": "DMW server",
+    "showConnectors": "Show your connectors",
+    "title": "Pair a connector",
+    "warningMessage": "Approve only if you have just started the connector on your PC and it shows the code {{userCode}}. If someone sent you this link or code, deny it: approving would let their PC work under your account.",
+    "warningTitle": "Approve only a pairing you started yourself"
+  },
+  "routes": {
+    "agent": "Agent (ACP)",
+    "apiKinds": {
+      "anthropic": "Anthropic",
+      "gemini": "Gemini",
+      "openai": "OpenAI",
+      "openai_compatible": "OpenAI-compatible"
+    },
+    "gta": "API routes run through GTA {{version}} ({{revision}}).",
+    "gtaNotStarted": "GTA, which runs the API routes, has not started yet.",
+    "kind": "Runs through",
+    "missingKey": "missing key",
+    "models": "Models",
+    "noFacts": "none yet",
+    "none": "None configured",
+    "providerStates": {
+      "insufficient_credits": "out of credit",
+      "invalid_key": "key refused",
+      "ok": "ready",
+      "rate_limited": "rate limited",
+      "unavailable": "provider unavailable"
+    },
+    "route": "Route",
+    "skipped": "Turns skip this route and use the Thread's next allowed route.",
+    "sources": "Capability facts",
+    "status": "Status",
+    "title": "Agents and API routes"
+  },
+  "states": {
+    "active": "Active",
+    "revoked": "Revoked"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "accountRole": "Account role",
+  "accountRoles": {
+    "administrator": "Administrator",
+    "member": "Member"
+  },
+  "displayName": "Name",
+  "email": "Email",
+  "issueBodyHelp": "Markdown is supported. Your user name is added automatically.",
+  "issueBodyLabel": "Description",
+  "issueBodyPlaceholder": "What did you do, what happened, and what did you expect?",
+  "issueReportHint": "Tell the DMW team about an error or something that is hard to use.",
+  "issueReportSending": "Sending…",
+  "issueReportSent": "Thank you. Your report was sent.",
+  "issueReportSubmit": "Send report",
+  "issueReportTitle": "Report a problem",
+  "issueTitleLabel": "Title",
+  "issueTitlePlaceholder": "Short summary of the problem",
+  "logout": "Sign out",
+  "notifySignUps": "Email me when someone signs up (when enabled for this installation)",
+  "pages": {
+    "account": "Account",
+    "accounts": "Registrations",
+    "connectors": "Connectors",
+    "label": "Profile pages"
+  },
+  "reportIssue": "Report a problem",
+  "title": "Profile"
+}

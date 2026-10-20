@@ -1,0 +1,99 @@
+{
+  "corpus": {
+    "label": "Corpus",
+    "latestVersion": "Latest version {{version}}"
+  },
+  "document": {
+    "closeOntologyBeside": "Close ontology",
+    "closeThreadBeside": "Close Thread",
+    "findingLatest": "Finding the latest version…",
+    "fullText": "Full text",
+    "loading": "Loading document…",
+    "metadata": "Metadata",
+    "noFullText": "This document has no full text.",
+    "noSegments": "This document is not split into segments.",
+    "openOntologyBeside": "Open ontology beside",
+    "resizeBeside": "Resize the document and the pane beside it",
+    "segment": "Segment {{segmentPath}}",
+    "segments": "Segments",
+    "startThread": "Start a Thread with this document",
+    "title": "{{documentKey}}",
+    "version": "Version {{version}}"
+  },
+  "import": {
+    "corpus": "Corpus",
+    "file": "JSON Lines file",
+    "fileHint": "One document per line: {\"key\": \"…\", \"text\": \"…\", \"metadata\": {…}}. Keys must be unique; metadata is optional.",
+    "importing": "Importing…",
+    "intro": "Import a JSON Lines file into a corpus of this project. Each import makes one new corpus version; documents that did not change keep their versions.",
+    "mode": "Import mode",
+    "modes": {
+      "replace_all": "Replace all: documents missing from the file are removed",
+      "upsert": "Add and update: other documents stay"
+    },
+    "newCorpus": "New corpus…",
+    "newCorpusName": "Name of the new corpus",
+    "notPermitted": "Choose a project in which you may propose changes to import documents.",
+    "replaceSegmentation": "Replace the segmentation of this corpus (re-segments every document)",
+    "result": {
+      "counts": "Added {{added}}, changed {{modified}}, removed {{removed}}, unchanged {{unchanged}}.",
+      "documentsVersion": "The corpus is now at version {{version}}.",
+      "open": "Open the documents",
+      "segmentationChanged": "This version applies the new segmentation to every document.",
+      "title": "Import done",
+      "unchanged": "Nothing changed; the corpus stays at version {{version}}."
+    },
+    "segmentation": "Segmentation",
+    "segmentationHint": "How documents split into segments, in the dmw-segmentation/1 format. Boundary patterns are RE2 regular expressions.",
+    "segmentationInvalid": "This is not a JSON object. Check brackets, quotes and commas.",
+    "submit": "Import",
+    "templates": {
+      "flat": "One segment per document",
+      "headAndNumberedParts": "Head and numbered parts"
+    },
+    "title": "Import documents"
+  },
+  "index": {
+    "intro": "Pick a document from the list on the left, or open one by its reference.",
+    "noCorpusAction": "Import documents",
+    "noCorpusAskSomeone": "Ask a contributor of this project to import documents.",
+    "noCorpusTitle": "This project has no corpus yet",
+    "noProjectAction": "Go to projects",
+    "noProjectTitle": "Choose a project first"
+  },
+  "list": {
+    "empty": "This corpus version has no documents.",
+    "loadMore": "Load more",
+    "title": "Documents",
+    "titleWithCount_one": "{{count}} document",
+    "titleWithCount_other": "{{count}} documents"
+  },
+  "navigation": {
+    "next": "Next document",
+    "previous": "Previous document",
+    "random": "Random",
+    "randomTitle": "Open a random document"
+  },
+  "open": {
+    "invalid": "Enter one document ID, optionally followed by @ and a version, and # and a segment.",
+    "label": "Open a document or segment by its reference",
+    "placeholder": "ID, ID@version or ID@version#segment"
+  },
+  "pages": {
+    "openPdf": "Open the PDF at {{pages}} (new tab)",
+    "pdfOnly": "PDF p. {{pdf}}",
+    "printed": "p. {{page}} (PDF {{pdf}})",
+    "range": "{{first}} to {{last}}"
+  },
+  "segment": {
+    "close": "Close segment",
+    "reference": "Reference: {{reference}}",
+    "startWorkflow": "Start a Workflow on this segment",
+    "title": "Segment {{segmentPath}}"
+  },
+  "sidebar": {
+    "chooseProject": "Choose a project to see its documents.",
+    "import": "Import documents",
+    "noCorpus": "This project has no corpus yet."
+  }
+}

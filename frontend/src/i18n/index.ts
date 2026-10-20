@@ -2,8 +2,7 @@ import i18n from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
 
-import deCommon from "./locales/de/common.json";
-import enCommon from "./locales/en/common.json";
+import { ENGLISH, GERMAN } from "./localeResources";
 
 export const SUPPORTED_LANGUAGES = ["en", "de"] as const;
 
@@ -14,8 +13,8 @@ void i18n
   .use(initReactI18next)
   .init({
     resources: {
-      de: { common: deCommon },
-      en: { common: enCommon },
+      de: { common: GERMAN },
+      en: { common: ENGLISH },
     },
     fallbackLng: "en",
     supportedLngs: SUPPORTED_LANGUAGES,

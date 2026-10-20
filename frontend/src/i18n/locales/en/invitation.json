@@ -1,0 +1,7 @@
+{
+  "checkEmail": "Check your email to confirm your address. Your account also needs installation approval where required.",
+  "intro": "Enter the invitation token you were given, then choose your name and password. This creates your account.",
+  "submit": "Create account",
+  "title": "Accept an invitation",
+  "token": "Invitation token"
+}

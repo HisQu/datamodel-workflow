@@ -1,0 +1,129 @@
+{
+  "curation": {
+    "accept": "In die Wissensdaten übernehmen",
+    "by": "von {{name}}, {{time}}",
+    "comment": "Kommentar (zum Ablehnen nötig)",
+    "kinds": {
+      "accept": "Angenommen",
+      "reject": "Abgelehnt"
+    },
+    "none": "Noch keine Entscheidung: Dieses Ergebnis ist ein Vorschlag.",
+    "notCurator": "Über dieses Ergebnis entscheidet eine Kuratorin oder ein Kurator seiner Labelliste.",
+    "reject": "Ablehnen",
+    "title": "Kuratierung"
+  },
+  "dataset": {
+    "createVersion_one": "Version {{number}} mit {{count}} Ergebnis anlegen",
+    "createVersion_other": "Version {{number}} mit {{count}} Ergebnissen anlegen",
+    "edit": "Bearbeiten",
+    "export": "Exportieren",
+    "fields": {
+      "description": "Beschreibung",
+      "keywords": "Schlagwörter",
+      "keywordsHelp": "Durch Kommas getrennt.",
+      "licence": "Lizenz",
+      "licenceHelp": "Ein SPDX-Bezeichner wie CC-BY-4.0 oder die Adresse einer Lizenz.",
+      "title": "Titel"
+    },
+    "metadata": "Metadaten",
+    "newVersion": "Neue Version",
+    "noAccepted": "Noch keine angenommenen Ergebnisse. Nimm zuerst Ergebnisse an.",
+    "noVersions": "Noch keine Version.",
+    "save": "Für die nächste Version speichern",
+    "version": "Version {{number}}",
+    "versions": "Versionen",
+    "versionsImmutable": "Eine Version ändert sich nie: Sie lädt jedes Mal genau dieselben Bytes herunter."
+  },
+  "export": {
+    "digest": "Prüfsumme {{digest}} · {{quads}} Quads",
+    "download": "Herunterladen",
+    "formats": {
+      "nquads": "N-Quads",
+      "trig": "TriG"
+    },
+    "graphs_one": "{{count}} Graph",
+    "graphs_other": "{{count}} Graphen",
+    "history": "Frühere Exporte",
+    "kinds": {
+      "directory": "Dateien",
+      "graph_store": "Graph Store"
+    },
+    "noTargets": "Auf diesem Server ist kein Exportziel eingerichtet.",
+    "none": "Noch nicht exportiert.",
+    "push": "An ein Ziel senden",
+    "pushAction": "Exportieren",
+    "states": {
+      "failed": "Fehlgeschlagen",
+      "requested": "Angefordert",
+      "running": "Läuft",
+      "succeeded": "Exportiert"
+    },
+    "subtitle": "Mit der Provenienz jeder Aussage",
+    "target": "Ziel",
+    "title": "Version {{number}} exportieren"
+  },
+  "extraction": {
+    "openThread": "Im Thread öffnen",
+    "pickStatement": "Wähle eine Aussage, um zu sehen, woher sie stammt.",
+    "statements_one": "{{count}} extrahierte Aussage",
+    "statements_other": "{{count}} extrahierte Aussagen",
+    "title": "Extraktionsergebnis"
+  },
+  "generation": {
+    "agent_turn": "Agentenschritt",
+    "human_review": "Von einer Person geprüft"
+  },
+  "index": {
+    "all": "Alle",
+    "createDataset": "Datensatz anlegen",
+    "datasets": "Datensätze",
+    "extractions": "Extraktionsergebnisse",
+    "intro": "Wissensdaten entstehen aus Ergebnissen in Threads. Jedes Ergebnis nennt seine genauen Textstellen und trägt Provenienz aus dem, was DMW aufgezeichnet hat. Eine Kuratorin oder ein Kurator der Labelliste nimmt es an; angenommene Ergebnisse werden in lizenzierten, unveränderlichen Datensatzversionen veröffentlicht und nach QLever oder NRESE exportiert.",
+    "newDataset": "Neuer Datensatz",
+    "noDatasets": "Noch kein Datensatz.",
+    "noExtractions": "Hier gibt es keine Extraktionsergebnisse.",
+    "statementsResults_one": "{{count}} Ergebnis",
+    "statementsResults_other": "{{count}} Ergebnisse",
+    "statements_one": "{{count}} Aussage",
+    "statements_other": "{{count}} Aussagen",
+    "versions_one": "{{count}} Version",
+    "versions_other": "{{count}} Versionen"
+  },
+  "provenance": {
+    "recordedOnly": "Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des Modells.",
+    "rows": {
+      "agent": "Agent",
+      "contentVersion": "Inhaltsversion",
+      "corpusVersion": "Korpusversion",
+      "curator": "Kuratierung",
+      "finished": "Beendet",
+      "generatedBy": "Erzeugt durch",
+      "host": "Host",
+      "inputDigest": "Prüfsumme der Eingabe",
+      "label": "Label",
+      "mapping": "Provenienz-Abbildung",
+      "model": "Modell",
+      "ontologyTerms": "Ontologiebegriffe",
+      "prompt": "Prompt-Version",
+      "quote": "Zitat",
+      "referencesRead": "Gelesene Versionen",
+      "requestedBy": "Angefordert von",
+      "reviewedOutput": "Geprüftes Ergebnis",
+      "reviewer": "Prüfende Person",
+      "route": "Weg",
+      "segment": "Quellsegment",
+      "span": "Zeichen",
+      "started": "Begonnen",
+      "step": "Schrittversion",
+      "stepKey": "Schritt",
+      "threadEntry": "Thread-Eintrag",
+      "workflow": "Workflow-Version"
+    },
+    "title": "Provenienz von Aussage {{number}}"
+  },
+  "states": {
+    "accepted": "Angenommen",
+    "proposed": "Vorgeschlagen",
+    "rejected": "Abgelehnt"
+  }
+}

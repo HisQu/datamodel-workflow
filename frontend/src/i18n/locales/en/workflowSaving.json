@@ -1,0 +1,20 @@
+{
+  "description": "Saved from a Thread.",
+  "kinds": {
+    "human_step": "Human step",
+    "reply_turn": "Reply",
+    "step_turn": "Step"
+  },
+  "name": "Name of the Workflow",
+  "nothing": "This Thread has no completed step or reply yet.",
+  "open": "Save as Workflow",
+  "pick": "Use entry {{number}}",
+  "save": "Propose Workflow",
+  "start": "How the step starts",
+  "starts": {
+    "automatic": "Right after the step before",
+    "on_request": "When someone starts it"
+  },
+  "subtitle": "The steps and replies you pick become a Workflow, proposed for review.",
+  "title": "Save this path as a Workflow"
+}

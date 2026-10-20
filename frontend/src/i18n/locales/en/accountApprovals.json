@@ -1,0 +1,9 @@
+{
+  "approve": "Approve",
+  "emailConfirmed": "Email confirmed",
+  "emailNotConfirmed": "Email not confirmed",
+  "empty": "No registration is waiting.",
+  "registeredAt": "registered {{time}}",
+  "reject": "Reject",
+  "title": "Pending accounts"
+}

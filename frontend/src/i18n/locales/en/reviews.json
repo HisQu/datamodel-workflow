@@ -1,0 +1,221 @@
+{
+  "changes": {
+    "added": "added",
+    "modified": "changed",
+    "removed": "removed"
+  },
+  "checks": {
+    "kinds": {
+      "competency_question": "Question",
+      "consistency": "Consistency",
+      "shapes": "Shapes",
+      "unsatisfiable_classes": "Unsatisfiable classes"
+    },
+    "notRun": "This version has not been checked.",
+    "process": "Process checks",
+    "processNote": "Shapes and questions of the process graph: conventions, reuse and the lifecycle of the process items. A violation needs your acknowledgement when you merge.",
+    "status": {
+      "cannot_run": "Could not run",
+      "fail": "Fail",
+      "pass": "Pass"
+    },
+    "title": "Checks of this version"
+  },
+  "conflicts": {
+    "none": "This change touches nothing that other items rely on.",
+    "notRun": "The conflict check has not run on this version yet.",
+    "regressed": "The check {{check}} passed before and fails now.",
+    "renamedTo": "Now probably {{term}}.",
+    "rerun": "Check again",
+    "rules": "Rules {{version}}",
+    "title": "Conflicts with earlier decisions",
+    "unused": "{{term}}: {{changes}}; nothing connected uses it.",
+    "uses": "uses {{term}} ({{changes}}).",
+    "via": "through what it pins"
+  },
+  "decisions": {
+    "acknowledged": "acknowledged: {{note}}",
+    "actions": {
+      "approve": "Approve",
+      "request_changes": "Request changes",
+      "scrap": "Scrap"
+    },
+    "by": "by {{name}} {{time}}",
+    "comment": "Your comment (needed to request changes or to scrap)",
+    "kinds": {
+      "approve": "Approved",
+      "merge": "Merged",
+      "request_changes": "Changes requested",
+      "scrap": "Scrapped"
+    },
+    "none": "No curator has decided yet.",
+    "notCurator": "You curate none of the changed items, so you can discuss but not decide.",
+    "outdated": "on an earlier version",
+    "resubmit": "Resubmit for review",
+    "resubmitReason": "Changes made as requested.",
+    "title": "Decisions"
+  },
+  "graphDiff": {
+    "binding": "binding {{target}} ← {{source}}",
+    "bindings": "Bindings",
+    "inputs": "Inputs",
+    "pipeline": "Pipeline",
+    "status": {
+      "added": "added",
+      "changed": "changed",
+      "removed": "removed",
+      "same": "unchanged"
+    },
+    "subWorkflow": "sub-workflow"
+  },
+  "index": {
+    "conflicts_one": "{{count}} conflict",
+    "conflicts_other": "{{count}} conflicts",
+    "empty": {
+      "merged": "Nothing was merged yet.",
+      "open": "No change set is open.",
+      "to_review": "Nothing waits for your decision."
+    },
+    "intro": "Every change to versioned content is proposed as a change set. Curators of the changed items decide; DMW shows which earlier decisions a change conflicts with.",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "views": {
+      "merged": "Recently merged",
+      "open": "Open",
+      "to_review": "Waiting for you"
+    },
+    "yourTurn": "your decision"
+  },
+  "item": {
+    "added_one": "{{count}} statement added",
+    "added_other": "{{count}} statements added",
+    "approvedBy": "approved by {{names}}",
+    "axiom": "an axiom",
+    "changedFields": "Changed fields: {{fields}}",
+    "discussion": "Discussion of this item",
+    "fieldDiff": "Changed fields",
+    "graphDiff": "Workflow graph",
+    "loadingDefinition": "Reading both versions…",
+    "loadingText": "Loading the texts…",
+    "lookedAt": "I have looked at this",
+    "notApproved": "not approved yet",
+    "openNew": "Open the proposed version",
+    "openOld": "Open the previous version",
+    "removed_one": "{{count}} statement removed",
+    "removed_other": "{{count}} statements removed",
+    "textFields": {
+      "body": "Instructions",
+      "content": "Content",
+      "description": "Description",
+      "text": "Text"
+    },
+    "wholeAdded": "New item: open it to read the whole definition.",
+    "wholeRemoved": "Removed item: open the earlier version to read it."
+  },
+  "kinds": {
+    "artifact": "Artifact",
+    "capability_overrides": "Capability overrides",
+    "competency_question": "Competency question",
+    "few_shot_example": "Few-shot example",
+    "label_list": "Label list",
+    "ontology_module": "Ontology module",
+    "prompt": "Prompt",
+    "shapes": "Shapes",
+    "skill": "Skill",
+    "step": "Step",
+    "tool": "Tool",
+    "workflow": "Workflow"
+  },
+  "levels": {
+    "check": "Check",
+    "checkExplained_one": "{{count}} to look at: something it relies on changed meaning",
+    "checkExplained_other": "{{count}} to look at: something they rely on changed meaning",
+    "conflict": "Conflict",
+    "conflictExplained_one": "{{count}} needs review: something it relies on is gone or contradicts it",
+    "conflictExplained_other": "{{count}} need review: something they rely on is gone or contradicts them",
+    "info": "Info",
+    "infoExplained_one": "{{count}} for information: nothing connected uses it",
+    "infoExplained_other": "{{count}} for information: nothing connected uses them"
+  },
+  "lifecycle": {
+    "deprecatedNote": "Still runs, but new pins are flagged. Move to the replacement.",
+    "noReplacement": "Nothing replaces it.",
+    "reason": "Reason: {{reason}}",
+    "replacedBy": "Replaced by item {{itemId}}.",
+    "retiredNote": "Starts no new Thread or batch; work already running finishes, and its results stay valid.",
+    "state": {
+      "active": "Active",
+      "deprecated": "Deprecated",
+      "draft": "Draft",
+      "retired": "Retired",
+      "withdrawn": "Withdrawn"
+    },
+    "withdrawnNote": "Withdrawn as wrong or unsafe: nothing runs it any more, and running Threads stop before their next turn. Its results are listed for re-review."
+  },
+  "merge": {
+    "acknowledge": "I have seen the {{conflicts}} open conflicts and {{checks}} failing or missing checks, and merge anyway.",
+    "action": "Merge this version",
+    "defaultReason": "Approved by the curators.",
+    "note": "Why merging is right despite them (recorded with the merge)",
+    "title": "Merge",
+    "waiting_one": "{{count}} item still needs its curator's approval before you can merge.",
+    "waiting_other": "{{count}} items still need their curators' approval before you can merge."
+  },
+  "page": {
+    "back": "All reviews",
+    "changes_one": "{{count}} changed item",
+    "changes_other": "{{count}} changed items",
+    "discussion": "Discussion of the whole change set",
+    "proposed": "Proposed by {{name}} {{time}}",
+    "savedFrom": "Saved from Thread",
+    "termDiscussions": "Comments and issues on the terms it touches",
+    "threadEntry": "entry {{number}}"
+  },
+  "predicates": {
+    "allValuesFrom": "to only",
+    "comment": "is described as",
+    "disjointWith": "is never also",
+    "domain": "applies to",
+    "equivalentClass": "is the same as",
+    "inverseOf": "is the inverse of",
+    "label": "is labelled",
+    "onProperty": "restricts",
+    "range": "points to",
+    "someValuesFrom": "to some",
+    "subClassOf": "is a kind of",
+    "subPropertyOf": "is a narrower form of",
+    "type": "is a"
+  },
+  "states": {
+    "merged": "Merged",
+    "open": "Open",
+    "scrapped": "Scrapped",
+    "sent_back": "Sent back"
+  },
+  "summary": {
+    "approvalsMissing_one": "{{count}} item still needs a curator's approval",
+    "approvalsMissing_other": "{{count}} items still need a curator's approval",
+    "blocking_one": "{{count}} finding needs attention before merging",
+    "blocking_other": "{{count}} findings need attention before merging",
+    "closed": {
+      "merged": "This change set is merged: its items are new fixed versions. The findings below are as they were on the merged version.",
+      "scrapped": "This change set is scrapped. A contributor can reopen it."
+    },
+    "levels": "{{conflict}} conflicts · {{check}} to check · {{info}} for information",
+    "nextOpen": "Next open item",
+    "notConflictChecked": "Not checked for conflicts yet",
+    "nothingBlocking": "No conflicts and no failing checks",
+    "openItems_one": "{{count}} item to look at",
+    "openItems_other": "{{count}} items to look at"
+  },
+  "termChanges": {
+    "added": "new",
+    "definition_changed": "definition changed",
+    "hierarchy_changed": "superclass or subclasses changed",
+    "label_changed": "label changed",
+    "other_changed": "changed",
+    "removed": "removed",
+    "renamed": "renamed",
+    "signature_changed": "domain, range or restriction changed"
+  }
+}

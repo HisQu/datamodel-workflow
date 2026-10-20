@@ -1,0 +1,9 @@
+{
+  "backToLogin": "Back to sign-in",
+  "confirmPassword": "Repeat the password",
+  "displayName": "Your name",
+  "email": "Email",
+  "password": "Password",
+  "passwordHint": "The server sets the minimum length and tells you if the password is too short.",
+  "passwordMismatch": "The passwords do not match."
+}

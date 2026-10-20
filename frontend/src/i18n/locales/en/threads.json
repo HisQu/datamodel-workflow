@@ -1,0 +1,523 @@
+{
+  "actions": {
+    "changeAgent": "Agent and connector…",
+    "close": "Close",
+    "detach": "Save (go offline)",
+    "goLive": "Go live…",
+    "handOff": "Hand off…",
+    "reopen": "Reopen"
+  },
+  "answering": {
+    "failed": "Not changed",
+    "label": "Agent answers",
+    "policies": {
+      "addressed_or_step_due": "when addressed",
+      "every_message": "every message"
+    }
+  },
+  "beside": {
+    "closeOntology": "Close ontology",
+    "closeSource": "Close document",
+    "noSubject": "This Thread has no document.",
+    "openDocumentPage": "Open the document page with this Thread beside it",
+    "openOntology": "Ontology beside",
+    "openSource": "Document beside",
+    "resize": "Resize the Thread and the pane beside it"
+  },
+  "composer": {
+    "agentCandidate": "the agent",
+    "cancelTurn": "Cancel",
+    "cancelling": "Cancelling…",
+    "cannotWrite": {
+      "closed": "This Thread is closed. Fork it to continue.",
+      "savedNotHost": "This Thread is saved: the host is offline, so only they can write. Fork it to continue on your own."
+    },
+    "label": "Message",
+    "memberCandidate": "member",
+    "mentions": "Mentions",
+    "outlook": {
+      "answersNow": "The agent will answer.",
+      "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
+      "needsRoute": "The host has not chosen an agent yet.",
+      "notAddressed": "Only people read this. Write {{mention}} to ask the agent.",
+      "waitsForHost": "The agent answers once the host's connector is online."
+    },
+    "placeholder": "Write a message. {{mention}} asks the agent; @ names a member.",
+    "queue": "Queue for the agent",
+    "send": "Send"
+  },
+  "entry": {
+    "agent": "Agent",
+    "copied": "Copied",
+    "copyReference": "Copy reference {{reference}}",
+    "forkHere": "Fork at entry #{{number}}",
+    "system": "DMW"
+  },
+  "events": {
+    "acceptForkOffer": "Fork here",
+    "bindings": "Model {{content}} · corpus {{corpus}} · document {{subject}}",
+    "continuesWith": "Continues with step {{step}}.",
+    "forkOffered": "Fork offered to {{user}} at #{{entry}}.",
+    "forkedBy": "Forked by {{user}} from",
+    "free": "No Workflow.",
+    "fromOffer": "as offered in #{{entry}}",
+    "hostChanged": "Host role passed from {{from}} to {{to}}.",
+    "hosting": {
+      "closed": "Closed",
+      "reopened": "Reopened",
+      "saved": "Saved",
+      "went_live": "Live"
+    },
+    "hostingReasons": {
+      "attached": "the host attached a connector",
+      "closed_by_participant": "closed",
+      "connector_offline": "the host's connector went offline",
+      "connector_returned": "the host's connector is back",
+      "connector_revoked": "the connector was revoked",
+      "detached": "the host detached the connector",
+      "hand_off": "hand-off",
+      "reopened_by_host": "reopened by the host"
+    },
+    "noRoute": "no agent",
+    "problem": "Problem",
+    "problemConcerns": "Concerns {{concern}}",
+    "settingsChanged": "settings changed: answers {{policy}}, runs on {{route}}, profile {{profile}}.",
+    "started": "Started “{{title}}”. Host: {{host}}.",
+    "withWorkflow": "Workflow {{workflow}}.",
+    "workflow": {
+      "completed": "Workflow completed.",
+      "left": "Left the Workflow; the conversation goes on freely.",
+      "resumed": "Back on the Workflow.",
+      "skipped": "Step {{step}} skipped.",
+      "started": "Workflow {{workflow}} started."
+    }
+  },
+  "fork": {
+    "atLatest": "Fork",
+    "defaultTitle": "{{title}} (fork at #{{entry}})",
+    "explanation": "The fork shares the history up to this entry. You host it; it is saved until you put it live. Nothing runs by itself, and the original is not affected.",
+    "onNewest": "Run the fork on the newest versions of the model and this Workflow",
+    "onNewestDetail": "Workflow {{workflow}} on model version {{model}}. Merged changes to steps, prompts and labels apply in the fork; this Thread stays as it is.",
+    "submit": "Fork",
+    "title": "Fork at entry #{{entry}}"
+  },
+  "handOff": {
+    "copyLink": "Copy link",
+    "forkOfferedBody": "The offer is in the Thread; the recipient can fork there in one step.",
+    "forkOfferedTitle": "Fork offered",
+    "kinds": {
+      "fork": {
+        "description": "They get their own copy from here, hosted by them. This Thread stays yours.",
+        "title": "Offer a fork at #{{entry}}"
+      },
+      "hostRole": {
+        "description": "They accept with their own connector; the agent then runs on their PC. The Thread stays one Thread.",
+        "title": "Pass the host role"
+      }
+    },
+    "noMembers": "This project has no other members to hand off to.",
+    "offerLinkHint": "{{recipient}} finds the offer in their Threads inbox. You can also send them this link. It expires {{expires}}.",
+    "offerStates": {
+      "accepted": "Offer accepted",
+      "declined": "Offer declined",
+      "expired": "Offer expired",
+      "pending": "Offer sent",
+      "withdrawn": "Offer withdrawn"
+    },
+    "pendingOffer": "To {{recipient}}, expires {{expires}}",
+    "pendingTitle": "Your pending offers",
+    "recipient": "To",
+    "send": "Offer",
+    "title": "Hand off",
+    "withdraw": "Withdraw"
+  },
+  "header": {
+    "connectorOffline": "Connector offline",
+    "connectorOnline": "Connector online",
+    "forkOf": "Fork of",
+    "forks_one": "{{count}} fork:",
+    "forks_other": "{{count}} forks:",
+    "host": "Host: {{host}}",
+    "importedExample": "Saved example run, recorded {{date}} with {{model}} (connector {{connector}}). Its turns ran when it was recorded; nothing here ran them again.",
+    "noConnector": "No connector attached",
+    "noRoute": "No agent chosen",
+    "referenceHint": "Copy this reference to cite the Thread as it is now."
+  },
+  "hostOffer": {
+    "accept": "Accept",
+    "decline": "Decline",
+    "explanation": "If you accept, the agent runs on your PC through your connector, with your subscription, for everyone in this Thread.",
+    "title": "{{host}} offers you the host role"
+  },
+  "hosting": {
+    "agent": "Agent or API",
+    "attach": "Put live",
+    "attachSubtitle": "The agent runs on your PC, through your connector, for everyone in this Thread.",
+    "attachTitle": "Agent and connector",
+    "capabilities": {
+      "image_input": "image input",
+      "minimum_context_tokens": "context size",
+      "reasoning": "reasoning",
+      "skills": "skills",
+      "text": "text",
+      "tools": "tools"
+    },
+    "capabilityHint": "DMW checks per step whether the model can do what the step needs, and says so in the Thread if not.",
+    "checkAgain": "Check again",
+    "connector": "Connector",
+    "connectorsLink": "Your connectors",
+    "facts": {
+      "assert": "Assert {{capability}} for this project…",
+      "assertHint": "Nobody has said whether this model can do the following. If your team knows, assert it in a capability override; curators review it like any change.",
+      "capability": "Capability",
+      "conflict": "unknown: overrides disagree",
+      "disagrees": "also {{value}} from",
+      "no": "no",
+      "none": "Nothing yet: neither the agent nor the provider has said what this model can do.",
+      "openOverride": "override",
+      "outsideVocabulary": "Reported by the provider; not in DMW's capability vocabulary, so no step can require it yet.",
+      "probeHint": "Or test it on your PC (one small request the provider may bill):",
+      "source": "Where it comes from",
+      "sources": {
+        "observed": "Seen in turns",
+        "override_host": "Host's connector.toml",
+        "override_installation": "Installation override",
+        "override_project": "Project override",
+        "probed": "Probed",
+        "reported": "Reported"
+      },
+      "title_one": "What DMW knows about this model ({{count}} fact)",
+      "title_other": "What DMW knows about this model ({{count}} facts)",
+      "value": "Value",
+      "yes": "yes"
+    },
+    "fallback": {
+      "add": "Add",
+      "chooseRoute": "Add a fallback route…",
+      "down": "Move fallback {{position}} down",
+      "help": "When a turn's own route has a refused key or no credit left, it runs on the first of these that works. Another route may bill another account.",
+      "isOwn": "That is the Thread's own route.",
+      "model": "Model of the fallback route",
+      "none": "None: a turn runs on its own route or not at all.",
+      "remove": "Remove fallback {{position}}",
+      "removeShort": "Remove",
+      "route": "Fallback route",
+      "title": "Fallback routes, in order",
+      "up": "Move fallback {{position}} up"
+    },
+    "fit": {
+      "fits": "This model has what every turn of this Thread requires.",
+      "lacksTitle": "This model cannot run every turn of this Thread",
+      "no": "lacks {{capability}}",
+      "notChecked": "DMW could not check the models now; it checks each step when it runs.",
+      "replyTurns": "Replies",
+      "step": "Step {{step}}",
+      "unknown": "{{capability}} unknown",
+      "unknownExplained": "Unknown means no agent, provider listing, probe or turn has said so yet. DMW does not guess: assert it in a capability override, or probe it on your PC."
+    },
+    "loadingConnectors": "Loading your connectors…",
+    "model": "Model",
+    "noAgents": "This connector reports no agents.",
+    "noneOnlineBody": "Your paired connectors are not running. Start one on your PC, then check again:",
+    "noneOnlineTitle": "No connector online",
+    "nonePairedBody": "A Thread runs its agent on your PC through the DMW connector. Install it, then pair it with this account:",
+    "nonePairedTitle": "No connector paired",
+    "online": "online",
+    "pairLink": "Pair a connector",
+    "profile": "Permission profile",
+    "unavailable": {
+      "failed": "not working",
+      "no_key": "no API key",
+      "not_installed": "not installed",
+      "not_logged_in": "not logged in"
+    },
+    "workspaceProfileChosen": "Step {{steps}} reads a file from your workspace: this profile opens it to reviewed tools.",
+    "workspaceProfileMissing": "Step {{steps}} reads a file from your workspace, but this profile does not open it to tools. Choose a profile with item_tools_workspace; `just connector-status` lists them."
+  },
+  "humanStep": {
+    "answered": "Answers #{{entry}}",
+    "cannotAnswer": "Only participants who may write now can answer.",
+    "choose": "Your choice",
+    "chose": "chose {{choice}}",
+    "comment": "Comment (optional)",
+    "commentRequired": "Comment (required)",
+    "confirm": "Confirm",
+    "confirmedResult": "confirmed the result",
+    "input": "Input {{slot}}",
+    "requested": "Step {{step}} asks a participant:",
+    "reviewHint": "Confirm the result of {{input}} as it is, with a comment if needed.",
+    "send": "Answer",
+    "title": "Human step {{step}}",
+    "workspaceFile": "Path of the file in your workspace ({{suffixes}})",
+    "workspaceFileHint": "Relative to the workspace folder your connector opens to tools. The file stays on your PC; the next step reads it there and records its SHA-256."
+  },
+  "inbox": {
+    "badge_one": "{{count}} host offer waiting",
+    "badge_other": "{{count}} host offers waiting",
+    "expires": "Expires {{expires}}",
+    "hostOffer": "{{from}} offers you the host role of “{{title}}”",
+    "title": "Offers for you"
+  },
+  "index": {
+    "intro": "Shared conversations with an agent. Each card shows a Thread's status: live, working, waiting for someone, failed or saved. Open one to read along, write, fork or hand it over."
+  },
+  "list": {
+    "chooseProject": "Choose a project to see its Threads.",
+    "empty": {
+      "all": "No Threads yet. Start one from a Workflow or a document.",
+      "mine": "You host no Threads in this project.",
+      "shared": "Nobody else hosts a Thread in this project."
+    },
+    "filterLabel": "Show Threads",
+    "filters": {
+      "all": "All",
+      "mine": "Mine",
+      "shared": "Shared"
+    },
+    "fork": "Fork",
+    "title": "Threads",
+    "unread": "New entries"
+  },
+  "log": {
+    "earlier_one": "Show {{count}} earlier entry",
+    "earlier_other": "Show earlier entries ({{count}} before these)",
+    "label": "Entries",
+    "loading": "Loading entries…",
+    "orderBrokenBody_one": "The server sent an entry out of order or twice. It is shown in its right place; please report this.",
+    "orderBrokenBody_other": "The server sent {{count}} entries out of order or twice. They are shown in their right place; please report this.",
+    "orderBrokenTitle": "Entries arrived out of order",
+    "refilling": "Catching up…"
+  },
+  "output": {
+    "annotations_one": "{{count}} annotation of {{document}} with labels {{labels}}",
+    "annotations_other": "{{count}} annotations of {{document}} with labels {{labels}}",
+    "changeSet": "Proposed change set {{changeSet}} at {{head}}",
+    "openReview": "Open the review",
+    "title": "Step output"
+  },
+  "page": {
+    "loading": "Loading Thread…"
+  },
+  "people": {
+    "unknown": "Someone (…{{id}})",
+    "you": "You"
+  },
+  "progress": {
+    "planStatus": {
+      "completed": "Done",
+      "in_progress": "Doing",
+      "pending": "To do"
+    },
+    "toolCalls_one": "{{count}} tool call",
+    "toolCalls_other": "{{count}} tool calls",
+    "toolStatus": {
+      "completed": "done",
+      "failed": "failed",
+      "in_progress": "running",
+      "pending": "waiting"
+    },
+    "working": "The agent is working…"
+  },
+  "search": {
+    "entry": "Entry #{{number}}",
+    "label": "Search Threads",
+    "none": "Nothing matches “{{query}}”.",
+    "placeholder": "Search Threads…",
+    "results": "Search results",
+    "searching": "Searching…",
+    "titleMatch": "Title"
+  },
+  "start": {
+    "corpus": "Corpus: {{corpus}} at its latest version.",
+    "freeOption": "No Workflow",
+    "freeOptionHint": "A free conversation. You can still run steps later.",
+    "freeTitle": "New Thread",
+    "hostHint": "You are the host. The agent runs once you put the Thread live on your connector.",
+    "loadingVersions": "Loading model versions…",
+    "loadingWorkflows": "Loading Workflows…",
+    "modelVersion": "Model version",
+    "newest": "Newest",
+    "noCorpus": "No corpus is chosen in Sources.",
+    "noVersionBody": "A Thread works on an exact version of the project's model. This project has none yet; one is made with the first change set.",
+    "noVersionTitle": "No model version yet",
+    "noWorkflows": "This model version has no Workflows.",
+    "onDocument": "On {{document}}",
+    "open": "New Thread",
+    "starting": "Starting…",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps",
+    "subjectTitle": "Thread on {{document}}",
+    "submit": "Start",
+    "threadTitle": "Title",
+    "title": "Start a Thread",
+    "workflow": "Workflow"
+  },
+  "status": {
+    "closed": {
+      "explanation": "Read-only. It can still be forked.",
+      "label": "Closed"
+    },
+    "failed": {
+      "explanation": "The last turn or a step failed. Open the Thread to see why.",
+      "label": "Failed"
+    },
+    "live": {
+      "explanation": "The host's connector is online; the agent can answer.",
+      "label": "Live"
+    },
+    "saved": {
+      "explanation": "No connector runs this Thread now. Only the host can write; others can fork it.",
+      "label": "Saved"
+    },
+    "waitingForHuman": {
+      "explanation": "A human step waits for an answer from a participant.",
+      "label": "Waiting for you"
+    },
+    "working": {
+      "explanation": "The agent is working on a turn.",
+      "label": "Working"
+    }
+  },
+  "toolCall": {
+    "read": "Read: {{references}}",
+    "summary": "Tool {{tool}}: {{outcome}}, {{milliseconds}} ms"
+  },
+  "toolTurn": {
+    "builtInRuntime": "Built in, server {{version}}",
+    "documents_one": "{{count}} document for the Thread's corpus, uploaded",
+    "documents_other": "{{count}} documents for the Thread's corpus, uploaded",
+    "environment": "Environment {{digest}}",
+    "inputFile": "Read {{path}} from the workspace for {{input}}: {{sha256}}",
+    "memoized": "Recorded outputs reused",
+    "modelUse": "Model use",
+    "more_one": "and {{count}} more",
+    "more_other": "and {{count}} more",
+    "newItem": "A new {{kind}}, to be proposed for review",
+    "onRuntime": "on the connector ({{runtime}})",
+    "onServer": "on the server",
+    "output": "Output {{part}}",
+    "outputs": "Outputs:",
+    "parameters": "Parameters",
+    "proposes": "Proposes",
+    "ran": "Ran",
+    "reportedBy": "Reported by",
+    "reporters": {
+      "connector": "Connector",
+      "server": "Server"
+    },
+    "requested": "Tool step {{step}} requested, {{route}}:",
+    "runDigest": "Run digest",
+    "runtime": "{{runtime}} {{version}}",
+    "score": "score {{score}}",
+    "sdk": "SDK {{version}}",
+    "title": "Tool run",
+    "tool": "Tool",
+    "value": "Show the value",
+    "valueKinds": {
+      "annotations": "Annotations",
+      "change_set": "Change set",
+      "check_report": "Check report",
+      "choice": "Choice",
+      "corpus_import": "Corpus import",
+      "derived": "Derived data",
+      "item": "Item",
+      "item_refs": "Item references",
+      "term_cards": "Term cards",
+      "text": "Text",
+      "text_units": "Text units",
+      "workspace_file": "Workspace file"
+    }
+  },
+  "turn": {
+    "agentRoute": "agent {{agent}}, {{model}}",
+    "answers": "Answers request",
+    "apiRoute": "API {{route}}, {{model}}",
+    "basedOn": "Input reflects up to",
+    "connector": "Connector",
+    "covers": "Hands over {{entries}}.",
+    "defaultModel": "the agent's default model",
+    "details": "Details",
+    "inputDigest": "Input digest",
+    "inputPurposes": {
+      "agent_instructions": "Agent instructions",
+      "history_preamble": "History so far",
+      "pending_messages": "Messages handed over",
+      "step_prompt": "Step prompt",
+      "turn_note": "Note"
+    },
+    "localToolCall": "{{title}} ({{kind}}, {{status}})",
+    "outcomes": {
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "failed": "Failed"
+    },
+    "output": "Output",
+    "permissionProfile": "Permission profile",
+    "providerContact": "Provider reached",
+    "providerContacts": {
+      "confirmed": "yes",
+      "none": "no",
+      "possible": "maybe"
+    },
+    "redacted": "Secrets were removed from the result: {{patterns}}.",
+    "reply": "a reply",
+    "requested": "Agent turn requested: {{what}}, on {{route}}.",
+    "session": "Session",
+    "sessionModes": {
+      "continue": "continued",
+      "fresh": "fresh",
+      "isolated": "isolated"
+    },
+    "step": "step {{step}}",
+    "tools": "Tools"
+  },
+  "turnStates": {
+    "cancelled": "Cancelled",
+    "cancelling": "Cancelling",
+    "completed": "Completed",
+    "dispatched": "Sent to the connector",
+    "failed": "Failed",
+    "queued": "Waiting to start",
+    "running": "Agent working"
+  },
+  "usage": {
+    "summary": "Tokens in {{input}}, out {{output}}, cached {{cached}} · cost {{cost}}",
+    "unknown": "unknown"
+  },
+  "versions": {
+    "agentInstructions": "Agent instructions",
+    "compaction": "Shortened",
+    "contentVersion": "Model version",
+    "corpusVersion": "Corpus version",
+    "historyPreamble": "History method",
+    "inputEntries": "Input entries",
+    "prompt": "Prompt",
+    "reduced": "shortened, level {{level}}",
+    "serverVersion": "DMW server",
+    "step": "Step",
+    "subject": "Document",
+    "workflow": "Workflow"
+  },
+  "workflow": {
+    "active": "Following",
+    "completed": "Completed",
+    "hideGraph": "Hide graph",
+    "label": "Workflow progress",
+    "leave": "Leave Workflow",
+    "left": "Left",
+    "rerun": "Run again",
+    "resume": "Resume Workflow",
+    "run": "Run",
+    "showGraph": "Show graph",
+    "skip": "Skip",
+    "states": {
+      "done": "Done",
+      "due": "Due",
+      "failed": "Failed",
+      "in_progress": "Running",
+      "not_due": "Not due",
+      "skipped": "Skipped"
+    },
+    "title": "Workflow"
+  }
+}

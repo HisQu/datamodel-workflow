@@ -1,0 +1,115 @@
+{
+  "allItems": "All items",
+  "chunkState": {
+    "empty": "no annotations",
+    "failed": "failed",
+    "proposed": "proposed",
+    "proposing": "being proposed"
+  },
+  "chunk_one": "Change set {{number}} ({{count}} item)",
+  "chunk_other": "Change set {{number}} ({{count}} items)",
+  "chunks": "Change sets for review",
+  "column": {
+    "attempt": "Attempt",
+    "state": "State",
+    "unit": "Document or segment",
+    "usage": "Used"
+  },
+  "concurrencyInForce_one": "{{count}} at once",
+  "concurrencyInForce_other": "{{count}} at once",
+  "connectorOffline": "connector offline",
+  "connectorOnline": "connector online",
+  "control": {
+    "cancel": "Cancel the batch",
+    "pause": "Pause",
+    "resume": "Resume",
+    "start": "Start"
+  },
+  "costSoFar": "Used so far",
+  "eta": "Time left",
+  "filter": "Show items",
+  "held": "waiting: the provider asked to slow down, or the route's budget is spent",
+  "heldUntil": "until {{time}}",
+  "humanSteps": {
+    "queue": "Wait for a person in each Thread",
+    "skip": "Skip them: review at the end"
+  },
+  "itemState": {
+    "cancelled": "Cancelled",
+    "done": "Done",
+    "failed": "Failed",
+    "pending": "Pending",
+    "running": "Running",
+    "waiting_for_human": "Waiting for a person"
+  },
+  "items": "Items",
+  "list": {
+    "progress_one": "{{done}} done, {{failed}} failed, of {{count}}",
+    "progress_other": "{{done}} done, {{failed}} failed, of {{count}}",
+    "title": "Batch runs"
+  },
+  "nextPage": "Next",
+  "ofTotal_one": "of {{count}} item",
+  "ofTotal_other": "of {{count}} items",
+  "openThread": "Thread",
+  "pauseReason": {
+    "connector_offline": "the connector is offline",
+    "item_withdrawn": "an item the Workflow runs was withdrawn; no further item can run",
+    "repeated_failures": "several items in a row failed; look before more run",
+    "requested": "paused by you",
+    "route_blocked": "the route's key or credit was refused"
+  },
+  "previousPage": "Previous",
+  "retry": "Retry",
+  "review": "Review",
+  "setConcurrency": "Set",
+  "start": {
+    "apiKeyRoute": "API key, suggested for batches",
+    "batchTitle": "Title",
+    "changeSets": "Proposals",
+    "chosenDocuments": "Chosen documents (by key)",
+    "chunkSize": "Items per change set",
+    "chunked": "Change sets of N items",
+    "concurrency": "At once",
+    "concurrencyDefault": "as the connector allows",
+    "connectorHint": "Every model call runs on your connector. If it goes offline, the batch pauses and resumes when it is back; finished calls are never repeated.",
+    "documents": "Which documents",
+    "field": "Field",
+    "humanSteps": "Steps that need a person",
+    "keysPlaceholder": "One document key per line",
+    "many": "many documents",
+    "metadata": "Documents with a metadata value",
+    "open": "Run on many documents",
+    "perItem": "One change set per item",
+    "preview": "Show what it runs on",
+    "problem": {
+      "noDocuments": "Name at least one document key.",
+      "noMetadata": "Name a metadata field and its value.",
+      "segmentType": "A segment type is lowercase letters, digits and underscores."
+    },
+    "route": "Route",
+    "routeHint": "An API key has its own metered quota; a subscription agent shares your personal limits. Both run on your connector.",
+    "segmentType": "Only segments of this type (optional)",
+    "segmentTypePlaceholder": "for example scene",
+    "starting": "Starting…",
+    "submit": "Start the batch",
+    "subscriptionRoute": "subscription agent",
+    "subtitle": "One Thread per document or segment, with this Thread's Workflow, route and profile, on your connector.",
+    "threadRoute": "The vetted Thread's route",
+    "title": "Run this Workflow on many documents",
+    "units_one": "{{count}} item",
+    "units_other": "{{count}} items",
+    "value": "Value",
+    "wholeCorpus": "The whole corpus version"
+  },
+  "state": {
+    "cancelled": "Cancelled",
+    "completed": "Completed",
+    "failed": "Finished with failures",
+    "paused": "Paused",
+    "planned": "Planned",
+    "running": "Running"
+  },
+  "unknown": "not known yet",
+  "workflow": "Workflow"
+}

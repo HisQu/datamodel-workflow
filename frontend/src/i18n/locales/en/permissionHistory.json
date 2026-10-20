@@ -1,0 +1,21 @@
+{
+  "by": "by {{name}}",
+  "changes": {
+    "curation_granted": "became curator of {{scope}}",
+    "curation_revoked": "stopped being curator of {{scope}}",
+    "membership_granted": "joined as {{role}}",
+    "membership_revoked": "left the project",
+    "project_role_changed": "became {{role}}"
+  },
+  "empty": "No permission has changed yet.",
+  "everyItemOf": "every {{kind}}",
+  "oneItemOf": "the {{kind}} {{item}}",
+  "reconstructed": "from records older than the history",
+  "removedAccount": "A removed account",
+  "roles": {
+    "contributor": "contributor",
+    "project_administrator": "project administrator",
+    "reader": "reader"
+  },
+  "title": "Permission history"
+}

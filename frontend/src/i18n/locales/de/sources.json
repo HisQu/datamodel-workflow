@@ -1,0 +1,99 @@
+{
+  "corpus": {
+    "label": "Korpus",
+    "latestVersion": "Neueste Version {{version}}"
+  },
+  "document": {
+    "closeOntologyBeside": "Ontologie schließen",
+    "closeThreadBeside": "Thread schließen",
+    "findingLatest": "Neueste Version wird gesucht…",
+    "fullText": "Volltext",
+    "loading": "Dokument wird geladen …",
+    "metadata": "Metadaten",
+    "noFullText": "Dieses Dokument hat keinen Volltext.",
+    "noSegments": "Dieses Dokument ist nicht in Segmente geteilt.",
+    "openOntologyBeside": "Ontologie daneben öffnen",
+    "resizeBeside": "Dokument und Bereich daneben in der Größe anpassen",
+    "segment": "Abschnitt {{segmentPath}}",
+    "segments": "Abschnitte",
+    "startThread": "Thread mit diesem Dokument starten",
+    "title": "{{documentKey}}",
+    "version": "Version {{version}}"
+  },
+  "import": {
+    "corpus": "Korpus",
+    "file": "JSON-Lines-Datei",
+    "fileHint": "Ein Dokument je Zeile: {\"key\": \"…\", \"text\": \"…\", \"metadata\": {…}}. Schlüssel müssen eindeutig sein; Metadaten sind optional.",
+    "importing": "Wird importiert…",
+    "intro": "Importieren Sie eine JSON-Lines-Datei in ein Korpus dieses Projekts. Jeder Import erzeugt eine neue Korpusversion; unveränderte Dokumente behalten ihre Versionen.",
+    "mode": "Importmodus",
+    "modes": {
+      "replace_all": "Alles ersetzen: Dokumente, die in der Datei fehlen, werden entfernt",
+      "upsert": "Hinzufügen und aktualisieren: andere Dokumente bleiben"
+    },
+    "newCorpus": "Neues Korpus…",
+    "newCorpusName": "Name des neuen Korpus",
+    "notPermitted": "Wählen Sie ein Projekt, in dem Sie Änderungen vorschlagen dürfen, um Dokumente zu importieren.",
+    "replaceSegmentation": "Segmentierung dieses Korpus ersetzen (segmentiert jedes Dokument neu)",
+    "result": {
+      "counts": "Hinzugefügt {{added}}, geändert {{modified}}, entfernt {{removed}}, unverändert {{unchanged}}.",
+      "documentsVersion": "Das Korpus ist jetzt bei Version {{version}}.",
+      "open": "Dokumente öffnen",
+      "segmentationChanged": "Diese Version wendet die neue Segmentierung auf jedes Dokument an.",
+      "title": "Import abgeschlossen",
+      "unchanged": "Nichts geändert; das Korpus bleibt bei Version {{version}}."
+    },
+    "segmentation": "Segmentierung",
+    "segmentationHint": "Wie Dokumente in Segmente geteilt werden, im Format dmw-segmentation/1. Grenzmuster sind reguläre Ausdrücke in RE2-Syntax.",
+    "segmentationInvalid": "Das ist kein JSON-Objekt. Prüfen Sie Klammern, Anführungszeichen und Kommas.",
+    "submit": "Importieren",
+    "templates": {
+      "flat": "Ein Segment je Dokument",
+      "headAndNumberedParts": "Kopf und nummerierte Teile"
+    },
+    "title": "Dokumente importieren"
+  },
+  "index": {
+    "intro": "Wählen Sie links ein Dokument aus der Liste, oder öffnen Sie eines über seine Referenz.",
+    "noCorpusAction": "Dokumente importieren",
+    "noCorpusAskSomeone": "Bitten Sie jemanden, der in diesem Projekt mitarbeitet, Dokumente zu importieren.",
+    "noCorpusTitle": "Dieses Projekt hat noch kein Korpus",
+    "noProjectAction": "Zu den Projekten",
+    "noProjectTitle": "Wählen Sie zuerst ein Projekt"
+  },
+  "list": {
+    "empty": "Diese Korpusversion enthält keine Dokumente.",
+    "loadMore": "Mehr laden",
+    "title": "Dokumente",
+    "titleWithCount_one": "{{count}} Dokument",
+    "titleWithCount_other": "{{count}} Dokumente"
+  },
+  "navigation": {
+    "next": "Nächstes Dokument",
+    "previous": "Vorheriges Dokument",
+    "random": "Zufällig",
+    "randomTitle": "Ein zufälliges Dokument öffnen"
+  },
+  "open": {
+    "invalid": "Geben Sie eine Dokument-ID ein, optional gefolgt von @ und einer Version sowie # und einem Segment.",
+    "label": "Ein Dokument oder Segment über seine Referenz öffnen",
+    "placeholder": "ID, ID@Version oder ID@Version#Segment"
+  },
+  "pages": {
+    "openPdf": "PDF bei {{pages}} öffnen (neuer Tab)",
+    "pdfOnly": "PDF S. {{pdf}}",
+    "printed": "S. {{page}} (PDF {{pdf}})",
+    "range": "{{first}} bis {{last}}"
+  },
+  "segment": {
+    "close": "Segment schließen",
+    "reference": "Referenz: {{reference}}",
+    "startWorkflow": "Workflow mit diesem Segment starten",
+    "title": "Segment {{segmentPath}}"
+  },
+  "sidebar": {
+    "chooseProject": "Wählen Sie ein Projekt, um seine Dokumente zu sehen.",
+    "import": "Dokumente importieren",
+    "noCorpus": "Dieses Projekt hat noch kein Korpus."
+  }
+}
