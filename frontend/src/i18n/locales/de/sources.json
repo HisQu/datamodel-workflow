@@ -1,7 +1,7 @@
 {
   "corpus": {
     "label": "Korpus",
-    "latestVersion": "Neueste Version {{version}}"
+    "latest": "Latest version"
   },
   "document": {
     "closeOntologyBeside": "Ontologie schließen",

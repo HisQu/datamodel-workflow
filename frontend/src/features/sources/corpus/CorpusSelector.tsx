@@ -34,7 +34,7 @@ export default function CorpusSelector() {
         <p className="app-title px-1 text-sm font-semibold">{selectedCorpus.name}</p>
       )}
       <p className="app-text-muted flex items-center gap-1 px-1 text-xs">
-        {t("sources.corpus.latestVersion")}
+        {t("sources.corpus.latest")}
         <CopyReference value={formatCollectionVersionRef(selectedCorpus.latestVersion)} />
       </p>
     </div>
