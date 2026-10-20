@@ -17,6 +17,7 @@ from tests.content.mongo_support import (
     mongo_test_connection,
     mongo_test_settings,
 )
+from tests.content.support import FixedProjectCurators
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -32,6 +33,8 @@ async def test_racing_first_change_sets_share_one_project_content(tmp_path: Path
             connection,
             check_engine=build_check_engine(settings.data.checks),
             step_catalogue=ThreadsStepCatalogue(),
+            iri_base=settings.data.identifiers.iri_base,
+            project_curators=FixedProjectCurators(),
         )
         project_id = ProjectId.generate()
 

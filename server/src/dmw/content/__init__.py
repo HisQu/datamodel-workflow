@@ -289,6 +289,7 @@ from dmw.content.services.module import (
     ContentModule,
     build_content_module,
     build_content_module_from_parts,
+from dmw.content.services.context import ProjectCurators
 )
 from dmw.content.services.ontology import (
     OntologyModuleSummary,
@@ -494,6 +495,7 @@ __all__ = [
     "RequiredCapabilities",
     "RestrictionAxiom",
     "RestrictionConstraint",
+    "ProjectCurators",
     "ReviewDecision",
     "ReviewDecisionKind",
     "ReviewListEntry",

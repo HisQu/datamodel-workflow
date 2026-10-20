@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.kernel.ids import CollectionId
 
 if TYPE_CHECKING:
     import threading
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
+    from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.versioning.ports import (
         CommitSummary,
         FileChange,
@@ -22,6 +23,7 @@ if TYPE_CHECKING:
         StoredFile,
         VersionStore,
     )
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 MAIN_BRANCH_NAME: Final = "main"
@@ -88,3 +90,19 @@ class StoreWithBarrierBeforeMerges:
 
     def first_parent_history(self, start: GitObjectId, limit: int) -> list[CommitSummary]:
         return self._store.first_parent_history(start, limit)
+
+
+@final
+class FixedProjectCurators:
+    """`ProjectCurators` with the same curators in every project; none by default."""
+
+    __slots__ = ("_curators",)
+
+    def __init__(self, curators: Mapping[ProjectItemKind, frozenset[UserId]] | None = None) -> None:
+        self._curators = dict(curators or {})
+
+    async def curators_by_kind(
+        self, project_id: ProjectId
+    ) -> Mapping[ProjectItemKind, frozenset[UserId]]:
+        del project_id
+        return self._curators

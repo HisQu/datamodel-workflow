@@ -8633,6 +8633,118 @@
         }
       }
     },
+    "/api/projects/{project_id}/content/process-graph": {
+      "get": {
+        "tags": [
+          "process graph"
+        ],
+        "summary": "The process graph of a model version (the latest if none is named)",
+        "operationId": "read_process_graph_api_projects__project_id__content_process_graph_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Commit ID of the model version.",
+              "title": "Version"
+            },
+            "description": "Commit ID of the model version."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Canonical N-Triples in the vocabulary dmw-process@1.",
+            "content": {
+              "application/n-triples": {},
+              "text/turtle": {}
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/content/process-items/search": {
       "get": {
         "tags": [

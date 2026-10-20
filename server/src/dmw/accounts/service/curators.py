@@ -49,6 +49,16 @@ class CuratorService:
         await existing_project(self._storage.projects, project_id)
         return await self._storage.curator_assignments.list_for(project_id)
 
+    async def kind_curators(self, project_id: ProjectId) -> dict[str, frozenset[UserId]]:
+        """Each item kind's kind-wide curators, by kind name. For derived data the content
+        module builds (the process graph, process-governance.md PG-2), which names curators
+        by user ID only; whoever reads that graph has passed `read_project` there."""
+        curators: dict[str, set[UserId]] = {}
+        for assignment in await self._storage.curator_assignments.list_for(project_id):
+            if assignment.scope.item_id is None:
+                curators.setdefault(str(assignment.scope.item_kind), set()).add(assignment.user_id)
+        return {kind: frozenset(users) for kind, users in curators.items()}
+
     async def assign(
         self, principal: Principal, project_id: ProjectId, user_id: UserId, scope: CurationScope
     ) -> CuratorAssignment:

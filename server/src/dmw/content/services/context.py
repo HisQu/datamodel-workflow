@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Protocol
 
 from dmw.content.model.collections import CollectionKind
 from dmw.content.process.discovery.index import ProcessIndexes
+from dmw.content.process.graph.cache import ProcessGraphCache
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
     from datetime import datetime
 
     from dmw.content.conflicts.model import ConflictRules
@@ -20,18 +21,31 @@ if TYPE_CHECKING:
     from dmw.content.model.segmentation import SegmentationLimits
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.project.item_files import ItemFileCodec
+    from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.records.ports import ContentRecords
     from dmw.content.search.ports import CorpusSearch
     from dmw.content.versioning.ports import ReferenceName, VersionStore, VersionStoreProvider
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import SecondReviewerPolicy
-    from dmw.kernel.ids import CollectionId
+    from dmw.kernel.ids import CollectionId, ProjectId, UserId
+    from dmw.kernel.instance_iris import InstanceIris
 
 
 _RESOURCE_KIND_OF_COLLECTION_KIND: Final = {
     CollectionKind.CORPUS: "corpus",
     CollectionKind.PROJECT_CONTENT: "project_content",
 }
+
+
+class ProjectCurators(Protocol):
+    """Who curates what in a project, from accounts (module A), injected so B imports
+    nothing of A. The process graph names them (process-governance.md PG-2, PS-12)."""
+
+    async def curators_by_kind(
+        self, project_id: ProjectId
+    ) -> Mapping[ProjectItemKind, frozenset[UserId]]:
+        """Each item kind's kind-wide curators; kinds without one are left out."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,8 +70,12 @@ class ContentContext:
     maximum_comment_characters: int
     maximum_listed_discussion_entries: int
     executable_items_require_second_reviewer: SecondReviewerPolicy
+    instance_iris: InstanceIris
+    """IRIs of DMW's instances under `data.identifiers.iri_base` (ADR-0012)."""
+    project_curators: ProjectCurators
     now: Callable[[], datetime]
     process_indexes: ProcessIndexes = field(default_factory=ProcessIndexes)
+    process_graphs: ProcessGraphCache = field(default_factory=ProcessGraphCache)
 
     async def collection(
         self, collection_id: CollectionId, kind: CollectionKind | None = None

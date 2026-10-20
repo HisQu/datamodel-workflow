@@ -25,6 +25,7 @@ from dmw.content.services.discussions import DiscussionService
 from dmw.content.services.item_usage import ItemUsageService
 from dmw.content.services.ontology import OntologyService
 from dmw.content.services.process_discovery import ProcessDiscoveryService
+from dmw.content.services.process_graphs import ProcessGraphService
 from dmw.content.services.process_items import ProcessItemService
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
@@ -33,6 +34,7 @@ from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2Version
 from dmw.content.versioning.repository_layout import branch_reference
 
 if TYPE_CHECKING:
+from dmw.kernel.instance_iris import InstanceIris
     from collections.abc import Callable
 
     from dmw.content.process.catalogue import StepCatalogue
@@ -40,6 +42,7 @@ if TYPE_CHECKING:
     from dmw.content.search.ports import CorpusSearch
     from dmw.content.versioning.ports import VersionStoreProvider
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
+    from dmw.content.services.context import ProjectCurators
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import ConflictRuleSettings, ContentSettings
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -63,11 +66,12 @@ class ContentModule:
     ontology: OntologyService
     reviews: ReviewService
     discussions: DiscussionService
+    process_graphs: ProcessGraphService
     capability_vocabulary: CapabilityVocabulary
     """The capability keys steps may require and overrides may assert (CAP-5)."""
 
 
-def build_content_module(
+def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     settings: ContentSettings,
     connection: DatabaseConnection,
     *,
@@ -76,8 +80,12 @@ def build_content_module(
 ) -> ContentModule:
     """The module over pygit2 repositories, MongoDB records and SQLite search indexes,
     checking change sets with `check_engine` (module D's) and definitions against
-    `step_catalogue` (module C's), both injected so B imports neither. Does no I/O."""
+    `step_catalogue` (module C's), both injected so B imports neither. `iri_base` is
+    `data.identifiers.iri_base`, the base of the IRIs the process graph writes, and
+    `project_curators` (module A's) the curators it names. Does no I/O."""
     provider = Pygit2VersionStoreProvider(
+    iri_base: str,
+    project_curators: ProjectCurators,
         root_directory=settings.repositories_root_directory,
         main_branch_name=settings.main_branch_name,
         committer=CommitterIdentity(name=settings.committer_name, email=settings.committer_email),
@@ -95,6 +103,8 @@ def build_content_module(
 
 
 def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected by keyword
+        iri_base=iri_base,
+        project_curators=project_curators,
     settings: ContentSettings,
     *,
     provider: VersionStoreProvider,
@@ -107,6 +117,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     """The module over any adapters, for tests and other compositions."""
     context = ContentContext(
         provider=provider,
+    iri_base: str,
+    project_curators: ProjectCurators,
         records=records,
         main_branch_name=settings.main_branch_name,
         main_branch=branch_reference(settings.main_branch_name),
@@ -160,6 +172,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     change_sets = ChangeSetService(context)
     project_content = ProjectContentService(context)
     ontology = OntologyService(context)
+        instance_iris=InstanceIris(iri_base),
+        project_curators=project_curators,
     project_change_sets = ProjectChangeSetService(
         context,
         change_sets=change_sets,
@@ -182,6 +196,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
             context, change_sets=change_sets, project_change_sets=project_change_sets
         ),
         discussions=DiscussionService(context),
+        process_graphs=ProcessGraphService(context),
         capability_vocabulary=context.item_files.capability_vocabulary,
     )
 

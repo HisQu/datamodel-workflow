@@ -1,0 +1,189 @@
+"""The process graph (process-governance.md PG-2): a pure, blank-node-free, deterministic
+function of a content version's process items, and the vocabulary coverage test that ties
+the exporter to `dmw-process.ttl` in both directions (PG-1)."""
+
+from __future__ import annotations
+
+import re
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content.corpus.import_input import ImportMode
+from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.process.graph.item_triples import PROCESS_ITEM_KINDS
+from dmw.content.process.graph.process_graph import (
+    ProcessGraphInput,
+    change_context,
+    process_graph,
+)
+from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
+from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
+from dmw.content.process.steps import ChangeSetOutput, StepContent
+from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.data import build_check_engine
+from dmw.kernel.checks import (
+    CheckRequest,
+    CheckStatus,
+    InferenceMode,
+    RdfGraphSource,
+    ShapesCheck,
+)
+from dmw.kernel.ids import CollectionId, ItemId, ProjectId, UserId
+from dmw.kernel.instance_iris import InstanceIris
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
+from tests.seed.seed_files import seed_items
+
+if TYPE_CHECKING:
+    from dmw.content.process.definition_files import ProcessContent
+    from dmw.kernel.config import DmwSettings
+
+IRIS: Final = InstanceIris("http://dmw.test/id")
+CONTENT_VERSION: Final = CollectionVersionRef(
+    collection_id=CollectionId.generate(), commit=GitObjectId("a" * 40)
+)
+PROJECT: Final = ProjectId.generate()
+CURATOR: Final = UserId.generate()
+RDF_TYPE: Final = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>"
+_NAMESPACE_TERM: Final = re.compile(re.escape(f"<{PROCESS_NAMESPACE}") + r"([A-Za-z]+)>")
+
+
+def _seed_versions() -> list[ProcessItemVersion]:
+    return [
+        item.version
+        for item in seed_items()
+        if isinstance(item.version, ProcessItemVersion) and item.kind in PROCESS_ITEM_KINDS
+    ]
+
+
+def _with_lifecycle(content: ProcessContent, lifecycle: ItemLifecycle) -> ProcessContent:
+    if isinstance(content, StepContent):
+        definition = content.definition.model_copy(update={"lifecycle": lifecycle})
+        return content.model_copy(update={"definition": definition})
+    return content.model_copy(update={"lifecycle": lifecycle})
+
+
+def _fictional_versions() -> list[ProcessItemVersion]:
+    """Seed items in every lifecycle state, and a step that may propose every item kind."""
+    seed = _seed_versions()
+    replacement = str(seed[0].reference.item_id)
+    states = [
+        ItemLifecycle(state=LifecycleState.DRAFT),
+        ItemLifecycle(
+            state=LifecycleState.DEPRECATED, reason="Fictional.", replaced_by=replacement
+        ),
+        ItemLifecycle(state=LifecycleState.RETIRED, reason="Fictional.", replaced_by="none"),
+    ]
+    versions = [
+        ProcessItemVersion(
+            reference=VersionRef(item_id=ItemId.generate(), version=GitObjectId(f"{index}" * 40)),
+            content=_with_lifecycle(version.content, lifecycle),
+        )
+        for index, (version, lifecycle) in enumerate(zip(seed, states, strict=False), start=1)
+    ]
+    proposing = next(
+        version
+        for version in seed
+        if isinstance(version.content, StepContent)
+        and isinstance(getattr(version.content.definition, "output", None), ChangeSetOutput)
+    )
+    assert isinstance(proposing.content, StepContent)
+    output = ChangeSetOutput(
+        kind="change_set", allowed_item_kinds=tuple(ProjectItemKind), required=True
+    )
+    every_kind = proposing.content.model_copy(
+        update={"definition": proposing.content.definition.model_copy(update={"output": output})}
+    )
+    importing = next(
+        version
+        for version in seed
+        if isinstance(version.content, StepContent)
+        and isinstance(version.content.definition, ToolStepDefinition)
+        and version.content.definition.propose is not None
+    )
+    assert isinstance(importing.content, StepContent)
+    assert isinstance(importing.content.definition, ToolStepDefinition)
+    propose = importing.content.definition.propose
+    assert propose is not None
+    corpus = CorpusProposalTarget(kind="corpus", corpus="bound", mode=ImportMode.UPSERT)
+    corpus_import = importing.content.model_copy(
+        update={
+            "definition": importing.content.definition.model_copy(
+                update={"propose": propose.model_copy(update={"target": corpus})}
+            )
+        }
+    )
+    versions.extend(
+        ProcessItemVersion(
+            reference=VersionRef(item_id=ItemId.generate(), version=GitObjectId(blob * 40)),
+            content=content,
+        )
+        for blob, content in (("8", every_kind), ("9", corpus_import))
+    )
+    return versions
+
+
+def _graph(versions: list[ProcessItemVersion]) -> bytes:
+    return process_graph(
+        ProcessGraphInput(
+            content_version=CONTENT_VERSION,
+            project_id=PROJECT,
+            versions=tuple(versions),
+            curators={kind: frozenset({CURATOR}) for kind in PROCESS_ITEM_KINDS},
+        ),
+        IRIS,
+    )
+
+
+def test_the_graph_of_the_seed_is_deterministic_and_has_no_blank_nodes() -> None:
+    versions = _seed_versions()
+    first = _graph(versions)
+    shuffled = list(reversed(versions))
+    assert _graph(shuffled) == first
+    assert b"_:" not in first
+    assert first.endswith(b" .\n")
+
+
+def test_a_workflow_is_a_plan_of_its_step_uses_with_pins_and_data_links() -> None:
+    text = _graph(_seed_versions()).decode()
+    workflow = next(v for v in _seed_versions() if v.kind is ProjectItemKind.WORKFLOW)
+    subject = IRIS.item_version(workflow.reference).value
+    first_key = workflow.content.steps[0].key  # type: ignore[union-attr]
+    step_use = f"<{subject}/steps/{first_key}>"
+    assert f"{step_use} <http://purl.org/net/p-plan#isStepOfPlan> <{subject}> ." in text
+    assert f"{step_use} <{DMWP.term('runs').value}> " in text
+    assert f"<{subject}> {RDF_TYPE} <http://purl.org/wf4ever/wfdesc#Workflow> ." in text
+
+
+def test_every_written_term_is_declared_and_every_declared_term_is_written() -> None:
+    graph = _graph([*_seed_versions(), *_fictional_versions()])
+    context = change_context(
+        [version.reference for version in _seed_versions()[:1]], CONTENT_VERSION, IRIS
+    )
+    written = set(_NAMESPACE_TERM.findall((graph + context).decode()))
+    assert written <= DMWP.declared, written - DMWP.declared
+    expected = DMWP.declared - DMWP.abstract - set(DMWP.reserved)
+    assert expected <= written, sorted(expected - written)
+
+
+@pytest.mark.asyncio
+async def test_the_graph_conforms_to_the_vocabulary_shapes(settings: DmwSettings) -> None:
+    graph = _graph([*_seed_versions(), *_fictional_versions()])
+    vocabulary = RdfGraphSource(name="dmw-process@1", turtle=DMWP.turtle)
+    engine = build_check_engine(settings.data.checks)
+    engine.start()
+    try:
+        report = await engine.run_checks(
+            CheckRequest(
+                model=(vocabulary,),
+                data=(RdfGraphSource(name="process graph", turtle=graph),),
+                shapes_checks=(ShapesCheck("dmw-process@1", vocabulary, InferenceMode.NONE),),
+                competency_question_checks=(),
+                run_consistency_checks=False,
+            )
+        )
+    finally:
+        await engine.stop()
+    (result,) = report.results
+    assert result.status is CheckStatus.PASSED, [finding.message for finding in result.findings]

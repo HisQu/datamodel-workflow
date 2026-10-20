@@ -28,6 +28,7 @@ from dmw.kernel.refs import GitObjectId, SegmentPath, SegmentRef
 from dmw.threads import ThreadsStepCatalogue
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
+from tests.content.support import FixedProjectCurators
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -124,6 +125,8 @@ async def test_corpus_import_and_lookup_over_mongodb(tmp_path: Path) -> None:
             connection,
             check_engine=build_check_engine(settings.data.checks),
             step_catalogue=ThreadsStepCatalogue(),
+            iri_base=settings.data.identifiers.iri_base,
+            project_curators=FixedProjectCurators(),
         )
         corpus = await content.corpora.create_corpus(
             project_id=ProjectId.generate(),

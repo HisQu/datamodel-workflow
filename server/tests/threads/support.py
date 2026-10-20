@@ -60,7 +60,7 @@ from dmw.threads import (
 )
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 from tests.content.in_memory_records import InMemoryContentRecords
-from tests.content.support import version_store_provider
+from tests.content.support import FixedProjectCurators, version_store_provider
 from tests.threads.fictional_threads import (
     AGENT_ID,
     ANNOTATION_PROMPT,
@@ -348,6 +348,8 @@ async def build_world(
         check_engine=check_engine,
         step_catalogue=ThreadsStepCatalogue(),
         corpus_search=SqliteCorpusSearch(settings.content.search_index_directory),
+        iri_base=settings.data.identifiers.iri_base,
+        project_curators=FixedProjectCurators(),
         now=lambda: datetime.now(UTC),
     )
     project_id = ProjectId.generate()

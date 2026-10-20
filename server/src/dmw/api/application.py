@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final
 from fastapi import FastAPI
 
 from dmw.accounts import ItemKindName, SystemClock, build_accounts_module
+from dmw.api.content_ports import AccountsProjectCurators
 from dmw.api.health import health_router
 from dmw.api.mcp.endpoint import mcp_router
 from dmw.api.paths import API_PATH_PREFIX, IRI_RESOLVER_PATH, api_path
@@ -124,6 +125,8 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 step_catalogue=ThreadsStepCatalogue(),
             )
             session_tokens = AccountsSessionTokens(
+                iri_base=settings.data.identifiers.iri_base,
+                project_curators=AccountsProjectCurators(accounts),
                 accounts,
                 lifetime=timedelta(minutes=settings.threads.mcp_endpoint.token_lifetime_minutes),
             )

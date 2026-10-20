@@ -14,7 +14,7 @@ from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.data import build_check_engine
 from dmw.threads import ThreadsStepCatalogue
 from tests.content.in_memory_records import InMemoryContentRecords
-from tests.content.support import version_store_provider
+from tests.content.support import FixedProjectCurators, version_store_provider
 from tests.support import settings_with_local_configuration
 
 if TYPE_CHECKING:
@@ -64,6 +64,8 @@ async def content_module(
         check_engine=check_engine,
         step_catalogue=ThreadsStepCatalogue(),
         corpus_search=SqliteCorpusSearch(settings.content.search_index_directory),
+        iri_base=settings.data.identifiers.iri_base,
+        project_curators=FixedProjectCurators(),
         now=lambda: datetime.now(UTC),
     )
     await check_engine.stop()
