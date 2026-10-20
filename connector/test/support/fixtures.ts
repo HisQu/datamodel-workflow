@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { parseConfiguration, type ConnectorConfiguration } from "../../src/config/loadConfiguration.js";
+import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { newMessageId } from "../../src/protocol/identifiers.js";
 import type { InputBlock, ServerMessageOfType, TurnStart } from "../../src/protocol/messages.js";
@@ -20,6 +21,9 @@ export const fakeToolScript = fileURLToPath(new URL("../fakes/fakeTool.mjs", imp
 export function fakeToolSource(): string {
   return fs.readFileSync(fakeToolScript, "utf8");
 }
+
+/** The paired server of the test fixtures: their MCP and upload URLs are on it. */
+export const testServerOrigin = parseServerOrigin("https://dmw.example.invalid");
 
 const createdDirectories: string[] = [];
 

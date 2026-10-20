@@ -28,6 +28,21 @@ export function parseServerOrigin(input: string): ServerOrigin {
 }
 
 /**
+ * Whether a URL the server sent (MCP endpoint, upload) points at the paired server: exactly
+ * its origin, no credentials in the URL (security review M-5). Anything else would carry a
+ * turn's token, or its outputs, to another host or over plain http.
+ */
+export function isOnServerOrigin(url: string, origin: ServerOrigin): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  return parsed.origin.toLowerCase() === origin && parsed.username === "" && parsed.password === "";
+}
+
+/**
  * The fixed path under the origin where the server's API lives (Q-35): the web app and the
  * API share one origin. The signed challenge names only the origin, never this path.
  */

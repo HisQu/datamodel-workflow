@@ -107,6 +107,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     const sessions = new CombinedSessionDirectory([acpSessions, apiSessions]);
     runner = new TurnRunner({
       configuration,
+      serverOrigin: input.origin,
       journal,
       sessions,
       agentIsReady: (agentId) => reporter.agentIsReady(agentId),

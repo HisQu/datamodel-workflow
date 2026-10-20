@@ -12,7 +12,7 @@ import { createProblem } from "../../src/protocol/problems.js";
 import { checkInbound, checkOutbound, messageTypesOf, parseInboundFrame } from "../../src/protocol/validation.js";
 import { matchesGitBlobId } from "../../src/tools/gitBlobId.js";
 import { admitToolTurn } from "../../src/turns/toolTurnAdmission.js";
-import { protocolExamplesDirectory, testConfiguration, turnStartMessage } from "../support/fixtures.js";
+import { protocolExamplesDirectory, testConfiguration, testServerOrigin, turnStartMessage } from "../support/fixtures.js";
 
 const inboundTypes = messageTypesOf(serverToConnectorSchema);
 const outboundTypes = messageTypesOf(connectorToServerSchema);
@@ -52,7 +52,7 @@ describe("the shared protocol examples (schema/connector-protocol/examples)", ()
     expect(turnInputDigest(request)).toBe(start.payload.input_digest);
     expect(matchesGitBlobId(request.tool.text, request.tool.blob_id)).toBe(true);
     for (const input of Object.values(request.inputs)) expect(turnInputDigest(input?.value)).toBe(input?.digest);
-    const admission = admitToolTurn(start.payload, { configuration: testConfiguration(), runtimeAvailable: () => true, runningTurnCount: 0, runningToolRunCount: 0 });
+    const admission = admitToolTurn(start.payload, { configuration: testConfiguration(), serverOrigin: testServerOrigin, runtimeAvailable: () => true, runningTurnCount: 0, runningToolRunCount: 0 });
     expect(admission).toEqual({ kind: "accept" });
   });
 });

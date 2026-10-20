@@ -1,4 +1,5 @@
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
+import { isOnServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
 import type { ToolRuntimeKind, ToolTurnStart } from "../protocol/messages.js";
 import { matchesGitBlobId } from "../tools/gitBlobId.js";
@@ -7,6 +8,8 @@ import type { TurnAdmission } from "./turnAdmission.js";
 
 export interface ToolAdmissionContext {
   readonly configuration: ConnectorConfiguration;
+  /** The paired server: the upload URL must be on it. */
+  readonly serverOrigin: ServerOrigin;
   readonly runtimeAvailable: (runtime: ToolRuntimeKind) => boolean;
   readonly runningTurnCount: number;
   readonly runningToolRunCount: number;
@@ -36,6 +39,10 @@ export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext
   }
   if (Object.values(request.inputs).some((input) => input !== undefined && turnInputDigest(input.value) !== input.digest)) {
     return reject("turn_input_digest_mismatch", "A tool input does not match its digest.");
+  }
+
+  if (turn.output_upload != null && !isOnServerOrigin(turn.output_upload.url, context.serverOrigin)) {
+    return reject("protocol_message_invalid", "The turn's upload URL is not on the paired server's origin.");
   }
 
   const profile = configuration.permission_profiles[turn.permission_profile];

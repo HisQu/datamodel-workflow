@@ -292,6 +292,10 @@ connector keeps the session and DMW's tools.
 - The API-key route uses the MCP client directly with the same kind of token.
 - Which DMW tools a turn may use is enforced by the server on every call; the connector
   also lists them in the turn's `turn_note` block, so the agent does not waste calls.
+- Every URL the server sends, the MCP endpoint and the upload URL, must have exactly the
+  paired server's origin and no credentials; otherwise the turn is rejected with
+  `protocol_message_invalid` before anything starts, and no token leaves. The connector's
+  own MCP client, the stdio bridge and uploads refuse redirects (security review M-5).
 
 ### CN-8 · Permissions and isolation on the PC
 

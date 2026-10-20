@@ -1,4 +1,5 @@
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
+import { isOnServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
 import type { TurnStart } from "../protocol/messages.js";
 import type { ConnectorProblemCode } from "../protocol/problems.js";
@@ -10,6 +11,8 @@ export type TurnAdmission =
 
 export interface AdmissionContext {
   readonly configuration: ConnectorConfiguration;
+  /** The paired server: every URL a turn names must be on it. */
+  readonly serverOrigin: ServerOrigin;
   readonly sessions: SessionDirectory;
   readonly agentIsReady: (agentId: string) => boolean;
   readonly runningTurnCount: number;
@@ -66,6 +69,9 @@ export function admitTurn(turn: TurnStart, context: AdmissionContext): TurnAdmis
     if (live.busy) return reject("connector_busy", "The agent session is running another turn.", true);
   } else {
     if (turn.mcp === null) return reject("protocol_message_invalid", "A new session needs MCP access.");
+    if (!isOnServerOrigin(turn.mcp.url, context.serverOrigin)) {
+      return reject("protocol_message_invalid", "The turn's MCP endpoint is not on the paired server's origin.");
+    }
     if (live !== undefined) return reject("protocol_message_invalid", "That session key is already live.");
     if (turn.route.kind === "agent" && context.agentProcessCount >= configuration.limits.maximum_agent_processes) {
       return reject("connector_busy", "No free agent process slot.", true);

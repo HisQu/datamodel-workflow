@@ -56,4 +56,20 @@ describe("uploading a tool's large output", () => {
     const upload = httpOutputUploader({ url: server.url, token: "dmwt_revoked" }, 5000);
     await expect(upload("corpus", file, new AbortController().signal)).rejects.toThrow(/401/);
   });
+
+  it("does not follow a redirect, so the file and token never reach another URL (security M-5)", async () => {
+    const elsewhere = await fakeServer();
+    const redirecting = http.createServer((_request, response) => {
+      response.writeHead(307, { location: elsewhere.url });
+      response.end();
+    });
+    servers.push(redirecting);
+    await new Promise<void>((resolve) => redirecting.listen(0, "127.0.0.1", resolve));
+    const file = path.join(temporaryDirectory("upload"), "documents.jsonl");
+    fs.writeFileSync(file, "{}\n", "utf8");
+    const url = `http://127.0.0.1:${String((redirecting.address() as AddressInfo).port)}/api/connector/tool-uploads/turn-1`;
+    const upload = httpOutputUploader({ url, token: "dmwt_fictional" }, 5000);
+    await expect(upload("corpus", file, new AbortController().signal)).rejects.toThrow();
+    expect(elsewhere.received).toEqual([]);
+  });
 });

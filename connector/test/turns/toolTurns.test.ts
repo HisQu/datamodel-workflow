@@ -12,7 +12,7 @@ import type { TurnRoute } from "../../src/routes/turnRoute.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
-import { eventually, temporaryDirectory, testConfiguration } from "../support/fixtures.js";
+import { eventually, temporaryDirectory, testConfiguration, testServerOrigin } from "../support/fixtures.js";
 import { toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
 
 const noAgentRoute: TurnRoute = { run: () => Promise.reject(new Error("A tool turn must not reach an agent route.")) };
@@ -22,6 +22,7 @@ function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journa
   const journal = TurnJournal.open(journalFile);
   const tools = new ToolRunner({ dataDirectory: temporaryDirectory("tool-data"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 512, logger: silentLogger });
   const runner = new TurnRunner({
+    serverOrigin: testServerOrigin,
     configuration: testConfiguration(extraToml),
     journal,
     routes: { agent: noAgentRoute, apiKey: noAgentRoute },
@@ -86,6 +87,14 @@ describe("tool turns on the connector", () => {
     const start = toolTurnStartMessage({ permissionProfile: "no-tools" });
     test.runner.handleTurnStart(start);
     expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: false, problem: { code: "item_tools_denied" } });
+    expect(test.journal.find(start.payload.turn_id)).toBeUndefined();
+  });
+
+  it("is refused when its upload URL is not on the paired server's origin (security M-5)", () => {
+    const test = setUp();
+    const start = toolTurnStartMessage({ uploadedOutput: true });
+    test.runner.handleTurnStart({ ...start, payload: { ...start.payload, output_upload: { url: "https://elsewhere.example.invalid/api/connector/tool-uploads/1", token: "dmwt_fictional" } } });
+    expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: false, problem: { code: "protocol_message_invalid" } });
     expect(test.journal.find(start.payload.turn_id)).toBeUndefined();
   });
 

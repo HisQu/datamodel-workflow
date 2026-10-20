@@ -1,4 +1,5 @@
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
+import type { ServerOrigin } from "../config/serverOrigin.js";
 import type { AcceptedTurn, AgentJournalTurnRecord, JournalTurnRecord } from "../journal/journalTypes.js";
 import type { TurnJournal } from "../journal/turnJournal.js";
 import type { Logger } from "../logging/logger.js";
@@ -36,6 +37,8 @@ export interface OutboundMessages {
 
 export interface TurnRunnerDependencies {
   readonly configuration: ConnectorConfiguration;
+  /** The paired server; URLs a turn names elsewhere are refused (security review M-5). */
+  readonly serverOrigin: ServerOrigin;
   readonly journal: TurnJournal;
   readonly routes: { readonly agent: TurnRoute; readonly apiKey: TurnRoute };
   /** Runs tool turns (processes.md P-6); tool turns arrive only with feature `tool_runs/1`. */
@@ -157,6 +160,7 @@ export class TurnRunner {
     if (isToolTurnStart(turn)) {
       return admitToolTurn(turn, {
         configuration,
+        serverOrigin: this.dependencies.serverOrigin,
         runtimeAvailable: (runtime) => tools.identityOf(runtime) !== undefined,
         runningTurnCount: this.running.size,
         runningToolRunCount: [...this.running.values()].filter((running) => isToolTurnStart(running.turn)).length,
@@ -164,6 +168,7 @@ export class TurnRunner {
     }
     return admitTurn(turn, {
       configuration,
+      serverOrigin: this.dependencies.serverOrigin,
       sessions: this.dependencies.sessions,
       agentIsReady: this.dependencies.agentIsReady,
       runningTurnCount: this.running.size,

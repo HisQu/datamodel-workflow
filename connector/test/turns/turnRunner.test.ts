@@ -12,7 +12,7 @@ import type { TurnExecution, TurnRoute } from "../../src/routes/turnRoute.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
-import { eventually, required, temporaryDirectory, testConfiguration, turnStartMessage } from "../support/fixtures.js";
+import { eventually, required, temporaryDirectory, testConfiguration, testServerOrigin, turnStartMessage } from "../support/fixtures.js";
 
 /** A route that records its runs and finishes when told to. */
 class ScriptedRoute implements TurnRoute {
@@ -48,6 +48,7 @@ function setUp(journalFile = path.join(temporaryDirectory("runner"), "journal.js
   const route = new ScriptedRoute();
   const journal = TurnJournal.open(journalFile);
   const runner = new TurnRunner({
+    serverOrigin: testServerOrigin,
     configuration: testConfiguration(extraToml),
     journal,
     routes: { agent: route, apiKey: route },
@@ -117,6 +118,16 @@ describe("the turn runner", () => {
     expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: false, problem: { code: "agent_session_unavailable", request_id: start.message_id } });
     expect(test.journal.find(start.payload.turn_id)).toBeUndefined();
     expect(test.route.runs).toHaveLength(0);
+  });
+
+  it("rejects a turn whose MCP endpoint is not on the paired server's origin, before any agent starts (security M-5)", () => {
+    for (const url of ["https://elsewhere.example.invalid/mcp", "http://dmw.example.invalid/mcp", "https://user:secret@dmw.example.invalid/mcp", "not a url"]) {
+      const test = setUp();
+      const start = turnStartMessage({ mcp: { url, token: "dmwm_fictional-token-for-tests-only", expires_at: "2026-10-20T00:00:00.000Z" } });
+      test.runner.handleTurnStart(start);
+      expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: false, problem: { code: "protocol_message_invalid" } });
+      expect(test.route.runs).toHaveLength(0);
+    }
   });
 
   it("rejects input that does not match its digest", () => {
