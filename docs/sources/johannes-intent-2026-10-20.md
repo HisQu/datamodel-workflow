@@ -295,3 +295,7 @@ Where we first talked through everything and how it will be backed up and what r
 Please go ahead when the mvp is done we can first do that then finish the remaining work on the app in full
 
 We want to use same mongo db but can create other collections and we only want to backup or clean collections related to the old dmw for this switch over set up.
+
+## Building the processes inside DMW, same day, verbatim
+
+What i would expect is you using the app to build the process tools with the workflows and apps feature as a proof that this concept works kinda. Maybe i expect too much? Good thing is we can point at the old workflow and know what we need so i would ask for you to carry over the intent make sure though we get overall better modularity and organization rather than carrying over the code. That way we integrate in the new framework and show off its capabilities
