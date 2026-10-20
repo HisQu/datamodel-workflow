@@ -138,7 +138,6 @@
     "forkOfEntry": "the original Thread, at #{{number}}",
     "forks_one": "{{count}} Abzweigung:",
     "forks_other": "{{count}} Abzweigungen:",
-    "host": "Host: {{host}}",
     "hosting": {
       "others": {
         "detached": "Hosted by {{host}}",
@@ -271,7 +270,10 @@
     "title": "Angebote für Sie"
   },
   "index": {
-    "intro": "Gemeinsame Gespräche mit einem Agenten. Jede Karte zeigt den Status eines Threads: live, arbeitet, wartet auf jemanden, fehlgeschlagen oder gespeichert. Öffnen Sie einen, um mitzulesen, zu schreiben, ihn abzuzweigen oder zu übergeben."
+    "empty": "No Threads yet. Start one on a document, or run a Workflow.",
+    "nothingNeedsYou": "Nothing needs you right now. Pick a Thread on the left to read on.",
+    "pickDocument": "Pick a document",
+    "pickWorkflow": "Choose a Workflow"
   },
   "list": {
     "chooseProject": "Wählen Sie ein Projekt, um seine Threads zu sehen.",

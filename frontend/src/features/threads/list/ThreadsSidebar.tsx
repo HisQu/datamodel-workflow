@@ -126,7 +126,7 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
     <nav aria-label={t("threads.list.title")}>
       <ul className="space-y-0.5">
         {shown.map((summary) => (
-          <ThreadListRow key={summary.threadId} summary={summary} hostName={nameOf(summary.host)} selected={summary.threadId === selectedThreadId} />
+          <ThreadListRow key={summary.threadId} summary={summary} hostName={summary.host === currentUserId ? null : nameOf(summary.host)} selected={summary.threadId === selectedThreadId} />
         ))}
       </ul>
     </nav>
