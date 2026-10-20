@@ -11,7 +11,7 @@ export default function WorkflowsIndexPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
       <h2 className="app-title text-xl font-bold">{t("authoring.library.title")}</h2>
-      <p className="app-text-muted max-w-2xl text-sm">{t("authoring.library.intro")}</p>
+      <p className="app-text-muted max-w-2xl text-sm">{t("workflows.library.intro")}</p>
       {projectId === null ? (
         <Link to={appPaths.projects()} className="app-link text-sm underline">{t("threads.list.chooseProject")}</Link>
       ) : (

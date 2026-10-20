@@ -110,7 +110,7 @@
   "library": {
     "empty": "This project has no Workflows yet. Save one from a Thread, or propose one in a change set.",
     "filter": "Filter Workflows",
-    "intro": "A Workflow is a versioned process: its main pipeline, and the input steps and artifacts that prepare it. Open one to see the pipeline first and expand its inputs.",
+    "intro": "Workflows and the steps, prompts and tools they use.",
     "loading": "Loading Workflows…",
     "noMatch": "No Workflow matches the filter."
   },
@@ -159,7 +159,7 @@
       "list": "List"
     },
     "expandAll": "Expand all inputs",
-    "legend": "Solid lines: the pipeline in order. Dashed: inputs that feed a step.",
+    "legend": "Dashed lines: inputs.",
     "loading": "Loading the Workflow…",
     "run": "Run this Workflow…"
   }
