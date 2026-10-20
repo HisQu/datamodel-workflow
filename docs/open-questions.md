@@ -1432,6 +1432,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) Shape A, the store is the meeting point: reconcile reads DMW's graphs (deletions) and the target's configured edit graphs (insertions whose subject DMW issued), one proposed revision per affected result; an export guard refuses to overwrite a changed graph; (b) Shape B, DMW-generated forms write change records (old value, new value, user, time) into a proposal graph and never touch DMW's graphs; (c) K-8 unchanged.
 - **Input:** (c) drops every corrected value as "outside DMW's graphs". (a) needs no product code and keeps ResearchSpace's own editing; it amends ADR-0014's rule. (b) records who and when per edit but needs a form generator for ResearchSpace templates and a new ADR. Comparison in [mvp3/scope.md](mvp3/scope.md#candidate-shapes).
 - **Proposal:** (a), pending the trial's runtime check of RS-4; (b) if in-place deletes turn out unreadable.
+- **Trial result (2026-10-20, [RS-4](research/researchspace-trial.md)):** on Blazegraph, editing a person's name deleted the four name triples from DMW's graph and wrote the new name, with who and when, into ResearchSpace's shared graph `…/resource/g/data`; no earlier version is kept. On QLever, DMW's graph stayed unchanged, so the person had two names. Re-exporting after an edit puts the old value back beside the edit. So `GET ?graph=<IRI>` alone misses every edit: (a) must read per resource across graphs, and the export guard is needed; (b), forms for DMW's types writing into a graph DMW owns, was not tested.
 - **Status:** open.
 
 ### Q-117 · Who made an edit in ResearchSpace, and shared login
@@ -1465,7 +1466,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) Blazegraph as shipped; (b) QLever as `default`; (c) NRESE as `default`; (d) Blazegraph for ResearchSpace, with DMW exporting to QLever and NRESE as well.
 - **Input:** the trial decides what works; Johannes decides what is acceptable to run, given "no Java, low RAM" for DMW itself and ResearchSpace being Java either way.
 - **Proposal:** decide after the trial's RS-2 and RS-7 results; the plan treats the store as configuration.
-- **Status:** open, waiting for the trial.
+- **Trial result (2026-10-20, [trial](research/researchspace-trial.md)):** ResearchSpace v4.1.0 (2025-05-21, AGPL-3.0) runs on its own Blazegraph (image from 2016, no longer developed). QLever works as its store only behind a small token proxy, and keyword search and the Finder come back empty there (they use a Blazegraph-only search). DMW pushes into ResearchSpace through its `/rdf-graph-store` endpoint, which needs Basic auth; the exporter sends Bearer only. Memory with 1 GB heaps after browsing: 1.8 GiB in total with Blazegraph, 1.3 GiB with QLever (the official defaults reserve 8.5 GB). The trial recommends (d): Blazegraph for ResearchSpace, DMW exporting to it as well as to QLever and NRESE.
+- **Status:** open; the trial's evidence is in.
 
 ### Q-121 · What an edit in ResearchSpace may change
 
