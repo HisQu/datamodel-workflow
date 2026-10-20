@@ -176,6 +176,7 @@ FR-MODEL-3 is met by the one-time reviewed CSV import; see [acceptance notes](ac
 | Q-78: withdrawing an accepted result. Proposal: `accepted → withdrawn` when a team asks | open-questions Q-78 | open | — |
 | Q-90: IFRS taxonomy. Proposal: cite concept names only; ask the IFRS Foundation only if the researcher needs the full taxonomy | open-questions Q-90 | open | — |
 | A-5: confirm the core ontology version used for provenance | requirements §9; [carry-over CO-7](carry-over/carry-over-matrix.md) | open (pinned to `d9cb1be`) | Q-27 |
+| Move the RG project to Daniel Motz's Factoid Core Ontology (FCO): 0.7.0 is on Zenodo (10.5281/zenodo.23265629, concept DOI 10.5281/zenodo.21738031; namespace `https://hisqu.de/fco#`, which does not resolve yet), while DMW pins the older core `hisqu.de/ontology/0.1.0`. Take the next, cleaned FCO release as a reviewed ontology change set in DMW; import its competency questions through the CQ Manager import as the RG project's starting checks; map the RG campaign's new Event and State classes onto FCO where FCO has them | [statement](sources/johannes-intent-2026-10-20.md#daniel-motzs-core-ontology-on-zenodo-same-day-verbatim) | not started | Daniel's cleaned FCO release with CQs; A-5 |
 | v1 consider-later: the factoid pattern as a mapping test; each tool's revision in provenance | v1-branches.md, Consider later | not started | the RG real import (§9) |
 
 ## 8. Accounts and permissions
@@ -212,6 +213,7 @@ FR-MODEL-3 is met by the one-time reviewed CSV import; see [acceptance notes](ac
 |---|---|---|---|
 | Publish the repositories publicly | *brief* | not started | licences; a privacy check of history; owners' consent (question 5) |
 | ESWC and ISWC papers | *brief* | not started | question 4 |
+| Release the DMW process vocabulary on Zenodo with a DOI, like FCO: reserve the DOI, write it into the `.ttl`, publish together with the website PR ([HisQu/hisqu.github.io#23](https://github.com/HisQu/hisqu.github.io/pull/23)); a shared HisQu Zenodo community with FCO if Daniel agrees | [statement](sources/johannes-intent-2026-10-20.md#daniel-motzs-core-ontology-on-zenodo-same-day-verbatim) | not started | the vocabulary's licence; who uploads |
 | IMP-182: publish only bounded process-learning claims; research-grade skill evaluation (S-7) | [implications-for-dmw.md](research/implications-for-dmw.md); skills.md SK-7 | designed | S-3, S-7 |
 | The annual-reports researcher: follow-up after the MVP 2 demo (structured figures, ESEF, IFRS) | mvp2/scope.md "Close"; Q-90, Q-91 | not started | Q-90, Q-91 |
 

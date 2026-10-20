@@ -440,3 +440,13 @@ On the revised Q-99 proposal (retire for housekeeping, withdraw for bad apples):
 On the Claude Code login on Kraris-GPTler (keep (c) for now, (b) later):
 
 > I agree on your assessment i ll be in office on thursday to shut down the PC i need a reminder scheduled for that but i can do that myself, i ll get back to you on that
+
+## Daniel Motz's core ontology on Zenodo, same day, verbatim
+
+Johannes relayed Daniel Motz's answer about publishing the core ontology (Daniel published the
+Factoid Core Ontology for DHd, https://doi.org/10.5281/zenodo.23265629, and will release a cleaned
+version after working in the competency questions), and wrote:
+
+> Maybe we can do something alongside that?
+
+> So ye we ll have some CQs as start poitns maybe
