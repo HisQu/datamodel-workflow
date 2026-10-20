@@ -94,6 +94,14 @@ seed-mvp2 email project="reports" *flags:
 seed-mvp2-prepared email project="reports" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/annual-reports --with-prepared {{flags}}
 
+# Build the text converter's wheel and copy your folder of text documents into the connector's workspace.
+text-corpus-prepare folder:
+    uv run --no-project --python 3.13 scripts/text_corpus_prepare.py "{{join(invocation_directory_native(), folder)}}"
+
+# Load the text-corpus starter (Ingest text documents, segmentation rules, Annotate a document) into a project; asks for the password.
+seed-text-corpus email project="texts" *flags:
+    uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/text-corpus {{flags}}
+
 # Build the connector.
 connector-build:
     npm --prefix connector run build
@@ -159,6 +167,10 @@ check-tools:
     uv run --directory tools/annual-reports ruff check
     uv run --directory tools/annual-reports mypy
     uv run --directory tools/annual-reports pytest
+    uv run --directory tools/text-corpus ruff check
+    uv run --directory tools/text-corpus ruff format --check
+    uv run --directory tools/text-corpus mypy
+    uv run --directory tools/text-corpus pytest
 
 # Delete the local database and data; keeps configuration, images and caches.
 [confirm("Delete DMW's local database, content repositories and connector data? [y/N]")]
@@ -175,6 +187,11 @@ rg-convert source_directory output_directory=(justfile_directory() / ".local" / 
 reports-convert output_directory=(justfile_directory() / ".local" / "annual-reports"):
     uv run --directory tools/annual-reports python -m dmw_ar.fetch --output-directory "{{join(invocation_directory_native(), output_directory)}}/pdf"
     uv run --directory tools/annual-reports python -m dmw_ar.convert --pdf-directory "{{join(invocation_directory_native(), output_directory)}}/pdf" --output-directory "{{join(invocation_directory_native(), output_directory)}}/converted"
+
+# Download a pinned example text corpus (tools/text-corpus/examples/) and convert it with the default or given rules.
+text-corpus-convert example output_directory=(justfile_directory() / ".local" / "text-corpus") rules="":
+    uv run --directory tools/text-corpus python -m dmw_text_corpus.fetch --example "examples/{{example}}.toml" --output-directory "{{join(invocation_directory_native(), output_directory)}}/{{example}}"
+    uv run --directory tools/text-corpus python -m dmw_text_corpus.convert --source "{{join(invocation_directory_native(), output_directory)}}/{{example}}" --output-directory "{{join(invocation_directory_native(), output_directory)}}/{{example}}-converted" {{ if rules == "" { "" } else { "--rules \"" + join(invocation_directory_native(), rules) + "\"" } }}
 
 # ---------------------------------------------------------------- helpers: the variables each program needs
 

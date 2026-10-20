@@ -38,7 +38,7 @@ REPORTS_DIRECTORY: Final = WORKSPACE_DIRECTORY / "annual-reports"
 PROFILE: Final = "annual-reports"
 
 
-def _say(text: str) -> None:
+def say(text: str) -> None:
     # Flushed, so the lines stay in order with those of the uv commands it runs.
     sys.stdout.write(f"{text}\n")
     sys.stdout.flush()
@@ -46,38 +46,42 @@ def _say(text: str) -> None:
 
 def main() -> int:
     if not _connector_has_profile():
-        _say(f"{CONNECTOR_CONFIGURATION_FILE} has no permission profile '{PROFILE}'.")
-        _say("Run `just configure-local` (or `just configure-local docker`) again, then this.")
+        say(f"{CONNECTOR_CONFIGURATION_FILE} has no permission profile '{PROFILE}'.")
+        say("Run `just configure-local` (or `just configure-local docker`) again, then this.")
         return 1
-    _say("1/2 Building the converter's wheel...")
+    say("1/2 Building the converter's wheel...")
     wheel = build_converter_wheel(WHEELS_DIRECTORY)
-    _say(f"    {wheel.name} in {WHEELS_DIRECTORY}")
-    _say("2/2 Putting the annual reports into the workspace...")
+    say(f"    {wheel.name} in {WHEELS_DIRECTORY}")
+    say("2/2 Putting the annual reports into the workspace...")
     copied = copy_converted_pdfs(CONVERTED_PDF_DIRECTORY, REPORTS_DIRECTORY)
     if copied:
-        _say(f"    copied from {CONVERTED_PDF_DIRECTORY}: {', '.join(copied)}")
+        say(f"    copied from {CONVERTED_PDF_DIRECTORY}: {', '.join(copied)}")
     if _fetch_reports(REPORTS_DIRECTORY) != 0:
-        _say("\nA report is missing or not the pinned file; see above.")
-        _say("tools/annual-reports/README.md says where each comes from.")
+        say("\nA report is missing or not the pinned file; see above.")
+        say("tools/annual-reports/README.md says where each comes from.")
         return 1
-    _say(f"\nReady. The PDFs are in {REPORTS_DIRECTORY}.")
-    _say("Restart `just connector-run` if it runs, so it reads the settings again.")
-    _say(f"Go live preselects the permission profile '{PROFILE}' for 'Ingest a report'.")
+    say(f"\nReady. The PDFs are in {REPORTS_DIRECTORY}.")
+    say("Restart `just connector-run` if it runs, so it reads the settings again.")
+    say(f"Go live preselects the permission profile '{PROFILE}' for 'Ingest a report'.")
     return 0
 
 
-def build_converter_wheel(wheels_directory: Path) -> Path:
-    """Build the converter's wheel, replacing older builds, so the tool's pinned version is
-    the one uv finds."""
+def build_converter_wheel(
+    wheels_directory: Path,
+    converter_directory: Path = CONVERTER_DIRECTORY,
+    wheel_pattern: str = CONVERTER_WHEELS,
+) -> Path:
+    """Build a converter's wheel (the annual-report converter's unless named), replacing
+    older builds, so the tool's pinned version is the one uv finds."""
     wheels_directory.mkdir(parents=True, exist_ok=True)
-    for old in wheels_directory.glob(CONVERTER_WHEELS):
+    for old in wheels_directory.glob(wheel_pattern):
         old.unlink()
     subprocess.run(  # noqa: S603 - fixed command, paths of this checkout
         [_uv(), "build", "--wheel", "--quiet", "--out-dir", str(wheels_directory)],
-        cwd=CONVERTER_DIRECTORY,
+        cwd=converter_directory,
         check=True,
     )
-    built = sorted(wheels_directory.glob(CONVERTER_WHEELS))
+    built = sorted(wheels_directory.glob(wheel_pattern))
     if len(built) != 1:
         message = f"Expected one converter wheel in {wheels_directory}, found {len(built)}."
         raise RuntimeError(message)
