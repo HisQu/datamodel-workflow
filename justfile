@@ -21,6 +21,9 @@ local := justfile_directory() / ".local" / "dmw"
 setup := "uv run --no-project --python 3.13 scripts/local_setup.py"
 connector := "node connector/dist/cli/main.js"
 connector_config := local / "connector.toml"
+# The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools.
+embedding_package_commit := "7144980daa9232c85c7efe5f08cb27fd3ee4aed4"
+huggingface_hub_version := "0.36.0"
 
 # List the recipes.
 default:
@@ -101,6 +104,10 @@ text-corpus-prepare folder:
 # Load the text-corpus starter (Ingest text documents, segmentation rules, Annotate a document) into a project; asks for the password.
 seed-text-corpus email project="texts" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/text-corpus {{flags}}
+
+# Fetch an embedding model once into the connector's model folder, for tools that run it on this PC without network (README "Vector search"). Default: the embedding package's default model.
+embedding-model-fetch model="" revision="main":
+    uvx --python 3.12 --from "embedding @ git+ssh://git@github.com/HisQu/Embedding.git@{{embedding_package_commit}}" --with "huggingface-hub=={{huggingface_hub_version}}" embedding model fetch --model-cache "{{local / "connector-data" / "models"}}" --model-revision {{revision}} {{ if model == "" { "" } else { "--model-id " + model } }}
 
 # Build the connector.
 connector-build:

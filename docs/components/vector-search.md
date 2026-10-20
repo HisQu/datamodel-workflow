@@ -1,7 +1,8 @@
 # C-B5 · Vector search, few-shot selection and abbreviation expansion
 
 Status: proposed, 2026-10-20; V-2 to V-5 revised 2026-10-20, awaiting Johannes; the
-package side of V-2 to V-5 is built (see "As built (component)" in each) · Owners:
+package side of V-2 to V-5 is built (see "As built (component)" in each), and the
+framework for in-app processes ("As built: the framework") · Owners:
 module B (source scopes as selectors), the `embedding` package (`HisQu/Embedding`:
 expansion, embedding, indexes), seed tool items (the search code that adapts it), the
 connector (Python tool runtime, PC cache) · Part of [processes.md](processes.md)
@@ -355,6 +356,60 @@ flowchart LR
 - **Documents:** the same tools over `{documents}` or `{segments}` scopes find
   near-duplicate regests across volumes; scope algebra limits the comparison to the
   documents in question.
+
+## As built: the framework (MVP, 2026-10-20)
+
+Johannes (2026-10-20): the process items (tools, steps, sub-Workflows, settings artifacts)
+are authored inside DMW, proposed by an agent in a Thread and merged by a curator, not
+written as seed files. This section is the framework they build on. The drafts in
+`server/seed/processes/upcoming/` stay parked as reference; no seed loads them.
+
+- **V-2, the package.** `HisQu/Embedding` branch `dev`, commit
+  `7144980daa9232c85c7efe5f08cb27fd3ee4aed4`, version 0.5.0. New since the pin above:
+  [#33](https://github.com/HisQu/Embedding/pull/33) a FAISS backend,
+  [#34](https://github.com/HisQu/Embedding/pull/34) the default model and `index migrate`,
+  [#36](https://github.com/HisQu/Embedding/pull/36) version 0.5.0. Tool environments install
+  without Git credentials and from binary wheels only (security review H-2), so a tool
+  pins `embedding[encode,faiss]==0.5.0` (with every other dependency `==` and
+  `exclude-newer`) and the PC gets the wheel from the connector's `find_links` folder,
+  built by `just tool-wheels`.
+- **V-4, the model.** The package's default is now
+  `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`, the model of v1's
+  production index `paraphrase-multilingual-mpnet_resolved` (768 dimensions); fetched
+  commit `4328cf26390c98c5e3c738b4460a05b95f4911f5`, about 1.1 GB. A model evaluation runs
+  in parallel and may recommend another. The model is never code: a project binds it in a
+  settings artifact (model ID, revision, index name, expansion on or off and the table),
+  so a curator changes it by change set. `just embedding-model-fetch [model] [revision]`
+  puts it into the connector's model folder once; the run itself has no network.
+  `--device auto` builds on a GPU when there is one.
+- **V-5, indexes.** `embedding index build|update|query --backend faiss` writes the same
+  manifest as the JSON index (model ID and revision, preprocessing with the table digest,
+  per document key, revision, text hash and spans, `index_revision`) beside `<stem>.faiss`,
+  `<stem>.vectors.npy` and `<stem>.mapping.json`, whose digest is the revision and covers the
+  vector bytes. Default `Flat` (exact, cosine on normalised vectors), any FAISS factory
+  string allowed; updates stay incremental by document digest; queries run on the CPU with
+  no candidate bound. `index migrate --v1-faiss-store … --legacy-ids …` imports v1 stores
+  into either backend, reusing vectors only after a verified sample (v1's production store
+  is 223,540 sub-entry vectors). The connector keeps derived data on the PC
+  (`derived-data/entries/<digest>/`, read and write for every tool run; `work/<name>/` for a
+  tool's state between runs) and model files (`models/`, read only), named in
+  `request.json` and reached through the SDKs' `derived_data(digest)`,
+  `derived_work_folder(name)` and `model_folder()`
+  ([connector.md](connector.md#as-built-derived-data-and-models-on-the-pc)). The cache has
+  no size bound yet (W2-2). **A server-side shared index is planned for the full app**
+  (Q-83); in the MVP each PC builds its own from the recorded inputs.
+- **V-6, results.** `item_refs` entries may carry `refers_to` (`document`, `segment`, `item`,
+  `term`), `label` and `snippet`. The Thread shows any ranking as a list, best first, with
+  scores, snippets and links to the source page or item page; terms stay text. A turn
+  records the `derived` value's digest and index revision, so its hits are reproducible.
+- **V-7, sharing processes.** `dmw-seed-export --items with-dependencies:<Workflow>`
+  writes a Workflow authored in a project, with every item it names, into a seed folder
+  byte for byte, with `provenance.json` naming the change set, Thread and Workflow behind
+  each version. That is how a few-shot or similarity Workflow made for one corpus becomes
+  a seed for others.
+- **The core stays generic.** `just check-core-boundary` (part of `just check`) fails if the
+  server, connector or web app name FAISS, sentence-transformers, rapidfuzz, a model or the
+  abbreviation table, or import the package (`scripts/core_boundary.toml`).
 
 ## Interfaces
 
