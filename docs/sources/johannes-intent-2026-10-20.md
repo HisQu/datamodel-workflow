@@ -526,3 +526,49 @@ On the MVP 3 scope's finding that a release holds only annotations, and on Q-113
 On learning that the RG seed still uses the older core (`core2duo`), not Daniel's stack:
 
 > wel lthe RG path build on top of it i would have thought, maybe i wasn't clear about it earlier, that is my fault, but please ask if thigns become unclear so we can actualyl make the best and right decisions
+
+## MVP 3 decisions Q-113 to Q-121, same day, verbatim
+
+On Q-113, what extraction produces:
+
+> So we agree on Yes here we need it in full. That's why we are building out nrese as well to be able to replace qlever in the future, Qlever should just be the setup for now so we can test the proposed setup by the team of HisQu
+
+On Q-114:
+
+> We need a no friction way to do this, we can't rely on manual pulling. People need to be connected through the app to their workspace and have it set up to be able to update on demand or by default automatically on update, that's why we host our own git instance instead of using github that will rate limit us. But we might later switch to a new source control built on nrese for this very purpose when we see that git is holding us back. That's why we need to make this also a component that can be swapped out later and define clear ownership boundaries
+> -> users that connect from new PCs will then have their work saved in their workspace in our cloud
+>
+> Hope that fits in the scope if that wasn't already clear
+
+On Q-115:
+
+> - - carry forward unchanged and moved results with one bulk curator decision, and re-review changed ones (proposed).
+>
+> Yes go with proposed, we will have some better workflows set up for this in the future, we can do that with nrese backbone as well, where it defines baselines and has the updated source control built on that as well
+> -> otherwise we can use git as well for if we still need old versions of anything. I know the questions was specifically for one change, but i am thinking bigger picture here if we have those source changes more often. I would suggest we try to avoid them but will plan and defer that to a future update
+
+On Q-116:
+
+> we can't ignore provenence the whole concept is built around it. What is audited by Research space needs to be recorded as such. The DMW holds the source of truth, the Research Space is one interactive layer to it, for publishing to fact grid and interacting and updating things to the source etc. It needs to integrate the same way with the DMW as all other tools and processes do as well, there is no exception. It shoudl go right into the workflow part and connect to user data where provenence calls for responsibilities
+
+On Q-117:
+
+> thats bad, if it does not, how can we add that, can we have some sort of wrapper where we auth people through DMW or what woudl be the outward facing way to do this, do we need a research task on design for this? Let me know and write a prompt i can send if necessary
+
+On Q-118:
+
+> No it does not. The whole point is that this gives research the ability to do that post hoc. The interpretative part should be split and is later on defined through rules and axioms and reasoning layers on top of the extracted data model to answer research questions and unify people. Yes that's the ultimate goal but every historian might use different approaches for this and its not the right abstraction layer to answer that in the extraction
+>
+> -> so stable iris for the same extracted entity, no need for jumping ahead as it explodes the scope to also do entity matching .We can develop those workflows later ourselves inside the DMW with the cool tools we have there ;) (I am sure of it!)
+
+On Q-119:
+
+> That will be done anyways and the research space setup should just live locally for now, the publication should be done by the DHI any moment now, Max Berens (bitsandbytes) is actually working on the presentation as we speak. you can check if his recent github activity sparks anything there, but otherwise we just expect it soon. For our mvp 3 we just need that set up so we can demonstrate that!
+
+On Q-120:
+
+> Ye we are already experimenting with replacing that with QLever and what i heard is, that it is possible so we should just do that! (and keep nrese in mind for later)
+
+On Q-121:
+
+> i thought that question was answered already in the Q 113 its from our perspective jsut a process in the DMW, but we can think and discuss this deeper and setup another research prompt if necessary to see what industry leading design and system architecture reviews gives us as leads

@@ -1407,7 +1407,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** modelling mode already produces instance data as few-shot examples (`output_turtle`), so agents can write it, and the ABox view ([abox-view.md](components/abox-view.md)) is designed to review it. A correction in ResearchSpace ("this date is wrong") only makes sense on statements about individuals; on annotations it can only relabel a span. (b) costs about three days ([build plan M3-4](mvp3/build-plan.md#milestones)).
 - **Proposal:** (b), the smallest version: one result per entry, shapes as the gate, per-result curation (per-statement curation later).
 - **Johannes (2026-10-20):** DMW's output must be "a full fledged ontology"; build on Daniel's stack (FCO 0.7.0, RGO 0.5.0 with its worked regests) and the other ontologies, with examples for one regest, "or maybe even a full petitioners vitae" ([statement](sources/johannes-intent-2026-10-20.md#the-ontology-as-the-output-and-daniels-stack-same-day-verbatim)). The model side (TBox, shapes, questions, example individuals) is built; the gap is instance data extracted against it, Q-43's second kind.
-- **Status:** open.
+- **Status:** decided 2026-10-20 ([verbatim](sources/johannes-intent-2026-10-20.md#mvp-3-decisions-q-113-to-q-121-same-day-verbatim)): (b), instance data in full. QLever is the store for now, so the HisQu team's proposed setup can be tested; NRESE is being built out to replace QLever later.
 
 ### Q-114 · How a new upstream source version is detected and pulled
 
@@ -1415,7 +1415,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) manual: a person pulls the clone in the host's workspace; the Workflow "Update the source" starts from a human step and the connector reports the checkout's commit, branch and clean state as recorded facts; (b) (a), plus the server checks a configured public HTTPS remote's head (`git ls-remote`, read-only, no credentials) and shows "upstream ahead" on the Sources page; (c) the connector fetches through a built-in operation with network access to the configured remote only, granted at pairing; (d) the server keeps a mirror of the remote and serves it to the connector.
 - **Input:** (a) needs no new rights and already gives exact provenance. (b) adds one outbound read-only call on the server and makes "detected" real for public sources. (c) gives the connector its first network right outside agents. (d) puts upstream credentials on the server for private remotes.
 - **Proposal:** (b) for MVP 3; (c) when a team wants one-click pulls.
-- **Status:** open.
+- **Status:** decided 2026-10-20 ([verbatim](sources/johannes-intent-2026-10-20.md#mvp-3-decisions-q-113-to-q-121-same-day-verbatim)): no manual pulling. People are connected through the app to their workspace, which updates on demand or, by default, automatically when the source updates. Sources and workspaces live on DMW's own Git instance (not GitHub, which rate-limits), and a user connecting from a new PC finds their work saved in their workspace in DMW's cloud. Source control is a component with clear ownership boundaries that can be swapped later (for example for a source control built on NRESE). This needs an ADR: hosted workspaces, the Git host, and the source-control port.
 
 ### Q-115 · Results anchored to a changed source text
 
@@ -1424,7 +1424,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Also open:** may an accepted result anchored to a document version that is not in the current corpus version enter a new dataset version? Proposal: yes, only with a recorded "kept as historical" decision; the dataset version names the corpus version it reflects.
 - **Input:** (c) moves data without a person's decision, which the review rules avoid elsewhere. (a) wastes the 14,744 unchanged documents' work and costs model calls. (b) keeps "nothing silently kept or dropped" with one bulk decision for the easy cases.
 - **Proposal:** (b). Withdrawal needs Q-78's `withdrawn` state, so Q-78 (b) would be built with it.
-- **Status:** open.
+- **Status:** decided 2026-10-20 ([verbatim](sources/johannes-intent-2026-10-20.md#mvp-3-decisions-q-113-to-q-121-same-day-verbatim)): (b). Frequent source changes should be avoided; better workflows for them (baselines on an NRESE backbone, or Git for old versions) are planned for a later update.
 
 ### Q-116 · The unit of the backward direction
 
@@ -1433,7 +1433,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (c) drops every corrected value as "outside DMW's graphs". (a) needs no product code and keeps ResearchSpace's own editing; it amends ADR-0014's rule. (b) records who and when per edit but needs a form generator for ResearchSpace templates and a new ADR. Comparison in [mvp3/scope.md](mvp3/scope.md#candidate-shapes).
 - **Proposal:** (a), pending the trial's runtime check of RS-4; (b) if in-place deletes turn out unreadable.
 - **Trial result (2026-10-20, [RS-4](research/researchspace-trial.md)):** on Blazegraph, editing a person's name deleted the four name triples from DMW's graph and wrote the new name, with who and when, into ResearchSpace's shared graph `…/resource/g/data`; no earlier version is kept. On QLever, DMW's graph stayed unchanged, so the person had two names. Re-exporting after an edit puts the old value back beside the edit. So `GET ?graph=<IRI>` alone misses every edit: (a) must read per resource across graphs, and the export guard is needed; (b), forms for DMW's types writing into a graph DMW owns, was not tested.
-- **Status:** open.
+- **Status:** decided in principle 2026-10-20 ([verbatim](sources/johannes-intent-2026-10-20.md#mvp-3-decisions-q-113-to-q-121-same-day-verbatim)): provenance is not optional. What is audited in ResearchSpace is recorded as such; DMW holds the source of truth, and ResearchSpace is one interactive layer (viewing, correcting, publishing to FactGrid). It integrates like every other tool and process, with no exception: as part of a Workflow, connected to user data where provenance calls for responsibility. Neither (a) as a bare store diff nor an untracked overwrite meets this; the design is pending research task [R5](research/tasks/2026-10-20-R5-provenance-first-write-back-from-editing-layers.md).
 
 ### Q-117 · Who made an edit in ResearchSpace, and shared login
 
@@ -1441,7 +1441,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) the importing DMW user only; the editor is unknown; (b) an account link: a curator links a ResearchSpace user IRI to a DMW user ID; linked editors are named by DMW ID, unlinked ones as an opaque agent keyed by a digest of the IRI; (c) shared OIDC login in MVP 3 (FR-ACCESS-2), so both apps know the same subject.
 - **Input:** (a) loses the historian's authorship. (c) is the full answer but is a separate requirement with its own provider choice, about three days, and depends on RS-5. (b) is half a day and survives the move to (c), since the link becomes the OIDC subject.
 - **Proposal:** (b) in MVP 3; (c) with FR-ACCESS-2 after it.
-- **Status:** open.
+- **Status:** decided in principle 2026-10-20 ([verbatim](sources/johannes-intent-2026-10-20.md#mvp-3-decisions-q-113-to-q-121-same-day-verbatim)): (a) is not acceptable; ResearchSpace users are authenticated through DMW, so every edit names a DMW account. How (DMW as OpenID Connect provider, a separate identity provider, or an authenticating proxy) is pending research task [R4](research/tasks/2026-10-20-R4-sso-for-a-self-hosted-research-platform.md).
 
 ### Q-118 · Stable IRIs for extracted individuals
 
@@ -1450,7 +1450,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (c) is entity resolution, out of MVP 3. (a) breaks the round trip. (b) keeps IRIs stable along one result's lineage and leaves (c) open.
 - **Proposal:** (b).
 - **Johannes (2026-10-20):** a full petitioner's vita is a possible target ([statement](sources/johannes-intent-2026-10-20.md#the-ontology-as-the-output-and-daniels-stack-same-day-verbatim)). A vita joins one person across many entries, which needs (c), project-wide entity IRIs with entity resolution. (b) does not block it: a later resolution step can link (b)'s IRIs with `owl:sameAs` or replace them by a reviewed mapping.
-- **Status:** open.
+- **Status:** decided 2026-10-20 ([verbatim](sources/johannes-intent-2026-10-20.md#mvp-3-decisions-q-113-to-q-121-same-day-verbatim)): (b), stable IRIs for the same extracted entity. No entity matching in extraction: interpretation (unifying people across entries, a petitioner's vita) is a separate, later layer of rules, axioms and reasoning on top of the extracted data, built as Workflows inside DMW, because historians differ in their approaches.
 
 ### Q-119 · RG text and data in ResearchSpace
 
@@ -1458,7 +1458,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) source graphs carry keys, paths and versions only; pages link back to DMW for the text; (b) source graphs carry segment text when the corpus is marked publishable (a corpus setting, off by default); (c) text always, local stacks only.
 - **Input:** (a) is safe anywhere; (b) lets a cleared corpus show its text; (c) risks a copy leaving the PC.
 - **Proposal:** (b), off for RG until permission is confirmed; the MVP 3 run stays local.
-- **Status:** open.
+- **Status:** decided 2026-10-20 ([verbatim](sources/johannes-intent-2026-10-20.md#mvp-3-decisions-q-113-to-q-121-same-day-verbatim)): ResearchSpace runs locally for MVP 3, for the demonstration. The DHI's publication is expected soon; until then nothing with RG text leaves the PC.
 
 ### Q-120 · Which store ResearchSpace uses in MVP 3
 
@@ -1467,7 +1467,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** the trial decides what works; Johannes decides what is acceptable to run, given "no Java, low RAM" for DMW itself and ResearchSpace being Java either way.
 - **Proposal:** decide after the trial's RS-2 and RS-7 results; the plan treats the store as configuration.
 - **Trial result (2026-10-20, [trial](research/researchspace-trial.md)):** ResearchSpace v4.1.0 (2025-05-21, AGPL-3.0) runs on its own Blazegraph (image from 2016, no longer developed). QLever works as its store only behind a small token proxy, and keyword search and the Finder come back empty there (they use a Blazegraph-only search). DMW pushes into ResearchSpace through its `/rdf-graph-store` endpoint, which needs Basic auth; the exporter sends Bearer only. Memory with 1 GB heaps after browsing: 1.8 GiB in total with Blazegraph, 1.3 GiB with QLever (the official defaults reserve 8.5 GB). The trial recommends (d): Blazegraph for ResearchSpace, DMW exporting to it as well as to QLever and NRESE.
-- **Status:** open; the trial's evidence is in.
+- **Status:** decided 2026-10-20 ([verbatim](sources/johannes-intent-2026-10-20.md#mvp-3-decisions-q-113-to-q-121-same-day-verbatim)): (b), QLever as ResearchSpace's store (the HisQu team is already experimenting with it and reports it works); NRESE kept in mind for later. Work the trial found: the write token (a proxy or the one-line upstream fix) and search, which must use QLever's text search instead of Blazegraph's.
 
 ### Q-121 · What an edit in ResearchSpace may change
 
@@ -1475,4 +1475,4 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) knowledge-data corrections only; statements about model terms are listed, and a person can open a DMW issue (reviews R-7) from them; (b) statements about model terms become a proposed ontology change set; (c) both kinds, plus ResearchSpace's own new entities as proposals.
 - **Input:** (b) bypasses modelling mode's term alignment (AL-1 to AL-5) unless the change set runs the same checks, which it would; but a change set from a store diff has no rationale or evidence. (a) keeps the model where it is designed.
 - **Proposal:** (a) in MVP 3.
-- **Status:** open.
+- **Status:** decided in principle 2026-10-20 ([verbatim](sources/johannes-intent-2026-10-20.md#mvp-3-decisions-q-113-to-q-121-same-day-verbatim)): an edit in ResearchSpace is, from DMW's side, just a process in DMW, as in Q-113 and Q-116: every change, to data or model, enters through DMW's processes and their checks. The detailed design takes research task [R5](research/tasks/2026-10-20-R5-provenance-first-write-back-from-editing-layers.md) into account.
