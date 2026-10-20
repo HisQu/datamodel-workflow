@@ -1,6 +1,7 @@
+import fs from "node:fs";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { TurnAlreadyJournaledError, TurnJournal } from "../../src/journal/turnJournal.js";
 import { IllegalStateTransitionError } from "../../src/stateMachine/stateMachine.js";
@@ -29,6 +30,33 @@ function journalPath(): string {
 }
 
 describe("the turn journal", () => {
+  it.each(["writeSync", "fsyncSync", "renameSync"] as const)("keeps memory and disk unchanged when %s fails", (operation) => {
+    const filePath = journalPath();
+    const journal = TurnJournal.open(filePath);
+    const record = journal.recordAccepted(acceptedTurn("existing"));
+    const result = interruptedTurnResult(record);
+    const fail = (change: () => unknown): void => {
+      const before = fs.readFileSync(filePath, "utf8");
+      const records = [journal.find("existing"), journal.find("new")];
+      const injected = vi.spyOn(fs, operation).mockImplementationOnce(() => { throw new Error("injected IO failure"); });
+      try {
+        expect(change).toThrow("injected IO failure");
+      } finally {
+        injected.mockRestore();
+      }
+      expect(fs.readFileSync(filePath, "utf8")).toBe(before);
+      expect([journal.find("existing"), journal.find("new")]).toEqual(records);
+    };
+    fail(() => journal.recordAccepted(acceptedTurn("new")));
+    fail(() => { journal.markRunning("existing"); });
+    fail(() => { journal.recordResult("existing", result); });
+    fail(() => journal.recoverInterruptedTurns(interruptedTurnResult));
+    journal.recordResult("existing", result);
+    fail(() => { journal.markDelivered("existing"); });
+    journal.markDelivered("existing");
+    fail(() => journal.pruneDelivered(-1));
+  });
+
   it("accepts a turn ID at most once, also across a restart", () => {
     const filePath = journalPath();
     const journal = TurnJournal.open(filePath);

@@ -32,7 +32,7 @@ const millisecondsPerDay = 86_400_000;
  * sent and marked `running` before any provider is contacted or any tool process starts.
  */
 export class TurnJournal {
-  private readonly records = new Map<string, JournalTurnRecord>();
+  private records = new Map<string, JournalTurnRecord>();
 
   private constructor(
     private readonly filePath: string,
@@ -70,8 +70,9 @@ export class TurnJournal {
       turn.turnKind === "agent"
         ? { ...common, turn_kind: "agent", session_key: turn.sessionKey, session_mode: turn.sessionMode }
         : { ...common, turn_kind: "tool", run_digest: turn.runDigest, runtime: turn.runtime };
-    this.records.set(turn.turnId, record);
-    this.persist();
+    const candidate = new Map(this.records);
+    candidate.set(turn.turnId, record);
+    this.persist(candidate);
     return record;
   }
 
@@ -139,9 +140,10 @@ export class TurnJournal {
    */
   recoverInterruptedTurns(interruptedResult: (record: JournalTurnRecord) => TurnFinishedPayload): JournalTurnRecord[] {
     const interrupted = this.unfinishedTurns();
+    const candidate = new Map(this.records);
     for (const record of interrupted) {
       const result = interruptedResult(record);
-      this.records.set(record.turn_id, {
+      candidate.set(record.turn_id, {
         ...record,
         state: journalTurnStateMachine.assertTransition(record.state, "finishing"),
         provider_contact: higherContact(record.provider_contact, result.provider_contact),
@@ -149,7 +151,7 @@ export class TurnJournal {
         updated_at: this.timestamp(),
       });
     }
-    if (interrupted.length > 0) this.persist();
+    if (interrupted.length > 0) this.persist(candidate);
     return interrupted;
   }
 
@@ -157,13 +159,14 @@ export class TurnJournal {
   pruneDelivered(retentionDays: number): number {
     const cutoff = this.now().getTime() - retentionDays * millisecondsPerDay;
     let removed = 0;
+    const candidate = new Map(this.records);
     for (const record of [...this.records.values()]) {
       if (record.state === "delivered" && Date.parse(record.updated_at) < cutoff) {
-        this.records.delete(record.turn_id);
+        candidate.delete(record.turn_id);
         removed += 1;
       }
     }
-    if (removed > 0) this.persist();
+    if (removed > 0) this.persist(candidate);
     return removed;
   }
 
@@ -178,13 +181,15 @@ export class TurnJournal {
   }
 
   private replace(record: JournalTurnRecord, changes: JournalTurnChanges): void {
-    this.records.set(record.turn_id, { ...record, ...changes, updated_at: this.timestamp() });
-    this.persist();
+    const candidate = new Map(this.records);
+    candidate.set(record.turn_id, { ...record, ...changes, updated_at: this.timestamp() });
+    this.persist(candidate);
   }
 
-  private persist(): void {
-    const document: JournalDocument = { format: "dmw-connector-journal/1", turns: [...this.records.values()] };
+  private persist(candidate: Map<string, JournalTurnRecord>): void {
+    const document: JournalDocument = { format: "dmw-connector-journal/1", turns: [...candidate.values()] };
     writeJsonFileAtomically(this.filePath, document);
+    this.records = candidate;
   }
 
   private timestamp(): string {
