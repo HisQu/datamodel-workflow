@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from "react-router";
+import ItemNameProvider from "../features/items/ItemNameProvider";
 import CorpusSelectionProvider from "../features/sources/corpus/CorpusSelectionProvider";
 import ThreadLiveProvider from "../features/threads/live/ThreadLiveProvider";
 import ProjectProvider from "../projects/ProjectProvider";
@@ -20,22 +21,24 @@ export default function AppShell() {
 
   return (
     <ProjectProvider>
-      <CorpusSelectionProvider>
-        <ThreadLiveProvider>
-          <div className="app-shell flex h-screen overflow-hidden">
-            <TopBar sidebarOpen={sidebarOpen} onOpenSidebar={() => { setSidebarOpen(true); }} />
-            <Sidebar open={sidebarOpen} section={section} onClose={() => { setSidebarOpen(false); }} />
-            <main
-              className={classNames(
-                "app-main flex-1 overflow-auto px-6 pt-16 transition-all duration-300 ease-in-out",
-                sidebarOpen ? SIDEBAR_WIDTH_CLASS.mainOffset : "ml-0",
-              )}
-            >
-              <Outlet />
-            </main>
-          </div>
-        </ThreadLiveProvider>
-      </CorpusSelectionProvider>
+      <ItemNameProvider>
+        <CorpusSelectionProvider>
+          <ThreadLiveProvider>
+            <div className="app-shell flex h-screen overflow-hidden">
+              <TopBar sidebarOpen={sidebarOpen} onOpenSidebar={() => { setSidebarOpen(true); }} />
+              <Sidebar open={sidebarOpen} section={section} onClose={() => { setSidebarOpen(false); }} />
+              <main
+                className={classNames(
+                  "app-main flex-1 overflow-auto px-6 pt-16 transition-all duration-300 ease-in-out",
+                  sidebarOpen ? SIDEBAR_WIDTH_CLASS.mainOffset : "ml-0",
+                )}
+              >
+                <Outlet />
+              </main>
+            </div>
+          </ThreadLiveProvider>
+        </CorpusSelectionProvider>
+      </ItemNameProvider>
     </ProjectProvider>
   );
 }
