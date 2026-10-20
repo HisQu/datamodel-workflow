@@ -1,0 +1,26 @@
+{
+  "description": "Check that the workspace's clone is at the pinned commit and compute each file's pin, without a model.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "manifest": {
+      "accepts": [
+        "text"
+      ],
+      "required": true
+    }
+  },
+  "inputs": {
+    "manifest": {
+      "input": "manifest",
+      "source": "input"
+    }
+  },
+  "item_id": "01a15b43-5293-75c7-aaba-5d82f2e42b36",
+  "kind": "tool",
+  "limits": null,
+  "name": "Read the pinned ontology files",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a15b43-5293-75c7-aaba-5d7fa47110c6@32c331ebfbe165b17802f7e6ecaa45b1bb76fa3c"
+}

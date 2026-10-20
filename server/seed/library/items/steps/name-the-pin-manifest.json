@@ -1,0 +1,12 @@
+{
+  "description": "Ask for the path of the manifest that names another team's ontology files and the commit to pin them at.",
+  "format": "dmw-step/2",
+  "inputs": {},
+  "instructions": "Enter the path, relative to the workspace this Thread's permission profile opens, of a UTF-8 JSON manifest: `repository` (its address), `commit` (the full 40-character commit ID), `checkout` (the folder of a git clone of the repository, relative to the workspace, checked out at that commit), `licence`, an optional `description`, and `modules`: for each file its `path` inside the checkout, the module `name`, and, for a repin, the `module` item ID it already has. The next step checks the commit and computes each file's SHA-256; the step after it proposes the files unchanged as module items, with their pins. Review the triple diff under Reviews before merging: a repin is a diff of the owner's files.",
+  "item_id": "01a15b43-5293-75c7-aaba-5d81af3b6eb5",
+  "kind": "human",
+  "name": "Name the pin manifest",
+  "response": {
+    "kind": "text"
+  }
+}

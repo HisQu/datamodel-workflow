@@ -8,7 +8,7 @@ items. Nothing is copied.
 
 | Items | What they are |
 |---|---|
-| `workflows/`, `steps/`, `prompts/`, `tools/`, `skills/` | The generic processes the RG campaign authored in the app ([campaign](../../../docs/demo/rg/campaign.md)): modelling mode (annotate, review, term candidates, propose, check), extraction mode, draft competency questions, draft shapes, the annotation guideline, the corpus update from document records, improve this process |
+| `workflows/`, `steps/`, `prompts/`, `tools/`, `skills/` | The generic processes the RG campaign authored in the app ([campaign](../../../docs/demo/rg/campaign.md)): modelling mode (annotate, review, term candidates, propose, check), extraction mode, draft competency questions, draft shapes, the annotation guideline, the corpus update from document records, improve this process; and "Import pinned ontology modules" (built provisionally 2026-10-20 for the RG ontology move, OM-P-3): another team's ontology files from a git clone in the workspace, unchanged and pinned by commit and SHA-256, for curator review, and every repin |
 | `artifacts/process-item-formats.md`, `artifacts/process-modelling-conventions.md` | What `dmw-authoring` bundles: the formats, and the conventions for building process items |
 | `artifacts/library-bindings.json` | Declares this project a library (`"module": "library"`); it binds no roles |
 | `shapes/dmw-process-shapes.ttl` | PS-1 to PS-13: names and descriptions, what a Workflow gives, library bindings, naming, orphans, pins and the lifecycle, deprecation reasons, exact copies, dependency direction, curators, term candidates before an ontology proposal |
@@ -18,8 +18,9 @@ items. Nothing is copied.
 | `provenance.json` | Where each exported version came from |
 
 **Roles a project binds** for these items: `corpus_description`, `annotation_guideline`,
-`label_list`, `abbreviation_table`, `term_properties`, `reference_vocabularies` and
-`ontology_conventions`. The RG seed's `items/artifacts/rg-bindings.json` is an example;
+`label_list`, `abbreviation_table`, `term_properties`, `reference_vocabularies`,
+`ontology_conventions` and `upstream_modules` (the pins of imported modules; their terms
+are left out of the alignment rules in the change set that pins them, checks.md TA-2). The RG seed's `items/artifacts/rg-bindings.json` is an example;
 PCQ-5 lists any a project leaves unbound.
 
 ## How the rules run
