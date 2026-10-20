@@ -136,7 +136,11 @@ class ProcessSeed:
 
 
 def read_process_seed(
-    directory: Path, *, with_prepared: bool = False, corpus_documents: Path | None = None
+    directory: Path,
+    *,
+    with_prepared: bool = False,
+    corpus_documents: Path | None = None,
+    without_saved_runs: bool = False,
 ) -> ProcessSeed:
     """The seed in `directory`, with its `prepared/` layer if `with_prepared`, and its
     corpus's documents from `corpus_documents` if named; `SeedingFailedError` naming the
@@ -168,7 +172,7 @@ def read_process_seed(
         else None,
         curated_kinds=_kinds_in((*items_directories, prepared))
         | {ProjectItemKind.CAPABILITY_OVERRIDES},
-        saved_runs=_saved_runs(directory, manifest),
+        saved_runs=() if without_saved_runs else _saved_runs(directory, manifest),
     )
 
 

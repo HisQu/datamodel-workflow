@@ -1,0 +1,303 @@
+{
+  "format": "rgdata-json/1",
+  "source_commit": "335bd2dcead037e54e0636458c79221afe72f275",
+  "patched_branch_commit": "1147168aeac1d1201779a249fa6e856fbaa6e28c",
+  "volumes": [
+    {
+      "file": "rg1.json",
+      "xml_sha256": "899492455babce6b5c0b9f5349174a578370de59ae655294c84891fbede27625",
+      "json_sha256": "4738ad1560ad9e324aa65e789413eda6cad62f5bdd72bdeed91c155395aa2a8b",
+      "entries": 3845,
+      "subentries": 3973
+    },
+    {
+      "file": "rg2.json",
+      "xml_sha256": "0c7e277bfbd2f2b5e18c8b28aa7ceaa1aa2f17deb8243078582e9a88d946b1f5",
+      "json_sha256": "4e21bee790286f42371ddf11623e101e4c5e3a59433bccf8c5c9c4e14b5f23c7",
+      "entries": 10076,
+      "subentries": 10232
+    },
+    {
+      "file": "rg3.json",
+      "xml_sha256": "820a5753136e6af2315903a57807cdbb3867e0fb1fe4113387b21add9aca46ad",
+      "json_sha256": "a7423fc94f0e82aa29c98e08b7f3e6779061e52a85437e912ab48706d2dc4122",
+      "entries": 2298,
+      "subentries": 2371
+    },
+    {
+      "file": "rg4.json",
+      "xml_sha256": "f04eb6bbc14f78483f15924e73eba88092d125cdf25a690682ace7650d19a70e",
+      "json_sha256": "842db470d873d0ed1d67dad5352608385677559e836b04941bdadc0a2fd98fff",
+      "entries": 15046,
+      "subentries": 15084
+    },
+    {
+      "file": "rg5.json",
+      "xml_sha256": "78fe7f773175b77a99aa97613ec42e911d38ca40446c548cd441d97b86a910c8",
+      "json_sha256": "332865a85c38340df2edbc7f15c031b03b533692e9056cd8a596356e5860b2cf",
+      "entries": 9570,
+      "subentries": 9688
+    },
+    {
+      "file": "rg6.json",
+      "xml_sha256": "63f7a4a528b0df43bc7c1c7672287d13562a809da4450f012bac31292fadad7a",
+      "json_sha256": "61991a57f0bf071b2b097ea43f53dd767bad344d21f2cb4fdd52fa367fbc47eb",
+      "entries": 6013,
+      "subentries": 6023
+    },
+    {
+      "file": "rg7.json",
+      "xml_sha256": "5060e07f8c3f61b682e4fb6f26467718712d5a15f13524774d326b4096b224c9",
+      "json_sha256": "2167e4d3486bc9713c8a77d22487c37db8e4e21e42623fa25b16b2ff2c742e74",
+      "entries": 2938,
+      "subentries": 2943
+    },
+    {
+      "file": "rg8.json",
+      "xml_sha256": "c294d33af592df67fa1de98055a6b0cd0811f72cad3e2291b8bf00b37892748c",
+      "json_sha256": "7b517b3ec5d42feabbcb987a4fcf620fb3ca2ebfa949240b00436cbd214a1319",
+      "entries": 5984,
+      "subentries": 5986
+    },
+    {
+      "file": "rg9.json",
+      "xml_sha256": "2233880d626a8e642f4f6ca2ba3f528f45803af16b1a8fc7ca363c1f69f0b14c",
+      "json_sha256": "d8a76a28920cb332f6b07c6aa892619cb9a32733fdf3cb8c3eaf20a70a8fdcae",
+      "entries": 6307,
+      "subentries": 6307
+    },
+    {
+      "file": "rg10.json",
+      "xml_sha256": "173e57167376fb827474f04f2e872e674baf392708d683f56bfe8d18fc770454",
+      "json_sha256": "4dea77628c0af89b71d48df51dd3037b1e768a9492944bf9a6367a618760f8b3",
+      "entries": 10619,
+      "subentries": 30318
+    }
+  ],
+  "duplicates": [
+    {
+      "volume": "rg6",
+      "id": "10600077",
+      "different_text": true
+    },
+    {
+      "volume": "rg7",
+      "id": "10700081",
+      "different_text": true
+    }
+  ],
+  "corrections": [
+    {
+      "id": "10100280",
+      "applied": [
+        "head-boundary"
+      ]
+    },
+    {
+      "id": "10300408",
+      "applied": [
+        "error-list:1"
+      ]
+    },
+    {
+      "id": "10400191",
+      "applied": [
+        "error-list:2"
+      ]
+    },
+    {
+      "id": "10400830",
+      "applied": [
+        "error-list:3"
+      ]
+    },
+    {
+      "id": "10400895",
+      "applied": [
+        "error-list:4"
+      ]
+    },
+    {
+      "id": "10403859",
+      "applied": [
+        "error-list:5"
+      ]
+    },
+    {
+      "id": "10407235",
+      "applied": [
+        "error-list:6"
+      ]
+    },
+    {
+      "id": "10410476",
+      "applied": [
+        "error-list:7"
+      ]
+    },
+    {
+      "id": "10800101",
+      "applied": [
+        "error-list:9"
+      ]
+    },
+    {
+      "id": "10800309",
+      "applied": [
+        "head-colon"
+      ]
+    },
+    {
+      "id": "10800368",
+      "applied": [
+        "head-colon"
+      ]
+    },
+    {
+      "id": "10800391",
+      "applied": [
+        "error-list:10"
+      ]
+    },
+    {
+      "id": "10801581",
+      "applied": [
+        "error-list:11"
+      ]
+    },
+    {
+      "id": "10801643",
+      "applied": [
+        "error-list:12"
+      ]
+    },
+    {
+      "id": "10802444",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10802471",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10802686",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10802780",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10802871",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10802974",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10803265",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10803273",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10803293",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10803294",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10803295",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10803363",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10803369",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10803376",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10803538",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10803743",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10803748",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10803840",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10803851",
+      "applied": [
+        "RG8-name-spacing"
+      ]
+    },
+    {
+      "id": "10903786",
+      "applied": [
+        "head-boundary"
+      ]
+    },
+    {
+      "id": "10904432",
+      "applied": [
+        "head-boundary"
+      ]
+    }
+  ],
+  "errors_sha256": "3a43bdd43cd93e28e98df1f5fd5b2bbb280976f212b71c10429facd7f0a53afd",
+  "collisions_sha256": "6fa7a918f5b5fc7a564c3d8a4cdb5818bd47f51776edc6aa9f66b69c7d319897"
+}

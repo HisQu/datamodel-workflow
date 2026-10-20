@@ -104,3 +104,8 @@ def test_saved_runs_load_in_file_name_order_and_a_bad_one_is_refused(tmp_path: P
     (runs / "03-broken.json").write_text('{"format": "dmw-saved-run/1"}')
     with pytest.raises(SeedingFailedError, match="03-broken"):
         read_process_seed(seed)
+    # An explicit opt-out does not even parse incompatible historical recordings.
+    without_runs = read_process_seed(seed, without_saved_runs=True)
+    assert without_runs.saved_runs == ()
+    assert without_runs.layers == loaded.layers
+    assert without_runs.corpus == loaded.corpus

@@ -23,8 +23,12 @@ REQUEST_TIMEOUT_SECONDS: Final = 120.0
 class UrllibTransport:
     origin: str
     """The server's origin, for example `http://127.0.0.1:8000`; paths add `/api`."""
+    request_timeout_seconds: float = REQUEST_TIMEOUT_SECONDS
 
     def __post_init__(self) -> None:
+        if self.request_timeout_seconds <= 0:
+            message = "The seed request timeout must be greater than zero."
+            raise SeedingFailedError(message)
         parsed = urllib.parse.urlsplit(self.origin)
         if (
             parsed.scheme not in _ALLOWED_SCHEMES
@@ -47,7 +51,7 @@ class UrllibTransport:
             url, data=request.body, headers=headers, method=request.method
         )
         try:
-            with urllib.request.urlopen(prepared, timeout=REQUEST_TIMEOUT_SECONDS) as response:  # noqa: S310
+            with urllib.request.urlopen(prepared, timeout=self.request_timeout_seconds) as response:  # noqa: S310
                 return HttpResponse(status=response.status, body=response.read())
         except urllib.error.HTTPError as error:
             with error:

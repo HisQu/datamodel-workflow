@@ -22,7 +22,7 @@ from dmw.seeding.api_client import DmwApiClient
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.process_seed import read_process_seed
 from dmw.seeding.process_seeding import seed_processes
-from dmw.seeding.urllib_transport import UrllibTransport
+from dmw.seeding.urllib_transport import REQUEST_TIMEOUT_SECONDS, UrllibTransport
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -41,9 +41,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
             options.seed_directory,
             with_prepared=options.with_prepared,
             corpus_documents=options.corpus_documents,
+            without_saved_runs=options.without_saved_runs,
         )
         password = read_password(read_from_stdin=options.password_stdin)
-        api = DmwApiClient(UrllibTransport(options.server))
+        api = DmwApiClient(UrllibTransport(options.server, options.request_timeout_seconds))
         user = api.log_in(options.email, password)
         report = seed_processes(api, seed, project_name=options.project, user=user)
     except SeedingFailedError as error:
@@ -86,6 +87,18 @@ def _parser() -> argparse.ArgumentParser:
         default=None,
         help="the corpus's documents as import records (JSON lines), in place of the seed's "
         "corpus/documents.jsonl: for a corpus prepared at load time and not committed",
+    )
+    parser.add_argument(
+        "--without-saved-runs",
+        action="store_true",
+        help="load the corpus and items without importing recorded example Threads",
+    )
+    parser.add_argument(
+        "--request-timeout-seconds",
+        type=int,
+        default=int(REQUEST_TIMEOUT_SECONDS),
+        help="maximum wait for each server request (default: 120 seconds); "
+        "increase for slow full imports",
     )
     parser.add_argument(
         "--password-stdin", action="store_true", help="read the password from standard input"

@@ -32,7 +32,7 @@ from dmw_rg.output import (
     LineFileWriter,
     write_json_file,
 )
-from dmw_rg.provenance import source_commit
+from dmw_rg.provenance import source_commit, source_generation
 from dmw_rg.source import RgVolume, VolumeReader, find_volumes
 
 if TYPE_CHECKING:
@@ -95,6 +95,7 @@ def convert_corpus(source_directory: Path, output_directory: Path) -> dict[str, 
     _require_empty(output_directory)
     output_directory.mkdir(parents=True, exist_ok=True)
     volumes = find_volumes(source_directory)
+    generation = source_generation(volumes[0].path.parent)
     segmentation_file = write_json_file(output_directory, SEGMENTATION_FILE_NAME, SEGMENTATION)
     total = _Counts()
     seen_keys: set[str] = set()
@@ -117,6 +118,8 @@ def convert_corpus(source_directory: Path, output_directory: Path) -> dict[str, 
         "segmentation": segmentation_file.as_json_value(),
         "volumes": volume_values,
     }
+    if generation is not None:
+        manifest["source_generation"] = generation
     write_json_file(output_directory, MANIFEST_FILE_NAME, manifest)
     return manifest
 

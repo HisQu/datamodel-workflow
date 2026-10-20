@@ -3,5 +3,5 @@
 from typing import Final
 
 CONVERTER_NAME: Final = "dmw-rg-converter"
-CONVERTER_VERSION: Final = "1.1.0"
+CONVERTER_VERSION: Final = "1.2.0"
 """Raise it whenever the output for the same input changes, so a manifest names its rules."""

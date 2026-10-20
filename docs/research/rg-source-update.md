@@ -1,5 +1,10 @@
 # RG source update, 20 October 2026
 
+Historical review: the later [RG_data proposal](rgdata-proposal-2026-10-20.md)
+supersedes the fallback and draft patch below. It recovers 104 milestone regests,
+applies reviewed known-error fixes, and records corrected comparison counts.
+Keep the earlier measurements below as the record of that run.
+
 ## Sources and method
 
 Old: `legacy/corpus/RG_data` at `19056a1` (1 July 2026), read-only.
