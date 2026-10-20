@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from dmw.seeding.api_client import DmwApiClient
     from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem, SavedRun
 
-_REPLAYED_STATES: Final = ("open", "merged")
+_REPLAYED_STATES: Final = ("open", "merged", "scrapped")
 _DOCUMENTS_PAGE: Final = 500
 
 
@@ -83,7 +83,23 @@ def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -
     change_set_id = proposed.change_set.change_set_id
     if change_set.merged:
         _merge(api, change_set_id, change_set)
+    elif change_set.scrapped:
+        _scrap(api, change_set_id, change_set)
     return change_set_id, 1
+
+
+def _scrap(api: DmwApiClient, change_set_id: str, change_set: ReplayedChangeSet) -> None:
+    """Turn the replay down as the recorded proposal was, so it is not left open."""
+    state = api.review(change_set_id)
+    reason = (
+        change_set.scrap_reason or f"Scrapped in saved run {change_set.recorded_change_set_id}."
+    )
+    body: JsonValue = {
+        "kind": "scrap",
+        "reviewed_head": state.review.head,
+        "comment": reason[:2000],
+    }
+    api.json("POST", f"/content/change-sets/{change_set_id}/decisions", json_body=body)
 
 
 def _edit(api: DmwApiClient, project_id: str, item: ReplayedItem) -> JsonValue:

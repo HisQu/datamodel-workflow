@@ -65,6 +65,9 @@ class ReplayedChangeSet(_Model):
     merged: bool
     merge_reason: str | None
     items: tuple[ReplayedItem, ...]
+    scrapped: bool = False
+    """A proposal a curator turned down; its replay is scrapped again, with the same reason."""
+    scrap_reason: str | None = None
 
     @property
     def replay_title(self) -> str:
@@ -224,11 +227,9 @@ def _documents(
 def _replayed(api: DmwApiClient, change_set_id: str) -> ReplayedChangeSet:
     read = _object(api.json("GET", f"/content/change-sets/{change_set_id}"))
     change_set = _object(read["change_set"])
-    merges = [
-        _object(event)
-        for event in _list(change_set.get("history", []))
-        if _object(event).get("event") == "merge"
-    ]
+    history = [_object(event) for event in _list(change_set.get("history", []))]
+    merges = [event for event in history if event.get("event") == "merge"]
+    scraps = [event for event in history if event.get("event") == "scrap"]
     items = []
     for value in _list(read["items"]):
         item = _object(value)
@@ -250,6 +251,8 @@ def _replayed(api: DmwApiClient, change_set_id: str) -> ReplayedChangeSet:
         merged=change_set.get("state") == "merged",
         merge_reason=str(merges[-1]["reason"]) if merges else None,
         items=tuple(items),
+        scrapped=change_set.get("state") == "scrapped",
+        scrap_reason=str(scraps[-1]["reason"]) if scraps else None,
     )
 
 
