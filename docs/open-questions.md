@@ -1397,3 +1397,78 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** Johannes: whether a new term fails the checks "depends on if it was the extraction workflow or if it was the workflow that asked for suggestions" ([statement](sources/johannes-intent-2026-10-20.md#term-alignment-as-built-workflows-the-terms-dmws-own-model-same-day-verbatim)). The two are separated by construction: extraction mode's "Extract knowledge from the entry" writes annotations to knowledge data with the released model's labels and cannot propose ontology changes. Only modelling mode's "Propose the model change" may propose ontology modules. PS-13 applies to that step; AL-1 to AL-5 apply to every change set that adds terms, whoever made it. RG's `01a15a07…` and `01a15a65…` came from modelling mode. But a gap that extraction finds (a span no label fits) survives only in its prose answer (prompt rules 3 and 6): in chat, not as data.
 - **Proposal:** extraction records each gap as structured output: the quote, its segment reference, the nearest label and why it does not fit. Modelling mode's "Find term candidates" can take open gaps as input, and a question lists the gaps no change set has answered. The alignment rules stay where terms are added.
 - **Status:** open.
+
+<!-- Q-113 to Q-121: MVP 3, ResearchSpace and source connections (docs/mvp3/scope.md). -->
+
+### Q-113 · What ResearchSpace shows: annotations or instance data
+
+- **Context:** MVP 3 asks for ResearchSpace entity pages of the RG classes and individuals ([mvp3/scope.md](mvp3/scope.md#3--extraction-and-release)). A release today holds Web Annotations: spans classified by labels and class IRIs ([knowledge-data.md K-3](components/knowledge-data.md#k-3--graphs-web-annotation-the-core-ontology-and-prov-o)). The library's extraction step has output kind `annotations` (`server/seed/library/items/steps/extract-knowledge-from-the-entry.json`). There are no individuals to show. v1 extracted instance data (`accepted.abox` in `legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/export/projection.py`). Q-43's decision expects a second kind: "thorough provenance annotations that map completely to the datamodel and come with extraction processes".
+- **Options:** (a) annotations only, plus model and source graphs: ResearchSpace shows class pages and annotated segments, no individuals; (b) a second extraction output, instance data, in which every statement names its evidence span and is checked against the shapes, built in MVP 3; (c) (a) in MVP 3, (b) after.
+- **Input:** modelling mode already produces instance data as few-shot examples (`output_turtle`), so agents can write it, and the ABox view ([abox-view.md](components/abox-view.md)) is designed to review it. A correction in ResearchSpace ("this date is wrong") only makes sense on statements about individuals; on annotations it can only relabel a span. (b) costs about three days ([build plan M3-4](mvp3/build-plan.md#milestones)).
+- **Proposal:** (b), the smallest version: one result per entry, shapes as the gate, per-result curation (per-statement curation later).
+- **Status:** open.
+
+### Q-114 · How a new upstream source version is detected and pulled
+
+- **Context:** RG_data is a Git repository. No declaration grants an item tool network access, and review is the boundary ([processes.md P-4 and the Node runtime](components/processes.md#p-4--where-tools-run)), the server never reaches users' PCs, and tools run on the host's connector (ADR-0015). Today a person updates a local clone and runs the converter (`tools/rg`); the manifest records `source_commit` as the tool reads it.
+- **Options:** (a) manual: a person pulls the clone in the host's workspace; the Workflow "Update the source" starts from a human step and the connector reports the checkout's commit, branch and clean state as recorded facts; (b) (a), plus the server checks a configured public HTTPS remote's head (`git ls-remote`, read-only, no credentials) and shows "upstream ahead" on the Sources page; (c) the connector fetches through a built-in operation with network access to the configured remote only, granted at pairing; (d) the server keeps a mirror of the remote and serves it to the connector.
+- **Input:** (a) needs no new rights and already gives exact provenance. (b) adds one outbound read-only call on the server and makes "detected" real for public sources. (c) gives the connector its first network right outside agents. (d) puts upstream credentials on the server for private remotes.
+- **Proposal:** (b) for MVP 3; (c) when a team wants one-click pulls.
+- **Status:** open.
+
+### Q-115 · Results anchored to a changed source text
+
+- **Context:** references name exact blobs, so nothing breaks when a corpus changes: an old annotation is still true of the old text (content D-2). The question is whether it carries forward. Today nothing lists what rests on changed segments: the conflict check (reviews R-5) connects items to terms only. The RG update changed 57,326 of 72,070 documents ([walkthrough](demo/rg/README.md#reviewed-source-update-fr-corpus-3)). The saved run on `10600302` no longer matches ([rg-source-update.md](research/rg-source-update.md#saved-runs)).
+- **Options:** per anchor, classified as text unchanged, moved, changed or removed: (a) nothing carries forward; everything anchored to a changed document is re-run or kept as historical; (b) anchors whose segment text is unchanged or whose quote is found once are carried forward as a proposed revision (bulk accept by a curator); changed and removed ones are flagged for re-review, re-run or withdrawal; (c) as (b), but unchanged-text anchors carry forward without review.
+- **Also open:** may an accepted result anchored to a document version that is not in the current corpus version enter a new dataset version? Proposal: yes, only with a recorded "kept as historical" decision; the dataset version names the corpus version it reflects.
+- **Input:** (c) moves data without a person's decision, which the review rules avoid elsewhere. (a) wastes the 14,744 unchanged documents' work and costs model calls. (b) keeps "nothing silently kept or dropped" with one bulk decision for the easy cases.
+- **Proposal:** (b). Withdrawal needs Q-78's `withdrawn` state, so Q-78 (b) would be built with it.
+- **Status:** open.
+
+### Q-116 · The unit of the backward direction
+
+- **Context:** [K-8](components/knowledge-data.md#k-8--the-backward-direction-designed-not-built-fr-data-5) and ADR-0014 read DMW's own named graphs back and list statements added elsewhere "never merged". The trial reads ResearchSpace's form code ([RS-4](research/researchspace-trial.md#rs-4--how-an-edit-is-stored-source-evidence-runtime-test-pending)): forms insert into `http://www.researchspace.org/resource/g/data` and delete without a GRAPH clause, so a correction removes the old triple from DMW's graph and puts the new one in ResearchSpace's graph. Runtime behaviour is pending.
+- **Options:** (a) Shape A, the store is the meeting point: reconcile reads DMW's graphs (deletions) and the target's configured edit graphs (insertions whose subject DMW issued), one proposed revision per affected result; an export guard refuses to overwrite a changed graph; (b) Shape B, DMW-generated forms write change records (old value, new value, user, time) into a proposal graph and never touch DMW's graphs; (c) K-8 unchanged.
+- **Input:** (c) drops every corrected value as "outside DMW's graphs". (a) needs no product code and keeps ResearchSpace's own editing; it amends ADR-0014's rule. (b) records who and when per edit but needs a form generator for ResearchSpace templates and a new ADR. Comparison in [mvp3/scope.md](mvp3/scope.md#candidate-shapes).
+- **Proposal:** (a), pending the trial's runtime check of RS-4; (b) if in-place deletes turn out unreadable.
+- **Status:** open.
+
+### Q-117 · Who made an edit in ResearchSpace, and shared login
+
+- **Context:** a proposal from ResearchSpace needs "who, where, when". ResearchSpace records no provenance for form edits; only patterns using `?__useruri__` name the user (RS-4). Q-9 is answered (own accounts, OIDC as an option, provider later); A-6 asks whether ResearchSpace supports OIDC (*pending the trial, RS-5*). Knowledge-data invariant 7: no user name or e-mail in a graph.
+- **Options:** (a) the importing DMW user only; the editor is unknown; (b) an account link: a curator links a ResearchSpace user IRI to a DMW user ID; linked editors are named by DMW ID, unlinked ones as an opaque agent keyed by a digest of the IRI; (c) shared OIDC login in MVP 3 (FR-ACCESS-2), so both apps know the same subject.
+- **Input:** (a) loses the historian's authorship. (c) is the full answer but is a separate requirement with its own provider choice, about three days, and depends on RS-5. (b) is half a day and survives the move to (c), since the link becomes the OIDC subject.
+- **Proposal:** (b) in MVP 3; (c) with FR-ACCESS-2 after it.
+- **Status:** open.
+
+### Q-118 · Stable IRIs for extracted individuals
+
+- **Context:** if a re-run or carried-forward revision mints new IRIs for the same individuals, an edit made in ResearchSpace attaches to an IRI the next release no longer has. Result IRIs are `{base}/extractions/{thread}/{entry}` ([identifiers.md](components/identifiers.md)); individuals have no form yet.
+- **Options:** (a) individuals under their result, `{base}/extractions/{thread}/{entry}/entities/{local}`, new per result; (b) as (a), but a revision (imported, carried forward, re-run on the same entry) keeps the IRIs of what it revises, by a recorded mapping; (c) project-wide entity IRIs `{base}/entities/{uuid}` minted once and reused by later extractions that resolve to them.
+- **Input:** (c) is entity resolution, out of MVP 3. (a) breaks the round trip. (b) keeps IRIs stable along one result's lineage and leaves (c) open.
+- **Proposal:** (b).
+- **Status:** open.
+
+### Q-119 · RG text and data in ResearchSpace
+
+- **Context:** `server/seed/rg/README.md`: everything with RG text "needs DHI permission before publication". ResearchSpace pages are meant to show sources. The store ResearchSpace reads is a copy outside DMW's permission checks.
+- **Options:** (a) source graphs carry keys, paths and versions only; pages link back to DMW for the text; (b) source graphs carry segment text when the corpus is marked publishable (a corpus setting, off by default); (c) text always, local stacks only.
+- **Input:** (a) is safe anywhere; (b) lets a cleared corpus show its text; (c) risks a copy leaving the PC.
+- **Proposal:** (b), off for RG until permission is confirmed; the MVP 3 run stays local.
+- **Status:** open.
+
+### Q-120 · Which store ResearchSpace uses in MVP 3
+
+- **Context:** ResearchSpace keeps its own configuration in its `default` repository, which must accept SPARQL Update (RS-2). Its official compose uses Blazegraph `2.2.0-20160908`, unmaintained, 3.2 GB heap (RS-1). It has a deprecated QLever repository type; whether QLever works as `default` is *pending the trial (RS-2)*. NRESE passes DMW's exchange ([exchange.md](demo/2026-10-21/exchange.md)). Memory, licence and maintenance are *pending (RS-6, RS-7)*.
+- **Options:** (a) Blazegraph as shipped; (b) QLever as `default`; (c) NRESE as `default`; (d) Blazegraph for ResearchSpace, with DMW exporting to QLever and NRESE as well.
+- **Input:** the trial decides what works; Johannes decides what is acceptable to run, given "no Java, low RAM" for DMW itself and ResearchSpace being Java either way.
+- **Proposal:** decide after the trial's RS-2 and RS-7 results; the plan treats the store as configuration.
+- **Status:** open, waiting for the trial.
+
+### Q-121 · What an edit in ResearchSpace may change
+
+- **Context:** a ResearchSpace user can edit any statement in the store, including class labels or new classes, not only instance data.
+- **Options:** (a) knowledge-data corrections only; statements about model terms are listed, and a person can open a DMW issue (reviews R-7) from them; (b) statements about model terms become a proposed ontology change set; (c) both kinds, plus ResearchSpace's own new entities as proposals.
+- **Input:** (b) bypasses modelling mode's term alignment (AL-1 to AL-5) unless the change set runs the same checks, which it would; but a change set from a store diff has no rationale or evidence. (a) keeps the model where it is designed.
+- **Proposal:** (a) in MVP 3.
+- **Status:** open.
