@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Final, Literal
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, unquote
 
 from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -106,10 +106,9 @@ class KnowledgeIris(InstanceIris):
 
     __slots__ = ()
 
-    @property
-    def base_path(self) -> str:
-        """The path the server resolves IRIs under, such as `/id`."""
-        return urlsplit(self._base.value).path
+    def at(self, path: str) -> Iri:
+        """The IRI with this path below the base, as the resolver at `/id` receives it."""
+        return self._base.child(path)
 
     def extraction(self, source: ThreadEntryRef) -> Iri:
         """The extraction result, which is also its assertion graph."""
@@ -153,6 +152,11 @@ class KnowledgeIris(InstanceIris):
     def connector(self, connector_id: ConnectorId) -> Iri:
         return self._base.child("connectors", str(connector_id))
 
+    def association(self, activity: Iri, role: str, agent: Iri) -> Iri:
+        """`activity`'s qualified association with `agent` in `role` (PROV-O), named by the
+        last path segment of the agent's IRI."""
+        return activity.child("associations", role, agent.value.rsplit("/", 1)[-1])
+
     def software_agent(self, route_kind: str, route_name: str, model: str | None) -> Iri:
         return self._base.child(
             "software-agents",
@@ -166,7 +170,7 @@ class KnowledgeIris(InstanceIris):
         return Iri(f"{self._base.value}/{TERMS_PATH}#{name}")
 
     def resolve(self, path: str) -> ResolvedIri:
-        """What the IRI with this path below `base_path` names; `invalid_identifier` for a
+        """What the IRI with this path below the base names; `invalid_identifier` for a
         path DMW never issues."""
         segments = tuple(unquote(segment) for segment in path.strip("/").split("/"))
         try:

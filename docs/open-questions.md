@@ -738,6 +738,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** Every version needs a resolvable IRI for FAIR access (architecture §7). Its exact form waits for the FAIR details in Q-27 (content spec, P-5).
 - **Options:** Decided together with Q-27.
 - **Proposal (M6):** HTTP IRIs under one configured base, one path form per kind, resolved by the server: [ADR-0012](adr/0012-iris-under-one-configured-base.md), [knowledge-data.md K-4](components/knowledge-data.md#k-4--identifiers-proposal-for-q-34). A w3id.org redirect can sit in front later.
+- **Since 2026-10-20:** ADR-0012 is accepted and the hosted base sits behind w3id.org ([identifiers.md](components/identifiers.md), Q-77). What stays open is public resolution (Q-27).
 - **Status:** open
 - **v1 evidence:** none found; recommendation in [carry-over/v1-decisions-for-open-questions.md#other](carry-over/v1-decisions-for-open-questions.md#other)
 
@@ -1100,7 +1101,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) keep them under each installation's base; (b) one fixed namespace for every installation, such as a w3id.org address registered for DMW; (c) add them to the core ontology (`HisQu/Ontology-Development`).
 - **Input:** (a) gives two installations different IRIs for the same term, which hurts FAIR interoperability (I2). (b) needs a registration; (c) mixes tool terms into the domain ontology.
 - **Proposal:** (b) before the first export leaves the team; (a) until then.
-- **Status:** open
+- **Answer (Johannes, 2026-10-20, [verbatim](sources/johannes-intent-2026-10-20.md#decisions-on-the-audit-and-the-docket-same-day-verbatim)):** (b), w3id.org, "and we can still transfer/move later. We should tho make sure we can still modualrize within the namespace with more snamespaces and named graphs where applicable!" Layout: [identifiers.md](components/identifiers.md). Root `https://w3id.org/hisqu/`, with one owner per sub-namespace. DMW's vocabularies sit at `…/dmw/<vocabulary>#` (`dmwp:` at `…/dmw/process#`, `dmwt:` at `…/dmw/terms#`), and the hosted server's data at `…/data/`. Named graphs are per extraction result, provenance and dataset version. The `dmwt:` move waits until after the 2026-10-21 sign-off, because it changes stored graph bytes (ID-6).
+- **Status:** answered
 
 ### Q-78 · Withdrawing an accepted extraction result
 
@@ -1343,4 +1345,12 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) no new turns with a retired item anywhere, including running Threads; (b) running Threads may finish, only new Threads are refused.
 - **Input:** (a) makes retirement an effective stop; (b) is gentler but leaves a known bad tool running.
 - **Proposal:** (a). A Thread then forks onto the migrated Workflow.
+- **Status:** open.
+
+### Q-100 · A data namespace per research project
+
+- **Context:** Johannes wants to "modularize within the namespace with more namespaces and named graphs" (Q-77). [ADR-0012](adr/0012-iris-under-one-configured-base.md) gives each installation one base (`…/hisqu/data/` on the hosted server). Projects are kept apart there by `projects/{id}`, by datasets and by named graphs ([identifiers.md](components/identifiers.md)).
+- **Options:** (a) one base per installation, as built; (b) a base per project, owned by the project and fixed before its first export, so that, say, the RG project publishes under `…/hisqu/rg-dmw/`. The resolver at `/id` would serve both bases.
+- **Input:** (b) makes every IRI function take the project's base. That includes users and software agents, which belong to no project. Two projects would then name the same user differently. (a) needs nothing new.
+- **Proposal:** (a) for the MVP; (b) when a second research project publishes on its own.
 - **Status:** open.

@@ -157,7 +157,7 @@ does not touch these terms. Nothing names FactGrid (FR-DATA-6).
 One configured base, `data.identifiers.iri_base` (default `http://127.0.0.1:8000/id` for
 development; chosen once per installation, because published IRIs must not change). Every
 IRI is a pure function of an ID or reference, so it is stable, and the server resolves
-every form under the base's path:
+every form:
 
 | What | IRI |
 |---|---|
@@ -171,7 +171,11 @@ every form under the base's path:
 | Thread · entry · turn | `{base}/threads/{thread}` · `…/entries/{n}` · `…/turns/{turn}` |
 | User · connector | `{base}/users/{user}` · `{base}/connectors/{connector}` |
 | Software agent | `{base}/software-agents/{agent or api_key}/{route name}/{model or default}` |
-| DMW terms | `{base}/terms#{name}` (provisional vocabulary, Q-77) |
+| DMW terms | `{base}/terms#{name}` (provisional; moves to `https://w3id.org/hisqu/dmw/terms#`, [identifiers.md ID-6](identifiers.md#id-6--moving-dmwt-to-dmwterms)) |
+
+The server resolves every form at `/id`, whatever the base: behind w3id.org, a redirect
+sends `{base}/…` there. The full layout, with vocabularies, sub-namespaces and named graphs,
+is in [identifiers.md](identifiers.md).
 
 IDs are global UUIDv7s and references carry their own versions, so no IRI repeats the
 project. Path segments that are not DMW IDs are percent-encoded. `GET` on an IRI answers a

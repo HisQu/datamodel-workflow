@@ -33,3 +33,13 @@ with a description, plus RDF for extraction results and dataset versions.
 - The base must be chosen once per installation, before the first export. A change is a
   migration. A w3id.org redirect can make it independent of a host name later.
 - Resolving needs `read_project`; public resolution is a separate decision (Q-27).
+
+## As built: the w3id.org layout (2026-10-20)
+
+Johannes chose w3id.org for Q-77. The layout is in
+[identifiers.md](../components/identifiers.md). DMW's vocabularies are fixed under
+`https://w3id.org/hisqu/dmw/<vocabulary>#`. Instance data stays under this ADR's one base,
+which is `https://w3id.org/hisqu/data` on the hosted server. The server resolves at `/id`
+whatever the base is, and w3id.org redirects there. So "a w3id.org redirect can make it
+independent of a host name later" is now how a hosted base is set up, and moving a host
+changes only the redirect.

@@ -69,6 +69,22 @@ CASES: Final[list[tuple[Iri, ResolvedIri]]] = [
         IRIS.software_agent("api_key", "my route", "vendor/model:7b"),
         AgentIri("software_agent", ("api_key", "my route", "vendor/model:7b")),
     ),
+    (
+        IRIS.association(IRIS.turn(THREAD, TURN), "host", IRIS.user(USER)),
+        ThreadIri(THREAD, None, TURN),
+    ),
+    (
+        IRIS.association(IRIS.curation_decision(DECISION), "curator", IRIS.user(USER)),
+        CurationDecisionIri(DECISION),
+    ),
+    (
+        IRIS.association(
+            IRIS.human_review(SOURCE),
+            "model",
+            IRIS.software_agent("api_key", "my route", "vendor/model:7b"),
+        ),
+        ExtractionIri(SOURCE, "review", None),
+    ),
 ]
 
 
@@ -102,8 +118,18 @@ def test_iris_are_a_pure_function_of_ids_and_references() -> None:
         again.user(USER),
         again.connector(CONNECTOR),
         again.software_agent("api_key", "my route", "vendor/model:7b"),
+        again.association(again.turn(THREAD, TURN), "host", again.user(USER)),
+        again.association(again.curation_decision(DECISION), "curator", again.user(USER)),
+        again.association(
+            again.human_review(SOURCE),
+            "model",
+            again.software_agent("api_key", "my route", "vendor/model:7b"),
+        ),
     ]
-    assert IRIS.base_path == "/id"
+    assert IRIS.association(IRIS.curation_decision(DECISION), "curator", IRIS.user(USER)) == (
+        IRIS.curation_decision(DECISION).child("associations", "curator", str(USER))
+    )
+    assert IRIS.at("datasets/x/versions/1").value == f"{BASE}/datasets/x/versions/1"
     assert IRIS.resolve("/terms") == TermsIri()
 
 

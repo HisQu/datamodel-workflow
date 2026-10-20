@@ -121,7 +121,7 @@ def version_metadata_quads(release: DatasetRelease) -> list[Quad]:
         add(activity, PROV["endedAtTime"], date_time_literal(decision.at))
         add(activity, PROV["wasAssociatedWith"], curator)
         add(curator, RDF_TYPE, PROV["Person"])
-        association = activity.child("associations", "curator", str(decision.curator))
+        association = iris.association(activity, "curator", curator)
         add(activity, PROV["qualifiedAssociation"], association)
         add(association, RDF_TYPE, PROV["Association"])
         add(association, PROV["agent"], curator)

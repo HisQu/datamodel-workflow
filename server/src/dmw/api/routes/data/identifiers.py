@@ -36,12 +36,13 @@ from dmw.kernel.refs import ThreadEntryRef
 RDF_FORMATS: Final = [PackageFormat.N_QUADS.media_type, PackageFormat.TRIG.media_type]
 
 
-def identifiers_router(base_path: str) -> APIRouter:
-    """The resolver under the path of `data.identifiers.iri_base`, such as `/id`."""
+def identifiers_router() -> APIRouter:
+    """The resolver, mounted at `IRI_RESOLVER_PATH`: the path below it is the IRI's path
+    below `data.identifiers.iri_base`."""
     router = APIRouter(tags=["identifiers"])
 
     @router.get(
-        f"{base_path}/{{iri_path:path}}",
+        "/{iri_path:path}",
         summary="What an IRI DMW issued names; RDF for results and dataset versions",
         responses={
             **DATA_READ_RESPONSES,
@@ -54,7 +55,7 @@ def identifiers_router(base_path: str) -> APIRouter:
     )
     async def resolve_iri(iri_path: str, request: Request, caller: Caller) -> Response:
         resolved = caller.knowledge.iris.resolve(iri_path)
-        iri = f"{caller.knowledge.iris.base.value}/{iri_path}"
+        iri = caller.knowledge.iris.at(iri_path).value
         rdf_format = _requested_format(request.headers.get("accept", ""))
         if rdf_format is not None:
             content = await _rdf(resolved, rdf_format, caller)

@@ -15,7 +15,7 @@ from fastapi import FastAPI
 from dmw.accounts import ItemKindName, SystemClock, build_accounts_module
 from dmw.api.health import health_router
 from dmw.api.mcp.endpoint import mcp_router
-from dmw.api.paths import API_PATH_PREFIX, api_path
+from dmw.api.paths import API_PATH_PREFIX, IRI_RESOLVER_PATH, api_path
 from dmw.api.problem_responses import (
     problem_response_documentation,
     register_framework_error_handlers,
@@ -37,7 +37,7 @@ from dmw.api.threads_ports import (
     AccountsToolUploadTokens,
 )
 from dmw.content import CURATABLE_ITEM_KINDS, build_content_module
-from dmw.data import KnowledgeIris, open_data_module
+from dmw.data import open_data_module
 from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -197,10 +197,8 @@ def create_app(settings: DmwSettings) -> FastAPI:
         *DATA_ROUTERS,
     ):
         application.include_router(router, prefix=API_PATH_PREFIX)
-    # Public IRIs keep their own path: they must resolve as published (ADR-0012).
-    application.include_router(
-        identifiers_router(KnowledgeIris(settings.data.identifiers.iri_base).base_path)
-    )
+    # The IRI resolver keeps its own path, whatever the public IRI base is (ADR-0012).
+    application.include_router(identifiers_router(), prefix=IRI_RESOLVER_PATH)
     # Its path is configured in full (default `/api/mcp`), because module C hands the URL
     # to agents.
     application.include_router(mcp_router(settings.threads.mcp_endpoint.path))

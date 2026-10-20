@@ -168,7 +168,7 @@ class _ProvenanceWriter:
     def associate(self, activity: Iri, role: str, agent: Iri, *, plan: Iri | None) -> None:
         """`prov:wasAssociatedWith`, qualified with the role and, for the one who carried
         out the step, the step version as the plan."""
-        association = activity.child("associations", role, agent.value.rsplit("/", 1)[-1])
+        association = self._iris.association(activity, role, agent)
         self.add(activity, PROV["wasAssociatedWith"], agent)
         self.add(activity, PROV["qualifiedAssociation"], association)
         self.add(association, RDF_TYPE, PROV["Association"])
