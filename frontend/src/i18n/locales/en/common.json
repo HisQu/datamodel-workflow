@@ -2132,10 +2132,12 @@
       "hint": "Nothing is written to the project until curators merge the change set."
     },
     "unsaved": {
-      "title": "Drop your changes?",
-      "body": "The draft is not in a change set yet. Leaving drops it.",
+      "title": "Unsaved changes",
+      "body": "Save your changes as a draft in a change set, discard them, or keep editing.",
       "keep": "Keep editing",
-      "drop": "Drop changes"
+      "drop": "Discard",
+      "save": "Save as draft",
+      "saveFailed": "The draft could not be saved. Keep editing to review the form and change set."
     },
     "markdown": {
       "write": "Write",

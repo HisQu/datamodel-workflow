@@ -14,7 +14,7 @@ import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
-import UnsavedDraftGuard from "../draft/UnsavedDraftGuard";
+import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import MarkdownField from "../shared/MarkdownField";
 import FormSection from "../steps/FormSection";
@@ -56,7 +56,6 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
   const { t } = useTranslation();
   const [artifact, setArtifact] = useState<ArtifactContent>(() => base?.content ?? NEW_ARTIFACT);
   const [target] = useState<ItemTarget>(() => ({ itemId: base?.itemId ?? newItemId(), base: base?.reference ?? null }));
-  const [saved, setSaved] = useState(false);
   const [asking, setAsking] = useState(false);
   const labelLists = itemsOfKind(options, "label_list");
   const [labelList, setLabelList] = useState(labelLists[0]?.reference ?? "");
@@ -64,9 +63,9 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
   const labels = useLoad(loadLabels).state;
   const labelKeys = labels.status === "loaded" && labels.value?.content?.kind === "label_list" ? labels.value.content.definition.labels.map((label) => label.key) : null;
 
+  const { connectSaver, markSaved } = useUnsavedDraft(artifact);
   const check = useDefinitionCheck(projectId, artifact, base === null ? null : target.itemId);
   const editor = editorOf(artifact.media_type, artifact.schema);
-  const changed = !saved && (base === null ? artifact.name !== "" : JSON.stringify(base.content) !== JSON.stringify(artifact));
   const glossary = editor === "glossary" ? glossaryRows(artifact.content) : null;
   const checklist = editor === "checklist" ? checklistRows(artifact.content) : null;
   const hints = useMemo(() => (glossary !== null ? glossaryHints(glossary, labelKeys) : checklist !== null ? checklistHints(checklist, labelKeys) : []), [glossary, checklist, labelKeys]);
@@ -131,16 +130,16 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
         <SimilarItemsPanel projectId={projectId} kind="artifact" name={artifact.name} excludeItemId={base?.itemId} />
         <DefinitionPanel content={artifact} base={base?.content ?? null} check={check} />
         <AddToChangeSet
+          ref={connectSaver}
           projectId={projectId}
           defaultTitle={t(base === null ? "authoring.artifact.addTitle" : "authoring.artifact.editTitle", { name: artifact.name.trim() || t("authoring.artifact.unnamed") })}
           commits={commits}
           blockedBy={artifact.name.trim() === "" ? t("authoring.artifact.blockedName") : null}
-          onAdded={() => { setSaved(true); }}
+          onAdded={() => { markSaved(); }}
           notice={<p className="app-help-text text-xs">{t(base === null ? "authoring.artifact.newNotice" : "authoring.artifact.versionNotice")}</p>}
         />
       </div>
       {asking ? <AskTheAgentDialog projectId={projectId} subject={base === null ? { kind: "draft", itemKind: "artifact", name: artifact.name, draft: artifact } : { kind: "item", itemKind: "artifact", name: artifact.name, reference: base.reference }} onClose={() => { setAsking(false); }} /> : null}
-      <UnsavedDraftGuard changed={changed} />
     </div>
   );
 }

@@ -1,48 +1,111 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
 import AppButton from "../../../ui/buttons/AppButton";
 import ModalShell from "../../../ui/overlays/ModalShell";
+import { DraftGuardContext, type DirtyEditor } from "./draftGuardContext";
 
-/**
- * Closing a form with changes asks before dropping them (AU-3): leaving the page in the
- * app opens a dialog, closing or reloading the tab the browser's own question. Render one
- * per page: a router takes one blocker at a time, so a form shown inside another leaves
- * the guarding to the outer one.
- */
-export default function UnsavedDraftGuard({ changed }: { changed: boolean }) {
+interface PendingClose {
+  readonly close: () => void;
+  readonly cancel: () => void;
+  readonly id?: string;
+}
+
+/** One router blocker for every editor, including editors nested in a drawer. */
+export default function UnsavedDraftGuard({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => changed && currentLocation.pathname !== nextLocation.pathname);
+  const editors = useRef(new Map<string, DirtyEditor>());
+  const [dirty, setDirty] = useState(false);
+  const [pending, setPending] = useState<PendingClose | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const bypass = useRef(false);
+  const blocker = useBlocker(() => dirty && !bypass.current);
+  const register = useCallback((id: string, editor: DirtyEditor) => {
+    editors.current.set(id, editor);
+    setDirty([...editors.current.values()].some((entry) => entry.dirty));
+    return () => {
+      editors.current.delete(id);
+      setDirty([...editors.current.values()].some((entry) => entry.dirty));
+    };
+  }, []);
+  const requestClose = useCallback((close: () => void, id?: string) => {
+    if ([...editors.current].some(([key, entry]) => entry.dirty && (id === undefined || key === id))) {
+      setPending({ close, cancel: () => undefined, ...(id === undefined ? {} : { id }) });
+    } else {
+      close();
+    }
+  }, []);
+  const context = useMemo(() => ({ register, requestClose }), [register, requestClose]);
+  const navigation = blocker.state === "blocked" ? { close: blocker.proceed, cancel: blocker.reset } : null;
+  const active = pending ?? navigation;
 
   useEffect(() => {
-    if (!changed) {
-      return undefined;
-    }
+    if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
-    return () => {
-      window.removeEventListener("beforeunload", warn);
-    };
-  }, [changed]);
+    return () => { window.removeEventListener("beforeunload", warn); };
+  }, [dirty]);
 
-  if (blocker.state !== "blocked") {
-    return null;
-  }
-  return (
-    <ModalShell
-      title={t("authoring.unsaved.title")}
-      onClose={() => { blocker.reset(); }}
-      size="md"
-      footer={
-        <div className="flex justify-end gap-2">
-          <AppButton variant="secondary" size="sm" onClick={() => { blocker.reset(); }}>{t("authoring.unsaved.keep")}</AppButton>
-          <AppButton variant="danger" size="sm" onClick={() => { blocker.proceed(); }}>{t("authoring.unsaved.drop")}</AppButton>
-        </div>
+  const keep = () => {
+    active?.cancel();
+    setSaveFailed(false);
+    setPending(null);
+  };
+  const discard = () => {
+    setSaveFailed(false);
+    setPending(null);
+    bypass.current = true;
+    try { active?.close(); } finally { bypass.current = false; }
+  };
+  const save = async () => {
+    if (active === null) return;
+    setSaveFailed(false);
+    setSaving(true);
+    // Save the innermost editor first. Saving a step can update its Workflow draft.
+    const ids = [...editors.current].sort(([, left], [, right]) => right.priority - left.priority).map(([id]) => id);
+    for (const id of ids) {
+      const editor = editors.current.get(id);
+      if (editor?.dirty && (!("id" in active) || active.id === id)) {
+        if (!await editor.save()) {
+          setSaveFailed(true);
+          setSaving(false);
+          return;
+        }
+        // Let the saved callback and any parent changes render before reading the next editor.
+        flushSync(() => { setSaving(true); });
       }
-    >
-      <p className="text-sm">{t("authoring.unsaved.body")}</p>
-    </ModalShell>
+    }
+    if ([...editors.current].some(([id, editor]) => editor.dirty && (!("id" in active) || active.id === id))) {
+      setSaveFailed(true);
+      setSaving(false);
+      return;
+    }
+    setSaving(false);
+    setSaveFailed(false);
+    setPending(null);
+    bypass.current = true;
+    try { active.close(); } finally { bypass.current = false; }
+  };
+
+  return (
+    <DraftGuardContext.Provider value={context}>
+      <fieldset disabled={saving} className="contents">{children}</fieldset>
+      {active === null ? null : (
+        <ModalShell title={t("authoring.unsaved.title")} onClose={keep} closeDisabled={saving} size="md" zIndexClassName="z-[60]"
+          footer={<div className="flex justify-end gap-2">
+            <AppButton variant="secondary" size="sm" disabled={saving} onClick={keep}>{t("authoring.unsaved.keep")}</AppButton>
+            <AppButton variant="danger" size="sm" disabled={saving} onClick={discard}>{t("authoring.unsaved.drop")}</AppButton>
+            <AppButton variant="primary" size="sm" disabled={saving} onClick={() => { void save(); }}>{t("authoring.unsaved.save")}</AppButton>
+          </div>}
+        >
+          <p className="text-sm">{t("authoring.unsaved.body")}</p>
+          {saveFailed ? <p role="alert" className="app-error-text text-sm">{t("authoring.unsaved.saveFailed")}</p> : null}
+        </ModalShell>
+      )}
+    </DraftGuardContext.Provider>
   );
 }

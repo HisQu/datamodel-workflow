@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
@@ -14,7 +14,7 @@ import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
 import type { AuthoringOptions } from "../../processAuthoring/draft/authoringOptions";
 import DefinitionPanel from "../../processAuthoring/draft/DefinitionPanel";
 import { itemEditAt } from "../../processAuthoring/draft/itemEdits";
-import UnsavedDraftGuard from "../../processAuthoring/draft/UnsavedDraftGuard";
+import { useUnsavedDraft } from "../../processAuthoring/draft/useUnsavedDraft";
 import { useDefinitionCheck } from "../../processAuthoring/draft/useDefinitionCheck";
 import StepForm, { type StepBase } from "../../processAuthoring/steps/StepForm";
 import type { LoadedProcess } from "../data/processCatalogue";
@@ -64,7 +64,8 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
   const [asking, setAsking] = useState<{ readonly reference: string; readonly name: string; readonly kind: "step" | "workflow" } | null>(null);
   /** The change set a step made in the step form went into: the Workflow is suggested there too. */
   const [stepChangeSetId, setStepChangeSetId] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const { dirty, connectSaver, markSaved, requestClose } = useUnsavedDraft(draft);
+  const drawerCloseRef = useRef<{ requestClose: (close: () => void) => void }>(null);
   const stepCatalogue = options.catalogue.status === "loaded" ? options.catalogue.value : null;
   const { catalogue, ports, pending } = useEditorCatalogue(draft, process.catalogue, stepCatalogue);
   const library = useLibraryItems(projectId);
@@ -78,7 +79,6 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
   const changedKeys = useMemo(() => new Set(changes.flatMap((change) => ("key" in change && change.kind !== "stepRemoved" && !change.kind.startsWith("binding") ? [change.key] : []))), [changes]);
 
   const dispatch = useCallback((action: WorkflowDraftAction) => {
-    setSaved(false);
     setDraft((current) => workflowDraft(current, action));
   }, []);
 
@@ -126,7 +126,7 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
     );
   };
 
-  const stepAdded = (addedTo: string, reference: string | null) => {
+  const stepAdded = async (addedTo: string, reference: string | null) => {
     setStepChangeSetId(addedTo);
     const forKey = drawer?.forKey ?? null;
     setDrawer(null);
@@ -138,13 +138,12 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
       setMessage(t("workflows.edit.repinned", { key: forKey }));
       return;
     }
-    void readAuthoredItem(reference).then((item) => {
+    await readAuthoredItem(reference).then((item) => {
       add({ kind: "step", reference, name: item.name }, "main");
     });
   };
 
   const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, { itemId: base.itemId, base: base.reference }, draft)]], [projectId, base, draft]);
-  const changed = changes.length > 0 && !saved;
 
   return (
     <div className="space-y-3">
@@ -155,13 +154,13 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
             t("authoring.definition.changes", { count: changes.length }),
             t("workflows.edit.problems", { count: problems.count }),
           ].join(" · ")}
-          {saved ? ` · ${t("workflows.edit.saved")}` : ` · ${t("workflows.edit.notSaved")}`}
+          {!dirty ? ` · ${t("workflows.edit.saved")}` : ` · ${t("workflows.edit.notSaved")}`}
         </span>
         {pending > 0 ? <LoadingIndicator label={t("workflows.edit.reading")} /> : null}
         <AppButton variant="ghost" size="sm" disabled={changes.length === 0} onClick={() => { setDraft(base.content); setSelectedKey(null); setMessage(t("workflows.edit.discarded")); }}>
           {t("workflows.edit.discard")}
         </AppButton>
-        <AppButton variant="secondary" size="sm" onClick={onClose}>{t("workflows.edit.close")}</AppButton>
+        <AppButton variant="secondary" size="sm" onClick={() => { requestClose(onClose, true); }}>{t("workflows.edit.close")}</AppButton>
       </div>
       <p className="app-text-muted min-h-[1.25rem] text-xs" role="status" aria-live="polite">{message}</p>
       <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
@@ -213,23 +212,23 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
       <div className="grid gap-3 lg:grid-cols-2">
         <DefinitionPanel content={draft} base={base.content} check={check} />
         <AddToChangeSet
+          ref={connectSaver}
           key={stepChangeSetId ?? "new"}
           projectId={projectId}
           defaultTitle={t("workflows.edit.changeSetTitle", { name: draft.name })}
           commits={commits}
           blockedBy={changes.length === 0 ? t("workflows.edit.nothingToAdd") : null}
-          onAdded={() => { setSaved(true); }}
+          onAdded={() => { markSaved(); }}
           initialChangeSetId={stepChangeSetId}
           notice={<p className="app-help-text text-xs">{t(problems.count > 0 ? "workflows.edit.problemsNotice" : "workflows.edit.reviewNotice")}</p>}
         />
       </div>
       {drawer === null ? null : (
-        <ModalShell title={drawer.base === null ? t("authoring.step.newTitle") : t("authoring.step.editPageTitle", { name: drawer.base.definition.name })} onClose={() => { setDrawer(null); }} size="6xl">
-          <StepForm projectId={projectId} options={options} base={drawer.base} guardNavigation={false} onAdded={stepAdded} />
+        <ModalShell title={drawer.base === null ? t("authoring.step.newTitle") : t("authoring.step.editPageTitle", { name: drawer.base.definition.name })} onClose={() => { drawerCloseRef.current?.requestClose(() => { setDrawer(null); }); }} size="6xl">
+          <StepForm projectId={projectId} options={options} base={drawer.base} closeRef={drawerCloseRef} onAdded={stepAdded} />
         </ModalShell>
       )}
       {asking === null ? null : <AskTheAgentDialog projectId={projectId} subject={{ kind: "item", itemKind: asking.kind, name: asking.name, reference: asking.reference }} onClose={() => { setAsking(null); }} />}
-      <UnsavedDraftGuard changed={changed} />
     </div>
   );
 }

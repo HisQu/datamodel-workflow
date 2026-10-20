@@ -10,7 +10,7 @@ import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
-import UnsavedDraftGuard from "../draft/UnsavedDraftGuard";
+import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import FormSection from "../steps/FormSection";
 import LabelFields from "./LabelFields";
@@ -30,7 +30,8 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
   // Row identities stay with their editors when labels move or their keys change.
   const [rowIds, setRowIds] = useState(() => content.labels.map(() => newItemId()));
   const [target] = useState<ItemTarget>(() => ({ itemId: base?.itemId ?? newItemId(), base: base?.reference ?? null }));
-  const [savedContent, setSavedContent] = useState(() => JSON.stringify(content));
+
+  const { connectSaver, markSaved } = useUnsavedDraft(content);
   const check = useDefinitionCheck(projectId, content, base === null ? null : target.itemId);
   const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, content)]], [projectId, target, content]);
   const move = (index: number, offset: number) => {
@@ -84,14 +85,14 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
         <SimilarItemsPanel projectId={projectId} kind="label_list" name={content.name} description={content.description} excludeItemId={base?.itemId} />
         <DefinitionPanel content={content} base={base?.content ?? null} check={check} />
         <AddToChangeSet
+          ref={connectSaver}
           projectId={projectId}
           defaultTitle={t(base === null ? "authoring.labelList.addTitle" : "authoring.labelList.editTitle", { name: content.name || t("authoring.labelList.unnamed") })}
           commits={commits}
           blockedBy={check.status !== "checked" || check.problems.length > 0 ? t("authoring.labelList.blocked") : null}
-          onAdded={() => { setSavedContent(JSON.stringify(content)); }}
+          onAdded={() => { markSaved(); }}
         />
       </div>
-      <UnsavedDraftGuard changed={JSON.stringify(content) !== savedContent} />
     </div>
   );
 }

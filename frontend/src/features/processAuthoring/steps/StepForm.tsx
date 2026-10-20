@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { itemReferenceAt } from "../../../api/content/changeSetsApi";
 import type { StepDefinition } from "../../../api/content/authoring/stepDecoders";
@@ -14,7 +14,7 @@ import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt, referenceInChangeSet, type ItemTarget } from "../draft/itemEdits";
 import { definitionPath, useDefinitionCheck, type DefinitionCheck } from "../draft/useDefinitionCheck";
-import UnsavedDraftGuard from "../draft/UnsavedDraftGuard";
+import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import AgentStepFields from "./AgentStepFields";
 import FormSection from "./FormSection";
@@ -35,9 +35,9 @@ interface StepFormProps {
   options: AuthoringOptions;
   base: StepBase | null;
   /** Called with the change set and the step's version in it once it is added. */
-  onAdded?: (changeSetId: string, stepReference: string | null) => void;
-  /** Whether leaving the page asks first; off inside the graph editor, which asks itself. */
-  guardNavigation?: boolean;
+  onAdded?: (changeSetId: string, stepReference: string | null) => void | Promise<void>;
+  /** Lets the enclosing drawer route its close action through this draft guard. */
+  closeRef?: Ref<{ requestClose: (close: () => void) => void }>;
 }
 
 /**
@@ -45,30 +45,29 @@ interface StepFormProps {
  * checked by the server as it changes, previewed as the stored file, and added to a change
  * set for review. Nothing is saved before that.
  */
-export default function StepForm({ projectId, options, base, onAdded, guardNavigation = true }: StepFormProps) {
+export default function StepForm({ projectId, options, base, onAdded, closeRef }: StepFormProps) {
   const { t } = useTranslation();
   const [step, setStep] = useState<StepDefinition>(() => base?.definition ?? newStepDefinition("tool"));
   const [prompt, setPrompt] = useState<PromptDraft>(() => (base?.definition.kind === "agent" ? promptDraftOf(base.definition.prompt) : NO_PROMPT));
   const [target] = useState<ItemTarget>(() => ({ itemId: base?.itemId ?? newItemId(), base: base?.reference ?? null }));
   const [asking, setAsking] = useState(false);
-  const [saved, setSaved] = useState(false);
   const content = useMemo(() => stepContentOf(step), [step]);
-  const baseContent = useMemo(() => (base === null ? null : stepContentOf(base.definition)), [base]);
+  const { connectSaver, markSaved, requestClose } = useUnsavedDraft({ step, prompt }, closeRef === undefined ? 0 : 1);
+  useImperativeHandle(closeRef, () => ({ requestClose }));
   const serverCheck = useDefinitionCheck(projectId, content, base === null ? null : target.itemId);
   // A new prompt is written in the same change set: the server cannot see it yet.
   const check: DefinitionCheck = serverCheck.status === "checked" && prompt.kind === "new" ? { ...serverCheck, problems: serverCheck.problems.filter((problem) => definitionPath(problem) !== "prompt") } : serverCheck;
-  const changed = !saved && (baseContent === null ? step.name !== "" || step.description !== "" : JSON.stringify(baseContent) !== JSON.stringify(content));
 
   const blockedBy = step.name.trim() === "" ? t("authoring.step.blocked.name") : step.kind === "tool" && step.tool === "" ? t("authoring.step.blocked.tool") : step.kind === "agent" && prompt.kind === "existing" && prompt.reference === "" ? t("authoring.step.blocked.prompt") : null;
 
   const commits = useCallback((): readonly CommitBuilder[] => {
     const promptEdit = newPromptEdit(prompt, step.name);
-    if (promptEdit === null || prompt.kind !== "new" || step.kind !== "agent") {
+    if (promptEdit === null || promptEdit.operation !== "create" || prompt.kind !== "new" || step.kind !== "agent") {
       return [async (head) => [await itemEditAt(projectId, head, target, stepContentOf(step))]];
     }
     // The prompt first, then the step that pins the version the prompt's commit wrote.
     return [
-      () => Promise.resolve([promptEdit]),
+      async (head) => [await itemEditAt(projectId, head, { itemId: prompt.itemId, base: null }, promptEdit.content)],
       async (head) => {
         const promptReference = head === null ? null : await itemReferenceAt(projectId, head, prompt.itemId);
         return [await itemEditAt(projectId, head, target, stepContentOf({ ...step, prompt: promptReference ?? "" }))];
@@ -81,12 +80,12 @@ export default function StepForm({ projectId, options, base, onAdded, guardNavig
     setPrompt(nextPrompt);
   };
 
-  const added = (changeSetId: string) => {
-    setSaved(true);
+  const added = async (changeSetId: string) => {
+    markSaved();
     if (onAdded !== undefined) {
-      void referenceInChangeSet(projectId, changeSetId, target.itemId).then(
-        (reference) => { onAdded(changeSetId, reference); },
-        () => { onAdded(changeSetId, null); },
+      await referenceInChangeSet(projectId, changeSetId, target.itemId).then(
+        (reference) => onAdded(changeSetId, reference),
+        () => onAdded(changeSetId, null),
       );
     }
   };
@@ -145,6 +144,7 @@ export default function StepForm({ projectId, options, base, onAdded, guardNavig
         <SimilarItemsPanel projectId={projectId} kind="step" name={step.name} description={step.description} excludeItemId={base?.itemId} />
         <DefinitionPanel content={step} base={base?.definition ?? null} check={check} />
         <AddToChangeSet
+          ref={connectSaver}
           projectId={projectId}
           defaultTitle={t(base === null ? "authoring.step.addTitle" : "authoring.step.editTitle", { name: step.name.trim() || t("authoring.step.unnamed") })}
           commits={commits}
@@ -154,7 +154,6 @@ export default function StepForm({ projectId, options, base, onAdded, guardNavig
         />
       </div>
       {asking ? <AskTheAgentDialog projectId={projectId} subject={{ kind: "draft", itemKind: "step", name: step.name, draft: content }} onClose={() => { setAsking(false); }} /> : null}
-      {guardNavigation ? <UnsavedDraftGuard changed={changed} /> : null}
     </div>
   );
 }

@@ -13,7 +13,7 @@ import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt, type ItemTarget } from "../draft/itemEdits";
 import { useDefinitionCheck, type DefinitionCheck } from "../draft/useDefinitionCheck";
-import UnsavedDraftGuard from "../draft/UnsavedDraftGuard";
+import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import MarkdownField from "../shared/MarkdownField";
 import FormSection from "../steps/FormSection";
 import { defaultValueOf, emptyEntry, valueOfText, type CapabilityOverrideEntry, type CapabilityOverridesContent } from "./overrideDrafts";
@@ -44,10 +44,10 @@ export default function CapabilityOverridesForm({ projectId, base, initial }: Ca
   const { state: vocabulary, reload } = useLoad(loadVocabulary);
   const [draft, setDraft] = useState<CapabilityOverridesContent>(() => base?.content ?? initial);
   const [target] = useState<ItemTarget>(() => ({ itemId: base?.itemId ?? newItemId(), base: base?.reference ?? null }));
-  const [saved, setSaved] = useState(false);
+
+  const { connectSaver, markSaved } = useUnsavedDraft(draft);
   const check = useDefinitionCheck(projectId, draft, base === null ? null : target.itemId);
   const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, target, draft)]], [projectId, target, draft]);
-  const changed = !saved && JSON.stringify(base?.content ?? initial) !== JSON.stringify(draft);
 
   if (vocabulary.status === "loading") {
     return <LoadingIndicator label={t("authoring.capabilities.loadingVocabulary")} className="py-6" />;
@@ -92,15 +92,15 @@ export default function CapabilityOverridesForm({ projectId, base, initial }: Ca
       <div className="space-y-4">
         <DefinitionPanel content={draft} base={base?.content ?? null} check={check} />
         <AddToChangeSet
+          ref={connectSaver}
           projectId={projectId}
           defaultTitle={t(base === null ? "authoring.capabilities.addTitle" : "authoring.capabilities.editTitle", { name: draft.name.trim() || t("authoring.capabilities.unnamed") })}
           commits={commits}
           blockedBy={blockedBy}
-          onAdded={() => { setSaved(true); }}
+          onAdded={() => { markSaved(); }}
           notice={<p className="app-help-text text-xs">{t("authoring.capabilities.reviewNotice")}</p>}
         />
       </div>
-      <UnsavedDraftGuard changed={changed} />
     </div>
   );
 }

@@ -2132,10 +2132,12 @@
       "hint": "Ins Projekt wird erst geschrieben, wenn Kuratorinnen und Kuratoren das Paket übernehmen."
     },
     "unsaved": {
-      "title": "Änderungen verwerfen?",
-      "body": "Der Entwurf ist noch in keinem Änderungspaket. Beim Verlassen geht er verloren.",
+      "title": "Ungespeicherte Änderungen",
+      "body": "Speichere deine Änderungen als Entwurf in einem Änderungspaket, verwirf sie oder bearbeite sie weiter.",
       "keep": "Weiter bearbeiten",
-      "drop": "Verwerfen"
+      "drop": "Verwerfen",
+      "save": "Als Entwurf speichern",
+      "saveFailed": "Der Entwurf konnte nicht gespeichert werden. Bearbeite ihn weiter und prüfe das Formular und Änderungspaket."
     },
     "markdown": {
       "write": "Schreiben",

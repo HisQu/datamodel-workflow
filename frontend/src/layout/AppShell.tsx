@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from "react-router";
+import UnsavedDraftGuard from "../features/processAuthoring/draft/UnsavedDraftGuard";
 import ItemNameProvider from "../features/items/ItemNameProvider";
 import CorpusSelectionProvider from "../features/sources/corpus/CorpusSelectionProvider";
 import ThreadLiveProvider from "../features/threads/live/ThreadLiveProvider";
@@ -33,7 +34,9 @@ export default function AppShell() {
                   sidebarOpen ? SIDEBAR_WIDTH_CLASS.mainOffset : "ml-0",
                 )}
               >
-                <Outlet />
+                <UnsavedDraftGuard>
+                  <Outlet />
+                </UnsavedDraftGuard>
               </main>
             </div>
           </ThreadLiveProvider>

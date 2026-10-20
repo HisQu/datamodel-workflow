@@ -105,6 +105,13 @@ describe("label-list authoring", () => {
     expect(await build?.("c".repeat(40))).toEqual([{ operation: "replace", item_id: ITEM_ID, based_on: headBlob, content: CONTENT }]);
   });
 
+  it("replaces a new item already saved in the chosen change set", async () => {
+    const headBlob = "b".repeat(40);
+    const { itemEditAt } = await import("../draft/itemEdits");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ total_item_count: 1, items: [{ item_id: ITEM_ID, reference: `${ITEM_ID}@${headBlob}` }] })));
+    expect(await itemEditAt("fictional-project", "c".repeat(40), { itemId: ITEM_ID, base: null }, CONTENT)).toEqual({ operation: "replace", item_id: ITEM_ID, based_on: headBlob, content: CONTENT });
+  });
+
   it("opens authoring with no existing content, without hiding other missing resources", async () => {
     const missing = (resource: string) => Response.json({ status: 404, code: "resource_not_found", details: { resource_kind: resource } }, { status: 404, headers: { "Content-Type": "application/problem+json" } });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(missing("project_content")).mockResolvedValueOnce(missing("project")).mockResolvedValueOnce(missing("project_content")));

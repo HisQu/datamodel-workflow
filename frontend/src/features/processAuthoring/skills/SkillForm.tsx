@@ -11,7 +11,7 @@ import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt } from "../draft/itemEdits";
 import { useDefinitionCheck } from "../draft/useDefinitionCheck";
-import UnsavedDraftGuard from "../draft/UnsavedDraftGuard";
+import { useUnsavedDraft } from "../draft/useUnsavedDraft";
 import SimilarItemsPanel from "../similar/SimilarItemsPanel";
 import { CONTROL_ROW_CLASS } from "../shared/authoringStyles";
 import MarkdownField from "../shared/MarkdownField";
@@ -28,9 +28,10 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
   const { t } = useTranslation();
   const [draft, setDraft] = useState<SkillDraft>(NEW_SKILL);
   const [itemId] = useState(newItemId);
-  const [saved, setSaved] = useState(false);
+
   const [asking, setAsking] = useState(false);
   const content = useMemo(() => skillContent(draft), [draft]);
+  const { connectSaver, markSaved } = useUnsavedDraft(draft);
   const check = useDefinitionCheck(projectId, content, null);
   const problems = skillDraftProblems(draft);
   const commits = useCallback((): readonly CommitBuilder[] => [async (head) => [await itemEditAt(projectId, head, { itemId, base: null }, content)]], [projectId, itemId, content]);
@@ -70,16 +71,16 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
         <SimilarItemsPanel projectId={projectId} kind="skill" name={draft.name} description={draft.description} />
         <DefinitionPanel content={content} base={null} check={check} />
         <AddToChangeSet
+          ref={connectSaver}
           projectId={projectId}
           defaultTitle={t("authoring.skill.addTitle", { name: draft.name || t("authoring.skill.unnamed") })}
           commits={commits}
           blockedBy={problems[0] === undefined ? null : t(`authoring.skill.problems.${problems[0]}`)}
-          onAdded={() => { setSaved(true); }}
+          onAdded={() => { markSaved(); }}
           notice={<p className="app-help-text text-xs">{t("authoring.skill.newNotice")}</p>}
         />
       </div>
       {asking ? <AskTheAgentDialog projectId={projectId} subject={{ kind: "draft", itemKind: "skill", name: draft.name, draft: content }} onClose={() => { setAsking(false); }} /> : null}
-      <UnsavedDraftGuard changed={!saved && JSON.stringify(draft) !== JSON.stringify(NEW_SKILL)} />
     </div>
   );
 }

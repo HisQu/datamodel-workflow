@@ -19,11 +19,11 @@ export interface ItemTarget {
  * removed it, the version the user started from is named and the server says why.
  */
 export async function itemEditAt(projectId: string, head: string | null, target: ItemTarget, content: ApiSchema<"ItemContent">): Promise<ItemEdit> {
-  if (target.base === null) {
+  const atHead = head === null ? null : await itemReferenceAt(projectId, head, target.itemId);
+  if (target.base === null && atHead === null) {
     return { operation: "create", item_id: target.itemId, content };
   }
-  const shown = parseDocumentVersionRef(target.base)?.version ?? null;
-  const atHead = head === null ? null : await itemReferenceAt(projectId, head, target.itemId);
+  const shown = target.base === null ? null : parseDocumentVersionRef(target.base)?.version ?? null;
   const basedOn = (atHead === null ? null : parseDocumentVersionRef(atHead)?.version) ?? shown;
   return { operation: "replace", item_id: target.itemId, content, based_on: basedOn };
 }

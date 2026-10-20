@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useImperativeHandle, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { appPaths } from "../../../app/appPaths";
@@ -8,8 +8,10 @@ import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ChangeSetPicker from "../../changeSets/ChangeSetPicker";
 import { commitToChangeSet, type ChangeSetChoice, type CommitBuilder } from "../../changeSets/changeSetChoice";
+import type { DraftSaveHandle } from "./draftGuardContext";
 
 interface AddToChangeSetProps {
+  ref?: Ref<DraftSaveHandle>;
   projectId: string;
   /** The title a new change set gets unless the user changes it ("Add step: …"). */
   defaultTitle: string;
@@ -18,7 +20,7 @@ interface AddToChangeSetProps {
   /** A reason the draft cannot be added yet, such as a missing name; `null` if it can. */
   blockedBy: string | null;
   /** Called with the change set once the draft is in it. */
-  onAdded: (changeSetId: string) => void;
+  onAdded: (changeSetId: string) => void | Promise<void>;
   /** What else the change set gets, said before saving (W-5's pin cascade). */
   notice?: ReactNode;
   /** A change set to suggest, such as the one a step made in the same session went into. */
@@ -29,7 +31,7 @@ interface AddToChangeSetProps {
  * The end of every form (AU-1, AU-3): the draft goes into a new change set or one of the
  * user's open ones, for curators to review. Nothing is written to `main`.
  */
-export default function AddToChangeSet({ projectId, defaultTitle, commits, blockedBy, onAdded, notice, initialChangeSetId = null }: AddToChangeSetProps) {
+export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, blockedBy, onAdded, notice, initialChangeSetId = null }: AddToChangeSetProps) {
   const { t } = useTranslation();
   const [choice, setChoice] = useState<ChangeSetChoice>(initialChangeSetId === null ? { kind: "new", title: defaultTitle } : { kind: "existing", changeSetId: initialChangeSetId });
   const [added, setAdded] = useState<string | null>(null);
@@ -39,13 +41,24 @@ export default function AddToChangeSet({ projectId, defaultTitle, commits, block
   const [titleEdited, setTitleEdited] = useState(false);
   const shownChoice = choice.kind === "new" && !titleEdited ? { kind: "new" as const, title: defaultTitle } : choice;
 
-  const add = () => {
-    submission.submit(async () => {
-      const changeSetId = await commitToChangeSet(projectId, shownChoice, commits());
-      setAdded(changeSetId);
-      onAdded(changeSetId);
+  const add = (): Promise<boolean> => {
+    if (sending || blockedBy !== null || (shownChoice.kind === "new" && shownChoice.title.trim() === "")) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      submission.submit(async () => {
+        try {
+          const changeSetId = await commitToChangeSet(projectId, shownChoice, commits());
+          setAdded(changeSetId);
+          setChoice({ kind: "existing", changeSetId });
+          await onAdded(changeSetId);
+          resolve(true);
+        } catch (error) {
+          resolve(false);
+          throw error;
+        }
+      });
     });
   };
+  useImperativeHandle(ref, () => ({ save: add }));
 
   return (
     <section className="app-card space-y-3 p-3" aria-labelledby="add-to-change-set">
@@ -67,7 +80,7 @@ export default function AddToChangeSet({ projectId, defaultTitle, commits, block
           <Link to={appPaths.review(added)} className="app-link underline">{t("authoring.changeSet.openReview")}</Link>
         </StatusMessage>
       ) : null}
-      <AppButton variant="primary" size="sm" disabled={blockedBy !== null || sending || (shownChoice.kind === "new" && shownChoice.title.trim() === "")} onClick={add}>
+      <AppButton variant="primary" size="sm" disabled={blockedBy !== null || sending || (shownChoice.kind === "new" && shownChoice.title.trim() === "")} onClick={() => { void add(); }}>
         {sending ? t("authoring.changeSet.adding") : t("authoring.changeSet.add")}
       </AppButton>
       <p className="app-help-text text-xs">{t("authoring.changeSet.hint")}</p>
