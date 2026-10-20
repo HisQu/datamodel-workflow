@@ -1,0 +1,32 @@
+{
+  "derived_from": null,
+  "description": "Annotate one document with the corpus's label list: the agent marks what the document is about, a participant reviews the marks, and the reviewed annotations are proposed as a change set. Start it on a document of the corpus.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a157fb-c0b5-7b01-959e-9b81eaba0465",
+  "name": "Annotate a document",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "annotate",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a157fb-c0b3-7b34-8cb0-e7224eb92a19@32bbed64d5c67c99bfc9b8881e92cfbc8607387e"
+    },
+    {
+      "input_bindings": {
+        "annotations": {
+          "from_step": "annotate",
+          "part": "result"
+        }
+      },
+      "key": "review_annotations",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a157fb-c0b4-7873-ad28-233ed280f716@400de15fe6ed90ec6739db6be240acc8908b0547"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

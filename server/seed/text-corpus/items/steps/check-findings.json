@@ -1,0 +1,35 @@
+{
+  "description": "A participant reads the converter's counts, segment sizes and warnings, and says whether the import is fit for a curator to merge.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "findings": {
+      "accepts": [
+        "text"
+      ],
+      "required": true
+    },
+    "import": {
+      "accepts": [
+        "change_set"
+      ],
+      "required": false
+    }
+  },
+  "instructions": "Read the converter's findings below. Check that every file you meant to bring became documents, and that the segment types and their sizes look like your documents' structure: if most text sits in one huge segment, the rules did not find your headings or entries. Files that could not be read, scans without a text layer (they need OCR, which the converter does not do) and skipped files are listed by name.\n\nThen open the proposed import from the Thread (the change set of the corpus): it lists every document with its segments. Choose *ready* if a curator of the corpus should merge it. Choose *convert again* and say why in your comment if not; to change how documents are cut, propose a new version of the artifact *Segmentation rules* and run the Workflow again once it is merged.",
+  "item_id": "01a157fb-c0af-763c-8399-0ffd2dad57e7",
+  "kind": "human",
+  "name": "Check the findings",
+  "response": {
+    "kind": "choice",
+    "options": [
+      {
+        "key": "ready",
+        "label": "Ready for a curator to merge"
+      },
+      {
+        "key": "convert_again",
+        "label": "Convert it again first"
+      }
+    ]
+  }
+}

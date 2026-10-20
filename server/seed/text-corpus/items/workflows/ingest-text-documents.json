@@ -1,0 +1,53 @@
+{
+  "derived_from": null,
+  "description": "Put a folder of text documents into the corpus: the host names the folder in the workspace on their PC, a reviewed converter turns its files into documents and segments there, following the reviewed segmentation rules, and proposes them as an import; a participant checks the findings, and a curator of the corpus merges it. Start it on the corpus the documents belong to.",
+  "exports": {
+    "import": {
+      "from_step": "convert_documents",
+      "part": "result"
+    }
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a157fb-c0b0-7afd-aa12-18cf720cf698",
+  "name": "Ingest text documents",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "choose_documents",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a157fb-c0ad-7965-a756-f96943bb4a48@092ddddad3adb696533e528b8088dadf43b46768"
+    },
+    {
+      "input_bindings": {
+        "documents": {
+          "from_step": "choose_documents",
+          "part": "comment"
+        }
+      },
+      "key": "convert_documents",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a157fb-c0ae-75ed-b243-b96c14f2950d@609a2d8ab32e87394cf822ee5e63d68c881ce981"
+    },
+    {
+      "input_bindings": {
+        "findings": {
+          "from_step": "convert_documents",
+          "part": "findings"
+        },
+        "import": {
+          "from_step": "convert_documents",
+          "part": "result"
+        }
+      },
+      "key": "check_findings",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a157fb-c0af-763c-8399-0ffd2dad57e7@8bea46a4c6c0b60f7c8488faf99b5424e0b1c89d"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

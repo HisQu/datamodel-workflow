@@ -1,0 +1,59 @@
+{
+  "content": {
+    "body": {
+      "ends_before": null,
+      "starts_after": null
+    },
+    "document_segment_type": "document",
+    "documents": {
+      "split": "file"
+    },
+    "file_suffixes": [
+      ".docx",
+      ".htm",
+      ".html",
+      ".markdown",
+      ".md",
+      ".pdf",
+      ".txt"
+    ],
+    "format": "dmw-text-segmentation/1",
+    "levels": [
+      {
+        "heading_level": 1,
+        "heading_segment_type": "heading",
+        "leading_segment_type": null,
+        "segment_type": "section",
+        "split": "headings"
+      },
+      {
+        "heading_level": 2,
+        "heading_segment_type": "heading",
+        "leading_segment_type": null,
+        "segment_type": "subsection",
+        "split": "headings"
+      },
+      {
+        "heading_level": 3,
+        "heading_segment_type": "heading",
+        "leading_segment_type": null,
+        "segment_type": "subsubsection",
+        "split": "headings"
+      },
+      {
+        "segment_type": "paragraph",
+        "split": "paragraphs"
+      }
+    ],
+    "sizes": {
+      "large_segment_characters": 20000,
+      "small_segment_characters": 10
+    }
+  },
+  "derived_from": [],
+  "format": "dmw-artifact/1",
+  "item_id": "01a157fb-c0ac-7c30-995f-0ec72669a809",
+  "media_type": "application/json",
+  "name": "Segmentation rules",
+  "schema": "dmw-text-segmentation/1"
+}

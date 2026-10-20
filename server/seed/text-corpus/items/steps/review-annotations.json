@@ -1,0 +1,21 @@
+{
+  "description": "A participant checks the agent's annotations against the document and the label list.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "annotations": {
+      "accepts": [
+        "annotations"
+      ],
+      "required": true
+    }
+  },
+  "instructions": "Check every annotation against the document and the label list. Correct wrong labels and spans, add what is missing, remove what the text does not state. Then confirm. Add a comment if the team should know something, for example a fact no label covers.",
+  "item_id": "01a157fb-c0b4-7873-ad28-233ed280f716",
+  "kind": "human",
+  "name": "Review the annotations",
+  "response": {
+    "comment": "optional",
+    "input": "annotations",
+    "kind": "review_output"
+  }
+}

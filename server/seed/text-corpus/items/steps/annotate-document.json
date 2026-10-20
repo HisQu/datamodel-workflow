@@ -1,0 +1,75 @@
+{
+  "context_compaction": {
+    "method": "fit_to_budget",
+    "parameters": {
+      "maximum_input_tokens": 24000,
+      "reduce_in_order": [
+        "labels"
+      ]
+    },
+    "version": 1
+  },
+  "description": "Mark what one document is about with labels from the corpus's label list (the generic NER step).",
+  "format": "dmw-step/2",
+  "inputs": {},
+  "item_id": "01a157fb-c0b3-7b34-8cb0-e7224eb92a19",
+  "kind": "agent",
+  "limits": null,
+  "name": "Annotate the document",
+  "output": {
+    "destination": "content_change_set",
+    "kind": "annotations",
+    "label_list_placeholder": "labels",
+    "required": true
+  },
+  "placeholders": {
+    "document": {
+      "selector": {
+        "kind": "subject_text",
+        "render": "numbered_segments",
+        "scope": "document",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "labels": {
+      "selector": {
+        "include_examples": "matching_subject",
+        "include_guidelines": true,
+        "kind": "label_list",
+        "label_list": {
+          "item": "01a157fb-c0b1-77e6-bc24-6a3cf2dabd05"
+        },
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "prompt": "01a157fb-c0b2-7d1e-b568-e43cdcdeeb61@ede5058c78252ab0d3ac6c4ce8fc3b44b598d0e1",
+  "requirements": [
+    {
+      "capability": "text",
+      "equals": true
+    },
+    {
+      "capability": "tools",
+      "equals": true
+    },
+    {
+      "at_least": 32000,
+      "capability": "context_tokens"
+    }
+  ],
+  "session": {
+    "mode": "isolated"
+  },
+  "skills": [],
+  "tools": {
+    "dmw": [
+      "read_source_text",
+      "submit_annotations"
+    ],
+    "item_tools": [],
+    "skill_servers": []
+  }
+}

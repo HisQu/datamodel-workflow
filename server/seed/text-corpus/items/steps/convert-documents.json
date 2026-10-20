@@ -1,0 +1,44 @@
+{
+  "description": "Convert the chosen documents on the host's PC into DMW documents, cut into segments by the reviewed segmentation rules, and propose them as an import into this Thread's corpus.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "documents": {
+      "accepts": [
+        "text"
+      ],
+      "required": true
+    }
+  },
+  "inputs": {
+    "documents": {
+      "input": "documents",
+      "source": "input"
+    },
+    "rules": {
+      "selector": {
+        "item": {
+          "item": "01a157fb-c0ac-7c30-995f-0ec72669a809"
+        },
+        "kind": "item",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a157fb-c0ae-75ed-b243-b96c14f2950d",
+  "kind": "tool",
+  "limits": null,
+  "name": "Convert the documents",
+  "parameters": {},
+  "propose": {
+    "as": {
+      "corpus": "bound",
+      "kind": "corpus",
+      "mode": "upsert"
+    },
+    "output": "corpus",
+    "title": "Import text documents"
+  },
+  "requirements": [],
+  "tool": "01a157fb-c0ab-7a7e-8855-ef40f368431e@82fbfd814cdb59062c357b0815fa2b86b714aa10"
+}

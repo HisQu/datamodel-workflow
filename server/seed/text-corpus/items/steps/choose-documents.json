@@ -1,0 +1,12 @@
+{
+  "description": "The host names the folder (or one file) of text documents in the workspace on their PC; the files stay there.",
+  "format": "dmw-step/2",
+  "inputs": {},
+  "instructions": "Put the documents into a folder inside the workspace your connector's permission profile opens to tools (`item_tools_workspace`), then give that folder's path inside the workspace, such as `text-corpus/plays`. One file works too, such as `text-corpus/plays/hamlet.txt`.\n\nThe converter reads TXT, Markdown, HTML, DOCX and PDF files in the folder and its subfolders, in path order, and lists every other file in its findings. The files are never uploaded: the next step converts them on your PC, and each document records the SHA-256 of the file it comes from. `just text-corpus-prepare <folder>` copies a folder into the workspace for you.",
+  "item_id": "01a157fb-c0ad-7965-a756-f96943bb4a48",
+  "kind": "human",
+  "name": "Choose the documents",
+  "response": {
+    "kind": "text"
+  }
+}
