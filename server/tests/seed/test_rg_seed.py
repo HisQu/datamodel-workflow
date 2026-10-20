@@ -180,6 +180,26 @@ def test_the_saved_runs_are_whole_recordings_with_their_change_sets() -> None:
         assert {document.key for document in recording.documents} == set(run.corpus_keys)
 
 
+def test_no_saved_run_merges_a_change_set_the_history_lacks() -> None:
+    """The loader replays the history before the items and finds a saved run's change set
+    there by its replay title. One it did not find would be merged again with `replace` on
+    top of the final items (run 01's guideline over the rebuilt one, say)."""
+    seed = read_process_seed(SEED_DIRECTORY)
+    in_history = {
+        change_set.replay_title for history in seed.history for change_set in history.change_sets
+    }
+    merged = {
+        change_set.replay_title
+        for run in seed.saved_runs
+        if isinstance(run, SavedRun)
+        for change_set in run.change_sets
+        if change_set.merged
+    }
+
+    assert merged
+    assert merged - in_history == set()
+
+
 def test_every_item_version_a_saved_run_names_is_in_a_seed() -> None:
     """The versions a run read resolve on a fresh server: generic ones in the library seed,
     RG's in its items, its history or a change set's recorded revisions (PG-5)."""

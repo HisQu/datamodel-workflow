@@ -321,10 +321,13 @@ would falsify what the campaign did. The seed loader replays a saved run's chang
 title and skips those the history already holds; after the move,
 `dmw-seed-export --with-history` puts the migration change sets into the history too. Phase
 2 must check this on a fresh server (see 4.7), because a merged saved-run change set that
-is *not* in the history is replayed with `replace` on top of the items. **This may already
-bite today** (read from the loader, not run here): run 01's merged change set is not in the
-history, and its guideline (8,053 characters) is not the item's (29,420), so a fresh
-`just seed-rg` would seem to put v1's guideline back over the rebuilt one. To verify first.
+is *not* in the history is replayed with `replace` on top of the items. Phase 1 suspected
+this of run 01. **Checked in phase 2 (2026-10-20): it does not happen.** The loader matches
+by replay title, not by recorded ID, and the history holds run 01's change set as "Annotation
+guideline … (saved run 01a15818-…)". A fresh `just seed-rg` on an empty MongoDB replayed 0
+change sets for run 01 (only the three scrapped proposals of runs 04 to 06), and the
+guideline at `main` is the rebuilt one (29,420 bytes). `tests/seed/test_rg_seed.py` now
+asserts that every merged saved-run change set is in the history by its replay title.
 
 **Rerun a subset after the move**, as new saved runs: the guideline run (part of OM-CS-4);
 one modelling run on an entry outside the starter set (RG 6 10605564, the similarity run, so
@@ -418,6 +421,24 @@ included.
 ## 5. Questions for Johannes (and Daniel)
 
 Answers go to `docs/open-questions.md` when reviewed.
+
+**Decided provisionally 2026-10-20 (orchestrator), awaiting Johannes.** Phase 2 runs on
+these. Each is built only as far as the move needs.
+
+| Question | Provisional answer |
+|---|---|
+| OMQ-1 | (a): merge pinned to `d084bada`; repin later (OM-CS-8) |
+| OMQ-2 | (b): `fco:ExtractedContent`, `prov:wasDerivedFrom`, `fco:Fragment` in `dmw-provenance@2`; (c) when Daniel widens `fco:hasSource` |
+| OMQ-3 | (a): the 9 uncovered classes, and the open `BullReading` and `GraceExtension`, re-proposed through the modelling Workflow into the RG extension, so their alignment is recorded. They stay open proposals for review |
+| OMQ-4 | (b): staging namespace `https://w3id.org/hisqu/rg-extension#` (prefix `rgx:`), owned by the RG project's curators; a term Daniel adopts is deprecated with `dcterms:isReplacedBy`. Local only: the w3id redirect is not published |
+| OMQ-5 | (a): `skos:altLabel` as the trigger role |
+| OMQ-6 | (a): FCX's stated date |
+| OMQ-7 | (c): follow RGO, except where a competency question needs the distinction. Each such case is flagged for Johannes and Daniel |
+| OMQ-8 | (a) now: pinned upstream modules are exempt from AL; their alignment is a later Workflow run |
+| OMQ-9 | (a): Daniel's regests re-anchored onto DMW's documents, marked as reference examples pending his review; the RG VI 02029 head question goes to Daniel |
+| OMQ-10 | (a): completing RG VI 02029 as the full vita is a content task for a later Workflow run; prepared, not hand-written |
+| OMQ-11 | (a): keep the bridge module |
+| OMQ-12 | (a): Johannes passes the findings to Daniel. DMW does not contact upstream |
 
 - **OMQ-1 · Merge now or hold for the tag?** The roadmap row says both "the move runs now,
   not after the release" and "merge it once Daniel merges into `core` and tags".
