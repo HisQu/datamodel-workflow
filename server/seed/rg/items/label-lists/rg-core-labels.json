@@ -1,0 +1,98 @@
+{
+  "description": "v1's annotation labels for the core ontology 0.1.0: the nine classes of HisQu/Ontology-Development core@d9cb1be6, files/raw/annotation_label_classes.md, that can be grounded in explicit spans of a regest. Descriptions are those of v1's generated guideline at the same commit. Structural and modelling classes are left to modelling, not annotation. Carry-over CO-8.",
+  "format": "dmw-label-list/1",
+  "item_id": "01a15806-d722-75c5-a78e-28c64e2dc86f",
+  "labels": [
+    {
+      "description": "Diese Klasse umfasst Personen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
+      "examples": [],
+      "guidelines": "",
+      "key": "person",
+      "name": "Person",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Person"
+      ]
+    },
+    {
+      "description": "Diese Klasse umfasst Gruppen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
+      "examples": [],
+      "guidelines": "",
+      "key": "group",
+      "name": "Gruppe",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Group"
+      ]
+    },
+    {
+      "description": "Diese Klasse umfasst Institutionen, die das Potenzial haben, absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann.",
+      "examples": [],
+      "guidelines": "",
+      "key": "institution",
+      "name": "Institution",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Institution"
+      ]
+    },
+    {
+      "description": "Eine abstrakte, sozial oder institutionell konstituierte Position, die ein Akteur einnehmen kann und an die typischerweise Rechte, Pflichten, Tätigkeiten oder Einkünfte geknüpft sind. Im Repertorium Germanicum subsumiert die Klasse kirchliche und weltliche Ämter, Pfründen, institutionalisierte Funktionen sowie Berufe.",
+      "examples": [],
+      "guidelines": "Eine Rolle ist von ihrem Träger und vom Akt ihrer Übernahme zu unterscheiden: sie besteht als stabile Entität fort, unabhängig davon, ob sie aktuell besetzt, vakant oder anwartschaftlich erwartet wird.",
+      "key": "actor_role",
+      "name": "Akteur-Rolle",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#ActorRole"
+      ]
+    },
+    {
+      "description": "Ausdehnungen im natürlichen Raum, insbesondere auf der Oberfläche der Erde (CIDOC E53 Place).",
+      "examples": [],
+      "guidelines": "Nur für Orte, die keine Diözese sind: diözesane Angaben erhalten das Label Diözese, damit dieselbe Spanne nicht zweimal annotiert wird.",
+      "key": "place",
+      "name": "Ort",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Place"
+      ]
+    },
+    {
+      "description": "Diese Klasse umfasst die Diözesen, die in den Regesten des Repertorium Germanicum als Herkunfts- oder Wirkungsorte von Personen oder als Orte von Ereignissen genannt werden.",
+      "examples": [],
+      "guidelines": "Für diözesane Angaben statt Ort.",
+      "key": "diocese",
+      "name": "Diözese",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Diocesis"
+      ]
+    },
+    {
+      "description": "Ein Geschehen, das durch ein Faktoid behauptet oder auf dieses bezogen ist. Ereignisse können rechtlicher (z. B. Provision, Resignation, Dispens), administrativer (z. B. Expedition, Registrierung) oder biographischer Natur (z. B. Tod, Weihe) sein.",
+      "examples": [],
+      "guidelines": "",
+      "key": "event",
+      "name": "Ereignis",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#Event"
+      ]
+    },
+    {
+      "description": "Ein Zustand, der durch ein Faktoid behauptet wird. Zustände können rechtlicher (z. B. Besitz, Pfründenstatus), administrativer (z. B. Registrierung, Expedition) oder biographischer Natur (z. B. Status als Kanoniker) sein.",
+      "examples": [],
+      "guidelines": "",
+      "key": "state",
+      "name": "Zustand",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#State"
+      ]
+    },
+    {
+      "description": "Ein Dokument, auf das sich im Repertorium Germanicum bezogen wird und das eine Darstellung belegt, ergänzt oder widerlegt. Quellennachweise können auf Archivdokumente, Regestenwerke, gedruckte Editionen oder Sekundärliteratur verweisen.",
+      "examples": [],
+      "guidelines": "Für jede Quelle wird eine Annotation vergeben; zusammengesetzte Fundstellen bilden eine Einheit.",
+      "key": "curial_unit_of_transmission",
+      "name": "Kuriale Überlieferungseinheit",
+      "ontology_terms": [
+        "https://hisqu.de/ontology#CurialUnitOfTransmission"
+      ]
+    }
+  ],
+  "name": "RG core labels (v1)"
+}

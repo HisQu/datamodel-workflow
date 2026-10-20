@@ -1,0 +1,213 @@
+# dmw-ontology-module/1
+# item_id: 01a15806-d722-75c5-a78e-28cbd3a18305
+# name: RG core: events, states, participations, roles
+
+# From HisQu/Ontology-Development, branch core, commit d9cb1be622f8c9b17f4ab3dc5c88439f1d6e642d,
+# src/ontology/rgo_assertions.ttl (version IRI https://hisqu.de/ontology/0.1.0, CC BY 4.0).
+# Carried as written (carry-over CO-7).
+
+# ==============================================================================
+#  Repertorium Germanicum - Assertion module
+#  Namespace: https://hisqu.de/ontology#
+#  Version:   0.1.0 (Entwurf / Draft)
+# ==============================================================================
+
+@prefix :        <https://hisqu.de/ontology#> .
+@prefix rg:      <https://hisqu.de/ontology#> .
+@prefix obo:     <http://purl.obolibrary.org/obo/> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix bibo:    <http://purl.org/ontology/bibo/> .
+@prefix vann:    <http://purl.org/vocab/vann/> .
+@prefix doap:    <http://usefulinc.com/ns/doap#> .
+
+@base <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#Event
+# ------------------------------------------------------------------------------
+:Event
+    rdf:type owl:Class ;
+
+    rdfs:label
+        "Ereignis"@de ,
+        "Event"@en ;
+
+    obo:IAO_0000115
+        """Ein Geschehen, das durch ein Faktoid behauptet oder auf dieses bezogen ist.
+Ereignisse können rechtlicher (z. B. Provision, Resignation, Dispens), administrativer
+(z. B. Expedition, Registrierung) oder biographischer Natur (z. B. Tod, Weihe) sein. Die
+quellennahe Aussage über ein Ereignis wird am Faktoid dokumentiert; das Ereignis selbst kann
+für konsolidierte oder erschlossene historische Modellierung verwendet werden."""@de ,
+        """An occurrence asserted by or related to a factoid. Events may be legal (e.g.
+provision, resignation, dispensation), administrative (e.g. expedition, registration), or
+biographical (e.g. death, ordination) in nature. The source-near claim about an event is
+documented on the factoid; the event itself may be used for consolidated or inferred
+historical modelling."""@en ;
+
+    obo:IAO_0000112
+        """Die Provision eines Benefiziums durch Papst Martin V. im Jahr 1423 als zentrales Ereignis
+eines Registereintrags."""@de ,
+        """The provision of a benefice by Pope Martin V. in 1423 as the central event of a register
+entry."""@en ;
+
+    skos:scopeNote
+        """Diese Klasse verbindet Faktoide mit Akteuren. Ein Ereignis verweist mit 
+:hasParticipation auf eine Beteiligung; die Beteiligung verweist mit :participatingActor 
+auf den Akteur und mit :inRole auf die Rolle, die in diesem konkreten Ereignis 
+behauptet wird."""@de ,
+        """This class connects factoids to actors. An event points to a participation 
+with :hasParticipation; the participation points to the actor with :participatingActor and to the 
+role asserted in this specific event with :inRole."""@en ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#State
+# ------------------------------------------------------------------------------
+:State
+    rdf:type owl:Class ;
+
+    rdfs:label
+        "Zustand"@de ,
+        "State"@en ;
+
+    obo:IAO_0000115
+        """Ein Zustand, der durch eine behauptet wird. Zustände können rechtlicher (z. B. Besitz, Pfründenstatus), administrativer
+(z. B. Registrierung, Expedition) oder biographischer Natur (z. B. Status als Kanoniker) sein. Die quellennahe Aussage über einen 
+Zustand wird am Faktoid dokumentiert."""@de ,
+        """A state asserted by a factoid. States may be legal (e.g. possession, benefice status), administrative (e.g. registration, 
+expedition), or biographical (e.g. status as canon) in nature. The source-near claim about a state is documented on the factoid."""@en ;
+
+    obo:IAO_0000112
+        """Der Besitz eines Benefiziums durch einen Akteur; die Registrierung eines Kanonikers in einem Domkapitel."""@de ,
+        """The possession of a benefice by an actor; the registration of a canon in a cathedral chapter."""@en ;
+
+    skos:scopeNote
+        """Diese Klasse verbindet Faktoide mit Akteuren. Ein Zustand verweist mit :hasParticipation auf eine Beteiligung; die Beteiligung verweist mit :participatingActor auf den Akteur und mit :inRole auf die Rolle, die in diesem konkreten Zustand behauptet wird."""@de ,
+        """This class connects factoids to actors. A state points to a participation with :hasParticipation; the participation points to the actor with :participatingActor and to the role asserted in this specific state with :inRole."""@en ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#Participation
+# ------------------------------------------------------------------------------
+:Participation
+    rdf:type owl:Class ;
+
+    rdfs:label
+        "Beteiligung"@de ,
+        "Participation"@en ;
+
+    rdfs:subClassOf [
+        rdf:type owl:Class ;
+        owl:intersectionOf (
+            [ 
+                rdf:type owl:Restriction ;
+                owl:onProperty :inRole ;
+                owl:someValuesFrom :ActorRole 
+            ]
+            [ 
+                rdf:type owl:Restriction ;
+                owl:onProperty :participatingActor ;
+                owl:someValuesFrom :Actor 
+            ]
+        )
+    ] ;
+
+    obo:IAO_0000115
+        """Eine ereignisbezogene Beteiligung eines Akteurs in einer bestimmten Rolle. Beteiligungen
+vermitteln zwischen Ereignissen und Akteuren."""@de ,
+        """An event-specific participation of an actor in a particular role. Participations mediate
+between events and actors so that roles are modelled in context of a particular event."""@en ;
+
+    obo:IAO_0000112
+        """:Partic_A bezeichnet die Beteiligung von :Joannes_XYZ als :Recipient an
+:Conferral_001; :Partic_B bezeichnet die Beteiligung von :PopeClementV als :Grantor an
+demselben Ereignis."""@de ,
+        """:Partic_A denotes the participation of :Joannes_XYZ as :Recipient in :Conferral_001;
+:Partic_B denotes the participation of :PopeClementV as :Grantor in the same event."""@en ;
+
+    skos:scopeNote
+        """Die Klasse erlaubt die Modellierung eines Akteurs mit einer bestimmten Rolle."""@de ,
+        """This class allows to model an actor as participant in a specific role."""@en ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#Role
+# ------------------------------------------------------------------------------
+:ActorRole
+    rdf:type owl:Class ;
+
+    rdfs:label
+        "Akteur-Rolle"@de ,
+        "Actor Role"@en ;
+
+    obo:IAO_0000115
+        """Eine abstrakte, sozial oder institutionell konstituierte Position, die ein Akteur einnehmen
+kann und an die typischerweise Rechte, Pflichten, Tätigkeiten oder Einkünfte geknüpft sind. Eine
+Rolle ist von ihrem Träger und vom Akt ihrer Übernahme zu unterscheiden: sie besteht als stabile
+Entität fort, unabhängig davon, ob sie aktuell besetzt, vakant oder anwartschaftlich erwartet
+wird. Im Repertorium Germanicum subsumiert die Klasse kirchliche und weltliche Ämter, Pfründen,
+institutionalisierte Funktionen sowie Berufe."""@de ,
+        """An abstract, socially or institutionally constituted position which an actor can occupy and
+to which rights, duties, activities, or revenues are typically attached. A role is distinct from
+its incumbent and from the act of taking it on: it persists as a stable entity regardless of
+whether it is currently held, vacant, or held only as an expectancy. Within the Repertorium
+Germanicum the class subsumes ecclesiastical and secular offices, benefices, institutionalised
+functions, and occupations."""@en ;
+
+    obo:IAO_0000112
+        """Das Amt eines Kanonikers an St. Severus in Erfurt; eine Anwartschaft auf eine vakante
+Pfarrei (Pfründe); die Funktion eines päpstlichen Familiars; der Beruf eines Arztes."""@de ,
+        """The office of a canon at St Severus in Erfurt; an expectancy of a vacant parish (benefice);
+the function of a papal familiar; the occupation of a physician."""@en ;
+
+    skos:scopeNote
+        """Oberklasse für die in der erweiterten RG-Ontologie geführten Klassen :Amt, :Pfruende,
+:Funktion und :Beruf. Begrifflich zu unterscheiden von Status-Klassen wie :Pfruendenstatus, die
+den Zustand einer Rolle beschreiben (vakant, besetzt, expectativ), nicht die Rolle selbst, und
+von :Aktivitaet, die die zeitlich gebundene Ausübung einer Rolle bezeichnet.
+Geplantes Alignment (zukünftige Version): in der CIDOC-CRM-Kernspezifikation existiert kein
+direktes Äquivalent; eine Modellierung über crm:E55_Type oder als eigenständige Klasse in einer
+CRM-Erweiterung ist zu prüfen."""@de ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#inRole
+# ------------------------------------------------------------------------------
+:inRole
+    rdf:type owl:ObjectProperty ;
+
+    rdfs:label
+        "in Rolle"@de ,
+        "in role"@en ;
+
+    obo:IAO_0000115
+        """Verknüpft eine Beteiligung mit der Rolle, in der der Akteur in diesem konkreten
+Ereignis auftritt. Die Rolle ist damit kontextuell und nicht als globale Eigenschaft des
+Akteurs modelliert."""@de ,
+        """Links a participation to the role in which the actor appears in this specific event.
+The role is therefore contextual and is not modelled as a global attribute of the actor."""@en ;
+
+    obo:IAO_0000112
+        """:Partic_A :inRole :Recipient .
+:Partic_B :inRole :Grantor ."""@de ,
+        """:Partic_A :inRole :Recipient .
+:Partic_B :inRole :Grantor ."""@en ;
+
+    rdfs:domain :Participation ;
+    rdfs:range  :ActorRole ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .

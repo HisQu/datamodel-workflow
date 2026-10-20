@@ -1,0 +1,26 @@
+{
+  "description": "Run DMW's checks on the proposed change set: SHACL shapes, competency questions, logical consistency and unsatisfiable classes.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "change_set": {
+      "accepts": [
+        "change_set"
+      ],
+      "required": true
+    }
+  },
+  "inputs": {
+    "change_set": {
+      "input": "change_set",
+      "source": "input"
+    }
+  },
+  "item_id": "01a15806-d722-75c5-a78e-28b99d10f224",
+  "kind": "tool",
+  "limits": null,
+  "name": "Run the checks",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:run_checks@1"
+}

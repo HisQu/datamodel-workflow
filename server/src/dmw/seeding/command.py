@@ -3,6 +3,8 @@
     uv run dmw-seed-processes --project demo --email ada@example.invalid
     uv run dmw-seed-processes --project reports --email ada@example.invalid \
         --seed-directory seed/annual-reports [--with-prepared]
+    uv run dmw-seed-processes --project RG --email ada@example.invalid \
+        --seed-directory seed/rg --corpus-documents ../.local/rg-import/sample.jsonl
 
 The server must be running. The password is asked for, or read from standard input with
 `--password-stdin`; it is never taken from an argument or the environment.
@@ -35,7 +37,11 @@ EXIT_CODE_FAILED: Final = 1
 def main(arguments: Sequence[str] | None = None) -> int:
     options = _parser().parse_args(arguments)
     try:
-        seed = read_process_seed(options.seed_directory, with_prepared=options.with_prepared)
+        seed = read_process_seed(
+            options.seed_directory,
+            with_prepared=options.with_prepared,
+            corpus_documents=options.corpus_documents,
+        )
         password = _password(read_from_stdin=options.password_stdin)
         api = DmwApiClient(UrllibTransport(options.server))
         user = api.log_in(options.email, password)
@@ -73,6 +79,13 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="after items/, load the seed's prepared/ layer as a second change set; it gives "
         "definitions the project holds at other versions the prepared versions",
+    )
+    parser.add_argument(
+        "--corpus-documents",
+        type=Path,
+        default=None,
+        help="the corpus's documents as import records (JSON lines), in place of the seed's "
+        "corpus/documents.jsonl: for a corpus prepared at load time and not committed",
     )
     parser.add_argument(
         "--password-stdin", action="store_true", help="read the password from standard input"

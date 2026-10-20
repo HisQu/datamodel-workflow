@@ -1,0 +1,79 @@
+"""`seed.json` and corpus documents named at load time: a seed may keep item files under
+separate terms in a folder of their own and still load them as one layer, and may load a
+corpus whose text is prepared outside it. Pure; fictional seed files."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+from typing import Final
+
+import pytest
+
+from dmw.seeding import SeedingFailedError, read_process_seed
+
+PROCESSES_SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "processes"
+PROMPT: Final = "items/prompts/annotate-entities.md"
+ARTIFACT: Final = "items/artifacts/register-abbreviations.json"
+
+
+def _seed(root: Path, files: dict[str, str]) -> Path:
+    seed = root / "seed"
+    for target, source in files.items():
+        (seed / target).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(PROCESSES_SEED / source, seed / target)
+    return seed
+
+
+def test_the_folders_seed_json_names_load_as_one_layer(tmp_path: Path) -> None:
+    seed = _seed(
+        tmp_path,
+        {
+            "items/prompts/annotate-entities.md": PROMPT,
+            "separate/items/artifacts/abbreviations.json": ARTIFACT,
+        },
+    )
+    (seed / "seed.json").write_text(json.dumps({"items": ["items", "separate/items"]}))
+
+    loaded = read_process_seed(seed)
+
+    assert [layer.name for layer in loaded.layers] == ["items"]
+    assert sorted(item.path.name for item in loaded.items) == [
+        "abbreviations.json",
+        "annotate-entities.md",
+    ]
+
+
+def test_an_item_id_twice_in_the_layer_is_refused(tmp_path: Path) -> None:
+    seed = _seed(
+        tmp_path,
+        {
+            "items/prompts/annotate-entities.md": PROMPT,
+            "separate/items/prompts/copy.md": PROMPT,
+        },
+    )
+    (seed / "seed.json").write_text(json.dumps({"items": ["items", "separate/items"]}))
+
+    with pytest.raises(SeedingFailedError, match="same item ID"):
+        read_process_seed(seed)
+
+
+def test_corpus_documents_named_at_load_time_replace_the_seeds_own(tmp_path: Path) -> None:
+    seed = _seed(tmp_path, {"items/prompts/annotate-entities.md": PROMPT})
+    (seed / "corpus").mkdir()
+    shutil.copyfile(
+        PROCESSES_SEED / "corpus" / "segmentation.json", seed / "corpus" / "segmentation.json"
+    )
+    documents = tmp_path / "prepared.jsonl"
+    documents.write_text('{"key": "V1/0001", "text": "Ortwin Fabelmann", "metadata": {}}\n')
+
+    without = read_process_seed(seed)
+    loaded = read_process_seed(seed, corpus_documents=documents)
+
+    assert without.corpus is not None
+    assert without.corpus.documents_json_lines is None
+    assert loaded.corpus is not None
+    assert loaded.corpus.documents_json_lines == documents.read_bytes()
+    with pytest.raises(SeedingFailedError, match="cannot be read"):
+        read_process_seed(seed, corpus_documents=tmp_path / "missing.jsonl")

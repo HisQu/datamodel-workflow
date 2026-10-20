@@ -1,0 +1,452 @@
+# dmw-ontology-module/1
+# item_id: 01a15806-d722-75c5-a78e-28ca80ecc384
+# name: RG core: assertions, actors, places, sources
+
+# From HisQu/Ontology-Development, branch core, commit d9cb1be622f8c9b17f4ab3dc5c88439f1d6e642d,
+# src/ontology/rgo_core.ttl (version IRI https://hisqu.de/ontology/0.1.0, CC BY 4.0).
+# Carried as written (carry-over CO-7), with one line added: the declaration of prov:,
+# which v1 got from concatenating the modules (catont.sh) and this module uses alone.
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+# ==============================================================================
+#  Repertorium Germanicum - Kernontologie / Core Ontology
+#  Namespace: https://hisqu.de/ontology#
+#  Version:   0.1.0 (Entwurf / Draft)
+# ==============================================================================
+
+@prefix :        <https://hisqu.de/ontology#> .
+@prefix rg:      <https://hisqu.de/ontology#> .
+@prefix obo:     <http://purl.obolibrary.org/obo/> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix bibo:    <http://purl.org/ontology/bibo/> .
+@prefix vann:    <http://purl.org/vocab/vann/> .
+@prefix doap:    <http://usefulinc.com/ns/doap#> .
+
+@base <https://hisqu.de/ontology> .
+
+
+# ==============================================================================
+#  Ontologie-Metadaten / Ontology Metadata
+# ==============================================================================
+
+<https://hisqu.de/ontology>
+    rdf:type owl:Ontology ;
+
+    owl:versionIRI     <https://hisqu.de/ontology/0.1.0> ;
+    owl:versionInfo    "0.1.0" ;
+
+    owl:imports <http://www.w3.org/ns/prov#> ;
+
+    # Titel
+    dcterms:title
+        "Repertorium Germanicum - Kernontologie"@de ,
+        "Repertorium Germanicum - Core Ontology"@en ;
+
+    # Beschreibung
+    dcterms:description
+        """Die Kernontologie des Repertorium Germanicum modelliert die grundlegenden Strukturelemente
+päpstlicher Kanzleiregister des 14. und 15. Jahrhunderts: Strukturelemente, Faktoide, Personen,
+Ereignisse, Beteiligungen, Quellennachweise, Datumsangaben und Fundstellen. Sie bildet die semantische 
+Grundlage für die digitale Edition und maschinelle Erschließung der RG-Bände.
+
+Zukünftige Versionen werden formale Alignments zu CIDOC-CRM, der NFDIcore-Ontologie oder der
+nfdi4culture-Ontologie enthalten."""@de ,
+        """The core ontology of the Repertorium Germanicum models the fundamental structural elements
+of 14th- and 15th-century papal chancery registers: structural elements, factoids, persons,
+events, participations, source references, dates, and locations in sources. It provides the semantic 
+foundation for the digital edition and computational indexing of the RG volumes.
+
+Future versions will include formal alignments to CIDOC-CRM, the NFDIcore ontology, and the
+nfdi4culture ontology."""@en ;
+
+    # Erstellung / Lizenz
+    dcterms:created   "2026-05-17"^^xsd:date ;
+    dcterms:modified  "2026-05-27"^^xsd:date ;
+    dcterms:license   <https://creativecommons.org/licenses/by/4.0/> ;
+    dcterms:language
+        <http://id.loc.gov/vocabulary/iso639-1/de> ,
+        <http://id.loc.gov/vocabulary/iso639-1/en> ;
+
+    # Urheber / Creator
+    dcterms:creator <https://orcid.org/0009-0005-5380-5464> ;
+
+    # Herausgeber / Publisher
+    dcterms:publisher <https://hisqu.de> ;
+
+    # Namespace-Präferenz
+    vann:preferredNamespacePrefix "rgo" ;
+    vann:preferredNamespaceUri    "https://hisqu.de/ontology#" ;
+
+    # Status und Label
+    bibo:status "Ontology Specification Draft"@en ;
+    rdfs:label
+        "Repertorium Germanicum Kernontologie"@de ,
+        "Repertorium Germanicum Core Ontology"@en ;
+
+    # Quellcode-Repository
+    doap:repository <https://github.com/HisQu/Ontology-Development> ;
+
+    # Vorgänger-Version (noch keine)
+    # owl:priorVersion <https://hisqu.de/ontology/0.0.1> ;
+
+    rdfs:comment
+        """Diese Ontologie befindet sich in aktiver Entwicklung. Alignments zu CIDOC-CRM, NFDIcore 
+und nfdi4culture sind für eine spätere Version geplant. Die entsprechenden Mapping-Properties 
+(owl:equivalentClass, skos:exactMatch, skos:closeMatch) werden dann ergänzt."""@de ,
+        """This ontology is under active development. Alignments to CIDOC-CRM, NFDIcore, and 
+nfdi4culture are planned for a future release. The corresponding mapping properties 
+(owl:equivalentClass, skos:exactMatch, skos:closeMatch) will be added at that point."""@en .
+
+
+# ==============================================================================
+#  Annotationseigenschaften (extern, nur deklariert)
+#  Annotation Properties (external, declaration only)
+# ==============================================================================
+
+###  http://purl.obolibrary.org/obo/IAO_0000115  -  definition / Definition
+obo:IAO_0000115
+    rdf:type owl:AnnotationProperty ;
+    rdfs:label
+        "Definition"@de ,
+        "definition"@en .
+
+###  http://purl.obolibrary.org/obo/IAO_0000112  -  Verwendungsbeispiel / example of usage
+obo:IAO_0000112
+    rdf:type owl:AnnotationProperty ;
+    rdfs:label
+        "Verwendungsbeispiel"@de ,
+        "example of usage"@en .
+
+###  http://purl.obolibrary.org/obo/IAO_0000118  -  alternatives Label / alternative label
+obo:IAO_0000118
+    rdf:type owl:AnnotationProperty ;
+    rdfs:label
+        "Alternatives Label"@de ,
+        "alternative label"@en .
+
+
+# ==============================================================================
+#  Klassen / Classes
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#Assertion
+# ------------------------------------------------------------------------------
+:Assertion
+    rdf:type owl:Class ;
+
+    rdfs:label
+        "Aussage"@de ,
+        "Assertion"@en ;
+
+    obo:IAO_0000115
+        """Eine modellierte Aussage oder Behauptung über einen Sachverhalt. Eine
+Aussage trennt die im Quellen- oder Editionskontext vorliegende Behauptung von dem
+Ereignis oder Zustand, auf den sie sich bezieht. Dadurch können konkurrierende,
+unsichere oder unterschiedlich interpretierte Angaben nebeneinander dokumentiert werden."""@de ,
+        """A modelled assertion or claim about a matter. An assertion separates the
+claim made in a source or editorial context from the event or state to which it
+refers. This allows competing, uncertain, or differently interpreted statements to be
+documented side by side."""@en ;
+
+    obo:IAO_0000112
+        """Die Aussage eines Registereintrags, dass eine Provision an einem bestimmten Datum
+erfolgte, ohne damit bereits die historische Gewissheit dieses Datums festzulegen."""@de ,
+        """The assertion made by a register entry that a provision occurred on a particular date,
+without thereby establishing the historical certainty of that date."""@en ;
+
+    skos:scopeNote
+        """Abstrakte Oberklasse für quellen- und editionsbezogene Behauptungen. Spezifische
+Behauptungstypen können als Unterklassen modelliert werden; für RG-Einträge ist :Factoid die
+zentrale Unterklasse."""@de ,
+        """Abstract superclass for source-based and editorial claims. Specific kinds of claims may
+be modelled as subclasses; for RG entries, :Factoid is the central subclass."""@en ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#Actor
+# ------------------------------------------------------------------------------
+:Actor
+    rdf:type owl:Class ;
+
+    rdfs:label
+        "Akteur"@de ,
+        "Actor"@en ;
+
+    obo:IAO_0000115
+        """Diese Klasse umfasst Personen, sowohl einzeln als auch in Gruppen, die das Potenzial haben, 
+        absichtliche Handlungen auszuführen, für die jemand verantwortlich gemacht werden kann. """@de ,
+        """This class comprises people, either individually or in groups, who have the potential to 
+        perform intentional actions of kinds for which someone may be held responsible."""@en ;
+        # taken from CIDOC
+
+    obo:IAO_0000112
+        """Johannes de Mera, Kleriker der Diözese Trier, als Supplikant in einem RG-Eintrag aus
+dem Jahr 1420."""@de ,
+        """Johannes de Mera, cleric of the diocese of Trier, appearing as supplicant in an RG
+entry dated 1420."""@en ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#Fragment
+# ------------------------------------------------------------------------------
+:Fragment
+    rdf:type owl:Class ;
+
+    rdfs:subClassOf prov:Entity ;
+
+    rdfs:label
+        "Fragment"@de ,
+        "Fragment"@en ;
+
+    obo:IAO_0000115
+        """Eine beliebig kleine zitierfähige Einheit aus einem beliebigen Text, also insbesondere aus 
+einem RG-Strukturelement in den Online- und Offline-Editionen des Repertorium Germanicum. Fragmente 
+können ganze Einträge, Absätze, Sätze, Teilsätze oder auch einzelne Wörter oder Zeichen umfassen. 
+Sie dienen der präzisen Verortung von Aussagen, Ereignissen oder Akteuren."""@de,
+        """An arbitrarily large, citable unit of text from any source, particularly from 
+a structure element in the online and offline editions of the Repertorium Germanicum. Fragments 
+can include entire entries, paragraphs, sentences, clauses, or even individual words or characters. 
+They serve for precise location of statements, events, or actors."""@en ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#Place
+# ------------------------------------------------------------------------------
+:Place 
+    rdf:type owl:Class ;
+
+    rdfs:subClassOf owl:Thing ;
+
+    rdfs:label
+        "Ort"@de ,
+        "Place"@en ;
+    
+    obo:IAO_0000115
+        """Diese Klasse umfasst Ausdehnungen im natürlichen Raum, in dem wir leben, insbesondere
+auf der Oberfläche der Erde, im rein physikalischen Sinn: unabhängig von zeitlichen Phänomenen und 
+von Materie. Sie können zur Beschreibung der physischen Lage von Dingen oder Phänomenen oder anderer
+Bereiche von Interesse dienen. Geometrisch bilden Instanzen von E53 Place einzelne zusammenhängende 
+Flächen oder eine endliche Aggregation voneinander getrennter Flächen im Raum, die jeweils für sich 
+zusammenhängend sind. Sie können unscharfe Grenzen aufweisen."""@de ,
+        """This class comprises extensions in the natural space in which we live, particularly on 
+the surface of the Earth, in the purely physical sense: independent of temporal phenomena and matter. 
+They can be used to describe the physical location of things or phenomena or other areas of interest. 
+Geometrically, instances of E53 Place form single contiguous surfaces or a finite aggregation of 
+separate surfaces in space, each of which is contiguous in itself. They may have fuzzy 
+boundaries."""@en ;
+
+  skos:definition """„Diese Klasse umfasst Ausdehnungen im natürlichen Raum, in dem wir leben, 
+  insbesondere auf der Oberfläche der Erde, im rein physikalischen Sinn: unabhängig von zeitlichen 
+  Phänomenen und von Materie. Sie können zur Beschreibung der physischen Lage von Dingen oder 
+  Phänomenen oder anderer Bereiche von Interesse dienen. Geometrisch bilden Instanzen von E53 Place 
+  einzelne zusammenhängende Flächen oder eine endliche Aggregation voneinander getrennter Flächen 
+  im Raum, die jeweils für sich zusammenhängend sind. Sie können unscharfe Grenzen aufweisen.“ 
+  (CIDOC)"""@de ;
+
+  skos:scopeNote
+      """Geplantes Alignment (zukünftige Version): rdfs:subClassOf crm:E53_Place (CIDOC-CRM)."""@de ;
+
+  skos:example "Berlin"@de, "Diözese Magdeburg"@de , "Grafschaft Ruppin"@de ;
+
+  rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ==============================================================================
+#  Objekt-Properties / Object Properties
+# ==============================================================================
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#hasAssertion
+# ------------------------------------------------------------------------------
+:hasAssertion
+    rdf:type owl:ObjectProperty ;
+
+    rdfs:label
+        "hat Aussage"@de ,
+        "has assertion"@en ;
+
+    obo:IAO_0000115
+        """Verknüpft ein RG-Strukturelement mit einer Assertion, die eine quellennahe Aussage aus
+diesem Strukturelement oder aus dessen editorischer Erschließung bündelt."""@de ,
+        """Links an RG structural element to an assertion that bundles a source-near claim derived
+from that structural element or its editorial interpretation."""@en ;
+
+    obo:IAO_0000112
+        """:RG_IV_1234 :hasAssertion :Factoid_Provision_1234 ."""@de ,
+        """:RG_IV_1234 :hasAssertion :Factoid_Provision_1234 ."""@en ;
+
+    rdfs:domain :RGStructuralElement ;
+    rdfs:range  :Assertion ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#asserts
+# ------------------------------------------------------------------------------
+:asserts 
+    rdf:type owl:ObjectProperty ;
+
+    rdfs:label
+        "behauptet"@de ,
+        "asserts"@en ;
+
+    obo:IAO_0000115
+        """Verknüpft eine beliebig kleine zitierfähige Einheit mit einer Behauptung."""@de ,
+        """Links an arbitrarily large, citable unit to a claim."""@en ;
+
+    obo:IAO_0000112
+        """Soll nicht direkt verwendet werden. Für Ereignisse sollte :assertsEvent verwendet werden."""@de ,
+        """Should not be used directly. For events, :assertsEvent should be used."""@en ;
+
+    rdfs:domain :Assertion ;
+    rdfs:range  owl:Thing ; # todo: is this right?
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .
+    
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#assertsEvent
+# ------------------------------------------------------------------------------
+:assertsEvent
+    rdf:type owl:ObjectProperty ;
+
+    rdfs:subPropertyOf :asserts ;
+
+    rdfs:domain :Assertion ;
+    rdfs:range :Event ;
+
+    rdfs:label
+        "behauptet Ereignis"@de ,
+        "asserts event"@en ;
+
+    obo:IAO_0000115
+        """Verknüpft ein Faktoid mit einem Ereignis, das durch die quellennahe Aussage behauptet
+oder beschrieben wird. Die Property ersetzt die frühere direkte Verknüpfung :hasEvent vom
+RG-Strukturelement zum Ereignis."""@de ,
+        """Links a factoid to an event asserted or described by the source-near claim. This
+property replaces the former direct :hasEvent link from an RG structural element to an
+event."""@en ;
+
+    obo:IAO_0000112
+        """:Factoid_Provision_1234 :assertsEvent :Provision_1234 ."""@de ,
+        """:Factoid_Provision_1234 :assertsEvent :Provision_1234 ."""@en ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+  
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#assertsState
+# ------------------------------------------------------------------------------
+:assertsState
+    rdf:type owl:ObjectProperty ;
+
+    rdfs:subPropertyOf :asserts ;
+
+    rdfs:domain :Assertion ;
+    rdfs:range :State ;
+
+    rdfs:label
+        "behauptet Zustand"@de ,
+        "asserts state"@en ;
+
+    obo:IAO_0000115
+        """Verknüpft ein Faktoid mit einem Zustand, der durch die quellennahe Aussage behauptet
+oder beschrieben wird. Die Property ersetzt die frühere direkte Verknüpfung :hasState vom
+RG-Strukturelement zum Zustand."""@de ,
+        """Links a factoid to a state asserted or described by the source-near claim. This
+property replaces the former direct :hasState link from an RG structural element to a
+state."""@en ;
+
+    obo:IAO_0000112
+        """:Factoid_Marriage_1234 :assertsState :Marriage_1234 ."""@de ,
+        """:Factoid_Marriage_1234 :assertsState :Marriage_1234 ."""@en ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#hasParticipation
+# ------------------------------------------------------------------------------
+:hasParticipation
+    rdf:type owl:ObjectProperty ;
+
+    rdfs:label
+        "hat Beteiligung"@de ,
+        "has participation"@en ;
+
+    obo:IAO_0000115
+        """Verknüpft ein Ereignis mit einer Beteiligung, die den beteiligten Akteur und seine
+kontextuelle Rolle in diesem Ereignis beschreibt."""@de ,
+        """Links an event to a participation that describes the participating actor and the
+actor's contextual role in that event."""@en ;
+
+    obo:IAO_0000112
+        """:Conferral_001 :hasParticipation :Partic_A , :Partic_B ."""@de ,
+        """:Conferral_001 :hasParticipation :Partic_A , :Partic_B ."""@en ;
+
+    rdfs:domain :Event ;
+    rdfs:range  :Participation ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#participatingActor
+# ------------------------------------------------------------------------------
+:participatingActor
+    rdf:type owl:ObjectProperty ;
+
+    rdfs:label
+        "beteiligter Akteur"@de ,
+        "participating actor"@en ;
+
+    obo:IAO_0000115
+        """Verknüpft eine Beteiligung mit dem Akteur, der in dieser Beteiligung handelt, betroffen
+ist oder in anderer Weise am Ereignis teilnimmt."""@de ,
+        """Links a participation to the actor who acts, is affected, or otherwise participates in
+the event through that participation."""@en ;
+
+    obo:IAO_0000112
+        """:Partic_A :participatingActor :Joannes_XYZ ."""@de ,
+        """:Partic_A :participatingActor :Joannes_XYZ ."""@en ;
+
+    rdfs:domain :Participation ;
+    rdfs:range  :Actor ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .
+
+
+# ------------------------------------------------------------------------------
+###  https://hisqu.de/ontology#hasSource
+# ------------------------------------------------------------------------------
+:hasSource
+    rdf:type owl:ObjectProperty ;
+
+    rdfs:label
+        "hat Quelle"@de ,
+        "has source"@en ;
+
+    obo:IAO_0000115
+        """Verknüpft eine Assertion mit einem Quellenbeleg,
+der den dokumentierten Sachverhalt belegt oder ergänzt. Für quellennahe Aussagen ist die
+Verknüpfung auf der Assertion vorzuziehen."""@de ,
+        """Links an RG structural element, assertion, or event to a source reference that attests or
+supplements the documented matter. For source-near claims, the link should preferably be made
+on the assertion."""@en ;
+
+    rdfs:domain :Assertion ;
+    rdfs:range :Fragment ;
+
+    rdfs:isDefinedBy <https://hisqu.de/ontology> .

@@ -1,0 +1,79 @@
+# How the RG seed's process items come from MVP 1's (seed/processes/items).
+#
+# `derive.py` copies each file below, gives every item ID its RG ID (an item ID is unique
+# on a server, so the RG project and MVP 1's demo can share one) and repins. Nothing else
+# changes: the definitions are MVP 1's generic ones, and the RG differs only in what they
+# bind (label list, guideline, abbreviation table, modelling conventions). Edit MVP 1's
+# file, then run `uv run python seed/rg/derive.py` from server/.
+
+source = "../processes/items"
+
+copied = [
+    "prompts/annotate-entities.md",
+    "prompts/assistant.md",
+    "prompts/draft-competency-questions.md",
+    "prompts/extract-knowledge.md",
+    "prompts/propose-model-change.md",
+    "steps/annotate.json",
+    "steps/assistant.json",
+    "steps/decide-questions.json",
+    "steps/describe-request.json",
+    "steps/draft-competency-questions.json",
+    "steps/expand-abbreviations.json",
+    "steps/extract-knowledge.json",
+    "steps/propose-model-change.json",
+    "steps/render-guideline.json",
+    "steps/review-annotations.json",
+    "steps/review-extraction.json",
+    "steps/run-checks.json",
+    "workflows/annotate-and-model.json",
+    "workflows/build-annotation-guideline.json",
+    "workflows/draft-competency-questions.json",
+    "workflows/extract-knowledge.json",
+    "workflows/improve-this-process.json",
+    "workflows/prepare-subject.json",
+    "tools/check_trigger_coverage.mjs",
+    "tools/expand_abbreviations.mjs",
+    "tools/render_annotation_guideline.mjs",
+    "skills/dmw-authoring.md",
+    "skills/ontology-lookup.md",
+    "artifacts/process-formats.md",
+]
+
+# MVP 1 item ID → RG item ID. The last four are MVP 1's fictional data items; the RG seed
+# has its own item under the RG ID (items/ or rg-derived/items/), and the copied steps and
+# skills that name them bind to it.
+[item_ids]
+"01a153ae-35c1-736a-b530-cd8808789824" = "01a15806-d722-75c5-a78e-28a90c7b1536" # prompts/annotate-entities.md
+"01a153bc-62c0-7702-84d4-97c8e443c9c7" = "01a15806-d722-75c5-a78e-28aa704d2c39" # prompts/assistant.md
+"01a153ae-35c1-736a-b530-cd8d1199141b" = "01a15806-d722-75c5-a78e-28ab6e4cccd7" # prompts/draft-competency-questions.md
+"01a153bc-62c0-7702-84d4-97c7f889d665" = "01a15806-d722-75c5-a78e-28ac0ec3267b" # prompts/extract-knowledge.md
+"01a153ae-35c1-736a-b530-cd8ad65474bc" = "01a15806-d722-75c5-a78e-28aded45cfe9" # prompts/propose-model-change.md
+"01a153ae-35c1-736a-b530-cd909e4d4621" = "01a15806-d722-75c5-a78e-28aec30ac3ed" # steps/annotate.json
+"01a153bc-62c0-7702-84d4-97cbf97aed31" = "01a15806-d722-75c5-a78e-28afd277b3d7" # steps/assistant.json
+"01a153ae-35c1-736a-b530-cd9854266c78" = "01a15806-d722-75c5-a78e-28b0f1c030ac" # steps/decide-questions.json
+"01a153b7-46a4-7638-a750-b1ea1b8d8603" = "01a15806-d722-75c5-a78e-28b12a22ea7a" # steps/describe-request.json
+"01a153ae-35c1-736a-b530-cd97d586e873" = "01a15806-d722-75c5-a78e-28b2e4fc8035" # steps/draft-competency-questions.json
+"01a153ae-35c1-736a-b530-cd8ffebad5e7" = "01a15806-d722-75c5-a78e-28b3f0fa14a8" # steps/expand-abbreviations.json
+"01a153bc-62c0-7702-84d4-97c906a9e80e" = "01a15806-d722-75c5-a78e-28b4ef1a68ff" # steps/extract-knowledge.json
+"01a153ae-35c1-736a-b530-cd938d9a4980" = "01a15806-d722-75c5-a78e-28b5c3d2a8e7" # steps/propose-model-change.json
+"01a153ae-35c1-736a-b530-cd8e01cacf7e" = "01a15806-d722-75c5-a78e-28b6426228b0" # steps/render-guideline.json
+"01a153ae-35c1-736a-b530-cd91ae14f74f" = "01a15806-d722-75c5-a78e-28b7e115c966" # steps/review-annotations.json
+"01a153bc-62c0-7702-84d4-97cae36f6858" = "01a15806-d722-75c5-a78e-28b8376ba706" # steps/review-extraction.json
+"01a153ae-35c1-736a-b530-cd94bdd778e9" = "01a15806-d722-75c5-a78e-28b99d10f224" # steps/run-checks.json
+"01a153ae-35c1-736a-b530-cd9b75a3865e" = "01a15806-d722-75c5-a78e-28ba8305c95a" # workflows/annotate-and-model.json
+"01a153ae-35c1-736a-b530-cd99155e8b5a" = "01a15806-d722-75c5-a78e-28bb2699dcbe" # workflows/build-annotation-guideline.json
+"01a153ae-35c1-736a-b530-cd9d56750200" = "01a15806-d722-75c5-a78e-28bcd4532639" # workflows/draft-competency-questions.json
+"01a153bc-62c0-7702-84d4-97cc0e417c72" = "01a15806-d722-75c5-a78e-28bd1345ea08" # workflows/extract-knowledge.json
+"01a153ae-35c1-736a-b530-cd9c58d6af05" = "01a15806-d722-75c5-a78e-28bea5f6905b" # workflows/improve-this-process.json
+"01a153ae-35c1-736a-b530-cd9ab777fe90" = "01a15806-d722-75c5-a78e-28bfc594d292" # workflows/prepare-subject.json
+"01a153bc-62c0-7702-84d4-97cdd032ec3d" = "01a15806-d722-75c5-a78e-28c0aa64b7bf" # tools/check_trigger_coverage.mjs
+"01a153ae-35c1-736a-b530-cd81ed1dd6b8" = "01a15806-d722-75c5-a78e-28c1322e487b" # tools/expand_abbreviations.mjs
+"01a153ae-35c1-736a-b530-cd805411dc52" = "01a15806-d722-75c5-a78e-28c21211b044" # tools/render_annotation_guideline.mjs
+"01a153ae-35c1-736a-b530-cd839f88108d" = "01a15806-d722-75c5-a78e-28c3d76da4f4" # skills/dmw-authoring.md
+"01a153ae-35c1-736a-b530-cd8238c4beeb" = "01a15806-d722-75c5-a78e-28c4184a6f2b" # skills/ontology-lookup.md
+"01a153ae-35c1-736a-b530-cd85f8213dbc" = "01a15806-d722-75c5-a78e-28c59ae9f530" # artifacts/process-formats.md
+"01a153ae-35c1-736a-b530-cd9e258c6670" = "01a15806-d722-75c5-a78e-28c64e2dc86f" # → items/label-lists/rg-core-labels.json
+"01a153ae-35c1-736a-b530-cd87165cf9ec" = "01a15806-d722-75c5-a78e-28c778ca98ac" # → rg-derived/items/artifacts/annotation-guideline.md
+"01a153ae-35c1-736a-b530-cd860fff2c32" = "01a15806-d722-75c5-a78e-28c8d9a4f8ba" # → items/artifacts/modelling-conventions.md
+"01a153ae-35c1-736a-b530-cd848cb298b5" = "01a15806-d722-75c5-a78e-28c9948827b1" # → rg-derived/items/artifacts/rg-abbreviations.json

@@ -25,6 +25,9 @@ if TYPE_CHECKING:
     from dmw.seeding.process_seed import CorpusSeed, ProcessSeed, SeedItem, SeedLayer
 
 _OPEN_STATE: Final = "open"
+CORPUS_IMPORT_CHUNK_DOCUMENTS: Final = 2000
+"""About 50 s of server time each where Git objects are synced to disk (RG measurement,
+docs/demo/rg/README.md); the client waits 120 s."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,12 +193,24 @@ def _import_corpus(api: DmwApiClient, project_id: str, corpus: CorpusSeed) -> Co
             corpus_version=summary.latest_version,
             corpus_changed=not existing,
         )
-    imported = api.import_json_lines(summary.corpus_id, corpus.documents_json_lines)
+    version, changed = summary.latest_version, not existing
+    for chunk in _document_chunks(corpus.documents_json_lines):
+        imported = api.import_json_lines(summary.corpus_id, chunk)
+        version, changed = imported.version, changed or imported.created_version
     return CorpusSeedReport(
-        corpus_id=summary.corpus_id,
-        corpus_version=imported.version,
-        corpus_changed=imported.created_version,
+        corpus_id=summary.corpus_id, corpus_version=version, corpus_changed=changed
     )
+
+
+def _document_chunks(documents_json_lines: bytes) -> list[bytes]:
+    """The documents in imports of at most `CORPUS_IMPORT_CHUNK_DOCUMENTS` each, so every
+    request ends well within the client's timeout; each is one corpus version, and an
+    unchanged chunk makes none."""
+    lines = documents_json_lines.splitlines(keepends=True)
+    return [
+        b"".join(lines[start : start + CORPUS_IMPORT_CHUNK_DOCUMENTS])
+        for start in range(0, len(lines), CORPUS_IMPORT_CHUNK_DOCUMENTS)
+    ]
 
 
 def _written_reference(item: SeedItem) -> str:

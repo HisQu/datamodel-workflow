@@ -6,7 +6,12 @@ layout"; build plan M2-B4).
 Each layer is loaded as its own change set, `items/` first. `corpus/` holds the corpus's
 `segmentation.json`, optionally `corpus.json` with its name, and optionally
 `documents.jsonl`. A corpus without documents starts empty, to be filled by reviewed
-imports, for example from a Workflow that converts source files."""
+imports, for example from a Workflow that converts source files. Documents prepared outside
+the seed, such as a corpus whose text may not be committed, are named at load time instead.
+
+An optional `seed.json` (`SeedManifest`) names the folders whose item files make up the
+`items/` layer, so a seed can keep files under separate terms in a folder of their own:
+`{"items": ["items", "rg-derived/items"]}`."""
 
 from __future__ import annotations
 
@@ -15,6 +20,8 @@ import json
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.content import ProjectItemKind, SegmentationConfiguration, read_item_file
 from dmw.kernel.errors import DmwError
@@ -48,6 +55,15 @@ CORPUS_SEGMENTATION_FILE: Final = "segmentation.json"
 CORPUS_DESCRIPTION_FILE: Final = "corpus.json"
 """`{"name": …}`; without it the corpus has the MVP 1 seed's name."""
 CORPUS_NAME: Final = "Fictional register of Valdoria"
+SEED_MANIFEST_FILE: Final = "seed.json"
+
+
+class SeedManifest(BaseModel):
+    """`seed.json`: where a seed keeps its items, relative to it."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    items: tuple[str, ...] = Field(default=(ITEMS_DIRECTORY,), min_length=1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,7 +101,7 @@ class ExistingItemPolicy(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class SeedLayer:
-    """One folder of item files, loaded as one change set."""
+    """The item files of one or more folders, loaded as one change set."""
 
     name: str
     items: tuple[SeedItem, ...]
@@ -112,53 +128,80 @@ class ProcessSeed:
         return tuple(item for layer in self.layers for item in layer.items)
 
 
-def read_process_seed(directory: Path, *, with_prepared: bool = False) -> ProcessSeed:
-    """The seed in `directory`, with its `prepared/` layer if `with_prepared`;
-    `SeedingFailedError` naming the file if any is not what its folder says, or two items
-    of one layer share an ID. A later layer gives an item of an earlier one a new version
-    by declaring the same ID."""
+def read_process_seed(
+    directory: Path, *, with_prepared: bool = False, corpus_documents: Path | None = None
+) -> ProcessSeed:
+    """The seed in `directory`, with its `prepared/` layer if `with_prepared`, and its
+    corpus's documents from `corpus_documents` if named; `SeedingFailedError` naming the
+    file if any is not what its folder says, or two items of one layer share an ID. A
+    later layer gives an item of an earlier one a new version by declaring the same ID."""
     if not directory.is_dir():
         message = f"No seed folder at {directory}. Name it with --seed-directory."
         raise SeedingFailedError(message)
-    layers = [_seed_layer(directory / ITEMS_DIRECTORY, ExistingItemPolicy.KEEP)]
+    manifest = _manifest(directory)
+    items_directories = tuple(directory / name for name in manifest.items)
+    layers = [_seed_layer(ITEMS_DIRECTORY, items_directories, ExistingItemPolicy.KEEP)]
     prepared = directory / PREPARED_DIRECTORY
     if with_prepared:
         if not prepared.is_dir():
             message = f"The seed {directory} has no {PREPARED_DIRECTORY}/ folder to load."
             raise SeedingFailedError(message)
-        layers.append(_seed_layer(prepared, ExistingItemPolicy.REPLACE_DEFINITION))
+        layers.append(
+            _seed_layer(PREPARED_DIRECTORY, (prepared,), ExistingItemPolicy.REPLACE_DEFINITION)
+        )
     corpus_directory = directory / CORPUS_DIRECTORY
+    if corpus_documents is not None and not corpus_directory.is_dir():
+        message = f"The seed {directory} has no {CORPUS_DIRECTORY}/ folder for these documents."
+        raise SeedingFailedError(message)
     return ProcessSeed(
         name=directory.resolve().name,
         layers=tuple(layers),
-        corpus=_corpus_seed(corpus_directory) if corpus_directory.is_dir() else None,
-        curated_kinds=_kinds_in(directory / ITEMS_DIRECTORY)
-        | _kinds_in(prepared)
+        corpus=_corpus_seed(corpus_directory, corpus_documents)
+        if corpus_directory.is_dir()
+        else None,
+        curated_kinds=_kinds_in((*items_directories, prepared))
         | {ProjectItemKind.CAPABILITY_OVERRIDES},
     )
 
 
-def _kinds_in(directory: Path) -> frozenset[ProjectItemKind]:
-    """The kinds of a layer's folders that hold a file, without reading the files."""
+def _manifest(directory: Path) -> SeedManifest:
+    """`seed.json`, or the default: `items/` alone."""
+    manifest = directory / SEED_MANIFEST_FILE
+    if not manifest.is_file():
+        return SeedManifest()
+    try:
+        return SeedManifest.model_validate_json(manifest.read_bytes())
+    except (OSError, ValueError) as error:  # a ValidationError is a ValueError
+        message = f"{manifest} cannot be read: {error}"
+        raise SeedingFailedError(message) from error
+
+
+def _kinds_in(directories: tuple[Path, ...]) -> frozenset[ProjectItemKind]:
+    """The kinds of the layers' folders that hold a file, without reading the files."""
     return frozenset(
         kind
+        for directory in directories
         for folder, kind in ITEM_DIRECTORY_KINDS.items()
         if any(path.is_file() for path in (directory / folder).glob("*"))
     )
 
 
-def _seed_layer(directory: Path, existing_items: ExistingItemPolicy) -> SeedLayer:
+def _seed_layer(
+    name: str, directories: tuple[Path, ...], existing_items: ExistingItemPolicy
+) -> SeedLayer:
     items = tuple(
         _seed_item(path, kind)
+        for directory in directories
         for folder, kind in ITEM_DIRECTORY_KINDS.items()
         for path in sorted((directory / folder).glob("*"))
         if path.is_file()
     )
     item_ids = [item.file.item_id for item in items]
     if len(set(item_ids)) != len(item_ids):
-        message = f"Two seed items in {directory} declare the same item ID."
+        shown = ", ".join(str(directory) for directory in directories)
+        message = f"Two seed items in {shown} declare the same item ID."
         raise SeedingFailedError(message)
-    return SeedLayer(name=directory.name, items=items, existing_items=existing_items)
+    return SeedLayer(name=name, items=items, existing_items=existing_items)
 
 
 def git_blob_id(content: bytes) -> str:
@@ -185,15 +228,19 @@ def _seed_item(path: Path, kind: ProjectItemKind) -> SeedItem:
     )
 
 
-def _corpus_seed(directory: Path) -> CorpusSeed:
+def _corpus_seed(directory: Path, documents: Path | None) -> CorpusSeed:
     segmentation_path = directory / CORPUS_SEGMENTATION_FILE
-    documents_path = directory / CORPUS_DOCUMENTS_FILE
+    documents_path = documents if documents is not None else directory / CORPUS_DOCUMENTS_FILE
     description_path = directory / CORPUS_DESCRIPTION_FILE
     try:
         segmentation = SegmentationConfiguration.model_validate(
             json.loads(segmentation_path.read_bytes())
         )
-        documents = documents_path.read_bytes() if documents_path.is_file() else None
+        documents_json_lines = (
+            documents_path.read_bytes()
+            if documents is not None or documents_path.is_file()
+            else None
+        )
         name = (
             str(json.loads(description_path.read_bytes())["name"])
             if description_path.is_file()
@@ -202,4 +249,6 @@ def _corpus_seed(directory: Path) -> CorpusSeed:
     except (OSError, ValueError, KeyError) as error:  # a ValidationError is a ValueError
         message = f"The seed corpus in {directory} cannot be read: {error}"
         raise SeedingFailedError(message) from error
-    return CorpusSeed(name=name, documents_json_lines=documents, segmentation=segmentation)
+    return CorpusSeed(
+        name=name, documents_json_lines=documents_json_lines, segmentation=segmentation
+    )

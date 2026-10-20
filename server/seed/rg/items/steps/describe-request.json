@@ -1,0 +1,12 @@
+{
+  "description": "A participant says in their own words what they need.",
+  "format": "dmw-step/2",
+  "inputs": {},
+  "instructions": "Write what you need, in your own words. Be specific: name the step, label, term or question you mean, and say what should be different afterwards.",
+  "item_id": "01a15806-d722-75c5-a78e-28b12a22ea7a",
+  "kind": "human",
+  "name": "Describe the request",
+  "response": {
+    "kind": "text"
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "context_compaction": {
+    "method": "fit_to_budget",
+    "parameters": {
+      "maximum_input_tokens": 60000,
+      "reduce_in_order": [
+        "questions"
+      ]
+    },
+    "version": 1
+  },
+  "description": "Model the entry from its reviewed annotations, add what the ontology cannot yet say, and propose it with the entry's ABox as a few-shot example in one change set (v1 OPA and the refactor's TBox, ABox and shape steps).",
+  "format": "dmw-step/2",
+  "inputs": {
+    "annotations": {
+      "accepts": [
+        "annotations"
+      ],
+      "required": true
+    },
+    "review_comment": {
+      "accepts": [
+        "text"
+      ],
+      "required": false
+    }
+  },
+  "item_id": "01a15806-d722-75c5-a78e-28b5c3d2a8e7",
+  "kind": "agent",
+  "limits": {
+    "maximum_tool_rounds": 30,
+    "maximum_tool_runs": 0,
+    "timeout_seconds": 1800
+  },
+  "name": "Propose the model change",
+  "output": {
+    "allowed_item_kinds": [
+      "competency_question",
+      "few_shot_example",
+      "ontology_module",
+      "shapes"
+    ],
+    "kind": "change_set",
+    "required": true
+  },
+  "placeholders": {
+    "annotations": {
+      "input": "annotations",
+      "source": "input"
+    },
+    "document": {
+      "selector": {
+        "kind": "subject_text",
+        "render": "numbered_segments",
+        "scope": "document",
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "questions": {
+      "selector": {
+        "include_sparql": false,
+        "kind": "competency_questions",
+        "tags": [],
+        "version": 1
+      },
+      "source": "selector"
+    },
+    "review_comment": {
+      "input": "review_comment",
+      "source": "input"
+    }
+  },
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@fe8c6debbffcb5e8b72dea2a243cbab82df541b5",
+  "requirements": [
+    {
+      "capability": "text",
+      "equals": true
+    },
+    {
+      "capability": "reasoning",
+      "equals": true
+    },
+    {
+      "capability": "tools",
+      "equals": true
+    },
+    {
+      "at_least": 128000,
+      "capability": "context_tokens"
+    }
+  ],
+  "session": {
+    "mode": "thread"
+  },
+  "skills": [
+    {
+      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@847df7d4b996632653c411f115240c5c7a8cd35e",
+      "use": "requested"
+    }
+  ],
+  "tools": {
+    "dmw": [
+      "find_term_usage",
+      "propose_change_set",
+      "read_competency_questions",
+      "read_ontology_slice",
+      "read_term_cards",
+      "run_checks",
+      "search_ontology_terms"
+    ],
+    "item_tools": [],
+    "skill_servers": []
+  }
+}
