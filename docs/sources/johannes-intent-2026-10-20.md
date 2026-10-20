@@ -572,3 +572,9 @@ On Q-120:
 On Q-121:
 
 > i thought that question was answered already in the Q 113 its from our perspective jsut a process in the DMW, but we can think and discuss this deeper and setup another research prompt if necessary to see what industry leading design and system architecture reviews gives us as leads
+
+## The ontology base for the RG path, same day, verbatim
+
+Asked which version of Daniel Motz's stack the RG path builds on, with the recommendation (a), branch `rgo-0.5.0-rg-vi-02029` (`d084bada`: FCO 0.7.0, FCX 0.1.4, RGO 0.5.0 and the worked regests), pinned by commit and repinned when Daniel tags a release:
+
+> Yes!
