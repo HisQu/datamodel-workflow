@@ -14,16 +14,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.data.knowledge.graphs.rdf import Iri, Literal, Quad
-from dmw.data.knowledge.graphs.vocabulary import DCTERMS, PROV, RDF_TYPE, date_time_literal
 from dmw.data.knowledge.model.facts import AgentGeneration, HumanGeneration
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
+from dmw.kernel.rdf import Iri, Literal, Quad
+from dmw.kernel.rdf_vocabularies import DCTERMS, PROV, RDF_TYPE, date_time_literal
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
-    from dmw.data.knowledge.graphs.rdf import Term
     from dmw.data.knowledge.model.facts import ExtractionFacts
+    from dmw.kernel.rdf import Term
 
 
 def provenance_quads(facts: ExtractionFacts, iris: KnowledgeIris) -> list[Quad]:

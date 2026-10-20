@@ -12,14 +12,14 @@ import pyoxigraph
 
 from dmw.data import ExtractionFacts, KnowledgeIris, load_provenance_mapping
 from dmw.data.knowledge.graphs.packages import extraction_graphs
-from dmw.data.knowledge.graphs.rdf import Iri, Literal, canonical_n_quads
-from dmw.data.knowledge.graphs.vocabulary import OA, PROV, RDF_TYPE, XSD_NON_NEGATIVE_INTEGER
 from dmw.kernel.ids import UserId
+from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
+from dmw.kernel.rdf_vocabularies import OA, PROV, RDF_TYPE, XSD_NON_NEGATIVE_INTEGER
 from dmw.kernel.refs import SegmentRef, ThreadEntryRef, VersionRef
 from tests.data.knowledge import fictional_facts as fictional
 
 if TYPE_CHECKING:
-    from dmw.data.knowledge.graphs.rdf import Quad, Term
+    from dmw.kernel.rdf import Quad, Term
 
 IRIS: Final = KnowledgeIris("http://dmw.example.invalid/id")
 MAPPING: Final = load_provenance_mapping("")

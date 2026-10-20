@@ -11,15 +11,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.data.knowledge.graphs.rdf import Iri, Literal, Quad
-from dmw.data.knowledge.graphs.vocabulary import OA, RDF_TYPE, RDFS, XSD_NON_NEGATIVE_INTEGER
+from dmw.kernel.rdf import Iri, Literal, Quad
+from dmw.kernel.rdf_vocabularies import OA, RDF_TYPE, RDFS, XSD_NON_NEGATIVE_INTEGER
 from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
-    from dmw.data.knowledge.graphs.rdf import Term
     from dmw.data.knowledge.model.facts import ExtractionFacts
+    from dmw.kernel.rdf import Term
 
 
 def assertion_quads(

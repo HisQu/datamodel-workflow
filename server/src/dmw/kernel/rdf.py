@@ -1,6 +1,8 @@
 """RDF terms and quads as DMW's own values, and their one byte form (K-5).
 
-Knowledge data uses no blank nodes: every node has a deterministic IRI (K-3, K-4). So the
+In the kernel because knowledge data (D) and the process graph (B, process-governance.md
+PG-2) both write it. Neither uses blank nodes: every node has a deterministic IRI (K-3,
+K-4). So the
 canonical form needs no blank-node labelling: each quad is one N-Quads line in the RDF 1.1
 canonical form (canonical N-Triples escapes, a simple literal without `^^xsd:string`), the
 lines are deduplicated and sorted by code point, and each ends with `\\n`. TriG groups the

@@ -14,7 +14,11 @@ from typing import TYPE_CHECKING
 from dmw.data.knowledge.graphs.assertions import assertion_quads
 from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
 from dmw.data.knowledge.graphs.provenance import provenance_quads
-from dmw.data.knowledge.graphs.rdf import (
+from dmw.data.knowledge.model.curation import GraphDigests
+from dmw.data.knowledge.model.datasets import licence_iri
+from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId
+from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.rdf import (
     Iri,
     Literal,
     Quad,
@@ -22,11 +26,7 @@ from dmw.data.knowledge.graphs.rdf import (
     canonical_trig,
     sha256_digest,
 )
-from dmw.data.knowledge.graphs.vocabulary import DCAT, DCTERMS, PROV, RDF_TYPE, date_time_literal
-from dmw.data.knowledge.model.curation import GraphDigests
-from dmw.data.knowledge.model.datasets import licence_iri
-from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId
-from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.rdf_vocabularies import DCAT, DCTERMS, PROV, RDF_TYPE, date_time_literal
 from dmw.kernel.refs import ThreadEntryRef
 
 if TYPE_CHECKING:

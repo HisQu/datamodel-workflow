@@ -24,9 +24,9 @@ from dmw.data import (
     load_provenance_mapping,
 )
 from dmw.data.knowledge.graphs.packages import extraction_graphs
-from dmw.data.knowledge.graphs.rdf import Iri
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
+from dmw.kernel.rdf import Iri
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, ThreadEntryRef, VersionRef
 from tests.data.knowledge import fictional_facts as fictional
 

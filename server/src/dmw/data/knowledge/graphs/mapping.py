@@ -12,10 +12,10 @@ from typing import Annotated, Final
 
 from pydantic import StringConstraints, ValidationError
 
-from dmw.data.knowledge.graphs.rdf import sha256_digest
 from dmw.data.knowledge.model.facts import AbsoluteIri
 from dmw.data.knowledge.model.values import KnowledgeModel
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.rdf import sha256_digest
 
 SHIPPED_MAPPING_FILE: Final = "provenance-mapping.toml"
 _SHIPPED_MAPPING_PACKAGE: Final = "dmw.data.knowledge.graphs"

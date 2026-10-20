@@ -11,10 +11,11 @@ from dataclasses import dataclass
 from typing import Final, Literal
 from urllib.parse import quote, unquote, urlsplit
 
-from dmw.data.knowledge.graphs.rdf import Iri
 from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
+from dmw.kernel.instance_iris import InstanceIris
+from dmw.kernel.rdf import Iri
 from dmw.kernel.refs import (
     CollectionVersionRef,
     SegmentPath,
@@ -99,25 +100,16 @@ type ResolvedIri = (
 )
 
 
-class KnowledgeIris:
-    """Every IRI form of K-4 under `base` (scheme, host and path, no final slash)."""
+class KnowledgeIris(InstanceIris):
+    """Every IRI form of K-4 under `base` (scheme, host and path, no final slash); the
+    forms other modules write too come from the kernel's `InstanceIris`."""
 
-    __slots__ = ("_base",)
-
-    def __init__(self, base: str) -> None:
-        self._base = Iri(base)
-
-    @property
-    def base(self) -> Iri:
-        return self._base
+    __slots__ = ()
 
     @property
     def base_path(self) -> str:
         """The path the server resolves IRIs under, such as `/id`."""
         return urlsplit(self._base.value).path
-
-    def project(self, project_id: ProjectId) -> Iri:
-        return self._base.child("projects", str(project_id))
 
     def extraction(self, source: ThreadEntryRef) -> Iri:
         """The extraction result, which is also its assertion graph."""
@@ -152,41 +144,11 @@ class KnowledgeIris:
     def curation_decision(self, decision_id: CurationDecisionId) -> Iri:
         return self._base.child("curation-decisions", str(decision_id))
 
-    def item_version(self, reference: VersionRef) -> Iri:
-        return self._base.child("items", str(reference.item_id), "versions", str(reference.version))
-
-    def segment(self, reference: SegmentRef) -> Iri:
-        return self.item_version(reference.document).child("segments", str(reference.segment_path))
-
     def label(self, label_list: VersionRef, key: str) -> Iri:
         return self.item_version(label_list).child("labels", key)
 
-    def collection_version(self, reference: CollectionVersionRef) -> Iri:
-        return self._base.child(
-            "collections", str(reference.collection_id), "versions", str(reference.commit)
-        )
-
-    def version_reference(self, text: str) -> Iri:
-        """The IRI of any reference in its canonical text form: a segment, a collection
-        version or an item version."""
-        if "#" in text:
-            return self.segment(SegmentRef.parse(text))
-        try:
-            return self.item_version(VersionRef.parse(text))
-        except DmwError:
-            return self.collection_version(CollectionVersionRef.parse(text))
-
-    def thread(self, thread_id: ThreadId) -> Iri:
-        return self._base.child("threads", str(thread_id))
-
-    def thread_entry(self, entry: ThreadEntryRef) -> Iri:
-        return self.thread(entry.thread_id).child("entries", str(entry.entry_number))
-
     def turn(self, thread_id: ThreadId, turn_id: TurnId) -> Iri:
         return self.thread(thread_id).child("turns", str(turn_id))
-
-    def user(self, user_id: UserId) -> Iri:
-        return self._base.child("users", str(user_id))
 
     def connector(self, connector_id: ConnectorId) -> Iri:
         return self._base.child("connectors", str(connector_id))

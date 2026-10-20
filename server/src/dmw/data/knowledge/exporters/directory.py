@@ -10,9 +10,9 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Literal, final
 
-from dmw.data.knowledge.graphs.rdf import canonical_n_triples, sha256_digest
 from dmw.data.knowledge.model.exports import GraphReceipt
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.rdf import canonical_n_triples, sha256_digest
 
 if TYPE_CHECKING:
     from pathlib import Path

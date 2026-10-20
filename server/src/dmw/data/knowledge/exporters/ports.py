@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from dmw.data.knowledge.graphs.rdf import Iri, Quad
     from dmw.data.knowledge.model.exports import ExportTargetKind, GraphReceipt
+    from dmw.kernel.rdf import Iri, Quad
 
 
 @dataclass(frozen=True, slots=True)

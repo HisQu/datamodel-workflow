@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from dmw.data.knowledge.graphs.rdf import Iri, Quad
+    from dmw.kernel.rdf import Iri, Quad
 
 
 @dataclass(frozen=True, slots=True)

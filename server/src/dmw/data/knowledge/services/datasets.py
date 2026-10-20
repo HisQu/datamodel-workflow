@@ -12,7 +12,6 @@ from dmw.data.knowledge.graphs.packages import (
     package_quads,
     serialise_package,
 )
-from dmw.data.knowledge.graphs.rdf import Iri, canonical_n_quads, sha256_digest
 from dmw.data.knowledge.model.curation import CurationState
 from dmw.data.knowledge.model.datasets import (
     DatasetMember,
@@ -22,6 +21,7 @@ from dmw.data.knowledge.model.datasets import (
 )
 from dmw.data.knowledge.model.values import DatasetId
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.rdf import Iri, canonical_n_quads, sha256_digest
 from dmw.kernel.refs import ThreadEntryRef
 
 if TYPE_CHECKING:
@@ -29,11 +29,11 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.data.knowledge.graphs.rdf import Quad
     from dmw.data.knowledge.model.curation import CurationDecision, ExtractionRecord
     from dmw.data.knowledge.model.datasets import DatasetMetadata
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.rdf import Quad
 
 DATASET_RESOURCE_KIND: Final = "dataset"
 VERSION_RESOURCE_KIND: Final = "dataset_version"

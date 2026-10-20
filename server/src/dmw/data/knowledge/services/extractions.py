@@ -24,10 +24,10 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.data.knowledge.graphs.rdf import Iri, Quad
     from dmw.data.knowledge.model.facts import ExtractionFacts
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.rdf import Iri, Quad
     from dmw.kernel.refs import ThreadEntryRef
 
 RESOURCE_KIND: Final = "extraction"

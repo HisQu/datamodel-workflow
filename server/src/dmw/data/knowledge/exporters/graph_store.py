@@ -14,14 +14,14 @@ import urllib.request
 from typing import TYPE_CHECKING, Final, Literal, final
 from urllib.parse import quote
 
-from dmw.data.knowledge.graphs.rdf import canonical_n_triples, sha256_digest
 from dmw.data.knowledge.model.exports import GraphReceipt
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.rdf import canonical_n_triples, sha256_digest
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.exporters.ports import ExportPackage
-    from dmw.data.knowledge.graphs.rdf import Iri, Quad
     from dmw.kernel.config import GraphStoreTargetSettings
+    from dmw.kernel.rdf import Iri, Quad
 
 N_TRIPLES_MEDIA_TYPE: Final = "application/n-triples"
 _ACCEPTED_STATUSES: Final = frozenset({200, 201, 204})
