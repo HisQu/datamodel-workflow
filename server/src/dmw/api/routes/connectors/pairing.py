@@ -10,7 +10,7 @@ route annotations at runtime.
 from http import HTTPStatus
 from typing import Annotated, Final
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 
 from dmw.accounts import (
     DeviceDescription,
@@ -24,6 +24,7 @@ from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
     CurrentPrincipal,
+    client_address,
 )
 from dmw.api.routes.connectors.bodies import (
     ConnectorBody,
@@ -52,8 +53,14 @@ _DECISION_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 }
 
 
+def admit_device_pairing(request: Request) -> None:
+    """Bound starts, polling and user-code guesses before any database work (L-3)."""
+    application_resources(request).accounts.pairing_throttle.admit_address(client_address(request))
+
+
 @connectors_router.post(
     "/device-authorizations",
+    dependencies=[Depends(admit_device_pairing)],
     summary="Start pairing a connector: get a device code to poll with and a user code",
     status_code=HTTPStatus.CREATED,
     responses={
@@ -89,6 +96,7 @@ async def start_device_authorization(
 
 @connectors_router.post(
     "/device-authorizations/poll",
+    dependencies=[Depends(admit_device_pairing)],
     summary="Poll a pairing with its device code: pending, slow_down, approved, denied, expired",
     responses={404: problem_response_documentation("`resource_not_found`: unknown device code.")},
 )
@@ -100,6 +108,7 @@ async def poll_device_authorization(
 
 @connectors_router.get(
     "/device-authorizations/lookup",
+    dependencies=[Depends(admit_device_pairing)],
     summary="The device behind a user code, to show before approving it",
     responses=_DECISION_RESPONSES,
 )
@@ -115,6 +124,7 @@ async def look_up_device_authorization(
 
 @connectors_router.post(
     "/device-authorizations/{user_code}/approve",
+    dependencies=[Depends(admit_device_pairing)],
     summary="Approve a pairing you started: the connector is paired with your account",
     status_code=HTTPStatus.CREATED,
     responses=_DECISION_RESPONSES,
@@ -128,6 +138,7 @@ async def approve_device_authorization(
 
 @connectors_router.post(
     "/device-authorizations/{user_code}/deny",
+    dependencies=[Depends(admit_device_pairing)],
     summary="Deny a pairing",
     responses=_DECISION_RESPONSES,
 )

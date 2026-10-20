@@ -76,6 +76,8 @@ class AccountsModule:
     """The configured adapter; `RecordingEmailSender` keeps what it would have sent."""
     email_outbox: EmailOutbox
     """Sends in the background; wait for it at shutdown."""
+    pairing_throttle: LoginThrottle
+    """Per-client pairing attempts, isolated from login counts, with login backoff settings."""
     connector_pairing: ConnectorPairingService
     connector_authentication: ConnectorAuthenticationService
     scoped_tokens: ScopedTokenService
@@ -222,6 +224,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         ),
         email_sender=sender,
         email_outbox=outbox,
+        pairing_throttle=_login_throttle(settings.login_throttling, clock),
         connector_pairing=connector_pairing,
         connector_authentication=ConnectorAuthenticationService(
             storage=storage, signatures=signatures, clock=clock, policy=connector_policy

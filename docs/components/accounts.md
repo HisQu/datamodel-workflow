@@ -419,3 +419,10 @@ covering assignments, so it says what they held then. Routes:
 v1's `legacy/dmw/datamodel-workflow/src/datamodel_workflow/auth.py` was read for ideas:
 hashed refresh tokens with a TTL index, a CSRF token next to the cookie, and the sign-up
 flow and Resend use above (Q-36).
+
+
+Security follow-up L-3 (2026-10-20): all device-authorization routes share a per-client
+address counter. Every admitted attempt counts, including starts, polling, lookups and
+decisions. It reuses `accounts.login_throttling`'s address allowance, doubling backoff,
+window and bounded storage, in a separate instance from login. Untrusted forwarded
+headers cannot choose the address. A throttled request fails before pairing database work.

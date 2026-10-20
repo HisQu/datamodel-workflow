@@ -75,11 +75,19 @@ class LoginThrottle:
 
     def admit(self, email: EmailAddress, address: ClientAddress) -> None:
         """Return if a login may be tried now; `RATE_LIMITED` with the wait otherwise."""
+        self._admit_keys((_email_key(email), _address_key(address)))
+
+    def admit_address(self, address: ClientAddress) -> None:
+        """Pairing admission: count all attempts on a separate throttle instance."""
+        self._admit_keys((_address_key(address),))
+        self._record_failure(_address_key(address), self._per_address)
+
+    def _admit_keys(self, keys: tuple[str, ...]) -> None:
         now = self._clock.now()
         locked_until = max(
             (
                 failures.locked_until
-                for key in (_email_key(email), _address_key(address))
+                for key in keys
                 if (failures := self._current(key, now)) is not None
             ),
             default=now,
@@ -88,22 +96,22 @@ class LoginThrottle:
             wait = max(1, int((locked_until - now).total_seconds() + 0.999))
             raise DmwError(
                 ErrorCode.RATE_LIMITED,
-                "Too many failed logins. Wait a moment and try again.",
+                "Too many attempts. Wait a moment and try again.",
                 details={"retry_after_seconds": wait},
             )
 
     def record_failure(self, email: EmailAddress, address: ClientAddress) -> None:
+        self._record_failure(_email_key(email), self._per_email)
+        self._record_failure(_address_key(address), self._per_address)
+
+    def _record_failure(self, key: str, backoff: LoginBackoff) -> None:
         now = self._clock.now()
-        for key, backoff in (
-            (_email_key(email), self._per_email),
-            (_address_key(address), self._per_address),
-        ):
-            previous = self._current(key, now)
-            count = (previous.count if previous is not None else 0) + 1
-            self._keys[key] = _Failures(
-                count=count, last_failure=now, locked_until=now + backoff.lock_after(count)
-            )
-            self._keys.move_to_end(key)
+        previous = self._current(key, now)
+        count = (previous.count if previous is not None else 0) + 1
+        self._keys[key] = _Failures(
+            count=count, last_failure=now, locked_until=now + backoff.lock_after(count)
+        )
+        self._keys.move_to_end(key)
         while len(self._keys) > self._maximum_keys:
             self._keys.popitem(last=False)
 
