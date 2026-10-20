@@ -261,3 +261,86 @@ competency question; checks pass with 62 warnings. **Left open** for Johannes an
 historians: new ontology classes need their judgement, and this run's purpose was the
 selection. A setup slip, not a finding: the Thread first ran under `dmw_tools_only`, so the
 term matcher had no workspace; the earlier modelling Threads used `annual-reports`.
+
+## Term alignment enforced by DMW (2026-10-20, evening)
+
+Johannes, on whether `BullReading` and `GraceExtension` (`01a15a07…`) match the historians'
+taxonomy: "that needs to be modelled and enforced through the DMW itself not by us here
+decided but encodeable in the workflow", and on the design: "then do that and upgrade the
+workflow step that way" ([verbatim](../../sources/johannes-intent-2026-10-20.md#term-alignment-enforced-by-dmw-same-day-verbatim);
+design: [checks.md, TA](../../components/checks.md#term-alignment-against-reference-vocabularies-ta)).
+The taxonomy has both concepts: *Gnadenerweiterung* (`exten.`, `extensio`, `amplificatio`;
+parent `Nachbesserung`) and „(Korrektur-) Lesung einer Bulle" (`l. b.`; the reading of the
+bull **or the payment of the seal tax**, in the tax registers). The proposal put the first
+under `Event` with one trigger and defined the second so that it excludes correction.
+
+**Engine** (commits `c18787f7`, `5d7e1b34`): model checks read the bound reference
+vocabularies and the change set's new terms as two context graphs; a pinned library's model
+shapes check the project; the review page shows each mapped pair's definitions side by
+side; PS-13 joins the library's process shapes.
+
+**Authoring (process engineer Codex `gpt-6.1-sol`, Thread "Term alignment with reference
+vocabularies, enforced by DMW", `01a15a46…`, and a "Draft shapes" Thread, `01a15a51…`).**
+The brief named the design, not the two classes. Four change sets, merged after the
+curator's audit:
+
+| Change set | What | Review |
+|---|---|---|
+| `01a15a48…` (A) | "RG bindings": `reference_vocabularies` → "Reference vocabularies", `term_properties` → "Term properties"; "Find term candidates" reads both by role (the same version lane B's library seed pins) | merged as `c743ac50` |
+| `01a15a4c…` (C, D) | Generic alignment rules in the "Propose the model change" prompt; RG specifics (trigger IRIs on both sides, the segment reference form, the taxonomy as bound reference) in "Modelling conventions for the RG"; a new `match_term_candidates` that shows every trigger form, whole definitions and parents (it had cut the Bulle's definition at "bzw.", the half about the seal tax); the propose step and the Workflow repinned | merged as `a607668c`; the tool had Ben Reviewer's second review and the PC owner's consent |
+| `01a15a50…` | "Draft shapes" may propose temporary fictional fixtures (an ontology module, a fictional reference vocabulary and its test binding) with mandatory cleanup | merged as `f68125ce`; wider than asked; stack only (RGC-32) |
+| `01a15a54…` (B) | "DMW term alignment shapes", AL-1 to AL-5, test-first: the fixture commit gave exactly one finding per rule (check run `01a15a56…`), none on the conforming class; the cleanup commit removed every fixture and restored RG's bindings | sent back once: an invented item ID (RGC-34), shapes minted in DMW's `dmwt:` vocabulary, targets on every typed node; merged as `883a2cbb` |
+
+**The checks find the gaps on their own.** The module of the original proposal `01a15a07…`,
+replayed on the upgraded `main` (demonstration change set `01a15a67…`, scrapped), first as
+it was:
+
+> violation AL-3: term `rg:GraceExtension`, trigger `exten.`, matches reference concept `…/Gnadenerweiterung`, trigger `exten.`, ignoring case and whitespace, but has no mapping to it.
+> violation AL-3: term `rg:BullReading`, trigger `l. b.`, matches reference concept `…/Korrektur-_Lesung_einer_Bulle`, trigger `l. b.`, ignoring case and whitespace, but has no mapping to it.
+
+plus AL-1 (no mapping or reason) and AL-2 (no original-text evidence) for both. Then with
+only the two `skos:closeMatch` mappings added:
+
+> warning AL-4: term `rg:GraceExtension` maps to reference concept `…/Gnadenerweiterung`; named parent `rg:Event` neither equals nor maps to reference parent `…/Nachbesserung`; provide dmwt:parentDifference.
+> warning AL-5: term `rg:GraceExtension` has an exact/close mapping to reference concept `…/Gnadenerweiterung` but lacks trigger forms: amplificatio, extensio.
+> warning AL-4: term `rg:BullReading` maps to reference concept `…/Korrektur-_Lesung_einer_Bulle`; named parent `rg:Event` neither equals nor maps to reference parent `…/Ereignis`; provide dmwt:parentDifference.
+
+**Re-run on RG 6 10605564** (fork `01a15a5f…` of `01a159f3…` after the curator's annotation
+review, so the reviewed annotations are the same): the new candidates (84 KB; 62 KB before)
+showed the whole definitions; the propose step read them and proposed `01a15a65…`. Its first
+head drew the parent and trigger findings above (in the agent's account; the run itself cannot be
+read back, RGC-35), and Codex answered them in the ontology:
+
+- `BullReading` `skos:closeMatch` *(Korrektur-) Lesung einer Bulle*, definition now "an
+  administrative reading or correction-reading of a bull", a `skos:scopeNote` that the
+  reference also covers the seal-tax procedure and this class does not assert payment, a
+  `dmwt:parentDifference` (core `Event` versus *Ereignis*), and three `dmwt:attestedIn`
+  segment references for `l. b.` in 10605564 and 10605263.
+- `GraceExtension` `skos:closeMatch` *Gnadenerweiterung*, a `dmwt:parentDifference` (the
+  core has no general subsequent-amendment class for *Nachbesserung*), and two attested
+  occurrences of `exten.` (10605564, 10505982). `extensio` and `amplificatio` are left out
+  for want of an original-text occurrence; the final head keeps that one warning (AL-5).
+
+The review page's "Reference alignment" panel shows both pairs side by side. **Left open**
+for Johannes and the historians, with `01a15a07…`: whether *Lesung einer Bulle*, which
+includes paying the seal tax, is a close match of a reading event, and whether
+`GraceExtension` belongs under a *Nachbesserung*-like parent.
+
+**Findings**
+
+| ID | Finding | Severity | Done |
+|---|---|---|---|
+| RGC-32 | **No step could author shapes that test new terms.** The process assistant may not propose shapes or ontology modules; "Draft shapes" proposed shapes and few-shot examples, but alignment rules fire only on new ontology terms. | medium | worked around on the campaign stack: a reviewed "Draft shapes" version may propose temporary fixture modules and artifacts with mandatory cleanup. Not in the library seed: PS-13 rejects it there (a step that can change the ontology without term candidates), which is right. Roadmap: the fixture scope of audit proposal 5, so fixtures never touch the real model. |
+| RGC-33 | **A review posted as a Thread message did not reach the re-run step** (RGC-23 again): the draft step answered as if the curator had not written. | medium | worked around: the review became the step's `request` input through the Workflow's own human step. |
+| RGC-34 | **An agent-invented item ID was accepted again** (RGC-4): `01a15a52-a111-7000-8000-000000000001`. | low | sent back; the replacement has a DMW-minted ID. Roadmap with RGC-4. |
+| RGC-35 | **An earlier head's check run cannot be read**: the API shows the latest run, so the first head's findings of `01a15a65…` survive only in the agent's account. | low | roadmap: list a change set's check runs by head. |
+| RGC-36 | **The campaign stack predates the library split** (no library project, bindings or process shapes). Items whose seed version is the stack's predecessor were exported unchanged; the four that lane B had edited in the seed were merged three-way and repinned. | low | worked around; see "Seeds" below. |
+
+**Seeds.** `dmw-seed-export` from the stack gave the alignment shapes, the matcher and
+"Find term candidates" byte for byte (their seed versions were the stack's predecessors) into
+`server/seed/library/`, with their provenance. The propose prompt and RG's conventions had
+diverged (lane B's PS-1 descriptions and role wording): each is a three-way merge of the
+stack's predecessor, its reviewed new version and the seed file, then `repin.py` repinned the
+propose step and the modelling Workflow. The widened "Draft shapes" stays on the stack: with
+it, seeding the library stopped at PS-13 (RGC-32). The RG bindings in `seed/rg` already bind
+both roles.

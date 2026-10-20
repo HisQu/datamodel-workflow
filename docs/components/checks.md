@@ -315,6 +315,43 @@ rules would be code, not encodable in the Workflow, which is what Johannes asked
 Merging the reference into the data graph was rejected: shapes would target the
 reference's own classes.
 
+### As built (2026-10-20)
+
+Built after Johannes accepted the design (above). Departures and additions:
+
+- **Role name.** The role is `reference_vocabularies`, the name lane B already used for the
+  matcher's settings artifact (`dmw-reference-vocabularies/1`); the brief said
+  `reference_vocabulary`. One artifact names one to four vocabularies, so the role stays
+  one binding. DMW now validates that schema at commit (`content/process/reference_vocabularies.py`).
+- **The vocabulary's Turtle** is the first fenced `turtle` block of its Markdown artifact.
+  The descriptor's `sha256` names the workspace file the matcher reads (RGC-14); the
+  artifact's block does not hash to it, so the checks do not compare the two.
+- **An unreadable binding** (no artifact, no Turtle block, a descriptor off its schema)
+  is `ContextGraph.problem`: every check of the run is `cannot_run` (`invalid_input`)
+  naming the vocabulary, never a pass that read an empty reference graph.
+- **DMW's terms vocabulary** is `server/src/dmw/kernel/dmw-terms.ttl` with the constants in
+  `dmw.kernel.dmw_terms`; every model request includes it as the model graph "DMW terms
+  vocabulary", so the alignment terms are declared wherever they are used. ID-6 adds the
+  provenance terms to the same file.
+- **New terms** are classes, object properties and datatype properties declared at the head
+  and not at the change set's diff base (the merge base with `main`), from module B's model
+  graph. The base run of the conflict check has no change context, so alignment findings
+  show as new at the head.
+- **Shapes and context graphs.** pySHACL validates a dataset whose default graph is a copy
+  of the checked graph; `default_union` stays off, so targets and plain patterns read the
+  checked graph only. Competency questions see the context graphs as named graphs of the
+  run's store.
+- **Read.** `GET /api/content/change-sets/{id}/term-alignments` lists every term the
+  change set adds, with mappings, both cards, the reasons and the trigger evidence; the
+  review page's "Reference alignment" panel shows it. German texts wait for a translation
+  pass (`npm run i18n:stale` lists them).
+- **PS-13** is written into the library seed's "DMW process shapes" by hand, as lane A wrote
+  the base shapes: the campaign stack predates the library split and holds no process
+  shapes. The process graph now states `p-plan:isOutputVarOf`.
+- **Run.** The RG campaign authored the shapes, conventions and step in the app and re-ran
+  RG 6 10605564; the findings and what stays open are in
+  [campaign.md](../demo/rg/campaign.md#term-alignment-enforced-by-dmw-2026-10-20-evening).
+
 ## Open points
 
 Q-79's [real-engine acceptance](../demo/2026-10-21/exchange.md) verified NRESE's
