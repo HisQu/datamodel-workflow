@@ -144,8 +144,26 @@ class ReviewService:
         if record.state is ChangeSetState.MERGED:
             return await self.review_view(change_set_id, caller_covered=covered_items)
         await self._current(change_set_id, reviewed_head)
-        touched = await self._project_change_sets.touched_items(change_set_id)
         decisions = await self._context.records.review_decisions.list_for(change_set_id)
+        # A recorded merge decision is durable intent. Git and the state record can
+        # each fail independently; retry the idempotent merge with its original audit.
+        pending = next(
+            (
+                d
+                for d in decisions
+                if d.kind is ReviewDecisionKind.MERGE and d.reviewed_head == reviewed_head
+            ),
+            None,
+        )
+        if pending is not None:
+            await self._change_sets.merge_change_set(
+                change_set_id,
+                reviewed_head=reviewed_head,
+                actor=pending.reviewer,
+                reason=pending.comment,
+            )
+            return await self.review_view(change_set_id, caller_covered=covered_items)
+        touched = await self._project_change_sets.touched_items(change_set_id)
         uncovered = uncovered_items(touched, decisions, reviewed_head, merger_covered=covered_items)
         if uncovered:
             raise DmwError(
@@ -160,9 +178,6 @@ class ReviewService:
             )
         await self._require_consistent(change_set_id, reviewed_head)
         acknowledged = await self._acknowledged(change_set_id, reviewed_head, acknowledgement)
-        await self._change_sets.merge_change_set(
-            change_set_id, reviewed_head=reviewed_head, actor=actor, reason=reason
-        )
         await self._record(
             change_set_id,
             kind=ReviewDecisionKind.MERGE,
@@ -172,6 +187,9 @@ class ReviewService:
             actor=actor,
             acknowledgement=acknowledged,
             reviewer_grants=reviewer_grants,
+        )
+        await self._change_sets.merge_change_set(
+            change_set_id, reviewed_head=reviewed_head, actor=actor, reason=reason
         )
         return await self.review_view(change_set_id, caller_covered=covered_items)
 
