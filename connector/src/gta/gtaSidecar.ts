@@ -54,6 +54,9 @@ export interface GtaIdentity {
 /** GTA cannot be used now: it failed to install or start, or the connector is stopping. */
 export class GtaUnavailableError extends Error {}
 
+/** A cancelled completion is never retried, even if GTA did not acknowledge it. */
+export class GtaCancelledError extends Error {}
+
 export interface GtaSidecarDependencies {
   readonly gta: GtaConfiguration;
   readonly cacheDirectory: string;
@@ -62,6 +65,7 @@ export interface GtaSidecarDependencies {
   readonly routes: () => Promise<GtaRouteConfig[]>;
   readonly connectorVersion: string;
   readonly logger: Logger;
+  readonly cancellationGraceMilliseconds?: number;
 }
 
 interface Running {
@@ -98,6 +102,7 @@ export class GtaSidecar {
   /** The last start's failure, while in `failed`: reported again until `retryAt`. */
   private failure: { readonly message: string; readonly retryAt: number } | null = null;
   private restartTimer: NodeJS.Timeout | null = null;
+  private readonly retiring = new Set<Promise<void>>();
   private lastIdentity: GtaIdentity | null = null;
   private routeSync: Promise<void> = Promise.resolve();
   private readonly shutdown = new AbortController();
@@ -139,7 +144,7 @@ export class GtaSidecar {
 
   /**
    * One completion; `onEvent` gets every `completion.event` before the response. Aborting
-   * `signal` sends `completion.cancel`, and the call then fails with GTA's cancellation.
+   * `signal` sends `completion.cancel`; an unresponsive GTA is retired after a grace period.
    */
   async stream(
     routeId: string,
@@ -150,13 +155,32 @@ export class GtaSidecar {
     const running = await this.ready();
     const call = running.connection.request("completion.stream", { route_id: routeId, request });
     running.streams.set(call.id, onEvent);
-    const cancel = (): void => { void running.connection.request("completion.cancel", { request_id: call.id }).result.catch(() => undefined); };
-    signal.addEventListener("abort", cancel, { once: true });
-    if (signal.aborted) cancel();
+    let timer: NodeJS.Timeout | undefined;
+    let removeCancel = (): void => undefined;
+    const cancelled = new Promise<never>((_resolve, reject) => {
+      const cancel = (): void => {
+        void running.connection.request("completion.cancel", { request_id: call.id }).result.catch(() => undefined);
+        timer = setTimeout(() => {
+          reject(new GtaCancelledError("GTA completion cancelled."));
+          this.exited(running, null);
+          const retired = killProcessTree(running.child).catch(() => undefined).finally(() => { this.retiring.delete(retired); });
+          this.retiring.add(retired);
+        }, this.dependencies.cancellationGraceMilliseconds ?? 1000);
+      };
+      signal.addEventListener("abort", cancel, { once: true });
+      removeCancel = () => { signal.removeEventListener("abort", cancel); };
+      if (signal.aborted) cancel();
+    });
     try {
-      return ((await call.result) as { response: GtaCompletionResponse }).response;
+      const answer = await Promise.race([call.result, cancelled]);
+      if (signal.aborted) throw new GtaCancelledError("GTA completion cancelled.");
+      return (answer as { response: GtaCompletionResponse }).response;
+    } catch (error) {
+      if (signal.aborted) throw new GtaCancelledError("GTA completion cancelled.");
+      throw error;
     } finally {
-      signal.removeEventListener("abort", cancel);
+      removeCancel();
+      clearTimeout(timer);
       running.streams.delete(call.id);
     }
   }
@@ -177,6 +201,7 @@ export class GtaSidecar {
       await withTimeout(exited, exitGraceMilliseconds, () => new Error("GTA did not exit")).catch(() => killProcessTree(running.child));
       running.connection.close(new GtaUnavailableError("GTA stopped."));
     }
+    await Promise.all(this.retiring);
     this.transition("stopped");
   }
 
