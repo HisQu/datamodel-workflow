@@ -88,4 +88,28 @@ describe.skipIf(!uvIsInstalled())("the Python launcher's guard (security review 
     ].join("\n");
     expect(execFileSync(interpreter, ["-I", "-c", script], { encoding: "utf8", windowsHide: true }).trim()).toBe("ok");
   });
+
+  it("ends the tool when the connector closes stdin, including after draining a message", async () => {
+    const folder = temporaryDirectory("guard-disconnect");
+    const tool = path.join(folder, "wait.py");
+    fs.writeFileSync(tool, "import time\nprint('ready', flush=True)\ntime.sleep(60)\n");
+    const child = spawn(interpreter, ["-I", "-B", launcher, tool], {
+      cwd: folder, windowsHide: true,
+      env: toolEnvironment(folder, { DMW_MEMORY_LIMIT_MEGABYTES: "512", DMW_READ_PATHS: "[]", DMW_WRITE_PATHS: "[]" }),
+    });
+    const timeout = setTimeout(() => child.kill(), 5000);
+    try {
+      const closed = new Promise<number | null>((resolve) => { child.on("close", resolve); });
+      await new Promise<void>((resolve, reject) => {
+        child.stdout.once("data", () => { resolve(); });
+        child.once("error", reject);
+        child.once("exit", () => { reject(new Error("Tool exited before ready")); });
+      });
+      child.stdin.end("fictional connector heartbeat\n");
+      expect(await closed).toBe(70);
+    } finally {
+      clearTimeout(timeout);
+      if (child.exitCode === null) child.kill();
+    }
+  });
 });

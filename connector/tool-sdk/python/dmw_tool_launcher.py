@@ -36,6 +36,7 @@ at OS level stops a child process, because `RLIMIT_NPROC` counts threads there t
 
 from __future__ import annotations
 
+import asyncio  # noqa: F401 - types.coroutine sets __code__ on import, before the guard.
 import json
 import os
 import runpy
@@ -123,6 +124,9 @@ def _end_when_the_connector_goes() -> None:
     # The raw descriptor, not sys.stdin: a daemon thread blocked in a buffered read holds
     # the buffer's lock, and the interpreter then cannot shut down cleanly.
     descriptor = sys.stdin.fileno()
+    if sys.platform == "win32":
+        _watch_windows_pipe(descriptor)
+        return
 
     def watch() -> None:
         try:
@@ -130,6 +134,39 @@ def _end_when_the_connector_goes() -> None:
                 pass
         finally:
             os._exit(CONNECTOR_GONE_EXIT_CODE)
+
+    threading.Thread(target=watch, name="dmw-connector-watch", daemon=True).start()
+
+
+def _watch_windows_pipe(descriptor: int) -> None:
+    """Never block in the Windows CRT's read: it holds the stdin file lock while
+    waiting. Numeric DLL initialisation also needs CRT file locks, so importing numpy
+    deadlocks against that read. Peek first, then read only bytes already available."""
+    import ctypes  # noqa: PLC0415 - Windows only
+    import msvcrt  # noqa: PLC0415
+    from ctypes import wintypes  # noqa: PLC0415
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    peek = kernel32.PeekNamedPipe
+    peek.argtypes = [
+        wintypes.HANDLE,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        ctypes.c_void_p,
+        ctypes.POINTER(wintypes.DWORD),
+        ctypes.c_void_p,
+    ]
+    peek.restype = wintypes.BOOL
+    handle = msvcrt.get_osfhandle(descriptor)
+    pause = threading.Event()
+
+    def watch() -> None:
+        available = wintypes.DWORD()
+        while peek(handle, None, 0, None, ctypes.byref(available), None):
+            if available.value:
+                os.read(descriptor, min(available.value, 65536))
+            pause.wait(0.1)
+        os._exit(CONNECTOR_GONE_EXIT_CODE)
 
     threading.Thread(target=watch, name="dmw-connector-watch", daemon=True).start()
 
