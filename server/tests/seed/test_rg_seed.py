@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
 
+from dmw.content.model.project_items import ProcessItemVersion
 from dmw.content.process.definition_checks import (
     DefinitionContext,
     EditedDefinition,
@@ -100,11 +101,15 @@ def test_every_label_names_a_class_of_the_core_modules() -> None:
     store = pyoxigraph.Store()
     for module in sorted((ITEMS / "ontology-modules").glob("*.ttl")):
         store.load(module.read_bytes(), format=pyoxigraph.RdfFormat.TURTLE)
-    classes = {quad.subject.value for quad in store.quads_for_pattern(None, RDF_TYPE, OWL_CLASS)}
+    classes = {
+        quad.subject.value
+        for quad in store.quads_for_pattern(None, RDF_TYPE, OWL_CLASS)
+        if isinstance(quad.subject, pyoxigraph.NamedNode)
+    }
     label_lists = [
         item.version.content
         for item in loaded_items(ITEMS, RG_DERIVED_ITEMS)
-        if item.kind is ProjectItemKind.LABEL_LIST
+        if isinstance(item.version, ProcessItemVersion) and item.kind is ProjectItemKind.LABEL_LIST
     ]
 
     assert len(label_lists) == 1

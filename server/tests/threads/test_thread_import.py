@@ -178,7 +178,9 @@ async def test_a_version_the_project_lacks_is_refused_before_anything_is_written
         await world.threads.imports.import_recording(_request(world, recorded, edited))
 
     assert refused.value.code is ErrorCode.INVALID_VALUE
-    assert unknown in refused.value.details["unresolved"]
+    unresolved = refused.value.details["unresolved"]
+    assert isinstance(unresolved, list)
+    assert unknown in unresolved
     listed_after = await world.threads.reads.list_threads(world.project_id, limit=50)
     assert len(listed_after) == len(listed_before)
 
