@@ -1,0 +1,26 @@
+# What DMW's core must not contain (`just check-core-boundary`, run by `just check`).
+#
+# Processes are data (processes.md P-1, P-2): a feature such as vector search, abbreviation
+# expansion or term matching is reviewed tool items, steps, Workflows and artifacts in a
+# project, running in the tool runtimes, never code in the server, connector or web app.
+# Reused packages (the embedding package, FAISS, sentence-transformers, rapidfuzz) are
+# dependencies of those tool items, pinned in their script blocks (NFR-17, draft). The core
+# offers generic capabilities only: value kinds, the tool runtimes, derived data by digest.
+#
+# Add a term here when a feature-specific library or model name must stay out of the core.
+
+roots = ["server/src", "connector/src", "frontend/src"]
+skip_directories = ["node_modules", "dist", "__pycache__", ".mypy_cache"]
+
+[forbidden]
+# Matched case-insensitively anywhere in a file under the roots.
+terms = [
+  "faiss",
+  "sentence_transformers",
+  "sentence-transformers",
+  "paraphrase-multilingual",
+  "eindeutigeAbk",
+  "rapidfuzz",
+]
+# Python modules no core file may import (`import x`, `from x import …`, `from x.y …`).
+python_imports = ["embedding"]

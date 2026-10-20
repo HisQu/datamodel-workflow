@@ -130,7 +130,7 @@ connector-forget: (_connector "forget --server " + origin)
 # ---------------------------------------------------------------- maintain
 
 # Run every test and check, as CI does.
-check: check-server check-web check-connector check-tools
+check: check-core-boundary check-server check-web check-connector check-tools
 
 # Start the cloud CI for a branch by hand, only when someone needs it (just check is local).
 ci-cloud branch="v2":
@@ -150,6 +150,10 @@ check-server:
     uv run --directory server mypy
     uv run --directory server lint-imports
     uv run --directory server pytest
+# Fail if the server, connector or web app name a feature-specific library or model (scripts/core_boundary.toml).
+check-core-boundary:
+    python scripts/check_core_boundary.py
+
 
 # Type check, lint, tests, size checks and build of the web app.
 check-web:
