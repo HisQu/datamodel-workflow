@@ -465,6 +465,20 @@ someone needs it: `just ci-cloud` (or "Run workflow" on GitHub), or label a pull
 - `just reports-convert` downloads the pinned annual reports and converts them into
   `.local/annual-reports/`. Details: [tools/annual-reports/README.md](tools/annual-reports/README.md).
 
+## Your own text corpus [`just text-corpus-prepare`, `just seed-text-corpus`]
+
+DMW is not tied to annual reports or the RG: any folder of TXT, Markdown, HTML, DOCX or
+PDF files becomes a corpus, cut by segmentation rules kept as a reviewed artifact.
+
+```sh
+just text-corpus-prepare <folder>     # build the converter's wheel, copy the folder into the workspace
+just seed-text-corpus <your email>    # project "texts": empty corpus, "Ingest text documents", rules
+```
+
+Then run "Ingest text documents" in the web app. Walkthrough, rules for other structures
+and the proof run on six plays: [docs/demo/mvp2/own-corpus.md](docs/demo/mvp2/own-corpus.md).
+The converter: [tools/text-corpus/README.md](tools/text-corpus/README.md).
+
 ## Read further
 
 - [docs/README.md](docs/README.md): requirements, architecture, component specs, decisions.

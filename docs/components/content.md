@@ -711,3 +711,28 @@ for imports a Workflow proposes (processes.md P-7); the direct import routes are
   `/import-proposals/<id>` and lists them under Reviews.
 - Code: `content/services/corpus_change_sets.py`, `content/model/corpus_imports.py`,
   `api/routes/content/corpus_change_sets.py`.
+
+## As built: any folder of text documents (FR-CORPUS-1, 2026-10-20)
+
+Johannes, 2026-10-20: DMW must work for any corpus of text documents, the annual reports
+being one example. As built, without a server change:
+
+- **`tools/text-corpus`** (package `dmw_text_corpus`) turns a folder of TXT, Markdown,
+  HTML, DOCX and PDF files into the import of D-7, with each document's own segment tree
+  for a corpus whose segmentation says `"source": "input"` (Q-31). Keys are file paths;
+  metadata holds the file, format, title, the file's and the text's SHA-256, and for PDFs
+  the page map the web app reads (`pages`).
+- **Segmentation rules as data:** `dmw-text-segmentation/1`, a JSON artifact with a JSON
+  Schema, splits files into documents (per file, heading, page or pattern) and documents
+  into up to six levels (headings, pages, paragraphs, patterns). It goes beyond D-6's
+  rules, which allow one RE2 pattern and two child types per parent; the server checks
+  the resulting trees as for any input-segmented corpus.
+- **Third-party libraries (NFR-12):** markdownify and Beautiful Soup (HTML), mammoth
+  (DOCX), pdfminer.six (PDF), charset-normalizer (plain text), all MIT, BSD or Apache.
+  Microsoft markitdown was evaluated and not used: it requires magika with onnxruntime
+  (168 MB installed against 23 MB) and joins PDF pages. No row in the carry-over matrix,
+  which records v1 sources only.
+- **As a process:** the seed `server/seed/text-corpus` has the Workflow "Ingest text
+  documents" (a reviewed tool reads a folder of the host's workspace; a participant checks
+  the findings; a curator merges) and a generic "Annotate a document".
+  Walkthrough: [docs/demo/mvp2/own-corpus.md](../demo/mvp2/own-corpus.md).

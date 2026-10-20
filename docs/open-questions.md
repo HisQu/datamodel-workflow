@@ -1296,3 +1296,19 @@ Format: context · options · input (evidence from v1 or practice) · status.
      it (contract 1.1.0); DMW pins that commit and sends every tool with `strict: false`.
 - **Proposal:** keep 1 and 2.
 - **Status:** open.
+
+### Q-97 · A workspace folder as a tool input
+
+- **Context:** "Ingest text documents" ([own-corpus.md](demo/mvp2/own-corpus.md)) converts a
+  whole folder of the host's workspace. A tool input today is one `workspace_file`, which
+  the connector copies into the run folder and hashes, so the Thread records the file's
+  SHA-256 (Q-81). For a folder, the tool `convert_text_documents` takes the folder's path as
+  `text`, reads the workspace the profile opens (`item_tools_workspace = "read"`), checks
+  that the path stays inside it, and records each file's SHA-256 in the documents'
+  metadata (`source_sha256`). The corpus change set therefore names the files, but the
+  tool run's provenance does not.
+- **Proposal:** a `workspace_folder` value kind next to `workspace_file`: the connector
+  confines the path, copies or hashes every file under it, reports the list with digests
+  in the turn, and the SDK exposes it as `input_folder(name)`. Tools then never resolve
+  workspace paths themselves. Until then the text-value form stays.
+- **Status:** open.
