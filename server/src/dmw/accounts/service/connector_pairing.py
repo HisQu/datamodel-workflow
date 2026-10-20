@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.storage import AccountsStorage
     from dmw.accounts.ports import Clock, SignatureVerifier
     from dmw.kernel.events import EventBus
+    from dmw.kernel.ids import UserId
 
 _USER_CODE_ATTEMPTS: Final = 5
 
@@ -234,6 +235,22 @@ class ConnectorPairingService:
         await self._events.publish(
             ConnectorRevoked(connector_id=connector_id, user_id=connector.user_id)
         )
+        return revoked
+
+    async def revoke_all_of(self, user_id: UserId) -> int:
+        """Revoke every active connector of the user, as after a password reset: one an
+        attacker paired must not keep receiving turns (security review L-2)."""
+        revoked = 0
+        for connector in await self._storage.connector_devices.list_of_user(user_id):
+            if connector.state is not ConnectorDeviceState.ACTIVE:
+                continue
+            if await self._storage.connector_devices.revoke(
+                connector.id, revoked_by=user_id, now=self._clock.now()
+            ):
+                await self._events.publish(
+                    ConnectorRevoked(connector_id=connector.id, user_id=user_id)
+                )
+                revoked += 1
         return revoked
 
     async def _decide(

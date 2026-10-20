@@ -6,9 +6,11 @@ from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from dmw.accounts import (
     AccountState,
+    ConnectorDeviceState,
     EmailTemplate,
     Password,
     PasswordCredentials,
@@ -30,6 +32,7 @@ from tests.accounts.support import (
     principal_of,
     set_up_administrator,
 )
+from tests.accounts.test_connectors import _paired
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -146,12 +149,13 @@ async def test_requests_never_reveal_whether_an_email_has_an_account(
         assert len(await sent_emails(accounts)) == before + 1
 
 
-async def test_password_reset_ends_every_session_and_verifies_the_email(
+async def test_password_reset_ends_every_session_and_connector_and_verifies_the_email(
     tmp_path: Path, clock: ControlledClock
 ) -> None:
     async with signup_accounts(tmp_path, clock) as accounts:
         administrator = await set_up_administrator(accounts)
         session_token = await log_in(accounts, administrator)
+        _, connector_id = await _paired(accounts, administrator, Ed25519PrivateKey.generate())
         await accounts.password_resets.request(administrator.email, CLIENT_ADDRESS)
         reset = token_in(await last_email(accounts, EmailTemplate.PASSWORD_RESET))
 
@@ -164,6 +168,10 @@ async def test_password_reset_ends_every_session_and_verifies_the_email(
         with pytest.raises(DmwError) as ended:
             await accounts.sessions.authenticate(session_token, SessionTransport.BEARER)
         assert ended.value.code is ErrorCode.AUTHENTICATION_REQUIRED
+        # Security review L-2: a connector paired by whoever held the account is revoked.
+        (connector,) = await accounts.connector_pairing.list_connectors(principal_of(administrator))
+        assert connector.id == connector_id
+        assert connector.state is ConnectorDeviceState.REVOKED
         assert (await _login_error(accounts, administrator.email)).code is (
             ErrorCode.INVALID_CREDENTIALS
         )

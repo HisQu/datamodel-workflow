@@ -397,7 +397,8 @@ As v1 (`legacy/dmw/datamodel-workflow/src/datamodel_workflow/auth.py`; evidence 
 with v2's rules: tokens stored as SHA-256 (`dmwv_`, `dmwr_`), 30 minutes, single use, only
 the newest per user and purpose; mail sent off the request; no `dev_token`; request
 routes answer alike for every email (a taken email gets an "account exists" mail instead);
-throttled per email and client address; a reset ends every session and verifies the
+throttled per email and client address; a reset ends every session, revokes every
+connector of the account (`ConnectorRevoked`, security review L-2), and verifies the
 email. Routes: `/api/accounts/registration`, `registrations`, `email-verifications` (and
 `/confirmation`), `password-resets` (and `/confirmation`), `users/pending`,
 `users/{id}/approve` and `/reject`. Texts, en and de, are in `accounts/email/templates.py`.

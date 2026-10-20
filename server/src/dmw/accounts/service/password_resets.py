@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from dmw.accounts.email.outbox import EmailOutbox
     from dmw.accounts.persistence.users import UserRepository
     from dmw.accounts.ports import PasswordHasher
+    from dmw.accounts.service.connector_pairing import ConnectorPairingService
     from dmw.accounts.service.email_links import EmailTokenIssuer
     from dmw.accounts.service.registration import RegistrationService
     from dmw.accounts.service.request_throttle import ClientAddress, RequestThrottle
@@ -34,6 +35,7 @@ RESETTABLE_STATES: Final = frozenset(
 @final
 class PasswordResetService:
     __slots__ = (
+        "_connectors",
         "_hasher",
         "_issuer",
         "_outbox",
@@ -55,7 +57,9 @@ class PasswordResetService:
         throttle: RequestThrottle,
         sessions: SessionService,
         registration: RegistrationService,
+        connectors: ConnectorPairingService,
     ) -> None:
+        self._connectors = connectors
         self._users = users
         self._hasher = hasher
         self._policy = policy
@@ -75,11 +79,13 @@ class PasswordResetService:
         self._outbox.submit(account_email(user, EmailTemplate.PASSWORD_RESET, link))
 
     async def confirm(self, token: SecretToken, new_password: Password) -> None:
-        """Set the new password with a reset link, once, and end every session."""
+        """Set the new password with a reset link, once, and end every session and
+        connector: whoever took the account over loses both (security review L-2)."""
         # A password that breaks the policy must not use up the link.
         self._policy.check(new_password)
         used = await self._issuer.use(token, EmailTokenPurpose.RESET_PASSWORD)
         user = await existing_user(self._users, used.user_id)
         await self._users.set_password_hash(user.id, await self._hasher.hash(new_password))
         await self._sessions.revoke_all_of(user.id)
+        await self._connectors.revoke_all_of(user.id)
         await self._registration.mark_email_verified(user)

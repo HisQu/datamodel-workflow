@@ -159,6 +159,13 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     )
 
     preparation = _OneTimePreparation(storage, history)
+    connector_pairing = ConnectorPairingService(
+        storage=storage,
+        signatures=signatures,
+        clock=clock,
+        policy=connector_policy,
+        events=events,
+    )
 
     return AccountsModule(
         settings=settings,
@@ -211,16 +218,11 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             throttle=throttle,
             sessions=sessions,
             registration=registration,
+            connectors=connector_pairing,
         ),
         email_sender=sender,
         email_outbox=outbox,
-        connector_pairing=ConnectorPairingService(
-            storage=storage,
-            signatures=signatures,
-            clock=clock,
-            policy=connector_policy,
-            events=events,
-        ),
+        connector_pairing=connector_pairing,
         connector_authentication=ConnectorAuthenticationService(
             storage=storage, signatures=signatures, clock=clock, policy=connector_policy
         ),
