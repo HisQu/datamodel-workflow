@@ -28,6 +28,7 @@ from dmw.content.process.definition_checks import (
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.seeding import read_process_seed
+from dmw.seeding.saved_runs import read_saved_run
 from dmw.threads import RecordedThread
 from dmw.threads.domain.recording_mapping import entries_as_recorded, require_recorded_digests
 from dmw.threads.preparation.catalogue import ThreadsStepCatalogue
@@ -142,7 +143,6 @@ def test_the_saved_runs_are_whole_recordings_with_their_change_sets() -> None:
 
     assert [run.thread["title"] for run in seed.saved_runs] == [
         "Build the annotation guideline (RG core labels)",
-        "Modelling mode: RG 6 10600302 (examples by tags, no similarity selection yet)",
     ]
     for run in seed.saved_runs:
         recording = RecordedThread.model_validate(run.thread)
@@ -150,3 +150,23 @@ def test_the_saved_runs_are_whole_recordings_with_their_change_sets() -> None:
         replayed = {change_set.recorded_change_set_id for change_set in run.change_sets}
         assert set(recording.change_set_ids) <= replayed
         assert {document.key for document in recording.documents} == set(run.corpus_keys)
+
+
+def test_the_campaign_runs_waiting_for_the_library_carry_no_generic_items() -> None:
+    """The RG seed holds no copies of generic items (ADR-0021): the campaign's runs carry
+    only RG data (ontology modules, few-shot examples, competency questions), and the seed
+    does not load them until the library brings the generic versions they ran on."""
+    folder = SEED_DIRECTORY / "rg-derived" / "saved-runs-after-library"
+    runs = [
+        read_saved_run(path.read_bytes(), shown_as=path.name)
+        for path in sorted(folder.glob("*.json"))
+    ]
+    assert len(runs) == 6
+    kinds = {
+        item.kind for run in runs for change_set in run.change_sets for item in change_set.items
+    }
+    assert kinds <= {"ontology_module", "few_shot_example", "competency_question"}
+    assert (
+        json.loads((SEED_DIRECTORY / "seed.json").read_bytes())["saved_runs"]
+        == "rg-derived/saved-runs"
+    )
