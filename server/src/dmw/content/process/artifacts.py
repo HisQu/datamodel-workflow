@@ -41,7 +41,12 @@ from pydantic import (
 
 from dmw.content.model.canonical_json import canonical_json_bytes
 from dmw.content.model.item_values import ItemName
-from dmw.content.process.definition_values import DefinitionModel
+from dmw.content.process.definition_values import DefinitionModel, OptionalOneLineText
+from dmw.content.process.lifecycle import (
+    LIFECYCLE_HEADER_KEYS,
+    OptionalLifecycle,
+    lifecycle_from_header,
+)
 from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA, TermProperties
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -56,7 +61,7 @@ ARTIFACT_TEXT_FILE_START: Final = f"<!-- {ARTIFACT_FORMAT} -->\n".encode()
 MAXIMUM_DERIVED_FROM: Final = 50
 _COMMENT_END: Final = "-->"
 _HEADER_LINE: Final = re.compile(r"<!-- (?P<key>[a-z_]+): (?P<value>.*) -->")
-_SINGLE_KEYS: Final = ("item_id", "name", "media_type", "schema")
+_SINGLE_KEYS: Final = ("item_id", "name", "description", "media_type", "schema")
 
 ARTIFACT_CONTENT_MODELS: Final[Mapping[str, type[DefinitionModel]]] = MappingProxyType(
     {TERM_PROPERTIES_SCHEMA: TermProperties}
@@ -97,6 +102,10 @@ class ArtifactContent(DefinitionModel):
     derived_from: tuple[DerivationSource, ...] = Field(max_length=MAXIMUM_DERIVED_FROM)
     content: JsonValue
     """Markdown text for `text/markdown`; any JSON value for `application/json`."""
+    description: OptionalOneLineText = None
+    """What the artifact is for, in one sentence (PS-1)."""
+    lifecycle: OptionalLifecycle = None
+    """`None` is active (process-governance.md PG-6)."""
 
     model_config = DefinitionModel.model_config | {"populate_by_name": True}
 
@@ -110,13 +119,13 @@ class ArtifactContent(DefinitionModel):
             raise ValueError(message)
         return sources
 
-    @field_validator("name", mode="after")
+    @field_validator("name", "description", mode="after")
     @classmethod
-    def _name_fits_in_a_comment(cls, name: str) -> str:
-        if _COMMENT_END in name:
-            message = f"an artifact's name may not contain '{_COMMENT_END}'"
+    def _header_value_fits_in_a_comment(cls, value: str | None) -> str | None:
+        if value is not None and _COMMENT_END in value:
+            message = f"an artifact's name or description may not contain '{_COMMENT_END}'"
             raise ValueError(message)
-        return name
+        return value
 
     @model_validator(mode="after")
     def _content_fits_the_media_type(self) -> Self:
@@ -175,9 +184,18 @@ def serialise_artifact(item_id: ItemId, artifact: ArtifactContent) -> bytes:
             f"<!-- {ARTIFACT_FORMAT} -->",
             f"<!-- item_id: {item_id} -->",
             f"<!-- name: {artifact.name} -->",
+            *(
+                ()
+                if artifact.description is None
+                else (f"<!-- description: {artifact.description} -->",)
+            ),
             f"<!-- media_type: {artifact.media_type.value} -->",
             f"<!-- schema: {artifact.schema_name} -->",
             *(f"<!-- derived_from: {source} -->" for source in artifact.derived_from),
+            *(
+                f"<!-- {key}: {value} -->"
+                for key, value in (artifact.lifecycle.header_lines() if artifact.lifecycle else ())
+            ),
         ]
         assert isinstance(artifact.content, str)  # noqa: S101 - the model validator holds
         return ("\n".join(lines) + "\n\n").encode() + artifact.content.encode()
@@ -225,12 +243,19 @@ def _text_fields(text: str) -> tuple[str, dict[str, JsonValue]]:
         key, value = match.group("key"), match.group("value")
         if key == "derived_from":
             derived_from.append(value)
-        elif key in _SINGLE_KEYS and key not in single:
+        elif key in (*_SINGLE_KEYS, *LIFECYCLE_HEADER_KEYS) and key not in single:
             single[key] = value
         else:
             raise _stored_invalid([f"Header line {number} has an unknown or repeated key."])
     item_id = single.pop("item_id", "")
-    return item_id, {**single, "derived_from": derived_from, "content": body}
+    lifecycle = lifecycle_from_header(single)
+    header = {key: value for key, value in single.items() if key not in LIFECYCLE_HEADER_KEYS}
+    return item_id, {
+        **header,
+        "derived_from": derived_from,
+        "content": body,
+        "lifecycle": lifecycle,
+    }
 
 
 def _stored_invalid(problems: list[str], *, cause: BaseException | None = None) -> DmwError:

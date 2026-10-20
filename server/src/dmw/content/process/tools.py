@@ -40,6 +40,7 @@ from pydantic import (
 )
 
 from dmw.content.process.definition_values import DefinitionModel, KeyName
+from dmw.content.process.lifecycle import LIFECYCLE_FIELD, OptionalLifecycle
 from dmw.content.process.tool_environments import PythonEnvironment, python_environment_problems
 from dmw.content.process.values import ValueKind, tool_value_kinds
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -166,6 +167,8 @@ class ToolContent(DefinitionModel):
     limits: ToolLimits
     code: str
     """The script after the header, stored byte for byte."""
+    lifecycle: OptionalLifecycle = None
+    """`None` is active (process-governance.md PG-6)."""
 
     @model_validator(mode="after")
     def _interface_is_consistent(self) -> Self:
@@ -355,6 +358,7 @@ def serialise_tool(item_id: ItemId, tool: ToolContent) -> bytes:
         ),
         *((f"outputs.{name}", _fields(value)) for name, value in sorted(tool.outputs.items())),
         ("limits", _fields(tool.limits)),
+        *(() if tool.lifecycle is None else ((LIFECYCLE_FIELD, _fields(tool.lifecycle)),)),
     ]
     for table, values in tables:
         lines.extend(["", f"[{table}]"])

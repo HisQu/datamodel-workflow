@@ -21,7 +21,12 @@ from typing import TYPE_CHECKING, Final, Literal, Self
 
 from pydantic import field_validator
 
-from dmw.content.process.definition_values import DefinitionModel, ItemName
+from dmw.content.process.definition_values import DefinitionModel, ItemName, OptionalOneLineText
+from dmw.content.process.lifecycle import (
+    LIFECYCLE_HEADER_KEYS,
+    OptionalLifecycle,
+    lifecycle_from_header,
+)
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -35,8 +40,10 @@ PLACEHOLDER_NAME_PATTERN: Final = r"[a-z][a-z0-9_]{0,62}"
 _PLACEHOLDER: Final = re.compile(r"\{(" + PLACEHOLDER_NAME_PATTERN + r")\}")
 _ESCAPED_PLACEHOLDER: Final = re.compile(r"\{\{(" + PLACEHOLDER_NAME_PATTERN + r")\}\}")
 _ESCAPED_OPENING_BRACE: Final = "{{"
-_HEADER_LINE: Final = re.compile(r"<!-- (?:(?P<key>item_id|name): (?P<value>.*)|dmw-prompt/1) -->")
-_HEADER_LINE_COUNT: Final = 3
+_HEADER_LINE: Final = re.compile(r"<!-- (?P<key>[a-z_]+): (?P<value>.*) -->")
+_REQUIRED_HEADER_KEYS: Final = ("item_id", "name")
+_OPTIONAL_HEADER_KEYS: Final = ("description", *LIFECYCLE_HEADER_KEYS)
+"""After the required lines, in this order; files written before them keep their bytes."""
 _COMMENT_END: Final = "-->"
 
 
@@ -45,14 +52,18 @@ class PromptContent(DefinitionModel):
     name: ItemName
     text: str
     """The Markdown body, stored byte for byte."""
+    description: OptionalOneLineText = None
+    """What the prompt is for, in one sentence (PS-1)."""
+    lifecycle: OptionalLifecycle = None
+    """`None` is active (process-governance.md PG-6)."""
 
-    @field_validator("name", mode="after")
+    @field_validator("name", "description", mode="after")
     @classmethod
-    def _name_fits_in_a_comment(cls, name: str) -> str:
-        if _COMMENT_END in name:
-            message = f"a prompt's name may not contain '{_COMMENT_END}'"
+    def _header_value_fits_in_a_comment(cls, value: str | None) -> str | None:
+        if value is not None and _COMMENT_END in value:
+            message = f"a prompt's name or description may not contain '{_COMMENT_END}'"
             raise ValueError(message)
-        return name
+        return value
 
     @property
     def item_kind(self) -> ProjectItemKind:
@@ -128,10 +139,17 @@ class StoredPrompt:
 
 
 def serialise_prompt(item_id: ItemId, content: PromptContent) -> bytes:
-    header = (
-        f"<!-- {PROMPT_FORMAT} -->\n<!-- item_id: {item_id} -->\n<!-- name: {content.name} -->\n\n"
-    )
-    return header.encode() + content.text.encode()
+    optional = [
+        *(() if content.description is None else (("description", content.description),)),
+        *(content.lifecycle.header_lines() if content.lifecycle is not None else ()),
+    ]
+    lines = [
+        f"<!-- {PROMPT_FORMAT} -->",
+        f"<!-- item_id: {item_id} -->",
+        f"<!-- name: {content.name} -->",
+        *(f"<!-- {key}: {value} -->" for key, value in optional),
+    ]
+    return ("\n".join(lines) + "\n\n").encode() + content.text.encode()
 
 
 def parse_prompt(content: bytes) -> StoredPrompt:
@@ -140,22 +158,46 @@ def parse_prompt(content: bytes) -> StoredPrompt:
         text = content.decode()
     except UnicodeDecodeError as error:
         raise _stored_invalid(cause=error) from error
-    lines: Sequence[str] = text.split("\n", _HEADER_LINE_COUNT + 1)
-    if len(lines) != _HEADER_LINE_COUNT + 2 or lines[_HEADER_LINE_COUNT] != "":
+    header_text, separator, body = text.partition("\n\n")
+    lines: Sequence[str] = header_text.split("\n")
+    if not separator or lines[0] != f"<!-- {PROMPT_FORMAT} -->":
         raise _stored_invalid()
     fields: dict[str, str] = {}
-    for index, line in enumerate(lines[:_HEADER_LINE_COUNT]):
+    keys: list[str] = []
+    for line in lines[1:]:
         match = _HEADER_LINE.fullmatch(line)
-        if match is None or (index == 0) != (match.group("key") is None):
+        if match is None:
             raise _stored_invalid()
-        if match.group("key") is not None:
-            fields[match.group("key")] = match.group("value")
+        keys.append(match.group("key"))
+        fields[match.group("key")] = match.group("value")
+    if not _in_header_order(keys):
+        raise _stored_invalid()
     try:
         item_id = ItemId.parse(fields["item_id"])
-        prompt = PromptContent(kind="prompt", name=fields["name"], text=lines[-1])
+        prompt = PromptContent.model_validate(
+            {
+                "kind": "prompt",
+                "name": fields["name"],
+                "text": body,
+                "description": fields.get("description"),
+                "lifecycle": lifecycle_from_header(fields),
+            }
+        )
     except (KeyError, ValueError, DmwError) as error:
         raise _stored_invalid(cause=error) from error
     return StoredPrompt(item_id=item_id, content=prompt)
+
+
+def _in_header_order(keys: Sequence[str]) -> bool:
+    """The required keys first, then optional ones, each at most once and in order."""
+    required = len(_REQUIRED_HEADER_KEYS)
+    if tuple(keys[:required]) != _REQUIRED_HEADER_KEYS:
+        return False
+    optional = keys[required:]
+    positions = [
+        _OPTIONAL_HEADER_KEYS.index(key) for key in optional if key in _OPTIONAL_HEADER_KEYS
+    ]
+    return len(positions) == len(optional) and positions == sorted(set(positions))
 
 
 def _stored_invalid(*, cause: BaseException | None = None) -> DmwError:

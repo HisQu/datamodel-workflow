@@ -26,6 +26,7 @@ from dmw.content.process.definition_values import (
     ThreadEntryRefText,
     VersionRefText,
 )
+from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.project.item_kinds import ProjectItemKind
 
 MAXIMUM_STEPS_OF_ANY_WORKFLOW: Final = 1000
@@ -94,6 +95,8 @@ class WorkflowContent(DefinitionModel):
     """Name → a part of one of its steps, which a parent Workflow can bind."""
     derived_from: ThreadEntryRefText | None
     """Set by "save as Workflow" (W-12)."""
+    lifecycle: OptionalLifecycle = None
+    """`None` is active (process-governance.md PG-6)."""
 
     @model_validator(mode="after")
     def _keys_are_unique_and_bindings_point_back(self) -> Self:

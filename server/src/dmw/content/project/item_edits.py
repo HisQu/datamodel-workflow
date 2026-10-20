@@ -22,7 +22,11 @@ from dmw.content.process.definition_checks import (
     ResolvedItem,
     require_valid_definitions,
 )
-from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES
+from dmw.content.process.definition_files import (
+    PROCESS_CONTENT_TYPES,
+    is_definition_file,
+    parse_definition,
+)
 from dmw.content.process.tools import ToolContent
 from dmw.content.project.edit_operations import (
     CreateItem,
@@ -181,13 +185,30 @@ def _write(  # noqa: PLR0913 - the plan, then what one edit writes where
     if isinstance(content, PROCESS_CONTENT_TYPES):
         definition: ProcessContent = content
         plan.definitions.append(
-            EditedDefinition(edit_index=edit_index, item_id=item_id, content=definition)
+            EditedDefinition(
+                edit_index=edit_index,
+                item_id=item_id,
+                content=definition,
+                previous=_stored_definition(context, stored_blob),
+            )
         )
     if blob == stored_blob:
         return False
     plan.written[blob] = file_content
     plan.changes.append(WriteFile(path, file_content))
     return True
+
+
+def _stored_definition(
+    context: ItemEditContext, stored_blob: GitObjectId | None
+) -> ProcessContent | None:
+    """The definition an edit replaces, if it is one."""
+    if stored_blob is None:
+        return None
+    stored = context.read_blob(stored_blob)
+    if stored is None or not is_definition_file(stored):
+        return None
+    return parse_definition(stored).content
 
 
 def _require_new(

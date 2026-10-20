@@ -15373,6 +15373,16 @@
                 "type": "null"
               }
             ]
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemLifecycle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -15702,6 +15712,30 @@
           },
           "content": {
             "$ref": "#/components/schemas/JsonValue"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1,
+                "pattern": "^[^\\r\\n]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemLifecycle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -21098,6 +21132,16 @@
           },
           "response": {
             "$ref": "#/components/schemas/HumanResponse"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemLifecycle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -22204,6 +22248,49 @@
           }
         }
       },
+      "ItemLifecycle": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/LifecycleState"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1,
+                "pattern": "^[^\\r\\n]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "const": "none"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "ItemLifecycle",
+        "description": "`{\"state\": \"deprecated\", \"reason\": \"…\", \"replaced_by\": \"<item id>\" | \"none\"}`."
+      },
       "ItemLocationBody": {
         "properties": {
           "kind": {
@@ -22655,6 +22742,16 @@
             "type": "array",
             "minItems": 1,
             "title": "Labels"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemLifecycle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -22721,6 +22818,16 @@
           "corpus_version"
         ],
         "title": "LatestDocumentVersionBody"
+      },
+      "LifecycleState": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "active",
+          "deprecated",
+          "retired"
+        ],
+        "title": "LifecycleState"
       },
       "ListedOpenTurn": {
         "properties": {
@@ -24540,6 +24647,30 @@
           "text": {
             "type": "string",
             "title": "Text"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1,
+                "pattern": "^[^\\r\\n]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemLifecycle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -26523,6 +26654,16 @@
           "body": {
             "type": "string",
             "title": "Body"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemLifecycle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -28397,6 +28538,16 @@
           "code": {
             "type": "string",
             "title": "Code"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemLifecycle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -29009,6 +29160,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ToolStepLimits"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemLifecycle"
               },
               {
                 "type": "null"
@@ -30795,6 +30956,16 @@
               }
             ],
             "title": "Derived From"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemLifecycle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

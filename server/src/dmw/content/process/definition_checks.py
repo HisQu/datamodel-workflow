@@ -36,8 +36,10 @@ from dmw.content.process.definition_context import (
     pinned,
     requirement_path_problems,
 )
+from dmw.content.process.definition_files import lifecycle_field
 from dmw.content.process.definition_values import PinnedItemSelector
 from dmw.content.process.flattening import flatten_workflow, step_part_kinds
+from dmw.content.process.lifecycle import lifecycle_of, lifecycle_transition_problem
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.selectors import (
     ItemValueSelector,
@@ -90,6 +92,9 @@ class EditedDefinition:
     edit_index: int
     item_id: ItemId
     content: ProcessContent
+    previous: ProcessContent | None = None
+    """The version the edit replaces; `None` for a new item. Its lifecycle is the one the
+    edit's must follow from (PG-6)."""
 
 
 def require_valid_definitions(
@@ -99,12 +104,23 @@ def require_valid_definitions(
     problems = [
         problem
         for edited in definitions
-        for problem in definition_problems(
-            edited.content, f"edits.{edited.edit_index}.content", context
+        for problem in (
+            *definition_problems(edited.content, f"edits.{edited.edit_index}.content", context),
+            *_lifecycle_problems(edited),
         )
     ]
     if problems:
         raise invalid_definitions(problems)
+
+
+def _lifecycle_problems(edited: EditedDefinition) -> list[DefinitionProblem]:
+    """A lifecycle edit is a transition of the state machine (PG-6); refused at commit."""
+    previous = None if edited.previous is None else lifecycle_of(lifecycle_field(edited.previous))
+    message = lifecycle_transition_problem(previous, lifecycle_field(edited.content))
+    path = f"edits.{edited.edit_index}.content"
+    if isinstance(edited.content, StepContent):
+        path = f"{path}.definition"
+    return [] if message is None else [DefinitionProblem(f"{path}.lifecycle", message)]
 
 
 def invalid_definitions(problems: Sequence[DefinitionProblem]) -> DmwError:

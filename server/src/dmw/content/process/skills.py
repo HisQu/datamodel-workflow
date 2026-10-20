@@ -31,6 +31,11 @@ from dmw.content.process.definition_values import (
     PinnedItemSelector,
     VersionRefText,
 )
+from dmw.content.process.lifecycle import (
+    LIFECYCLE_HEADER_KEYS,
+    OptionalLifecycle,
+    lifecycle_from_header,
+)
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -90,6 +95,8 @@ class SkillContent(DefinitionModel):
     files: tuple[BundledFile, ...] = Field(max_length=MAXIMUM_SKILL_FILES)
     body: str
     """The Markdown instructions, stored byte for byte."""
+    lifecycle: OptionalLifecycle = None
+    """`None` is active (process-governance.md PG-6)."""
 
     @field_validator("description", mode="after")
     @classmethod
@@ -129,6 +136,10 @@ def serialise_skill(item_id: ItemId, skill: SkillContent) -> bytes:
         f"<!-- name: {skill.name} -->",
         f"<!-- description: {skill.description} -->",
         *(f"<!-- file: {_file_line_value(bundled)} -->" for bundled in skill.files),
+        *(
+            f"<!-- {key}: {value} -->"
+            for key, value in (skill.lifecycle.header_lines() if skill.lifecycle else ())
+        ),
     ]
     return ("\n".join(lines) + "\n\n").encode() + skill.body.encode()
 
@@ -158,7 +169,9 @@ def parse_skill(content: bytes) -> StoredSkill:
                 problems.append(f"Header line {number} is not a valid file line.")
             else:
                 files.append(bundled)
-        elif key in {"item_id", "name", "description"} and key not in fields:
+        elif (
+            key in {"item_id", "name", "description", *LIFECYCLE_HEADER_KEYS} and key not in fields
+        ):
             fields[key] = value
         else:
             problems.append(f"Header line {number} has an unknown or repeated key '{key}'.")
@@ -176,6 +189,7 @@ def parse_skill(content: bytes) -> StoredSkill:
                 "description": fields.get("description"),
                 "files": files,
                 "body": body,
+                "lifecycle": lifecycle_from_header(fields),
             }
         )
     except ValidationError as error:

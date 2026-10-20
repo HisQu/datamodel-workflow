@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Annotated, Final
 
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 
 from dmw.content.model.item_values import ContentModel, ItemName
 from dmw.kernel.ids import ItemId
@@ -24,9 +24,12 @@ __all__ = [
     "ItemSelector",
     "KeyName",
     "LocalName",
+    "OneLineText",
+    "OptionalOneLineText",
     "PinnedItemSelector",
     "ThreadEntryRefText",
     "VersionRefText",
+    "is_unset",
 ]
 
 KEY_NAME_PATTERN: Final = r"^[a-z][a-z0-9_]{0,62}$"
@@ -44,6 +47,19 @@ LocalName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-
 
 DefinitionText = Annotated[str, StringConstraints(max_length=20_000)]
 """Free text for people: a description, instructions or a guideline."""
+
+
+def is_unset(value: object) -> bool:
+    """Fields added to a format after its first release are left out of every dump when
+    unset, so files written before them keep their bytes."""
+    return value is None
+
+
+OneLineText = Annotated[
+    str, StringConstraints(min_length=1, max_length=1000, pattern=r"^[^\r\n]+$")
+]
+"""One line for people, such as a prompt's description: it fits a header line."""
+OptionalOneLineText = Annotated[OneLineText | None, Field(exclude_if=is_unset)]
 
 
 class FloatingItemSelector(DefinitionModel):

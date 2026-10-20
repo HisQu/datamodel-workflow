@@ -2469,6 +2469,7 @@ export interface components {
             /** Requirements */
             requirements: components["schemas"]["CapabilityRequirement"][];
             limits: components["schemas"]["StepLimits"] | null;
+            lifecycle?: components["schemas"]["ItemLifecycle"] | null;
         };
         /**
          * Annotation
@@ -2598,6 +2599,9 @@ export interface components {
             /** Derived From */
             derived_from: string[];
             content: components["schemas"]["JsonValue"];
+            /** Description */
+            description?: string | null;
+            lifecycle?: components["schemas"]["ItemLifecycle"] | null;
         };
         /**
          * ArtifactMediaType
@@ -4675,6 +4679,7 @@ export interface components {
                 [key: string]: components["schemas"]["InputSlot"];
             };
             response: components["schemas"]["HumanResponse"];
+            lifecycle?: components["schemas"]["ItemLifecycle"] | null;
         };
         /**
          * HumanStepInput
@@ -5087,6 +5092,17 @@ export interface components {
             changed_fields: string[] | null;
         };
         ItemEditBody: components["schemas"]["CreateItemBody"] | components["schemas"]["ReplaceItemBody"] | components["schemas"]["PatchRdfItemBody"] | components["schemas"]["RemoveItemBody"];
+        /**
+         * ItemLifecycle
+         * @description `{"state": "deprecated", "reason": "…", "replaced_by": "<item id>" | "none"}`.
+         */
+        ItemLifecycle: {
+            state: components["schemas"]["LifecycleState"];
+            /** Reason */
+            reason?: string | null;
+            /** Replaced By */
+            replaced_by?: string | "none" | null;
+        };
         /** ItemLocationBody */
         ItemLocationBody: {
             kind: components["schemas"]["ProjectItemKind"];
@@ -5257,6 +5273,7 @@ export interface components {
             description: string;
             /** Labels */
             labels: components["schemas"]["Label"][];
+            lifecycle?: components["schemas"]["ItemLifecycle"] | null;
         };
         /** LabelListSelector */
         LabelListSelector: {
@@ -5285,6 +5302,11 @@ export interface components {
              */
             corpus_version: string;
         };
+        /**
+         * LifecycleState
+         * @enum {string}
+         */
+        LifecycleState: "draft" | "active" | "deprecated" | "retired";
         /** ListedOpenTurn */
         ListedOpenTurn: {
             /** Turn Id */
@@ -5969,6 +5991,9 @@ export interface components {
             name: components["schemas"]["ItemName"];
             /** Text */
             text: string;
+            /** Description */
+            description?: string | null;
+            lifecycle?: components["schemas"]["ItemLifecycle"] | null;
         };
         /**
          * ProposalTarget
@@ -6734,6 +6759,7 @@ export interface components {
             files: components["schemas"]["BundledFile"][];
             /** Body */
             body: string;
+            lifecycle?: components["schemas"]["ItemLifecycle"] | null;
         };
         /** SkillUse */
         SkillUse: {
@@ -7456,6 +7482,7 @@ export interface components {
             limits: components["schemas"]["ToolLimits"];
             /** Code */
             code: string;
+            lifecycle?: components["schemas"]["ItemLifecycle"] | null;
         };
         /** ToolInput */
         ToolInput: {
@@ -7677,6 +7704,7 @@ export interface components {
             /** Requirements */
             requirements: components["schemas"]["CapabilityRequirement"][];
             limits: components["schemas"]["ToolStepLimits"] | null;
+            lifecycle?: components["schemas"]["ItemLifecycle"] | null;
         };
         /**
          * ToolStepLimits
@@ -8245,6 +8273,7 @@ export interface components {
             };
             /** Derived From */
             derived_from: string | null;
+            lifecycle?: components["schemas"]["ItemLifecycle"] | null;
         };
         /**
          * WorkflowEventKind

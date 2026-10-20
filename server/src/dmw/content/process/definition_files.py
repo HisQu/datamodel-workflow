@@ -51,6 +51,8 @@ from dmw.kernel.ids import ItemId
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from dmw.content.process.lifecycle import ItemLifecycle
+
 type ProcessContent = (
     PromptContent
     | LabelListContent
@@ -164,6 +166,17 @@ def serialise_definition(
         msg = f"An item may have at most {maximum} bytes."
         raise _limit_exceeded(msg, setting)
     return file_content
+
+
+def lifecycle_field(content: ProcessContent) -> ItemLifecycle | None:
+    """The stored `lifecycle` of a process item; capability overrides have none."""
+    match content:
+        case StepContent(definition=definition):
+            return definition.lifecycle
+        case CapabilityOverridesContent():
+            return None
+        case _:
+            return content.lifecycle
 
 
 def is_definition_file(content: bytes) -> bool:

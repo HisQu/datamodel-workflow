@@ -29,6 +29,7 @@ from dmw.content.process.definition_values import (
     LocalName,
     VersionRefText,
 )
+from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.requirements import (
     CapabilityKey,
     CapabilityRequirement,
@@ -167,6 +168,8 @@ class AgentStepDefinition(DefinitionModel):
     """What the route's model must offer (capabilities.md CAP-5)."""
     limits: StepLimits | None
     """`None` takes the `[threads]` defaults."""
+    lifecycle: OptionalLifecycle = None
+    """`None` is active (process-governance.md PG-6)."""
 
     @model_validator(mode="after")
     def _sources_outputs_and_capabilities_agree(self) -> Self:
@@ -277,6 +280,8 @@ class HumanStepDefinition(DefinitionModel):
     """Markdown shown to participants."""
     inputs: dict[KeyName, InputSlot] = Field(max_length=MAXIMUM_INPUT_SLOTS)
     response: HumanResponse
+    lifecycle: OptionalLifecycle = None
+    """`None` is active (process-governance.md PG-6)."""
 
     @model_validator(mode="after")
     def _reviewed_input_is_declared(self) -> Self:

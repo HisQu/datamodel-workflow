@@ -111,7 +111,7 @@ def _build_index(
                 else versioned.content.name
             )
             definition = content.definition if isinstance(content, StepContent) else content
-            description = getattr(definition, "description", "")
+            description = getattr(definition, "description", None) or ""
         details = _details(body)
         if isinstance(content, StepContent):
             details["outputs"] = _step_outputs(content, store, codec, catalogue)

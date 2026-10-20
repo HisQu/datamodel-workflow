@@ -39,6 +39,7 @@ from dmw.content.process.definition_values import (
     KeyName,
     VersionRefText,
 )
+from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.requirements import CapabilityRequirement
 from dmw.content.process.step_inputs import InputSlot, InputSource, PlaceholderSource
 from dmw.content.process.values import ValueKind
@@ -160,6 +161,8 @@ class ToolStepDefinition(DefinitionModel):
     requirements: tuple[CapabilityRequirement, ...]
     """Used when the tool calls a model (capabilities.md)."""
     limits: ToolStepLimits | None
+    lifecycle: OptionalLifecycle = None
+    """`None` is active (process-governance.md PG-6)."""
 
     @model_validator(mode="after")
     def _inputs_read_declared_slots(self) -> Self:

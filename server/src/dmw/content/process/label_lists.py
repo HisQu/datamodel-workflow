@@ -16,6 +16,7 @@ from dmw.content.process.definition_values import (
     ItemName,
     KeyName,
 )
+from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.project.item_kinds import ProjectItemKind
 
 AbsoluteIri = Annotated[
@@ -42,6 +43,8 @@ class LabelListContent(DefinitionModel):
     name: ItemName
     description: DefinitionText
     labels: tuple[Label, ...] = Field(min_length=1)
+    lifecycle: OptionalLifecycle = None
+    """`None` is active (process-governance.md PG-6)."""
 
     @model_validator(mode="after")
     def _label_keys_are_unique(self) -> Self:
