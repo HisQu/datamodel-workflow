@@ -21559,6 +21559,27 @@
         ],
         "title": "ExampleInclusion"
       },
+      "ExampleSource": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/RankedExamples"
+          },
+          {
+            "$ref": "#/components/schemas/TaggedExamples"
+          },
+          {
+            "$ref": "#/components/schemas/PinnedExamples"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "source",
+          "mapping": {
+            "items": "#/components/schemas/PinnedExamples",
+            "ranking": "#/components/schemas/RankedExamples",
+            "tags": "#/components/schemas/TaggedExamples"
+          }
+        }
+      },
       "ExceptScope": {
         "properties": {
           "except": {
@@ -22221,6 +22242,44 @@
         ],
         "title": "FewShotExampleContent",
         "description": "An input text and the output a step should give for it (reviews.md R-6)."
+      },
+      "FewShotExamplesSelector": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "few_shot_examples",
+            "title": "Kind"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "examples": {
+            "$ref": "#/components/schemas/ExampleSource"
+          },
+          "maximum_examples": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Maximum Examples"
+          },
+          "include_notes": {
+            "type": "boolean",
+            "title": "Include Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "version",
+          "examples",
+          "maximum_examples",
+          "include_notes"
+        ],
+        "title": "FewShotExamplesSelector",
+        "description": "Few-shot examples (vector-search.md V-7, Q-69). As text, each example is a block\nwith its input text, its expected output graph and, if `include_notes`, its notes;\ncompaction drops the notes, then examples from the end. As a tool input value, one\n`text_units` unit per example: its `VersionRef` and its input text."
       },
       "FileChangeKind": {
         "type": "string",
@@ -25203,6 +25262,14 @@
         ],
         "title": "ModelListSource"
       },
+      "ModelLocation": {
+        "type": "string",
+        "enum": [
+          "local",
+          "api"
+        ],
+        "title": "ModelLocation"
+      },
       "ModelUse": {
         "type": "string",
         "enum": [
@@ -25863,6 +25930,32 @@
           "display_name"
         ],
         "title": "PersonBody"
+      },
+      "PinnedExamples": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "items",
+            "title": "Source"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemSelector"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "items"
+        ],
+        "title": "PinnedExamples",
+        "description": "These examples, in this order."
       },
       "PinnedItemSelector": {
         "properties": {
@@ -27098,6 +27191,28 @@
         "type": "string",
         "maxLength": 2000,
         "minLength": 1
+      },
+      "RankedExamples": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "ranking",
+            "title": "Source"
+          },
+          "input": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Input"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "input"
+        ],
+        "title": "RankedExamples",
+        "description": "The examples a ranking names, best first: the step's input slot `input`, of kind\n`item_refs` (such as a `vector_query` output). Agent steps only."
       },
       "RdfItemBody": {
         "properties": {
@@ -28698,12 +28813,16 @@
           },
           {
             "$ref": "#/components/schemas/ItemValueSelector"
+          },
+          {
+            "$ref": "#/components/schemas/FewShotExamplesSelector"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
             "competency_questions": "#/components/schemas/CompetencyQuestionsSelector",
+            "few_shot_examples": "#/components/schemas/FewShotExamplesSelector",
             "item": "#/components/schemas/ItemValueSelector",
             "label_list": "#/components/schemas/LabelListSelector",
             "ontology_terms": "#/components/schemas/OntologyTermsSelector",
@@ -28718,7 +28837,8 @@
           "label_list",
           "ontology_terms",
           "competency_questions",
-          "item"
+          "item",
+          "few_shot_examples"
         ],
         "title": "SelectorKind"
       },
@@ -29813,6 +29933,34 @@
         "type": "string",
         "maxLength": 100,
         "minLength": 1
+      },
+      "TaggedExamples": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "tags",
+            "title": "Source"
+          },
+          "tags": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Tags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "tags"
+        ],
+        "title": "TaggedExamples",
+        "description": "The few-shot examples in the project's own content, at the Thread's bound version,\nthat carry every one of `tags`, in creation order."
       },
       "TermCardBody": {
         "properties": {
@@ -30931,6 +31079,16 @@
           "model_use": {
             "$ref": "#/components/schemas/ModelUse"
           },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "inputs": {
             "patternProperties": {
               "^[a-z][a-z0-9_]{0,62}$": {
@@ -31217,6 +31375,84 @@
         ],
         "title": "ToolLimits"
       },
+      "ToolModel": {
+        "properties": {
+          "location": {
+            "$ref": "#/components/schemas/ModelLocation"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*(/[A-Za-z0-9_.-]+)?$",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$",
+            "title": "Revision"
+          },
+          "dimension": {
+            "type": "integer",
+            "maximum": 65536.0,
+            "minimum": 1.0,
+            "title": "Dimension"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "location",
+          "id",
+          "revision",
+          "dimension"
+        ],
+        "title": "ToolModel",
+        "description": "The model an embedding tool uses (`[model]`): its identity is part of the reviewed\ntool version, of every run's frozen input and of its run digest."
+      },
+      "ToolModelIdentity": {
+        "properties": {
+          "location": {
+            "$ref": "#/components/schemas/ToolModelLocation"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*(/[A-Za-z0-9_.-]+)?$",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$",
+            "title": "Revision",
+            "description": "The checkpoint's full commit ID."
+          },
+          "dimension": {
+            "type": "integer",
+            "maximum": 65536.0,
+            "minimum": 1.0,
+            "title": "Dimension"
+          }
+        },
+        "type": "object",
+        "required": [
+          "location",
+          "id",
+          "revision",
+          "dimension"
+        ],
+        "title": "ToolModelIdentity",
+        "description": "The model an embedding tool uses, as its reviewed header names it (vector-search.md\nV-4). The connector hands it to the tool in `request.json`; the tool loads exactly\nthis checkpoint from `model_folder()`."
+      },
+      "ToolModelLocation": {
+        "type": "string",
+        "enum": [
+          "local",
+          "api"
+        ],
+        "title": "ToolModelLocation"
+      },
       "ToolModelUse": {
         "type": "string",
         "enum": [
@@ -31364,6 +31600,17 @@
           "model_use": {
             "$ref": "#/components/schemas/ToolModelUse"
           },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolModelIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An embedding tool's model, from its reviewed header; part of `run_digest`."
+          },
           "parameters": {
             "patternProperties": {
               "^[a-z][a-z0-9_]{0,62}$": {
@@ -31502,6 +31749,17 @@
             ],
             "title": "Environment Digest",
             "description": "A Python tool's installed environment: `sha256:` of its lock file."
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolModelIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The local model the connector handed an embedding tool: its checkpoint was in the\nPC's model folder at admission (vector-search.md V-4)."
           }
         },
         "additionalProperties": false,

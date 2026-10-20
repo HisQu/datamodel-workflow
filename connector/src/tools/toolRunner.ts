@@ -1,7 +1,7 @@
 import fs from "node:fs";
 
 import type { Logger } from "../logging/logger.js";
-import { ensureToolLocalData, toolLocalData, type ToolLocalData } from "./localData.js";
+import { ensureToolLocalData, localModelSnapshot, toolLocalData, type ToolLocalData } from "./localData.js";
 import { uploadOutputFiles } from "./outputUploads.js";
 import { directoryBytes, prepareRunFolder, removeRunFolder, writeRunRequest, type RunFolder } from "./runFolder.js";
 import { buildToolRequest, readToolResult } from "./toolIoFormat.js";
@@ -11,6 +11,7 @@ import type {
   JsonValue,
   ToolInputFileReport,
   ToolOutputUploader,
+  ToolModelIdentity,
   ToolRunLimits,
   ToolRunOutcome,
   ToolRunResult,
@@ -49,6 +50,11 @@ export class ToolRunner {
     this.runtimes = new Map(options.runtimes.map((runtime) => [runtime.kind, runtime]));
     this.localData = toolLocalData(options.dataDirectory);
     ensureToolLocalData(this.localData);
+  }
+
+  /** Whether a model's exact checkpoint is in this PC's model folder (fetched at install time). */
+  hasModel(model: ToolModelIdentity): boolean {
+    return fs.existsSync(localModelSnapshot(this.localData, model));
   }
 
   /** The runtime's identity without a tool, or `undefined` when this PC does not offer it. */

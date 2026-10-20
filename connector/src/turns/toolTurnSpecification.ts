@@ -26,6 +26,7 @@ export function toolRunSpecificationOf(turn: ToolTurnStart, configuration: Conne
     inputs: Object.fromEntries(
       Object.entries(request.inputs).flatMap(([name, input]) => (input === undefined || input.kind === "workspace_file" ? [] : [[name, input.value as JsonValue]])),
     ),
+    model: request.model ?? null,
     workspaceFiles: workspaceFilesOf(turn),
     workspaceRoot: workspace?.path ?? null,
     maximumWorkspaceFileBytes: configuration.limits.maximum_workspace_input_megabytes * bytesPerMegabyte,

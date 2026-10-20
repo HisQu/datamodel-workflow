@@ -75,6 +75,15 @@ export function modelFolder() {
   return requestDocument().model_folder;
 }
 
+/**
+ * An embedding tool's model as its reviewed header names it: `location`, `id`, `revision`
+ * (the checkpoint's commit) and `dimension`. Load exactly this checkpoint from
+ * `modelFolder()`. `null` for a tool that uses no model.
+ */
+export function model() {
+  return requestDocument().model ?? null;
+}
+
 function derivedFolder(...parts) {
   const folder = path.join(requestDocument().derived_data_folder, ...parts);
   fs.mkdirSync(folder, { recursive: true });

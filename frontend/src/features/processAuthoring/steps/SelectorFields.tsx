@@ -38,6 +38,7 @@ export default function SelectorFields({ selector, options, onChange, label }: {
       return <SubjectTextFields selector={selector} onChange={onChange} label={label} />;
     case "competency_questions":
     case "ontology_terms":
+    case "few_shot_examples":
       return <RawSelector selector={selector} onChange={onChange} label={label} />;
   }
 }

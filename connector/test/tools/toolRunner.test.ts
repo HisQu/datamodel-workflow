@@ -30,6 +30,7 @@ function specification(
     tool: { name: "fake_tool", reference: fakeToolReference, fileName: "fake_tool.mjs", source: fakeToolSource() },
     parameters: { behaviour, ...parameters },
     inputs: { units: [{ unit: "urn:example:unit:1", text: "Gerold Erdacht, Bf. v. Sonstwo." }] },
+    model: null,
     workspaceFiles: {},
     workspaceRoot: null,
     maximumWorkspaceFileBytes: 1024 * 1024,
@@ -70,9 +71,16 @@ describe("the tool runner with the Node runtime", () => {
     expect(outputs["echoed"]).toEqual(spec.inputs);
     expect(outputs["tool"]).toEqual({ name: "fake_tool", ref: spec.tool.reference });
     expect(outputs["workspace"]).toBeNull();
+    expect(outputs["model"]).toBeNull();
     expect(outputs["sdk_version"]).toBe(nodeToolSdkVersion);
     expect(fs.readdirSync(runFoldersDirectory(test.dataDirectory))).toEqual([]);
     expect(test.runner.identityOf("node")).toEqual({ runtime: "node", runtime_version: process.versions.node, sdk_version: nodeToolSdkVersion });
+  });
+
+  it("hands an embedding tool its local model in request.json", async () => {
+    const model = { location: "local", id: "example-org/fictional-embedder", revision: "0123456789abcdef0123456789abcdef01234567", dimension: 8 } as const;
+    const outputs = outputsOf(await setUp().run({ ...specification("echo"), model }));
+    expect(outputs["model"]).toEqual(model);
   });
 
   it("gives the tool an empty environment: no key, token or path of the connector's", async () => {

@@ -25,7 +25,13 @@ from dmw.content.process.skill_rendering import (
 )
 from dmw.content.process.skills import SkillContent, parse_skill, serialise_skill
 from dmw.content.process.steps import AgentStepDefinition, AnnotationsOutput, StepContent
-from dmw.content.process.tools import ToolContent, parse_tool, serialise_tool
+from dmw.content.process.tools import (
+    ModelLocation,
+    ModelUse,
+    ToolContent,
+    parse_tool,
+    serialise_tool,
+)
 from dmw.content.process.values import ValueKind, value_problems
 from dmw.content.process.workflows import StepUse, WorkflowContent, WorkflowRole
 from dmw.kernel.config import shipped_capability_vocabulary
@@ -72,6 +78,22 @@ import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
 """
 
 
+FICTIONAL_MODEL_TABLE: Final = """// [model]
+// location = "local"
+// id = "example-org/fictional-embedder"
+// revision = "0123456789abcdef0123456789abcdef01234567"
+// dimension = 8
+//
+"""
+
+
+def embedding_tool_file(location: str = "local") -> str:
+    """`TOOL_FILE` as an embedding tool with a fictional model (vector-search.md V-4)."""
+    return TOOL_FILE.replace('model_use = "none"', 'model_use = "embedding"').replace(
+        "// [limits]", FICTIONAL_MODEL_TABLE.replace('"local"', f'"{location}"') + "// [limits]"
+    )
+
+
 def _tool_file(key: str, value: str) -> bytes:
     pattern = rf"^// {key} = .*$"
     return re.sub(pattern, f"// {key} = {value}", TOOL_FILE, flags=re.MULTILINE).encode()
@@ -99,6 +121,22 @@ def test_a_tool_file_parses_and_writes_back_in_canonical_form() -> None:
     assert serialise_tool(ITEM, parse_tool(canonical).content) == canonical
 
 
+def test_an_embedding_tool_names_its_model_and_round_trips() -> None:
+    tool = parse_tool(embedding_tool_file().encode()).content
+
+    assert tool.model_use is ModelUse.EMBEDDING
+    assert tool.model is not None
+    assert (tool.model.location, tool.model.id, tool.model.dimension) == (
+        ModelLocation.LOCAL,
+        "example-org/fictional-embedder",
+        8,
+    )
+    assert tool.interface().model == tool.model
+    canonical = serialise_tool(ITEM, tool)
+    assert b"// [model]" in canonical
+    assert parse_tool(canonical).content == tool
+
+
 def test_a_tool_without_inputs_or_parameters_round_trips() -> None:
     tool = parse_tool(TOOL_FILE.encode()).content.model_copy(
         update={"inputs": {}, "parameters": {}}
@@ -123,6 +161,15 @@ def test_a_tool_without_inputs_or_parameters_round_trips() -> None:
         ),
         (TOOL_FILE.replace("default = false", 'default = "no"').encode(), "default"),
         (TOOL_FILE.replace("// [limits]", "// [limits").encode(), "TOML"),
+        (_tool_file("model_use", '"embedding"'), "[model]"),
+        (
+            embedding_tool_file().replace('model_use = "embedding"', 'model_use = "none"').encode(),
+            "[model]",
+        ),
+        (
+            embedding_tool_file().replace('revision = "0123', 'revision = "main').encode(),
+            "revision",
+        ),
     ],
 )
 def test_a_tool_file_that_breaks_a_rule_is_refused_with_the_rule(

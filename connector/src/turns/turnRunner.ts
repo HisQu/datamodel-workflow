@@ -26,7 +26,7 @@ import type { ToolRunResult } from "../tools/toolRunTypes.js";
 import { httpOutputUploader } from "./toolOutputUpload.js";
 import { ProgressBatcher } from "./progressBatcher.js";
 import { admitToolTurn } from "./toolTurnAdmission.js";
-import { interruptedToolTurnResult, toolTurnFinished } from "./toolTurnResult.js";
+import { interruptedToolTurnResult, toolTurnFinished, withModel } from "./toolTurnResult.js";
 import { toolRunSpecificationOf } from "./toolTurnSpecification.js";
 import { admitTurn, type TurnAdmission } from "./turnAdmission.js";
 import { TurnResultBuilder } from "./turnResultBuilder.js";
@@ -165,6 +165,7 @@ export class TurnRunner {
         configuration,
         serverOrigin: this.dependencies.serverOrigin,
         runtimeAvailable: (runtime) => tools.identityOf(runtime) !== undefined,
+        modelAvailable: (model) => tools.hasModel(model),
         consent: (toolTurn) => this.dependencies.toolConsent.check(toolTurn),
         runningTurnCount: this.running.size,
         runningToolRunCount: [...this.running.values()].filter((running) => isToolTurnStart(running.turn)).length,
@@ -194,17 +195,18 @@ export class TurnRunner {
     };
   }
 
-  /** Admission already checked that this PC offers the runtime. */
+  /** Admission already checked that this PC offers the runtime. An embedding tool's model is part of what ran. */
   private runtimeIdentityOf(turn: ToolTurnStart): ToolRuntimeIdentity {
     const runtime = this.dependencies.tools.identityOf(turn.tool.runtime);
     if (runtime === undefined) throw new Error("A tool turn was admitted for a runtime this PC does not offer.");
-    return runtime;
+    return withModel(runtime, turn);
   }
 
   /**
    * A tool turn (processes.md P-6): journaled `running` before its process starts, run by
    * the tool runner under the tool's own limits (its wall time included), then reported.
-   * A tool that calls no model contacts no provider, so provider contact stays `none`.
+   * A tool contacts no provider: it uses no model, or loads a local one from the model
+   * folder. Provider contact stays `none`.
    */
   private async executeToolTurn(turn: ToolTurnStart, startMessageId: string): Promise<void> {
     const { journal, tools, configuration, logger } = this.dependencies;

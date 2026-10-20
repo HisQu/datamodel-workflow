@@ -468,6 +468,13 @@ export type PermissionProfile3 = string | null;
 export type Tool1 = string;
 export type ToolName = string;
 export type ToolModelUse = "none" | "embedding";
+export type ToolModelLocation = "local" | "api";
+export type Id = string;
+/**
+ * The checkpoint's full commit ID.
+ */
+export type Revision1 = string;
+export type Dimension = number;
 /**
  * `sha256:` of the RFC 8785 (JCS) form of `value`.
  */
@@ -1156,6 +1163,10 @@ export interface ToolRunPlan {
   tool: Tool1;
   tool_name: ToolName;
   model_use: ToolModelUse;
+  /**
+   * An embedding tool's model, from its reviewed header; part of `run_digest`.
+   */
+  model?: ToolModelIdentity | null;
   parameters: Parameters;
   inputs: Inputs;
   outputs: Outputs;
@@ -1164,6 +1175,17 @@ export interface ToolRunPlan {
    */
   limits: ToolRunLimits | null;
   run_digest: RunDigest;
+}
+/**
+ * The model an embedding tool uses, as its reviewed header names it (vector-search.md
+ * V-4). The connector hands it to the tool in `request.json`; the tool loads exactly
+ * this checkpoint from `model_folder()`.
+ */
+export interface ToolModelIdentity {
+  location: ToolModelLocation;
+  id: Id;
+  revision: Revision1;
+  dimension: Dimension;
 }
 /**
  * Every declared parameter, defaults filled in.
@@ -1245,6 +1267,11 @@ export interface ToolRuntimeUsed {
   version: Version3;
   sdk_version: SdkVersion;
   environment_digest?: EnvironmentDigest1;
+  /**
+   * The local model the connector handed an embedding tool: its checkpoint was in the
+   * PC's model folder at admission (vector-search.md V-4).
+   */
+  model?: ToolModelIdentity | null;
 }
 /**
  * Per `workspace_file` input, the file the connector read for it.

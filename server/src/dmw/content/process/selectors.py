@@ -35,6 +35,8 @@ class SelectorKind(StrEnum):
     COMPETENCY_QUESTIONS = "competency_questions"
     ITEM = "item"
     """One project item: an artifact, a label list or any other kind (processes.md P-6)."""
+    FEW_SHOT_EXAMPLES = "few_shot_examples"
+    """Few-shot example items: ranked by an earlier step, tagged, or pinned (V-7, Q-69)."""
 
 
 class SubjectRendering(StrEnum):
@@ -145,12 +147,59 @@ class ItemValueSelector(DefinitionModel):
     item: ItemSelector
 
 
+MAXIMUM_FEW_SHOT_EXAMPLES: Final = 20
+
+
+class RankedExamples(DefinitionModel):
+    """The examples a ranking names, best first: the step's input slot `input`, of kind
+    `item_refs` (such as a `vector_query` output). Agent steps only."""
+
+    source: Literal["ranking"]
+    input: KeyName
+
+
+class TaggedExamples(DefinitionModel):
+    """The few-shot examples in the project's own content, at the Thread's bound version,
+    that carry every one of `tags`, in creation order."""
+
+    source: Literal["tags"]
+    tags: tuple[Annotated[str, StringConstraints(min_length=1, max_length=100)], ...] = Field(
+        min_length=1, max_length=20
+    )
+
+
+class PinnedExamples(DefinitionModel):
+    """These examples, in this order."""
+
+    source: Literal["items"]
+    items: tuple[ItemSelector, ...] = Field(min_length=1, max_length=MAXIMUM_FEW_SHOT_EXAMPLES)
+
+
+type ExampleSource = Annotated[
+    RankedExamples | TaggedExamples | PinnedExamples, Field(discriminator="source")
+]
+
+
+class FewShotExamplesSelector(DefinitionModel):
+    """Few-shot examples (vector-search.md V-7, Q-69). As text, each example is a block
+    with its input text, its expected output graph and, if `include_notes`, its notes;
+    compaction drops the notes, then examples from the end. As a tool input value, one
+    `text_units` unit per example: its `VersionRef` and its input text."""
+
+    kind: Literal["few_shot_examples"]
+    version: SelectorVersion
+    examples: ExampleSource
+    maximum_examples: Annotated[int, Field(ge=1, le=MAXIMUM_FEW_SHOT_EXAMPLES)]
+    include_notes: bool
+
+
 type Selector = Annotated[
     SubjectTextSelector
     | LabelListSelector
     | OntologyTermsSelector
     | CompetencyQuestionsSelector
-    | ItemValueSelector,
+    | ItemValueSelector
+    | FewShotExamplesSelector,
     Field(discriminator="kind"),
 ]
 
@@ -162,6 +211,7 @@ SELECTOR_MODELS: Final[Mapping[SelectorKind, type[DefinitionModel]]] = MappingPr
         SelectorKind.ONTOLOGY_TERMS: OntologyTermsSelector,
         SelectorKind.COMPETENCY_QUESTIONS: CompetencyQuestionsSelector,
         SelectorKind.ITEM: ItemValueSelector,
+        SelectorKind.FEW_SHOT_EXAMPLES: FewShotExamplesSelector,
     }
 )
 """The model of each selector kind: its fields are what a form asks for (authoring-ui
@@ -177,5 +227,7 @@ def item_selectors_of(selector: Selector) -> tuple[ItemSelector, ...]:
             return modules if properties is None else (*modules, properties)
         case ItemValueSelector(item=item):
             return (item,)
+        case FewShotExamplesSelector(examples=PinnedExamples(items=items)):
+            return items
         case _:
             return ()

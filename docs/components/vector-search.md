@@ -1,8 +1,9 @@
 # C-B5 · Vector search, few-shot selection and abbreviation expansion
 
 Status: proposed, 2026-10-20; V-2 to V-5 revised 2026-10-20, awaiting Johannes; the
-package side of V-2 to V-5 is built (see "As built (component)" in each), and the
-framework for in-app processes ("As built: the framework") · Owners:
+package side of V-2 to V-5 is built (see "As built (component)" in each), the
+framework for in-app processes ("As built: the framework"), and local embedding tools and
+`few_shot_examples@1` (built provisionally, "As built: local embedding tools") · Owners:
 module B (source scopes as selectors), the `embedding` package (`HisQu/Embedding`:
 expansion, embedding, indexes), seed tool items (the search code that adapts it), the
 connector (Python tool runtime, PC cache) · Part of [processes.md](processes.md)
@@ -415,6 +416,53 @@ written as seed files. This section is the framework they build on. The drafts i
 - **The core stays generic.** `just check-core-boundary` (part of `just check`) fails if the
   server, connector or web app name FAISS, sentence-transformers, rapidfuzz, a model or the
   abbreviation table, or import the package (`scripts/core_boundary.toml`).
+
+## As built: local embedding tools and `few_shot_examples@1` (2026-10-20)
+
+Johannes (2026-10-20): the model is `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`,
+revision `4328cf26390c98c5e3c738b4460a05b95f4911f5` (768 dimensions), on the raw text
+(no abbreviation expansion), combined with lexical search by reciprocal rank fusion with
+`k = 60`, as the [embedding evaluation, Phase 2](../research/embedding-evaluation.md#phase-2)
+recommends. Local embedding tools may run; embeddings over an API stay refused until they
+go through GTA (ADR-0020). Both are built provisionally, awaiting acceptance of V-4 and V-7.
+
+- **V-4, the gate.** An embedding tool names its model in its header's `[model]` table
+  (`location = "local"`, `id`, `revision`, `dimension`). Turn preparation and the
+  connector's admission let it run: no model endpoint, no key, no route,
+  `provider_contact: none`. The model identity is in the run
+  (`tool_turn_requested.run.model`), in the run digest (the memo key) and in the run's
+  runtime identity, which the server checks against the request
+  ([processes.md, As built: local embedding tools](processes.md#as-built-local-embedding-tools-2026-10-20)).
+  The connector admits the run only when that exact checkpoint is in its model folder
+  (`models--<owner>--<name>/snapshots/<revision>`, as `just embedding-model-fetch` writes
+  it); otherwise `tool_runtime_unavailable` names the fetch command. The tool reads the
+  identity with the SDK's `model()` and loads that checkpoint from `model_folder()`. *Deviation from "As built: the framework" above:* the model is fixed by
+  the reviewed tool version, not bound through a settings artifact, so the server knows it
+  before the run and the PC owner's consent covers it. A project changes its model by a
+  new tool version. Binding it through a typed settings artifact is a follow-up.
+- **V-7, the selector** `few_shot_examples@1`
+  (`server/src/dmw/threads/preparation/few_shot_examples.py`):
+  `{kind, version: 1, examples, maximum_examples (1–20), include_notes}`. `examples` is one of:
+  - `{source: "ranking", input: <slot>}`: an `item_refs` input of the agent step, such as
+    a `vector_query` output, best first. Each `ref` must be a few-shot example version of the
+    Thread's project content (else `resource_not_found`); the recorded version is read as it
+    is, so a rerun shows the same examples (V-6); a reference ranked twice shows once. The
+    placeholder records the ranking's entry. A definition check requires the slot to accept
+    `item_refs` only, and refuses this source as a tool input.
+  - `{source: "tags", tags: [...]}`: the examples of the project's own content at the bound
+    version that carry **every** tag, in creation order (pinned libraries' examples are not
+    listed yet).
+  - `{source: "items", items: [ItemSelector]}`: these examples, in this order.
+  As text, each example is a block in v1's format: `--- EXAMPLE n: <name> ---`,
+  `[SOURCE TEXT]`, `[EXPECTED OUTPUT]` with the Turtle and, if `include_notes`, `[NOTES]`.
+  Compaction drops the notes, then examples from the end, down to "(No examples.)". As a
+  tool input (tags or items), it renders `text_units`, one unit per example with its
+  `VersionRef` as `unit`, so a similarity tool can rank them.
+- **Provisional defaults (Q-69, awaiting Johannes):** the block format above; tags match
+  all given tags (the narrowest choice); at most 20 examples; a ranking gives no examples
+  when its optional input is unbound, and fails the step when it is required.
+- **Web app:** the step form decodes the selector and edits it as JSON, like
+  `competency_questions`; a form of its own is a follow-up.
 
 ## Interfaces
 

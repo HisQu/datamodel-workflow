@@ -35,6 +35,8 @@ export function newSelector(choice: Pick<SelectorVersion, "kind" | "version">, f
       return { kind, version, tags: [], include_sparql: false };
     case "ontology_terms":
       return { kind, version, term_kinds: ["class"], modules: [], filter: "all", render: version >= 2 ? "term_cards" : "turtle", annotation_properties: [] };
+    case "few_shot_examples":
+      return { kind, version, examples: { source: "tags", tags: ["example"] }, maximum_examples: 3, include_notes: true };
   }
 }
 

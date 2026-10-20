@@ -1,6 +1,6 @@
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
 import { newMessageId } from "../../src/protocol/identifiers.js";
-import type { ServerMessageOfType, ToolRunRequest, ToolTurnStart } from "../../src/protocol/messages.js";
+import type { ServerMessageOfType, ToolModelIdentity, ToolRunRequest, ToolTurnStart } from "../../src/protocol/messages.js";
 import { gitBlobIdOf } from "../../src/tools/gitBlobId.js";
 import { fakeToolSource } from "./fixtures.js";
 
@@ -21,6 +21,8 @@ export interface ToolTurnOptions {
   readonly parameters?: Record<string, unknown>;
   readonly limits?: Partial<ToolRunRequest["limits"]>;
   readonly modelUse?: ToolRunRequest["model_use"];
+  /** The embedding model the run names; left out of the request when not given. */
+  readonly model?: ToolModelIdentity;
   readonly permissionProfile?: string;
   /** Adds a `workspace_file` input `report` naming this path. */
   readonly workspaceFile?: string;
@@ -37,6 +39,14 @@ let toolTurnCounter = 0;
  * blob ID, each input's digest and the turn's input digest. One declared output,
  * `expanded` (`text_units`), as the seed's `expand_abbreviations`.
  */
+/** A fictional local embedding model, as an embedding tool's header names it. */
+export const fictionalLocalModel: ToolModelIdentity = {
+  location: "local",
+  id: "example-org/fictional-embedder",
+  revision: "0123456789abcdef0123456789abcdef01234567",
+  dimension: 8,
+};
+
 export function toolTurnStartMessage(options: ToolTurnOptions = {}): ToolTurnStartMessage {
   toolTurnCounter += 1;
   const suffix = String(toolTurnCounter).padStart(12, "0");
@@ -46,6 +56,7 @@ export function toolTurnStartMessage(options: ToolTurnOptions = {}): ToolTurnSta
     tool: { ref: `0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@${blobId}`, blob_id: blobId, name: "fake_tool", file_name: "fake_tool.mjs", text },
     runtime: "node",
     model_use: options.modelUse ?? "none",
+    ...(options.model === undefined ? {} : { model: options.model }),
     parameters: { behaviour: options.behaviour ?? "expand", ...options.parameters },
     inputs: {
       units: { kind: "text_units", value: fictionalUnits, digest: turnInputDigest(fictionalUnits) },

@@ -90,6 +90,32 @@ class ToolModelUse(StrEnum):
     EMBEDDING = "embedding"
 
 
+class ToolModelLocation(StrEnum):
+    LOCAL = "local"
+    """Loaded from the connector's model folder and run on the host's PC."""
+    API = "api"
+    """An embedding API; refused until it goes through GTA (ADR-0020)."""
+
+
+class ToolModelIdentity(ProtocolModel):
+    """The model an embedding tool uses, as its reviewed header names it (vector-search.md
+    V-4). The connector hands it to the tool in `request.json`; the tool loads exactly
+    this checkpoint from `model_folder()`."""
+
+    location: ToolModelLocation
+    id: Annotated[
+        str,
+        StringConstraints(
+            min_length=1,
+            max_length=200,
+            pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*(/[A-Za-z0-9_.-]+)?$",
+        ),
+    ]
+    revision: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$")]
+    """The checkpoint's full commit ID."""
+    dimension: Annotated[int, Field(ge=1, le=65_536)]
+
+
 class ToolRuntimeRoute(ProtocolModel):
     """Run an item tool in a runtime of the connector, not through an agent."""
 
@@ -161,6 +187,8 @@ class ToolRunRequest(ProtocolModel):
     tool: ToolFile
     runtime: ToolRuntimeKind
     model_use: ToolModelUse
+    model: ToolModelIdentity | None = Field(default=None, exclude_if=lambda value: value is None)
+    """The model of an embedding tool; absent for `model_use = "none"`."""
     parameters: dict[ToolValueName, JsonValue]
     """Every declared parameter, defaults filled in."""
     inputs: dict[ToolValueName, ToolValue]
@@ -219,6 +247,9 @@ class ToolRuntimeIdentity(ProtocolModel):
     environment_digest: Sha256Digest | None = None
     """A Python tool's installed environment: `sha256:` of its lock file (every package
     with its version and hashes). `None` for Node, which installs nothing."""
+    model: ToolModelIdentity | None = Field(default=None, exclude_if=lambda value: value is None)
+    """An embedding tool's model: the checkpoint the connector found in its model folder at
+    admission and handed to the tool. The server checks it against the request's."""
 
 
 class ToolInputFileReport(ProtocolModel):
@@ -285,18 +316,22 @@ def tool_run_digest(
     runtime: ToolRuntimeKind | str,
     parameters: dict[str, JsonValue],
     input_digests: dict[str, str],
+    *,
+    model: ToolModelIdentity | None,
 ) -> str:
     """`run_digest`: the JCS digest of `{tool, runtime, parameters, inputs}`, where `tool`
     is the tool's `VersionRef` (or `builtin:<name>@<version>`) and `inputs` maps each input
-    name to its value's digest."""
-    return jcs_digest(
-        {
-            "tool": tool,
-            "runtime": str(runtime),
-            "parameters": parameters,
-            "inputs": dict(input_digests),
-        }
-    )
+    name to its value's digest. An embedding tool's run adds `model`, its model identity
+    (P-6 memo), so a run with another checkpoint never shares a memo entry."""
+    fields: dict[str, JsonValue] = {
+        "tool": tool,
+        "runtime": str(runtime),
+        "parameters": parameters,
+        "inputs": dict(input_digests),
+    }
+    if model is not None:
+        fields["model"] = model.model_dump(mode="json")
+    return jcs_digest(fields)
 
 
 def tool_input_digest(tool: ToolRunRequest) -> str:

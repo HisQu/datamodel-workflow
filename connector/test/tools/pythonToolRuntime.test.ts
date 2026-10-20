@@ -29,6 +29,7 @@ function specification(behaviour: string, changes: Partial<ToolRunSpecification>
     tool: { name: "fake_python_tool", reference: fakeToolReference, fileName: "fake_python_tool.py", source: fakePythonToolSource },
     parameters: { behaviour, ...parameters },
     inputs: { units: [{ unit: "urn:example:unit:1", text: "Gerold Erdacht, Bf. v. Sonstwo." }] },
+    model: null,
     workspaceFiles: {},
     workspaceRoot: null,
     maximumWorkspaceFileBytes: 1024 * 1024,

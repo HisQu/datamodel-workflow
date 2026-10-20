@@ -151,7 +151,10 @@ import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
 - **Fields:** `name` (`[a-z][a-z0-9_]{0,62}`, unique among the project's tools at a
   version), `description` (one sentence), `runtime` (must match the file suffix),
   `model_use` (`none` or `embedding`; `completion` is reserved: a tool that writes text with
-  a model is an agent step), `inputs` (each `accepts` value kinds, `required`),
+  a model is an agent step), `model` (required for `embedding`, absent for `none`: a table
+  with `location` (`local`, or `api`, which is refused until GTA builds it), `id`, `revision`
+  (the checkpoint's full commit) and `dimension`; see [As built: local embedding
+  tools](#as-built-local-embedding-tools-2026-10-20)), `inputs` (each `accepts` value kinds, `required`),
   `parameters` (`boolean`, `integer` with `minimum`/`maximum`, `number`, `string` with
   `pattern`, `enum` with `values`; each with an optional `default`), `outputs` (each one
   value kind), `limits`, optional `tests` (fixtures, run in review later: Q-82).
@@ -244,8 +247,7 @@ sequenceDiagram
   participant C as Connector
   participant K as PC cache
   participant T as Tool process
-  participant R as Model route
-  S->>C: turn.start {tool ref, runtime, input refs, parameters, limits, model route}
+  S->>C: turn.start {tool ref, runtime, input refs, parameters, limits, model identity}
   C->>C: profile allows item tools? runtime ready? journal: accepted
   C->>K: memo hit for the run digest?
   alt memo hit
@@ -254,8 +256,7 @@ sequenceDiagram
     C->>K: which blobs are missing?
     C->>S: fetch missing blobs (one batch, connection read token)
     C->>T: start in an empty run folder: request.json, inputs/, sdk, tool file
-    T->>C: embed(texts) on the loopback endpoint (model_use = embedding only)
-    C->>R: embeddings request with the PC's key
+    T->>T: embedding tools: load the named model from model_folder(), no network
     T-->>C: out/result.json, out/files, exit 0
     C->>K: store outputs, derived data, memo
   end
@@ -554,7 +555,7 @@ New error codes: `tool_not_reviewed` (422), `tool_runtime_unavailable` (422),
 
 1. Every item tool that runs is reachable from its project's `main` at the time it runs.
 2. A tool run's turn names the tool version, runtime identity, parameters, input digests
-   and, if it called a model, the model identity and usage.
+   and, if it uses a model, the model identity (and usage, once API models exist).
 3. A tool process never sees an API key, a DMW token other than its per-run loopback
    token, or files outside its run folder by declaration.
 4. Equal run digests give equal recorded outputs (memo); derived data is identified by its
@@ -633,10 +634,36 @@ the other lanes: [schema/README-tool-runs.md](../../schema/README-tool-runs.md).
   setting yet).
 - **Requirements (CAP-5):** keys are checked against today's matching keys (`text`,
   `reasoning`, `tools`, `skills`, `image_input`, `context_tokens`) until the vocabulary is
-  configuration (W2-3). Tools with `model_use = "embedding"` are refused with
-  `tool_runtime_unavailable` until W2-1.
+  configuration (W2-3). Tools with `model_use = "embedding"` run with a local model since
+  2026-10-20 ([As built: local embedding tools](#as-built-local-embedding-tools-2026-10-20));
+  over an API they are still refused with `tool_runtime_unavailable`.
 - **Q-40:** a failing consistency check blocks a merge (`merge_blocked_by_inconsistency`);
   other open findings still need the acknowledgement.
+
+### As built: local embedding tools (2026-10-20)
+
+Johannes (2026-10-20): a tool with `model_use = "embedding"` that runs the local model from
+`model_folder()` needs no route, no key and no payment, so it may run
+([vector-search.md V-4](vector-search.md#as-built-local-embedding-tools-and-few_shot_examples1-2026-10-20)).
+Built provisionally, awaiting acceptance of V-4.
+
+- **Header:** an embedding tool names its model in a `[model]` table: `location = "local"`,
+  `id`, `revision` (40 hex digits) and `dimension`. The model is part of the reviewed tool
+  version, so the PC owner's consent and the four-eyes review cover it. Changing the model
+  is a new tool version.
+- **Server:** turn preparation copies the model into the run (`tool_turn_requested.run.model`)
+  and into the run digest, so runs with different checkpoints never share a memo entry.
+  `location = "api"` is refused with `tool_runtime_unavailable` until API embeddings go
+  through GTA (ADR-0020).
+- **Connector:** admission accepts `none` without a model and `embedding` with a local
+  one whose exact checkpoint is in the model folder (`models--<owner>--<name>/snapshots/
+  <revision>`); anything else is refused (`protocol_message_invalid`, or `tool_runtime_unavailable`
+  for `api`). `request.json` gains `model`; the SDKs read it with `model()` (Python and
+  Node). The tool loads exactly that checkpoint from `model_folder()` and has no network.
+  The report's runtime identity carries the model, and `provider_contact` stays `none`.
+  The server fails a run reported with another model (`tool_failed`, `model_mismatch`) and
+  records the model in `tool_turn_finished.runtime.model`.
+- **Not built:** no loopback endpoint, no usage records for embeddings, no API embeddings.
 
 ### Bindings (2026-10-20)
 

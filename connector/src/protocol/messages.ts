@@ -59,6 +59,8 @@ export type TurnFinishedPayload = ConnectorPayloadOfType<"turn.finished">;
 export type ToolTurnFinished = ToServer.ToolTurnFinished;
 export type ToolRunReport = ToServer.ToolRunReport;
 export type ToolRuntimeIdentity = ToServer.ToolRuntimeIdentity;
+/** The local model an embedding tool loads from the model folder (vector-search.md V-4). */
+export type ToolModelIdentity = ToServer.ToolModelIdentity;
 export type ToolValue = ToServer.ToolValue;
 export type ToolValueKind = ToServer.ValueKind;
 export type ToolRunUsage = ToolRunReport["usage"];

@@ -19,7 +19,9 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content import (
     AgentStepDefinition,
     EqualsRequirement,
+    FewShotExamplesSelector,
     InputSource,
+    RankedExamples,
     SelectorSource,
     SessionMode,
 )
@@ -46,12 +48,15 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.preparation.catalogue import step_dmw_tools
 from dmw.threads.preparation.compaction import compact
+from dmw.threads.preparation.few_shot_examples import Ranking
 from dmw.threads.preparation.preamble import history_preamble, pending_messages_block
 from dmw.threads.preparation.turn_inputs import (
     InputContext,
     expected_output,
     input_text,
+    missing_input,
     render_template,
+    slot_value,
     turn_note,
 )
 
@@ -380,9 +385,15 @@ class TurnBuilder:
         uses: dict[str, PlaceholderUse] = {}
         label_lists: dict[str, VersionRef] = {}
         input_entries: list[int] = []
+        context = InputContext(view=view, outline=outline, path=path, plan=plan)
         for name, source in step.placeholders.items():
             if isinstance(source, SelectorSource):
-                rendered = await self._selectors.render(source.selector, view.bindings, subject)
+                ranking = _ranking(context, step, source)
+                rendered = await self._selectors.render(
+                    source.selector, view.bindings, subject, ranking
+                )
+                if ranking is not None:
+                    input_entries.append(ranking.entry)
                 texts[name] = rendered.levels
                 if rendered.resolved is not None:
                     label_lists[name] = rendered.resolved
@@ -392,12 +403,12 @@ class TurnBuilder:
                     selector_kind=source.selector.kind,
                     selector_version=source.selector.version,
                     references_read=rendered.references_read,
-                    input_entry=None,
+                    input_entry=ranking.entry if ranking is not None else None,
                     reduction_level=0,
                 )
             elif isinstance(source, InputSource):
                 text, entry = input_text(
-                    InputContext(view=view, outline=outline, path=path, plan=plan),
+                    context,
                     slot=source.input,
                     required=step.inputs[source.input].required,
                 )
@@ -426,3 +437,24 @@ class TurnBuilder:
                     "setting": "threads.maximum_turn_input_bytes",
                 },
             )
+
+
+def _ranking(
+    context: InputContext, step: AgentStepDefinition, source: SelectorSource
+) -> Ranking | None:
+    """The ranking a `few_shot_examples` selector's ranked source reads from its input
+    slot; `None` for other selectors, or when an optional slot has no output yet."""
+    selector = source.selector
+    if not isinstance(selector, FewShotExamplesSelector) or not isinstance(
+        selector.examples, RankedExamples
+    ):
+        return None
+    slot = selector.examples.input
+    bound = slot_value(context, slot)
+    if bound is None:
+        declared = step.inputs.get(slot)
+        if declared is not None and declared.required:
+            raise missing_input(slot, "A required input of the step has no output yet.")
+        return None
+    kind, value, entry = bound
+    return Ranking(kind=kind, value=value, entry=entry)

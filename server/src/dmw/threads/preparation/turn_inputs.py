@@ -6,13 +6,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.content import AnnotationsOutput, ChangeSetOutput, LiteralText
+from dmw.content import AnnotationsOutput, ChangeSetOutput, LiteralText, ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import HumanInputPayload, MessagePayload
 from dmw.threads.domain.turn_entries import (
     ExpectedOutput,
     OutputKind,
     StepOutputPayload,
+    ToolValueOutput,
     TurnFinishedPayload,
 )
 from dmw.threads.preparation.rendering import structured_output_text
@@ -20,12 +21,14 @@ from dmw.threads.preparation.rendering import structured_output_text
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from pydantic import JsonValue
+
     from dmw.content import AgentStepDefinition, PromptTemplate
     from dmw.kernel.refs import VersionRef
     from dmw.threads.connector_hub.protocol.turns import TurnTools
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
-    from dmw.threads.domain.turn_entries import TurnSkill
+    from dmw.threads.domain.turn_entries import StructuredOutput, TurnSkill
     from dmw.threads.preparation.turn_builder import TurnPlan
 
 
@@ -60,6 +63,40 @@ def input_text(context: InputContext, *, slot: str, required: bool) -> tuple[str
     if output.structured is not None:
         return structured_output_text(output.structured), output.entry
     return output.text or "", output.entry
+
+
+def slot_value(context: InputContext, slot: str) -> tuple[ValueKind, JsonValue, int] | None:
+    """The value bound to a slot, its kind and its entry: a picked entry's output or the
+    bound part's latest; `None` when nothing is bound yet."""
+    plan = context.plan
+    if slot in plan.input_entries:
+        number = plan.input_entries[slot]
+        entry = next((item for item in context.path if item.number == number), None)
+        if entry is None or not isinstance(entry.payload, StepOutputPayload):
+            raise missing_input(slot, "The chosen input entry holds no step output.")
+        kind, value = structured_value(entry.payload.output)
+        return kind, value, number
+    outline_step = (
+        context.outline.step(plan.step_key)
+        if context.outline is not None and plan.step_key is not None
+        else None
+    )
+    binding = outline_step.input_bindings.get(slot) if outline_step is not None else None
+    output = context.view.outputs.get(binding) if binding is not None else None
+    if output is None:
+        return None
+    if output.structured is not None:
+        kind, value = structured_value(output.structured)
+        return kind, value, output.entry
+    return output.kind, output.text or "", output.entry
+
+
+def structured_value(output: StructuredOutput) -> tuple[ValueKind, JsonValue]:
+    """A structured step output as a tool value of its kind."""
+    if isinstance(output, ToolValueOutput):
+        return output.value_kind, output.value
+    dumped: JsonValue = output.model_dump(mode="json", exclude={"output_kind"})
+    return ValueKind(output.output_kind), dumped
 
 
 def render_template(

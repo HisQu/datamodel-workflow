@@ -1,7 +1,7 @@
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { isOnServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
-import type { ToolRuntimeKind, ToolTurnStart } from "../protocol/messages.js";
+import type { ToolModelIdentity, ToolRuntimeKind, ToolTurnStart } from "../protocol/messages.js";
 import type { ToolConsentDecision } from "../tools/consent/toolConsent.js";
 import { matchesGitBlobId } from "../tools/gitBlobId.js";
 import { workspaceFilesOf } from "./toolTurnSpecification.js";
@@ -12,6 +12,8 @@ export interface ToolAdmissionContext {
   /** The paired server: the upload URL must be on it. */
   readonly serverOrigin: ServerOrigin;
   readonly runtimeAvailable: (runtime: ToolRuntimeKind) => boolean;
+  /** Whether the model's exact checkpoint is in this PC's model folder. */
+  readonly modelAvailable: (model: ToolModelIdentity) => boolean;
   /** The PC owner's consent to this tool version; asked last, so only a turn that could run asks. */
   readonly consent: (turn: ToolTurnStart) => ToolConsentDecision;
   readonly runningTurnCount: number;
@@ -24,13 +26,41 @@ function reject(code: Extract<TurnAdmission, { kind: "reject" }>["code"], detail
   return { kind: "reject", code, detail, retriable };
 }
 
+type ModelUseProblem = { readonly code: "tool_runtime_unavailable" | "protocol_message_invalid"; readonly detail: string };
+
+/**
+ * Whether the run's model use is one this connector runs: none, or a local embedding model
+ * whose exact checkpoint is in this PC's model folder.
+ */
+function modelUseProblem(request: ToolTurnStart["tool"], modelAvailable: (model: ToolModelIdentity) => boolean): ModelUseProblem | null {
+  const model = request.model ?? null;
+  switch (request.model_use) {
+    case "none":
+      return model === null ? null : { code: "protocol_message_invalid", detail: "A tool that uses no model names a model." };
+    case "embedding":
+      if (model === null) return { code: "protocol_message_invalid", detail: "An embedding tool's run names no model." };
+      if (model.location !== "local") {
+        return { code: "tool_runtime_unavailable", detail: "This connector runs embedding tools with a local model only; embeddings over an API go through GTA, which is not built yet." };
+      }
+      if (!modelAvailable(model)) {
+        return {
+          code: "tool_runtime_unavailable",
+          detail: `The model ${model.id}@${model.revision} is not in this PC's model folder. Its owner fetches it once with \`just embedding-model-fetch ${model.id} ${model.revision}\`.`,
+        };
+      }
+      return null;
+  }
+}
+
 /**
  * The checks before a tool turn is accepted (processes.md P-5, P-6). A rejected turn ran
  * nothing. The frozen input must be exactly what the server pinned: its digest, the tool
  * file's Git blob ID and every input value's digest. The PC owner's profile decides
  * whether reviewed tools run at all (`item_tools`, Q-81), and whether a tool may be given a
- * file from the profile's workspace (`item_tools_workspace`). The owner's consent decides
- * whether this tool version runs here (security review H-1).
+ * file from the profile's workspace (`item_tools_workspace`). An embedding tool runs only
+ * with a local model whose checkpoint is in the model folder: no route, key or payment
+ * (vector-search.md V-4); embeddings over an API wait for GTA (ADR-0020). The owner's
+ * consent decides whether this tool version runs here (security review H-1).
  */
 export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext): TurnAdmission {
   const { configuration } = context;
@@ -59,8 +89,8 @@ export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext
   if (turn.route.runtime !== request.runtime || !context.runtimeAvailable(request.runtime)) {
     return reject("tool_runtime_unavailable", "This PC does not offer the tool's runtime.");
   }
-  // Model calls go only through the connector's loopback endpoint, which comes with W2-1.
-  if (request.model_use !== "none") return reject("tool_runtime_unavailable", "This connector does not run tools that call a model yet.");
+  const modelProblem = modelUseProblem(request, context.modelAvailable);
+  if (modelProblem !== null) return reject(modelProblem.code, modelProblem.detail);
 
   if (context.runningTurnCount >= configuration.limits.maximum_concurrent_turns) {
     return reject("connector_busy", "No free turn slot.", true);

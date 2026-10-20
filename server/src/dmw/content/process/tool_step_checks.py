@@ -26,7 +26,7 @@ from dmw.content.process.definition_context import (
     requirement_path_problems,
 )
 from dmw.content.process.definition_values import PinnedItemSelector
-from dmw.content.process.selectors import SelectorKind
+from dmw.content.process.selectors import FewShotExamplesSelector, RankedExamples, SelectorKind
 from dmw.content.process.step_inputs import InputSource, SelectorSource
 from dmw.content.process.tool_steps import (
     PROPOSED_CHANGE_SET_PART,
@@ -129,6 +129,16 @@ def _input_problems(
                     DefinitionProblem(
                         f"{path}.inputs.{name}.selector",
                         f"The selector renders '{rendered}', which the input does not accept.",
+                    )
+                )
+            if isinstance(selector, FewShotExamplesSelector) and isinstance(
+                selector.examples, RankedExamples
+            ):
+                problems.append(
+                    DefinitionProblem(
+                        f"{path}.inputs.{name}.selector.examples",
+                        "A ranking feeds few-shot examples to agent steps only; bind the "
+                        "ranking to the tool's input instead.",
                     )
                 )
         elif isinstance(source, InputSource):

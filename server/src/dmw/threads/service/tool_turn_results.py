@@ -129,6 +129,7 @@ class ToolTurnResults:
                     version=report.runtime.runtime_version,
                     sdk_version=report.runtime.sdk_version,
                     environment_digest=report.runtime.environment_digest,
+                    model=report.runtime.model,
                 ),
                 memoized=report.memoized,
                 usage=report.usage,
@@ -159,7 +160,7 @@ class ToolTurnResults:
         outcome, problem = run.outcome, run.problem
         output_entries: list[int] = []
         if outcome is TurnOutcome.COMPLETED:
-            invalid = self._output_problem(request, run.outputs)
+            invalid = _model_problem(request, run) or self._output_problem(request, run.outputs)
             if invalid is not None:
                 outcome, problem = TurnOutcome.FAILED, RecordedProblem.of(invalid)
         if outcome is TurnOutcome.COMPLETED:
@@ -364,3 +365,16 @@ class ToolTurnResults:
         if not isinstance(payload, ToolTurnRequestedPayload):
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A tool turn's request entry is missing.")
         return payload
+
+
+def _model_problem(request: ToolTurnRequestedPayload, run: ToolRunOutcome) -> DmwError | None:
+    """A connector that reports another model than the run named, for an embedding tool."""
+    if run.reported_by != "connector" or run.runtime is None:
+        return None
+    if run.runtime.model == request.run.model:
+        return None
+    return DmwError(
+        ErrorCode.TOOL_FAILED,
+        "The connector reports another embedding model than the run named.",
+        details={"reason": "model_mismatch"},
+    )

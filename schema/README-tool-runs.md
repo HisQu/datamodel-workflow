@@ -110,13 +110,16 @@ Decisions the seed and web work can rely on:
 
 - `tool_turn_requested`: `{turn_id, step_key, step, based_on_entry, route: {kind:
   "tool_runtime", runtime} | {kind: "built_in"}, permission_profile, run: {tool,
-  tool_name, model_use, parameters, inputs: {name: {kind, value, digest}}, outputs: {name:
-  kind}, limits, run_digest}, versions_used, proposes, requested_by}`.
+  tool_name, model_use, model: {location, id, revision, dimension} | null, parameters,
+  inputs: {name: {kind, value, digest}}, outputs: {name: kind}, limits, run_digest},
+  versions_used, proposes, requested_by}`. `model` is an embedding tool's model; it is
+  part of `run_digest`.
 - `step_output` per output: `part` = the output's name, `output: {output_kind: "value",
   value_kind, value, digest}`; a proposal adds `part: "result"` with `{output_kind:
   "change_set", change_set_id, head}` (link it to Reviews).
 - `tool_turn_finished`: `{turn_id, request_entry, outcome, output_entries, runtime:
-  {runtime: "node" | "built_in", version, sdk_version} | null, memoized, usage,
+  {runtime: "node" | "python" | "built_in", version, sdk_version, environment_digest,
+  model} | null, memoized, usage,
   provider_contact, problem, connector_id, started_at, finished_at, reported_by}`.
 - A refused unreviewed tool is a `problem` entry with code `tool_not_reviewed` and
   `concerns.step_key`; nothing is requested.

@@ -1,7 +1,7 @@
-import type { ToolRunReport, ToolRuntimeIdentity, ToolRuntimeKind } from "../protocol/messages.js";
+import type { ToolModelIdentity, ToolRunReport, ToolRuntimeIdentity, ToolRuntimeKind } from "../protocol/messages.js";
 
 /** The runtime names and the identity recorded with every run are the protocol's (invariant 2). */
-export type { ToolRuntimeIdentity, ToolRuntimeKind };
+export type { ToolModelIdentity, ToolRuntimeIdentity, ToolRuntimeKind };
 
 /** A workspace file a run read, as `turn.finished` reports it. */
 export type ToolInputFileReport = NonNullable<ToolRunReport["input_files"]>[string];
@@ -61,6 +61,8 @@ export interface ToolRunSpecification {
   };
   readonly parameters: Readonly<Record<string, JsonValue>>;
   readonly inputs: Readonly<Record<string, JsonValue>>;
+  /** An embedding tool's local model, which it loads from the model folder; else `null`. */
+  readonly model: ToolModelIdentity | null;
   /**
    * Inputs of kind `workspace_file`: input name to the file's path in the profile's
    * workspace. Each is copied into the run folder and hashed before the tool starts.

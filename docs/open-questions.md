@@ -1034,6 +1034,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Proposal:** (a), with the format confirmed by Johannes first.
 - **Input (2026-10-20):** Johannes wants v1's similarity selection back as a tool call DMW controls. Proposed answer (c), joined by recorded references: a sub-workflow of tool steps selects examples by similarity and records the exact `item_refs`; the selector `few_shot_examples@1` renders them, or tagged or pinned examples ([vector-search.md V-7](components/vector-search.md#v-7--few-shot-example-selection-q-69)).
 - **Status:** decided 2026-10-20 by v1 evidence: a fixed selector in v1's example format, plus a similarity-search tool whose results are recorded. ([v1 evidence](carry-over/v1-decisions-for-open-questions.md); [Johannes's rule](sources/johannes-intent-2026-10-20.md#verbatim))
+- **Built provisionally, awaiting acceptance (2026-10-20):** `few_shot_examples@1` with a ranking, tag or pinned source ([vector-search.md, As built](components/vector-search.md#as-built-local-embedding-tools-and-few_shot_examples1-2026-10-20)). Open parts got the narrowest default: v1's block format (`--- EXAMPLE n: name ---`, source text, expected Turtle, notes), tags match all given tags, at most 20 examples. Johannes confirms the format.
 - **v1 evidence:** see [carry-over/v1-decisions-for-open-questions.md#q-69](carry-over/v1-decisions-for-open-questions.md#q-69)
 
 ### Q-70 · Who may resolve an issue

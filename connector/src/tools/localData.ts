@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import type { ToolModelIdentity } from "../protocol/messages.js";
+
 /**
  * The folders on this PC that outlive one tool run (processes.md P-7, ADR-0018), the same
  * for every tool and runtime; nothing in them is specific to a tool:
@@ -25,6 +27,14 @@ export function toolLocalData(dataDirectory: string): ToolLocalData {
     derivedDataDirectory: path.join(dataDirectory, "derived-data"),
     modelDirectory: path.join(dataDirectory, "models"),
   };
+}
+
+/**
+ * The folder of a model's exact checkpoint, in the cache layout the model fetch writes
+ * (`models--<owner>--<name>/snapshots/<revision>`).
+ */
+export function localModelSnapshot(localData: ToolLocalData, model: ToolModelIdentity): string {
+  return path.join(localData.modelDirectory, `models--${model.id.replaceAll("/", "--")}`, "snapshots", model.revision);
 }
 
 /** Creates both folders, so a run may be granted them before anything was stored. */

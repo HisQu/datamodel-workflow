@@ -16,6 +16,7 @@ from pydantic import Field, JsonValue, StringConstraints
 
 from dmw.content import ValueKind
 from dmw.threads.connector_hub.protocol.tool_turns import (
+    ToolModelIdentity,
     ToolModelUse,
     ToolRunLimits,
     ToolRuntimeRoute,
@@ -83,6 +84,8 @@ class ToolRunPlan(ThreadsModel):
     tool: ToolText
     tool_name: KeyName
     model_use: ToolModelUse
+    model: ToolModelIdentity | None = Field(default=None, exclude_if=lambda value: value is None)
+    """An embedding tool's model, from its reviewed header; part of `run_digest`."""
     parameters: dict[KeyName, JsonValue]
     """Every declared parameter, defaults filled in."""
     inputs: dict[KeyName, ToolValue]
@@ -117,6 +120,9 @@ class ToolRuntimeUsed(ThreadsModel):
     sdk_version: Annotated[str, StringConstraints(min_length=1, max_length=200)] | None
     environment_digest: Sha256Text | None = None
     """A Python tool's installed environment: `sha256:` of its lock file."""
+    model: ToolModelIdentity | None = Field(default=None, exclude_if=lambda value: value is None)
+    """The local model the connector handed an embedding tool: its checkpoint was in the
+    PC's model folder at admission (vector-search.md V-4)."""
 
 
 class ToolInputFile(ThreadsModel):

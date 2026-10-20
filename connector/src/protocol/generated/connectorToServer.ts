@@ -455,6 +455,13 @@ export type SdkVersion = string;
  * with its version and hashes). `None` for Node, which installs nothing.
  */
 export type EnvironmentDigest1 = string | null;
+export type ToolModelLocation = "local" | "api";
+export type Id = string;
+/**
+ * The checkpoint's full commit ID.
+ */
+export type Revision1 = string;
+export type Dimension = number;
 /**
  * Echoes the request's, so the server checks the memo key it recorded.
  */
@@ -945,6 +952,22 @@ export interface ToolRuntimeIdentity {
   runtime_version: RuntimeVersion;
   sdk_version: SdkVersion;
   environment_digest?: EnvironmentDigest1;
+  /**
+   * An embedding tool's model: the checkpoint the connector found in its model folder at
+   * admission and handed to the tool. The server checks it against the request's.
+   */
+  model?: ToolModelIdentity | null;
+}
+/**
+ * The model an embedding tool uses, as its reviewed header names it (vector-search.md
+ * V-4). The connector hands it to the tool in `request.json`; the tool loads exactly
+ * this checkpoint from `model_folder()`.
+ */
+export interface ToolModelIdentity {
+  location: ToolModelLocation;
+  id: Id;
+  revision: Revision1;
+  dimension: Dimension;
 }
 /**
  * Every declared output when `completed`; empty otherwise.

@@ -14,6 +14,7 @@ its reduction ladder, level 0 first; compaction picks a level (W-9).
 
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import TYPE_CHECKING, Final
 
@@ -30,6 +31,8 @@ from dmw.threads.domain.turn_entries import ChangeSetResult, ToolValueOutput
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from pydantic import JsonValue
 
     from dmw.content import (
         CompetencyQuestionContent,
@@ -201,6 +204,16 @@ def competency_question_levels(
         render(questions, sparql=False),
         render(questions[:QUESTIONS_KEPT_AT_LAST_LEVEL], sparql=False),
     )
+
+
+def text_unit(reference: str, text: str) -> JsonValue:
+    """One `text_units` unit: a reference, its text and the text's SHA-256."""
+    return {
+        "unit": reference,
+        "text": text,
+        "text_sha256": f"sha256:{hashlib.sha256(text.encode()).hexdigest()}",
+        "source_map": [],
+    }
 
 
 def item_text(item: ItemValue) -> str:

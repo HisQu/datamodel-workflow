@@ -52,7 +52,7 @@ describe("the shared protocol examples (schema/connector-protocol/examples)", ()
     expect(turnInputDigest(request)).toBe(start.payload.input_digest);
     expect(matchesGitBlobId(request.tool.text, request.tool.blob_id)).toBe(true);
     for (const input of Object.values(request.inputs)) expect(turnInputDigest(input?.value)).toBe(input?.digest);
-    const admission = admitToolTurn(start.payload, { configuration: testConfiguration(), serverOrigin: testServerOrigin, runtimeAvailable: () => true, consent: () => "run", runningTurnCount: 0, runningToolRunCount: 0 });
+    const admission = admitToolTurn(start.payload, { configuration: testConfiguration(), serverOrigin: testServerOrigin, runtimeAvailable: () => true, modelAvailable: () => true, consent: () => "run", runningTurnCount: 0, runningToolRunCount: 0 });
     expect(admission).toEqual({ kind: "accept" });
   });
 });

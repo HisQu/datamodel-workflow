@@ -4473,6 +4473,7 @@ export interface components {
          * @enum {string}
          */
         ExampleInclusion: "all" | "matching_subject" | "none";
+        ExampleSource: components["schemas"]["RankedExamples"] | components["schemas"]["TaggedExamples"] | components["schemas"]["PinnedExamples"];
         /** ExceptScope */
         ExceptScope: {
             /**
@@ -4741,6 +4742,27 @@ export interface components {
             notes: string;
             /** Tags */
             tags: components["schemas"]["Tag"][];
+        };
+        /**
+         * FewShotExamplesSelector
+         * @description Few-shot examples (vector-search.md V-7, Q-69). As text, each example is a block
+         *     with its input text, its expected output graph and, if `include_notes`, its notes;
+         *     compaction drops the notes, then examples from the end. As a tool input value, one
+         *     `text_units` unit per example: its `VersionRef` and its input text.
+         */
+        FewShotExamplesSelector: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "few_shot_examples";
+            /** Version */
+            version: number;
+            examples: components["schemas"]["ExampleSource"];
+            /** Maximum Examples */
+            maximum_examples: number;
+            /** Include Notes */
+            include_notes: boolean;
         };
         /**
          * FileChangeKind
@@ -5856,6 +5878,11 @@ export interface components {
          */
         ModelListSource: "configured" | "provider_list";
         /**
+         * ModelLocation
+         * @enum {string}
+         */
+        ModelLocation: "local" | "api";
+        /**
          * ModelUse
          * @enum {string}
          */
@@ -6107,6 +6134,19 @@ export interface components {
              * @description None if the account no longer exists.
              */
             display_name: string | null;
+        };
+        /**
+         * PinnedExamples
+         * @description These examples, in this order.
+         */
+        PinnedExamples: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "items";
+            /** Items */
+            items: components["schemas"]["ItemSelector"][];
         };
         /**
          * PinnedItemSelector
@@ -6564,6 +6604,20 @@ export interface components {
             };
         };
         QuestionText: string;
+        /**
+         * RankedExamples
+         * @description The examples a ranking names, best first: the step's input slot `input`, of kind
+         *     `item_refs` (such as a `vector_query` output). Agent steps only.
+         */
+        RankedExamples: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "ranking";
+            /** Input */
+            input: string;
+        };
         /** RdfItemBody */
         RdfItemBody: {
             /** @description Shapes only: what their checks see. */
@@ -7151,12 +7205,12 @@ export interface components {
              */
             segments: components["schemas"]["SegmentsOf"];
         };
-        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"];
+        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"];
         /**
          * SelectorKind
          * @enum {string}
          */
-        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item";
+        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples";
         /** SelectorKindBody */
         SelectorKindBody: {
             kind: components["schemas"]["SelectorKind"];
@@ -7583,6 +7637,20 @@ export interface components {
             kind: "system";
         };
         Tag: string;
+        /**
+         * TaggedExamples
+         * @description The few-shot examples in the project's own content, at the Thread's bound version,
+         *     that carry every one of `tags`, in creation order.
+         */
+        TaggedExamples: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "tags";
+            /** Tags */
+            tags: string[];
+        };
         /** TermCardBody */
         TermCardBody: {
             /** Iri */
@@ -8017,6 +8085,7 @@ export interface components {
             description: string;
             runtime: components["schemas"]["ToolRuntime"];
             model_use: components["schemas"]["ModelUse"];
+            model?: components["schemas"]["ToolModel"] | null;
             /** Inputs */
             inputs?: {
                 [key: string]: components["schemas"]["ToolInput"];
@@ -8115,6 +8184,43 @@ export interface components {
             output_megabytes: number;
         };
         /**
+         * ToolModel
+         * @description The model an embedding tool uses (`[model]`): its identity is part of the reviewed
+         *     tool version, of every run's frozen input and of its run digest.
+         */
+        ToolModel: {
+            location: components["schemas"]["ModelLocation"];
+            /** Id */
+            id: string;
+            /** Revision */
+            revision: string;
+            /** Dimension */
+            dimension: number;
+        };
+        /**
+         * ToolModelIdentity
+         * @description The model an embedding tool uses, as its reviewed header names it (vector-search.md
+         *     V-4). The connector hands it to the tool in `request.json`; the tool loads exactly
+         *     this checkpoint from `model_folder()`.
+         */
+        ToolModelIdentity: {
+            location: components["schemas"]["ToolModelLocation"];
+            /** Id */
+            id: string;
+            /**
+             * Revision
+             * @description The checkpoint's full commit ID.
+             */
+            revision: string;
+            /** Dimension */
+            dimension: number;
+        };
+        /**
+         * ToolModelLocation
+         * @enum {string}
+         */
+        ToolModelLocation: "local" | "api";
+        /**
          * ToolModelUse
          * @enum {string}
          */
@@ -8164,6 +8270,8 @@ export interface components {
             /** Tool Name */
             tool_name: string;
             model_use: components["schemas"]["ToolModelUse"];
+            /** @description An embedding tool's model, from its reviewed header; part of `run_digest`. */
+            model?: components["schemas"]["ToolModelIdentity"] | null;
             /**
              * Parameters
              * @description Every declared parameter, defaults filled in.
@@ -8225,6 +8333,11 @@ export interface components {
              * @description A Python tool's installed environment: `sha256:` of its lock file.
              */
             environment_digest?: string | null;
+            /**
+             * @description The local model the connector handed an embedding tool: its checkpoint was in the
+             *     PC's model folder at admission (vector-search.md V-4).
+             */
+            model?: components["schemas"]["ToolModelIdentity"] | null;
         };
         /** ToolStepDefinition */
         ToolStepDefinition: {

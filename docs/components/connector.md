@@ -688,7 +688,11 @@ and runtime (processes.md P-7, ADR-0018, `src/tools/localData.ts`):
 
 `request.json` names both (`derived_data_folder`, `model_folder`, in place of the reserved
 `model_endpoint`); the SDKs offer `derived_data(digest)`, `derived_work_folder(name)` and
-`model_folder()` (Node: `derivedData`, `derivedWorkFolder`, `modelFolder`). Every run is
+`model_folder()` (Node: `derivedData`, `derivedWorkFolder`, `modelFolder`). An embedding
+tool's run also names its model (`model`: location, ID, revision, dimension; SDK `model()`),
+which admission accepts only as `local`; the run's runtime identity reports it and
+provider contact stays `none` ([processes.md, As built: local embedding
+tools](processes.md#as-built-local-embedding-tools-2026-10-20)). Every run is
 granted both: Node through `--allow-fs-read`/`--allow-fs-write`, Python through the
 launcher's paths. Not built yet: a size bound with eviction (W2-2), and a store shared
 across PCs (Q-83).

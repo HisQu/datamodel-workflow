@@ -293,6 +293,86 @@ def test_the_built_in_check_tool_takes_a_change_set_slot_and_reports() -> None:
     assert _paths(_step(check)) == set()
 
 
+# ------------------------------------------------------------------ few-shot examples
+
+
+EXAMPLE: Final = _reference(6)
+
+
+def _examples_selector(examples: JsonValue) -> JsonValue:
+    return {
+        "source": "selector",
+        "selector": {
+            "kind": "few_shot_examples",
+            "version": 1,
+            "examples": examples,
+            "maximum_examples": 3,
+            "include_notes": True,
+        },
+    }
+
+
+def _examples_repository() -> _Repository:
+    repository = _Repository()
+    repository.items[EXAMPLE] = (ProjectItemKind.FEW_SHOT_EXAMPLE, None)
+    repository.add(
+        PROMPT,
+        PromptContent(kind="prompt", name="Model", text="Model {document} like {examples}."),
+    )
+    return repository
+
+
+def _examples_step(examples: JsonValue, inputs: JsonValue | None = None) -> StepContent:
+    placeholders = _agent_step()["placeholders"]
+    assert isinstance(placeholders, dict)
+    return _step(
+        _agent_step(
+            placeholders={**placeholders, "examples": _examples_selector(examples)},
+            inputs=inputs or {},
+        )
+    )
+
+
+def test_ranked_few_shot_examples_name_an_item_refs_input_of_the_step() -> None:
+    """vector-search.md V-7: the ranking an earlier step recorded fills the selector."""
+    repository = _examples_repository()
+    ranked: JsonValue = {"source": "ranking", "input": "similar"}
+    path = "content.definition.placeholders.examples.selector.examples.input"
+
+    takes_refs: JsonValue = {"similar": {"accepts": ["item_refs"], "required": False}}
+    assert _paths(_examples_step(ranked, takes_refs), repository) == set()
+    assert path in _paths(_examples_step(ranked), repository)
+    takes_text: JsonValue = {"similar": {"accepts": ["text"], "required": False}}
+    assert path in _paths(_examples_step(ranked, takes_text), repository)
+
+
+def test_pinned_few_shot_examples_must_be_few_shot_examples() -> None:
+    repository = _examples_repository()
+    assert (
+        _paths(
+            _examples_step({"source": "items", "items": [{"version": str(EXAMPLE)}]}), repository
+        )
+        == set()
+    )
+    assert "content.definition.placeholders.examples.selector.examples.items.0" in _paths(
+        _examples_step({"source": "items", "items": [{"version": str(PROMPT)}]}), repository
+    )
+    assert _paths(_examples_step({"source": "tags", "tags": ["modelling"]}), repository) == set()
+
+
+def test_a_tool_input_takes_tagged_examples_as_text_units_but_no_ranking() -> None:
+    tagged = _step(
+        _tool_step(inputs={"units": _examples_selector({"source": "tags", "tags": ["x"]})})
+    )
+    assert _paths(tagged) == set()
+    ranked = _step(
+        _tool_step(
+            inputs={"units": _examples_selector({"source": "ranking", "input": "similar"})},
+        )
+    )
+    assert "content.definition.inputs.units.selector.examples" in _paths(ranked)
+
+
 # ------------------------------------------------------------------ agent steps, skills
 
 

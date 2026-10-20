@@ -1,5 +1,5 @@
 import type { ToolLocalData } from "./localData.js";
-import type { JsonValue, ToolRunSpecification, ToolWorkspaceGrant } from "./toolRunTypes.js";
+import type { JsonValue, ToolModelIdentity, ToolRunSpecification, ToolWorkspaceGrant } from "./toolRunTypes.js";
 
 /**
  * `dmw-tool-io/1`: what the connector hands a tool in `request.json` and what the tool
@@ -31,6 +31,11 @@ export interface ToolRequestDocument {
   readonly derived_data_folder: string;
   /** Model files fetched at install time, read only (`localData.ts`). */
   readonly model_folder: string;
+  /**
+   * The model an embedding tool loads from `model_folder` (its reviewed header's `[model]`):
+   * exactly this ID and revision, or the tool fails. `null` for a tool that uses none.
+   */
+  readonly model: ToolModelIdentity | null;
 }
 
 /**
@@ -47,6 +52,7 @@ export function buildToolRequest(specification: ToolRunSpecification, localData:
     workspace: specification.workspace,
     derived_data_folder: localData.derivedDataDirectory,
     model_folder: localData.modelDirectory,
+    model: specification.model,
   };
 }
 

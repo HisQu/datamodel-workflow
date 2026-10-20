@@ -51,7 +51,7 @@ write_result({"imports": True, "documents": result["index"]["document_count"]})
 `);
     const result = await runner.run({ runId: "0192f0d0-9999-7000-8000-000000000099", runtime: "python",
       tool: { name: "numeric_probe", reference: "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bb2@0123456789abcdef0123456789abcdef01234567", fileName: "numeric_probe.py", source },
-      parameters: modelCache === undefined ? {} : { model_cache: modelCache }, inputs: {}, workspaceFiles: {}, workspaceRoot: null,
+      parameters: modelCache === undefined ? {} : { model_cache: modelCache }, inputs: {}, model: null, workspaceFiles: {}, workspaceRoot: null,
       maximumWorkspaceFileBytes: 1024, workspace: modelCache === undefined ? null : { path: modelCache, access: "read" }, uploads: {},
       limits: { timeoutMilliseconds: modelCache === undefined ? 30_000 : 120_000, memoryMegabytes: 8192, maximumOutputBytes: 1024 * 1024, maximumResultBytes: 4096 },
     }, new AbortController().signal);

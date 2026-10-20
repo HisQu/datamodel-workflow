@@ -42,9 +42,12 @@ from dmw.content.process.flattening import flatten_workflow, step_part_kinds
 from dmw.content.process.lifecycle import lifecycle_of, lifecycle_transition_problem
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.selectors import (
+    FewShotExamplesSelector,
     ItemValueSelector,
     LabelListSelector,
     OntologyTermsSelector,
+    PinnedExamples,
+    RankedExamples,
     SelectorKind,
 )
 from dmw.content.process.skills import BundledTool, SkillContent
@@ -181,9 +184,9 @@ def _agent_step_problems(
         )
     for name, source in step.placeholders.items():
         if isinstance(source, SelectorSource):
-            problems.extend(
-                _selector_problems(source.selector, f"{path}.placeholders.{name}.selector", context)
-            )
+            selector_path = f"{path}.placeholders.{name}.selector"
+            problems.extend(_selector_problems(source.selector, selector_path, context))
+            problems.extend(_ranking_problems(source.selector, selector_path, step))
     for index, use in enumerate(step.skills):
         pinned(use.skill, f"{path}.skills.{index}.skill", ProjectItemKind.SKILL, context, problems)
     for index, tool in enumerate(step.tools.item_tools):
@@ -237,6 +240,13 @@ def _selector_problems(
                     ProjectItemKind.ARTIFACT,
                 )
             )
+    elif isinstance(selector, FewShotExamplesSelector) and isinstance(
+        selector.examples, PinnedExamples
+    ):
+        named.extend(
+            (f"{path}.examples.items.{index}", item, ProjectItemKind.FEW_SHOT_EXAMPLE)
+            for index, item in enumerate(selector.examples.items)
+        )
     for item_path, item_selector, kind in named:
         if isinstance(item_selector, PinnedItemSelector):
             resolved = context.resolve(item_selector.reference)
@@ -254,6 +264,26 @@ def _selector_problems(
                     )
                 )
     return problems
+
+
+def _ranking_problems(
+    selector: Selector, path: str, step: AgentStepDefinition
+) -> list[DefinitionProblem]:
+    """A ranked few-shot source names an input slot of the step that takes `item_refs`."""
+    if not isinstance(selector, FewShotExamplesSelector) or not isinstance(
+        selector.examples, RankedExamples
+    ):
+        return []
+    slot = step.inputs.get(selector.examples.input)
+    if slot is None:
+        return [DefinitionProblem(f"{path}.examples.input", "The step has no such input.")]
+    if tuple(slot.accepts) != (ValueKind.ITEM_REFS,):
+        return [
+            DefinitionProblem(
+                f"{path}.examples.input", "The ranking's input must accept 'item_refs' only."
+            )
+        ]
+    return []
 
 
 def _dmw_tool_problems(

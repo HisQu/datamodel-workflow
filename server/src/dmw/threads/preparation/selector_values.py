@@ -9,20 +9,23 @@ kind with every reference it read:
 - `label_list@1` and `item@1` → `item`: `{ref, kind, content}`.
 - `ontology_terms@2` → `term_cards`, with the annotation properties the selector names;
   `@3` adds those of the `dmw-term-properties/1` artifact it names, at the bindings.
+- `few_shot_examples@1` (tagged or pinned) → `text_units`: one unit per example, so a
+  similarity search can rank them (`few_shot_examples.py`).
 """
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.content import (
     TERM_PROPERTIES_SCHEMA,
+    FewShotExamplesSelector,
     ItemValueSelector,
     LabelListSelector,
     OntologyTermsSelector,
     ProjectItemKind,
+    RankedExamples,
     SegmentTypeScope,
     SelectorKind,
     SubjectTextSelector,
@@ -33,7 +36,8 @@ from dmw.content import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef
 from dmw.threads.preparation.catalogue import SELECTOR_VALUE_KINDS
-from dmw.threads.preparation.rendering import filtered_terms
+from dmw.threads.preparation.few_shot_examples import FewShotExampleReader, example_units
+from dmw.threads.preparation.rendering import filtered_terms, text_unit
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -53,10 +57,11 @@ class RenderedValue:
 
 @final
 class SelectorValueReader:
-    __slots__ = ("_content",)
+    __slots__ = ("_content", "_examples")
 
     def __init__(self, content: ContentModule) -> None:
         self._content = content
+        self._examples = FewShotExampleReader(content)
 
     async def render(
         self, selector: Selector, bindings: ThreadBindings, subject: Subject | None
@@ -82,6 +87,19 @@ class SelectorValueReader:
                 return RenderedValue(kind, item.model_dump(mode="json"), (str(item.ref),))
             case OntologyTermsSelector():
                 return await self._term_cards(version, selector, subject)
+            case FewShotExamplesSelector(examples=RankedExamples()):
+                raise DmwError(
+                    ErrorCode.DEFINITION_INVALID,
+                    "A ranking feeds few-shot examples to agent steps only.",
+                    details={"selector_kind": selector.kind},
+                )
+            case FewShotExamplesSelector():
+                examples = await self._examples.examples(version, selector, None)
+                return RenderedValue(
+                    kind,
+                    example_units(examples),
+                    tuple(str(example.reference) for example in examples),
+                )
             case _:
                 raise DmwError(ErrorCode.DEFINITION_INVALID, "This selector renders no value.")
 
@@ -142,7 +160,7 @@ def _text_units(selector: SubjectTextSelector, subject: Subject | None) -> Rende
     if isinstance(selector.scope, SegmentTypeScope):
         found = _segments_of_type(subject.segment, subject.path, selector.scope.segment_type)
         units = [
-            _unit(
+            text_unit(
                 str(
                     SegmentRef(document=subject.document_reference, segment_path=SegmentPath(path))
                 ),
@@ -151,7 +169,7 @@ def _text_units(selector: SubjectTextSelector, subject: Subject | None) -> Rende
             for segment, path in found
         ]
     else:
-        units = [_unit(subject.reference, subject.text)]
+        units = [text_unit(subject.reference, subject.text)]
     return RenderedValue(ValueKind.TEXT_UNITS, units, (subject.reference,))
 
 
@@ -165,15 +183,6 @@ def _segments_of_type(
         child_path = (*path, child.step)
         found.extend(_segments_of_type(child, child_path, segment_type))
     return found
-
-
-def _unit(reference: str, text: str) -> JsonValue:
-    return {
-        "unit": reference,
-        "text": text,
-        "text_sha256": f"sha256:{hashlib.sha256(text.encode()).hexdigest()}",
-        "source_map": [],
-    }
 
 
 def _wrong_item(kind: ProjectItemKind) -> DmwError:

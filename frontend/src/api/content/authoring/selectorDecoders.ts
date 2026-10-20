@@ -28,6 +28,7 @@ export const SELECTOR_KINDS = enumMembers<SelectorKind>({
   ontology_terms: true,
   competency_questions: true,
   item: true,
+  few_shot_examples: true,
 });
 
 export const VALUE_KINDS = enumMembers<ValueKind>({
@@ -56,6 +57,8 @@ const TERM_KINDS = enumMembers<ApiSchema<"OntologyTermKind">>({
 });
 const TERM_FILTERS = enumMembers<ApiSchema<"OntologyTermFilter">>({ all: true, labels_matching_subject: true });
 const TERM_RENDERINGS = enumMembers<ApiSchema<"OntologyTermRendering">>({ term_cards: true, turtle: true });
+type ExampleSource = ApiSchema<"FewShotExamplesSelector">["examples"];
+const EXAMPLE_SOURCES = enumMembers<ExampleSource["source"]>({ ranking: true, tags: true, items: true });
 
 export function decodeItemSelector(value: unknown, context: string): ItemSelector {
   const selector = readObject(value, context);
@@ -97,6 +100,28 @@ export function decodeSelector(value: unknown): Selector {
       return { kind, version, tags: readStrings(selector["tags"], "tags"), include_sparql: readBoolean(selector, "include_sparql") };
     case "item":
       return { kind, version, item: decodeItemSelector(selector["item"], "item") };
+    case "few_shot_examples":
+      return {
+        kind,
+        version,
+        examples: decodeExampleSource(selector["examples"]),
+        maximum_examples: readInteger(selector, "maximum_examples"),
+        include_notes: readBoolean(selector, "include_notes"),
+      };
+  }
+}
+
+/** Where few-shot examples come from: a ranking input, tags or pinned items (V-7). */
+function decodeExampleSource(value: unknown): ExampleSource {
+  const examples = readObject(value, "examples");
+  const source = readOneOf(examples, "source", EXAMPLE_SOURCES);
+  switch (source) {
+    case "ranking":
+      return { source, input: readString(examples, "input") };
+    case "tags":
+      return { source, tags: readStrings(examples["tags"], "tags") };
+    case "items":
+      return { source, items: readArray(examples["items"], "items", (item) => decodeItemSelector(item, "example")) };
   }
 }
 

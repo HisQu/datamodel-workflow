@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content import (
     CompetencyQuestionsSelector,
     CompetencyQuestionVersion,
+    FewShotExamplesSelector,
     ItemValueSelector,
     LabelListSelector,
     OntologyTermRendering,
@@ -23,6 +24,7 @@ from dmw.content import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
+from dmw.threads.preparation.few_shot_examples import FewShotExampleReader, example_levels
 from dmw.threads.preparation.rendering import (
     competency_question_levels,
     filtered_terms,
@@ -43,6 +45,7 @@ if TYPE_CHECKING:
     )
     from dmw.kernel.refs import SegmentStep
     from dmw.threads.domain.settings import ThreadBindings
+    from dmw.threads.preparation.few_shot_examples import Ranking
 
 LISTING_PAGE_SIZE: Final = 200
 
@@ -73,10 +76,11 @@ class RenderedSelector:
 
 @final
 class SelectorReader:
-    __slots__ = ("_content",)
+    __slots__ = ("_content", "_examples")
 
     def __init__(self, content: ContentModule) -> None:
         self._content = content
+        self._examples = FewShotExampleReader(content)
 
     async def subject(self, bindings: ThreadBindings) -> Subject | None:
         if bindings.subject is None:
@@ -108,8 +112,13 @@ class SelectorReader:
         )
 
     async def render(
-        self, selector: Selector, bindings: ThreadBindings, subject: Subject | None
+        self,
+        selector: Selector,
+        bindings: ThreadBindings,
+        subject: Subject | None,
+        ranking: Ranking | None = None,
     ) -> RenderedSelector:
+        """`ranking`: the input a `few_shot_examples` selector's ranked source names."""
         content_version = CollectionVersionRef.parse(bindings.content_version)
         subject_text_or_none = subject.text if subject is not None else None
         match selector:
@@ -136,6 +145,13 @@ class SelectorReader:
             case ItemValueSelector():
                 item = await self._content.process_items.item_value(content_version, selector.item)
                 return RenderedSelector((item_text(item),), (str(item.ref),), None)
+            case FewShotExamplesSelector():
+                examples = await self._examples.examples(content_version, selector, ranking)
+                return RenderedSelector(
+                    example_levels(examples, include_notes=selector.include_notes),
+                    tuple(str(example.reference) for example in examples),
+                    None,
+                )
 
     async def _resolve(
         self, version: CollectionVersionRef, selector: ItemSelector, kind: ProjectItemKind

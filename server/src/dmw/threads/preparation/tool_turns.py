@@ -8,6 +8,11 @@ picked), fill the parameters with their declared defaults, take the lower of the
 and the step's limits, and record every input's digest, the run digest and every version
 used. Inputs travel inline, so their total must fit `maximum_inline_input_bytes`.
 
+An embedding tool (`model_use = "embedding"`) runs when its `[model]` table names a local
+model: the tool loads it from the connector's model folder, so it needs no route, no key
+and no payment (vector-search.md V-4). Its model identity goes into the run and its
+digest. Embeddings over an API are refused until they go through GTA (ADR-0020).
+
 Anything that keeps the turn from being requested raises a `DmwError`; the runner records
 it as a `problem` entry and the step stays due (NFR-5).
 """
@@ -21,6 +26,7 @@ from dmw.content import (
     BuiltinToolRef,
     CorpusProposalTarget,
     InputSource,
+    ModelLocation,
     ModelUse,
     ProjectItemKind,
     ProposeOutput,
@@ -31,6 +37,7 @@ from dmw.content import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.connector_hub.protocol.jcs import jcs_text
 from dmw.threads.connector_hub.protocol.tool_turns import (
+    ToolModelIdentity,
     ToolModelUse,
     ToolRunLimits,
     ToolRuntimeKind,
@@ -46,9 +53,8 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolTurnRequestedPayload,
     ToolVersionsUsed,
 )
-from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
 from dmw.threads.preparation.catalogue import BUILTIN_TOOLS
-from dmw.threads.preparation.turn_inputs import missing_input
+from dmw.threads.preparation.turn_inputs import InputContext, missing_input, slot_value
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -59,7 +65,6 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
-    from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.preparation.selector_reads import SelectorReader
     from dmw.threads.preparation.selector_values import SelectorValueReader
     from dmw.threads.preparation.turn_builder import TurnPlan
@@ -122,12 +127,7 @@ class ToolTurnBuilder:
                 "to no corpus. Start it on a corpus.",
                 details={"step_key": plan.step_key},
             )
-        if interface.model_use is not ModelUse.NONE:
-            raise DmwError(
-                ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
-                "Tools that call a model run once the connector's embedding endpoint exists.",
-                details={"tool": tool_text, "model_use": interface.model_use.value},
-            )
+        model = _model_identity(interface, tool_text)
         inputs = await self._inputs(
             view, outline=outline, path=path, plan=plan, step=step, interface=interface
         )
@@ -152,6 +152,7 @@ class ToolTurnBuilder:
                 tool=tool_text,
                 tool_name=tool_name,
                 model_use=ToolModelUse(interface.model_use.value),
+                model=model,
                 parameters=parameters,
                 inputs=input_values,
                 outputs=dict(interface.outputs),
@@ -161,6 +162,7 @@ class ToolTurnBuilder:
                     runtime,
                     parameters,
                     {name: value.digest for name, value in input_values.items()},
+                    model=model,
                 ),
             ),
             versions_used=ToolVersionsUsed(
@@ -233,7 +235,9 @@ class ToolTurnBuilder:
                     ),
                 )
             elif isinstance(source, InputSource):
-                bound = _slot_value(view, outline, path, plan, source.input)
+                bound = slot_value(
+                    InputContext(view=view, outline=outline, path=path, plan=plan), source.input
+                )
                 if bound is None:
                     if step.input_slots[source.input].required or declared.required:
                         raise missing_input(
@@ -295,41 +299,25 @@ class ToolTurnBuilder:
             )
 
 
+def _model_identity(interface: ToolInterface, tool_text: str) -> ToolModelIdentity | None:
+    """The model an embedding tool runs, or `None` for a tool that uses none; refuses
+    embeddings over an API, which go through GTA once built (ADR-0020)."""
+    if interface.model_use is ModelUse.NONE:
+        return None
+    model = interface.model
+    if model is None or model.location is not ModelLocation.LOCAL:
+        raise DmwError(
+            ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
+            "Only embedding tools that run a local model from the connector's model folder "
+            "run. Embeddings over an API go through GTA, which is not built yet.",
+            details={
+                "tool": tool_text,
+                "model_use": interface.model_use.value,
+                "model_location": model.location.value if model is not None else None,
+            },
+        )
+    return ToolModelIdentity.model_validate(model.model_dump(mode="json"))
+
+
 def _tool_value(kind: ValueKind, value: JsonValue) -> ToolValue:
     return ToolValue(kind=kind, value=value, digest=tool_value_digest(value))
-
-
-def _slot_value(
-    view: PathView,
-    outline: WorkflowOutline | None,
-    path: Sequence[ThreadEntry],
-    plan: TurnPlan,
-    slot: str,
-) -> tuple[ValueKind, JsonValue, int] | None:
-    """The value bound to a slot: a picked entry's output or the bound part's latest."""
-    if slot in plan.input_entries:
-        number = plan.input_entries[slot]
-        entry = next((item for item in path if item.number == number), None)
-        if entry is None or not isinstance(entry.payload, StepOutputPayload):
-            raise missing_input(slot, "The chosen input entry holds no step output.")
-        kind, value = structured_value(entry.payload.output)
-        return kind, value, number
-    outline_step = (
-        outline.step(plan.step_key) if outline is not None and plan.step_key is not None else None
-    )
-    binding = outline_step.input_bindings.get(slot) if outline_step is not None else None
-    output = view.outputs.get(binding) if binding is not None else None
-    if output is None:
-        return None
-    if output.structured is not None:
-        kind, value = structured_value(output.structured)
-        return kind, value, output.entry
-    return output.kind, output.text or "", output.entry
-
-
-def structured_value(output: StructuredOutput) -> tuple[ValueKind, JsonValue]:
-    """A structured step output as a tool value of its kind."""
-    if isinstance(output, ToolValueOutput):
-        return output.value_kind, output.value
-    dumped: JsonValue = output.model_dump(mode="json", exclude={"output_kind"})
-    return ValueKind(output.output_kind), dumped

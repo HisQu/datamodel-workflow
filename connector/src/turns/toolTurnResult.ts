@@ -29,10 +29,11 @@ type Ending =
 /**
  * The `turn.finished` payload of a tool turn (processes.md P-6). Every declared output, and
  * no other, comes back as a value of its declared kind with its digest; anything else
- * fails the turn. A tool that calls no model contacts no provider. A run the connector
- * stopped (a cancel, or the connector stopping) is `cancelled`. The report names the
- * runtime that ran the tool (with a Python tool's environment) and the SHA-256 of every
- * workspace file it read.
+ * fails the turn. A tool contacts no provider: it uses no model, or an embedding model it
+ * loads from the model folder (vector-search.md V-4). A run the connector stopped (a
+ * cancel, or the connector stopping) is `cancelled`. The report names the runtime that
+ * ran the tool (with a Python tool's environment and an embedding tool's model) and the
+ * SHA-256 of every workspace file it read.
  */
 export function toolTurnFinished(conclusion: ToolTurnConclusion): ToolTurnFinished {
   const ending = endingOf(conclusion);
@@ -41,7 +42,7 @@ export function toolTurnFinished(conclusion: ToolTurnConclusion): ToolTurnFinish
     attempt: conclusion.turn.attempt,
     outcome: ending.outcome,
     tool_run: {
-      runtime: conclusion.result?.runtime ?? conclusion.runtime,
+      runtime: withModel(conclusion.result?.runtime ?? conclusion.runtime, conclusion.turn),
       run_digest: conclusion.turn.tool.run_digest,
       memoized: false,
       outputs: ending.outcome === "completed" ? ending.outputs : {},
@@ -53,6 +54,12 @@ export function toolTurnFinished(conclusion: ToolTurnConclusion): ToolTurnFinish
     started_at: protocolTimestamp(conclusion.startedAt),
     finished_at: protocolTimestamp(conclusion.finishedAt ?? new Date()),
   };
+}
+
+/** The runtime identity with the turn's embedding model, if it names one. */
+export function withModel(runtime: ToolRuntimeIdentity, turn: ToolTurnStart): ToolRuntimeIdentity {
+  const model = turn.tool.model ?? null;
+  return model === null ? runtime : { ...runtime, model };
 }
 
 function endingOf({ turn, result, startMessageId }: ToolTurnConclusion): Ending {

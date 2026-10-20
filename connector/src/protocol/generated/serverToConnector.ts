@@ -336,6 +336,13 @@ export type Name = string;
 export type FileName = string;
 export type Text1 = string;
 export type ToolModelUse = "none" | "embedding";
+export type ToolModelLocation = "local" | "api";
+export type Id = string;
+/**
+ * The checkpoint's full commit ID.
+ */
+export type Revision = string;
+export type Dimension = number;
 export type ValueKind =
   | "text"
   | "choice"
@@ -721,6 +728,10 @@ export interface ToolRunRequest {
   tool: ToolFile;
   runtime: ToolRuntimeKind;
   model_use: ToolModelUse;
+  /**
+   * The model of an embedding tool; absent for `model_use = "none"`.
+   */
+  model?: ToolModelIdentity | null;
   parameters: Parameters;
   inputs: Inputs;
   outputs: Outputs;
@@ -736,6 +747,17 @@ export interface ToolFile {
   name: Name;
   file_name: FileName;
   text: Text1;
+}
+/**
+ * The model an embedding tool uses, as its reviewed header names it (vector-search.md
+ * V-4). The connector hands it to the tool in `request.json`; the tool loads exactly
+ * this checkpoint from `model_folder()`.
+ */
+export interface ToolModelIdentity {
+  location: ToolModelLocation;
+  id: Id;
+  revision: Revision;
+  dimension: Dimension;
 }
 /**
  * Every declared parameter, defaults filled in.

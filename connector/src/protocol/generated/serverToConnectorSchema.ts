@@ -1199,6 +1199,49 @@ export const serverToConnectorSchema: object = {
       "title": "ToolFile",
       "type": "object"
     },
+    "ToolModelIdentity": {
+      "description": "The model an embedding tool uses, as its reviewed header names it (vector-search.md\nV-4). The connector hands it to the tool in `request.json`; the tool loads exactly\nthis checkpoint from `model_folder()`.",
+      "properties": {
+        "location": {
+          "$ref": "#/$defs/ToolModelLocation"
+        },
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*(/[A-Za-z0-9_.-]+)?$",
+          "title": "Id",
+          "type": "string"
+        },
+        "revision": {
+          "description": "The checkpoint's full commit ID.",
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Revision",
+          "type": "string"
+        },
+        "dimension": {
+          "maximum": 65536,
+          "minimum": 1,
+          "title": "Dimension",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "location",
+        "id",
+        "revision",
+        "dimension"
+      ],
+      "title": "ToolModelIdentity",
+      "type": "object"
+    },
+    "ToolModelLocation": {
+      "enum": [
+        "local",
+        "api"
+      ],
+      "title": "ToolModelLocation",
+      "type": "string"
+    },
     "ToolModelUse": {
       "enum": [
         "none",
@@ -1359,6 +1402,18 @@ export const serverToConnectorSchema: object = {
         },
         "model_use": {
           "$ref": "#/$defs/ToolModelUse"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolModelIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The model of an embedding tool; absent for `model_use = \"none\"`."
         },
         "parameters": {
           "description": "Every declared parameter, defaults filled in.",

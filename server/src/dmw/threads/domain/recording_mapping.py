@@ -201,6 +201,7 @@ def with_current_digests(entry: ThreadEntry) -> ThreadEntry:
                 runtime,
                 run.parameters,
                 {name: value.digest for name, value in inputs.items()},
+                model=run.model,
             )
             updated = payload.model_copy(
                 update={"run": run.model_copy(update={"inputs": inputs, "run_digest": digest})}

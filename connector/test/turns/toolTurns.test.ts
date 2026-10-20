@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
@@ -11,11 +12,12 @@ import { checkOutbound } from "../../src/protocol/validation.js";
 import { CombinedSessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { TurnRoute } from "../../src/routes/turnRoute.js";
 import { toolConsentGate, ToolConsentStore, type ToolConsentRequest } from "../../src/tools/consent/toolConsent.js";
+import { localModelSnapshot, toolLocalData } from "../../src/tools/localData.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
 import { eventually, temporaryDirectory, testConfiguration, testServerOrigin } from "../support/fixtures.js";
-import { toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
+import { fictionalLocalModel, toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
 
 const noAgentRoute: TurnRoute = { run: () => Promise.reject(new Error("A tool turn must not reach an agent route.")) };
 
@@ -27,7 +29,10 @@ function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journa
   const consentStore = new ToolConsentStore(temporaryDirectory("tool-consent"));
   const consentRequests: ToolConsentRequest[] = [];
   const journal = TurnJournal.open(journalFile);
-  const tools = new ToolRunner({ dataDirectory: temporaryDirectory("tool-data"), runtimes: [new NodeToolRuntime()], stderrLogBytes: 512, logger: silentLogger });
+  const dataDirectory = temporaryDirectory("tool-data");
+  // The fictional model's checkpoint, as `just embedding-model-fetch` leaves it.
+  fs.mkdirSync(localModelSnapshot(toolLocalData(dataDirectory), fictionalLocalModel), { recursive: true });
+  const tools = new ToolRunner({ dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 512, logger: silentLogger });
   const runner = new TurnRunner({
     serverOrigin: testServerOrigin,
     toolConsent: toolConsentGate(consent, consentStore, (request) => consentRequests.push(request)),
@@ -146,11 +151,26 @@ describe("tool turns on the connector", () => {
 
   it.each([
     ["a tool file that is not its blob", { tamper: (request) => ({ ...request, tool: { ...request.tool, text: `${request.tool.text}\n// changed` } }) }, "turn_input_digest_mismatch"],
-    ["a tool that calls a model", { modelUse: "embedding" }, "tool_runtime_unavailable"],
+    ["an embedding tool over an API (GTA, ADR-0020)", { modelUse: "embedding", model: { ...fictionalLocalModel, location: "api" } }, "tool_runtime_unavailable"],
+    ["an embedding tool that names no model", { modelUse: "embedding" }, "protocol_message_invalid"],
+    ["an embedding tool whose model is not on this PC", { modelUse: "embedding", model: { ...fictionalLocalModel, revision: "f".repeat(40) } }, "tool_runtime_unavailable"],
+    ["a tool that uses no model but names one", { modelUse: "none", model: fictionalLocalModel }, "protocol_message_invalid"],
   ] satisfies [string, ToolTurnOptions, string][])("is refused for %s", (_case, options, code) => {
     const test = setUp();
     test.runner.handleTurnStart(toolTurnStartMessage(options));
     expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: false, problem: { code } });
+  });
+
+  it("runs an embedding tool with a local model: the tool gets the model, contacts no provider, and the run names the model", async () => {
+    const finished = await runToolTurn({ behaviour: "embed", modelUse: "embedding", model: fictionalLocalModel });
+    expect(finished).toMatchObject({ outcome: "completed", provider_contact: "none", problem: null });
+    expect(finished.tool_run.runtime.model).toEqual(fictionalLocalModel);
+    expect(finished.tool_run.outputs["expanded"]?.value).toMatchObject([{ text: "example-org/fictional-embedder@0123456789abcdef0123456789abcdef01234567" }]);
+  });
+
+  it("names no model in the run of a tool that uses none", async () => {
+    const finished = await runToolTurn({});
+    expect(finished.tool_run.runtime).not.toHaveProperty("model");
   });
 
   it("is refused as busy, retriable, when every tool run slot is taken", () => {

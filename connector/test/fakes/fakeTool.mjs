@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { derivedData, modelFolder, readRequest, sdkVersion, writeResult } from "./dmw-tool-sdk.mjs";
+import { derivedData, model, modelFolder, readRequest, sdkVersion, writeResult } from "./dmw-tool-sdk.mjs";
 
 const request = readRequest();
 const { behaviour, outside_file: outsideFile } = request.parameters;
@@ -29,11 +29,15 @@ switch (behaviour) {
   case "expand":
     writeResult({ expanded: request.inputs.units.map((unit) => ({ ...unit, text: unit.text.replaceAll("Kl.", "Kloster") })) });
     break;
+  case "embed":
+    // As a local embedding tool: reads the model it was handed, contacts nothing.
+    writeResult({ expanded: request.inputs.units.map((unit) => ({ ...unit, text: `${model().id}@${model().revision}` })) });
+    break;
   case "undeclared_output":
     writeResult({ expanded: [], extra: true });
     break;
   case "echo":
-    writeResult({ echoed: request.inputs, tool: request.tool, workspace: request.workspace, environment: process.env, sdk_version: sdkVersion });
+    writeResult({ echoed: request.inputs, tool: request.tool, workspace: request.workspace, model: model(), environment: process.env, sdk_version: sdkVersion });
     break;
   case "probe_permissions": {
     const { spawnSync } = await import("node:child_process");

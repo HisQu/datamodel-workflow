@@ -86,7 +86,37 @@ TOOL_FILE_SUFFIXES: Final = tuple(_FILE_SUFFIXES.values())
 class ModelUse(StrEnum):
     NONE = "none"
     EMBEDDING = "embedding"
-    """Calls an embedding model through the connector's loopback endpoint (wave 2)."""
+    """Embeds text with the model its `[model]` table names (vector-search.md V-4)."""
+
+
+class ModelLocation(StrEnum):
+    LOCAL = "local"
+    """The tool loads the model from the connector's model folder (`model_folder()`) and
+    runs it on the host's PC: no route, no key, no payment, no provider contact."""
+    API = "api"
+    """An embedding API. Declared, but refused at preparation and admission until API
+    embeddings go through GTA (ADR-0020)."""
+
+
+ModelId = Annotated[
+    str,
+    StringConstraints(
+        min_length=1, max_length=200, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*(/[A-Za-z0-9_.-]+)?$"
+    ),
+]
+"""A model's ID as its hub names it: `<owner>/<name>` or `<name>`."""
+ModelRevision = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$")]
+"""The exact checkpoint: the model repository's full commit ID."""
+
+
+class ToolModel(DefinitionModel):
+    """The model an embedding tool uses (`[model]`): its identity is part of the reviewed
+    tool version, of every run's frozen input and of its run digest."""
+
+    location: ModelLocation
+    id: ModelId
+    revision: ModelRevision
+    dimension: Annotated[int, Field(ge=1, le=65_536)]
 
 
 class ToolInput(DefinitionModel):
@@ -157,6 +187,8 @@ class ToolContent(DefinitionModel):
     description: ToolDescription
     runtime: ToolRuntime
     model_use: ModelUse
+    model: ToolModel | None = None
+    """Required for `model_use = "embedding"`, absent for `none`."""
     inputs: dict[KeyName, ToolInput] = Field(default_factory=dict, max_length=MAXIMUM_TOOL_VALUES)
     """Empty when the header has no `[inputs.*]` table."""
     parameters: dict[KeyName, ToolParameter] = Field(
@@ -172,6 +204,12 @@ class ToolContent(DefinitionModel):
 
     @model_validator(mode="after")
     def _interface_is_consistent(self) -> Self:
+        if (self.model_use is ModelUse.EMBEDDING) != (self.model is not None):
+            message = (
+                "an embedding tool names its model in a [model] table; a tool with "
+                "model_use 'none' has none"
+            )
+            raise ValueError(message)
         producible = tool_value_kinds()
         for name, output in self.outputs.items():
             if output.kind not in producible:
@@ -199,6 +237,7 @@ class ToolContent(DefinitionModel):
             outputs=MappingProxyType({name: output.kind for name, output in self.outputs.items()}),
             model_use=self.model_use,
             limits=self.limits,
+            model=self.model,
         )
 
     @property
@@ -273,6 +312,8 @@ class ToolInterface:
     model_use: ModelUse
     limits: ToolLimits | None
     """An item tool's own limits; `None` for a built-in tool."""
+    model: ToolModel | None = None
+    """The embedding model of a tool with `model_use = "embedding"`."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -357,6 +398,7 @@ def serialise_tool(item_id: ItemId, tool: ToolContent) -> bytes:
             for name, value in sorted(tool.parameters.items())
         ),
         *((f"outputs.{name}", _fields(value)) for name, value in sorted(tool.outputs.items())),
+        *(() if tool.model is None else (("model", _fields(tool.model)),)),
         ("limits", _fields(tool.limits)),
         *(() if tool.lifecycle is None else ((LIFECYCLE_FIELD, _fields(tool.lifecycle)),)),
     ]

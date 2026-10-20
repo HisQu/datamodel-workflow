@@ -14,7 +14,7 @@ from dmw.content import (
     WorkflowContent,
 )
 from dmw.content.process.tools import parse_tool
-from tests.content.test_process_item_formats import TOOL_FILE
+from tests.content.test_process_item_formats import TOOL_FILE, embedding_tool_file
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -155,6 +155,11 @@ class Proposal:
 
 def expand_tool() -> ItemContent:
     return parse_tool(TOOL_FILE.encode()).content
+
+
+def embedding_tool(location: str = "local") -> ItemContent:
+    """An embedding tool with a fictional model at `location` (`local` or `api`)."""
+    return parse_tool(embedding_tool_file(location).encode()).content
 
 
 def guideline_tool() -> ItemContent:

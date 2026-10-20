@@ -222,6 +222,7 @@ class TurnSender:
             ),
             runtime=runtime,
             model_use=run.model_use,
+            model=run.model,
             parameters=dict(run.parameters),
             inputs=dict(run.inputs),
             outputs={

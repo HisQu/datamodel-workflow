@@ -118,6 +118,7 @@ def test_tool_turn_examples_parse_as_tool_payloads_with_true_digests(variant: st
         tool.runtime,
         dict(tool.parameters),
         {name: value.digest for name, value in tool.inputs.items()},
+        model=tool.model,
     )
     assert finished.payload.tool_run.run_digest == tool.run_digest
 

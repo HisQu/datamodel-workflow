@@ -108,6 +108,14 @@ def model_folder() -> Path:
     return Path(_request_document()["model_folder"])
 
 
+def model() -> dict[str, Any] | None:
+    """An embedding tool's model as its reviewed header names it: `location`, `id`,
+    `revision` (the checkpoint's commit) and `dimension`. Load exactly this checkpoint
+    from `model_folder()`. `None` for a tool that uses no model."""
+    named = _request_document().get("model")
+    return dict(named) if isinstance(named, dict) else None
+
+
 def _derived_folder(*parts: str) -> Path:
     folder = Path(_request_document()["derived_data_folder"]).joinpath(*parts)
     folder.mkdir(parents=True, exist_ok=True)
