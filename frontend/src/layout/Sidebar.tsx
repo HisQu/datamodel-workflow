@@ -13,7 +13,7 @@ import { SIDEBAR_WIDTH_CLASS } from "./sidebarLayout";
 
 interface SidebarProps {
   open: boolean;
-  section: AppSectionId | null;
+  section: AppSectionId;
   onClose: () => void;
 }
 
@@ -34,7 +34,7 @@ export default function Sidebar({ open, section, onClose }: SidebarProps) {
     >
       <div className="app-surface flex h-16 items-center justify-between border-b px-3">
         <p className="app-title truncate text-sm font-semibold">
-          {section === null ? t("app.title") : t(`sections.${section}`)}
+          {t(`sections.${section}`)}
         </p>
         <IconButton onClick={onClose} label={t("shell.closeSidebar")} className="h-8 w-8 shrink-0">
           <ChevronLeftIcon className="h-5 w-5" />

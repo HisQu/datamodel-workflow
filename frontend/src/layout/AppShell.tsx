@@ -19,6 +19,8 @@ export default function AppShell() {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useSidebarOpen();
   const section = sectionOfPath(location.pathname);
+  // Pages outside the sections (projects, items, the profile) have nothing for a sidebar.
+  const sidebarShown = sidebarOpen && section !== null;
 
   return (
     <ProjectProvider>
@@ -26,12 +28,17 @@ export default function AppShell() {
         <CorpusSelectionProvider>
           <ThreadLiveProvider>
             <div className="app-shell flex h-screen overflow-hidden">
-              <TopBar sidebarOpen={sidebarOpen} onOpenSidebar={() => { setSidebarOpen(true); }} />
-              <Sidebar open={sidebarOpen} section={section} onClose={() => { setSidebarOpen(false); }} />
+              <TopBar
+                sidebarOpen={sidebarShown}
+                onOpenSidebar={section === null ? null : () => { setSidebarOpen(true); }}
+              />
+              {section === null ? null : (
+                <Sidebar open={sidebarOpen} section={section} onClose={() => { setSidebarOpen(false); }} />
+              )}
               <main
                 className={classNames(
                   "app-main flex-1 overflow-auto px-6 pt-16 transition-all duration-300 ease-in-out",
-                  sidebarOpen ? SIDEBAR_WIDTH_CLASS.mainOffset : "ml-0",
+                  sidebarShown ? SIDEBAR_WIDTH_CLASS.mainOffset : "ml-0",
                 )}
               >
                 <UnsavedDraftGuard>

@@ -13,7 +13,8 @@ import { SIDEBAR_WIDTH_CLASS } from "./sidebarLayout";
 
 interface TopBarProps {
   sidebarOpen: boolean;
-  onOpenSidebar: () => void;
+  /** `null` on pages without a sidebar. */
+  onOpenSidebar: (() => void) | null;
 }
 
 export default function TopBar({ sidebarOpen, onOpenSidebar }: TopBarProps) {
@@ -26,7 +27,7 @@ export default function TopBar({ sidebarOpen, onOpenSidebar }: TopBarProps) {
         sidebarOpen ? SIDEBAR_WIDTH_CLASS.topBarOffset : "left-0",
       )}
     >
-      {sidebarOpen ? null : (
+      {sidebarOpen || onOpenSidebar === null ? null : (
         <button
           type="button"
           onClick={onOpenSidebar}
