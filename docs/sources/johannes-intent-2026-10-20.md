@@ -474,3 +474,13 @@ After Codex was moved to DMW's dedicated profile, which keeps the user's own MCP
 ## The course after the frontend, then the full app, same day, verbatim
 
 > the 3 lessons course write up on how to use the plattform will need a revisit after all the frontend stuff is done up once more and we can move to the full app implementation all the way when thats done too as the prototype seems in good reach now
+
+## Term alignment enforced by DMW, same day, verbatim
+
+On whether the proposed classes `BullReading` and `GraceExtension` match the historians' taxonomy, and Claude's suggestion to send them back:
+
+> well it should be not just here in chat, that needs to be modelled and enforced through the DMW itself not by us here decided but encodeable in the workflow, how would that be done
+
+On the proposed design (reference vocabularies bound by role, candidates as a required input, mappings and evidence in the ontology, SHACL checks against the reference graph, the decision in review):
+
+> then do that and upgrade the workflow step that way ;)
