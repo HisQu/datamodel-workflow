@@ -130,6 +130,15 @@ def model_graph(modules: Iterable[ModuleGraph]) -> ModelGraph:
     return ModelGraph(modules=module_list, triples=triples, terms=terms)
 
 
+def declared_iris(module: ModuleGraph) -> frozenset[str]:
+    """The IRIs one module types as a class, a property or an individual."""
+    return frozenset(
+        triple.subject.value
+        for triple in module.graph.triples
+        if isinstance(triple.subject, Iri) and _declared_kind(triple) is not None
+    )
+
+
 def _declared_kind(triple: RdfTriple) -> OntologyTermKind | None:
     if triple.predicate != RDF_TYPE or not isinstance(triple.object, Iri):
         return None

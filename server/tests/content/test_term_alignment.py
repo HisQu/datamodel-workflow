@@ -23,6 +23,10 @@ from dmw.content.process.reference_vocabularies import (
     REFERENCE_VOCABULARIES_SCHEMA,
 )
 from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA
+from dmw.content.term_alignment.upstream_modules import (
+    UPSTREAM_MODULES_ROLE,
+    UPSTREAM_MODULES_SCHEMA,
+)
 from dmw.kernel.checks import CannotRunReason, CheckStatus
 from dmw.kernel.dmw_terms import CHANGE_CONTEXT_GRAPH, REFERENCE_VOCABULARIES_GRAPH
 from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -144,10 +148,11 @@ async def _project(
     vocabulary_artifact: str | None = None,
     vocabulary_text: str = REFERENCE_VOCABULARY,
     bind_role_to_module: bool = False,
+    upstream_pins: ItemId | None = None,
 ) -> tuple[ProjectId, ItemId]:
     """A library holding the alignment shapes, and a project that pins it and binds a
     reference vocabulary and its term properties. `bind_role_to_module` binds the role to an
-    item that exists but is no artifact."""
+    item that exists but is no artifact; `upstream_pins` binds an empty pins artifact."""
     library = ProjectId.generate()
     await _merged(
         content,
@@ -196,7 +201,8 @@ async def _project(
             ]
         },
     )
-    view = await _merged(content, project, [CreateItem(descriptor)])
+    pins = [] if upstream_pins is None else [CreateItem(_pins(), item_id=upstream_pins)]
+    view = await _merged(content, project, [CreateItem(descriptor), *pins])
     descriptor_id = new_reference(view, ProjectItemKind.ARTIFACT, "Reference vocabularies").split(
         "@"
     )[0]
@@ -209,6 +215,7 @@ async def _project(
             "roles": {
                 REFERENCE_VOCABULARIES_ROLE: str(module) if bind_role_to_module else descriptor_id,
                 "term_properties": properties,
+                **({} if upstream_pins is None else {UPSTREAM_MODULES_ROLE: str(upstream_pins)}),
             },
         },
     )
@@ -344,3 +351,92 @@ async def test_the_review_lists_a_vocabulary_that_does_not_parse(
     (problem,) = alignments.problems
     assert problem.startswith("Fictional reference: ")
     assert [alignment.term.iri for alignment in alignments.alignments] == [f"{MODEL}Feast"]
+
+
+UPSTREAM_FEAST: Final = f"""{PREFIXES}
+@prefix up: <https://fictional.example/upstream#> .
+up:Feast a owl:Class ; rdfs:label "Feast"@en ; ex:trigger "fest."@la .
+"""
+
+
+def _pins(*modules: ItemId, commit: str = "a" * 40) -> ArtifactContent:
+    pins: list[JsonValue] = [
+        {
+            "module": str(module),
+            "repository": "https://fictional.example/upstream.git",
+            "commit": commit,
+            "path": "src/feast.ttl",
+            "sha256": "0" * 64,
+        }
+        for module in modules
+    ]
+    return _artifact("Upstream modules", UPSTREAM_MODULES_SCHEMA, {"modules": pins})
+
+
+async def test_an_imported_upstream_module_brings_its_terms_past_the_alignment_rules(
+    content_module: ContentModule,
+) -> None:
+    """OMQ-8: a pinned upstream term is not a new term in the change set that pins it."""
+    pins = ItemId.generate()
+    project, _module_id = await _project(content_module, upstream_pins=pins)
+    upstream = ItemId.generate()
+
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Import the fictional upstream module",
+        edits=[
+            CreateItem(_module(UPSTREAM_FEAST), item_id=upstream),
+            ReplaceItem(pins, _pins(upstream)),
+        ],
+        actor=AUTHOR,
+    )
+    alignments = await content_module.term_alignments.change_set_alignments(
+        view.record.change_set_id
+    )
+
+    assert _alignment_result(view).status is CheckStatus.PASSED
+    assert alignments.alignments == ()
+
+
+async def test_an_upstream_module_without_its_pin_or_edited_locally_gets_the_rules(
+    content_module: ContentModule,
+) -> None:
+    pins = ItemId.generate()
+    project, _module_id = await _project(content_module, upstream_pins=pins)
+    upstream = ItemId.generate()
+    unpinned = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Add the module, no pin",
+        edits=[CreateItem(_module(UPSTREAM_FEAST), item_id=ItemId.generate())],
+        actor=AUTHOR,
+    )
+    await _merged(
+        content_module,
+        project,
+        [
+            CreateItem(_module(UPSTREAM_FEAST), item_id=upstream),
+            ReplaceItem(pins, _pins(upstream)),
+        ],
+    )
+    fair = 'up:Fair a owl:Class ; ex:trigger "Fest."@la .\n'
+
+    edited = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Add a term to the pinned module, pin unchanged",
+        edits=[ReplaceItem(upstream, _module(UPSTREAM_FEAST + fair))],
+        actor=AUTHOR,
+    )
+    repinned = await content_module.project_change_sets.propose_change_set(
+        project_id=project,
+        title="Repin the module with the new term",
+        edits=[
+            ReplaceItem(upstream, _module(UPSTREAM_FEAST + fair)),
+            ReplaceItem(pins, _pins(upstream, commit="b" * 40)),
+        ],
+        actor=AUTHOR,
+    )
+
+    assert _alignment_result(unpinned).status is CheckStatus.FAILED
+    (finding,) = _alignment_result(edited).findings
+    assert finding.focus == "<https://fictional.example/upstream#Fair>"
+    assert _alignment_result(repinned).status is CheckStatus.PASSED

@@ -35,6 +35,12 @@ from dmw.content.term_alignment.context_graphs import (
     new_terms,
     reference_vocabularies_graph,
 )
+from dmw.content.term_alignment.upstream_modules import (
+    UPSTREAM_MODULES_ROLE,
+    UpstreamModules,
+    imported_terms,
+    moved_pins,
+)
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -72,14 +78,48 @@ def model_context_graphs(
     reference = reference_vocabularies_graph(bound_vocabularies(context, version))
     if base is None:
         return (reference,)
-    head_model = read_model_graph(context, version)
-    base_model = read_model_graph(
-        context, CollectionVersionRef(collection_id=version.collection_id, commit=base)
+    base_version = CollectionVersionRef(collection_id=version.collection_id, commit=base)
+    added = aligned_new_terms(
+        context,
+        base_version,
+        version,
+        base_model=read_model_graph(context, base_version),
+        head_model=read_model_graph(context, version),
     )
-    change = change_context_graph(
-        new_terms(base_model, head_model), project_trigger_properties(context, version)
-    )
+    change = change_context_graph(added, project_trigger_properties(context, version))
     return (reference, change)
+
+
+def aligned_new_terms(
+    context: ContentContext,
+    base: CollectionVersionRef,
+    head: CollectionVersionRef,
+    *,
+    base_model: ModelGraph,
+    head_model: ModelGraph,
+) -> tuple[str, ...]:
+    """The terms `head` adds that record an alignment: new terms, less those a pinned
+    upstream module brings in the change that adds or moves its pin. Synchronous."""
+    added = new_terms(base_model, head_model)
+    pinned = moved_pins(upstream_modules(context, base), upstream_modules(context, head))
+    if not pinned:
+        return added
+    imported = imported_terms(head_model, pinned)
+    return tuple(iri for iri in added if iri not in imported)
+
+
+def upstream_modules(
+    context: ContentContext, version: CollectionVersionRef
+) -> UpstreamModules | None:
+    """The pins the project binds to `upstream_modules`; `None` if it binds none, or if
+    the artifact cannot be read, so that every new term gets the rules. Synchronous."""
+    bound = _bound_artifact(context, version, UPSTREAM_MODULES_ROLE)
+    if bound is None or isinstance(bound, _Unreadable):
+        return None
+    try:
+        return UpstreamModules.model_validate(bound[1].content.content)
+    except ValidationError:
+        return None
 
 
 def bound_vocabularies(
@@ -176,7 +216,13 @@ class TermAlignmentService:
 
         def read() -> ChangeSetAlignments:
             head_model = read_model_graph(self._context, head)
-            added = new_terms(read_model_graph(self._context, base), head_model)
+            added = aligned_new_terms(
+                self._context,
+                base,
+                head,
+                base_model=read_model_graph(self._context, base),
+                head_model=head_model,
+            )
             vocabularies = bound_vocabularies(self._context, head)
             problems = [
                 f"{vocabulary.name}: {vocabulary.problem}"

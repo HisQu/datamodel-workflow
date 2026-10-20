@@ -223,6 +223,17 @@ A run with no change set (a base the conflict check compares with) gets no chang
 a project that binds no reference vocabulary gets an empty reference graph. Both graphs are
 derived per run, never stored.
 
+**Pinned upstream modules** (built provisionally 2026-10-20 for the RG ontology move,
+OM-P-2 and OMQ-8 in [ontology-move.md](../demo/rg/ontology-move.md), awaiting Johannes). A
+project that builds on another team's ontology records each module item's upstream file
+(repository, commit, path, SHA-256, licence) in an artifact of schema
+`dmw-upstream-modules/1`, bound by the role `upstream_modules`
+(`content/term_alignment/upstream_modules.py`). In the change set that adds or moves a
+module's pin (an import or a repin), the terms that module declares are not `dmwt:NewTerm`:
+they are the upstream owner's, and aligning them is a later Workflow run. A change set that
+edits a pinned module without moving its pin gets every rule, so a local edit cannot slip a
+term past them. An unreadable pins artifact exempts nothing.
+
 **Library model shapes.** A pinned library's shapes and questions with `graph: model` join
 the project's model request, as its process checks already do (PG-5), so a generic shape is
 written once in the library and checks every project that pins it.
