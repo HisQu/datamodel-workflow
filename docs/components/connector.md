@@ -517,6 +517,12 @@ DMW does not read the login files. For local setup, use
 `just configure-local native "C:/Users/your-name/.claude-balanced"`, or
 `uv run --no-project --python 3.13 scripts/local_setup.py configure-local --claude-config-dir "C:/Users/your-name/.claude-balanced"`.
 This option has no shared default and is preserved when local setup runs again.
+The folder must hold a stored login: a session that signs in through environment variables
+(a harness's `ANTHROPIC_*` values) leaves none, and the connector does not forward those,
+so every turn fails with "Authentication required" (2026-10-20). Prefer
+`profile = "dedicated"` and sign in once into `agent-profiles/claude-code` with
+`claude auth login`; it works without a local browser, since the sign-in page shows a code
+to paste back.
 
 Every provider of [ADR-0019's scope](../adr/0019-agent-runtime-port.md#acceptance-and-provider-scope-2026-10-20)
 is configured by `just configure-local` (`scripts/templates/connector.local.toml`); none is
