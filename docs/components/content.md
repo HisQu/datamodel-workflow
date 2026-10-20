@@ -369,7 +369,31 @@ Competency questions live in DMW (Q-23). File `dmw-competency-question/1`, canon
   N results" as a pass.
 - Tags are sorted, unique and trimmed. The query is not parsed on save: the check engine
   decides what SPARQL it accepts, and an invalid query is reported by the check.
-- Importing the CQ Manager's export once (Q-23) is a later step that produces these items.
+- Importing the CQ Manager's export once (Q-23) produces these items through a curator-reviewed change set.
+
+#### As built: CQ Manager import (FR-MODEL-3, C-7; 2026-10-20)
+
+The implementation brief authorizes a one-time import through the existing review
+machinery. `POST /api/projects/{project_id}/content/competency-question-imports`
+accepts the frontend CSV download and an explicit `export_date`. It requires
+`propose_change`, validates the entire export, then proposes ordinary project item
+creates. It never merges or writes the imported questions to main.
+
+The CSV must include question text and original ID. Optional example answer, tags
+and SPARQL map to the existing item fields. The frontend download currently omits
+SPARQL; an optional `SPARQL` column supports a separately prepared snapshot.
+`provenance` is optional on existing questions and versioned with imported ones:
+source system (`CQ Manager`), export date, original ID, and other exported columns.
+Source authors, ratings and status text do not become DMW review decisions.
+
+Original IDs already in main or open/sent-back proposals are skipped. A repeated
+export returns null and opens no proposal. Existing IDs are never overwritten by
+later exports. A scrapped proposal can be imported again. The server handles batch
+identity checks because the current tool sandbox proposal contract targets one item.
+See [the source pins, format and client](../../tools/cq-manager/README.md).
+Tests cover native CSV mapping, optional SPARQL, provenance round trips, malformed
+input, authorization, no direct main write, curator merge and repeated imports
+before and after merge. Only invented data is used.
 
 ### D-11 · One combined version
 

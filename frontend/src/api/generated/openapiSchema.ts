@@ -869,6 +869,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/competency-question-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose a CQ Manager CSV import for curator review; null if already imported */
+        post: operations["import_questions_api_projects__project_id__content_competency_question_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/corpus-change-sets": {
         parameters: {
             query?: never;
@@ -3054,6 +3071,7 @@ export interface components {
              */
             kind: "competency_question";
             question: components["schemas"]["QuestionText"];
+            provenance?: components["schemas"]["QuestionProvenance"] | null;
             /**
              * Sparql
              * @description SPARQL 1.1 query that answers the question; checked by the check engine.
@@ -5936,6 +5954,36 @@ export interface components {
              * @description The provider's wait, for `rate_limited` and some `insufficient_credits`.
              */
             retry_after_seconds: number | null;
+        };
+        /** QuestionImportBody */
+        QuestionImportBody: {
+            /** Csv */
+            csv: string;
+            /**
+             * Export Date
+             * Format: date
+             */
+            export_date: string;
+        };
+        /** QuestionProvenance */
+        QuestionProvenance: {
+            /**
+             * Source System
+             * @default CQ Manager
+             * @constant
+             */
+            source_system: "CQ Manager";
+            /**
+             * Export Date
+             * Format: date
+             */
+            export_date: string;
+            /** Original Id */
+            original_id: string;
+            /** Source Fields */
+            source_fields?: {
+                [key: string]: string;
+            };
         };
         QuestionText: string;
         /** RdfItemBody */
@@ -12544,6 +12592,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChangeSetViewBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict` (the change set moved; read it again) or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `rdf_syntax_invalid` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    import_questions_api_projects__project_id__content_competency_question_imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionImportBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeSetViewBody"] | null;
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

@@ -13,6 +13,7 @@ from dmw.api.routes.content.corpus_change_sets import corpus_change_sets_router
 from dmw.api.routes.content.discussions import discussions_router
 from dmw.api.routes.content.ontology import ontology_router
 from dmw.api.routes.content.project_content import project_content_router
+from dmw.api.routes.content.question_imports import question_imports_router
 from dmw.api.routes.content.references import references_router
 from dmw.api.routes.content.reviews import reviews_router
 from dmw.api.routes.content.workflow_saves import workflow_saves_router
@@ -22,6 +23,7 @@ CONTENT_ROUTERS: Final = (
     references_router,
     project_content_router,
     change_sets_router,
+    question_imports_router,
     corpus_change_sets_router,
     reviews_router,
     discussions_router,

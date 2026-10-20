@@ -27,6 +27,7 @@ from dmw.content.process.steps import StepContent
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.question_provenance import QuestionProvenance
 from dmw.kernel.checks import (
     AtLeastOneSolution,
     BooleanAnswer,
@@ -116,6 +117,7 @@ type ExpectedResult = Annotated[
 class CompetencyQuestionContent(ContentModel):
     kind: Literal["competency_question"]
     question: QuestionText
+    provenance: QuestionProvenance | None = None
     sparql: str | None = Field(
         min_length=1,
         max_length=100_000,

@@ -32,11 +32,12 @@ done by reading the tree on 2026-10-20, not by running it.
 
 ## 1. Content and versioning
 
+FR-MODEL-3 is met by the one-time reviewed CSV import; see [acceptance notes](acceptance-notes.md).
+
 | Item | Source | State | Depends on |
 |---|---|---|---|
 | FR-VERSION-8: mirror the Git repositories to an external host; pushes come back as proposals | requirements §6.3, §11 "after the MVP"; ADR-0003 | not started | deprecating v1 (§9); Q-5 |
 | FR-WF-5: one Workflow over many documents (batch) | requirements §6.4; [mvp2/scope.md](mvp2/scope.md) "out of scope" | partial: one runner for all; corpus-wide runs not built | the orchestrator (§5); source scopes (§4) |
-| FR-MODEL-3: import the CQ Manager's export once | requirements §6.2; [content.md D-10](components/content.md#d-10--competency-questions) | partial: competency questions built; the import is "a later step" | an export file from the CQ Manager |
 | Corpus agnosticism: check that the app works on any text corpus, against the original intent | [statement "On corpus agnosticism"](sources/johannes-intent-2026-10-20.md#on-corpus-agnosticism-before-testing-mvp-2-same-day-verbatim); FR-CORPUS-1; A2-7 | built for RG and annual reports; the check against the original intent is asked for | a third, differently shaped corpus |
 | ADR-0008: processes pin their definitions and bind data through typed selectors | [ADR index](adr/README.md) | open: proposed (revised 2026-10-20), built as described | Johannes's acceptance |
 | ADR-0012: every identifier is an IRI under one configured base | ADR index | open: proposed, built in M6 | Q-34, Q-77, Q-27 (FAIR details) |

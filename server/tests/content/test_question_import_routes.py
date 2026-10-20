@@ -1,0 +1,89 @@
+"""A fictional export becomes a reviewed change set, never a direct main write."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+from fastapi.testclient import TestClient
+
+from dmw.api.application import create_app
+from tests.accounts.support import CREATOR_CURATES_NOTHING
+from tests.content.mongo_support import (
+    M2_TEST_DATABASE_PREFIX,
+    drop_test_database,
+    mongo_test_settings,
+)
+from tests.content.test_change_set_routes import _assign_curator, _project_with_reader
+from tests.content.test_question_imports import FIXTURE
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+pytestmark = pytest.mark.mongo_integration
+
+
+@pytest.fixture
+def client(tmp_path: Path) -> Iterator[TestClient]:
+    settings = mongo_test_settings(
+        tmp_path,
+        database_prefix=M2_TEST_DATABASE_PREFIX,
+        extra_configuration=CREATOR_CURATES_NOTHING,
+    )
+    try:
+        with TestClient(create_app(settings)) as test_client:
+            yield test_client
+    finally:
+        drop_test_database(settings)
+
+
+def test_import_requires_permission_proposes_then_skips_pending_and_merged_ids(
+    client: TestClient,
+) -> None:
+    project, admin, admin_id, reader = _project_with_reader(client)
+    route = f"/api/projects/{project}/content/competency-question-imports"
+    body = {"csv": FIXTURE.read_text(encoding="utf-8"), "export_date": "2026-10-20"}
+    assert client.post(route, headers=reader, json=body).status_code == 403
+    proposal = client.post(route, headers=admin, json=body)
+    assert proposal.status_code == 200, proposal.text
+    view = proposal.json()
+    assert view["change_set"]["state"] == "open"
+    assert len(view["items"]) == 2
+    listing = client.get(f"/api/projects/{project}/content/items", headers=admin).json()
+    assert listing["total_item_count"] == 0
+    assert client.post(route, headers=admin, json=body).json() is None
+    _assign_curator(client, admin, project, admin_id, "competency_question")
+    change_set = f"/api/content/change-sets/{view['change_set']['change_set_id']}"
+    merged = client.post(
+        f"{change_set}/merge",
+        headers=admin,
+        json={
+            "reviewed_head": view["head"],
+            "reason": "Reviewed fictional questions.",
+        },
+    )
+    assert merged.status_code == 200, merged.text
+    # Import is one-time by original ID, even if a later snapshot edits the wording/date.
+    body["export_date"] = "2026-10-21"
+    body["csv"] = body["csv"].replace("Which dragons", "Which invented dragons")
+    assert client.post(route, headers=admin, json=body).json() is None
+    listing = client.get(f"/api/projects/{project}/content/items", headers=admin).json()
+    assert listing["total_item_count"] == 2
+    opened = client.get(f"/api/content/items/{listing['items'][0]['reference']}", headers=admin)
+    assert (
+        opened.json()["competency_question"]["provenance"]["original_id"]
+        == "00000000-0000-4000-8000-000000000001"
+    )
+
+
+def test_bad_row_leaves_no_content_or_proposal(client: TestClient) -> None:
+    project, admin, _, _ = _project_with_reader(client)
+    response = client.post(
+        f"/api/projects/{project}/content/competency-question-imports",
+        headers=admin,
+        json={"csv": "Question,ID\nValid,one\n,second\n", "export_date": "2026-10-20"},
+    )
+    assert response.status_code == 422, response.text
+    assert client.get(f"/api/projects/{project}/content", headers=admin).status_code == 404
+    assert client.get(f"/api/projects/{project}/content/change-sets", headers=admin).json() == []

@@ -163,3 +163,31 @@ announces annotations for milestone M3 (annotations show in the Threads that mad
 SKOS annotations (`skos:definition`, `skos:example`, `skos:prefLabel`) no longer show as
 information findings of their own; prompt, skill and artifact texts show a line diff in the
 review. Screenshots were not retaken.
+
+
+## Import competency questions from the CQ Manager
+
+Use only the invented Cloudvale fixture at
+`server/tests/content/fixtures/cq-manager-fictional.csv`. It matches the CQ Manager's
+English CSV download with Question, ID, Tags and Example answer selected; it also
+includes fictional author labels and links. No CQ Manager instance is needed.
+
+1. Copy the demo project's UUID from DMW. Run from `v2/` (use the configured server
+   URL and the fictional curator's email):
+
+   ```powershell
+   python tools/cq-manager/import_questions.py --server http://127.0.0.1:8000 --project <project-UUID> --email ada.fictional@example.invalid --export-date 2026-10-20 --file server/tests/content/fixtures/cq-manager-fictional.csv
+   ```
+
+2. Enter the fictional DMW password at the prompt. Open **Reviews** and the new
+   **Import competency questions from the CQ Manager** change set. It proposes two
+   questions. Inspect their example answers, tags and source provenance. Main still
+   has no imported questions.
+3. Run the command again: it reports no new original IDs, even while review is pending.
+4. As a curator of competency questions, review and merge the proposal. The two items
+   now have fixed versions and can be edited through normal DMW change sets.
+5. Run it once more: no duplicate items or new proposal. This is a one-time migration
+   (C-7); DMW has no live connection to the CQ Manager.
+
+The native download omits SPARQL. Optional queries can be supplied in a `SPARQL`
+column; the mapping is tested separately. See [format and limits](../../../../tools/cq-manager/README.md).

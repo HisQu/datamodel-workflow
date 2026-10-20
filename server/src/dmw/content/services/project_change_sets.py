@@ -21,6 +21,7 @@ from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_pat
 from dmw.content.project.project_repository import required_blob
 from dmw.content.services.check_runs import run_checks_at
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.question_imports import propose_question_import
 from dmw.content.versioning.ports import CommitDescription
 from dmw.content.versioning.repository_layout import (
     ChangeSetArchiveOutcome,
@@ -32,6 +33,7 @@ from dmw.kernel.ids import ItemId
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from datetime import date
 
     from dmw.content.conflicts.conflict_checker import ConflictChecker
     from dmw.content.conflicts.model import ConflictCheckRun
@@ -68,6 +70,19 @@ class ProjectChangeSetService:
         self._change_sets = change_sets
         self._project_content = project_content
         self._conflicts = conflicts
+
+    async def propose_question_import(
+        self, *, project_id: ProjectId, actor: UserId, csv: str, export_date: date
+    ) -> ChangeSetView | None:
+        return await propose_question_import(
+            self._context,
+            self._project_content,
+            self,
+            project_id=project_id,
+            actor=actor,
+            csv=csv,
+            export_date=export_date,
+        )
 
     async def propose_change_set(
         self,

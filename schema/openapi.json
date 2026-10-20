@@ -5540,6 +5540,144 @@
         }
       }
     },
+    "/api/projects/{project_id}/content/competency-question-imports": {
+      "post": {
+        "tags": [
+          "change sets"
+        ],
+        "summary": "Propose a CQ Manager CSV import for curator review; null if already imported",
+        "operationId": "import_questions_api_projects__project_id__content_competency_question_imports_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionImportBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ChangeSetViewBody"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Import Questions Api Projects  Project Id  Content Competency Question Imports Post"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`content_version_conflict` (the change set moved; read it again) or `illegal_state_transition`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `rdf_syntax_invalid` or `invalid_value`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/corpus-change-sets": {
       "get": {
         "tags": [
@@ -16764,6 +16902,16 @@
           "question": {
             "$ref": "#/components/schemas/QuestionText"
           },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sparql": {
             "anyOf": [
               {
@@ -24275,6 +24423,63 @@
           "retry_after_seconds"
         ],
         "title": "ProviderRouteStatus"
+      },
+      "QuestionImportBody": {
+        "properties": {
+          "csv": {
+            "type": "string",
+            "maxLength": 5000000,
+            "minLength": 1,
+            "title": "Csv"
+          },
+          "export_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Export Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "csv",
+          "export_date"
+        ],
+        "title": "QuestionImportBody"
+      },
+      "QuestionProvenance": {
+        "properties": {
+          "source_system": {
+            "type": "string",
+            "const": "CQ Manager",
+            "title": "Source System",
+            "default": "CQ Manager"
+          },
+          "export_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Export Date"
+          },
+          "original_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Original Id"
+          },
+          "source_fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Source Fields"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "export_date",
+          "original_id"
+        ],
+        "title": "QuestionProvenance"
       },
       "QuestionText": {
         "type": "string",

@@ -28,7 +28,8 @@ class StoredCompetencyQuestion:
 
 
 def serialise_competency_question(item_id: ItemId, content: CompetencyQuestionContent) -> bytes:
-    fields: dict[str, JsonValue] = content.model_dump(mode="json", exclude={_KIND_FIELD})
+    exclude = {_KIND_FIELD} if content.provenance is not None else {_KIND_FIELD, "provenance"}
+    fields: dict[str, JsonValue] = content.model_dump(mode="json", exclude=exclude)
     return canonical_json_bytes(
         {**fields, "format": COMPETENCY_QUESTION_FORMAT, "item_id": str(item_id)}
     )
