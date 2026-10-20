@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listForks } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../app/appPaths";
+import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { formatThreadEntryRef, parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -21,8 +22,9 @@ interface ThreadHeaderProps {
 
 /** Title, status, host and connector, where the Thread came from and what forked from it. */
 export default function ThreadHeader({ status, connectorOnline, lastEntryNumber, actions }: ThreadHeaderProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { threadId, overview, nameOf } = useThreadContext();
+  const imported = overview.importedExample;
   const parent = overview.parent === null ? null : parseThreadEntryRef(overview.parent);
   const route = overview.settings.route;
   const connector =
@@ -45,6 +47,15 @@ export default function ThreadHeader({ status, connectorOnline, lastEntryNumber,
         <span>{route === null ? t("threads.header.noRoute") : routeLabel(route, t)}</span>
         <CopyReference reference={formatThreadEntryRef({ threadId, number: lastEntryNumber })} />
       </p>
+      {imported === null ? null : (
+        <p className="app-text-muted text-xs" role="note">
+          {t("threads.header.importedExample", {
+            date: formatDateTime(imported.recordedAt, i18n.resolvedLanguage),
+            model: imported.model,
+            connector: imported.connectorVersion,
+          })}
+        </p>
+      )}
       {parent === null ? null : (
         <p className="app-text-muted text-xs">
           {t("threads.header.forkOf")}{" "}

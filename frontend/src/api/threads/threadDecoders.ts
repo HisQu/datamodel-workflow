@@ -96,6 +96,15 @@ export interface ThreadOverview {
   readonly openHumanStepEntry: number | null;
   /** Text that addresses the agent in a message, compared ignoring case (T-6, Q-64). */
   readonly agentMention: string;
+  /** Set when the Thread is a saved example run imported from a recording, not run here. */
+  readonly importedExample: ImportedExample | null;
+}
+
+/** When and with what an imported example Thread was recorded (Thread import). */
+export interface ImportedExample {
+  readonly recordedAt: string;
+  readonly model: string;
+  readonly connectorVersion: string;
 }
 
 /**
@@ -182,6 +191,17 @@ export function decodeThreadOverview(body: unknown): ThreadOverview {
     openTurn: openTurn === null ? null : decodeOpenTurn(readObject(openTurn, "open turn")),
     openHumanStepEntry: readNullableInteger(thread, "open_human_step_entry"),
     agentMention: readString(thread, "agent_mention"),
+    importedExample: decodeImportedExample(thread["imported_example"]),
+  };
+}
+
+function decodeImportedExample(value: unknown): ImportedExample | null {
+  if (value === undefined || value === null) return null;
+  const example = readObject(value, "imported example");
+  return {
+    recordedAt: readString(example, "recorded_at"),
+    model: readString(example, "model"),
+    connectorVersion: readString(example, "connector_version"),
   };
 }
 

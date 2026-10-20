@@ -1034,6 +1034,7 @@
     },
     "header": {
       "host": "Host: {{host}}",
+      "importedExample": "Gespeicherter Beispiellauf, aufgezeichnet am {{date}} mit {{model}} (Connector {{connector}}). Seine Züge liefen bei der Aufzeichnung; hier wurde nichts erneut ausgeführt.",
       "noConnector": "Kein Connector verbunden",
       "connectorOnline": "Connector online",
       "connectorOffline": "Connector offline",

@@ -1034,6 +1034,7 @@
     },
     "header": {
       "host": "Host: {{host}}",
+      "importedExample": "Saved example run, recorded {{date}} with {{model}} (connector {{connector}}). Its turns ran when it was recorded; nothing here ran them again.",
       "noConnector": "No connector attached",
       "connectorOnline": "Connector online",
       "connectorOffline": "Connector offline",
