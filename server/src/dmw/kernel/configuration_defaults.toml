@@ -11,6 +11,10 @@
 # Interface the HTTP server listens on. Containers set 0.0.0.0.
 host = "127.0.0.1"
 port = 8000
+# Serve the interactive API docs and the OpenAPI schema (/api/docs, /api/redoc,
+# /api/openapi.json). Off by default, so a hosted DMW does not publish them;
+# `just configure-local` turns them on for local use.
+api_documentation = false
 # Proxies whose X-Forwarded-For header names the client's address, which throttling uses:
 # addresses or networks, never "*" on a server (it lets any client name any address).
 # None by default. `just configure-local` trusts the web app's dev server (127.0.0.1);

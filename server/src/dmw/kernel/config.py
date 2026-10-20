@@ -75,6 +75,8 @@ class SettingsSection(BaseModel):
 class ServerSettings(SettingsSection):
     host: str = Field(min_length=1)
     port: int = Field(ge=1, le=65535)
+    api_documentation: bool
+    """Serve /api/docs, /api/redoc and /api/openapi.json. Off where DMW is hosted."""
     trusted_proxy_addresses: tuple[str, ...]
     """Proxies whose `X-Forwarded-For` names the client address (uvicorn's
     `forwarded_allow_ips`): addresses or networks; none by default. `*` trusts every peer,

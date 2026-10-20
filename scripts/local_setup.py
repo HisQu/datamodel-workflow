@@ -280,6 +280,8 @@ def _server_configuration(
 
 [server]
 port = {ports.server}
+# The interactive API docs at /api/docs, for local use only.
+api_documentation = true
 # The web app's dev server forwards the API from here; it names the browser's address.
 trusted_proxy_addresses = ["127.0.0.1"]
 
@@ -327,6 +329,8 @@ def _compose_environment(setup_token: str, origin: str, credentials: MongoCreden
 # Read by compose.yaml for the server container (README.md, Path B).
 # Written by `just configure-local`. Git ignores this folder. Secret: never share it.
 DMW_MONGO__CONNECTION_URL={credentials.dmw_connection_url("mongo:27017")}
+# The interactive API docs at /api/docs, for local use only; remove where DMW is hosted.
+DMW_SERVER__API_DOCUMENTATION=true
 DMW_ACCOUNTS__FIRST_ADMINISTRATOR_SETUP_TOKEN={setup_token}
 DMW_ACCOUNTS__SESSION_COOKIE__NAME={_session_cookie_name(origin)}
 """

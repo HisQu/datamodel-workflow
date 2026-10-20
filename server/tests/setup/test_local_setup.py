@@ -150,6 +150,7 @@ def test_compose_mongodb_gets_generated_credentials_that_are_never_printed(
     assert re.fullmatch(r"[0-9a-f]{48}", mongo["MONGO_INITDB_ROOT_PASSWORD"])
     assert password != mongo["MONGO_INITDB_ROOT_PASSWORD"]
     assert mongo["MONGO_DMW_DATABASE"] == "dmw"
+    assert server["DMW_SERVER__API_DOCUMENTATION"] == "true"
     assert server["DMW_MONGO__CONNECTION_URL"] == (
         f"mongodb://dmw:{password}@mongo:27017/dmw?authSource=dmw"
     )
@@ -168,6 +169,7 @@ def test_path_a_keeps_a_connection_url_with_a_login(setup: ModuleType) -> None:
     configuration = setup.SERVER_CONFIGURATION_FILE.read_text(encoding="utf-8")
     assert tomllib.loads(configuration)["mongo"]["connection_url"] == "mongodb://127.0.0.1:27017"
     assert tomllib.loads(configuration)["server"]["trusted_proxy_addresses"] == ["127.0.0.1"]
+    assert tomllib.loads(configuration)["server"]["api_documentation"] is True, "local only"
     with_login = "mongodb://dmw:fictional-password@127.0.0.1:27017/dmw?authSource=dmw"
     setup.SERVER_CONFIGURATION_FILE.write_text(
         configuration.replace("mongodb://127.0.0.1:27017", with_login), encoding="utf-8"

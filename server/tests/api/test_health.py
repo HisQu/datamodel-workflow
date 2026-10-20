@@ -50,8 +50,7 @@ def test_ready_when_mongo_is_reachable(reachable_mongo_settings: DmwSettings) ->
 
 
 def test_openapi_documents_problem_details(unreachable_mongo_settings: DmwSettings) -> None:
-    with TestClient(create_app(unreachable_mongo_settings)) as client:
-        schema = client.get("/api/openapi.json").json()
+    schema = create_app(unreachable_mongo_settings).openapi()
 
     readiness_responses = schema["paths"]["/api/health/ready"]["get"]["responses"]
     assert PROBLEM_JSON_MEDIA_TYPE in readiness_responses["503"]["content"]
@@ -62,8 +61,9 @@ def test_routes_live_under_api_and_public_iris_keep_their_path(
     unreachable_mongo_settings: DmwSettings,
 ) -> None:
     """One public origin (Q-35): the web server forwards /api and /id unchanged."""
-    with TestClient(create_app(unreachable_mongo_settings)) as client:
-        paths = set(client.get("/api/openapi.json").json()["paths"])
+    application = create_app(unreachable_mongo_settings)
+    paths = set(application.openapi()["paths"])
+    with TestClient(application) as client:
         assert client.get("/health/live").status_code == 404
         assert client.get("/mcp").status_code == 404
         assert client.get("/api/mcp").status_code == 405

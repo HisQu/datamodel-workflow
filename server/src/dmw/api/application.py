@@ -29,6 +29,7 @@ from dmw.api.routes.content import CONTENT_ROUTERS
 from dmw.api.routes.data import DATA_ROUTERS, identifiers_router
 from dmw.api.routes.process_authoring import PROCESS_AUTHORING_ROUTERS
 from dmw.api.routes.threads import THREADS_ROUTERS
+from dmw.api.security_headers import SecurityHeadersMiddleware
 from dmw.api.threads_ports import (
     AccountsConnectorIdentity,
     AccountsParticipantDirectory,
@@ -166,17 +167,25 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 await threads.connector_hub.shut_down()
                 await accounts.email_outbox.wait_until_sent(EMAIL_SHUTDOWN_GRACE_SECONDS)
 
+    documentation = settings.server.api_documentation
+    documentation_pages = (api_path("/docs"), api_path("/redoc"), api_path("/docs/oauth2-redirect"))
     application = FastAPI(
         title=API_TITLE,
         version=version(DISTRIBUTION_NAME),
         lifespan=lifespan,
         responses={500: problem_response_documentation("Unexpected server error.")},
-        docs_url=api_path("/docs"),
-        redoc_url=api_path("/redoc"),
-        swagger_ui_oauth2_redirect_url=api_path("/docs/oauth2-redirect"),
-        openapi_url=api_path("/openapi.json"),
+        # The interactive docs and the schema, only where configured (security review L-1).
+        # `dmw-export-openapi` writes the schema without them.
+        docs_url=documentation_pages[0] if documentation else None,
+        redoc_url=documentation_pages[1] if documentation else None,
+        swagger_ui_oauth2_redirect_url=documentation_pages[2] if documentation else None,
+        openapi_url=api_path("/openapi.json") if documentation else None,
     )
     application.add_middleware(RequestContextMiddleware)
+    application.add_middleware(
+        SecurityHeadersMiddleware,
+        documentation_pages=documentation_pages if documentation else (),
+    )
     register_framework_error_handlers(application)
     for router in (
         health_router,

@@ -44,7 +44,16 @@ Every route is under `/api` (Q-35): `/api/accounts/...`, `/api/projects/...`,
 `/api/content/...`, `/api/threads/...`, the sockets `/api/threads/live` and
 `/api/connectors/live`, and the MCP endpoint `/api/mcp`. The only exception are the public
 IRIs at the path of `data.identifiers.iri_base` (`/id/...`, ADR-0012), which must resolve
-as published. OpenAPI: `/api/docs` and `/api/openapi.json`.
+as published. OpenAPI: `/api/docs`, `/api/redoc` and `/api/openapi.json`, served only with
+`server.api_documentation = true`. The default is off, so a hosted DMW does not publish
+them; `just configure-local` turns them on for local use. The schema itself is always in
+`schema/openapi.json` (`dmw-export-openapi`).
+
+Every server response carries `X-Content-Type-Options: nosniff`, `Referrer-Policy:
+no-referrer`, `X-Frame-Options: DENY` and a content policy that forbids loading, running
+and framing (`default-src 'none'; frame-ancestors 'none'`); the docs pages, which load
+Swagger UI from a CDN, get no content policy (`dmw.api.security_headers`). The web app's
+own headers and HSTS come from the `web` container (`frontend/nginx.conf`).
 
 Health checks:
 
