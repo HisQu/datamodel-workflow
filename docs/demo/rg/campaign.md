@@ -109,6 +109,10 @@ roadmap.
 - **Reuse first.** Every new item says what it reuses; a new item that duplicates an existing one is sent back. The "possible duplicate" check runs on every change set.
 - **Reusable output.** Merged generic items are exported with `dmw-seed-export` into
   `server/seed/library/`; RG keeps only its bindings.
+- **Governed as a data model.** Follows
+  [process-governance.md](../../components/process-governance.md) once accepted: its
+  conventions (GW-0) from the start, its process shapes and questions as soon as they
+  exist.
 
 ## Audit checklist for each change set (curator)
 

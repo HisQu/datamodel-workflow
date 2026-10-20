@@ -26,3 +26,4 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0018](0018-curated-artifacts-and-local-derived-data.md) | Curated artifacts are reviewed items in Git; derived data is content-addressed, local-first and rebuildable | proposed | 2026-10-20 |
 | [0019](0019-agent-runtime-port.md) | The connector runs agents behind one agent-runtime port; ACP stays the runtime, T3 Code is a later candidate behind it | accepted | 2026-10-19 |
 | [0020](0020-llm-api-access-through-gta.md) | LLM API calls go through GTA, run by the connector as a pinned sidecar; DMW's TypeScript API clients are removed | accepted | 2026-10-20 |
+| [0021](0021-the-process-library-is-a-governed-data-model.md) | The process library is a governed data model: one vocabulary, a derived process graph, reviewed shapes, library pins with role bindings, and a lifecycle | proposed | 2026-10-20 |

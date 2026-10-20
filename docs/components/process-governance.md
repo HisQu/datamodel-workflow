@@ -1,0 +1,516 @@
+# C-B4b · Process governance: the process library as a governed data model
+
+Status: proposed, 2026-10-20 · Owners: module B (vocabulary, process graph, lifecycle,
+bindings, libraries), module D (check engine, unchanged; RO-Crate packaging later),
+module A (curation rules, library access) · Decision record:
+[ADR-0021](../adr/0021-the-process-library-is-a-governed-data-model.md) · Extends
+[processes.md](processes.md), [skills.md](skills.md) and
+[content.md D-13](content.md#d-13--checks-on-change-sets); changes to them are only
+proposed, in [Proposed changes to other specs](#proposed-changes-to-other-specs)
+
+Johannes ([2026-10-20](../sources/johannes-intent-2026-10-20.md#the-process-library-as-its-own-data-model-same-day-verbatim)):
+"its kinda like with the ontology for consistency and good data modelling, the same kind
+of primitives and thoughts apply also to the datamodel workflow and all the data in it
+itself, its kinda like its own data model if we think about it. Can you make sure we
+govern and have the process in a way structured that we can reliably scale it"
+
+This document treats DMW's own process items the way DMW treats an ontology: an explicit
+model with a vocabulary, a graph per version, shapes and competency questions that run as
+checks, modules with a dependency direction, a deprecation lifecycle, written conventions,
+and curators per module.
+
+## Responsibility
+
+Make the process library a data model that stays consistent as it grows: describe every
+process item and relation in one vocabulary, derive a process graph for every content
+version, check every change against reviewed shapes and questions, let projects reuse
+library items by binding roles instead of copying, and retire items without breaking runs.
+
+## Satisfies
+
+FR-WF-1, FR-WF-2, FR-MODEL-2 and FR-MODEL-4 (applied to processes), FR-VERSION-1, 3, 4, 5,
+FR-ACCESS-3, FR-DATA-3; NFR-4, NFR-12, NFR-13, NFR-16. Johannes on processes as data and
+reuse first ([campaign](../demo/rg/campaign.md#task-0-teach-the-process-engineer-to-reuse-first)).
+
+## Concepts
+
+| Term | Meaning |
+|---|---|
+| **Process item** | An item of kind `workflow`, `step`, `prompt`, `tool`, `skill`, `artifact`, `label_list`, `cookbook` or `bindings` (new, PG-5). |
+| **DMW process vocabulary** | The RDF vocabulary (`dmw-process@1`, prefix `dmwp:`) that names process item kinds and their relations (PG-1). |
+| **Process graph** | The RDF description of every process item at one content version, in that vocabulary. Derived, never stored as truth (PG-2). |
+| **Process shapes** | SHACL shapes items whose target is the process graph (PG-3). |
+| **Process competency question** | A competency question item whose SPARQL runs on the process graph (PG-4). |
+| **Library** | A project whose process items other projects reuse. Its items bind data by role (PG-5). |
+| **Role** | A named data slot a library item reads, such as `corpus_description`. A project binds each role to one of its own items (PG-5). |
+| **Library pin** | A project's exact dependency on a library version (`CollectionVersionRef`), like `owl:imports` of a version IRI (PG-5). |
+| **Lifecycle** | An item's state: `draft`, `active`, `deprecated` or `retired` (PG-6). |
+
+```mermaid
+flowchart LR
+  subgraph L[Library project]
+    LW[Workflows, steps, prompts,<br/>tools, skills] -->|bind by role| R((roles))
+    LS[process shapes<br/>and questions]
+  end
+  subgraph P[Project]
+    B[bindings item] -->|pins| LV[library version]
+    B -->|role → item| D[corpus description,<br/>label list, guideline …]
+    PS[own shapes<br/>and questions]
+  end
+  LV -.-> L
+  subgraph G[Derived per content version]
+    PG[process graph<br/>dmw-process@1]
+  end
+  P --> PG
+  L --> PG
+  PG --> CE[check engine:<br/>shapes, questions]
+  LS --> CE
+  PS --> CE
+```
+
+## Decisions
+
+### PG-1 · An explicit meta-model: the DMW process vocabulary
+
+The meta-model is a small RDF vocabulary that reuses established vocabularies wherever one
+fits. DMW adds terms only where none does.
+
+**Reused vocabularies:**
+
+| Vocabulary | URL | What DMW reuses |
+|---|---|---|
+| PROV-O | <https://www.w3.org/TR/prov-o/> | Every item version is a `prov:Entity`; versions link by `prov:wasRevisionOf`; `derived_from` is `prov:wasDerivedFrom`; execution stays as in [knowledge-data K-3](knowledge-data.md#k-3--graphs-web-annotation-the-core-ontology-and-prov-o) (turns are `prov:Activity` with the step version as `prov:hadPlan`); a cookbook is a `prov:Collection`. |
+| P-Plan | <https://www.opmw.org/model/p-plan/> (namespace `http://purl.org/net/p-plan#`) | A Workflow version is a `p-plan:Plan`; each keyed step in it is a `p-plan:Step` (`p-plan:isStepOfPlan`, order by `p-plan:isPreceededBy`, spelled as in the spec); inputs, outputs and exports are `p-plan:Variable`s (`p-plan:hasInputVar`, `p-plan:hasOutputVar`). Later, a turn `p-plan:correspondsToStep` its step. |
+| wfdesc / wfprov (Research Object) | <https://w3id.org/ro/2016-01-28/wfdesc> (namespace `http://purl.org/wf4ever/wfdesc#`); wfprov `http://purl.org/wf4ever/wfprov#` | `wfdesc:Workflow`, `wfdesc:Process`, `wfdesc:hasSubWorkflow` for sub-workflows, `wfdesc:Input`/`wfdesc:Output`, `wfdesc:DataLink` with `wfdesc:hasSource`/`wfdesc:hasSink` for input bindings, `wfdesc:ProcessImplementation` for tools. wfprov (`wfprov:WorkflowRun`, `wfprov:ProcessRun`, `wfprov:describedByProcess`) is the later run-side alignment (GW-11). |
+| Bioschemas ComputationalWorkflow, schema.org | <https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE>, <https://schema.org/> | `schema:name`, `schema:description`, `schema:version` on every item version; `schema:SoftwareSourceCode` for tools; `schema:CreativeWork` for prompts, skills and artifacts; `FormalParameter` for Workflow inputs and outputs in exports. |
+| RO-Crate 1.3, Workflow RO-Crate 1.1, Workflow Run RO-Crate (Provenance Run Crate 0.6) | <https://w3id.org/ro/crate/1.3>, <https://w3id.org/workflowhub/workflow-ro-crate/1.1>, <https://w3id.org/ro/wfrun/provenance/0.6> | Packaging, not the graph: a Workflow version with its pinned closure as a Workflow RO-Crate (`HowTo` with `HowToStep`s); a Thread's run as a Provenance Run Crate (`CreateAction` per turn, `ControlAction` per step). GW-11. |
+| OWL 2, Dublin Core | <https://www.w3.org/TR/owl2-syntax/#Annotation_Properties>, <https://www.dublincore.org/specifications/dublin-core/dcmi-terms/terms/isReplacedBy/> | `owl:deprecated`, `dcterms:isReplacedBy` (supersedes), `dcterms:isVersionOf`, `dcterms:requires`. |
+
+**What DMW adds** (`dmwp:`). Classes:
+
+| Class | For | Asserted with |
+|---|---|---|
+| `dmwp:Item` | an item across its versions (`{base}/items/{id}`) | `prov:Entity` |
+| `dmwp:Workflow` | a Workflow version | `p-plan:Plan`, `wfdesc:Workflow` |
+| `dmwp:StepUse` | one keyed step of one Workflow version | `p-plan:Step`, `wfdesc:Process` |
+| `dmwp:AgentStep`, `dmwp:HumanStep`, `dmwp:ToolStep` (⊑ `dmwp:Step`) | a step version | `prov:Plan` |
+| `dmwp:Prompt`, `dmwp:Skill`, `dmwp:Artifact`, `dmwp:LabelList` | those versions | `schema:CreativeWork` |
+| `dmwp:Tool` | a tool version | `schema:SoftwareSourceCode`, `wfdesc:ProcessImplementation` |
+| `dmwp:Cookbook` | a cookbook version | `prov:Collection` |
+| `dmwp:Bindings`, `dmwp:Role` | PG-5 | `prov:Entity`; `prov:Role` |
+| `dmwp:Port` | an input slot, tool input, output part or export | `p-plan:Variable` |
+| `dmwp:Library`, `dmwp:Project` (⊑ `dmwp:Module`) | the collections items live in | none |
+| `dmwp:OntologyModule`, `dmwp:ShapesGraph`, `dmwp:CompetencyQuestion` | data items that steps bind and steps propose | `prov:Entity` |
+
+The export asserts the DMW class and the aligned standard classes, so a consumer needs no
+reasoner. The vocabulary also states the alignments as `rdfs:subClassOf` axioms.
+
+**Relations**, with cardinalities (per version of the subject):
+
+| Relation | From → to | Cardinality | Aligned with |
+|---|---|---|---|
+| `dmwp:pins` | definition → definition version (exact `VersionRef`) | as below | ⊑ `dcterms:requires` |
+| ↳ `dmwp:runs` | `StepUse` → step or sub-workflow version | exactly 1 | `wfdesc:hasSubWorkflow` for a Workflow |
+| ↳ `dmwp:usesPrompt` | agent step → prompt | exactly 1 | |
+| ↳ `dmwp:usesTool` | tool step → tool: exactly 1; agent step → tool (`item_tools`): 0..n; skill → tool (bundled): 0..n | | |
+| ↳ `dmwp:usesSkill` | step → skill: 0..n; cookbook → skill: 1..n | | `prov:hadMember` for cookbooks |
+| ↳ `dmwp:usesCookbook` | Workflow → cookbook: 0..1; cookbook → cookbook (`includes`): 0..n | | |
+| `dmwp:binds` | step or skill → `dmwp:Binding` (placeholder or tool input name, selector kind and version, target) | exactly 1 per placeholder or input that a selector fills | |
+| ↳ target | `dmwp:bindsItem` (floating or pinned item) or `dmwp:bindsRole` (PG-5) | exactly 1 of the two | |
+| `dmwp:exports` | Workflow → `Port` | 0..n | ⊑ `wfdesc:hasOutput` |
+| `dmwp:proposes` | step → item kind class (`allowed_item_kinds`, `propose.as.kind`, `destination: content_change_set`, corpus imports) | 0..n | |
+| derived from | item version → item version or Thread entry | 0..n | `prov:wasDerivedFrom` (reused) |
+| supersedes | item → item | 0..1, from a deprecated item | `dcterms:isReplacedBy` (reused) |
+| `dmwp:lifecycle` | item → state (PG-6) | exactly 1 | `owl:deprecated true` mirrored |
+| `dmwp:inModule` | item → module | exactly 1 | |
+| `dmwp:dependsOn` | project → library version | 0..n | like `owl:imports` of a version IRI; not a subproperty |
+
+Recorded values: `dmwp:valueKind` (a port's value kind), `dmwp:runtime`, `dmwp:modelUse`,
+`dmwp:dependenciesPinned`, `dmwp:limitsDeclared`, `dmwp:mentionsIri` (IRIs in a
+prompt's, skill's or tool's text, found by the conflict check's scanner, R-5),
+`dmwp:contentDigest` (SHA-256 of the canonical content without ID and name, for exact
+copies) and `dmwp:curatedBy` (PG-8).
+
+**Source of truth: one file in the repository, not a versioned item.** The vocabulary is
+`server/src/dmw/content/process/graph/dmw-process.ttl`, with an `owl:versionIRI` per
+release (`dmw-process@1`). Reasons:
+
+1. It describes the item formats the server parses (`dmw-step/2`, `dmw-tool/1` …). Those
+   formats are code. A vocabulary term without parsing code behind it means nothing, so
+   both must change in one commit and one release.
+2. It follows the provenance mapping's precedent (`provenance-mapping.toml` ships next to
+   the code, ADR-0013): the graph is a pure function of items, vocabulary version and IRI
+   base.
+3. A project item could drift from the code, or differ between projects, which would make
+   library shapes mean different things in different projects.
+
+What teams change is not the meta-model but the rules on top of it: shapes and competency
+questions are reviewed items (PG-3, PG-4). The vocabulary's cardinalities are written in
+the same file as SHACL shapes; they test the exporter (a graph built from valid items
+always conforms), so they never run as a second validation of definitions. A loader
+reads the file into typed term constants; a test checks both directions: every term the
+exporter writes is declared, and every declared term is written or marked abstract.
+
+The namespace follows Q-77. Shapes items name `dmwp:` terms, so a per-installation
+namespace would make library shapes non-portable between installations; this strengthens
+Q-77's option (b).
+
+### PG-2 · The process graph is derived per content version
+
+`process_graph(items, library versions, vocabulary, iri base, curators) → N-Triples` is a
+pure function in module B (`dmw.content.process.graph`). It uses no blank nodes, so the
+output is canonical without a blank-node algorithm (as ADR-0013). IRIs follow
+[knowledge-data K-4](knowledge-data.md#k-4--identifiers-proposal-for-q-34): an item version
+is `{base}/items/{id}/versions/{blob}`; a step use is `…/versions/{blob}/steps/{key}`; a
+port is `…/inputs/{name}`, `…/outputs/{name}` or `…/exports/{name}`; a binding is
+`…/bindings/{name}`; a role is `{base}/projects/{library}/roles/{name}`.
+
+- **Derived data, not a second truth.** Built on demand from the items at a commit and
+  cached by `(commit, vocabulary version)`. Each item version's triples depend only on that
+  version, so the cache is per blob and a new commit rebuilds only changed items. Nothing
+  is written to Git.
+- **What it contains:** every process item at the content version, the pinned closure of
+  library items (PG-5) with their module, each item's lifecycle, curators as user IRIs
+  (IDs only, as K-4), and the vocabulary itself.
+- **Change context:** for a change-set head, a small second graph names the items the
+  change set touches (`dmwp:touchedIn`). Shapes use it to tell new problems from old ones
+  (PS-7).
+- **Reads:** `GET /content/collection-versions/{ref}/process-graph` (Turtle or N-Triples,
+  `read_project`) and the MCP tool `read_process_graph`, so the process engineer and
+  external tools see the same graph. A SPARQL endpoint is not needed: questions run as
+  checks (PG-4).
+- **Module boundary:** module B builds it, because B owns the items and builds check
+  requests (D-13), and B may not import D. The blank-node-free N-Triples writer and the
+  K-4 IRI functions move from `dmw.data.knowledge.graphs` to the kernel, so B and D share
+  one implementation.
+
+### PG-3 · Process shapes run on every change set that touches process items
+
+**Wiring.** Shapes and competency-question items gain `graph: "model" | "process"`,
+omitted when `model`, so existing files keep their bytes and pins. When a change set
+touches a process item, a process shapes item or a process question, module B builds a
+**second check request**: the process graph at the head and the vocabulary as model, the
+change context as data, every shapes and question item with `graph: process` from the
+project and its pinned libraries, and no consistency checks. Its report joins the same
+check run as a second section, so ontology shapes never see process triples and the other
+way round. Severities as in [checks.md](checks.md): only `sh:Violation` fails a check; a
+failed process check is an open finding that needs the merging curator's acknowledgement
+(R-3, Q-40). Inconsistency stays the only thing that blocks a merge.
+
+**Split with definition checks.** What the runner needs to run an item stays a definition
+check in code (W-12, P-2) and is refused at commit: formats, placeholders, interfaces,
+pins that resolve, no cycles, depth. Shapes hold what a team wants: conventions, reuse,
+lifecycle. No rule lives in both places.
+
+**The first shapes** (PS-1 to PS-12, item "DMW process shapes" in the DMW library):
+
+| ID | Rule | Severity |
+|---|---|---|
+| PS-1 | Every process item version has a `schema:name` and a one-sentence `schema:description` of at most 200 characters. Needs a `description` on prompts and artifacts (GW-3). | violation |
+| PS-2 | A Workflow used as a sub-workflow exports at least one value; a top-level Workflow exports a value or has a step that proposes. Every step output is consumed by a later step, exported or proposed. | violation; warning for unused outputs |
+| PS-3 | Pins resolve and form no cycle. | definition check (code), listed here for completeness |
+| PS-4 | A library item binds data only by role, never by floating item ID; its prompt, skill and tool text names no IRI outside the W3C, SKOS, PROV and DMW vocabularies (`dmwp:mentionsIri`). | violation; warning for IRIs |
+| PS-5 | Naming: Workflow and step names are sentence-case verb phrases of at most 60 characters; Workflow keys and tool names are `snake_case`; skill names follow Agent Skills; no project, corpus or version words in library names (a list in the conventions artifact). | warning |
+| PS-6 | No orphans: an item no active Workflow, step, skill, cookbook or binding reaches, and that is not a top-level Workflow. | warning |
+| PS-7 | No new pins to a deprecated item (a touched item pins one); no pins at all to a retired one; an active item pins no draft. | violation (touched); warning (untouched, with the replacement) |
+| PS-8 | A deprecated item has a reason, and a replacement or an explicit "no replacement". | violation |
+| PS-9 | An executable item (tool) declares its runtime, has its dependencies pinned (PEP 723 with `exclude-newer`, or none for Node) and declares limits. Fixture tests (Q-82) are reported. | violation; info for tests |
+| PS-10 | Exact copies: two active items of one kind with the same `dmwp:contentDigest`. Near duplicates are the "possible duplicate" check's job (campaign Task 0), which runs beside the shapes and is not repeated here. | warning |
+| PS-11 | Dependency direction: a library item never pins or binds a project item; a project pins only its declared library versions. | violation |
+| PS-12 | Every process item kind in the project has at least one curator; a library has at least two tool curators (four eyes needs two). | warning |
+
+**Shapes are reviewed items.** The base shapes item lives in the DMW library and changes
+through review there. A project adds its own `graph: process` shapes items (stricter
+naming, more required fields). It cannot switch off a library shape; it proposes the
+change to the library.
+
+### PG-4 · Process competency questions
+
+Competency-question items with `graph: process`, the same format, engine and expected
+results as for the ontology ([content D-10](content.md#d-10--competency-questions)). A
+question whose expected result is "no solutions" is a check that fails when an answer
+appears. The first set:
+
+| ID | Question | Expected |
+|---|---|---|
+| PCQ-1 | Which Workflows are affected if tool X changes? (`dmwp:pins+` to any version of X) | none; asked on demand and in review |
+| PCQ-2 | Which steps can change the ontology? (`dmwp:proposes dmwp:OntologyModule`) | none |
+| PCQ-3 | Which process items have no curator? | no solutions |
+| PCQ-4 | Which active items pin a deprecated item, and what replaces it? | none (the migration list, PG-6) |
+| PCQ-5 | Which roles do the project's pinned library Workflows need, and which are unbound? | no unbound roles |
+| PCQ-6 | Which Workflows read artifact A, directly or through a role? | none |
+| PCQ-7 | Which tools call a model, and which steps reach them? | none |
+| PCQ-8 | Which skills apply to model M? (needs `applies_to`, SK-3) | none; second set |
+
+Questions with no expected result report their count, so the same machinery gives the
+metrics of PG-8. The MCP tool `item_usages` stays the fast path for single lookups; the
+questions are the reviewed, versioned form.
+
+### PG-5 · Modules: a library of generic items, projects that bind them by role
+
+**Modules and direction.** A process module is a project's process items. A **library** is
+a project whose items other projects reuse. Projects depend on libraries, libraries may
+depend on other libraries, and nothing depends on a project. The dependency graph has no
+cycles. This is the ontology's rule (domain modules import the core, never the reverse)
+applied to processes.
+
+**Roles instead of copies.** Today a step reads data through a floating `{"item": "<id>"}`,
+and an item ID is unique on a server, so a second project needs ID-remapped copies
+(`seed/rg/derivation.toml`). The design:
+
+1. **Role selector.** `ItemSelector` gains a variant `{"role": "<name>"}` (`[a-z][a-z0-9_]{0,62}`).
+   A library item that reads data names a role, never an ID. Stored steps that use item IDs
+   are unchanged. A Workflow's required roles are derived from its flattened steps.
+2. **Bindings item** (`dmw-bindings/1`, `bindings/<shard>/<id>.json`, one per project):
+
+   ```json
+   {"format": "dmw-bindings/1", "item_id": "0192f1a0-…", "name": "RG bindings",
+    "libraries": {"<library project id>": "<collection id>@<commit>"},
+    "roles": {"corpus_description": "<item id>", "term_properties": "<item id>",
+              "label_list": "<item id>", "guideline": "<item id>"}}
+   ```
+
+   Role targets float: they resolve at the Thread's bound content version like any data
+   selector, and the turn records the exact version and the role (`references_read`). The
+   item is reviewed by the project's process curators.
+3. **Library pins.** A project runs library Workflows by `VersionRef`, as today. The pin of
+   the library version is in the bindings item. Updating it is a change set in the project
+   ("library bump"), whose review shows the library's diff between the two commits and the
+   tool versions it brings.
+
+**Engine changes:**
+
+| Where | Change |
+|---|---|
+| `definition_values.ItemSelector` | add the role variant and its name rule; project items may use roles too |
+| item kinds | `bindings` kind: format, path, checks (targets exist at the commit, library pins exist, each role's target kind matches what the binding selectors ask) |
+| step preparation (module C) | resolve a role through the Thread's project bindings at its content version; a missing role is `role_unbound` (422) before any turn |
+| reference scope (security M-3) | `require_in_project` becomes "in the project, or in a library version the project pins"; everything else stays `resource_not_found` |
+| reviewed-only (P-5) | a library tool must be reachable from its library's `main` **and** from the pinned library commit |
+| four eyes (R-2) | a library bump that brings new tool versions counts those tools as touched items, so a second tool curator of the project approves them |
+| location index | unchanged: no copies, so IDs stay unique |
+| seeds | `server/seed/library/` loads as a library project; RG keeps only its bindings and data; `derivation.toml` and `derive.py` are removed |
+| web app | the Workflow picker lists library Workflows of pinned libraries; the bump review shows the library diff |
+| module A | which users may read a library, and so pin it (Q-98) |
+
+**Copies stay for forks.** SK-1's copy with `derived_from` stays the way to take an item and
+change it on purpose. Reuse unchanged is a pin, not a copy.
+
+### PG-6 · The lifecycle is an explicit state machine
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft: create (draft)
+  [*] --> active: create
+  draft --> active: activate
+  active --> deprecated: deprecate (reason, replacement or none)
+  deprecated --> active: reinstate (reason)
+  deprecated --> retired: retire (reason)
+  draft --> retired: abandon (reason)
+  retired --> deprecated: reinstate (reason)
+```
+
+- **Stored in the item**, as `owl:deprecated` is stored in the ontology: an optional
+  `lifecycle` field (`{state, reason, replaced_by}`) in JSON items and a header line in
+  prompts, skills and tools. Absent means `active`, so existing files keep their bytes. A
+  transition is an edit in a change set, reviewed by the item's curators. Module B checks
+  it against the previous version with the kernel `StateMachine`
+  (`illegal_lifecycle_transition`).
+- **The item's state** at a content version is the state in its latest version there. An
+  old pinned version of a deprecated item is "deprecated" too, as an old use of a
+  deprecated ontology term is.
+- **Draft:** merged but not for general use. Runs in Threads that choose it; hidden from
+  pickers by default; only drafts may pin drafts (PS-7). The campaign's work in progress
+  fits here.
+- **Deprecated:** still runs. The Thread and the Workflow view show a badge with the
+  reason and the replacement, computed on view from the versions a turn recorded (nothing
+  new is stored). PS-7 stops new pins.
+- **Retired:** never runs. Preparation refuses with `item_retired` (422), as with
+  `tool_not_reviewed`. This is also the security stop for a bad tool: retiring is allowed
+  while pinners exist; the review lists them (PCQ-1) and PS-7 flags them until migrated.
+  Nothing is deleted; old Threads stay readable.
+- **Migration proposals,** on request: from a deprecated item with a replacement, DMW
+  proposes one change set that repins every active pinner whose interface matches
+  (`migration_edits`, pure, like save as Workflow). Pinners that need more are listed for
+  the process engineer. A Thread continues on the migrated Workflow by forking (T-10).
+- **Ontology analogy:** OBO's term-stability principle
+  (<https://obofoundry.org/principles/fp-019-term-stability.html>): mark terms
+  `owl:deprecated true`, point to a replacement ("term replaced by", IAO:0100001), never
+  delete. The process graph mirrors `deprecated` and `retired` as `owl:deprecated true`
+  and the replacement as `dcterms:isReplacedBy`. SK-3's cookbook-entry `retired` is a
+  different thing: an entry's state in one cookbook, not the item's lifecycle.
+
+### PG-7 · Process modelling conventions are an artifact
+
+The conventions are a Markdown artifact, "Process modelling conventions", in the DMW
+library, bundled by the `dmw-authoring` skill and reviewed like any item. The process
+engineer proposes it in the campaign from this outline; Johannes corrects it through
+review.
+
+- **New step or parameter?** Same task and output contract, only values differ: a
+  parameter (same for every project) or a role (differs per project). Different output
+  kind, purpose or reviewer: a new step.
+- **Sub-workflow?** When two or more steps are reused together, or prepare one input of
+  the main pipeline (P-13). Not to hide one step.
+- **Skill or prompt?** A prompt says what this one turn must do. A skill says how to do a
+  kind of task, reused across steps and loaded on demand. Text repeated in two prompts
+  becomes a skill or an artifact.
+- **Artifact, tool or agent step?** Reviewed reference data (guideline, table,
+  conventions): an artifact bound by role. Deterministic work: a tool step. Judgement: an
+  agent step.
+- **Granularity:** one step is one turn with one output a person could check. Split where
+  a review sits between; merge where an intermediate output is never reviewed or reused.
+- **Naming and descriptions:** as PS-1 and PS-5; the description says what and for what,
+  with no corpus words in library items.
+- **Binding:** library items read data only by role; parameters hold only values equal
+  for every project; reuse first, as the campaign's Task 0 says.
+- **Lifecycle:** deprecate with a replacement; never edit an item into a different
+  purpose: create a new item and deprecate the old one (OBO's rule for changed meaning).
+
+**New ontology module or extend one?** Johannes asked for this guidance. It belongs in the
+ontology modelling conventions artifact (today RG's "Modelling conventions for the RG",
+`server/seed/rg/items/artifacts/modelling-conventions.md`), with a link both ways.
+Proposal:
+
+- **Extend** a module when the new terms specialise its classes, answer its competency
+  questions and are reviewed by its curators.
+- **New module** when the terms have their own competency questions, their own curators
+  or review pace, could be reused without the rest, or come from another authority (an
+  imported standard).
+- Direction as for processes: domain modules depend on the core, never the reverse; no
+  cycles. Core and provenance first (campaign principle).
+- A module too large to review in one sitting is a sign to split, the same rule as
+  Johannes's file-size rule for code.
+
+### PG-8 · Governance at scale
+
+**Roles.** Curators per item kind (module A, Q-29) and per module: a library has its own
+curators, a project its own. Four eyes for executable items (R-2) holds in libraries and
+on library bumps. A change that only touches a tool's header text (description, name,
+lifecycle) while its code body is unchanged could skip the second reviewer; proposal for
+later.
+
+**Curation rules like CODEOWNERS.** GitHub's model
+(<https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners>):
+patterns map to owners, the last match wins, owners are requested automatically, and the
+rules are read from the target branch. DMW proposal: a `dmw-curation-rules/1` artifact in
+the project mapping patterns (kind, name glob, "in the closure of Workflow W", module) to
+curators. It is read at `main`, never at the change set's head, so a change set cannot
+choose its own reviewers. Module A evaluates it with item facts the API hands over. Waits
+for Q-29.
+
+**Review load.**
+
+- Machines first: definition checks, process shapes, questions and the duplicate check run
+  before a person looks.
+- Batching: one coherent change per change set; a migration repins every pinner in one
+  change set; a library bump brings many library changes into one project review.
+- Routing: the review list's `to_review` view (R-9) with curation rules, so nobody reviews
+  outside their module.
+
+**Metrics** (process health page, GW-10). Graph metrics are process questions without an
+expected result; review metrics come from module B's records.
+
+| Metric | From |
+|---|---|
+| Items by kind, state and module; library share of what a project runs (reuse ratio) | process graph |
+| Pin fan-in per item (top 20), deprecated pins, unbound roles, orphans, items without curator | process graph |
+| Process check pass rate on first head; acknowledged findings per merge | check runs, decisions |
+| Review latency (opened to merged, median and 90th percentile), open change sets per curator | change sets, decisions |
+
+**What must stay true at 10× the items and users:**
+
+| Invariant | How |
+|---|---|
+| A change never alters what an existing run or Workflow version does | exact pins; data floats only through recorded bindings |
+| Nobody is the bottleneck | curators per kind and module; routing by rules; machines check first |
+| Checks stay cheap | per-item-version graph cache; about 30 triples per item, so 6,000 items stay under `maximum_input_triples` (200,000) |
+| Reuse beats copying | roles and library pins; exact copies flagged (PS-10), near duplicates flagged |
+| Removal never breaks history | deprecate and retire, never delete |
+| One truth per fact | vocabulary in the repo, items in Git, the graph derived |
+
+## Provided interface
+
+**Module B:** `process_graph(version) → RdfGraphSource`, `change_context(change_set)`,
+`required_roles(workflow ref)`, `resolve_role(project, version, role)`,
+`migration_edits(item, replacement, version)`; the `bindings` kind; the `graph` field on
+shapes and questions; the `lifecycle` field; the second check request in D-13.
+**HTTP:** `GET /content/collection-versions/{ref}/process-graph`;
+`POST /content/items/{id}/migrations` (proposes the change set). **MCP:**
+`read_process_graph`, `propose_migration`. **Errors:** `role_unbound` (422),
+`item_retired` (422), `illegal_lifecycle_transition`, `library_not_pinned` (as
+`resource_not_found` toward callers, M-3).
+
+## Invariants
+
+1. The process graph of a content version is a pure function of its items, its pinned
+   library versions, the vocabulary version and the IRI base.
+2. No library item pins or binds a project item.
+3. No retired item version runs.
+4. A library tool runs only if it is reachable from its library's `main` and from the
+   library version the project pins.
+5. Ontology checks never see process triples, and process checks never see model triples.
+
+## Configuration
+
+`[content.process_graph]`: `vocabulary_version` (`dmw-process@1`),
+`maximum_description_characters` (200). Process checks use `[data.checks]` limits.
+
+## Testing
+
+Offline: the vocabulary coverage test (both directions); the exporter on every seed
+Workflow (deterministic bytes, conforms to the vocabulary's shapes); each PS shape and
+PCQ question on a passing and a failing fictional library; lifecycle transitions;
+role resolution and `role_unbound`; the M-3 guard with and without a library pin; P-5 with
+a library tool merged after the pinned commit (refused); `migration_edits`. End to end: a
+second fictional project runs the library's annotate Workflow with its own bindings and
+no copied items.
+
+## Open points
+
+Q-29 (curator semantics; curation rules wait for it), Q-77 (namespace), Q-82 (tool
+tests), Q-98 (who may read and pin a library), Q-99 (does retiring stop running Threads at
+once).
+
+## Proposed changes to other specs
+
+- **processes.md, Bindings:** the last bullet ("Another project") points here; roles
+  replace the copies.
+- **skills.md SK-1:** "promotion and sharing are one operation: copy" becomes "sharing
+  unchanged is a library pin; copy is for forks". Its argument against cross-collection
+  pins (permission boundary, another project's history) is met by explicit library pins,
+  the M-3 guard and the bump review.
+- **content.md D-8 and D-13:** the `bindings` kind; `graph` on shapes and questions; the
+  second check request.
+- **reviews.md R-2:** library bumps and four eyes.
+- **knowledge-data.md K-3:** a later `dmw-provenance@2` mapping adds wfprov and P-Plan
+  types to turns (GW-11).
+- **The RG campaign:** follows this document once accepted.
+
+## Build plan
+
+The campaign does not wait. It authors its items under the conventions now, and the work
+packages land as engine changes beside it, in two lanes with separate files.
+
+| WP | What | Lane | Needs |
+|---|---|---|---|
+| GW-0 | The process engineer proposes the "Process modelling conventions" artifact (PG-7) and links it from `dmw-authoring`; the curator audits against the PS list by hand until GW-4 | campaign | nothing; day 0 |
+| GW-1 | `dmw-process.ttl` with loader and coverage test; N-Triples writer and K-4 IRIs move to the kernel | A | — |
+| GW-2 | `process_graph` exporter, cache, route and MCP read | A | GW-1 |
+| GW-3 | `graph` field on shapes and questions; second check request; check-run sections; `description` on prompts and artifacts | A | GW-2 |
+| GW-4 | First shapes (PS-1 to PS-12) and questions (PCQ-1 to PCQ-7), **authored in the app by the campaign**, exported into `server/seed/library/` | campaign | GW-3 |
+| GW-5 | Role selector and `bindings` item within one project; campaign task 1's steps bind by role | B | — |
+| GW-6 | Lifecycle field, transitions, `item_retired`, badges | A | GW-3 |
+| GW-7 | Library projects: pins, M-3 guard, P-5, bump review; `derivation.toml` removed | B | GW-5, Q-98 |
+| GW-8 | Migration proposals | A | GW-6 |
+| GW-9 | Authoring provenance in the process graph (item version `prov:wasGeneratedBy` its merge, origin Thread) | A | GW-2 |
+| GW-10 | Process health page; curation rules | A | GW-4, Q-29 |
+| GW-11 | Workflow RO-Crate and Provenance Run Crate exports; `dmw-provenance@2` | A | GW-2 |
+
+If GW-5 lands before the campaign's first task merges, its steps use roles. Otherwise
+they use floating IDs, and one later change set per step switches them.
+
+## Carry-over
+
+None. v1 had no process model of its own; its workflow is evidence of intent only
+([v1-workflow-as-processes.md](v1-workflow-as-processes.md)).

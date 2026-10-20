@@ -1312,3 +1312,19 @@ Format: context · options · input (evidence from v1 or practice) · status.
   in the turn, and the SDK exposes it as `input_folder(name)`. Tools then never resolve
   workspace paths themselves. Until then the text-value form stays.
 - **Status:** open.
+
+### Q-98 · Who may read, and so pin, a library project
+
+- **Context:** [process-governance.md PG-5](components/process-governance.md#pg-5--modules-a-library-of-generic-items-projects-that-bind-them-by-role) lets a project pin a library's version and run its Workflows without copies. A Thread's host then runs library tools, and the project's members read library items. Today a reference to another project's item is refused (security M-3).
+- **Options:** (a) a library is readable by every signed-in user of the server; (b) a library's administrators list the projects that may pin it; (c) a library's members only, so a project's pinners must also be library members.
+- **Input:** (a) is simplest and suits a shared HisQu library; (b) keeps control with the library's owners at the cost of one list; (c) mixes membership with reuse.
+- **Proposal:** (b), with (a) as a per-library switch for public libraries.
+- **Status:** open.
+
+### Q-99 · Does retiring an item stop Threads that are already running
+
+- **Context:** [process-governance.md PG-6](components/process-governance.md#pg-6--the-lifecycle-is-an-explicit-state-machine): a retired item never runs. Retiring is also the security stop for a bad tool.
+- **Options:** (a) no new turns with a retired item anywhere, including running Threads; (b) running Threads may finish, only new Threads are refused.
+- **Input:** (a) makes retirement an effective stop; (b) is gentler but leaves a known bad tool running.
+- **Proposal:** (a). A Thread then forks onto the migrated Workflow.
+- **Status:** open.

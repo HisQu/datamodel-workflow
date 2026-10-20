@@ -315,3 +315,7 @@ Those skills and improvements to the workflow overall you can also propose with 
 ## Reuse first when building processes in DMW, same day, verbatim
 
 one thing we need to make sure is, that wehn building processes in the DMW itself, it euses and builds on stuff already there
+
+## The process library as its own data model, same day, verbatim
+
+its kinda like with the ontology for consistency and good data modelling, the same kind of primitives and thoughts apply also to the datamodel workflow and all the data in it itself, its kinda like its own data model if we think about it. Can you make sure we govern and have the process in a way structured that we can reliably scale it

@@ -126,6 +126,7 @@ done by reading the tree on 2026-10-20, not by running it.
 | Editing an existing skill, and tool code, in the browser (the agent does it today) | mvp2/scope.md; mvp2/RUNBOOK.md, known limits | not started | — |
 | Non-sequence Workflows | mvp2/scope.md, out of scope | not started | — |
 | Q-44 follow-up: DMW skills as MCP prompts or resources | [mcp-endpoint.md, Open points](components/mcp-endpoint.md#open-points) | not started | S-8 "later" |
+| Process governance: the process library as a data model (vocabulary `dmw-process@1`, derived process graph, process shapes and questions as checks, library pins with role bindings instead of copies, lifecycle, conventions artifact, metrics); GW-0 to GW-11 | [process-governance.md](components/process-governance.md#build-plan); [ADR-0021](adr/0021-the-process-library-is-a-governed-data-model.md) | open: proposed | ADR-0021; Q-98 (library access); Q-99; Q-77 (namespace); Q-29 (curation rules) |
 
 ## 6. Curation and review UI
 
