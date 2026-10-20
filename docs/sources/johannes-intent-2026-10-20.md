@@ -251,3 +251,13 @@ We also don't want to generally run in the github cloud what we can do locally, 
 Make sure it works agnostic to text data corpus, the geschäftsbericht case is only one example to demonstrate the overall configurability and might of the app, we want to be able to show off on any data corpus provided as text documents that the approach is fruitful
 
 Check against the original design intent
+
+## What the MVP must offer, and the server transition, same day, verbatim
+
+What i expect for the MVP:
+- I can choose a project to work on
+- one of the projects is already populated and set up quickly with the existing RG and have the existing work processes and pipelines that i would need for that already there and instatiated with a few example runs safed etc, setup would work local and connected in the cloud on the existing server
+- i can set up the geschäftsbericht project from scratch
+- i can also set up any other project from scratch
+
+Currently running DMW on the server should be checked so we can backup and packup everything there for now to khaleesi as well so we can prepare for the transition, so when the state there is wiped of anything that is only used by the dmw like some of the mongo collections or the faiss vector store etc, if thats all cleaned up we are not loosing anything. We ll be careful not to touch any other of the many apps running on the server though
