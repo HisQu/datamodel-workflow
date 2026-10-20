@@ -212,6 +212,16 @@ describe("locales", () => {
     expect(keysBuiltAtRunTime().filter((key) => !hasKey(locale, key))).toEqual([]);
   });
 
+  // Placeholders are structure, not translation: when English drops or renames one, German
+  // must too, or it shows the raw `{{name}}` until the next translation pass.
+  it("use the same placeholders in English and German", () => {
+    const placeholders = (text: string) => [...text.matchAll(/\{\{\s*([\w.]+)[^}]*\}\}/g)].map((m) => m[1]).sort();
+    const mismatched = [...LOCALES.en].filter(
+      ([key, text]) => placeholders(text).join() !== placeholders(LOCALES.de.get(key) ?? "").join(),
+    );
+    expect(mismatched.map(([key]) => key)).toEqual([]);
+  });
+
   it("have the same area files in English and German", () => {
     const areas = (files: Record<string, unknown>) =>
       Object.keys(files).map((path) => path.slice(path.lastIndexOf("/") + 1)).sort();
