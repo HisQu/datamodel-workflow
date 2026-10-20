@@ -319,3 +319,7 @@ one thing we need to make sure is, that wehn building processes in the DMW itsel
 ## The process library as its own data model, same day, verbatim
 
 its kinda like with the ontology for consistency and good data modelling, the same kind of primitives and thoughts apply also to the datamodel workflow and all the data in it itself, its kinda like its own data model if we think about it. Can you make sure we govern and have the process in a way structured that we can reliably scale it
+
+## The newer RG source, same day, verbatim
+
+Here we need tocheck the new sorce the RG-datarepository was updated with fresh xmls at some point. I am unsure if we aactually hold the newest source data, maybe we actually need to reembed all of it on the RTX 4090 in the office while also importing the newer source overall in the RG-data repository under the hisqu orga
