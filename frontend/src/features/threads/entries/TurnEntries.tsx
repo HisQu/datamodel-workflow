@@ -12,6 +12,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { classNames } from "../../../ui/styles/classNames";
+import AnnotationOutput from "./AnnotationOutput";
 import { recordedProblemError } from "./recordedProblems";
 import { ToolValueBody } from "./ToolTurnEntries";
 import { routeLabel } from "./routeLabels";
@@ -142,21 +143,7 @@ export function StepOutputBody({ payload }: { payload: StepOutputPayload }) {
       </p>
     );
   }
-  return (
-    <div className="space-y-1 text-sm">
-      <p>{t("threads.output.annotations", { count: output.annotations.length, document: output.document, labels: output.label_list })}</p>
-      <ul className="space-y-0.5 text-xs">
-        {output.annotations.map((annotation) => (
-          <li key={`${annotation.segment}:${String(annotation.start)}:${String(annotation.end)}:${annotation.label}`}>
-            <span className="app-chip mr-1 px-1.5 py-0 text-[10px]">{annotation.label}</span>
-            <q>{annotation.quote}</q>
-            <span className="app-text-muted ml-1 font-mono text-[10px]">{annotation.segment}</span>
-            {annotation.note === "" ? null : <span className="app-text-muted"> — {annotation.note}</span>}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  return <AnnotationOutput output={output} />;
 }
 
 const OUTCOME_CHIP: Record<TurnFinishedPayload["outcome"], string> = {
