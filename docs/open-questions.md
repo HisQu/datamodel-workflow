@@ -1354,3 +1354,19 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Input:** (b) makes every IRI function take the project's base. That includes users and software agents, which belong to no project. Two projects would then name the same user differently. (a) needs nothing new.
 - **Proposal:** (a) for the MVP; (b) when a second research project publishes on its own.
 - **Status:** open.
+
+### Q-101 · Whose account answers a participant's message in a shared Thread
+
+- **Context:** [Q-19](#q-19--when-the-agent-answers-in-a-shared-thread) and [Q-42](#q-42--who-may-write-in-and-host-a-shared-thread-and-whose-rights-the-agent-uses) run every turn of a shared Thread on the host's agent and subscription ([threads T-6](components/threads.md#t-6--when-the-agent-answers)). Johannes expected participants' turns to be relayed to their own agents ([D-5 reply](sources/johannes-intent-2026-10-20.md#decisions-on-the-audit-and-the-docket-same-day-verbatim)). Research AR-1 ([audit §9.1](architecture-audit-2026-10-20.md#91-ar-1-consumer-subscriptions-team-use-and-quotas), audit decision D-7) reports that a consumer login (Claude Pro/Max, ChatGPT Plus/Pro, Google AI) may not answer other people's prompts; the host being present doesn't change that. Its citations are not audited yet.
+- **Options:** (a) as built: the host's agent answers every turn, and colleagues' turns may use only DMW's tools; (b) each participant's turn runs on that participant's own connector and agent, with the Thread context relayed. The host route stays for the host's own turns, and for API-key or institutional credentials whose terms allow serving authorised users.
+- **Input:** (b) follows C-3 (each user makes their own requests) and Johannes's expectation. The Slack integrations of Anthropic and OpenAI also have each user connect their own account. (b) means a participant without a running connector gets no answer; the turn waits and says so. It touches Q-19, Q-42, overview §3, threads T-6, and fork and hand-off routing.
+- **Proposal:** (b). Nothing is built until Johannes confirms.
+- **Status:** open.
+
+### Q-102 · Gemini over ACP on a personal Google login
+
+- **Context:** the connector lists Gemini CLI over ACP (`gemini --experimental-acp`, [connector.md](components/connector.md)); it isn't installed on the build PC. AR-1 says Google forbids third-party wrappers around Antigravity on consumer plans, and the second audit review extends that to Gemini CLI ([audit §9.1](architecture-audit-2026-10-20.md#91-ar-1-consumer-subscriptions-team-use-and-quotas)). Johannes: "Antigravity is also wrapped in T3 i think doing it this way should be safe" ([statement](sources/johannes-intent-2026-10-20.md#a-second-review-of-the-audit-and-gemini-over-acp-same-day-verbatim)).
+- **Options:** (a) keep Gemini over ACP for a user's own turns, like Claude Code and Codex; (b) offer Gemini only through the API-key route (GTA, built; the paid tier in the EEA) or an Enterprise login.
+- **Input:** Gemini CLI is Google's own open-source agent, and its ACP mode is an interface Google publishes for editors such as Zed. Driving it for one's own turns is the same pattern as Claude Code through the Agent SDK. AR-1's clause names Antigravity, and the step to Gemini CLI is the report's inference. That T3 Code wraps Antigravity is no evidence either way, since T3 is bound by the same terms.
+- **Proposal:** (a) for own turns only, never for someone else's message (Q-101). The research intake checks the exact clause in Google's current terms for Gemini CLI; if it covers the ACP mode, switch to (b).
+- **Status:** open; waits for the citation audit of AR-1.

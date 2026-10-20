@@ -404,3 +404,14 @@ Not sure what you mean by that?!
 > Your Claude Code login
 
 I am logged into claude code balanced with T3 code i would have hoped i can just use that, else let me know what i can do as i am at Khaleesi and not in the office
+
+## A second review of the audit, and Gemini over ACP, same day, verbatim
+
+Johannes gave the audit to a fresh agent and relayed its follow-up (decision D-7, AR-1 and
+AR-2 in [audit §9](../architecture-audit-2026-10-20.md#9-research-results-ar-1-and-ar-2)):
+
+> i gave the audit to a fresh agent to also consider other angles and have this relay as well, also taking in with a grain of salt ofc
+
+On the relay's point that Gemini over ACP on a personal Google login breaks Google's terms:
+
+> Antigravity is also wrapped in T3 i think doing it this way should be safe
