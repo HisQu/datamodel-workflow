@@ -193,3 +193,21 @@
   background: #d4c8aa;
   color: #2f281d;
 }
+
+/* The Turtle editor (Monaco) runs its light theme; these variables put it on retro paper. */
+[data-theme="retro"] .app-code-panel .monaco-editor {
+  --vscode-editor-background: var(--app-surface-elevated);
+  --vscode-editorGutter-background: var(--app-surface-elevated);
+  --vscode-editor-foreground: var(--app-text);
+  --vscode-editorLineNumber-foreground: var(--app-text-faint);
+  --vscode-editorLineNumber-activeForeground: var(--app-text);
+  --vscode-editor-selectionBackground: var(--app-accent-soft);
+  --vscode-editor-inactiveSelectionBackground: var(--app-surface-muted);
+}
+
+/* Monaco writes the current line's colour as a plain rule, not a variable. */
+[data-theme="retro"] .app-code-panel .monaco-editor .view-overlays .current-line,
+[data-theme="retro"] .app-code-panel .monaco-editor .view-overlays .current-line-exact {
+  border-color: var(--app-surface-muted);
+  background-color: var(--app-surface-muted);
+}
