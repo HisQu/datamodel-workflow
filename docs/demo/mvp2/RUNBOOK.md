@@ -108,6 +108,7 @@ provider and the real, pinned GTA; **no real key was used**. To check one:
 
 ## Known limits of MVP 2
 
+- **Multiple stacks on one host:** rerun `just configure-local` for an origin-specific session cookie name; custom configurations must set a unique `accounts.session_cookie.name` because cookies ignore ports.
 - **API-key routes are fake-tested only.** OpenAI, Anthropic, Gemini and KISSKI ran
   against a local fake provider through the real GTA; checking them with a real key is
   yours (section 3).

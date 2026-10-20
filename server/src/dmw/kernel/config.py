@@ -116,6 +116,13 @@ class SessionCookieSettings(SettingsSection):
     secure: bool
     same_site: CookieSameSite
 
+    @model_validator(mode="after")
+    def _prefixed_cookies_need_secure(self) -> Self:
+        if self.name.startswith(("__Host-", "__Secure-")) and not self.secure:
+            message = "__Host- and __Secure- cookie names require secure = true"
+            raise ValueError(message)
+        return self
+
 
 class PasswordHashingSettings(SettingsSection):
     """Argon2id parameters. Changing them rehashes each password at its next login."""

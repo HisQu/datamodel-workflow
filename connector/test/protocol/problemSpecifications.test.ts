@@ -1,0 +1,15 @@
+import fs from "node:fs";
+
+import { expect, it } from "vitest";
+
+import { problemCodeSpecifications } from "../../src/protocol/generated/problemSpecifications.js";
+import { createProblem } from "../../src/protocol/problems.js";
+
+it("uses the server-exported error metadata without generated-table drift", () => {
+  const schema = JSON.parse(fs.readFileSync(new URL("../../../schema/error-codes.schema.json", import.meta.url), "utf8")) as {
+    properties: Record<string, { const: { status: number; title: string } }>;
+  };
+  const expected = Object.fromEntries(Object.entries(schema.properties).map(([code, definition]) => [code, definition.const]));
+  expect(problemCodeSpecifications).toEqual(expected);
+  expect(createProblem("provider_rate_limited", "Fictional test", "message")).toMatchObject(expected["provider_rate_limited"] ?? {});
+});

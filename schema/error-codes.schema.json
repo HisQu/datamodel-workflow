@@ -1,0 +1,641 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dmw:schema:error-codes:1",
+  "title": "ErrorCodeSpecifications",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "internal_error": {
+      "const": {
+        "status": 500,
+        "title": "Internal error"
+      }
+    },
+    "configuration_invalid": {
+      "const": {
+        "status": 500,
+        "title": "Invalid configuration"
+      }
+    },
+    "dependency_unavailable": {
+      "const": {
+        "status": 503,
+        "title": "Dependency unavailable"
+      }
+    },
+    "invalid_identifier": {
+      "const": {
+        "status": 400,
+        "title": "Invalid identifier"
+      }
+    },
+    "invalid_version_reference": {
+      "const": {
+        "status": 400,
+        "title": "Invalid version reference"
+      }
+    },
+    "illegal_state_transition": {
+      "const": {
+        "status": 409,
+        "title": "Illegal state transition"
+      }
+    },
+    "state_machine_definition_invalid": {
+      "const": {
+        "status": 500,
+        "title": "Invalid state machine definition"
+      }
+    },
+    "request_validation_failed": {
+      "const": {
+        "status": 422,
+        "title": "Request validation failed"
+      }
+    },
+    "malformed_request": {
+      "const": {
+        "status": 400,
+        "title": "Malformed request"
+      }
+    },
+    "route_not_found": {
+      "const": {
+        "status": 404,
+        "title": "Route not found"
+      }
+    },
+    "method_not_allowed": {
+      "const": {
+        "status": 405,
+        "title": "Method not allowed"
+      }
+    },
+    "resource_not_found": {
+      "const": {
+        "status": 404,
+        "title": "Resource not found"
+      }
+    },
+    "resource_already_exists": {
+      "const": {
+        "status": 409,
+        "title": "Resource already exists"
+      }
+    },
+    "invalid_value": {
+      "const": {
+        "status": 422,
+        "title": "Invalid value"
+      }
+    },
+    "authentication_required": {
+      "const": {
+        "status": 401,
+        "title": "Authentication required"
+      }
+    },
+    "invalid_credentials": {
+      "const": {
+        "status": 401,
+        "title": "Invalid credentials"
+      }
+    },
+    "account_disabled": {
+      "const": {
+        "status": 403,
+        "title": "Account disabled"
+      }
+    },
+    "permission_denied": {
+      "const": {
+        "status": 403,
+        "title": "Permission denied"
+      }
+    },
+    "csrf_token_invalid": {
+      "const": {
+        "status": 403,
+        "title": "CSRF token missing or invalid"
+      }
+    },
+    "last_project_administrator": {
+      "const": {
+        "status": 409,
+        "title": "Last project administrator"
+      }
+    },
+    "first_administrator_setup_closed": {
+      "const": {
+        "status": 409,
+        "title": "First-administrator setup closed"
+      }
+    },
+    "account_pending": {
+      "const": {
+        "status": 403,
+        "title": "Account not active yet"
+      }
+    },
+    "self_registration_closed": {
+      "const": {
+        "status": 403,
+        "title": "Self-registration closed"
+      }
+    },
+    "email_link_invalid": {
+      "const": {
+        "status": 400,
+        "title": "Email link invalid"
+      }
+    },
+    "project_creation_not_allowed": {
+      "const": {
+        "status": 403,
+        "title": "Project creation not allowed"
+      }
+    },
+    "project_limit_reached": {
+      "const": {
+        "status": 409,
+        "title": "Project limit reached"
+      }
+    },
+    "content_version_conflict": {
+      "const": {
+        "status": 409,
+        "title": "Content version conflict"
+      }
+    },
+    "change_set_merge_conflict": {
+      "const": {
+        "status": 409,
+        "title": "Change set merge conflict"
+      }
+    },
+    "corpus_import_invalid": {
+      "const": {
+        "status": 422,
+        "title": "Invalid corpus import"
+      }
+    },
+    "segmentation_configuration_invalid": {
+      "const": {
+        "status": 422,
+        "title": "Invalid segmentation configuration"
+      }
+    },
+    "rdf_syntax_invalid": {
+      "const": {
+        "status": 422,
+        "title": "Invalid RDF"
+      }
+    },
+    "content_limit_exceeded": {
+      "const": {
+        "status": 413,
+        "title": "Content limit exceeded"
+      }
+    },
+    "stored_content_invalid": {
+      "const": {
+        "status": 500,
+        "title": "Stored content invalid"
+      }
+    },
+    "content_store_failed": {
+      "const": {
+        "status": 500,
+        "title": "Content store failed"
+      }
+    },
+    "review_decision_stale": {
+      "const": {
+        "status": 409,
+        "title": "Review decision stale"
+      }
+    },
+    "review_approvals_missing": {
+      "const": {
+        "status": 409,
+        "title": "Review approvals missing"
+      }
+    },
+    "review_acknowledgement_required": {
+      "const": {
+        "status": 409,
+        "title": "Review acknowledgement required"
+      }
+    },
+    "merge_blocked_by_inconsistency": {
+      "const": {
+        "status": 409,
+        "title": "Merge blocked by inconsistency"
+      }
+    },
+    "definition_invalid": {
+      "const": {
+        "status": 422,
+        "title": "Invalid definition"
+      }
+    },
+    "connector_limit_reached": {
+      "const": {
+        "status": 409,
+        "title": "Connector limit reached"
+      }
+    },
+    "thread_log_conflict": {
+      "const": {
+        "status": 409,
+        "title": "Thread log conflict"
+      }
+    },
+    "idempotency_key_conflict": {
+      "const": {
+        "status": 409,
+        "title": "Idempotency key conflict"
+      }
+    },
+    "thread_not_live": {
+      "const": {
+        "status": 409,
+        "title": "Thread not live"
+      }
+    },
+    "thread_busy": {
+      "const": {
+        "status": 409,
+        "title": "Thread busy"
+      }
+    },
+    "invalid_fork_point": {
+      "const": {
+        "status": 409,
+        "title": "Invalid fork point"
+      }
+    },
+    "capability_mismatch": {
+      "const": {
+        "status": 422,
+        "title": "Capability mismatch"
+      }
+    },
+    "context_limit_exceeded": {
+      "const": {
+        "status": 422,
+        "title": "Context limit exceeded"
+      }
+    },
+    "secret_detected": {
+      "const": {
+        "status": 422,
+        "title": "Secret detected"
+      }
+    },
+    "output_invalid": {
+      "const": {
+        "status": 422,
+        "title": "Invalid output"
+      }
+    },
+    "thread_log_invalid": {
+      "const": {
+        "status": 500,
+        "title": "Invalid Thread log"
+      }
+    },
+    "protocol_message_invalid": {
+      "const": {
+        "status": 400,
+        "title": "Invalid protocol message"
+      }
+    },
+    "message_type_unsupported": {
+      "const": {
+        "status": 400,
+        "title": "Message type unsupported"
+      }
+    },
+    "protocol_version_unsupported": {
+      "const": {
+        "status": 426,
+        "title": "Protocol version unsupported"
+      }
+    },
+    "connector_revoked": {
+      "const": {
+        "status": 403,
+        "title": "Connector revoked"
+      }
+    },
+    "connector_offline": {
+      "const": {
+        "status": 409,
+        "title": "Connector offline"
+      }
+    },
+    "connector_lost": {
+      "const": {
+        "status": 503,
+        "title": "Connector lost"
+      }
+    },
+    "connector_busy": {
+      "const": {
+        "status": 503,
+        "title": "Connector busy"
+      }
+    },
+    "agent_unavailable": {
+      "const": {
+        "status": 503,
+        "title": "Agent unavailable"
+      }
+    },
+    "model_unavailable": {
+      "const": {
+        "status": 422,
+        "title": "Model unavailable"
+      }
+    },
+    "permission_profile_unknown": {
+      "const": {
+        "status": 422,
+        "title": "Unknown permission profile"
+      }
+    },
+    "skill_server_unavailable": {
+      "const": {
+        "status": 503,
+        "title": "Skill server unavailable"
+      }
+    },
+    "agent_session_unavailable": {
+      "const": {
+        "status": 409,
+        "title": "Agent session unavailable"
+      }
+    },
+    "turn_input_digest_mismatch": {
+      "const": {
+        "status": 400,
+        "title": "Turn input digest mismatch"
+      }
+    },
+    "agent_failed": {
+      "const": {
+        "status": 502,
+        "title": "Agent failed"
+      }
+    },
+    "turn_interrupted": {
+      "const": {
+        "status": 503,
+        "title": "Turn interrupted"
+      }
+    },
+    "turn_timed_out": {
+      "const": {
+        "status": 504,
+        "title": "Turn timed out"
+      }
+    },
+    "permission_answer_impossible": {
+      "const": {
+        "status": 502,
+        "title": "Permission answer impossible"
+      }
+    },
+    "provider_authentication_failed": {
+      "const": {
+        "status": 502,
+        "title": "Provider authentication failed"
+      }
+    },
+    "provider_rate_limited": {
+      "const": {
+        "status": 429,
+        "title": "Provider rate limited"
+      }
+    },
+    "provider_insufficient_credits": {
+      "const": {
+        "status": 402,
+        "title": "Provider credit exhausted"
+      }
+    },
+    "provider_request_failed": {
+      "const": {
+        "status": 502,
+        "title": "Provider request failed"
+      }
+    },
+    "tool_not_reviewed": {
+      "const": {
+        "status": 422,
+        "title": "Tool not reviewed"
+      }
+    },
+    "tool_runtime_unavailable": {
+      "const": {
+        "status": 422,
+        "title": "Tool runtime unavailable"
+      }
+    },
+    "tool_timed_out": {
+      "const": {
+        "status": 504,
+        "title": "Tool timed out"
+      }
+    },
+    "tool_failed": {
+      "const": {
+        "status": 502,
+        "title": "Tool failed"
+      }
+    },
+    "tool_output_too_large": {
+      "const": {
+        "status": 422,
+        "title": "Tool output too large"
+      }
+    },
+    "item_tools_denied": {
+      "const": {
+        "status": 403,
+        "title": "Item tools denied"
+      }
+    },
+    "workspace_access_denied": {
+      "const": {
+        "status": 403,
+        "title": "Workspace access denied"
+      }
+    },
+    "tool_input_unavailable": {
+      "const": {
+        "status": 422,
+        "title": "Tool input unavailable"
+      }
+    },
+    "tool_environment_failed": {
+      "const": {
+        "status": 502,
+        "title": "Tool environment failed"
+      }
+    },
+    "tool_output_upload_failed": {
+      "const": {
+        "status": 502,
+        "title": "Tool output upload failed"
+      }
+    },
+    "no_active_turn": {
+      "const": {
+        "status": 409,
+        "title": "No active turn"
+      }
+    },
+    "tool_not_allowed": {
+      "const": {
+        "status": 403,
+        "title": "Tool not allowed"
+      }
+    },
+    "tool_call_limit_exceeded": {
+      "const": {
+        "status": 429,
+        "title": "Tool call limit exceeded"
+      }
+    },
+    "rate_limited": {
+      "const": {
+        "status": 429,
+        "title": "Rate limited"
+      }
+    },
+    "dataset_version_conflict": {
+      "const": {
+        "status": 409,
+        "title": "Dataset version conflict"
+      }
+    },
+    "dataset_member_invalid": {
+      "const": {
+        "status": 422,
+        "title": "Invalid dataset member"
+      }
+    },
+    "export_target_failed": {
+      "const": {
+        "status": 502,
+        "title": "Export target failed"
+      }
+    },
+    "export_interrupted": {
+      "const": {
+        "status": 500,
+        "title": "Export interrupted"
+      }
+    },
+    "stored_data_invalid": {
+      "const": {
+        "status": 500,
+        "title": "Stored data invalid"
+      }
+    }
+  },
+  "required": [
+    "internal_error",
+    "configuration_invalid",
+    "dependency_unavailable",
+    "invalid_identifier",
+    "invalid_version_reference",
+    "illegal_state_transition",
+    "state_machine_definition_invalid",
+    "request_validation_failed",
+    "malformed_request",
+    "route_not_found",
+    "method_not_allowed",
+    "resource_not_found",
+    "resource_already_exists",
+    "invalid_value",
+    "authentication_required",
+    "invalid_credentials",
+    "account_disabled",
+    "permission_denied",
+    "csrf_token_invalid",
+    "last_project_administrator",
+    "first_administrator_setup_closed",
+    "account_pending",
+    "self_registration_closed",
+    "email_link_invalid",
+    "project_creation_not_allowed",
+    "project_limit_reached",
+    "content_version_conflict",
+    "change_set_merge_conflict",
+    "corpus_import_invalid",
+    "segmentation_configuration_invalid",
+    "rdf_syntax_invalid",
+    "content_limit_exceeded",
+    "stored_content_invalid",
+    "content_store_failed",
+    "review_decision_stale",
+    "review_approvals_missing",
+    "review_acknowledgement_required",
+    "merge_blocked_by_inconsistency",
+    "definition_invalid",
+    "connector_limit_reached",
+    "thread_log_conflict",
+    "idempotency_key_conflict",
+    "thread_not_live",
+    "thread_busy",
+    "invalid_fork_point",
+    "capability_mismatch",
+    "context_limit_exceeded",
+    "secret_detected",
+    "output_invalid",
+    "thread_log_invalid",
+    "protocol_message_invalid",
+    "message_type_unsupported",
+    "protocol_version_unsupported",
+    "connector_revoked",
+    "connector_offline",
+    "connector_lost",
+    "connector_busy",
+    "agent_unavailable",
+    "model_unavailable",
+    "permission_profile_unknown",
+    "skill_server_unavailable",
+    "agent_session_unavailable",
+    "turn_input_digest_mismatch",
+    "agent_failed",
+    "turn_interrupted",
+    "turn_timed_out",
+    "permission_answer_impossible",
+    "provider_authentication_failed",
+    "provider_rate_limited",
+    "provider_insufficient_credits",
+    "provider_request_failed",
+    "tool_not_reviewed",
+    "tool_runtime_unavailable",
+    "tool_timed_out",
+    "tool_failed",
+    "tool_output_too_large",
+    "item_tools_denied",
+    "workspace_access_denied",
+    "tool_input_unavailable",
+    "tool_environment_failed",
+    "tool_output_upload_failed",
+    "no_active_turn",
+    "tool_not_allowed",
+    "tool_call_limit_exceeded",
+    "rate_limited",
+    "dataset_version_conflict",
+    "dataset_member_invalid",
+    "export_target_failed",
+    "export_interrupted",
+    "stored_data_invalid"
+  ]
+}

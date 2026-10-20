@@ -53,6 +53,34 @@ modelling step has something real to add.
 5. Simplifications: v1 steps that add little, merged or dropped, each with its reason.
 6. Trigger coverage, the guideline-lookup skill, and "Find similar entries".
 
+## First task: make the generic items binding-driven
+
+The engine supports it (commit `ea716599`; [processes.md, Bindings](../../components/processes.md)):
+an `item@1` selector reads a project artifact, and `ontology_terms@3` reads its annotation
+properties from a `dmw-term-properties/1` artifact. The process engineer proposes, as change
+sets in the app:
+
+1. Two new artifacts: **Corpus description** (Markdown: what the documents are, their
+   language, how segment paths look) and **Term properties** (roles `trigger`, `example`,
+   `note`).
+2. The four prompts (annotate, extract, propose model change, draft competency questions):
+   a `{corpus}` section, neutral wording instead of "invented register of petitions", no
+   literal segment path, and no class list in extract (use `{labels}`).
+3. The four matching steps: a `corpus` input (`item@1` → corpus description); neutral
+   descriptions.
+4. `render-guideline`: `terms` at version 3 with `annotation_properties_from` → term
+   properties; drop `trigger_property`; add a `properties` input.
+5. `render_annotation_guideline` and `check_trigger_coverage` tools: read the roles from the
+   `properties` input (`trigger` is a list); drop the hardcoded IRIs.
+6. RG binds its own corpus description and term properties (`trigger` =
+   `https://hisqu.de/ontology#stringInRG` and `#stringInRGX`, plus `skos:example`,
+   `skos:editorialNote`).
+
+Known framework gap: item IDs are unique per server, so a second project still needs
+ID-remapped copies of the generic items (`server/seed/rg/derivation.toml`). Binding a data
+item by its *role* in the project would remove the copies; record it as a finding and in the
+roadmap.
+
 ## Principles (acceptance criteria)
 
 - **Processes are data.** Generic items take everything corpus-specific from bindings. RG
