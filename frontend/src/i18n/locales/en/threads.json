@@ -41,10 +41,10 @@
       "answersNow": "The agent will answer.",
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
       "needsRoute": "The host has not chosen an agent yet.",
-      "notAddressed": "Only people read this. Write {{mention}} to ask the agent.",
+      "notAddressed": "Only people read this.",
       "waitsForHost": "The agent answers once the host's connector is online."
     },
-    "placeholder": "Write a message. {{mention}} asks the agent; @ names a member.",
+    "placeholder": "Write a message, or {{mention}} to ask the agent",
     "queue": "Queue for the agent",
     "send": "Send"
   },
@@ -97,9 +97,9 @@
   "fork": {
     "atLatest": "Fork",
     "defaultTitle": "{{title}} (fork at #{{entry}})",
-    "explanation": "The fork shares the history up to this entry. You host it; it is saved until you put it live. Nothing runs by itself, and the original is not affected.",
+    "explanation": "Copies the history up to here. You host the copy; the original stays as it is.",
     "onNewest": "Run the fork on the newest versions of the model and this Workflow",
-    "onNewestDetail": "Workflow {{workflow}} on model version {{model}}. Merged changes to steps, prompts and labels apply in the fork; this Thread stays as it is.",
+    "onNewestDetail": "Merged changes to steps, prompts and labels apply in the fork.",
     "submit": "Fork",
     "title": "Fork at entry #{{entry}}"
   },

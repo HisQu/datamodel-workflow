@@ -25,9 +25,9 @@ export default function ProjectBatches({ projectId }: { projectId: string }) {
           <li key={batch.batchId}>
             <Link to={appPaths.batch(batch.batchId)} className="app-link underline">{batch.title}</Link>
             <span className="app-text-muted">
-              {" · "}
+              {", "}
               {t(`batches.state.${batch.state}`)}
-              {" · "}
+              {", "}
               {t("batches.list.progress", { done: batch.counts.done, failed: batch.counts.failed, count: batch.unitCount })}
             </span>
           </li>
