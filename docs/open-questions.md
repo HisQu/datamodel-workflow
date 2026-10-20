@@ -1347,10 +1347,13 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Proposal:** (a). A Thread then forks onto the migrated Workflow.
 - **Johannes (2026-10-20):** stop running work only when that is the intent; results of running jobs can still be valid; "We need to only sort for bad apples" ([statement](sources/johannes-intent-2026-10-20.md#answer-to-q-99-retiring-and-running-threads-same-day-verbatim)). Merging a result or a new item version never deprecates or retires anything: Threads pin item versions, and only an explicit lifecycle edit changes the state (PG-6).
 - **Revised proposal:** (c) two kinds of end. *Retire* (housekeeping: obsolete, merged into another item) refuses new Threads and batch items, and lets running ones finish; their results stay valid. *Withdraw* (a bad apple: wrong or unsafe) is reachable from any state in one change set, stops running Threads and batch items before their next turn, and lists results that came from the item for re-review (PCQ-1) without deleting them. Waits for Johannes's confirmation.
-- **Status:** open. Built provisionally as (a), awaiting Johannes's answer (2026-10-20,
-  [process-governance.md, As built](components/process-governance.md#as-built-lane-a-2026-10-20)):
-  before every step turn the runner checks what the step runs at the project's current
-  `main`, and a retired item stops the Thread with an `item_retired` problem entry.
+- **Status:** decided (c), Johannes, 2026-10-20 ("Yes please do that!"). Built
+  ([process-governance.md PG-6 and As built](components/process-governance.md#pg-6--the-lifecycle-is-an-explicit-state-machine)):
+  retiring refuses new Threads and batches with `item_retired` and lets running work
+  finish; withdrawing (a new state, with a reason) also stops running Threads and batch
+  items before their next turn with `item_withdrawn`, pauses a batch without counting a
+  run of failures, and PCQ-9 lists its results for re-review. Who may withdraw (the item's
+  curators; project administrators too?) is built provisionally as the item's curators.
 
 ### Q-100 · A data namespace per research project
 

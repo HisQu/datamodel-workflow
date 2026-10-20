@@ -308,7 +308,18 @@ stateDiagram-v2
   deprecated --> retired: retire (reason)
   draft --> retired: abandon (reason)
   retired --> deprecated: reinstate (reason)
+  draft --> withdrawn: withdraw (reason)
+  active --> withdrawn: withdraw (reason)
+  deprecated --> withdrawn: withdraw (reason)
+  retired --> withdrawn: withdraw (reason)
+  withdrawn --> deprecated: reinstate (reason)
 ```
+
+Two kinds of end (Q-99, decided (c) by Johannes, 2026-10-20: "Only if the stopped running
+is with the intent of the user … The results could still be valid? We need to only sort for
+bad apples"): **retire** is housekeeping (obsolete, merged into another item); **withdraw**
+marks a bad apple (wrong or unsafe). Merging a result or a new item version never changes
+an item's state; only an explicit lifecycle edit does.
 
 - **Stored in the item**, as `owl:deprecated` is stored in the ontology: an optional
   `lifecycle` field (`{state, reason, replaced_by}`) in JSON items and a header line in
@@ -325,10 +336,20 @@ stateDiagram-v2
 - **Deprecated:** still runs. The Thread and the Workflow view show a badge with the
   reason and the replacement, computed on view from the versions a turn recorded (nothing
   new is stored). PS-7 stops new pins.
-- **Retired:** never runs. Preparation refuses with `item_retired` (422), as with
-  `tool_not_reviewed`. This is also the security stop for a bad tool: retiring is allowed
-  while pinners exist; the review lists them (PCQ-1) and PS-7 flags them until migrated.
-  Nothing is deleted; old Threads stay readable.
+- **Retired:** no new work starts with it: a new Thread, a fork, a new batch and the start
+  of a planned batch are refused with `item_retired` (422). Work already running finishes
+  on its pinned versions, and its results stay valid: a running Thread takes its next
+  turns, and a batch started before the retirement runs its remaining items, as one job.
+  Retiring is allowed while pinners exist; PS-7 flags them until migrated. Nothing is
+  deleted; old Threads stay readable.
+- **Withdrawn:** a bad apple, never run again. Reachable from every state in one change
+  set, with a reason. Before every turn the runner checks what the step runs at the
+  project's current `main`; a withdrawn item refuses the turn with `item_withdrawn` (422),
+  recorded as the Thread's problem entry, so running Threads and batch items stop before
+  their next turn (a turn already running finishes). A batch then pauses with
+  `item_withdrawn`; the stopped item never counts towards a run of failures. PCQ-9 lists
+  the results that came from the item for re-review; nothing is deleted. Reinstating goes
+  back to deprecated.
 - **Migration proposals,** on request: from a deprecated item with a replacement, DMW
   proposes one change set that repins every active pinner whose interface matches
   (`migration_edits`, pure, like save as Workflow). Pinners that need more are listed for
@@ -336,7 +357,7 @@ stateDiagram-v2
 - **Ontology analogy:** OBO's term-stability principle
   (<https://obofoundry.org/principles/fp-019-term-stability.html>): mark terms
   `owl:deprecated true`, point to a replacement ("term replaced by", IAO:0100001), never
-  delete. The process graph mirrors `deprecated` and `retired` as `owl:deprecated true`
+  delete. The process graph mirrors `deprecated`, `retired` and `withdrawn` as `owl:deprecated true`
   and the replacement as `dcterms:isReplacedBy`. SK-3's cookbook-entry `retired` is a
   different thing: an entry's state in one cookbook, not the item's lifecycle.
 
@@ -583,15 +604,33 @@ and artifacts gain an optional `description` line. Unset fields are left out of 
 is refused at commit as a `definition_invalid` problem at `…lifecycle`, not as a code of
 its own. Whether a deprecated item names its reason and replacement is PS-8.
 
-- **Retired items never run.** Before every step turn, agent, tool or human, the runner
-  checks the step, its prompt, skills, item tools or tool, and the Workflow at the project's
-  current `main` (`content/services/process_lifecycles.py`), not at the Thread's bound
-  version. A retired one refuses the turn with `item_retired` (422), recorded as the
-  Thread's problem entry with the reason. **Q-99: built provisionally as option (a)**, a
-  running Thread that pins a retired item stops before its next turn; a turn already
-  running finishes. Awaiting Johannes's answer.
-- **Deprecated items run.** No new pins is PS-7. The web app shows the state, reason and
-  replacement on the item page; the Thread view's badge is not built.
+- **Retire and withdraw (Q-99, decided (c), 2026-10-20).** `content/services/process_lifecycles.py`
+  checks the lifecycle at the project's current `main`, not at a Thread's bound version, in
+  two scopes. *New work* (`ThreadStarts.start` and `fork`, batch planning, and starting a
+  planned batch) checks the Workflow, its sub-workflows and every step with what it pins,
+  and refuses retired (`item_retired`) and withdrawn (`item_withdrawn`) items. *Running
+  work* (the runner before every agent, tool or human step turn, and the child Threads of a
+  batch already started, `start(continuing_job=True)`) refuses only withdrawn items. The
+  refusal is the Thread's problem entry; a batch item stopped that way fails with
+  `item_withdrawn`, does not count towards `pause_after_consecutive_failures`, and pauses
+  the batch with the new pause reason `item_withdrawn`.
+- **Withdrawing needs a reason:** a commit that withdraws without one is refused as a
+  `definition_invalid` problem at `…lifecycle`. Who may withdraw: the item's curators, as
+  for every lifecycle edit (a reviewed change set). **Built provisionally, awaiting
+  acceptance:** whether a project administrator may withdraw too, or merge a withdrawal
+  without a second reviewer, is open.
+- **Re-review:** PCQ-9 (`pcq-9-results-of-withdrawn-items.json`; PCQ-8 stays reserved for
+  skills per model) lists, through the process graph, each item version made from a version
+  of a withdrawn item (`prov:wasDerivedFrom`; the exporter now writes `dmwp:versionOf` for
+  item-version sources) and each item that pins or reads one, with the withdrawn item and
+  its reason. It has no expected result, so it never blocks; its count shows in every
+  process check run, and its rows are read from the process graph. Results of Threads that
+  ran a withdrawn version (turn records, merged change sets' origins) are not in the graph
+  yet: they wait for authoring provenance (GW-9).
+- **Deprecated items run.** No new pins is PS-7, which also flags pins of retired and
+  withdrawn items. The web app shows the state, what it means, the reason and the
+  replacement on the item page, and the batch view names the `item_withdrawn` pause; the
+  Thread view's badge is not built.
 
 **Web app (GW-6).** A lifecycle chip on the item page (`features/items/ItemLifecycleBadge.tsx`);
 the review page's checks panel and a check step's report in the Thread show the process
