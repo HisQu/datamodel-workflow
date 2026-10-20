@@ -57,8 +57,8 @@ export function useFakeAgent(scenario: string, recordFile?: string): void {
   fs.writeFileSync(fakeAgentSettingsFile, JSON.stringify({ scenario, recordFile }), "utf8");
 }
 
-/** A configuration with one scripted fake agent and one API route to a local fake server. */
-export function testConfiguration(extraToml = ""): ConnectorConfiguration {
+/** A configuration with one scripted fake agent and one API route to a local fake server; `agentToml` goes into the fake agent's table. */
+export function testConfiguration(extraToml = "", agentToml = ""): ConnectorConfiguration {
   const nodePath = process.execPath.replaceAll("\\", "/");
   const scriptPath = fakeAgentScript.replaceAll("\\", "/");
   const settingsPath = fakeAgentSettingsFile.replaceAll("\\", "/");
@@ -67,6 +67,7 @@ export function testConfiguration(extraToml = ""): ConnectorConfiguration {
 [agents.fake]
 command = ["${nodePath}", "${scriptPath}", "${settingsPath}"]
 profile = "user"
+${agentToml}
 
 [api_routes.local]
 api = "openai_compatible"

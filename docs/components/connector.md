@@ -320,12 +320,15 @@ Q-24 proposal; the host picks the profile per Thread in the web app, by name.
 | ACP tool kind | Answer |
 |---|---|
 | `read`, `search` | `read` setting, and only if every location is inside the workspace |
-| `edit`, `delete`, `move` | `write` setting, same location rule |
+| `edit`, `delete`, `move` | `write` setting, same location rule; at least one location, none in the agents' own configuration (`.claude/`, `.codex/`, `.gemini/`, `.mcp.json`), whose hooks and MCP entries would turn a write into running commands (security review M-8) |
 | `execute` | `execute` setting |
 | `fetch` | `fetch` setting |
 | `think` | allow |
 | `switch_mode`, `other` | deny, except calls of the `dmw` MCP server and of allowed skill servers |
 
+- A configured `restrictive_mode` the agent does not offer fails the turn with
+  `agent_unavailable` before any prompt, instead of running the agent less restricted
+  (security review M-8).
 - The answer uses the agent's own option IDs (T3 Code: "a display label is not
   necessarily a valid reply") and always the `allow_once` or `reject_once` kind, never an
   `always` kind, so an agent cannot remember a wider grant. Without a fitting option the

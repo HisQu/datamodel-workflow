@@ -98,6 +98,10 @@ export class AcpTurnRoute implements TurnRoute {
         await connection.setConfigOption(acpSessionId, modeOption.id, restrictiveMode);
       } else if (session.modes?.availableModes.some((mode) => mode.id === restrictiveMode) === true) {
         await connection.setMode(acpSessionId, restrictiveMode);
+      } else {
+        // Running without it would run the agent less restricted than its owner configured (security review M-8).
+        this.fail(execution, "agent_unavailable", "The agent does not offer the restrictive mode this PC's configuration sets for it.", { restrictive_mode: restrictiveMode });
+        return false;
       }
     }
     const agentInfo = connection.initializeResponse.agentInfo;

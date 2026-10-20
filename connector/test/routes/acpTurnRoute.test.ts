@@ -23,7 +23,7 @@ interface FakeAgentRecord {
   environmentNames?: string[];
 }
 
-function setUp(scenario: string, routeOverrides: Partial<TurnStart> = {}) {
+function setUp(scenario: string, routeOverrides: Partial<TurnStart> = {}, agentToml = "") {
   const directory = temporaryDirectory("acp");
   const workspace = path.join(directory, "workspace");
   fs.mkdirSync(workspace);
@@ -39,7 +39,7 @@ read = "allow"
 write = "allow"
 execute = "deny"
 fetch = "deny"
-`);
+`, agentToml);
   const lostSessions: string[] = [];
   const registry = new AcpSessionRegistry((key, reason) => lostSessions.push(`${key}:${reason}`));
   const observations: AgentObservations & { statuses: string[] } = {
@@ -158,6 +158,13 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(missing.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "model_unavailable" } });
     expect(missing.readRecord().prompt).toBeUndefined();
     expect(missing.contact.beforeCalls).toBe(0);
+  });
+
+  it("fails before any prompt when the agent does not offer its configured restrictive mode (security M-8)", async () => {
+    const test = setUp("complete", {}, 'restrictive_mode = "read-only"');
+    await test.run();
+    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_unavailable" } });
+    expect(test.readRecord().prompt).toBeUndefined();
   });
 
   it("cancels through session/cancel when the agent honours it", async () => {

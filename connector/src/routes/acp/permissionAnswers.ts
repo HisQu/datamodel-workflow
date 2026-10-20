@@ -23,8 +23,23 @@ export function isMcpToolApproval(request: Pick<RequestPermissionRequest, "_meta
 }
 
 /**
+ * Folders and files in a workspace where agents keep settings that run code: hooks in
+ * `.claude/settings.json`, MCP servers in `.mcp.json`, `.codex/config.toml`,
+ * `.gemini/settings.json`. Writing there would turn a write permission into running
+ * commands, so it is refused (security review M-8).
+ */
+const agentConfigurationFolders = new Set([".claude", ".codex", ".gemini"]);
+const agentConfigurationFiles = new Set([".mcp.json"]);
+
+function isAgentConfiguration(workspace: WorkspaceBoundary, location: string): boolean {
+  const segments = workspace.reportableLocation(location).toLowerCase().split("/");
+  return segments.some((segment) => agentConfigurationFolders.has(segment)) || agentConfigurationFiles.has(segments.at(-1) ?? "");
+}
+
+/**
  * The profile's answer to one `session/request_permission` (connector.md CN-8). Locations
- * must all lie inside the workspace for read and write kinds. An MCP tool approval is
+ * must all lie inside the workspace for read and write kinds; a write must name at least
+ * one, and none in the agents' own configuration (security review M-8). An MCP tool approval is
  * answered by the server the tool belongs to: allowed for `dmw` and the turn's skill
  * servers, denied otherwise, whatever kind the agent gives it.
  */
@@ -42,8 +57,10 @@ export function decidePermission(toolCall: ToolCallUpdate, context: PermissionCo
       return context.profile.read === "allow" && insideWorkspace ? "allow" : "deny";
     case "edit":
     case "delete":
-    case "move":
-      return context.profile.write === "allow" && insideWorkspace ? "allow" : "deny";
+    case "move": {
+      const writable = locations.length > 0 && insideWorkspace && !locations.some((location) => isAgentConfiguration(context.workspace, location));
+      return context.profile.write === "allow" && writable ? "allow" : "deny";
+    }
     case "execute":
       return context.profile.execute;
     case "fetch":

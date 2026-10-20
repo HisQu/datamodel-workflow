@@ -45,6 +45,16 @@ describe("permission answers (connector.md CN-8)", () => {
     }
   });
 
+  it("denies a write that names no location, or one in the agents' own configuration (security M-8)", () => {
+    const writes = context({ write: "allow" });
+    expect(decidePermission(call("edit", [inside]), writes)).toBe("allow");
+    expect(decidePermission(call("edit", []), writes)).toBe("deny");
+    expect(decidePermission(call("delete"), writes)).toBe("deny");
+    for (const configuration of [".claude/settings.json", ".mcp.json", "sub/.codex/config.toml", ".Gemini/settings.json"]) {
+      expect(decidePermission(call("edit", [path.join(workspaceRoot, configuration)]), writes)).toBe("deny");
+    }
+  });
+
   it("follows the execute and fetch settings, always allows thinking", () => {
     expect(decidePermission(call("execute"), context({ execute: "allow" }))).toBe("allow");
     expect(decidePermission(call("execute"), context())).toBe("deny");
