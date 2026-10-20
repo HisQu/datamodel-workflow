@@ -162,5 +162,6 @@ Never use 301: caches keep it forever.
 - Prepared, not opened: the w3id.org registration (`ids/hisqu/.htaccess` and `README.md`
   on a fork, checked with w3id's checker and its local Apache), and a branch of a fork of
   `HisQu/hisqu.github.io` that publishes `dmw-process@1` under `public/dmw/`. The host is
-  chosen (ID-7); both wait for the maintainer contact (Johannes asks Daniel Motz).
+  chosen (ID-7); Johannes is the w3id maintainer (fork commit `b8411c1`).
+  Next: the website PR; once it is live and serves `.ttl` as Turtle, the w3id PR.
 - Held: ID-6.
