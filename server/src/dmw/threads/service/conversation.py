@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.kernel.ids import ThreadId, TurnId, UserId
+    from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import Mention, ThreadEntry
     from dmw.threads.domain.turn_entries import StructuredOutput
@@ -81,7 +81,9 @@ class Conversation:
         require_writer(loaded.view, actor)
         for mention in mentions:
             if isinstance(mention, EntryMention):
-                await self._check_mentioned_entry(ThreadEntryRef.parse(mention.entry))
+                await self._check_mentioned_entry(
+                    ThreadEntryRef.parse(mention.entry), loaded.thread.project_id
+                )
         appended = await context.log.append(
             loaded.thread,
             EntryDraft(
@@ -285,11 +287,15 @@ class Conversation:
         await context.runner.advance(thread_id)
         return appended.entry
 
-    async def _check_mentioned_entry(self, reference: ThreadEntryRef) -> None:
+    async def _check_mentioned_entry(
+        self, reference: ThreadEntryRef, project_id: ProjectId
+    ) -> None:
+        """The entry exists in a Thread of the same project. Another project's reads as
+        missing, so a mention confirms nothing outside it (security review L-5)."""
         thread = await self._context.storage.threads.find(reference.thread_id)
         found = (
             await self._context.log.entry_on_path(thread, reference.entry_number)
-            if thread is not None
+            if thread is not None and thread.project_id == project_id
             else None
         )
         if found is None:

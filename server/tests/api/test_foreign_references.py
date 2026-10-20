@@ -147,12 +147,16 @@ def _project_b(world: ApiWorld) -> dict[str, str]:
             headers=headers,
         )
     )
+    content = _json(client.get(f"/api/projects/{project_id}/content", headers=headers))
     return {
         "document": document,
         "segment": f"{document}#head",
         "prompt": prompt,
         "step": step_reference,
         "workflow": _new(view, "workflow"),
+        "project_id": project_id,
+        "corpus_version": version,
+        "content_version": f"{content['collection_id']}@{view['head']}",
     }
 
 
@@ -303,3 +307,43 @@ def test_mcp_tools_refuse_another_projects_documents_and_segments(api_world: Api
         )
         assert _problem_code(submitted) == "resource_not_found"
         assert at(submitted, "structuredContent", "problem", "details", "resource_kind") == FOREIGN
+
+
+def test_a_message_cannot_mention_an_entry_of_another_projects_thread(
+    api_world: ApiWorld,
+) -> None:
+    """Security review L-5: a mention confirms nothing outside the Thread's project."""
+    world = api_world
+    b = _project_b(world)
+    thread_b = _json(
+        world.client.post(
+            f"/api/projects/{b['project_id']}/threads",
+            json=_start_body(
+                world,
+                bindings={
+                    "content_version": b["content_version"],
+                    "corpus_version": b["corpus_version"],
+                    "subject": None,
+                },
+            ),
+            headers=world.headers,
+        ),
+        201,
+    )
+    messages = f"/api/threads/{world.thread_id}/messages"
+
+    def mention(thread_id: object, key: str) -> Response:
+        return world.client.post(
+            messages,
+            json={
+                "text": "See that entry.",
+                "mentions": [{"kind": "entry", "entry": f"{thread_id}#1"}],
+                "client_message_id": key,
+            },
+            headers=world.headers,
+        )
+
+    foreign = mention(thread_b["thread_id"], "mention-foreign")
+    assert foreign.status_code == 404, foreign.text
+    assert at(foreign.json(), "details", "resource_kind") == "entry"
+    assert mention(world.thread_id, "mention-own").status_code == 201
