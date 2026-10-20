@@ -1227,6 +1227,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/process-items/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find reusable process items by name, description and structured interface */
+        get: operations["find_process_items_api_projects__project_id__content_process_items_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/definitions/validate": {
         parameters: {
             query?: never;
@@ -4230,6 +4247,13 @@ export interface components {
          * @enum {string}
          */
         FileChangeKind: "added" | "modified" | "removed";
+        /** FindProcessItemsOutput */
+        FindProcessItemsOutput: {
+            /** Content Version */
+            content_version: string;
+            /** Items */
+            items: components["schemas"]["ProcessSearchHit"][];
+        };
         /** FindingItemBody */
         FindingItemBody: {
             kind: components["schemas"]["ProjectItemKind"];
@@ -5709,6 +5733,26 @@ export interface components {
             concerns: components["schemas"]["ProblemConcern"];
         };
         ProcessDefinitionBody: components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"] | components["schemas"]["CapabilityOverridesContent"];
+        /** ProcessSearchHit */
+        ProcessSearchHit: {
+            kind: components["schemas"]["ProjectItemKind"];
+            /** Item Id */
+            item_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Version */
+            version: string;
+            /** Reference */
+            reference: string;
+            /** Details */
+            details: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Score */
+            score: number;
+        };
         /**
          * ProfileReport
          * @description A permission profile by name and access levels (connector.md CN-8).
@@ -14585,6 +14629,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TermDetailsBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    find_process_items_api_projects__project_id__content_process_items_search_get: {
+        parameters: {
+            query: {
+                query: string;
+                kinds?: components["schemas"]["ProjectItemKind"][] | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindProcessItemsOutput"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

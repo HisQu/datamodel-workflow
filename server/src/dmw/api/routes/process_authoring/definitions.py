@@ -7,11 +7,12 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 """
 
 from types import MappingProxyType
-from typing import Final
+from typing import Annotated, Final
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
+from dmw.api.mcp.tools.process_discovery import FindProcessItemsOutput, ProcessSearchHit
 from dmw.api.mcp.tools.registry import MCP_TOOLS
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
@@ -21,6 +22,7 @@ from dmw.api.routes.process_authoring.bodies import (
     StepCatalogueBody,
 )
 from dmw.api.routes.process_authoring.vocabulary_bodies import CapabilityVocabularyBody
+from dmw.content import ProjectItemKind
 from dmw.kernel.ids import ItemId, ProjectId
 
 VALIDATION_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
@@ -35,6 +37,28 @@ _DMW_TOOL_DESCRIPTIONS: Final = MappingProxyType(
 )
 
 process_authoring_router = APIRouter(tags=["process authoring"])
+
+
+@process_authoring_router.get(
+    "/projects/{project_id}/content/process-items/search",
+    summary="Find reusable process items by name, description and structured interface",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def find_process_items(
+    project_id: str,
+    caller: Caller,
+    query: Annotated[str, Query(min_length=1, max_length=2000)],
+    kinds: Annotated[list[ProjectItemKind] | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 10,
+) -> FindProcessItemsOutput:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    version = await caller.content.project_content.latest_version(project)
+    hits = await caller.content.process_discovery.find(version, query, kinds=kinds, limit=limit)
+    return FindProcessItemsOutput(
+        content_version=str(version),
+        items=[ProcessSearchHit.of(hit) for hit in hits],
+    )
 
 
 @process_authoring_router.post(

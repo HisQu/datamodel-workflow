@@ -13,6 +13,12 @@ import pytest
 
 from dmw.accounts import AccountRole, Principal
 from dmw.api.mcp.tool_framework import ToolContext
+from dmw.api.mcp.tools.process_discovery import (
+    FindProcessItems,
+    FindProcessItemsInput,
+    ItemUsages,
+    ItemUsagesInput,
+)
 from dmw.api.mcp.tools.process_items import (
     ListProcessItems,
     ListProcessItemsInput,
@@ -265,3 +271,23 @@ async def test_process_items_are_listed_read_and_validated_without_a_commit(
     assert fine.output.model_dump() == {"valid": True, "problems": []}
     head = await world.content.project_content.latest_version(world.project_id)
     assert str(head) == context.loaded.view.bindings.content_version, "nothing was committed"
+
+
+async def test_discovery_and_reverse_usages_record_exact_bound_versions(world: World) -> None:
+    context, _loaded, skill = await _context(world)
+    found = await FindProcessItems().run(
+        context,
+        FindProcessItemsInput(query="lookup", limit=5),
+    )
+    body = found.output.model_dump()
+    assert body["content_version"] == context.loaded.view.bindings.content_version
+    hit = next(item for item in body["items"] if item["reference"] == skill)
+    assert hit["kind"] == "skill"
+    assert hit["description"]
+    assert skill in found.references_read
+    used = await ItemUsages().run(context, ItemUsagesInput(ref=skill))
+    (usage,) = used.output.model_dump()["usages"]
+    assert usage["name"] == "Model with the lookup skill"
+    assert usage["path"] == "definition.skills[0].skill"
+    assert usage["target"] == skill
+    assert usage["reference"] in used.references_read

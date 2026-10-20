@@ -132,6 +132,8 @@ from dmw.content.process.definition_values import (
     ItemSelector,
     PinnedItemSelector,
 )
+from dmw.content.process.discovery.index import ProcessUsage
+from dmw.content.process.discovery.ranking import DiscoverableItem, RankedItem
 from dmw.content.process.flattening import KEY_SEPARATOR, FlatStep, FlatWorkflow
 from dmw.content.process.label_lists import Label, LabelListContent
 from dmw.content.process.prompts import (
@@ -392,6 +394,7 @@ __all__ = [
     "CoverageOf",
     "CreateItem",
     "DefinitionProblem",
+    "DiscoverableItem",
     "Discussion",
     "DiscussionService",
     "DiscussionSubject",
@@ -467,6 +470,7 @@ __all__ = [
     "ProcessContent",
     "ProcessItemService",
     "ProcessItemVersion",
+    "ProcessUsage",
     "ProjectChangeSetService",
     "ProjectContentService",
     "ProjectItemEntry",
@@ -477,6 +481,7 @@ __all__ = [
     "PromptTemplate",
     "ProposalTarget",
     "ProposeOutput",
+    "RankedItem",
     "RankedReference",
     "RdfItemVersion",
     "RemoveFile",

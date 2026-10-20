@@ -226,7 +226,8 @@ class ListProcessItems(TypedTool[ListProcessItemsInput]):
     name: ClassVar[str] = "list_process_items"
     description: ClassVar[str] = (
         "List the prompts, label lists, steps, Workflows, tools, skills and artifacts of the "
-        "Thread's model version."
+        "Thread's model version. Use find_process_items first to find reusable items by "
+        "purpose and interface, then item_usages before changing them."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
 

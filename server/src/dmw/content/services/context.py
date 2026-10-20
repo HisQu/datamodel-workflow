@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.model.collections import CollectionKind
+from dmw.content.process.discovery.index import ProcessIndexes
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -51,10 +52,12 @@ class ContentContext:
     maximum_listed_diff_triples: int
     conflict_rules: ConflictRules
     maximum_listed_conflict_findings: int
+    possible_duplicate_similarity: float
     maximum_comment_characters: int
     maximum_listed_discussion_entries: int
     executable_items_require_second_reviewer: SecondReviewerPolicy
     now: Callable[[], datetime]
+    process_indexes: ProcessIndexes = field(default_factory=ProcessIndexes)
 
     async def collection(
         self, collection_id: CollectionId, kind: CollectionKind | None = None

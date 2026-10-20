@@ -51,6 +51,8 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
             CatalogueTool("read_skill", submits=None),
             CatalogueTool("read_skill_file", submits=None),
             CatalogueTool("list_process_items", submits=None),
+            CatalogueTool("find_process_items", submits=None),
+            CatalogueTool("item_usages", submits=None),
             CatalogueTool("read_process_item", submits=None),
             CatalogueTool("validate_definition", submits=None),
             CatalogueTool("propose_change_set", submits=ValueKind.CHANGE_SET),
@@ -70,6 +72,9 @@ def step_dmw_tools(step: AgentStepDefinition) -> list[str]:
     """The DMW tools a turn of `step` may call: the ones it names, and the skill tools if
     it uses skills."""
     tools = dict.fromkeys(step.tools.dmw)
+    if "list_process_items" in tools:
+        # Existing authoring steps gain discovery under the same read-project grant.
+        tools.update(dict.fromkeys(("find_process_items", "item_usages")))
     if step.skills:
         tools.update(dict.fromkeys(SKILL_TOOLS))
     return list(tools)

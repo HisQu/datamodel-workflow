@@ -163,6 +163,7 @@ search_index_directory = "data/search-indexes"
 maximum_search_query_characters = 500
 # Findings one conflict check run lists; its counts are always complete (reviews.md R-5).
 maximum_listed_conflict_findings = 2000
+possible_duplicate_similarity = 0.85
 # Longest comment, and most comments or issues one discussion read returns (R-7).
 maximum_comment_characters = 10000
 maximum_listed_discussion_entries = 500

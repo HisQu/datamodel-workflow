@@ -336,6 +336,7 @@ class ContentSettings(SettingsSection):
     search_index_directory: pathlib.Path
     maximum_search_query_characters: PositiveInt
     maximum_listed_conflict_findings: PositiveInt
+    possible_duplicate_similarity: float = Field(ge=0, le=1)
     maximum_comment_characters: PositiveInt
     maximum_listed_discussion_entries: PositiveInt
     conflict_rules: ConflictRuleSettings

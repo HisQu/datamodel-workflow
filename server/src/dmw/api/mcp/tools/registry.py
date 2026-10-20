@@ -13,6 +13,7 @@ from dmw.api.mcp.tools.model import (
     SearchOntologyTerms,
 )
 from dmw.api.mcp.tools.outputs import ProposeChangeSet, RunChecks, SubmitAnnotations
+from dmw.api.mcp.tools.process_discovery import FindProcessItems, ItemUsages
 from dmw.api.mcp.tools.process_items import (
     ListProcessItems,
     ListSkills,
@@ -46,6 +47,8 @@ MCP_TOOLS: Final[Mapping[str, McpTool]] = MappingProxyType(
             ReadSkill(),
             ReadSkillFile(),
             ListProcessItems(),
+            FindProcessItems(),
+            ItemUsages(),
             ReadProcessItem(),
             ValidateDefinition(),
             ProposeChangeSet(),

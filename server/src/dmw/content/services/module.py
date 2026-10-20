@@ -24,6 +24,7 @@ from dmw.content.services.corpus_change_sets import CorpusChangeSetService
 from dmw.content.services.discussions import DiscussionService
 from dmw.content.services.item_usage import ItemUsageService
 from dmw.content.services.ontology import OntologyService
+from dmw.content.services.process_discovery import ProcessDiscoveryService
 from dmw.content.services.process_items import ProcessItemService
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
@@ -57,6 +58,7 @@ class ContentModule:
     project_content: ProjectContentService
     project_change_sets: ProjectChangeSetService
     process_items: ProcessItemService
+    process_discovery: ProcessDiscoveryService
     item_usage: ItemUsageService
     ontology: OntologyService
     reviews: ReviewService
@@ -147,6 +149,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         maximum_listed_diff_triples=settings.maximum_listed_diff_triples,
         conflict_rules=conflict_rules_of(settings.conflict_rules),
         maximum_listed_conflict_findings=settings.maximum_listed_conflict_findings,
+        possible_duplicate_similarity=settings.possible_duplicate_similarity,
         maximum_comment_characters=settings.maximum_comment_characters,
         maximum_listed_discussion_entries=settings.maximum_listed_discussion_entries,
         executable_items_require_second_reviewer=(
@@ -172,6 +175,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_content=project_content,
         project_change_sets=project_change_sets,
         process_items=process_items,
+        process_discovery=ProcessDiscoveryService(context),
         item_usage=ItemUsageService(context, project_content, process_items),
         ontology=ontology,
         reviews=ReviewService(

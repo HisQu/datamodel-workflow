@@ -140,3 +140,61 @@ def test_a_draft_is_validated_without_being_saved(client: TestClient) -> None:
     }
     assert malformed.status_code == 200
     assert all(problem["path"].startswith("content.") for problem in malformed.json()["problems"])
+
+
+def test_reuse_search_is_ranked_filtered_and_reads_only_merged_content(client: TestClient) -> None:
+    project_id, headers = _project(client)
+    url = f"/api/projects/{project_id}/content/process-items/search"
+    assert client.get(url, params={"query": "entities"}).status_code == 401
+    assert (
+        client.get(url, params={"query": "entities", "limit": 0}, headers=headers).status_code
+        == 422
+    )
+    assert (
+        client.get(
+            url, params={"query": "entities", "kinds": "unknown"}, headers=headers
+        ).status_code
+        == 422
+    )
+    proposed = client.post(
+        f"/api/projects/{project_id}/content/change-sets",
+        headers=headers,
+        json={
+            "title": "Reusable prompt",
+            "edits": [
+                {
+                    "operation": "create",
+                    "content": ANNOTATION_PROMPT.model_dump(mode="json"),
+                }
+            ],
+        },
+    )
+    assert proposed.status_code == 201, proposed.text
+    before = client.get(url, params={"query": "entities"}, headers=headers)
+    assert before.status_code == 200, before.text
+    assert before.json()["items"] == []
+    body = proposed.json()
+    change_set = f"/api/content/change-sets/{body['change_set']['change_set_id']}"
+    approved = client.post(
+        f"{change_set}/decisions",
+        headers=headers,
+        json={"kind": "approve", "reviewed_head": body["head"]},
+    )
+    assert approved.status_code == 200, approved.text
+    merged = client.post(
+        f"{change_set}/merge",
+        headers=headers,
+        json={"reviewed_head": body["head"], "reason": "Reuse this fictional prompt."},
+    )
+    assert merged.status_code == 200, merged.text
+    found = client.get(
+        url, params={"query": "entities", "kinds": "prompt", "limit": 1}, headers=headers
+    )
+    assert found.status_code == 200, found.text
+    (hit,) = found.json()["items"]
+    assert hit["name"] == "Annotate entities"
+    assert hit["reference"] == f"{hit['item_id']}@{hit['version']}"
+    assert hit["description"] == ""
+    assert hit["score"] > 0
+    filtered = client.get(url, params={"query": "entities", "kinds": "step"}, headers=headers)
+    assert filtered.json()["items"] == []
