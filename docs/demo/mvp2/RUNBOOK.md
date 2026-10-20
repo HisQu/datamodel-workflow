@@ -18,6 +18,23 @@ warm). A PC without a uv or npm cache takes a few minutes longer for steps 2 and
 If a port is taken, choose others once: `just web_port=5191 server_port=8091
 mongo_port=27091 configure-local`. The rehearsal used those.
 
+## Before the demo: approve tools
+
+After setup, rehearse every tool-backed step once. A version's first attempt records
+a consent request. In another terminal, list requests with:
+
+```powershell
+$env:DMW_CONNECTOR_DATA_DIRECTORY = "$PWD/.local/dmw/connector-data"
+node connector/dist/cli/main.js tools list --server http://127.0.0.1:5173 --config .local/dmw/connector.toml
+just connector-approve-tool
+```
+
+Use the origin selected at setup if you changed ports. Review and approve every tool
+version the demo uses, then retry each step. Repeat until all steps run and `tools
+list` shows no waiting requests. Changed versions need fresh consent. For a local
+demo PC only, you can set `[tool_consent]` / `mode = "never"` in
+`.local/dmw/connector.toml` and restart the connector to disable prompts.
+
 ## 1. Set up (about 25 minutes, most of it waiting)
 
 All commands in PowerShell, in the folder of the clone. One window each for the server,

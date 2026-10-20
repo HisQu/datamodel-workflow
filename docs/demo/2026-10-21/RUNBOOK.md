@@ -20,6 +20,23 @@ and logged in (the connector uses the logged-in profile, `profile = "user"`).
 All commands are PowerShell, run from the repository's `v2` folder unless a step says
 otherwise. Use one window per long-running part.
 
+## Before the demo: approve tools
+
+Rehearse every tool-backed step once before presenting. The first attempt records a
+consent request for that exact tool version; approve it, then retry the step. In a
+second terminal, using the same connector data folder and configuration as the demo:
+
+```powershell
+$env:DMW_CONNECTOR_DATA_DIRECTORY = "$env:LOCALAPPDATA\dmw-demo\connector-data"
+node connector/dist/cli/main.js tools list --server http://127.0.0.1:5180 --config "$env:LOCALAPPDATA\dmw-demo\connector.toml"
+node connector/dist/cli/main.js tools approve --server http://127.0.0.1:5180 --config "$env:LOCALAPPDATA\dmw-demo\connector.toml"
+```
+
+Review and answer each version. Repeat until every demo step runs and `tools list`
+shows no waiting requests. A changed tool version needs fresh consent. For a local
+demo PC only, `[tool_consent]` with `mode = "never"` in that connector configuration
+disables these prompts; restart the connector after changing it.
+
 ## 1. Start from scratch
 
 ### 1.1 Folder and configuration
