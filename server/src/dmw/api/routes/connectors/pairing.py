@@ -53,8 +53,8 @@ _DECISION_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 }
 
 
-def admit_device_pairing(request: Request) -> None:
-    """Bound starts, polling and user-code guesses before any database work (L-3)."""
+async def admit_device_pairing(request: Request) -> None:
+    """Bound pairing attempts on the event loop, atomically before database work (L-3)."""
     application_resources(request).accounts.pairing_throttle.admit_address(client_address(request))
 
 
