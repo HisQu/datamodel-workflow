@@ -59,16 +59,22 @@ class _ResultDocument(StoredDocument):
     solution_count: int | None
 
 
-class _CheckRunDocument(StoredDocument):
+class _ReportDocument(StoredDocument):
+    engine: str
+    asserted_triple_count: int
+    inferred_triple_count: int | None
+    results: tuple[_ResultDocument, ...]
+
+
+class _CheckRunDocument(_ReportDocument):
+    """The model's report inline, as before PG-3; the process report nested."""
+
     id: uuid.UUID = Field(alias="_id")
     change_set_id: uuid.UUID
     collection_id: uuid.UUID
     commit: str
     ran_at: datetime
-    engine: str
-    asserted_triple_count: int
-    inferred_triple_count: int | None
-    results: tuple[_ResultDocument, ...]
+    process_report: _ReportDocument | None = None
 
 
 @final
@@ -108,13 +114,25 @@ class MongoCheckRunRecords:
 
 
 def _check_run_document(run: CheckRun) -> _CheckRunDocument:
-    report = run.report
+    report = _report_document(run.report)
     return _CheckRunDocument(
         id=run.check_run_id.value,
         change_set_id=run.change_set_id.value,
         collection_id=run.version.collection_id.value,
         commit=str(run.version.commit),
         ran_at=run.ran_at,
+        engine=report.engine,
+        asserted_triple_count=report.asserted_triple_count,
+        inferred_triple_count=report.inferred_triple_count,
+        results=report.results,
+        process_report=(
+            _report_document(run.process_report) if run.process_report is not None else None
+        ),
+    )
+
+
+def _report_document(report: CheckReport) -> _ReportDocument:
+    return _ReportDocument(
         engine=report.engine,
         asserted_triple_count=report.asserted_triple_count,
         inferred_triple_count=report.inferred_triple_count,
@@ -157,34 +175,39 @@ def _check_run(document: dict[str, object]) -> CheckRun:
             collection_id=CollectionId(stored.collection_id), commit=GitObjectId(stored.commit)
         ),
         ran_at=stored.ran_at,
-        report=CheckReport(
-            engine=stored.engine,
-            asserted_triple_count=stored.asserted_triple_count,
-            inferred_triple_count=stored.inferred_triple_count,
-            results=tuple(
-                CheckResult(
-                    check_id=result.check_id,
-                    kind=result.kind,
-                    status=result.status,
-                    summary=result.summary,
-                    cannot_run_reason=result.cannot_run_reason,
-                    findings=tuple(
-                        CheckFinding(
-                            message=finding.message,
-                            severity=finding.severity,
-                            focus=finding.focus,
-                            rule=finding.rule,
-                            involved_triples=tuple(
-                                InvolvedTriple(n_triples=triple.n_triples, asserted=triple.asserted)
-                                for triple in finding.involved_triples
-                            ),
-                        )
-                        for finding in result.findings
-                    ),
-                    finding_count=result.finding_count,
-                    solution_count=result.solution_count,
-                )
-                for result in stored.results
-            ),
+        report=_report(stored),
+        process_report=_report(stored.process_report) if stored.process_report else None,
+    )
+
+
+def _report(stored: _ReportDocument) -> CheckReport:
+    return CheckReport(
+        engine=stored.engine,
+        asserted_triple_count=stored.asserted_triple_count,
+        inferred_triple_count=stored.inferred_triple_count,
+        results=tuple(
+            CheckResult(
+                check_id=result.check_id,
+                kind=result.kind,
+                status=result.status,
+                summary=result.summary,
+                cannot_run_reason=result.cannot_run_reason,
+                findings=tuple(
+                    CheckFinding(
+                        message=finding.message,
+                        severity=finding.severity,
+                        focus=finding.focus,
+                        rule=finding.rule,
+                        involved_triples=tuple(
+                            InvolvedTriple(n_triples=triple.n_triples, asserted=triple.asserted)
+                            for triple in finding.involved_triples
+                        ),
+                    )
+                    for finding in result.findings
+                ),
+                finding_count=result.finding_count,
+                solution_count=result.solution_count,
+            )
+            for result in stored.results
         ),
     )

@@ -215,7 +215,7 @@ class RunChecks(TypedTool[RunChecksInput]):
         return ToolResult(
             output=CheckRunOutput(check_run=body),
             recorded_arguments={"change_set_id": arguments.change_set_id},
-            result_summary={"status": run.report.status.value},
+            result_summary={"status": run.status.value},
             references_read=(str(run.version),),
         )
 

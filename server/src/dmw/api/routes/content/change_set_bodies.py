@@ -24,7 +24,7 @@ from dmw.kernel.checks import (
 
 if TYPE_CHECKING:
     from dmw.content import ChangeSetRecord, ChangeSetView, CheckRun, ItemDiff
-    from dmw.kernel.checks import CheckResult
+    from dmw.kernel.checks import CheckReport, CheckResult
     from dmw.kernel.ids import ProjectId
 
 
@@ -200,17 +200,42 @@ class CheckResultBody(_Body):
         )
 
 
+class ProcessCheckReportBody(_Body):
+    """The checks of the process graph in the same run (process-governance.md PG-3)."""
+
+    status: CheckStatus
+    engine: str
+    asserted_triple_count: int = Field(
+        description="Triples of the process graph, its change context and the vocabulary."
+    )
+    results: list[CheckResultBody]
+
+    @classmethod
+    def of(cls, report: CheckReport) -> Self:
+        return cls(
+            status=report.status,
+            engine=report.engine,
+            asserted_triple_count=report.asserted_triple_count,
+            results=[CheckResultBody.of(result) for result in report.results],
+        )
+
+
 class CheckRunBody(_Body):
     check_run_id: str
     version: str = Field(description="The model version checked: <collection id>@<commit>.")
     ran_at: datetime
     status: CheckStatus = Field(
-        description="fail if any check failed, else cannot_run if any could not run, else pass."
+        description="fail if any check of the model or the process failed, else cannot_run if "
+        "any could not run, else pass."
     )
     engine: str
     asserted_triple_count: int
     inferred_triple_count: int | None
-    results: list[CheckResultBody]
+    results: list[CheckResultBody] = Field(description="The model's checks.")
+    process: ProcessCheckReportBody | None = Field(
+        description="The process graph's checks; null if the change set touches no process "
+        "item or the project has no process shapes or questions."
+    )
 
     @classmethod
     def of(cls, run: CheckRun) -> Self:
@@ -219,11 +244,16 @@ class CheckRunBody(_Body):
             check_run_id=str(run.check_run_id),
             version=str(run.version),
             ran_at=run.ran_at,
-            status=report.status,
+            status=run.status,
             engine=report.engine,
             asserted_triple_count=report.asserted_triple_count,
             inferred_triple_count=report.inferred_triple_count,
             results=[CheckResultBody.of(result) for result in report.results],
+            process=(
+                ProcessCheckReportBody.of(run.process_report)
+                if run.process_report is not None
+                else None
+            ),
         )
 
 

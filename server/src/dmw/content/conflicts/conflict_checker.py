@@ -135,7 +135,11 @@ class ConflictChecker:
         base_run = await self._context.records.check_runs.latest_for(change_set_id, base)
         if base_run is None:
             base_run = await run_checks_at(
-                self._context, change_set_id=change_set_id, collection_id=collection_id, commit=base
+                self._context,
+                change_set_id=change_set_id,
+                collection_id=collection_id,
+                commit=base,
+                process=None,
             )
         store = self._context.open_store(collection_id)
         codec = self._context.item_files

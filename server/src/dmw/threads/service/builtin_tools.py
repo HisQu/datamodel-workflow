@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import CheckRun, ContentModule
+    from dmw.kernel.checks import CheckResult
     from dmw.kernel.ids import ThreadId
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
@@ -154,36 +155,39 @@ class BuiltinToolRunner:
 
 def check_report_value(run: CheckRun) -> JsonValue:
     """A check run as a `check_report` value: overall status, what was checked, and each
-    result with its findings."""
+    result with its findings; the process graph's results apart, when it was checked
+    (process-governance.md PG-3)."""
     report = run.report
-    return {
-        "status": report.status.value,
+    value: dict[str, JsonValue] = {
+        "status": run.status.value,
         "change_set_id": str(run.change_set_id),
         "check_run_id": str(run.check_run_id),
         "version": str(run.version),
         "engine": report.engine,
         "asserted_triple_count": report.asserted_triple_count,
         "inferred_triple_count": report.inferred_triple_count,
-        "results": [
+        "results": [_result_value(result) for result in report.results],
+    }
+    if run.process_report is not None:
+        value["process_results"] = [_result_value(result) for result in run.process_report.results]
+    return value
+
+
+def _result_value(result: CheckResult) -> JsonValue:
+    return {
+        "check_id": result.check_id,
+        "kind": result.kind.value,
+        "status": result.status.value,
+        "summary": result.summary,
+        "cannot_run_reason": (result.cannot_run_reason.value if result.cannot_run_reason else None),
+        "finding_count": result.finding_count,
+        "findings": [
             {
-                "check_id": result.check_id,
-                "kind": result.kind.value,
-                "status": result.status.value,
-                "summary": result.summary,
-                "cannot_run_reason": (
-                    result.cannot_run_reason.value if result.cannot_run_reason else None
-                ),
-                "finding_count": result.finding_count,
-                "findings": [
-                    {
-                        "message": finding.message,
-                        "severity": finding.severity.value,
-                        "focus": finding.focus,
-                        "rule": finding.rule,
-                    }
-                    for finding in result.findings
-                ],
+                "message": finding.message,
+                "severity": finding.severity.value,
+                "focus": finding.focus,
+                "rule": finding.rule,
             }
-            for result in report.results
+            for finding in result.findings
         ],
     }

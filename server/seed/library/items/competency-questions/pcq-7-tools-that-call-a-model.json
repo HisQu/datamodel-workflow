@@ -1,0 +1,14 @@
+{
+  "example_answer": "Each tool whose model use is not 'none', with the steps that run it or bundle it through a skill.",
+  "expected_result": null,
+  "format": "dmw-competency-question/1",
+  "graph": "process",
+  "inference": "none",
+  "item_id": "01a158ff-b22d-7758-b3a3-0cb1242c018c",
+  "question": "PCQ-7: Which tools call a model, and which steps reach them?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT DISTINCT ?tool ?modelUse ?step WHERE {\n  ?toolVersion dmwp:modelUse ?modelUse ;\n    dmwp:versionOf ?tool .\n  FILTER(?modelUse != \"none\")\n  OPTIONAL { ?step dmwp:usesTool|dmwp:usesSkill/dmwp:usesTool ?toolVersion }\n}\n",
+  "tags": [
+    "models",
+    "process"
+  ]
+}

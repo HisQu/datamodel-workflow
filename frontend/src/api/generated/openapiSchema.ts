@@ -2990,7 +2990,7 @@ export interface components {
              * Format: date-time
              */
             ran_at: string;
-            /** @description fail if any check failed, else cannot_run if any could not run, else pass. */
+            /** @description fail if any check of the model or the process failed, else cannot_run if any could not run, else pass. */
             status: components["schemas"]["CheckStatus"];
             /** Engine */
             engine: string;
@@ -2998,14 +2998,26 @@ export interface components {
             asserted_triple_count: number;
             /** Inferred Triple Count */
             inferred_triple_count: number | null;
-            /** Results */
+            /**
+             * Results
+             * @description The model's checks.
+             */
             results: components["schemas"]["CheckResultBody"][];
+            /** @description The process graph's checks; null if the change set touches no process item or the project has no process shapes or questions. */
+            process: components["schemas"]["ProcessCheckReportBody"] | null;
         };
         /**
          * CheckStatus
          * @enum {string}
          */
         CheckStatus: "pass" | "fail" | "cannot_run";
+        /**
+         * CheckedGraph
+         * @description The graph a shapes item or competency question checks (process-governance.md PG-3).
+         *     Ontology checks never see process triples, and process checks never see model triples.
+         * @enum {string}
+         */
+        CheckedGraph: "model" | "process";
         /** ChoiceOption */
         ChoiceOption: {
             /** Key */
@@ -3178,6 +3190,11 @@ export interface components {
              * @default owl_2_rl
              */
             inference: components["schemas"]["InferenceMode"];
+            /**
+             * @description What the query asks: the model, or the process graph (PG-4).
+             * @default model
+             */
+            graph: components["schemas"]["CheckedGraph"];
             /** Tags */
             tags: components["schemas"]["Tag"][];
         };
@@ -5859,6 +5876,22 @@ export interface components {
             problem: components["schemas"]["RecordedProblem"];
             concerns: components["schemas"]["ProblemConcern"];
         };
+        /**
+         * ProcessCheckReportBody
+         * @description The checks of the process graph in the same run (process-governance.md PG-3).
+         */
+        ProcessCheckReportBody: {
+            status: components["schemas"]["CheckStatus"];
+            /** Engine */
+            engine: string;
+            /**
+             * Asserted Triple Count
+             * @description Triples of the process graph, its change context and the vocabulary.
+             */
+            asserted_triple_count: number;
+            /** Results */
+            results: components["schemas"]["CheckResultBody"][];
+        };
         ProcessDefinitionBody: components["schemas"]["PromptContent"] | components["schemas"]["LabelListContent"] | components["schemas"]["StepContent"] | components["schemas"]["WorkflowContent"] | components["schemas"]["ToolContent"] | components["schemas"]["SkillContent"] | components["schemas"]["ArtifactContent"] | components["schemas"]["CapabilityOverridesContent"];
         /** ProcessSearchHit */
         ProcessSearchHit: {
@@ -6755,6 +6788,11 @@ export interface components {
              * @default none
              */
             inference: components["schemas"]["InferenceMode"];
+            /**
+             * @description What the shapes check: the model, or the process graph (PG-3).
+             * @default model
+             */
+            graph: components["schemas"]["CheckedGraph"];
         };
         /** SignUpNotificationPreference */
         SignUpNotificationPreference: {

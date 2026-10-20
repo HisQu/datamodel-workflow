@@ -39,7 +39,7 @@ def open_findings(
     check_run: CheckRun | None, conflict_check: ConflictCheckRun | None
 ) -> OpenFindings:
     """What needs an acknowledgement at a head (R-3, Q-40's least committal option)."""
-    results = check_run.report.results if check_run is not None else ()
+    results = check_run.results if check_run is not None else ()
     return OpenFindings(
         check_run_missing=check_run is None,
         failing_check_ids=tuple(r.check_id for r in results if r.status is CheckStatus.FAILED),
@@ -58,7 +58,7 @@ def open_findings(
 def inconsistency_check_ids(check_run: CheckRun | None) -> tuple[str, ...]:
     """Failing consistency checks at a head: a logically inconsistent model, which blocks a
     merge outright (Q-40, decided 2026-10-20). Other open findings need an
-    acknowledgement."""
+    acknowledgement, failing process checks among them (process-governance.md PG-3)."""
     if check_run is None:
         return ()
     return tuple(

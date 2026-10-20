@@ -1,0 +1,14 @@
+{
+  "example_answer": "Every Workflow with every tool it reaches through its steps, sub-workflows and skills; filter by ?tool to ask about one tool.",
+  "expected_result": null,
+  "format": "dmw-competency-question/1",
+  "graph": "process",
+  "inference": "none",
+  "item_id": "01a158ff-b22c-7065-9593-fedd7c5918d4",
+  "question": "PCQ-1: Which Workflows are affected if a tool changes?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT DISTINCT ?workflow ?tool WHERE {\n  ?workflow a dmwp:Workflow .\n  ?workflow (^p-plan:isStepOfPlan/dmwp:runs)+ ?step .\n  ?step dmwp:usesTool|dmwp:usesSkill/dmwp:usesTool ?toolVersion .\n  ?toolVersion dmwp:versionOf ?tool .\n}\n",
+  "tags": [
+    "impact",
+    "process"
+  ]
+}

@@ -16899,7 +16899,7 @@
           },
           "status": {
             "$ref": "#/components/schemas/CheckStatus",
-            "description": "fail if any check failed, else cannot_run if any could not run, else pass."
+            "description": "fail if any check of the model or the process failed, else cannot_run if any could not run, else pass."
           },
           "engine": {
             "type": "string",
@@ -16925,7 +16925,19 @@
               "$ref": "#/components/schemas/CheckResultBody"
             },
             "type": "array",
-            "title": "Results"
+            "title": "Results",
+            "description": "The model's checks."
+          },
+          "process": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcessCheckReportBody"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The process graph's checks; null if the change set touches no process item or the project has no process shapes or questions."
           }
         },
         "additionalProperties": false,
@@ -16938,7 +16950,8 @@
           "engine",
           "asserted_triple_count",
           "inferred_triple_count",
-          "results"
+          "results",
+          "process"
         ],
         "title": "CheckRunBody"
       },
@@ -16950,6 +16963,15 @@
           "cannot_run"
         ],
         "title": "CheckStatus"
+      },
+      "CheckedGraph": {
+        "type": "string",
+        "enum": [
+          "model",
+          "process"
+        ],
+        "title": "CheckedGraph",
+        "description": "The graph a shapes item or competency question checks (process-governance.md PG-3).\nOntology checks never see process triples, and process checks never see model triples."
       },
       "ChoiceOption": {
         "properties": {
@@ -17362,6 +17384,11 @@
             "$ref": "#/components/schemas/InferenceMode",
             "description": "Whether the query sees the model's OWL 2 RL closure.",
             "default": "owl_2_rl"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/CheckedGraph",
+            "description": "What the query asks: the model, or the process graph (PG-4).",
+            "default": "model"
           },
           "tags": {
             "items": {
@@ -24345,6 +24372,39 @@
         "title": "ProblemPayload",
         "description": "Something failed outside a turn (NFR-5)."
       },
+      "ProcessCheckReportBody": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/CheckStatus"
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "asserted_triple_count": {
+            "type": "integer",
+            "title": "Asserted Triple Count",
+            "description": "Triples of the process graph, its change context and the vocabulary."
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CheckResultBody"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "engine",
+          "asserted_triple_count",
+          "results"
+        ],
+        "title": "ProcessCheckReportBody",
+        "description": "The checks of the process graph in the same run (process-governance.md PG-3)."
+      },
       "ProcessDefinitionBody": {
         "oneOf": [
           {
@@ -26709,6 +26769,11 @@
             "$ref": "#/components/schemas/InferenceMode",
             "description": "What the shapes see: the model as written (none) or with its OWL 2 RL closure.",
             "default": "none"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/CheckedGraph",
+            "description": "What the shapes check: the model, or the process graph (PG-3).",
+            "default": "model"
           }
         },
         "additionalProperties": false,

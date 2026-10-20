@@ -288,7 +288,7 @@ class ReviewService:
                     touched, decisions, head, merger_covered=frozenset(), restrictions=restrictions
                 )
             ),
-            check_status=check_run.report.status if check_run is not None else None,
+            check_status=check_run.status if check_run is not None else None,
             conflict_counts=conflict_check.outcome.counts if conflict_check is not None else None,
             caller_covered=counted_coverage(
                 await coverage_of(project_id, touched), caller, restrictions=restrictions

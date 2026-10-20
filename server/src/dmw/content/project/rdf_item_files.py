@@ -4,12 +4,15 @@
     # item_id: 0192f0c1-…
     # name: Fictional label shapes
     # inference: none
+    # graph: process
 
     @prefix … .
 
     <the graph in canonical Turtle>
 
-The header is comments, so the file is plain Turtle for any tool. Identical graphs give
+`graph` is written only for shapes of the process graph (process-governance.md PG-3), so
+files written before it keep their bytes. The header is comments, so the file is plain
+Turtle for any tool. Identical graphs give
 identical bytes however they were written, and writing a stored item again gives the same
 bytes. Synchronous: parsing and canonicalisation are CPU work for a worker thread.
 """
@@ -21,7 +24,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.project.item_contents import ShapesContent
+from dmw.content.project.item_contents import CheckedGraph, ShapesContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.rdf.turtle_writer import turtle_text
@@ -61,6 +64,8 @@ class RdfItemHeader:
     name: str
     inference: InferenceMode | None
     """Shapes only: what their checks see."""
+    graph: CheckedGraph | None = None
+    """Shapes only: the graph they check; `None` is the model."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +105,11 @@ class RdfItemCodec:
             item_id=item_id,
             name=content.name,
             inference=content.inference if isinstance(content, ShapesContent) else None,
+            graph=(
+                content.graph
+                if isinstance(content, ShapesContent) and content.graph is CheckedGraph.PROCESS
+                else None
+            ),
         )
         text = turtle_text(graph, header_lines=_header_lines(header), prefixes=parsed.prefixes)
         return SerialisedRdfItem(content=text.encode(), triple_count=len(graph.triples))
@@ -167,22 +177,29 @@ def read_rdf_item_header(content: bytes) -> RdfItemHeader:
     expected_keys = {"item_id", "name"} | (
         {"inference"} if kind is ProjectItemKind.SHAPES else set()
     )
+    if kind is ProjectItemKind.SHAPES and "graph" in fields:
+        expected_keys.add("graph")
     if kind is None or set(fields) != expected_keys:
         message = "A stored RDF item has no valid header."
         raise _stored_invalid(message)
     try:
         item_id = ItemId.parse(fields["item_id"])
         inference = InferenceMode(fields["inference"]) if "inference" in fields else None
+        graph = CheckedGraph(fields["graph"]) if "graph" in fields else None
     except (DmwError, ValueError) as error:
         message = "A stored RDF item's header is invalid."
         raise _stored_invalid(message, cause=error) from error
-    return RdfItemHeader(kind=kind, item_id=item_id, name=fields["name"], inference=inference)
+    return RdfItemHeader(
+        kind=kind, item_id=item_id, name=fields["name"], inference=inference, graph=graph
+    )
 
 
 def _header_lines(header: RdfItemHeader) -> list[str]:
     lines = [RDF_ITEM_FORMATS[header.kind], f"item_id: {header.item_id}", f"name: {header.name}"]
     if header.inference is not None:
         lines.append(f"inference: {header.inference.value}")
+    if header.graph is not None:
+        lines.append(f"graph: {header.graph.value}")
     return lines
 
 

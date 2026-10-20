@@ -19,7 +19,7 @@ from dmw.content.project.item_diffs import diff_items
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.item_kinds import ProjectItemKind, item_location_of_path
 from dmw.content.project.project_repository import required_blob
-from dmw.content.services.check_runs import run_checks_at
+from dmw.content.services.check_runs import ProcessCheckScope, run_checks_at
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.question_imports import propose_question_import
 from dmw.content.versioning.ports import CommitDescription
@@ -146,11 +146,19 @@ class ProjectChangeSetService:
         then run the conflict check on the same head."""
         record, collection = await self.project_change_set(change_set_id)
         head = await self.displayed_head(record, collection)
+
+        def read_touched() -> tuple[ItemLocation, ...]:
+            store = self._context.open_store(collection.collection_id)
+            return _touched(store, self._diff_base(store, record, head), head)
+
         run = await run_checks_at(
             self._context,
             change_set_id=change_set_id,
             collection_id=collection.collection_id,
             commit=head,
+            process=ProcessCheckScope(
+                project_id=collection.project_id, touched=await in_worker_thread(read_touched)
+            ),
         )
         await self._run_conflict_check(record, collection, head, run)
         return run

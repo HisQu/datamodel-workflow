@@ -1,0 +1,14 @@
+{
+  "example_answer": "Every Workflow with every artifact its steps or their skills bind; filter by ?artifact to ask about one.",
+  "expected_result": null,
+  "format": "dmw-competency-question/1",
+  "graph": "process",
+  "inference": "none",
+  "item_id": "01a158ff-b22d-7758-b3a3-0cb08020983f",
+  "question": "PCQ-6: Which Workflows read an artifact, directly or through a skill?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT DISTINCT ?workflow ?artifact WHERE {\n  ?workflow a dmwp:Workflow ;\n    (^p-plan:isStepOfPlan/dmwp:runs)+ ?step .\n  ?step (dmwp:binds|dmwp:usesSkill/dmwp:binds)/dmwp:bindsItem ?target .\n  { ?target dmwp:versionOf ?artifact } UNION { ?target a dmwp:Item . BIND(?target AS ?artifact) }\n  ?artifactVersion dmwp:versionOf ?artifact ;\n    a dmwp:Artifact .\n}\n",
+  "tags": [
+    "impact",
+    "process"
+  ]
+}

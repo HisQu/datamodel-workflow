@@ -1,0 +1,284 @@
+# dmw-shapes/1
+# item_id: 01a158ff-b22c-7065-9593-fedc1bdcf4b9
+# name: DMW process shapes
+# inference: none
+# graph: process
+
+# The base shapes of the process graph (process-governance.md PG-3, PS-1 to PS-12). They
+# say what a team wants of its process items: conventions, reuse and lifecycle. What the
+# runner needs to run an item is a definition check in code and refuses a commit, so it is
+# not repeated here: formats, placeholders, interfaces, pins that resolve, no cycles,
+# depth (PS-3), a tool's runtime, pinned dependencies and limits (PS-9), and the
+# snake_case of Workflow keys, tool names and Agent Skills names (part of PS-5).
+#
+# A violation fails the check: an open finding the merging curator acknowledges (Q-40).
+# Warnings and infos never fail it. A SPARQL constraint takes its severity from its shape,
+# so each warning has a shape of its own. A project adds its own `graph: process` shapes; it
+# cannot switch these off, it proposes the change here.
+
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .
+@prefix dmwps: <https://w3id.org/hisqu/dmw/process/shapes#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix p-plan: <http://purl.org/net/p-plan#> .
+@prefix schema: <https://schema.org/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix wfdesc: <http://purl.org/wf4ever/wfdesc#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+dmwps:prefixes a owl:Ontology ;
+    sh:declare [ sh:prefix "dmwp" ; sh:namespace "https://w3id.org/hisqu/dmw/process#"^^xsd:anyURI ] ,
+        [ sh:prefix "p-plan" ; sh:namespace "http://purl.org/net/p-plan#"^^xsd:anyURI ] ,
+        [ sh:prefix "wfdesc" ; sh:namespace "http://purl.org/wf4ever/wfdesc#"^^xsd:anyURI ] ,
+        [ sh:prefix "schema" ; sh:namespace "https://schema.org/"^^xsd:anyURI ] ,
+        [ sh:prefix "dcterms" ; sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] .
+
+# PS-1 · A name and a one-sentence description of at most 200 characters.
+dmwps:PS-1 a sh:NodeShape ;
+    sh:targetClass dmwp:ItemVersion ;
+    sh:property [
+        sh:path schema:name ;
+        sh:minCount 1 ;
+        sh:message "PS-1: every process item version has a name." ;
+    ] , [
+        sh:path schema:description ;
+        sh:minCount 1 ;
+        sh:maxLength 200 ;
+        sh:message "PS-1: every process item version has a description of at most 200 characters." ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-1: the description is more than one sentence." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this schema:description ?value .
+                FILTER(REGEX(?value, "[.!?][ \\t]+[A-Z]"))
+            }
+        """ ;
+    ] .
+
+# PS-2 · A Workflow gives something: a sub-workflow exports a value; a top-level Workflow
+# exports one or has a step that proposes; every tool output is used.
+dmwps:PS-2 a sh:NodeShape ;
+    sh:targetClass dmwp:Workflow ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-2: this Workflow runs as a sub-workflow but exports nothing." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                ?use dmwp:runs $this .
+                FILTER NOT EXISTS { $this dmwp:exports ?export }
+            }
+        """ ;
+    ] , [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-2: this top-level Workflow exports nothing and none of its steps proposes anything." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER NOT EXISTS { ?use dmwp:runs $this }
+                FILTER NOT EXISTS { $this dmwp:exports ?export }
+                FILTER NOT EXISTS {
+                    ?step p-plan:isStepOfPlan $this ;
+                        dmwp:runs/(^p-plan:isStepOfPlan/dmwp:runs)* ?leaf .
+                    ?leaf dmwp:proposes ?kind .
+                }
+            }
+        """ ;
+    ] .
+
+dmwps:PS-2-unused-outputs a sh:NodeShape ;
+    sh:targetClass dmwp:Workflow ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-2: the tool output {?value} of a step is not used by a later step, exported or proposed." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                ?use p-plan:isStepOfPlan $this ;
+                    dmwp:runs ?step .
+                ?step a dmwp:ToolStep ;
+                    dmwp:usesTool ?tool .
+                ?tool p-plan:hasOutputVar/dmwp:key ?value .
+                FILTER NOT EXISTS { ?step dmwp:proposesOutput ?value }
+                FILTER NOT EXISTS {
+                    ?link wfdesc:hasSource ?source .
+                    ?source dmwp:key ?value .
+                    FILTER(STRSTARTS(STR(?source), CONCAT(STR(?use), "/outputs/")))
+                }
+            }
+        """ ;
+    ] .
+
+# PS-4 · A library item reads data only by role, never by a floating item ID. (IRIs named in
+# its text wait for dmwp:mentionsIri.)
+dmwps:PS-4 a sh:NodeShape ;
+    sh:targetClass dmwp:ItemVersion ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-4: a library item binds {?value} by item ID; library items bind data by role." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:versionOf/dmwp:inModule ?module .
+                ?module a dmwp:Library .
+                $this dmwp:binds/dmwp:bindsItem ?value .
+                FILTER NOT EXISTS { ?value dmwp:versionOf ?item }
+            }
+        """ ;
+    ] .
+
+# PS-5 · Workflow and step names: sentence case, at most 60 characters.
+dmwps:PS-5 a sh:NodeShape ;
+    sh:targetClass dmwp:Workflow , dmwp:Step ;
+    sh:property [
+        sh:path schema:name ;
+        sh:maxLength 60 ;
+        sh:pattern "^[A-Z0-9]" ;
+        sh:severity sh:Warning ;
+        sh:message "PS-5: a Workflow or step name is in sentence case and at most 60 characters." ;
+    ] .
+
+# PS-6 · No orphans: every item but a Workflow is reached by an active or draft item.
+dmwps:PS-6 a sh:NodeShape ;
+    sh:targetClass dmwp:ItemVersion ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-6: no active Workflow, step, skill or binding reaches this item." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this dmwp:versionOf ?item .
+                FILTER NOT EXISTS { $this a dmwp:Workflow }
+                FILTER NOT EXISTS {
+                    ?pinner dmwp:runs|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill ?version .
+                    ?version dmwp:versionOf ?item .
+                    ?pinner p-plan:isStepOfPlan?/dmwp:versionOf/dmwp:lifecycle ?state .
+                    FILTER(?state IN (dmwp:Active, dmwp:Draft))
+                }
+                FILTER NOT EXISTS {
+                    ?owner dmwp:binds/dmwp:bindsItem ?target .
+                    FILTER(?target = ?item || EXISTS { ?target dmwp:versionOf ?item })
+                    ?owner dmwp:versionOf/dmwp:lifecycle ?state .
+                    FILTER(?state IN (dmwp:Active, dmwp:Draft))
+                }
+            }
+        """ ;
+    ] .
+
+# PS-7 · Pins follow the lifecycle: no pins to a deprecated or retired item, and only drafts
+# pin drafts. A violation where the change set touches the pinning item, a warning where it
+# does not (the change context, PG-2).
+dmwps:PS-7 a sh:NodeShape ;
+    sh:targetClass dmwp:ItemVersion ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-7: this item pins {?value}, which is deprecated, retired, or a draft; pin its replacement." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                $this dmwp:touchedIn ?head ;
+                    dmwp:versionOf/dmwp:lifecycle ?own .
+                $this (^p-plan:isStepOfPlan)?/(dmwp:runs|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill) ?target .
+                ?target dmwp:versionOf ?value .
+                ?value dmwp:lifecycle ?state .
+                FILTER(?state IN (dmwp:Deprecated, dmwp:Retired)
+                    || (?state = dmwp:Draft && ?own != dmwp:Draft))
+            }
+        """ ;
+    ] .
+
+dmwps:PS-7-untouched a sh:NodeShape ;
+    sh:targetClass dmwp:ItemVersion ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-7: this item pins {?value}, which is deprecated, retired, or a draft; migrate to its replacement." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                FILTER NOT EXISTS { $this dmwp:touchedIn ?head }
+                $this dmwp:versionOf/dmwp:lifecycle ?own .
+                FILTER(?own != dmwp:Retired)
+                $this (^p-plan:isStepOfPlan)?/(dmwp:runs|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill) ?target .
+                ?target dmwp:versionOf ?value .
+                ?value dmwp:lifecycle ?state .
+                FILTER(?state IN (dmwp:Deprecated, dmwp:Retired)
+                    || (?state = dmwp:Draft && ?own != dmwp:Draft))
+            }
+        """ ;
+    ] .
+
+# PS-8 · A deprecated item says why, and what replaces it or that nothing does.
+dmwps:PS-8 a sh:NodeShape ;
+    sh:targetClass dmwp:Item ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-8: a deprecated item has a reason, and a replacement or an explicit 'none'." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this dmwp:lifecycle dmwp:Deprecated .
+                FILTER(
+                    NOT EXISTS { $this dmwp:lifecycleReason ?reason }
+                    || NOT EXISTS {
+                        { $this dcterms:isReplacedBy ?replacement }
+                        UNION { $this dmwp:noReplacement true }
+                    }
+                )
+            }
+        """ ;
+    ] .
+
+# PS-10 · Exact copies: two active items with the same content (near duplicates are the
+# possible-duplicate check's job).
+dmwps:PS-10 a sh:NodeShape ;
+    sh:targetClass dmwp:ItemVersion ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-10: this item has exactly the content of {?value}; reuse one of them." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dmwp:contentDigest ?digest ;
+                    dmwp:versionOf/dmwp:lifecycle dmwp:Active .
+                ?value dmwp:contentDigest ?digest ;
+                    dmwp:versionOf/dmwp:lifecycle dmwp:Active .
+                FILTER(?value != $this)
+            }
+        """ ;
+    ] .
+
+# PS-11 · Dependency direction: a library item never pins or binds a project item.
+dmwps:PS-11 a sh:NodeShape ;
+    sh:targetClass dmwp:ItemVersion ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-11: a library item pins or binds {?value}, an item of a project." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                $this dmwp:versionOf/dmwp:inModule ?library .
+                ?library a dmwp:Library .
+                $this (^p-plan:isStepOfPlan)?/(dmwp:runs|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill|dmwp:binds/dmwp:bindsItem) ?target .
+                { ?target dmwp:versionOf ?value } UNION { ?target a dmwp:Item . BIND(?target AS ?value) }
+                ?value dmwp:inModule ?module .
+                ?module a dmwp:Project .
+            }
+        """ ;
+    ] .
+
+# PS-12 · Every process item has a curator of its kind.
+dmwps:PS-12 a sh:NodeShape ;
+    sh:targetClass dmwp:Item ;
+    sh:property [
+        sh:path dmwp:curatedBy ;
+        sh:minCount 1 ;
+        sh:severity sh:Warning ;
+        sh:message "PS-12: nobody curates items of this kind in the project." ;
+    ] .

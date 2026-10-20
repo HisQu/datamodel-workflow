@@ -8,6 +8,7 @@ stored is its canonical form. Prompts, label lists, steps and Workflows are defi
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Annotated, Final, Literal, Self
 
 from pydantic import (
@@ -47,6 +48,21 @@ type Tag = Annotated[str, StringConstraints(min_length=1, max_length=100, strip_
 type VariableName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,99}$")]
 
 
+class CheckedGraph(StrEnum):
+    """The graph a shapes item or competency question checks (process-governance.md PG-3).
+    Ontology checks never see process triples, and process checks never see model triples."""
+
+    MODEL = "model"
+    """The ontology modules and few-shot examples of a model version."""
+    PROCESS = "process"
+    """The process graph of the version, in the DMW process vocabulary."""
+
+
+def is_model_graph(graph: CheckedGraph) -> bool:
+    """`model` is left out of every dump, so items written before PG-3 keep their bytes."""
+    return graph is CheckedGraph.MODEL
+
+
 class OntologyModuleContent(ContentModel):
     kind: Literal["ontology_module"]
     name: ItemName
@@ -65,6 +81,11 @@ class ShapesContent(ContentModel):
         default=InferenceMode.NONE,
         description="What the shapes see: the model as written (none) or with its OWL 2 RL "
         "closure.",
+    )
+    graph: CheckedGraph = Field(
+        default=CheckedGraph.MODEL,
+        exclude_if=is_model_graph,
+        description="What the shapes check: the model, or the process graph (PG-3).",
     )
 
     @property
@@ -132,6 +153,11 @@ class CompetencyQuestionContent(ContentModel):
     inference: InferenceMode = Field(
         default=InferenceMode.OWL_2_RL,
         description="Whether the query sees the model's OWL 2 RL closure.",
+    )
+    graph: CheckedGraph = Field(
+        default=CheckedGraph.MODEL,
+        exclude_if=is_model_graph,
+        description="What the query asks: the model, or the process graph (PG-4).",
     )
     tags: tuple[Tag, ...] = Field(max_length=MAXIMUM_TAGS)
 

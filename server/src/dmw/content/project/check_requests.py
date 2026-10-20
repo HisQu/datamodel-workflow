@@ -1,17 +1,27 @@
-"""One check request for a whole model version (D-11, D-13). Synchronous.
+"""The check requests of a whole model version (D-11, D-13, process-governance.md PG-3).
+Synchronous.
 
-Every ontology module is model; every few-shot example's output graph is data (reviews.md
-R-6); every shapes graph is one shapes check; every competency question with a query is one
-query check; the consistency checks always run. Check IDs are the items' `VersionRef`s, so
-each result names exactly what it checked. Extracted data joins as data in M6.
+**Model.** Every ontology module is model; every few-shot example's output graph is data
+(reviews.md R-6); every shapes graph of the model is one shapes check; every competency
+question of the model with a query is one query check; the consistency checks always run.
+
+**Process.** The second request of a change set that touches process items: the process
+graph and the change context are data, the DMW process vocabulary is model, every shapes
+item and question with `graph: process` is a check, and no consistency checks run. So
+ontology checks never see process triples, and process checks never see model triples.
+
+Check IDs are the items' `VersionRef`s, so each result names exactly what it checked.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.few_shot_example_files import parse_few_shot_example
+from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files, required_blob
 from dmw.content.project.rdf_item_files import read_rdf_item_header
@@ -28,34 +38,97 @@ if TYPE_CHECKING:
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.refs import GitObjectId
 
+PROCESS_GRAPH_SOURCE: Final = "process graph"
+CHANGE_CONTEXT_SOURCE: Final = "change context"
+
+
+@dataclass(frozen=True, slots=True)
+class _VersionChecks:
+    model: tuple[RdfGraphSource, ...]
+    data: tuple[RdfGraphSource, ...]
+    shapes_checks: dict[CheckedGraph, list[ShapesCheck]]
+    question_checks: dict[CheckedGraph, list[CompetencyQuestionCheck]]
+
+
+@dataclass(frozen=True, slots=True)
+class ProcessChecks:
+    """The shapes and questions of the process graph at one version."""
+
+    shapes_checks: tuple[ShapesCheck, ...]
+    competency_question_checks: tuple[CompetencyQuestionCheck, ...]
+
+    def __bool__(self) -> bool:
+        return bool(self.shapes_checks or self.competency_question_checks)
+
 
 def check_request_for(store: VersionStore, commit: GitObjectId) -> CheckRequest:
+    """The model's request."""
+    checks = _version_checks(store, commit)
+    return CheckRequest(
+        model=checks.model,
+        data=checks.data,
+        shapes_checks=tuple(checks.shapes_checks[CheckedGraph.MODEL]),
+        competency_question_checks=tuple(checks.question_checks[CheckedGraph.MODEL]),
+        run_consistency_checks=True,
+    )
+
+
+def process_checks_for(store: VersionStore, commit: GitObjectId) -> ProcessChecks:
+    checks = _version_checks(store, commit)
+    return ProcessChecks(
+        shapes_checks=tuple(checks.shapes_checks[CheckedGraph.PROCESS]),
+        competency_question_checks=tuple(checks.question_checks[CheckedGraph.PROCESS]),
+    )
+
+
+def process_check_request(
+    checks: ProcessChecks, process_graph: bytes, change_context: bytes
+) -> CheckRequest:
+    """The process graph's request; both graphs are canonical N-Triples, which is Turtle."""
+    return CheckRequest(
+        model=(RdfGraphSource(name=PROCESS_VOCABULARY_VERSION, turtle=DMWP.turtle),),
+        data=(
+            RdfGraphSource(name=PROCESS_GRAPH_SOURCE, turtle=process_graph),
+            RdfGraphSource(name=CHANGE_CONTEXT_SOURCE, turtle=change_context),
+        ),
+        shapes_checks=checks.shapes_checks,
+        competency_question_checks=checks.competency_question_checks,
+        run_consistency_checks=False,
+    )
+
+
+def _version_checks(store: VersionStore, commit: GitObjectId) -> _VersionChecks:
     model: list[RdfGraphSource] = []
     data: list[RdfGraphSource] = []
-    shapes_checks: list[ShapesCheck] = []
-    question_checks: list[CompetencyQuestionCheck] = []
+    shapes_checks: dict[CheckedGraph, list[ShapesCheck]] = {graph: [] for graph in CheckedGraph}
+    question_checks: dict[CheckedGraph, list[CompetencyQuestionCheck]] = {
+        graph: [] for graph in CheckedGraph
+    }
     for item_file in list_item_files(store, commit):
         reference = str(VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob))
-        content = required_blob(store, item_file.file.blob)
         match item_file.location.kind:
             case ProjectItemKind.ONTOLOGY_MODULE:
+                content = required_blob(store, item_file.file.blob)
                 model.append(RdfGraphSource(name=reference, turtle=content))
             case ProjectItemKind.SHAPES:
-                inference = read_rdf_item_header(content).inference
-                shapes_checks.append(
+                content = required_blob(store, item_file.file.blob)
+                header = read_rdf_item_header(content)
+                shapes_checks[header.graph or CheckedGraph.MODEL].append(
                     ShapesCheck(
                         check_id=reference,
                         shapes=RdfGraphSource(name=reference, turtle=content),
-                        inference=inference if inference is not None else InferenceMode.NONE,
+                        inference=header.inference or InferenceMode.NONE,
                     )
                 )
             case ProjectItemKind.FEW_SHOT_EXAMPLE:
+                content = required_blob(store, item_file.file.blob)
                 example = parse_few_shot_example(content).content
                 data.append(RdfGraphSource(name=reference, turtle=example.output_turtle.encode()))
             case ProjectItemKind.COMPETENCY_QUESTION:
+                content = required_blob(store, item_file.file.blob)
                 question = parse_competency_question(content).content
                 if question.sparql is not None:
-                    question_checks.append(
+                    question_checks[question.graph].append(
                         CompetencyQuestionCheck(
                             check_id=reference,
                             query=question.sparql,
@@ -67,10 +140,11 @@ def check_request_for(store: VersionStore, commit: GitObjectId) -> CheckRequest:
                             inference=question.inference,
                         )
                     )
-    return CheckRequest(
+            case _:
+                pass
+    return _VersionChecks(
         model=tuple(model),
         data=tuple(data),
-        shapes_checks=tuple(shapes_checks),
-        competency_question_checks=tuple(question_checks),
-        run_consistency_checks=True,
+        shapes_checks=shapes_checks,
+        question_checks=question_checks,
     )

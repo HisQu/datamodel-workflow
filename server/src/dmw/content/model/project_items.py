@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
+from dmw.kernel.checks import CheckStatus, overall_status
 from dmw.kernel.ids import TypedIdentifier
 
 if TYPE_CHECKING:
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
     )
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.versioning.ports import FileChangeKind
-    from dmw.kernel.checks import CheckReport, InferenceMode
+    from dmw.kernel.checks import CheckReport, CheckResult, InferenceMode
     from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId
     from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
@@ -145,6 +146,20 @@ class CheckRun:
     version: CollectionVersionRef
     ran_at: datetime
     report: CheckReport
+    """The model's checks (D-13)."""
+    process_report: CheckReport | None = None
+    """The process graph's checks (process-governance.md PG-3), in the same run; `None` if
+    the change set touches no process item or the project has no process checks."""
+
+    @property
+    def results(self) -> tuple[CheckResult, ...]:
+        """Every result of the run, the model's first."""
+        process = self.process_report.results if self.process_report is not None else ()
+        return (*self.report.results, *process)
+
+    @property
+    def status(self) -> CheckStatus:
+        return overall_status(result.status for result in self.results)
 
 
 @dataclass(frozen=True, slots=True)

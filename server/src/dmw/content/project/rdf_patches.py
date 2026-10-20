@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.project.item_contents import OntologyModuleContent, ShapesContent
+from dmw.content.project.item_contents import CheckedGraph, OntologyModuleContent, ShapesContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.canonical_graphs import CanonicalGraph, canonical_graph
 from dmw.content.rdf.ports import ParsedTurtle
@@ -56,7 +56,11 @@ def patched_rdf_content(
     turtle = turtle_text(result, header_lines=[], prefixes=prefixes)
     if stored.header.kind is ProjectItemKind.SHAPES and stored.header.inference is not None:
         return ShapesContent(
-            kind="shapes", name=stored.header.name, turtle=turtle, inference=stored.header.inference
+            kind="shapes",
+            name=stored.header.name,
+            turtle=turtle,
+            inference=stored.header.inference,
+            graph=stored.header.graph or CheckedGraph.MODEL,
         )
     return OntologyModuleContent(kind="ontology_module", name=stored.header.name, turtle=turtle)
 

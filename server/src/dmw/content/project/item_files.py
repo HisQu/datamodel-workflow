@@ -31,6 +31,7 @@ from dmw.content.project.few_shot_example_files import (
     serialise_few_shot_example,
 )
 from dmw.content.project.item_contents import (
+    CheckedGraph,
     CompetencyQuestionContent,
     FewShotExampleContent,
     OntologyModuleContent,
@@ -141,6 +142,7 @@ def read_item_file(content: bytes) -> ItemFile:
             name=header.name,
             turtle=turtle,
             inference=header.inference or InferenceMode.NONE,
+            graph=header.graph or CheckedGraph.MODEL,
         )
         return ItemFile(item_id=header.item_id, content=shapes)
     module = OntologyModuleContent(kind="ontology_module", name=header.name, turtle=turtle)
