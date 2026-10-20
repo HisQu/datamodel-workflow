@@ -12,6 +12,7 @@ from typing import Final
 import pytest
 
 from dmw.seeding import SeedingFailedError, read_process_seed
+from dmw.seeding.saved_runs import SavedRun
 
 PROCESSES_SEED: Final = Path(__file__).resolve().parents[2] / "seed" / "processes"
 PROMPT: Final = "items/prompts/annotate-entities.md"
@@ -100,7 +101,11 @@ def test_saved_runs_load_in_file_name_order_and_a_bad_one_is_refused(tmp_path: P
 
     loaded = read_process_seed(seed)
 
-    assert [run.thread["title"] for run in loaded.saved_runs] == ["First", "Second"]
+    assert all(isinstance(run, SavedRun) for run in loaded.saved_runs)
+    assert [run.thread["title"] for run in loaded.saved_runs if isinstance(run, SavedRun)] == [
+        "First",
+        "Second",
+    ]
     (runs / "03-broken.json").write_text('{"format": "dmw-saved-run/1"}')
     with pytest.raises(SeedingFailedError, match="03-broken"):
         read_process_seed(seed)

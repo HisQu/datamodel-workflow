@@ -7,7 +7,8 @@ A saved run file (`dmw-saved-run/1`, JSON) holds:
   server's own IDs, which the importing server maps to its own;
 - `change_sets`: the project content change sets to replay first, in order, each with the
   exact stored file of every item it changed: those the run made, and any it was run after
-  (`--after-change-set`), such as a capability override;
+  (`--after-change-set`), such as a capability override; and its revisions, the heads the
+  Thread saw before the final one, so the item versions it read there exist on replay;
 - `provenance`: when, with which agent and model, and with which connector it ran;
 - `corpus_keys`: the corpus documents it names, so a seed's corpus sample includes them.
 
@@ -39,6 +40,7 @@ _VERSION_REFERENCE: Final = re.compile(
     r"(?P<id>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})@(?P<version>[0-9a-f]{40})"
 )
 NO_AGENT: Final = "no agent: tool steps only"
+_REPLAY_SUFFIX: Final = re.compile(r" \(saved run [0-9a-f-]{36}\)$")
 
 
 class _Model(BaseModel):
@@ -59,6 +61,13 @@ class ReplayedItem(_Model):
     """The item's stored file at the change set's head; `None` when it is removed."""
 
 
+class ReplayedRevision(_Model):
+    """One head of a change set: the items that differ from the head before it (from its
+    base, for the first), with their exact files."""
+
+    items: tuple[ReplayedItem, ...]
+
+
 class ReplayedChangeSet(_Model):
     recorded_change_set_id: str
     title: str
@@ -68,10 +77,17 @@ class ReplayedChangeSet(_Model):
     scrapped: bool = False
     """A proposal a curator turned down; its replay is scrapped again, with the same reason."""
     scrap_reason: str | None = None
+    revisions: tuple[ReplayedRevision, ...] = ()
+    """Its heads in order, the final one last, when a Thread read versions of earlier
+    ones; empty when only the final head matters (`items` then replays it)."""
 
     @property
     def replay_title(self) -> str:
-        """The title of its replay, by which a second load finds it."""
+        """The title of its replay, by which a second load finds it. A change set that was
+        itself a replay (recorded on a seeded server) keeps its title, so the saved run it
+        came from finds it too."""
+        if _REPLAY_SUFFIX.search(self.title) is not None:
+            return self.title
         return f"{self.title} (saved run {self.recorded_change_set_id})"
 
 
@@ -127,6 +143,7 @@ def export_saved_run(
     corpus_collection = str(corpus_version).split("@")[0] if corpus_version else None
     documents = _documents(api, entries, {content_collection, corpus_collection})
     run_change_sets = _change_set_ids(entries)
+    heads = recorded_heads(entries)
     recording: dict[str, JsonValue] = {
         "format": RECORDING_FORMAT,
         "title": str(thread["title"]),
@@ -148,7 +165,7 @@ def export_saved_run(
         provenance=_provenance(api, entries),
         corpus_keys=tuple(key for _document, key in documents),
         change_sets=tuple(
-            _replayed(api, change_set_id)
+            recorded_change_set(api, change_set_id, heads.get(change_set_id, ()))
             for change_set_id in [*after_change_sets, *run_change_sets]
         ),
         thread=recording,
@@ -224,7 +241,28 @@ def _documents(
     return documents
 
 
-def _replayed(api: DmwApiClient, change_set_id: str) -> ReplayedChangeSet:
+def recorded_heads(entries: Sequence[dict[str, JsonValue]]) -> dict[str, tuple[str, ...]]:
+    """Each project change set's heads the entries name, in the order they appear."""
+    heads: dict[str, list[str]] = {}
+    for entry in entries:
+        output = _object(entry["payload"]).get("output")
+        if (
+            isinstance(output, dict)
+            and output.get("output_kind") == "change_set"
+            and output.get("collection", "project_content") == "project_content"
+            and isinstance(output.get("head"), str)
+        ):
+            found = heads.setdefault(str(output["change_set_id"]), [])
+            if output["head"] not in found:
+                found.append(str(output["head"]))
+    return {change_set_id: tuple(found) for change_set_id, found in heads.items()}
+
+
+def recorded_change_set(
+    api: DmwApiClient, change_set_id: str, heads: Sequence[str] = ()
+) -> ReplayedChangeSet:
+    """A change set as recorded: title, state, reasons and every changed item's exact file;
+    with `heads` (earlier heads a Thread saw), its revisions up to the final head."""
     read = _object(api.json("GET", f"/content/change-sets/{change_set_id}"))
     change_set = _object(read["change_set"])
     history = [_object(event) for event in _list(change_set.get("history", []))]
@@ -253,7 +291,54 @@ def _replayed(api: DmwApiClient, change_set_id: str) -> ReplayedChangeSet:
         items=tuple(items),
         scrapped=change_set.get("state") == "scrapped",
         scrap_reason=str(scraps[-1]["reason"]) if scraps else None,
+        revisions=_revisions(api, read, heads),
     )
+
+
+def _revisions(
+    api: DmwApiClient, read: dict[str, JsonValue], heads: Sequence[str]
+) -> tuple[ReplayedRevision, ...]:
+    """The change set's heads in order, each as the items that differ from the one before;
+    none if the Thread saw only the final head."""
+    final = str(read["head"])
+    earlier = [head for head in heads if head != final]
+    if not earlier:
+        return ()
+    project_id = str(_object(read["change_set"])["project_id"])
+    previous = _references_at(api, project_id, str(read["diff_base"]))
+    revisions: list[ReplayedRevision] = []
+    for head in [*earlier, final]:
+        current = _references_at(api, project_id, head)
+        revisions.append(ReplayedRevision(items=_changed_items(api, previous, current)))
+        previous = current
+    return tuple(revisions)
+
+
+def _references_at(api: DmwApiClient, project_id: str, commit: str) -> dict[str, tuple[str, str]]:
+    """Item ID → (kind, reference) of every item at a commit of the project content."""
+    return {entry.item_id: (entry.kind, entry.reference) for entry in api.items(project_id, commit)}
+
+
+def _changed_items(
+    api: DmwApiClient,
+    before: dict[str, tuple[str, str]],
+    after: dict[str, tuple[str, str]],
+) -> tuple[ReplayedItem, ...]:
+    changed: list[ReplayedItem] = []
+    for item_id in sorted(before.keys() | after.keys()):
+        old, new = before.get(item_id), after.get(item_id)
+        if old == new:
+            continue
+        kind = (new or old or ("", ""))[0]
+        changed.append(
+            ReplayedItem(
+                kind=kind,
+                item_id=item_id,
+                operation="remove" if new is None else "create" if old is None else "replace",
+                file=None if new is None else api.item_file(new[1]).decode(),
+            )
+        )
+    return tuple(changed)
 
 
 def _provenance(api: DmwApiClient, entries: Sequence[dict[str, JsonValue]]) -> SavedRunProvenance:

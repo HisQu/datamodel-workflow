@@ -39,6 +39,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
             selection=selection,
             seed_directory=options.to,
             version=options.version,
+            with_history=options.with_history,
         )
     except SeedingFailedError as error:
         sys.stderr.write(f"Export stopped: {error.message}\n")
@@ -65,6 +66,12 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--to", type=Path, required=True, help="the seed folder to write")
     parser.add_argument("--version", help="commit ID of the model version (default: the latest)")
     parser.add_argument(
+        "--with-history",
+        action="store_true",
+        help="also write every merged change set that brought an earlier version of an "
+        "exported item, restricted to the exported items, into history/ (for a library)",
+    )
+    parser.add_argument(
         "--server",
         default=DEFAULT_SERVER_ORIGIN,
         help=f"the origin of app and API (default {DEFAULT_SERVER_ORIGIN})",
@@ -84,6 +91,7 @@ def _report_text(seed_directory: Path, report: ExportReport) -> str:
             for item in report.items
         ),
         f"Provenance: {seed_directory / PROVENANCE_FILE}",
+        *(() if report.history is None else (f"History: {seed_directory / report.history}",)),
     ]
     return "\n".join(lines) + "\n"
 

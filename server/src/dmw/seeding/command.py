@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.seeding.api_client import DmwApiClient
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.process_seed import read_process_seed
-from dmw.seeding.process_seeding import seed_processes
+from dmw.seeding.process_seeding import seed_libraries, seed_processes
 from dmw.seeding.urllib_transport import REQUEST_TIMEOUT_SECONDS, UrllibTransport
 
 if TYPE_CHECKING:
@@ -46,6 +46,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
         password = read_password(read_from_stdin=options.password_stdin)
         api = DmwApiClient(UrllibTransport(options.server, options.request_timeout_seconds))
         user = api.log_in(options.email, password)
+        for library, library_report in zip(
+            seed.libraries, seed_libraries(api, seed, user=user), strict=True
+        ):
+            sys.stdout.write(_report_text(library.project, library_report))
         report = seed_processes(api, seed, project_name=options.project, user=user)
     except SeedingFailedError as error:
         sys.stderr.write(f"Seeding stopped: {error.message}\n")
@@ -132,8 +136,14 @@ def _report_text(project_name: str, report: SeedReport) -> str:
         ),
         "Merged change sets: " + (", ".join(report.merged_change_set_ids) or "none needed"),
         *(
-            f"Saved run {run.title!r}: Thread {run.thread_id}, "
-            f"{run.change_sets_replayed} change sets replayed"
+            f"History {past.title!r}: {past.change_sets_replayed} change sets replayed"
+            for past in report.history
+        ),
+        *(f"Library pinned: {pin}" for pin in report.library_pins),
+        *(
+            f"Saved run {run.title!r}: "
+            + ("" if run.thread_id is None else f"Thread {run.thread_id}, ")
+            + f"{run.change_sets_replayed} change sets replayed"
             for run in report.saved_runs
         ),
     ]

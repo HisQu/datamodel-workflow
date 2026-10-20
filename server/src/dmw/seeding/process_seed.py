@@ -12,7 +12,16 @@ the seed, such as a corpus whose text may not be committed, are named at load ti
 An optional `seed.json` (`SeedManifest`) names the folders whose item files make up the
 `items/` layer, so a seed can keep files under separate terms in a folder of their own, and
 a folder of saved runs: finished example Threads, imported after the items (saved_runs.py):
-`{"items": ["items", "rg-derived/items"], "saved_runs": "rg-derived/saved-runs"}`."""
+`{"items": ["items", "rg-derived/items"], "saved_runs": "rg-derived/saved-runs"}`. A saved
+runs folder may also hold change set histories (curator change sets made outside a
+Thread), replayed in file-name order with the runs.
+
+A library seed names its `history` folder: the change sets that made its items' earlier
+versions (change_set_history.py), replayed before `items/`, whose definitions then replace
+the versions the history left. A project seed names the `libraries` it pins, each by
+project name and the seed folder that loads it: the library is loaded first, and after the
+project's items its bindings artifact pins the library's latest version
+(process-governance.md PG-5)."""
 
 from __future__ import annotations
 
@@ -26,8 +35,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.content import ProjectItemKind, SegmentationConfiguration, read_item_file
 from dmw.kernel.errors import DmwError
+from dmw.seeding.change_set_history import (
+    ChangeSetHistory,
+    is_change_set_history,
+    read_change_set_history,
+    read_history_folder,
+)
 from dmw.seeding.failures import SeedingFailedError
-from dmw.seeding.saved_runs import SavedRun, read_saved_run
+from dmw.seeding.saved_runs import SavedRun, read_saved_run, recorded_heads
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -58,7 +73,19 @@ CORPUS_DESCRIPTION_FILE: Final = "corpus.json"
 """`{"name": …}`; without it the corpus has the MVP 1 seed's name."""
 CORPUS_NAME: Final = "Fictional register of Valdoria"
 SEED_MANIFEST_FILE: Final = "seed.json"
+HISTORY_DIRECTORY: Final = "history"
+"""Where `dmw-seed-export --with-history` writes; `seed.json` names it as `history`."""
 SAVED_RUN_SUFFIX: Final = ".json"
+
+
+class LibrarySeed(BaseModel):
+    """A library a project seed pins: its project's name, and its seed folder, relative to
+    the project seed, which the loader loads first."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    project: str = Field(min_length=1)
+    seed: str = Field(min_length=1)
 
 
 class SeedManifest(BaseModel):
@@ -68,7 +95,12 @@ class SeedManifest(BaseModel):
 
     items: tuple[str, ...] = Field(default=(ITEMS_DIRECTORY,), min_length=1)
     saved_runs: str | None = None
-    """A folder of `dmw-saved-run/1` files, imported in file-name order."""
+    """A folder of `dmw-saved-run/1` files, and `dmw-change-set-history/1` files, imported
+    in file-name order."""
+    history: str | None = None
+    """A folder of `dmw-change-set-history/1` files, replayed before `items/`."""
+    libraries: tuple[LibrarySeed, ...] = ()
+    """The libraries the project pins, loaded before this seed."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,8 +158,15 @@ class ProcessSeed:
     demo on it makes live, so the user can merge both. Also `capability_overrides`: an
     agent may not report what a step requires, such as its context size, and the host then
     asserts it for the project in a reviewed override (capabilities.md CAP-3)."""
-    saved_runs: tuple[SavedRun, ...] = ()
-    """Finished example Threads, imported after the items, in order."""
+    saved_runs: tuple[SavedRun | ChangeSetHistory, ...] = ()
+    """Finished example Threads, and curator change sets, imported after the items, in
+    order."""
+    history: tuple[ChangeSetHistory, ...] = ()
+    """The change sets that made the items' earlier versions, replayed first."""
+    libraries: tuple[LibrarySeed, ...] = ()
+    """The libraries the seed's bindings pin (PG-5)."""
+    directory: Path | None = None
+    """The seed folder, which library seed folders are relative to."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:
@@ -151,7 +190,11 @@ def read_process_seed(
         raise SeedingFailedError(message)
     manifest = read_seed_manifest(directory)
     items_directories = tuple(directory / name for name in manifest.items)
-    layers = [_seed_layer(ITEMS_DIRECTORY, items_directories, ExistingItemPolicy.KEEP)]
+    history = (
+        read_history_folder(directory / manifest.history) if manifest.history is not None else ()
+    )
+    items_policy = ExistingItemPolicy.REPLACE_DEFINITION if history else ExistingItemPolicy.KEEP
+    layers = [_seed_layer(ITEMS_DIRECTORY, items_directories, items_policy)]
     prepared = directory / PREPARED_DIRECTORY
     if with_prepared:
         if not prepared.is_dir():
@@ -173,6 +216,9 @@ def read_process_seed(
         curated_kinds=_kinds_in((*items_directories, prepared))
         | {ProjectItemKind.CAPABILITY_OVERRIDES},
         saved_runs=() if without_saved_runs else _saved_runs(directory, manifest),
+        history=history,
+        libraries=manifest.libraries,
+        directory=directory,
     )
 
 
@@ -188,14 +234,32 @@ def read_seed_manifest(directory: Path) -> SeedManifest:
         raise SeedingFailedError(message) from error
 
 
-def _saved_runs(directory: Path, manifest: SeedManifest) -> tuple[SavedRun, ...]:
+def _saved_runs(directory: Path, manifest: SeedManifest) -> tuple[SavedRun | ChangeSetHistory, ...]:
     if manifest.saved_runs is None:
         return ()
     folder = directory / manifest.saved_runs
     return tuple(
-        read_saved_run(path.read_bytes(), shown_as=str(path))
+        read_change_set_history(content, shown_as=str(path))
+        if is_change_set_history(content := path.read_bytes())
+        else read_saved_run(content, shown_as=str(path))
         for path in sorted(folder.glob(f"*{SAVED_RUN_SUFFIX}"))
     )
+
+
+def saved_run_heads(directory: Path, manifest: SeedManifest) -> dict[str, tuple[str, ...]]:
+    """Per change set, the heads the seed's saved runs read, in order: an exported history
+    replays them as revisions, so the versions the runs name exist (change_set_history.py)."""
+    heads: dict[str, tuple[str, ...]] = {}
+    for run in _saved_runs(directory, manifest):
+        if isinstance(run, SavedRun):
+            entries = run.thread.get("entries", [])
+            for change_set_id, found in recorded_heads(
+                [entry for entry in entries if isinstance(entry, dict)]
+                if isinstance(entries, list)
+                else []
+            ).items():
+                heads[change_set_id] = tuple(dict.fromkeys((*heads.get(change_set_id, ()), *found)))
+    return heads
 
 
 def _kinds_in(directories: tuple[Path, ...]) -> frozenset[ProjectItemKind]:

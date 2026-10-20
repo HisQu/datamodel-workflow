@@ -12,6 +12,10 @@ made in one project becomes a reusable seed.
   the Thread and Workflow the change set names (processes.md P-13).
 - **Selection.** `all`, `kind:<kind>`, `id:<item id>`, or `with-dependencies:<item id>`: the
   item and every item its files name by ID, pinned or floating, transitively.
+- **History** (`with_history`). Every merged change set that brought an earlier version of
+  an exported item, restricted to the exported items, into `<history>/<commit>.json`, the
+  folder `seed.json` names (`history/` by default; `change_set_history.py`): the seed
+  replays it before `items/`, so pins to earlier versions (saved runs) resolve.
 
 A file already in the seed for the same item ID is replaced under its own name, in
 whichever item folder `seed.json` names it is in; a new item gets a file named after it in
@@ -37,8 +41,21 @@ from dmw.content import (
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.seeding.change_set_history import (
+    HISTORY_SUFFIX,
+    export_history,
+    history_bytes,
+    read_history_folder,
+    recorded_ids,
+)
 from dmw.seeding.failures import SeedingFailedError
-from dmw.seeding.process_seed import ITEM_DIRECTORY_KINDS, git_blob_id, read_seed_manifest
+from dmw.seeding.process_seed import (
+    HISTORY_DIRECTORY,
+    ITEM_DIRECTORY_KINDS,
+    git_blob_id,
+    read_seed_manifest,
+    saved_run_heads,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -88,6 +105,10 @@ class ItemSelection:
                 raise SeedingFailedError(message)
         return cls(everything, frozenset(kinds), frozenset(item_ids), frozenset(with_dependencies))
 
+    def selects_kind(self, kind: str) -> bool:
+        """Whether every item of the kind is selected, as `all` or `kind:<kind>`."""
+        return self.everything or kind in {selected.value for selected in self.kinds}
+
 
 @dataclass(frozen=True, slots=True)
 class ExportedItem:
@@ -102,18 +123,21 @@ class ExportedItem:
 class ExportReport:
     model_version: str
     items: tuple[ExportedItem, ...]
+    history: Path | None = None
+    """The history file written, relative to the seed folder."""
 
 
-def export_items(
+def export_items(  # noqa: PLR0913 - the source, the selection, then where and how
     api: DmwApiClient,
     *,
     project_name: str,
     selection: ItemSelection,
     seed_directory: Path,
     version: str | None = None,
+    with_history: bool = False,
 ) -> ExportReport:
     """Write the selected items of the project's model version (the latest if `version` is
-    `None`) into `seed_directory`, with their provenance."""
+    `None`) into `seed_directory`, with their provenance, and their history if asked."""
     project_id = api.project_named(project_name).id
     latest = CollectionVersionRef.parse(api.project_content(project_id).latest_version)
     commit = version or str(latest.commit)
@@ -132,6 +156,7 @@ def export_items(
 
     chosen = _selected(entries, selection, file_of)
     exported: list[ExportedItem] = []
+    origins: dict[str, list[ItemVersionOrigin]] = {}
     provenance = _read_provenance(seed_directory)
     seed_files = _SeedFiles(seed_directory, read_seed_manifest(seed_directory).items)
     for item_id in sorted(chosen, key=lambda chosen_id: (entries[chosen_id].kind, chosen_id)):
@@ -140,11 +165,58 @@ def export_items(
         path = seed_files.path_for(entry, content)
         (seed_directory / path).parent.mkdir(parents=True, exist_ok=True)
         (seed_directory / path).write_bytes(content)
-        origin = _origin_of(api.item_origins(project_id, item_id, commit), entry.reference)
+        origins[item_id] = api.item_origins(project_id, item_id, commit)
+        origin = _origin_of(origins[item_id], entry.reference)
         provenance[item_id] = _provenance_entry(entry, path, project_name, commit, origin)
         exported.append(ExportedItem(entry, path, _made_by_text(origin)))
     _write_provenance(seed_directory, provenance)
-    return ExportReport(model_version=f"{latest.collection_id}@{commit}", items=tuple(exported))
+    history = None
+    if with_history:
+        history = _write_history(
+            api,
+            seed_directory,
+            project_id=project_id,
+            project_name=project_name,
+            commit=commit,
+            origins=origins,
+            keeps=lambda kind, item_id: item_id in chosen or selection.selects_kind(kind),
+        )
+    return ExportReport(
+        model_version=f"{latest.collection_id}@{commit}", items=tuple(exported), history=history
+    )
+
+
+def _write_history(  # noqa: PLR0913 - the source, then what was exported
+    api: DmwApiClient,
+    seed_directory: Path,
+    *,
+    project_id: str,
+    project_name: str,
+    commit: str,
+    origins: Mapping[str, Sequence[ItemVersionOrigin]],
+    keeps: Callable[[str, str], bool],
+) -> Path | None:
+    """The history file written, relative to the seed; `None` if nothing is new."""
+    manifest = read_seed_manifest(seed_directory)
+    history_directory = manifest.history or HISTORY_DIRECTORY
+    folder = seed_directory / history_directory
+    earlier = read_history_folder(folder) if folder.is_dir() else ()
+    history = export_history(
+        api,
+        project_id=project_id,
+        project_name=project_name,
+        model_version=commit,
+        origins=origins,
+        keeps=keeps,
+        recorded_before=recorded_ids(earlier),
+        heads=saved_run_heads(seed_directory, manifest),
+    )
+    if not history.change_sets:
+        return None
+    path = Path(history_directory) / f"{commit[:12]}{HISTORY_SUFFIX}"
+    folder.mkdir(parents=True, exist_ok=True)
+    (seed_directory / path).write_bytes(history_bytes(history))
+    return path
 
 
 def _is_item_id(text: str) -> bool:

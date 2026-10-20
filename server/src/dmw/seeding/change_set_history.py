@@ -1,0 +1,168 @@
+"""Recorded change sets without a Thread (`dmw-change-set-history/1`): the merged changes
+that made earlier versions of a seed's items, replayed in order so that exact pins to
+those versions resolve on a fresh server (process-governance.md PG-5).
+
+A library seed keeps its items' history in a `history/` folder (`seed.json`, `history`),
+replayed before its `items/` layer: a saved run of another project that ran on an earlier
+library version finds that version. A project seed may also keep, among its saved runs,
+history files of curator change sets made outside a Thread; they are replayed in file-name
+order with the runs.
+
+Export (`dmw-seed-export --with-history`) reads only through the HTTP API: for each
+exported item, every merged change set that brought one of its versions, oldest merge
+first, restricted to the exported items, so a library's history holds none of the
+project data the same change sets touched.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final, Literal
+
+from pydantic import BaseModel, ConfigDict
+
+from dmw.content import canonical_json_bytes
+from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.saved_runs import ReplayedChangeSet, recorded_change_set
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+    from pathlib import Path
+
+    from dmw.seeding.api_client import DmwApiClient, ItemVersionOrigin
+
+CHANGE_SET_HISTORY_FORMAT: Final = "dmw-change-set-history/1"
+HISTORY_SUFFIX: Final = ".json"
+_VERSIONS_PAGE: Final = 500
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class HistorySource(_Model):
+    project: str
+    model_version: str
+
+
+class ChangeSetHistory(_Model):
+    format: Literal["dmw-change-set-history/1"]
+    exported_from: HistorySource
+    change_sets: tuple[ReplayedChangeSet, ...]
+
+
+def is_change_set_history(content: bytes) -> bool:
+    return f'"format":"{CHANGE_SET_HISTORY_FORMAT}"'.encode() in content.replace(b" ", b"")
+
+
+def read_change_set_history(content: bytes, *, shown_as: str) -> ChangeSetHistory:
+    try:
+        return ChangeSetHistory.model_validate_json(content)
+    except ValueError as error:  # a ValidationError is a ValueError
+        message = f"{shown_as} is not a {CHANGE_SET_HISTORY_FORMAT} file: {error}"
+        raise SeedingFailedError(message) from error
+
+
+def read_history_folder(folder: Path) -> tuple[ChangeSetHistory, ...]:
+    """Every history file of the folder, in file-name order."""
+    return tuple(
+        read_change_set_history(path.read_bytes(), shown_as=str(path))
+        for path in sorted(folder.glob(f"*{HISTORY_SUFFIX}"))
+    )
+
+
+def export_history(  # noqa: PLR0913 - the source, then what to keep
+    api: DmwApiClient,
+    *,
+    project_id: str,
+    project_name: str,
+    model_version: str,
+    origins: Mapping[str, Sequence[ItemVersionOrigin]],
+    keeps: Callable[[str, str], bool],
+    recorded_before: Collection[str],
+    heads: Mapping[str, Sequence[str]] | None = None,
+) -> ChangeSetHistory:
+    """The merged change sets that brought a version of the items in `origins` (item ID
+    → its versions' origins), oldest merge first, each restricted to the items `keeps`
+    (kind, item ID) selects, removed ones too, leaving out change sets in `recorded_before`
+    (an earlier export). `heads` names, per change set, earlier heads the seed's saved runs
+    read, which become its revisions."""
+    merge_order = _merge_order(api, project_id, model_version)
+    merged_in: dict[str, str] = {}
+    for item_origins in origins.values():
+        for origin in item_origins:
+            if origin.made_by is not None:
+                commit = origin.introduced_in.rsplit("@", 1)[-1]
+                merged_in.setdefault(origin.made_by.change_set_id, commit)
+    unknown = sorted(commit for commit in merged_in.values() if commit not in merge_order)
+    if unknown:
+        message = f"The model version's history lacks the merges {', '.join(unknown)}."
+        raise SeedingFailedError(message)
+    ordered = sorted(
+        (change_set for change_set in merged_in if change_set not in recorded_before),
+        key=lambda change_set: merge_order[merged_in[change_set]],
+    )
+    return ChangeSetHistory(
+        format=CHANGE_SET_HISTORY_FORMAT,
+        exported_from=HistorySource(project=project_name, model_version=model_version),
+        change_sets=tuple(
+            restricted
+            for change_set_id in ordered
+            if (
+                restricted := _restricted(
+                    recorded_change_set(api, change_set_id, (heads or {}).get(change_set_id, ())),
+                    keeps,
+                )
+            )
+            is not None
+        ),
+    )
+
+
+def history_bytes(history: ChangeSetHistory) -> bytes:
+    return canonical_json_bytes(history.model_dump(mode="json"))
+
+
+def recorded_ids(histories: Iterable[ChangeSetHistory]) -> frozenset[str]:
+    return frozenset(
+        change_set.recorded_change_set_id
+        for history in histories
+        for change_set in history.change_sets
+    )
+
+
+def _restricted(
+    change_set: ReplayedChangeSet, keeps: Callable[[str, str], bool]
+) -> ReplayedChangeSet | None:
+    """The change set with only the kept items, in its final head and in each revision."""
+    items = tuple(item for item in change_set.items if keeps(item.kind, item.item_id))
+    revisions = tuple(
+        revision.model_copy(
+            update={
+                "items": tuple(item for item in revision.items if keeps(item.kind, item.item_id))
+            }
+        )
+        for revision in change_set.revisions
+    )
+    if not any(revision.items for revision in revisions):
+        revisions = ()
+    if not items and not revisions:
+        return None
+    return change_set.model_copy(update={"items": items, "revisions": revisions})
+
+
+def _merge_order(api: DmwApiClient, project_id: str, model_version: str) -> dict[str, int]:
+    """Commit → its position in the model version's first-parent history, oldest first."""
+    versions = api.json(
+        "GET", f"/projects/{project_id}/content/versions", query={"limit": str(_VERSIONS_PAGE)}
+    )
+    commits = [
+        str(version["reference"]).split("@", 1)[1]
+        for version in (versions if isinstance(versions, list) else [])
+        if isinstance(version, dict)
+    ]
+    if model_version in commits:
+        commits = commits[commits.index(model_version) :]
+    if len(commits) >= _VERSIONS_PAGE:
+        message = f"The project has more than {_VERSIONS_PAGE} model versions to order."
+        raise SeedingFailedError(message)
+    return {commit: position for position, commit in enumerate(reversed(commits))}

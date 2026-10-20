@@ -3,7 +3,8 @@ replayed through the change-set API, as a curator would propose and merge them, 
 recorded Thread is imported. No model runs.
 
 Running it again changes nothing: a replay is found by its title, and the server imports
-a recording into a project once.
+a recording into a project once. Change set histories (change_set_history.py) are replayed
+the same way, without a Thread.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content import read_item_file
 from dmw.kernel.errors import DmwError
+from dmw.seeding.change_set_history import ChangeSetHistory
 from dmw.seeding.failures import SeedingFailedError
 
 if TYPE_CHECKING:
@@ -28,15 +30,35 @@ _DOCUMENTS_PAGE: Final = 500
 @dataclass(frozen=True, slots=True)
 class SavedRunReport:
     title: str
-    thread_id: str
+    thread_id: str | None
+    """`None` for a change set history, which has no Thread."""
     change_sets_replayed: int
 
 
 def seed_saved_runs(
-    api: DmwApiClient, project_id: str, corpus_id: str | None, runs: tuple[SavedRun, ...]
+    api: DmwApiClient,
+    project_id: str,
+    corpus_id: str | None,
+    runs: tuple[SavedRun | ChangeSetHistory, ...],
 ) -> tuple[SavedRunReport, ...]:
     """Replay and import every run, in order; `SeedingFailedError` if one is refused."""
-    return tuple(_seed_saved_run(api, project_id, corpus_id, run) for run in runs)
+    return tuple(
+        replay_history(api, project_id, run)
+        if isinstance(run, ChangeSetHistory)
+        else _seed_saved_run(api, project_id, corpus_id, run)
+        for run in runs
+    )
+
+
+def replay_history(api: DmwApiClient, project_id: str, history: ChangeSetHistory) -> SavedRunReport:
+    """Replay a history's change sets in order, as their curators merged them."""
+    replayed = sum(_replay(api, project_id, change_set)[1] for change_set in history.change_sets)
+    source = history.exported_from
+    return SavedRunReport(
+        title=f"Change sets of {source.project} up to {source.model_version[:12]}",
+        thread_id=None,
+        change_sets_replayed=replayed,
+    )
 
 
 def _seed_saved_run(
@@ -78,9 +100,15 @@ def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -
         for existing in api.change_sets(project_id, state=state):
             if existing.title == change_set.replay_title:
                 return existing.change_set_id, 0
-    edits = [_edit(api, project_id, item) for item in change_set.items]
+    revisions = [revision.items for revision in change_set.revisions] or [change_set.items]
+    edits = [_edit(api, project_id, item) for item in revisions[0]]
     proposed = api.propose_change_set(project_id, change_set.replay_title, edits)
     change_set_id = proposed.change_set.change_set_id
+    head = proposed.head
+    for items in revisions[1:]:
+        later = _edits_at(api, project_id, head, items)
+        if later:
+            head = api.commit_item_edits(change_set_id, head, later).head
     if change_set.merged:
         _merge(api, change_set_id, change_set)
     elif change_set.scrapped:
@@ -112,6 +140,10 @@ def _edit(api: DmwApiClient, project_id: str, item: ReplayedItem) -> JsonValue:
             "item_id": item.item_id,
             "based_on": based_on,
         }
+    return _edit_of(item, "create" if current is None else "replace", based_on)
+
+
+def _edit_of(item: ReplayedItem, operation: str, based_on: str | None) -> JsonValue:
     if item.file is None:
         message = f"The saved run's item {item.item_id} has no file to {item.operation} it with."
         raise SeedingFailedError(message)
@@ -121,13 +153,38 @@ def _edit(api: DmwApiClient, project_id: str, item: ReplayedItem) -> JsonValue:
         message = f"The saved run's item {item.item_id} is no valid item file: {error.message}"
         raise SeedingFailedError(message) from error
     edit: dict[str, JsonValue] = {
-        "operation": "create" if current is None else "replace",
+        "operation": operation,
         "item_id": item.item_id,
         "content": content,
     }
     if based_on is not None:
         edit["based_on"] = based_on
     return edit
+
+
+def _edits_at(
+    api: DmwApiClient, project_id: str, head: str, items: tuple[ReplayedItem, ...]
+) -> list[JsonValue]:
+    """The edits that bring an open change set's head to a revision's files."""
+    at_head = {entry.item_id: entry.reference for entry in api.items(project_id, head)}
+    edits: list[JsonValue] = []
+    for item in items:
+        current = at_head.get(item.item_id)
+        based_on = None if current is None else current.split("@", 1)[1]
+        if item.operation == "remove":
+            if current is not None:
+                edits.append(
+                    {
+                        "operation": "remove",
+                        "kind": item.kind,
+                        "item_id": item.item_id,
+                        "based_on": based_on,
+                    }
+                )
+            continue
+        edit = _edit_of(item, "create" if current is None else "replace", based_on)
+        edits.append(edit)
+    return edits
 
 
 def _merge(api: DmwApiClient, change_set_id: str, change_set: ReplayedChangeSet) -> None:

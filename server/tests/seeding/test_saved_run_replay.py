@@ -11,7 +11,7 @@ import pytest
 from dmw.content import PromptContent
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.saved_run_seeding import _replay
-from dmw.seeding.saved_runs import _replayed
+from dmw.seeding.saved_runs import recorded_change_set
 from tests.seed.seed_files import SEED_DIRECTORY
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
 
@@ -40,7 +40,7 @@ def test_a_scrapped_proposal_is_recorded_and_replayed_as_scrapped(client: TestCl
         json_body={"kind": "scrap", "reviewed_head": proposed.head, "comment": REASON},
     )
 
-    recorded = _replayed(api, recorded_id)
+    recorded = recorded_change_set(api, recorded_id)
     assert (recorded.merged, recorded.scrapped, recorded.scrap_reason) == (False, True, REASON)
 
     replay_id, made = _replay(api, project_id, recorded)

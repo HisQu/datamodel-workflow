@@ -267,6 +267,14 @@ class DmwApiClient:
         path = f"/projects/{project_id}/content/change-sets"
         return self._call("POST", path, ChangeSetHead, json_body=body)
 
+    def commit_item_edits(
+        self, change_set_id: str, expected_head: str, edits: Sequence[JsonValue]
+    ) -> ChangeSetHead:
+        """A further commit on an open change set, on the head the caller saw."""
+        body: JsonValue = {"expected_head": expected_head, "edits": list(edits)}
+        path = f"/content/change-sets/{change_set_id}/commits"
+        return self._call("POST", path, ChangeSetHead, json_body=body)
+
     def review(self, change_set_id: str) -> ReviewState:
         return self._call("GET", f"/content/change-sets/{change_set_id}/review", ReviewState)
 
@@ -340,14 +348,26 @@ class DmwApiClient:
 
 
 def _successful(method: str, path: str, response: HttpResponse) -> HttpResponse:
-    """The response if it succeeded; otherwise `SeedingFailedError` with the problem's code
-    and detail (RFC 9457), never the request body."""
+    """The response if it succeeded; otherwise `SeedingFailedError` with the problem's code,
+    detail (RFC 9457), listed definition problems (path and message) and unresolved
+    references, never the request body."""
     if response.status in _HTTP_SUCCESS:
         return response
     try:
         problem = json.loads(response.body)
         code = problem.get("code", "unknown")
         detail = problem.get("detail") or problem.get("title", "")
+        details = problem.get("details") or {}
+        unresolved = details.get("unresolved")
+        if isinstance(unresolved, list):
+            detail += " Unresolved: " + ", ".join(map(str, unresolved))
+        listed = details.get("problems")
+        if isinstance(listed, list):
+            detail += "".join(
+                f" {entry.get('path')}: {entry.get('message')}"
+                for entry in listed
+                if isinstance(entry, dict)
+            )
     except (ValueError, AttributeError):
         code, detail = "unknown", ""
     message = f"{method} {path} failed with {response.status} {code}: {detail}"
