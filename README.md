@@ -299,6 +299,18 @@ reviewed converter tool turns each PDF into chapters on your PC; the PDF never l
 
 What is in the example: [server/seed/annual-reports/README.md](server/seed/annual-reports/README.md).
 
+### Load the RG project [`just seed-rg`, `just seed-rg-full`]
+
+The Repertorium Germanicum with v1's real artifacts: MVP 1's processes bound to v1's label
+list, guideline, abbreviations and core ontology, and two finished example Threads.
+
+1. RG_data: v1's copy in `../legacy/corpus/RG_data` by default; elsewhere clone
+   `git@github.com:HisQu/RG_data.git` and set `RG_DATA_DIRECTORY` to its folder.
+2. `just seed-rg ada.curator@example.invalid` creates the project **RG** with 360 entries
+   (40 from each of RG 1 to RG 9) in about half a minute. `just seed-rg-full` loads all
+   72,070 entries. Add `--server <origin>` to set up another server.
+3. Walkthrough, times and costs: [docs/demo/rg/README.md](docs/demo/rg/README.md).
+
 ### 4. Pair and run the connector [`just connector-status`, `just connector-pair`, `just connector-run`]
 
 The connector runs agent turns on your PC, with your own login or your own API keys. Log

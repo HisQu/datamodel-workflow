@@ -50,6 +50,10 @@ done by reading the tree on 2026-10-20, not by running it.
 | Annual-reports converter: tables split across pages are not merged; Docling as a later backend; no OCR | [ingestion.md](mvp2/ingestion.md); [mvp2/build-plan.md](mvp2/build-plan.md) "Risks" | not started | — |
 | Import proposals are all titled "Import an annual report"; outline paths sort as text (`10.1` before `2`) | [mvp2/RUNBOOK.md](demo/mvp2/RUNBOOK.md#known-limits-of-mvp-2) | known limit | — |
 | Annotation change sets name the document by ID, not key | mvp2/RUNBOOK.md, known limits | known limit | — |
+| Corpus import syncs every Git object to disk: 14 ms per document on Windows (1.6 ms without the sync), so all 72,070 RG entries take 37 minutes. Write an import's documents as one pack, synced once | [demo/rg/README.md](demo/rg/README.md#set-up) (measured 2026-10-20) | not started | — |
+| Thread import: an imported Thread's model versions are the import's, not the recording's; check-run IDs in check reports keep the recording's values; replayed change sets name no Thread as origin | [demo/rg/README.md](demo/rg/README.md#the-saved-example-runs) | known limit | — |
+| RG anomalies: RG 10's 5,610 entries with the whole regest in the head; RG 2's 568 `_AM_` entries | [demo/rg/README.md](demo/rg/README.md#open-rg-questions-for-johannes); [tools/rg](../tools/rg/README.md) | open | Johannes |
+| RG shapes: the core ontology `core@d9cb1be6` has none; the RG project checks consistency and competency questions only | [demo/rg/README.md](demo/rg/README.md#generic-processes-rg-bindings) | open | Johannes: shapes elsewhere, or proposed by a run |
 
 ## 2. Threads and agents
 

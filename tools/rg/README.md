@@ -77,7 +77,7 @@ names a local TOML file if yours changes them). Use the same chunk limits as the
 ## Sample for a seed
 
 The RG project seed (`server/seed/rg`) imports a sample, not all 72,070 entries: the full
-import takes about 30 minutes on a Windows PC, because the server syncs every stored
+import takes about 37 minutes on a Windows PC, because the server syncs every stored
 document to disk ([docs/demo/rg/README.md](../../docs/demo/rg/README.md)). The sample is
 deterministic: from each of RG 1 to RG 9 it takes 40 entries spread evenly over the volume,
 plus every entry a saved example run names. From `tools/rg/`:
