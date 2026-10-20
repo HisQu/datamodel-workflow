@@ -30,7 +30,7 @@ export default function ModuleList({ modules, chosenModuleId, onChoose }: Module
     </li>
   );
   return (
-    <nav aria-label={t("ontologyViewer.modules.title")} className="min-w-0 flex-1">
+    <nav aria-label={t("ontologyViewer.modules.title")}>
       <p className="app-label mb-1 text-xs">{t("ontologyViewer.modules.title")}</p>
       {modules.length === 0 ? (
         <p className="app-text-muted text-sm">{t("ontologyViewer.modules.none")}</p>

@@ -45,7 +45,7 @@ export default function TermSearch({ projectId, commit, onPick }: TermSearchProp
   };
 
   return (
-    <div className="app-dropdown-anchor w-full max-w-sm">
+    <div className="app-dropdown-anchor w-full max-w-xl">
       <label className="block">
         <span className="app-label mb-1 block text-xs">{t("ontologyViewer.search.label")}</span>
         <input

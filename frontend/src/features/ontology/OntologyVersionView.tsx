@@ -67,19 +67,19 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <ModuleList
-          modules={whole.modules}
-          chosenModuleId={chosenModule?.itemId ?? null}
-          onChoose={(module) => {
-            onSelectionChange({ ...selection, version: commit, module });
-          }}
-        />
+      <div className="space-y-3">
         <TermSearch
           projectId={projectId}
           commit={commit}
           onPick={(term) => {
             select(term.iri, entityTypeOfKind(term.kind));
+          }}
+        />
+        <ModuleList
+          modules={whole.modules}
+          chosenModuleId={chosenModule?.itemId ?? null}
+          onChoose={(module) => {
+            onSelectionChange({ ...selection, version: commit, module });
           }}
         />
       </div>

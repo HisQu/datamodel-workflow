@@ -146,7 +146,7 @@
   "termTurtle": "Turtle of this term",
   "title": "Ontology",
   "usage": {
-    "none": "No shapes, questions, examples, steps or other modules use this term in this version.",
+    "none": "Nothing uses this term in this version.",
     "title": "Where it is used",
     "via": "through"
   },
