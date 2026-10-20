@@ -163,6 +163,16 @@ connector-approve-tool: connector-build (_connector "tools approve --server " + 
 # Run every test and check, as CI does.
 check: check-core-boundary check-server check-web check-connector check-tools
 
+# DMW: helpers can't run /verify (2026-10-20); this runs its §1–2 and refuses to skip the MongoDB tests.
+# Verify before a commit (.claude/skills/verify/SKILL.md): every check against a disposable test MongoDB, then one live Claude Code and one live Codex turn.
+verify: _require-test-mongo check connector-build
+    node .claude/skills/verify/live_acp_turn.mjs connector claude-code
+    node .claude/skills/verify/live_acp_turn.mjs connector codex
+
+[private]
+_require-test-mongo:
+    {{ if env("DMW_TEST_MONGO_URL", "") == "" { error("Set DMW_TEST_MONGO_URL to a disposable test MongoDB (.claude/skills/verify/SKILL.md, step 1): without it pytest skips every MongoDB test.") } else { "" } }}
+
 # Start the cloud CI for a branch by hand, only when someone needs it (just check is local).
 ci-cloud branch="v2":
     gh workflow run server.yml --ref {{branch}}

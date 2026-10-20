@@ -7,6 +7,10 @@ description: "DMW v2's verify recipe: the package checks against a disposable te
 
 Fictional data only. No real API key, no personal data, no server database (AGENTS.md).
 
+<!-- DMW: helpers said /verify "isn't available to me" and skipped it (2026-10-20). -->
+`just verify` runs steps 1 and 2 and fails without `DMW_TEST_MONGO_URL`. A helper that
+can't run slash skills runs it.
+
 ## 1. Package checks
 
 A disposable MongoDB answers on `127.0.0.1:27018`; start your own on a free port if it
