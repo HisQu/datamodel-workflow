@@ -18,6 +18,8 @@ from dmw.api.mcp.tools.process_discovery import (
     FindProcessItemsInput,
     ItemUsages,
     ItemUsagesInput,
+    ReadProcessGraph,
+    ReadProcessGraphInput,
 )
 from dmw.api.mcp.tools.process_items import (
     ListProcessItems,
@@ -326,3 +328,19 @@ async def test_validation_sees_the_change_set_a_thread_is_bound_to(world: World)
     assert [problem.message for problem in on_main] == ["No artifact has this item ID."]
     at_head = await service.validate_definition(world.project_id, item_id, skill, at_commit=head)
     assert at_head == []
+
+
+async def test_the_process_graph_reads_the_bound_version_whole_or_about_one_item(
+    world: World,
+) -> None:
+    context, _loaded, skill = await _context(world)
+    whole = await ReadProcessGraph().run(context, ReadProcessGraphInput())
+    body = whole.output.model_dump()
+    assert body["content_version"] == context.loaded.view.bindings.content_version
+    assert whole.references_read == (body["content_version"],)
+    skill_id = skill.split("@", 1)[0]
+    about = await ReadProcessGraph().run(context, ReadProcessGraphInput(about=skill_id))
+    lines = about.output.model_dump()["n_triples"].splitlines()
+    assert lines
+    assert all(f"/items/{skill_id}" in line for line in lines)
+    assert len(lines) < len(body["n_triples"].splitlines())

@@ -1,14 +1,17 @@
-"""Reuse-first process discovery over the same projection used by authoring forms."""
+"""Reuse-first process discovery over the same projection used by authoring forms, and the
+process graph (process-governance.md PG-2)."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, ClassVar, Self, override
+from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Self, override
 
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
 from dmw.content import ProjectItemKind  # noqa: TC001 - Pydantic resolves tool schemas at runtime
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
@@ -153,4 +156,66 @@ class ItemUsages(TypedTool[ItemUsagesInput]):
             recorded_arguments={"ref": arguments.ref},
             result_summary={"usages": len(usages)},
             references_read=(str(version), *(str(use.item.reference) for use in usages)),
+        )
+
+
+MAXIMUM_GRAPH_CHARACTERS: Final = 120_000
+"""About 30,000 tokens: a whole graph above this asks for `about` instead."""
+
+
+class ReadProcessGraphInput(ToolModel):
+    about: Annotated[str, Field(min_length=36, max_length=36)] | None = None
+    """An item ID: only the triples whose subject or object is that item, one of its
+    versions or a node of one (step uses, ports, bindings)."""
+
+
+class ReadProcessGraphOutput(ToolModel):
+    content_version: str
+    n_triples: str
+    """Canonical N-Triples in the DMW process vocabulary `dmw-process@1`, the project's
+    pinned library versions included (process-governance.md PG-2, PG-5)."""
+
+
+class ReadProcessGraph(TypedTool[ReadProcessGraphInput]):
+    name: ClassVar[str] = "read_process_graph"
+    description: ClassVar[str] = (
+        "Read the process graph of the Thread's model version: every Workflow, step, prompt, "
+        "tool, skill, artifact, label list and binding, with those of the libraries the "
+        "project pins, as N-Triples in the DMW process vocabulary. Name an item ID in "
+        "`about` to read only the triples about it."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[ReadProcessGraphInput]:
+        return ReadProcessGraphInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return ReadProcessGraphOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: ReadProcessGraphInput) -> ToolResult:
+        version = CollectionVersionRef.parse(context.loaded.view.bindings.content_version)
+        graph = (await context.content.process_graphs.process_graph(version)).decode()
+        if arguments.about is not None:
+            item = f"/items/{ItemId.parse(arguments.about)}"
+            graph = "".join(
+                f"{line}\n"
+                for line in graph.splitlines()
+                if item in line.split(" ", 3)[0] or item in line.split(" ", 3)[2]
+            )
+        elif len(graph) > MAXIMUM_GRAPH_CHARACTERS:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "The process graph is too large to read whole; name an item ID in `about`.",
+                details={"field": "about", "characters": len(graph)},
+            )
+        return ToolResult(
+            output=ReadProcessGraphOutput(content_version=str(version), n_triples=graph),
+            recorded_arguments={"about": arguments.about},
+            result_summary={"triples": graph.count("\n")},
+            references_read=(str(version),),
         )
