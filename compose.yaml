@@ -6,6 +6,7 @@
 # and /id/... to `server`, which is reachable only inside this network. On a server, a
 # TLS proxy in front publishes https and forwards to `web` (frontend/README.md).
 
+# Refresh image pins from their tag comments: python scripts/refresh_image_digests.py
 name: dmw-v2
 
 services:
@@ -54,7 +55,8 @@ services:
         condition: service_healthy
 
   mongo:
-    image: mongo:8.0
+    # tag: mongo:8.0
+    image: mongo@sha256:4a4ab5d4834207389e0d7270fac988e21ffedccecba77991a552f755df229907
     # Authentication on; no port on the host (security review H-3). Only `server`, in
     # this network, connects, as DMW's user with readWrite on its database alone. To look
     # inside: `docker compose exec mongo mongosh`, then authenticate.

@@ -9,8 +9,13 @@ import standaloneCode from "ajv/dist/standalone/index.js";
 import { build } from "esbuild";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const source = "../schema/thread-live/server-to-browser.schema.json";
-const schema = JSON.parse(fs.readFileSync(path.join(root, source), "utf8"));
+// api:generate writes this before validators. It is also available in the frontend-only
+// Docker build context, where ../schema is deliberately outside the context.
+const source = "src/api/generated/threadLive/serverToBrowserSchema.ts";
+const schemaModule = fs.readFileSync(path.join(root, source), "utf8");
+const schemaJson = schemaModule.match(/export const serverToBrowserSchema: object = ([\s\S]*);\s*$/)?.[1];
+if (schemaJson === undefined) throw new Error("Regenerate the live schema module with npm run live:types.");
+const schema = JSON.parse(schemaJson);
 const ajv = new Ajv2020({ allErrors: false, strict: false, validateFormats: true, code: { source: true, esm: true } });
 addFormats(ajv);
 ajv.addSchema(schema);
@@ -41,4 +46,3 @@ for (const [name, content] of [["validators.mjs", banner + code], ["validators.d
     fs.writeFileSync(destination, content);
   }
 }
-
