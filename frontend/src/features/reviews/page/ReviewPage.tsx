@@ -1,43 +1,185 @@
-import { useCallback, useEffect, useReducer } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
+import { getCandidates, getUnits, markUnit, type MarkVerdict } from "../../../api/content/curationApi";
 import { getReviewDiscussion } from "../../../api/content/discussionsApi";
 import { getReview } from "../../../api/content/reviewsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { useSubmission } from "../../../shared/state/useSubmission";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import DiscussionPanel from "../../discussion/DiscussionPanel";
-import { INITIAL_REVIEW_PAGE_STATE, itemCardElementId, nextOpenItemId, reviewPageReducer } from "../state/reviewPageState";
-import ChecksPanel from "./ChecksPanel";
-import TermAlignmentsPanel from "../alignment/TermAlignmentsPanel";
-import ConflictsPanel from "../conflicts/ConflictsPanel";
+import { useMemberNames } from "../../threads/data/useMemberNames";
+import ContextPane from "../context/ContextPane";
+import { UNIT_DISCUSSION_ID } from "../context/unitSubject";
+import DownloadMenu from "../decide/DownloadMenu";
+import FocusPane from "../focus/FocusPane";
+import OutlinePane from "../outline/OutlinePane";
+import { adjacentUnit, nextUnresolved, openDecisionCount, outlineRows, reviewOutline, type OutlineFilter } from "../outline/reviewOutline";
+import type { DecisionAction } from "../state/decisionRules";
+import { KEY_HELP, reviewKeyAction } from "../state/keyboard";
+import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "../state/reviewPageState";
 import DecisionBar from "./DecisionBar";
-import DecisionHistory from "./DecisionHistory";
-import ItemCard from "./ItemCard";
 import ReviewHeader from "./ReviewHeader";
-import TermDiscussionsPanel from "./TermDiscussionsPanel";
 
 /**
- * `/reviews/<change set>`: the full-page review (UX-7, UX-25). The curator sees every
- * changed item with its triples in plain language, the checks, the conflicts with earlier
- * decisions by level, and the discussion. The decision stays in view at the top: they
- * approve, request changes, scrap or merge exactly the head they saw.
+ * `/reviews/<change set>?unit=<unit key>`: one review page in three panes (curation-ui.md
+ * CU-1): the outline of review units, the unit in focus, and its context. The decision
+ * stays in view at the top: approve, request changes, scrap or merge exactly the head
+ * shown. Every write reloads the review, the units with their marks, and the proposals.
  */
 export default function ReviewPage() {
   const { t } = useTranslation();
   const { changeSetId = "" } = useParams();
+  const [search, setSearch] = useSearchParams();
+  const projects = useProjects();
   const loadReview = useCallback((signal: AbortSignal) => getReview(changeSetId, signal), [changeSetId]);
   const loadDiscussion = useCallback((signal: AbortSignal) => getReviewDiscussion(changeSetId, signal), [changeSetId]);
+  const loadUnits = useCallback((signal: AbortSignal) => getUnits(changeSetId, signal), [changeSetId]);
+  const loadCandidates = useCallback((signal: AbortSignal) => getCandidates(changeSetId, signal), [changeSetId]);
   const review = useLoad(loadReview);
   const discussion = useLoad(loadDiscussion);
+  const units = useLoad(loadUnits);
+  const candidates = useLoad(loadCandidates);
   const [page, dispatch] = useReducer(reviewPageReducer, INITIAL_REVIEW_PAGE_STATE);
-  const head = review.state.status === "loaded" ? review.state.value.head : null;
+  const [filter, setFilter] = useState<OutlineFilter>("all");
+  const [text, setText] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [noteRequests, setNoteRequests] = useState(0);
+  const [requested, setRequested] = useState<{ readonly action: DecisionAction; readonly count: number } | null>(null);
+  const filterInput = useRef<HTMLInputElement>(null);
+  const noteInput = useRef<HTMLInputElement>(null);
+  const marking = useSubmission();
+  const loaded = review.state.status === "loaded" ? review.state.value : null;
+  const people = useMemberNames(loaded?.changeSet.projectId ?? null);
+  const head = loaded?.head ?? null;
 
   useEffect(() => {
     if (head !== null) {
       dispatch({ type: "headLoaded", head });
     }
   }, [head]);
+
+  const reloadAll = useCallback(() => {
+    review.refresh();
+    discussion.refresh();
+    units.refresh();
+    candidates.refresh();
+  }, [review, discussion, units, candidates]);
+
+  const unitsValue = units.state.status === "loaded" ? units.state.value : null;
+  const listing = candidates.state.status === "loaded" ? candidates.state.value : null;
+  const changeSetOpen = loaded !== null && (loaded.changeSet.state === "open" || loaded.changeSet.state === "sent_back");
+  const canEdit = changeSetOpen && chosenProjectPermits(projects, "propose_change");
+  const inputs = useMemo(
+    () =>
+      loaded === null || unitsValue === null
+        ? null
+        : { review: loaded, units: unitsValue.units, marks: unitsValue.marks, candidates: listing?.candidates ?? [], viewer: people.currentUserId, viewerCanEdit: canEdit },
+    [loaded, unitsValue, listing, people.currentUserId, canEdit],
+  );
+  const groups = useMemo(() => (inputs === null ? [] : reviewOutline(inputs, filter, text)), [inputs, filter, text]);
+  const rows = useMemo(() => (inputs === null ? [] : outlineRows(inputs)), [inputs]);
+  const current = search.get("unit") ?? "conversation";
+  const row = rows.find((entry) => entry.key === current) ?? rows[0];
+  const covered = new Set(loaded?.summary.callerCovered.map((item) => item.itemId) ?? []);
+  const canMark = row !== undefined && changeSetOpen && (row.unit.items.length === 0 || row.unit.items.some((item) => covered.has(item.itemId)));
+  const mine = rows.filter((entry) => entry.unit.items.some((item) => covered.has(item.itemId)));
+  const unmarked = mine.filter((entry) => entry.myMark !== "ok").length;
+  const prefill = (unitsValue?.marks ?? [])
+    .filter((mark) => mark.reviewer === people.currentUserId && mark.verdict === "needs_change" && mark.current)
+    .map((mark) => `- ${rows.find((entry) => entry.key === mark.unitKey)?.name ?? mark.unitKey}`)
+    .join("\n");
+
+  const select = useCallback(
+    (key: string | null) => {
+      if (key !== null) {
+        setEditing(null);
+        setSearch({ unit: key });
+      }
+    },
+    [setSearch],
+  );
+  const mark = useCallback(
+    (verdict: MarkVerdict | "cleared", note: string) => {
+      if (loaded === null || row === undefined) {
+        return;
+      }
+      marking.submit(async () => {
+        await markUnit(changeSetId, { head: loaded.head, unitKey: row.key, verdict, note });
+        units.refresh();
+        discussion.refresh();
+      });
+    },
+    [loaded, row, marking, changeSetId, units, discussion],
+  );
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const action = reviewKeyAction(event);
+      if (action === null || row === undefined) {
+        return;
+      }
+      const run: Record<typeof action, () => void> = {
+        nextUnit: () => {
+          select(adjacentUnit(groups, row.key, 1));
+        },
+        previousUnit: () => {
+          select(adjacentUnit(groups, row.key, -1));
+        },
+        nextUnresolved: () => {
+          select(nextUnresolved(rows, row.key, 1));
+        },
+        previousUnresolved: () => {
+          select(nextUnresolved(rows, row.key, -1));
+        },
+        markOk: () => {
+          if (canMark) {
+            mark(row.myMark === "ok" ? "cleared" : "ok", "");
+          }
+        },
+        markNeedsChange: () => {
+          if (canMark) {
+            setNoteRequests((count) => count + 1);
+          }
+        },
+        comment: () => {
+          const target = document.getElementById(UNIT_DISCUSSION_ID);
+          target?.scrollIntoView({ behavior: "smooth", block: "start" });
+          target?.querySelector<HTMLTextAreaElement>("textarea")?.focus();
+        },
+        toggleTechnical: () => {
+          dispatch({ type: "technicalToggled" });
+        },
+        filter: () => {
+          filterInput.current?.focus();
+        },
+        approve: () => {
+          setRequested((last) => ({ action: "approve", count: (last?.count ?? 0) + 1 }));
+        },
+        requestChanges: () => {
+          setRequested((last) => ({ action: "request_changes", count: (last?.count ?? 0) + 1 }));
+        },
+        merge: () => {
+          setRequested((last) => ({ action: "merge", count: (last?.count ?? 0) + 1 }));
+        },
+        help: () => {
+          setHelpOpen((open) => !open);
+        },
+        close: () => {
+          setHelpOpen(false);
+          setEditing(null);
+        },
+      };
+      event.preventDefault();
+      run[action]();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [row, rows, groups, select, canMark, mark]);
 
   if (review.state.status === "loading") {
     return <LoadingIndicator label={t("common.loading")} className="py-10" />;
@@ -46,63 +188,117 @@ export default function ReviewPage() {
     return <ErrorNotice error={review.state.error} onRetry={review.reload} />;
   }
   const value = review.state.value;
-  const projectId = value.changeSet.projectId;
   const preloaded = discussion.state.status === "loaded" ? discussion.state.value : null;
-  const reloadAll = () => {
-    review.refresh();
-    discussion.refresh();
-  };
-  const focus = (itemId: string) => {
-    if (page.expandedItemId !== itemId) {
-      dispatch({ type: "itemToggled", itemId });
-    }
-    document.getElementById(itemCardElementId(itemId))?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  const approverNames = (entry: (typeof rows)[number]) =>
+    entry.unit.items.flatMap((item) => value.summary.coverage.find((coverage) => coverage.item.itemId === item.itemId)?.approvedBy ?? []).map((userId) => (userId === people.currentUserId ? t("reviews.you") : people.nameOf(userId)));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 py-4">
-      <ReviewHeader review={value} />
+    <div className="mx-auto max-w-[110rem] space-y-3 py-4">
+      <div className="flex flex-wrap items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <ReviewHeader review={value} />
+        </div>
+        <DownloadMenu review={value} units={unitsValue?.units ?? []} candidates={listing} />
+        <button
+          type="button"
+          className="app-chip px-2 py-0.5 text-xs"
+          aria-expanded={helpOpen}
+          aria-keyshortcuts="?"
+          onClick={() => {
+            setHelpOpen(!helpOpen);
+          }}
+        >
+          {t("reviews.curation.keys.title")}
+        </button>
+      </div>
+      {helpOpen ? (
+        <section className="app-card p-3" aria-label={t("reviews.curation.keys.title")}>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            {KEY_HELP.map(([keys, label]) => (
+              <div key={label} className="contents">
+                <dt className="font-mono">{keys}</dt>
+                <dd>{t(`reviews.curation.keys.${label}`)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
       <DecisionBar
         review={value}
         state={page}
         dispatch={dispatch}
+        openCount={openDecisionCount(rows)}
+        unmarked={unmarked}
+        prefill={prefill}
+        requested={requested}
         onChanged={reloadAll}
         onNextOpen={() => {
-          const next = nextOpenItemId(value, page, page.expandedItemId);
-          if (next !== null) {
-            focus(next);
-          }
+          select(nextUnresolved(rows, row?.key ?? null, 1));
         }}
       />
-      <section className="space-y-2" aria-labelledby="review-changes">
-        <h3 id="review-changes" className="app-title text-base font-semibold">{t("reviews.page.changes", { count: value.items.length })}</h3>
-        {value.items.map((item) => (
-          <ItemCard
-            key={item.itemId}
-            item={item}
-            review={value}
-            state={page}
-            dispatch={dispatch}
-            discussion={preloaded}
-            onDiscussionChanged={discussion.refresh}
-          />
-        ))}
-      </section>
-      <TermDiscussionsPanel review={value} discussion={preloaded} onChanged={discussion.refresh} />
-      <TermAlignmentsPanel key={value.head} changeSetId={value.changeSet.changeSetId} />
-      <ConflictsPanel review={value} onFocusItem={focus} onChanged={reloadAll} />
-      <ChecksPanel review={value} />
-      <section className="app-card space-y-2 p-3" aria-labelledby="review-discussion">
-        <h3 id="review-discussion" className="app-title text-base font-semibold">{t("reviews.page.discussion")}</h3>
-        <DiscussionPanel
-          projectId={projectId}
-          subject={{ kind: "change_set", value: value.changeSet.changeSetId }}
-          changeSetId={value.changeSet.changeSetId}
-          preloaded={preloaded}
-          onChanged={discussion.refresh}
-        />
-      </section>
-      <DecisionHistory review={value} />
+      {marking.state.status === "failed" ? <ErrorNotice error={marking.state.error} compact={true} /> : null}
+      {units.state.status === "failed" ? <ErrorNotice error={units.state.error} onRetry={units.reload} compact={true} /> : null}
+      {candidates.state.status === "failed" ? <ErrorNotice error={candidates.state.error} onRetry={candidates.reload} compact={true} /> : null}
+      {row === undefined ? (
+        <LoadingIndicator label={t("common.loading")} className="py-6" />
+      ) : (
+        <div className="grid gap-4 min-[720px]:grid-cols-[16rem_minmax(0,1fr)] min-[1100px]:grid-cols-[17rem_minmax(0,1fr)_20rem]">
+          <div className="app-card min-[720px]:sticky min-[720px]:top-2 min-[720px]:max-h-[calc(100vh-1rem)] min-[720px]:overflow-y-auto self-start p-2">
+            <OutlinePane
+              groups={groups}
+              current={row.key}
+              filter={filter}
+              text={text}
+              filterInput={filterInput}
+              onFilter={setFilter}
+              onText={setText}
+              onSelect={select}
+              approverNames={approverNames}
+            />
+          </div>
+          <div className="app-card min-w-0 p-3" role="region" aria-label={t("reviews.curation.focusLabel")}>
+            <FocusPane
+              key={`${row.key}:${value.head}`}
+              row={row}
+              review={value}
+              candidates={listing}
+              discussion={preloaded}
+              canEdit={canEdit}
+              canMark={canMark}
+              technical={page.technical}
+              editing={editing}
+              noteInput={noteInput}
+              noteRequests={noteRequests}
+              onMark={mark}
+              onComment={() => {
+                document.getElementById(UNIT_DISCUSSION_ID)?.querySelector<HTMLTextAreaElement>("textarea")?.focus();
+              }}
+              onNext={() => {
+                select(nextUnresolved(rows, row.key, 1));
+              }}
+              onFocusItem={(itemId) => {
+                const target = rows.find((entry) => entry.key === `item:${itemId}` || entry.key === `affected:${itemId}` || entry.unit.items.some((item) => item.itemId === itemId));
+                select(target?.key ?? null);
+              }}
+              onEditDone={() => {
+                setEditing(null);
+              }}
+              onChanged={reloadAll}
+            />
+          </div>
+          <div className="app-card p-3 min-[720px]:col-span-2 min-[1100px]:col-span-1">
+            <ContextPane
+              unit={row.unit}
+              review={value}
+              marks={unitsValue?.marks ?? []}
+              discussion={preloaded}
+              canEdit={canEdit}
+              onEdit={setEditing}
+              onDiscussionChanged={discussion.refresh}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

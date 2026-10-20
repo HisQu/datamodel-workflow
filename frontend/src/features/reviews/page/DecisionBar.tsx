@@ -7,7 +7,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { classNames } from "../../../ui/styles/classNames";
 import { actionAvailable, callerCanDecide, offeredActions, primaryAction, type DecisionAction } from "../state/decisionRules";
-import { blockingCount, openItemIds, type ReviewPageEvent, type ReviewPageState } from "../state/reviewPageState";
+import { blockingCount, type ReviewPageEvent, type ReviewPageState } from "../state/reviewPageState";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
 import DecisionForm from "./DecisionForm";
 
@@ -20,12 +20,22 @@ export default function DecisionBar({
   review,
   state,
   dispatch,
+  openCount,
+  unmarked,
+  prefill,
+  requested,
   onNextOpen,
   onChanged,
 }: {
   review: Review;
   state: ReviewPageState;
   dispatch: Dispatch<ReviewPageEvent>;
+  /** Open decisions, as v1's counter (curation-ui.md CU-2). */
+  openCount: number;
+  unmarked: number;
+  prefill: string;
+  /** An action asked for by key (`a`, `r`, `m`), with a count so the same key opens it again. */
+  requested: { readonly action: DecisionAction; readonly count: number } | null;
   onNextOpen: () => void;
   onChanged: () => void;
 }) {
@@ -33,6 +43,14 @@ export default function DecisionBar({
   const projects = useProjects();
   const submission = useSubmission();
   const [pending, setPending] = useState<DecisionAction | null>(null);
+  // A key asks for an action; open its form once per request (state adjusted while rendering).
+  const [answered, setAnswered] = useState(requested);
+  if (answered !== requested) {
+    setAnswered(requested);
+    if (requested !== null) {
+      setPending(requested.action);
+    }
+  }
   const changeSet = review.changeSet;
   if (changeSet.state === "merged" || changeSet.state === "scrapped") {
     return <p className="app-text-muted text-sm">{t(`reviews.summary.closed.${changeSet.state}`)}</p>;
@@ -40,7 +58,7 @@ export default function DecisionBar({
   const actions = offeredActions(review, chosenProjectPermits(projects, "propose_change"));
   const primary = primaryAction(actions, review, state);
   const blocking = blockingCount(review);
-  const open = openItemIds(review, state).length;
+  const open = openCount;
   const busy = submission.state.status === "submitting";
   const uncovered = review.summary.uncovered.length;
 
@@ -52,6 +70,7 @@ export default function DecisionBar({
             {blocking > 0 ? t("reviews.summary.blocking", { count: blocking }) : t("reviews.summary.nothingBlocking")}
           </span>
           {uncovered > 0 ? <span className="app-text-muted">. {t("reviews.summary.approvalsMissing", { count: uncovered })}</span> : null}
+          <span className={classNames("ml-2 whitespace-nowrap app-chip px-1.5 py-0.5 text-xs", open > 0 ? "app-chip-warning" : "app-chip-success")}>{t("reviews.curation.openDecisions", { count: open })}</span>
         </p>
         <div className="ml-auto flex flex-wrap justify-end gap-2">
           <AppButton size="sm" variant="ghost" disabled={open === 0} title={t("reviews.summary.openItems", { count: open })} onClick={onNextOpen}>
@@ -84,6 +103,8 @@ export default function DecisionBar({
           state={state}
           dispatch={dispatch}
           submission={submission}
+          unmarked={unmarked}
+          prefill={prefill}
           onCancel={() => {
             setPending(null);
           }}

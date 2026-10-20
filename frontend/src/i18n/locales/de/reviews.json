@@ -48,6 +48,238 @@
     "unused": "{{term}}: {{changes}}; nichts Verbundenes verwendet es.",
     "via": "über das, was es festlegt"
   },
+  "curation": {
+    "actionBar": "Actions on this unit",
+    "actions": {
+      "add": "Add",
+      "replace": "Replace",
+      "skip": "Skip"
+    },
+    "affectedExplained": "The change set does not touch this item, but it uses terms the change set changes. You may comment; it does not block.",
+    "after": "After",
+    "before": "Before",
+    "candidates": {
+      "apply": "Apply",
+      "dismiss": "Not a duplicate…",
+      "dismissReason": "Why it is no duplicate",
+      "dismissSend": "Dismiss",
+      "inModule": "in {{name}}",
+      "none": "No possible duplicates",
+      "propose": "May duplicate another term…",
+      "readOnly": "Only someone who may propose changes can resolve this.",
+      "reason": "Reason (optional)",
+      "resolution": "Resolution",
+      "suggestsMerge": "Suggested: merge",
+      "target": "Possible duplicate of",
+      "title_one": "{{count}} possible duplicate",
+      "title_other": "{{count}} possible duplicates"
+    },
+    "changes": {
+      "added": "new",
+      "changed": "changed",
+      "removed": "removed"
+    },
+    "comment": "Comment",
+    "compare": {
+      "caption": "{{term}} and {{target}}, field by field",
+      "choice": "When merging",
+      "field": "Field",
+      "hideSame": "Hide identical fields",
+      "newTerm": "New: {{name}}",
+      "nothingToAdd": "nothing to add",
+      "showSame_one": "Show {{count}} identical field",
+      "showSame_other": "Show {{count}} identical fields",
+      "target": "Existing: {{name}}"
+    },
+    "context": {
+      "anyone": "Anyone who may comment can mark this.",
+      "decides": "Who decides",
+      "discussion": "Discussion",
+      "label": "Context of this unit",
+      "marks": "Marks",
+      "noMarks": "Nobody has marked this yet.",
+      "othersCurate": "curated by others",
+      "outdated": "earlier head",
+      "youCurate": "you curate it"
+    },
+    "decide": {
+      "bumps": {
+        "major": "Major",
+        "minor": "Minor",
+        "patch": "Patch"
+      },
+      "noVersionBump": "No version label",
+      "releaseNote": "Release note (optional)",
+      "released": "Release note: {{note}} · {{bump}}",
+      "unmarked_one": "{{count}} of your units is not marked OK. Approve anyway?",
+      "unmarked_other": "{{count}} of your units are not marked OK. Approve anyway?",
+      "versionBump": "Version label"
+    },
+    "download": {
+      "markdown": "Proposal as Markdown",
+      "open": "Download",
+      "turtle": "{{name}} as Turtle"
+    },
+    "edit": {
+      "explain": "Saves a new head of this change set. Checks and the conflict check run again; marks on units that did not change stay.",
+      "open": "Edit Turtle",
+      "save": "Save as a new head",
+      "title": "Edit {{name}}"
+    },
+    "evidence": {
+      "lexical": "Names",
+      "rationale": "Rationale",
+      "semantic": "Meaning",
+      "structural": "Structure",
+      "usage": "Use"
+    },
+    "explain": {
+      "drop_new": "Removes every statement that names {{term}} from this change set, and its label-list links. Refused while a question of the change set asks about it.",
+      "keep_new": "Keeps {{term}} as a term of its own.",
+      "merge_into": "Removes {{term}}, writes {{target}} wherever the change set used it (modules, shapes, examples, questions, label lists), and applies the field choices to {{target}}."
+    },
+    "fields": {
+      "altLabel": "Alternative label",
+      "comment": "Comment",
+      "definedBy": "Defined by",
+      "definition": "Definition",
+      "domain": "Domain",
+      "example": "Example",
+      "label": "Label",
+      "parent": "Parent",
+      "range": "Range",
+      "seeAlso": "See also"
+    },
+    "fieldsCaption": "{{name}}, field by field, before and after",
+    "focusLabel": "Unit in focus",
+    "itemSentence": {
+      "added": "Adds {{name}}.",
+      "modified": "Changes {{name}}.",
+      "removed": "Removes {{name}}."
+    },
+    "keep": {
+      "module": "Module",
+      "moduleUnchanged": "Stays in {{name}}",
+      "narrower": "as a narrower term of {{target}}"
+    },
+    "keys": {
+      "close": "Close the note or help",
+      "comment": "Comment on this unit",
+      "decide": "Approve, request changes, merge",
+      "filter": "Filter the outline",
+      "help": "Show the keys",
+      "needsChange": "Needs change, with a note",
+      "ok": "Mark OK",
+      "resolve": "Keep new, merge into, drop new",
+      "technical": "Technical details on or off",
+      "title": "Keys",
+      "units": "Next or previous unit",
+      "unresolved": "Next or previous unresolved unit"
+    },
+    "kinds": {
+      "affected": "item",
+      "checks": "check",
+      "classes": "class",
+      "conversation": "conversation",
+      "individuals": "individual",
+      "items": "item",
+      "properties": "property",
+      "terms": "term"
+    },
+    "marks": {
+      "clearOk": "Marked OK · undo",
+      "needsChange": "Needs change",
+      "notYours": "You curate no item of this unit.",
+      "note": "What needs to change",
+      "ok": "OK",
+      "sendNote": "Send",
+      "short": {
+        "needs_change": "needs change",
+        "ok": "OK"
+      }
+    },
+    "nextUnresolved": "Next unresolved",
+    "openDecisions_one": "{{count}} open decision",
+    "openDecisions_other": "{{count}} open decisions",
+    "otherAdded_one": "{{count}} other statement added",
+    "otherAdded_other": "{{count}} other statements added",
+    "otherRemoved_one": "{{count}} other statement removed",
+    "otherRemoved_other": "{{count}} other statements removed",
+    "outline": {
+      "conversation": "Conversation",
+      "duplicate": "possible duplicate",
+      "filter": {
+        "all": "All",
+        "duplicates": "Possible duplicates",
+        "needs_me": "Needs me",
+        "open": "Open"
+      },
+      "filters": "Show",
+      "groups": {
+        "affected": "Affected items",
+        "checks": "Checks",
+        "classes": "Classes",
+        "conversation": "Conversation",
+        "individuals": "Individuals",
+        "items": "Items",
+        "properties": "Properties",
+        "terms": "Other terms"
+      },
+      "label": "Review outline",
+      "needsMe": "needs you",
+      "search": "Filter units",
+      "units": "Review units"
+    },
+    "rename": {
+      "explain": "Writes the new IRI in every module and in this change set's own examples, questions and label lists, as one new head.",
+      "label": "New IRI",
+      "open": "Rename IRI…",
+      "send": "Rename"
+    },
+    "resolutions": {
+      "drop_new": "3 · Drop new",
+      "keep_new": "1 · Keep new",
+      "merge_into": "2 · Merge into {{target}}"
+    },
+    "resolved": {
+      "drop_new": "Dropped by {{name}}",
+      "dropped_one": "{{count}} statement dropped without a replacement",
+      "dropped_other": "{{count}} statements dropped without a replacement",
+      "item": "{{name}}: {{uses}} uses rewritten, {{added}} statements added, {{removed}} removed",
+      "keep_new": "Kept apart from {{target}} by {{name}}",
+      "merge_into": "Merged into {{target}} by {{name}}",
+      "noCommit": "Nothing to change: no new head."
+    },
+    "scores": {
+      "lexical": "names {{value}}",
+      "semantic": "meaning {{value}}",
+      "structural": "structure {{value}}"
+    },
+    "sentence": {
+      "added": "Adds the {{kind}} {{name}}",
+      "changed": "Changes the {{kind}} {{name}}",
+      "parents": ", a kind of {{names}}",
+      "removed": "Removes the {{kind}} {{name}}"
+    },
+    "sources": {
+      "agent_turn": "Proposed by an agent in a Thread",
+      "builtin_lexical": "Found by DMW's name matcher",
+      "person": "Proposed by a person",
+      "tool_run": "Found by an equivalence check in a Thread"
+    },
+    "states": {
+      "dismissed": "Not a duplicate of {{target}}",
+      "open": "Possible duplicate of {{target}}",
+      "resolved": "Resolved: {{target}}",
+      "superseded": "No longer applies: the term changed ({{target}})"
+    },
+    "technical": "Technical details",
+    "technicalMore_one": "{{count}} more statement is not listed.",
+    "technicalMore_other": "{{count}} more statements are not listed.",
+    "usedByNone": "No connected item uses it.",
+    "usedBy_one": "Used by {{count}} item",
+    "usedBy_other": "Used by {{count}} items"
+  },
   "decisions": {
     "acknowledged": "bestätigt: {{note}}",
     "actions": {

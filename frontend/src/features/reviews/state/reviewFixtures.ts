@@ -58,6 +58,7 @@ export function fictionalReview(overrides: Partial<Review> = {}): Review {
       notRunnableCheckIds: [],
       conflictCheckMissing: false,
       conflictFindingCount: 1,
+      openCandidateCount: 0,
       needsAcknowledgement: true,
     },
     ...overrides,

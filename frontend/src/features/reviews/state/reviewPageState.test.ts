@@ -4,23 +4,11 @@ import {
   INITIAL_REVIEW_PAGE_STATE,
   blockingCount,
   mergeReady,
-  nextOpenItemId,
-  openItemIds,
   reviewPageReducer,
 } from "./reviewPageState";
 import { EX, fictionalReview as review } from "./reviewFixtures";
 
 describe("review page state", () => {
-  it("lists open items most severe first and steps through them, skipping seen ones", () => {
-    const loaded = reviewPageReducer(INITIAL_REVIEW_PAGE_STATE, { type: "headLoaded", head: "h1" });
-
-    expect(openItemIds(review(), loaded)).toEqual(["example", "question", "core"]);
-    expect(nextOpenItemId(review(), loaded, "example")).toBe("question");
-
-    const seen = reviewPageReducer(loaded, { type: "itemSeen", itemId: "question", seen: true });
-    expect(nextOpenItemId(review(), seen, "example")).toBe("core");
-  });
-
   it("needs an acknowledgement to merge while conflicts are open, and forgets it on a new head", () => {
     const loaded = reviewPageReducer(INITIAL_REVIEW_PAGE_STATE, { type: "headLoaded", head: "h1" });
     expect(blockingCount(review())).toBe(1);
@@ -29,13 +17,14 @@ describe("review page state", () => {
     const acknowledged = reviewPageReducer(loaded, { type: "acknowledgementChanged", acknowledged: true });
     expect(mergeReady(review(), acknowledged)).toBe(true);
 
-    const moved = reviewPageReducer(
-      reviewPageReducer(acknowledged, { type: "itemSeen", itemId: "core", seen: true }),
-      { type: "headLoaded", head: "h2" },
-    );
+    const moved = reviewPageReducer(reviewPageReducer(acknowledged, { type: "technicalToggled" }), { type: "headLoaded", head: "h2" });
     expect(moved.acknowledged).toBe(false);
-    expect(moved.seenItemIds.size).toBe(0);
+    expect(moved.technical).toBe(true);
     expect(mergeReady(review({ head: "h2" }), moved)).toBe(false);
+  });
+
+  it("counts open possible duplicates as blocking", () => {
+    expect(blockingCount(review({ openFindings: { ...review().openFindings, openCandidateCount: 2 } }))).toBe(3);
   });
 
   it("never offers a merge to a caller who cannot merge or on a closed change set", () => {

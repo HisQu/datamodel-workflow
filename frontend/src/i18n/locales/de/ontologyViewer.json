@@ -84,6 +84,8 @@
     "newIri": "IRI der neuen Klasse",
     "noOpenChangeSets": "Sie haben in diesem Projekt keinen offenen Änderungssatz.",
     "openReview": "Prüfung öffnen",
+    "othersChangeSets": "Others' change sets (as curator)",
+    "ownChangeSets": "My change sets",
     "preview": "Was sich ändert",
     "problems": {
       "empty": "Geben Sie einen Text ein.",

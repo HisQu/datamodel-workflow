@@ -26,8 +26,9 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
             {result.summary}
             {result.findingMessages.length > 0 ? (
               <ul className="app-text-muted list-disc pl-5 text-xs">
-                {result.findingMessages.slice(0, SHOWN_FINDINGS).map((message) => (
-                  <li key={message}>{message}</li>
+                {result.findingMessages.slice(0, SHOWN_FINDINGS).map((message, index) => (
+                  // A check may report the same message for several focus nodes.
+                  <li key={`${String(index)}:${message}`}>{message}</li>
                 ))}
               </ul>
             ) : null}

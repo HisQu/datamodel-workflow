@@ -4,8 +4,8 @@ import type { Review } from "../../../api/content/reviewDecoders";
 import { decideOnReview, mergeReview, resubmitChangeSet } from "../../../api/content/reviewsApi";
 import type { SubmissionHandle } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { actionReady, commentRequired, type DecisionAction, type DecisionInput } from "../state/decisionRules";
+import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { VERSION_BUMPS, actionReady, commentRequired, type DecisionAction, type DecisionInput } from "../state/decisionRules";
 import type { ReviewPageEvent, ReviewPageState } from "../state/reviewPageState";
 import { ACTION_LABEL_KEYS } from "./decisionLabels";
 
@@ -19,6 +19,8 @@ export default function DecisionForm({
   state,
   dispatch,
   submission,
+  unmarked,
+  prefill,
   onCancel,
   onSent,
 }: {
@@ -27,11 +29,20 @@ export default function DecisionForm({
   state: ReviewPageState;
   dispatch: Dispatch<ReviewPageEvent>;
   submission: SubmissionHandle;
+  /** For an approval: how many of the caller's units have no OK mark (CU-5). */
+  unmarked: number;
+  /** For request changes: the caller's "needs change" notes, to start the comment. */
+  prefill: string;
   onCancel: () => void;
   onSent: () => void;
 }) {
   const { t } = useTranslation();
-  const [input, setInput] = useState<DecisionInput>({ comment: "", note: "" });
+  const [input, setInput] = useState<DecisionInput>({
+    comment: action === "request_changes" ? prefill : "",
+    note: "",
+    releaseNote: "",
+    versionBump: null,
+  });
   const needsNote = action === "merge" && review.openFindings.needsAcknowledgement;
   const busy = submission.state.status === "submitting";
   const send = () => {
@@ -90,6 +101,37 @@ export default function DecisionForm({
         </>
       ) : null}
       {needsNote ? comment : null}
+      {action === "approve" && unmarked > 0 ? <p className="app-status-text-warning text-sm">{t("reviews.curation.decide.unmarked", { count: unmarked })}</p> : null}
+      {action === "merge" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            className={`${FORM_COMPACT_CONTROL_CLASS} min-w-0 flex-1`}
+            value={input.releaseNote}
+            maxLength={2000}
+            aria-label={t("reviews.curation.decide.releaseNote")}
+            placeholder={t("reviews.curation.decide.releaseNote")}
+            onChange={(event) => {
+              setInput({ ...input, releaseNote: event.target.value });
+            }}
+          />
+          <select
+            className={FORM_SELECT_CLASS}
+            aria-label={t("reviews.curation.decide.versionBump")}
+            value={input.versionBump ?? ""}
+            onChange={(event) => {
+              const bump = VERSION_BUMPS.find((value) => value === event.target.value) ?? null;
+              setInput({ ...input, versionBump: bump });
+            }}
+          >
+            <option value="">{t("reviews.curation.decide.noVersionBump")}</option>
+            {VERSION_BUMPS.map((bump) => (
+              <option key={bump} value={bump}>
+                {t(`reviews.curation.decide.bumps.${bump}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
       <div className="flex justify-end gap-2">
         <AppButton size="sm" variant="ghost" onClick={onCancel}>
           {t("common.cancel")}
@@ -119,6 +161,8 @@ function sendDecision(
         acknowledgement: review.openFindings.needsAcknowledgement
           ? { checkRunId: review.checks?.checkRunId ?? null, conflictCheckId: review.conflictCheck?.conflictCheckId ?? null, note: input.note.trim() }
           : null,
+        releaseNote: input.releaseNote.trim(),
+        versionBump: input.versionBump,
       });
     case "resubmit":
       return resubmitChangeSet(changeSetId, comment || defaults.resubmitReason);

@@ -151,6 +151,8 @@ export interface OpenFindings {
   readonly notRunnableCheckIds: readonly string[];
   readonly conflictCheckMissing: boolean;
   readonly conflictFindingCount: number;
+  /** Open possible duplicates at or above the review threshold (curation-ui.md CU-6). */
+  readonly openCandidateCount: number;
   readonly needsAcknowledgement: boolean;
 }
 
@@ -162,6 +164,9 @@ export interface Decision {
   readonly coveredItems: readonly ItemLocation[];
   readonly comment: string;
   readonly acknowledgementNote: string | null;
+  /** For a merge: its release note and version bump, if the curator gave them. */
+  readonly releaseNote: string;
+  readonly versionBump: string | null;
   readonly at: string;
 }
 
@@ -331,6 +336,7 @@ function readOpenFindings(value: unknown): OpenFindings {
     notRunnableCheckIds: readStringList(findings, "not_runnable_check_ids"),
     conflictCheckMissing: readBoolean(findings, "conflict_check_missing"),
     conflictFindingCount: readInteger(findings, "conflict_finding_count"),
+    openCandidateCount: findings["open_candidate_count"] === undefined ? 0 : readInteger(findings, "open_candidate_count"),
     needsAcknowledgement: readBoolean(findings, "needs_acknowledgement"),
   };
 }
@@ -347,6 +353,8 @@ function readDecision(value: unknown): Decision {
     coveredItems: readArray(decision["covered_items"], "covered items", readItemLocation),
     comment: readString(decision, "comment"),
     acknowledgementNote: acknowledgement === null ? null : readString(acknowledgement, "note"),
+    releaseNote: typeof decision["release_note"] === "string" ? decision["release_note"] : "",
+    versionBump: typeof decision["version_bump"] === "string" ? decision["version_bump"] : null,
     at: readString(decision, "at"),
   };
 }

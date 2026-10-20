@@ -6,7 +6,7 @@ import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "./reviewPageState"
 
 const loaded = reviewPageReducer(INITIAL_REVIEW_PAGE_STATE, { type: "headLoaded", head: "h1" });
 const acknowledged = reviewPageReducer(loaded, { type: "acknowledgementChanged", acknowledged: true });
-const typed = (comment: string, note = "") => ({ comment, note });
+const typed = (comment: string, note = "") => ({ comment, note, releaseNote: "", versionBump: null });
 
 function inState(state: Review["changeSet"]["state"], overrides: Partial<Review> = {}): Review {
   const review = fictionalReview(overrides);

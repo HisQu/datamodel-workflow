@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import type { CandidateListing, CandidateView, FieldComparison } from "../../../api/content/curationApi";
+import { candidatesForTerm, initialDraft, percent, resolutionRequest, withTarget } from "./candidateModel";
+
+const EX = "http://example.invalid/fictional#";
+const LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
+const ALT = "http://www.w3.org/2004/02/skos/core#altLabel";
+
+function field(predicate: string, differs: boolean, defaultAction: FieldComparison["defaultAction"]): FieldComparison {
+  return { predicate, termValues: [], targetValues: [], differs, defaultAction };
+}
+
+function view(id: string, target: string, total: number, state: "open" | "resolved", fields: readonly FieldComparison[], suggestsMerge = false): CandidateView {
+  return {
+    candidate: {
+      candidateId: id,
+      term: `${EX}Abbey`,
+      target: `${EX}${target}`,
+      scores: { total, lexical: total, semantic: null, structural: 1 },
+      evidence: [],
+      sources: [],
+      state,
+      resolution: null,
+      history: [],
+    },
+    termSummary: null,
+    targetSummary: null,
+    fields,
+    needsResolution: total >= 0.75,
+    suggestsMerge,
+  };
+}
+
+const MONASTERY = view("c1", "Monastery", 0.97, "open", [field(LABEL, true, "skip"), field(ALT, false, "add")], true);
+const PRIORY = view("c2", "Priory", 0.8, "open", [field(ALT, true, "add")]);
+const OLD = view("c3", "Convent", 0.99, "resolved", []);
+
+describe("candidateModel", () => {
+  it("lists a term's proposals open first, best first", () => {
+    const listing: CandidateListing = { head: "h", candidates: [PRIORY, OLD, MONASTERY], modules: [] };
+    expect(candidatesForTerm(listing, `${EX}Abbey`).map((entry) => entry.candidate.candidateId)).toEqual(["c1", "c2", "c3"]);
+    expect(candidatesForTerm(null, `${EX}Abbey`)).toEqual([]);
+  });
+
+  it("starts with merge where the server suggests it, identical fields skipped", () => {
+    const draft = initialDraft(MONASTERY);
+    expect(draft.kind).toBe("merge_into");
+    expect(draft.fieldChoices).toEqual({ [LABEL]: "skip", [ALT]: "skip" });
+    expect(initialDraft(PRIORY).kind).toBe("keep_new");
+  });
+
+  it("recomputes the field defaults for another target, as v1", () => {
+    const moved = withTarget({ ...initialDraft(MONASTERY), fieldChoices: { [LABEL]: "replace" } }, PRIORY);
+    expect(moved.candidateId).toBe("c2");
+    expect(moved.fieldChoices).toEqual({ [ALT]: "add" });
+  });
+
+  it("sends only what the chosen resolution uses", () => {
+    const merge = resolutionRequest({ ...initialDraft(MONASTERY), narrower: true, module: "m", reason: " same " }, "h1");
+    expect(merge).toEqual({
+      expectedHead: "h1",
+      kind: "merge_into",
+      fieldChoices: [
+        { predicate: LABEL, action: "skip" },
+        { predicate: ALT, action: "skip" },
+      ],
+      narrower: false,
+      module: null,
+      reason: "same",
+    });
+    const keep = resolutionRequest({ ...initialDraft(PRIORY), narrower: true, module: "m" }, "h1");
+    expect(keep).toMatchObject({ kind: "keep_new", fieldChoices: [], narrower: true, module: "m" });
+    expect(percent(0.876)).toBe("88%");
+    expect(percent(null)).toBeNull();
+  });
+});

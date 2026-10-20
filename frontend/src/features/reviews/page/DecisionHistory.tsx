@@ -23,6 +23,11 @@ export default function DecisionHistory({ review }: { review: Review }) {
             {decision.acknowledgementNote !== null ? (
               <span className="app-text-muted"> ({t("reviews.decisions.acknowledged", { note: decision.acknowledgementNote })})</span>
             ) : null}
+            {decision.releaseNote !== "" || decision.versionBump !== null ? (
+              <span className="app-text-muted block text-xs">
+                {t("reviews.curation.decide.released", { note: decision.releaseNote || "—", bump: decision.versionBump !== null ? t(`reviews.curation.decide.bumps.${decision.versionBump}`) : "—" })}
+              </span>
+            ) : null}
           </li>
         ))}
       </ul>

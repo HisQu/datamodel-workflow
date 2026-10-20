@@ -9,7 +9,13 @@ export type DecisionAction = DecisionRequestKind | "merge" | "resubmit";
 export interface DecisionInput {
   readonly comment: string;
   readonly note: string;
+  /** For a merge: a changelog line and how big the change is (v1's publish dialog). */
+  readonly releaseNote: string;
+  readonly versionBump: VersionBump | null;
 }
+
+export type VersionBump = "major" | "minor" | "patch";
+export const VERSION_BUMPS: readonly VersionBump[] = ["major", "minor", "patch"];
 
 /** Whether the caller curates a changed item and the change set still takes decisions. */
 export function callerCanDecide(review: Review): boolean {

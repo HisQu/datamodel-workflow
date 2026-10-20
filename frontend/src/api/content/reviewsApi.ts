@@ -42,6 +42,8 @@ export function mergeReview(
     readonly reviewedHead: string;
     readonly reason: string;
     readonly acknowledgement: MergeAcknowledgement | null;
+    readonly releaseNote?: string;
+    readonly versionBump?: "major" | "minor" | "patch" | null;
   },
 ): Promise<Review> {
   return requestJson({
@@ -58,6 +60,8 @@ export function mergeReview(
               conflict_check_id: merge.acknowledgement.conflictCheckId,
               note: merge.acknowledgement.note,
             },
+      release_note: merge.releaseNote ?? "",
+      version_bump: merge.versionBump ?? null,
     }),
     decodeResponse: readReview,
   });

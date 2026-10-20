@@ -74,7 +74,7 @@
     "definitionText": "Definition",
     "edit": "Edit",
     "editStatement": "Change “{{text}}”",
-    "existingChangeSet": "Add to one of my open change sets",
+    "existingChangeSet": "Add to an open change set",
     "labelText": "Label",
     "language": "Language",
     "languageHint": "A language tag such as en or de; leave empty for none.",
@@ -84,6 +84,8 @@
     "newIri": "IRI of the new class",
     "noOpenChangeSets": "You have no open change set in this project.",
     "openReview": "Open the review",
+    "othersChangeSets": "Others' change sets (as curator)",
+    "ownChangeSets": "My change sets",
     "preview": "What changes",
     "problems": {
       "empty": "Enter a text.",
