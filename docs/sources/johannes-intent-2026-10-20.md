@@ -261,3 +261,25 @@ What i expect for the MVP:
 - i can also set up any other project from scratch
 
 Currently running DMW on the server should be checked so we can backup and packup everything there for now to khaleesi as well so we can prepare for the transition, so when the state there is wiped of anything that is only used by the dmw like some of the mongo collections or the faiss vector store etc, if thats all cleaned up we are not loosing anything. We ll be careful not to touch any other of the many apps running on the server though
+
+## Answers for the roadmap, same day, verbatim
+
+On mongot:
+
+We will use what we have on that branch of the dmw that implemented that search if thats mongot then yes
+
+On Q-10, v1 data:
+
+2. Yes we should start fresh, but have the data backed up and done some example usage runs by you opus 5.5 of how the workflow could be used and you can use the existing data as reference and write a small condense 3 lectures course on how to use the dmw which i can record as videos for people to watch and follow along
+
+On the full app:
+
+3. All the things we discussed at the start should be in and we should have full intergation to research space and source updates and also be able to have connected apps like nrese or cq manager if we didn't already port all its functions running (and have a general api for the thing so we can run it fully in cli and connect it via python, https, rust or lua for the matters that someone might need that)
+
+On papers:
+
+4. Let me worry about those but make suggestions for topics that are new compared to what exists in the space of datamodelling so far
+
+On licensing:
+
+5. We are a dfg funded project pls research what licensing is appropriate

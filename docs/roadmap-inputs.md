@@ -245,6 +245,28 @@ done by reading the tree on 2026-10-20, not by running it.
 - **Publication** (§10) needs Q-77's fixed namespace (§7) before exported data leaves the
   team, and public repos need the HisQu owners (§11).
 
+## Answers and scope from Johannes (2026-10-20)
+
+Verbatim in [johannes-intent-2026-10-20.md](sources/johannes-intent-2026-10-20.md#answers-for-the-roadmap-same-day-verbatim).
+
+1. **Search:** use what the v1 branch implemented (MongoDBAPI `feature/regest_search`, PR #177). It uses MongoDB's `$search`, so self-hosted it runs `mongot`. Accepted. D-16 and constraint C-2 get revised accordingly; FAISS stays the vector index.
+2. **v1 data (Q-10):** v2 starts fresh. v1's server data is backed up first (§9, server transition). Claude records example runs of the Workflows, using the existing data as reference, and writes a condensed course of three lectures that Johannes records as videos for people to follow along.
+3. **The full app:** everything agreed at the start, plus:
+   - **ResearchSpace:** full integration, including the backward direction (FR-DATA-5, K-8) and **source updates** (re-imports and changed sources flowing through review).
+   - **Connected apps:** NRESE and the CQ Manager as connected applications, where their functions are not already ported.
+   - **A general API:** everything the web app does is possible from a **CLI**, and from **Python, HTTPS, Rust and Lua** clients. The OpenAPI document is the contract; clients are generated from it, not hand-written.
+4. **Papers:** Johannes handles venues and deadlines. Claude suggests topics that are new compared with existing data-modelling work, checked against related work before any novelty claim.
+5. **Licensing:** DMW is DFG-funded. Claude researches which licences fit code, ontologies, data and docs.
+
+| Item | Source | State | Depends on |
+|---|---|---|---|
+| Server transition: inventory, backup to Khaleesi, restore check, then cleanup from an approved list | *brief* | not started | who runs it (open); the privacy rule in AGENTS.md |
+| Three-lecture course with follow-along material, recorded by Johannes | *brief* | not started | RG project with example runs; bring-your-own-corpus |
+| CLI over the full API; generated clients for Python, Rust and Lua; HTTPS documented | *brief* | not started | API coverage of every web-app action |
+| ResearchSpace integration including source updates | *brief*; FR-DATA-5; K-8 | designed (partly) | ADR-0014; Q-79 |
+| NRESE and CQ Manager as connected apps | *brief*; FR-MODEL-3; FR-DATA-4 | partial | Q-79; a CQ Manager export |
+| Licensing for code, ontologies, data and docs (DFG) | *brief* | research running | the institution's rules; RG data rights |
+
 ## Questions for Johannes before the roadmap
 
 1. **`mongot` and C-2.** MongoDB Search runs `mongot`, a separate JVM process, beside a
