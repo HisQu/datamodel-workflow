@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { getImportProposal, mergeImportProposal, scrapImportProposal, type ImportProposal, type ImportedDocument } from "../../api/content/importProposalsApi";
@@ -10,6 +10,8 @@ import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import { FORM_CONTROL_CLASS, FORM_LABEL_WITH_SPACING_CLASS } from "../../ui/styles/formStyles";
+import { ChangeCountsLine, ChangePageControls } from "./ChangePageControls";
+import DocumentSegments from "./DocumentSegments";
 import ReviewStateBadge from "../reviews/list/ReviewStateBadge";
 import { useMemberNames } from "../threads/data/useMemberNames";
 
@@ -36,7 +38,7 @@ export default function ImportProposalPage() {
     <div className="mx-auto max-w-5xl space-y-4 py-4">
       <ImportProposalHeader value={value} />
       <ProvenanceCard value={value} />
-      <DocumentsTable value={value} />
+      <DocumentsTable key={value.head} value={value} />
       {value.mayReview && (value.changeSet.state === "open" || value.changeSet.state === "sent_back") ? <CuratorDecision value={value} onDecided={reload} /> : null}
     </div>
   );
@@ -118,11 +120,20 @@ function DocumentsTable({ value }: { value: ImportProposal }) {
   const { t, i18n } = useTranslation();
   const numbers = new Intl.NumberFormat(i18n.resolvedLanguage);
   const merged = value.changeSet.state === "merged";
+  const [offset, setOffset] = useState(0);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const load = useCallback((signal: AbortSignal) => offset === 0 ? Promise.resolve(value) : getImportProposal(value.changeSet.changeSetId, signal, offset, value.head), [value, offset]);
+  const { state, reload } = useLoad(load);
+  if (state.status === "loading") return <LoadingIndicator label={t("common.loading")} />;
+  if (state.status === "failed") return <ErrorNotice error={state.error} onRetry={reload} />;
+  const page = state.value;
+  const changedCount = page.counts.added + page.counts.modified + page.counts.removed;
   return (
     <section className="app-card space-y-2 p-3" aria-labelledby="import-documents">
-      <h3 id="import-documents" className="app-title text-base font-semibold">{t("importProposals.page.documents", { count: value.documents.length })}</h3>
+      <h3 id="import-documents" className="app-title text-base font-semibold">{t("importProposals.page.documents", { count: changedCount })}</h3>
       {value.segmentationChanged ? <p className="text-sm">{t("importProposals.page.segmentationChanged")}</p> : null}
-      <table className="w-full text-left text-sm">
+      <ChangeCountsLine counts={page.counts} />
+      <div className="overflow-x-auto"><table className="w-full text-left text-sm">
         <thead className="app-text-muted text-xs">
           <tr>
             <th className="py-1 pr-2">{t("importProposals.page.columns.change")}</th>
@@ -133,19 +144,23 @@ function DocumentsTable({ value }: { value: ImportProposal }) {
           </tr>
         </thead>
         <tbody>
-          {value.documents.map((document) => (
-            <tr key={document.itemId} className="border-t align-top">
+          {page.documents.map((document) => (
+            <Fragment key={document.itemId}><tr className="border-t align-top">
               <td className="py-1 pr-2 text-xs">{t(`importProposals.changes.${document.change}`)}</td>
               <td className="py-1 pr-2">
                 <DocumentName document={document} linked={merged && document.change !== "removed"} />
+                <AppButton variant="secondary" size="sm" aria-expanded={expanded === document.itemId} onClick={() => { setExpanded(expanded === document.itemId ? null : document.itemId); }}>{t("importProposals.page.inspectSegments")}</AppButton>
               </td>
               <td className="py-1 pr-2 text-xs">{pagesOf(document)}</td>
               <td className="py-1 pr-2 text-right text-xs">{numbers.format(document.characters)}</td>
               <td className="py-1 text-right text-xs">{numbers.format(document.segments)}</td>
             </tr>
+            {expanded === document.itemId ? <tr><td colSpan={5}><DocumentSegments key={`${page.head}:${document.itemId}`} target={{ id: value.changeSet.changeSetId, itemId: document.itemId, head: page.head }} /></td></tr> : null}
+            </Fragment>
           ))}
         </tbody>
-      </table>
+      </table></div>
+      <ChangePageControls offset={page.offset} limit={page.limit} nextOffset={page.nextOffset} total={changedCount} onPage={(next) => { setExpanded(null); setOffset(next); }} />
     </section>
   );
 }

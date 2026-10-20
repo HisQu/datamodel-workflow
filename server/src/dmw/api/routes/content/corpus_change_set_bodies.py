@@ -8,10 +8,18 @@ from typing import TYPE_CHECKING, Self
 from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.api.routes.content.change_set_bodies import ChangeSetBody
-from dmw.content import DocumentChangeKind, ImportMode
+from dmw.content import DocumentChangeKind, ImportMode, SegmentChangeKind
 
 if TYPE_CHECKING:
-    from dmw.content import CorpusChangeSetView, CorpusImportProvenance
+    from dmw.content import (
+        ChangeCounts,
+        CorpusChangeSetView,
+        CorpusImportProvenance,
+        CorpusSegmentPage,
+        CorpusTextDiffPage,
+        SegmentTextChange,
+        TextSnapshot,
+    )
 
 
 class _Body(BaseModel):
@@ -65,6 +73,100 @@ class CorpusDocumentChangeBody(_Body):
     characters: int
     segments: int
     metadata: dict[str, str]
+    old_reference: str | None
+    new_reference: str | None
+
+
+class ChangeCountsBody(_Body):
+    added: int
+    modified: int
+    removed: int
+    unchanged: int
+    total: int
+
+    @classmethod
+    def of(cls, counts: ChangeCounts) -> Self:
+        return cls(
+            added=counts.added,
+            modified=counts.modified,
+            removed=counts.removed,
+            unchanged=counts.unchanged,
+            total=counts.total,
+        )
+
+
+class TextSnapshotBody(_Body):
+    reference: str
+    start: int
+    end: int
+    text_sha256: str
+
+    @classmethod
+    def of(cls, snapshot: TextSnapshot | None) -> Self | None:
+        return (
+            None
+            if snapshot is None
+            else cls(
+                reference=str(snapshot.reference),
+                start=snapshot.start,
+                end=snapshot.end,
+                text_sha256=snapshot.text_sha256,
+            )
+        )
+
+
+class SegmentTextChangeBody(_Body):
+    path: str = Field(description="Empty for the document root, which uses a VersionRef.")
+    change: SegmentChangeKind
+    old: TextSnapshotBody | None
+    new: TextSnapshotBody | None
+
+    @classmethod
+    def of(cls, change: SegmentTextChange) -> Self:
+        return cls(
+            path=str(change.path) if change.path else "",
+            change=change.change,
+            old=TextSnapshotBody.of(change.old),
+            new=TextSnapshotBody.of(change.new),
+        )
+
+
+class CorpusSegmentPageBody(_Body):
+    head: str
+    document_text: SegmentTextChangeBody
+    counts: ChangeCountsBody
+    segments: list[SegmentTextChangeBody]
+    offset: int
+    limit: int
+    next_offset: int | None
+
+    @classmethod
+    def of(cls, page: CorpusSegmentPage) -> Self:
+        return cls(
+            head=str(page.head),
+            document_text=SegmentTextChangeBody.of(page.document_text),
+            counts=ChangeCountsBody.of(page.counts),
+            segments=[SegmentTextChangeBody.of(change) for change in page.segments],
+            offset=page.offset,
+            limit=page.limit,
+            next_offset=page.next_offset,
+        )
+
+
+class TextReplacementBody(_Body):
+    prefix_characters: int
+    suffix_characters: int
+    removed_characters: int
+    added_characters: int
+    removed: str
+    added: str
+    offset: int
+    limit: int
+    next_offset: int | None
+
+    @classmethod
+    def of(cls, diff: CorpusTextDiffPage) -> Self:
+        return cls.model_validate(diff, from_attributes=True)
 
 
 class CorpusChangeSetBody(_Body):
@@ -79,6 +181,10 @@ class CorpusChangeSetBody(_Body):
     segmentation_changed: bool
     provenance: CorpusImportProvenanceBody | None
     documents: list[CorpusDocumentChangeBody]
+    counts: ChangeCountsBody
+    offset: int
+    limit: int
+    next_offset: int | None
     may_review: bool = Field(description="The caller curates this corpus: may merge or scrap.")
 
     @classmethod
@@ -100,8 +206,14 @@ class CorpusChangeSetBody(_Body):
                     characters=document.characters,
                     segments=document.segments,
                     metadata=dict(document.metadata),
+                    old_reference=str(document.old_reference) if document.old_reference else None,
+                    new_reference=str(document.new_reference) if document.new_reference else None,
                 )
                 for document in view.documents
             ],
+            counts=ChangeCountsBody.of(view.counts),
+            offset=view.offset,
+            limit=view.limit,
+            next_offset=view.next_offset,
             may_review=may_review,
         )

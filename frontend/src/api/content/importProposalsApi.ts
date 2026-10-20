@@ -1,7 +1,7 @@
 import type { ApiSchema } from "../apiSchema";
 import { enumMembers } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, readStringRecord } from "../http/jsonDecoding";
+import { readArray, readBoolean, readInteger, readNullableString, readNullableInteger, readObject, readOneOf, readString, readStringRecord } from "../http/jsonDecoding";
 import { readChangeSetSummary, type ChangeSetState, type ChangeSetSummary } from "./reviewDecoders";
 
 /**
@@ -41,6 +41,8 @@ export interface ImportedDocument {
   readonly characters: number;
   readonly segments: number;
   readonly metadata: Readonly<Record<string, string>>;
+  readonly oldReference: string | null;
+  readonly newReference: string | null;
 }
 
 export interface ImportProposal {
@@ -54,6 +56,10 @@ export interface ImportProposal {
   readonly segmentationChanged: boolean;
   readonly provenance: ImportProvenance | null;
   readonly documents: readonly ImportedDocument[];
+  readonly counts: ChangeCounts;
+  readonly offset: number;
+  readonly limit: number;
+  readonly nextOffset: number | null;
   /** The user curates this corpus, so may merge or scrap. */
   readonly mayReview: boolean;
 }
@@ -93,8 +99,14 @@ export function readImportProposal(value: unknown): ImportProposal {
         characters: readInteger(document, "characters"),
         segments: readInteger(document, "segments"),
         metadata: readStringRecord(document, "metadata"),
+        oldReference: readNullableString(document, "old_reference"),
+        newReference: readNullableString(document, "new_reference"),
       };
     }),
+    counts: readChangeCounts(body["counts"]),
+    offset: readInteger(body, "offset"),
+    limit: readInteger(body, "limit"),
+    nextOffset: readNullableInteger(body, "next_offset"),
     mayReview: readBoolean(body, "may_review"),
   };
 }
@@ -111,8 +123,8 @@ export function listImportProposals(projectId: string, state: ChangeSetState | n
   });
 }
 
-export function getImportProposal(changeSetId: string, signal?: AbortSignal): Promise<ImportProposal> {
-  return requestJson({ method: "GET", path: `/content/corpus-change-sets/${encodeURIComponent(changeSetId)}`, signal, decodeResponse: readImportProposal });
+export function getImportProposal(changeSetId: string, signal?: AbortSignal, offset = 0, reviewedHead: string | null = null): Promise<ImportProposal> {
+  return requestJson({ method: "GET", path: withQuery(`/content/corpus-change-sets/${encodeURIComponent(changeSetId)}`, { offset, limit: IMPORT_PAGE_SIZE, reviewed_head: reviewedHead }), signal, decodeResponse: readImportProposal });
 }
 
 /** Merge exactly the head the curator saw: the new corpus version. */
@@ -132,4 +144,18 @@ export function scrapImportProposal(changeSetId: string, reason: string): Promis
     body: jsonBody({ reason } satisfies ApiSchema<"TransitionBody">),
     decodeResponse: readImportProposal,
   });
+}
+
+
+export interface ChangeCounts {
+  readonly added: number;
+  readonly modified: number;
+  readonly removed: number;
+  readonly unchanged: number;
+  readonly total: number;
+}
+
+export function readChangeCounts(value: unknown): ChangeCounts {
+  const body = readObject(value, "change counts");
+  return { added: readInteger(body, "added"), modified: readInteger(body, "modified"), removed: readInteger(body, "removed"), unchanged: readInteger(body, "unchanged"), total: readInteger(body, "total") };
 }

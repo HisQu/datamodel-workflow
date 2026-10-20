@@ -17,20 +17,31 @@ from __future__ import annotations
 
 import heapq
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import TYPE_CHECKING, final
 
 from dmw.content.corpus.corpus_repository import read_corpus_manifest, read_corpus_state
 from dmw.content.corpus.import_input import check_import_records
 from dmw.content.corpus.import_planning import plan_corpus_import
-from dmw.content.corpus.serialisation import parse_document
-from dmw.content.corpus.tree_layout import DOCUMENTS_DIRECTORY
+from dmw.content.corpus.segment_changes import (
+    ChangeCounts,
+    SegmentTextChange,
+    compare_document_segments,
+    segment_text,
+    text_replacement,
+)
 from dmw.content.model.change_sets import ChangeSetState
 from dmw.content.model.collections import CollectionKind
 from dmw.content.model.segmentation import check_segmentation_limits
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.corpus_change_set_reads import (
+    CorpusDocumentChange,
+    CorpusTextDiffPage,
+    document_changes,
+    document_pair,
+    text_diff_page,
+)
 from dmw.content.versioning.branch_operations import commit_on_branch
-from dmw.content.versioning.ports import CommitDescription, FileChangeKind
+from dmw.content.versioning.ports import CommitDescription
 from dmw.content.versioning.repository_layout import (
     ChangeSetArchiveOutcome,
     change_set_archive_reference,
@@ -40,37 +51,16 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ItemId
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from dmw.content.corpus.import_planning import CorpusImportPlan, CorpusImportRequest
     from dmw.content.model.change_sets import ChangeSetOrigin, ChangeSetRecord
     from dmw.content.model.collections import CollectionRecord
     from dmw.content.model.corpus_imports import CorpusImportProvenance
-    from dmw.content.model.documents import CorpusDocument, Segment
+    from dmw.content.model.documents import DocumentVersion
     from dmw.content.services.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import CollectionId, ProjectId, UserId
-    from dmw.kernel.refs import GitObjectId
-
-
-class DocumentChangeKind(StrEnum):
-    ADDED = "added"
-    MODIFIED = "modified"
-    REMOVED = "removed"
-
-
-@dataclass(frozen=True, slots=True)
-class CorpusDocumentChange:
-    """One document the change set adds, changes or removes, as a reviewer sees it."""
-
-    change: DocumentChangeKind
-    item_id: ItemId
-    key: str
-    characters: int
-    """Of the text the change set leaves (the removed text for a removal)."""
-    segments: int
-    metadata: Mapping[str, str]
+    from dmw.kernel.refs import GitObjectId, SegmentPath
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,7 +73,31 @@ class CorpusChangeSetView:
     """`main` is no longer the version the import was planned on, so it cannot merge."""
     segmentation_changed: bool
     documents: tuple[CorpusDocumentChange, ...]
-    """In creation order, the source's order, as the corpus lists its documents."""
+    """One page in item-ID creation order."""
+    counts: ChangeCounts
+    offset: int
+    limit: int
+    next_offset: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class CorpusSegmentPage:
+    head: GitObjectId
+    document_text: SegmentTextChange
+    counts: ChangeCounts
+    segments: tuple[SegmentTextChange, ...]
+    offset: int
+    limit: int
+    next_offset: int | None
+
+
+def _check_head(head: GitObjectId, reviewed_head: GitObjectId | None) -> None:
+    if reviewed_head is not None and head != reviewed_head:
+        raise DmwError(
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+            "The import changed since this review was opened. Reload the review.",
+            details={"current_head": str(head)},
+        )
 
 
 @final
@@ -159,9 +173,90 @@ class CorpusChangeSetService:
             )
         return record, corpus
 
-    async def view(self, change_set_id: ChangeSetId) -> CorpusChangeSetView:
+    async def view(
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        offset: int = 0,
+        limit: int = 50,
+        reviewed_head: GitObjectId | None = None,
+    ) -> CorpusChangeSetView:
+        self._check_page(offset, limit)
         record, corpus = await self.corpus_change_set(change_set_id)
-        return await in_worker_thread(lambda: self._view(record, corpus))
+        return await in_worker_thread(
+            lambda: self._view(record, corpus, offset, limit, reviewed_head)
+        )
+
+    async def document_segments(
+        self,
+        change_set_id: ChangeSetId,
+        item_id: ItemId,
+        *,
+        reviewed_head: GitObjectId,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> CorpusSegmentPage:
+        self._check_page(offset, limit)
+        record, _ = await self.corpus_change_set(change_set_id)
+
+        def read() -> CorpusSegmentPage:
+            old, new = self._document_pair(record, item_id, reviewed_head)
+            comparison = compare_document_segments(old, new)
+            end = offset + limit
+            return CorpusSegmentPage(
+                reviewed_head,
+                comparison.document_text,
+                comparison.counts,
+                comparison.segments[offset:end],
+                offset,
+                limit,
+                end if end < len(comparison.segments) else None,
+            )
+
+        return await in_worker_thread(read)
+
+    async def segment_diff(  # noqa: PLR0913 - pinned segment and page coordinates
+        self,
+        change_set_id: ChangeSetId,
+        item_id: ItemId,
+        *,
+        reviewed_head: GitObjectId,
+        path: SegmentPath | None,
+        offset: int = 0,
+        limit: int = 500,
+    ) -> CorpusTextDiffPage:
+        self._check_page(offset, limit)
+        record, _ = await self.corpus_change_set(change_set_id)
+
+        def read() -> CorpusTextDiffPage:
+            old, new = self._document_pair(record, item_id, reviewed_head)
+            if path is not None and not any(
+                version is not None and version.document.root_segment.descendant(path) is not None
+                for version in (old, new)
+            ):
+                raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "No segment has this path.")
+            return text_diff_page(
+                text_replacement(segment_text(old, path), segment_text(new, path)),
+                offset=offset,
+                limit=limit,
+            )
+
+        return await in_worker_thread(read)
+
+    def _document_pair(
+        self,
+        record: ChangeSetRecord,
+        item_id: ItemId,
+        reviewed_head: GitObjectId,
+    ) -> tuple[DocumentVersion | None, DocumentVersion | None]:
+        store = self._context.open_store(record.collection_id)
+        _check_head(_displayed_head(store, record), reviewed_head)
+        return document_pair(store, record.base_commit, reviewed_head, item_id)
+
+    def _check_page(self, offset: int, limit: int) -> None:
+        self._context.checked_page_size(limit)
+        if offset < 0:
+            raise DmwError(ErrorCode.INVALID_VALUE, "A page offset cannot be negative.")
 
     async def list_for_project(
         self, project_id: ProjectId, *, state: ChangeSetState | None, limit: int
@@ -231,19 +326,20 @@ class CorpusChangeSetService:
             maximum_segment_depth=self._context.segmentation_limits.maximum_segment_depth,
         )
 
-    def _view(self, record: ChangeSetRecord, corpus: CollectionRecord) -> CorpusChangeSetView:
+    def _view(
+        self,
+        record: ChangeSetRecord,
+        corpus: CollectionRecord,
+        offset: int,
+        limit: int,
+        reviewed_head: GitObjectId | None,
+    ) -> CorpusChangeSetView:
         store = self._context.open_store(corpus.collection_id)
         head = _displayed_head(store, record)
         base = record.base_commit
         main_head = self._main_head(corpus.collection_id)
-        documents = sorted(
-            (
-                _document_change(store, change.kind, change.old_blob, change.new_blob)
-                for change in store.changed_files(base, head)
-                if change.path.text.startswith(f"{DOCUMENTS_DIRECTORY.text}/")
-            ),
-            key=lambda document: document.item_id.value,
-        )
+        _check_head(head, reviewed_head)
+        page = document_changes(store, base, head, offset=offset, limit=limit)
         return CorpusChangeSetView(
             record=record,
             corpus=corpus,
@@ -253,7 +349,11 @@ class CorpusChangeSetService:
                 read_corpus_manifest(store, base).segmentation
                 != read_corpus_manifest(store, head).segmentation
             ),
-            documents=tuple(documents),
+            documents=page.documents,
+            counts=page.counts,
+            offset=page.offset,
+            limit=page.limit,
+            next_offset=page.next_offset,
         )
 
 
@@ -269,37 +369,6 @@ def _displayed_head(store: VersionStore, record: ChangeSetRecord) -> GitObjectId
         if head is not None:
             return head
     return record.base_commit
-
-
-def _document_change(
-    store: VersionStore,
-    kind: FileChangeKind,
-    old_blob: GitObjectId | None,
-    new_blob: GitObjectId | None,
-) -> CorpusDocumentChange:
-    shown = new_blob if new_blob is not None else old_blob
-    content = store.read_blob(shown) if shown is not None else None
-    if content is None:
-        raise DmwError(ErrorCode.STORED_CONTENT_INVALID, "A changed document's blob is missing.")
-    document = parse_document(content)
-    return CorpusDocumentChange(
-        change=DocumentChangeKind(kind.value),
-        item_id=document.item_id,
-        key=document.key,
-        characters=len(document.text),
-        segments=_segment_count(document),
-        metadata=document.metadata,
-    )
-
-
-def _segment_count(document: CorpusDocument) -> int:
-    pending: list[Segment] = [document.root_segment]
-    count = 0
-    while pending:
-        segment = pending.pop()
-        count += 1
-        pending.extend(segment.children)
-    return count
 
 
 def _import_message(title: str, plan: CorpusImportPlan) -> str:

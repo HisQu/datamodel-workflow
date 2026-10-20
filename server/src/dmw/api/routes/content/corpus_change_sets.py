@@ -13,7 +13,12 @@ from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
 from dmw.api.routes.content.change_set_bodies import ChangeSetBody, TransitionBody
-from dmw.api.routes.content.corpus_change_set_bodies import CorpusChangeSetBody, CorpusMergeBody
+from dmw.api.routes.content.corpus_change_set_bodies import (
+    CorpusChangeSetBody,
+    CorpusMergeBody,
+    CorpusSegmentPageBody,
+    TextReplacementBody,
+)
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
     CONTENT_WRITE_RESPONSES,
@@ -21,10 +26,15 @@ from dmw.api.routes.content.dependencies import (
     ContentCaller,
 )
 from dmw.content import ChangeSetState
-from dmw.kernel.ids import ChangeSetId, ProjectId
-from dmw.kernel.refs import GitObjectId
+from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId
+from dmw.kernel.refs import GitObjectId, SegmentPath
 
 DEFAULT_PAGE_SIZE: Final = 50
+CORPUS_REVIEW_READ_RESPONSES: Final = {
+    **CONTENT_READ_RESPONSES,
+    409: CONTENT_WRITE_RESPONSES[409],
+    422: CONTENT_WRITE_RESPONSES[422],
+}
 
 corpus_change_sets_router = APIRouter(tags=["corpus change sets"])
 
@@ -32,7 +42,7 @@ corpus_change_sets_router = APIRouter(tags=["corpus change sets"])
 @corpus_change_sets_router.get(
     "/projects/{project_id}/corpus-change-sets",
     summary="Proposed imports into the project's corpora, newest first",
-    responses=CONTENT_READ_RESPONSES,
+    responses=CORPUS_REVIEW_READ_RESPONSES,
 )
 async def list_corpus_change_sets(
     project_id: str,
@@ -51,11 +61,76 @@ async def list_corpus_change_sets(
 @corpus_change_sets_router.get(
     "/content/corpus-change-sets/{change_set_id}",
     summary="A proposed corpus import: its documents, where they came from, and its state",
-    responses=CONTENT_READ_RESPONSES,
+    responses=CORPUS_REVIEW_READ_RESPONSES,
 )
-async def read_corpus_change_set(change_set_id: str, caller: Caller) -> CorpusChangeSetBody:
+async def read_corpus_change_set(
+    change_set_id: str,
+    caller: Caller,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE_SIZE,
+    reviewed_head: str | None = None,
+) -> CorpusChangeSetBody:
     change_set = await _readable(change_set_id, caller)
-    return await _body(change_set, caller)
+    view = await caller.content.corpus_change_sets.view(
+        change_set,
+        offset=offset,
+        limit=limit,
+        reviewed_head=GitObjectId.parse(reviewed_head) if reviewed_head else None,
+    )
+    may_review = await caller.curates_corpus(view.corpus.project_id, view.corpus.collection_id)
+    return CorpusChangeSetBody.of(view, may_review=may_review)
+
+
+@corpus_change_sets_router.get(
+    "/content/corpus-change-sets/{change_set_id}/documents/{item_id}/segments",
+    summary="A page of segment text changes, with complete counts for this document",
+    responses=CORPUS_REVIEW_READ_RESPONSES,
+)
+async def read_corpus_document_segments(  # noqa: PLR0913 - HTTP path and page coordinates
+    *,
+    change_set_id: str,
+    item_id: str,
+    reviewed_head: str,
+    caller: Caller,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE_SIZE,
+) -> CorpusSegmentPageBody:
+    change_set = await _readable(change_set_id, caller)
+    page = await caller.content.corpus_change_sets.document_segments(
+        change_set,
+        ItemId.parse(item_id),
+        reviewed_head=GitObjectId.parse(reviewed_head),
+        offset=offset,
+        limit=limit,
+    )
+    return CorpusSegmentPageBody.of(page)
+
+
+@corpus_change_sets_router.get(
+    "/content/corpus-change-sets/{change_set_id}/documents/{item_id}/text-diff",
+    summary="An exact replacement text diff, paged by Unicode code points on each side",
+    responses=CORPUS_REVIEW_READ_RESPONSES,
+)
+async def read_corpus_segment_diff(  # noqa: PLR0913 - HTTP path and page coordinates
+    *,
+    change_set_id: str,
+    item_id: str,
+    reviewed_head: str,
+    caller: Caller,
+    path: str = "",
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE_SIZE,
+) -> TextReplacementBody:
+    change_set = await _readable(change_set_id, caller)
+    diff = await caller.content.corpus_change_sets.segment_diff(
+        change_set,
+        ItemId.parse(item_id),
+        reviewed_head=GitObjectId.parse(reviewed_head),
+        path=SegmentPath.parse(path) if path else None,
+        offset=offset,
+        limit=limit,
+    )
+    return TextReplacementBody.of(diff)
 
 
 @corpus_change_sets_router.post(

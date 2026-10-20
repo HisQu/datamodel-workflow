@@ -33,6 +33,13 @@ from dmw.content.conflicts.model import (
 from dmw.content.corpus.import_input import CorpusImportRecord, ImportMode
 from dmw.content.corpus.import_planning import CorpusImportRequest
 from dmw.content.corpus.input_segments import InputSegment
+from dmw.content.corpus.segment_changes import (
+    ChangeCounts,
+    SegmentChangeKind,
+    SegmentTextChange,
+    TextReplacement,
+    TextSnapshot,
+)
 from dmw.content.corpus.source_scopes import (
     CorpusScope,
     DocumentsScope,
@@ -299,11 +306,15 @@ from dmw.content.services.change_sets import ChangeSetService
 from dmw.content.services.collection_versions import CollectionVersionService, ItemChange
 from dmw.content.services.context import ProjectCurators
 from dmw.content.services.corpora import CorpusOverview, CorpusService, LatestDocumentVersion
+from dmw.content.services.corpus_change_set_reads import (
+    CorpusDocumentChange,
+    CorpusTextDiffPage,
+    DocumentChangeKind,
+)
 from dmw.content.services.corpus_change_sets import (
     CorpusChangeSetService,
     CorpusChangeSetView,
-    CorpusDocumentChange,
-    DocumentChangeKind,
+    CorpusSegmentPage,
 )
 from dmw.content.services.discussions import DiscussionService, review_subjects
 from dmw.content.services.item_usage import ItemUsageReport, ItemUsageService, ItemVersionOrigin
@@ -382,6 +393,7 @@ __all__ = [
     "CatalogueCompactionMethod",
     "CatalogueSelectorVersion",
     "CatalogueTool",
+    "ChangeCounts",
     "ChangeSetAlignments",
     "ChangeSetDiff",
     "ChangeSetEvent",
@@ -426,7 +438,9 @@ __all__ = [
     "CorpusScope",
     "CorpusSearchHit",
     "CorpusSearchResult",
+    "CorpusSegmentPage",
     "CorpusService",
+    "CorpusTextDiffPage",
     "CoverageOf",
     "CreateItem",
     "DefinitionProblem",
@@ -554,8 +568,10 @@ __all__ = [
     "RunScope",
     "ScopeUnit",
     "Segment",
+    "SegmentChangeKind",
     "SegmentRefsScope",
     "SegmentSource",
+    "SegmentTextChange",
     "SegmentTypeScope",
     "SegmentVersion",
     "SegmentationConfiguration",
@@ -601,7 +617,9 @@ __all__ = [
     "TermSearchResult",
     "TermStatement",
     "TextOutput",
+    "TextReplacement",
     "TextResponse",
+    "TextSnapshot",
     "TextUnit",
     "ToolContent",
     "ToolInput",

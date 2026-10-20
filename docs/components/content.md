@@ -739,6 +739,76 @@ for imports a Workflow proposes (processes.md P-7). The direct import routes
 - Code: `content/services/corpus_change_sets.py`, `content/model/corpus_imports.py`,
   `api/routes/content/corpus_change_sets.py`.
 
+### As built: segment changes and bounded review (M3-2, 2026-10-20)
+
+Acceptance source: the M3-2 implementation brief authorizes the build-plan row without
+another design sign-off. The review now pages documents, their segment comparisons and
+text diffs. It introduces no source-connection or anchor-transfer policy (M3-1/M3-3).
+
+Caller shape: `view(change_set, offset, limit, reviewed_head?)` returns the record,
+displayed head, complete document `ChangeCounts(added, modified, removed, unchanged)` and
+one document page. `document_segments(change_set, item, reviewed_head, offset, limit)`
+returns the complete counts for that document and one segment page.
+`segment_diff(change_set, item, reviewed_head, path?, offset, limit)` returns an exact
+text replacement with one page of each side. The corresponding GET routes are the
+existing change-set route and `…/documents/{item}/segments` and
+`…/documents/{item}/text-diff`. Every read requires `read_project`. Subsequent pages and
+details name the review head; a different displayed head gives
+`content_version_conflict` (409), including after a concurrent commit.
+
+- **Evidence and identity.** Document rows name both old and new `VersionRef`s when
+  present. `SegmentTextChange(path, change, old, new)` matches exact paths, not inferred
+  identity. A `TextSnapshot` holds its pinned reference, document-relative code-point
+  `[start, end)` span and `sha256:` digest of the exact UTF-8 text. No whitespace,
+  newline or Unicode normalization. Equal text is `unchanged` even if its offsets move.
+  Missing old/new paths are added/removed. Metadata-only changes leave segment text
+  unchanged. Descendants at every depth are counted; parent and child spans overlap.
+- **Document root.** A root has no `SegmentPath`, so `document_text` is a separate
+  comparison using `VersionRef`s. The diff route's empty path selects it. This also
+  handles a flat document with no descendants. Segment change counts exclude the root;
+  the existing document summary's `segments` count still includes it.
+- **Bounds and counts.** Every page is capped by `content.maximum_listed_items` (500
+  by default); negative offsets fail. Responses carry `offset`, `limit`, `next_offset`
+  and complete counts independent of the page. Document counts cover the whole import;
+  segment counts cover the selected document, not a corpus-wide segment scan. Documents
+  are ordered by item ID; segments by new text order, then removed paths in old text
+  order. Only page documents' blobs are parsed. Git tree/change metadata still scales
+  with corpus size under the existing `VersionStore` list ports. Segment comparison
+  reads the selected document pair completely, bounded by the import's document limits.
+- **Pure computation.** `content/corpus/segment_changes.py` owns
+  `compare_document_segments(old?, new?)` and `text_replacement(old, new)`;
+  neither performs I/O. The service owns paging, repository reads and membership checks.
+  A text diff keeps the common prefix and suffix and replaces the middle. Its full
+  removed/inserted character counts are fixed; each returned side has at most `limit`
+  code points. All replacement text remains accessible by paging. This is an exact,
+  linear-time single-splice diff, not a minimal multi-hunk edit script: separate edits
+  can share one replacement region. It avoids quadratic matching on repetitive text.
+- **Sketch synthesis.** Two architect candidates compared stateless page reads with an
+  immutable comparison index/cache. Stateless reads are the base: no second stored truth,
+  cache lifecycle or invalidation. The other candidate's separate root evidence and
+  explicit old/new spans were retained. Repeated tree enumeration is the trade-off.
+- **Review UI.** `/import-proposals/{id}` shows complete document counts and a bounded
+  document page. Inspecting a document loads its segment counts and page; expanding a
+  changed segment shows pinned evidence and paged before/after replacement text. English
+  additions are also German placeholders, left flagged by `npm run i18n:stale`.
+
+Verification: the fictional regest fixture reports one changed segment with its exact
+replacement and the other regest unchanged despite shifted offsets. A 10,000-sibling
+fixture checks complete comparison counts. The public RG size run rebuilt a disposable
+Git corpus from cached conversions: 72,070 old documents, 72,696 new; 626 added,
+57,326 modified, zero removed and 14,744 unchanged. It traversed all 57,952 changed
+rows exactly once in 116 document pages, at most 500 rows per page. Six sampled segment
+pages were capped at two rows and retained complete counts. The final comparison code
+also computed 64 changed-segment diffs from a 50-document RG page, each capped at 500
+characters per side. Baseline import, proposal
+and page traversal together took 1,098.32 seconds; no real database was accessed.
+
+M3-3 can consume the paired references, paths, digests and spans, then resolve the exact
+old/new text through the existing corpus reads. It still needs each owning module's
+anchor inventory, a pure quote classifier (including unique relocation), and Johannes's
+Q-115 decisions and acknowledgement policy. An equal digest here is text evidence, not
+permission to carry an anchor forward.
+
 ## As built: any folder of text documents (FR-CORPUS-1, 2026-10-20)
 
 Johannes, 2026-10-20: DMW must work for any corpus of text documents, the annual reports

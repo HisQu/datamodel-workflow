@@ -2,12 +2,17 @@
   "changes": {
     "added": "neu",
     "modified": "geändert",
-    "removed": "entfernt"
+    "removed": "entfernt",
+    "unchanged": "unchanged"
   },
   "list": {
     "title": "Korpusimporte"
   },
   "page": {
+    "addedText_one": "{{count}} character inserted",
+    "addedText_other": "{{count}} characters inserted",
+    "after": "After",
+    "before": "Before",
     "columns": {
       "change": "Änderung",
       "characters": "Zeichen",
@@ -16,16 +21,26 @@
       "segments": "Segmente"
     },
     "corpusMoved": "Das Korpus hat eine neuere Version als die, für die dieser Import geplant wurde; er kann nicht übernommen werden. Verwirf ihn und führe den Import erneut aus.",
+    "counts": "{{added}} added | {{modified}} changed | {{removed}} removed | {{unchanged}} unchanged",
     "decision": "Deine Entscheidung als Kuratorin oder Kurator des Korpus",
+    "diffContext": "{{prefix}} unchanged characters before; {{suffix}} after",
+    "documentText": "Whole document text",
     "documents_one": "{{count}} Dokument",
     "documents_other": "{{count}} Dokumente",
     "fileStays": "Die Quelldatei ist auf dem PC des Hosts geblieben; DMW hält ihre SHA-256 fest, damit diese Version genau diese Datei nennt.",
     "importFile": "Importdatei",
+    "inspectSegments": "Inspect segments",
     "into": "Import in {{corpus}}",
     "madeIn": "Erstellt vom Werkzeuglauf in",
     "merge": "Übernehmen: neue Korpusversion",
+    "next": "Next",
+    "pagination": "Change list pages",
+    "previous": "Previous",
     "provenance": "Woher die Dokumente stammen",
+    "range": "{{start}}-{{end}} of {{total}}",
     "reason": "Begründung",
+    "removedText_one": "{{count}} character removed",
+    "removedText_other": "{{count}} characters removed",
     "runtime": "Laufzeit",
     "scrap": "Verwerfen",
     "segmentationChanged": "Der Import ändert auch die Segmentierung des Korpus.",

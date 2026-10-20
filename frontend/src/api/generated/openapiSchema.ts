@@ -972,6 +972,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/corpus-change-sets/{change_set_id}/documents/{item_id}/segments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A page of segment text changes, with complete counts for this document */
+        get: operations["read_corpus_document_segments_api_content_corpus_change_sets__change_set_id__documents__item_id__segments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/corpus-change-sets/{change_set_id}/documents/{item_id}/text-diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An exact replacement text diff, paged by Unicode code points on each side */
+        get: operations["read_corpus_segment_diff_api_content_corpus_change_sets__change_set_id__documents__item_id__text_diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/corpus-change-sets/{change_set_id}/merge": {
         parameters: {
             query?: never;
@@ -3153,6 +3187,19 @@ export interface components {
             /** Capabilities */
             capabilities: components["schemas"]["CapabilityDefinitionBody"][];
         };
+        /** ChangeCountsBody */
+        ChangeCountsBody: {
+            /** Added */
+            added: number;
+            /** Modified */
+            modified: number;
+            /** Removed */
+            removed: number;
+            /** Unchanged */
+            unchanged: number;
+            /** Total */
+            total: number;
+        };
         /** ChangeSetAlignmentsBody */
         ChangeSetAlignmentsBody: {
             /** Base */
@@ -3788,6 +3835,13 @@ export interface components {
             provenance: components["schemas"]["CorpusImportProvenanceBody"] | null;
             /** Documents */
             documents: components["schemas"]["CorpusDocumentChangeBody"][];
+            counts: components["schemas"]["ChangeCountsBody"];
+            /** Offset */
+            offset: number;
+            /** Limit */
+            limit: number;
+            /** Next Offset */
+            next_offset: number | null;
             /**
              * May Review
              * @description The caller curates this corpus: may merge or scrap.
@@ -3815,6 +3869,10 @@ export interface components {
             metadata: {
                 [key: string]: string;
             };
+            /** Old Reference */
+            old_reference: string | null;
+            /** New Reference */
+            new_reference: string | null;
         };
         /** CorpusImportBody */
         CorpusImportBody: {
@@ -3938,6 +3996,21 @@ export interface components {
             corpus_version: string;
             /** Hits */
             hits: components["schemas"]["CorpusSearchHitBody"][];
+        };
+        /** CorpusSegmentPageBody */
+        CorpusSegmentPageBody: {
+            /** Head */
+            head: string;
+            document_text: components["schemas"]["SegmentTextChangeBody"];
+            counts: components["schemas"]["ChangeCountsBody"];
+            /** Segments */
+            segments: components["schemas"]["SegmentTextChangeBody"][];
+            /** Offset */
+            offset: number;
+            /** Limit */
+            limit: number;
+            /** Next Offset */
+            next_offset: number | null;
         };
         /**
          * CorpusVersionBody
@@ -7189,6 +7262,11 @@ export interface components {
             /** Children */
             children: components["schemas"]["SegmentBody"][];
         };
+        /**
+         * SegmentChangeKind
+         * @enum {string}
+         */
+        SegmentChangeKind: "added" | "modified" | "removed" | "unchanged";
         /** SegmentRefsScope */
         SegmentRefsScope: {
             /** Segment Refs */
@@ -7200,6 +7278,17 @@ export interface components {
          * @enum {string}
          */
         SegmentSource: "rules" | "input";
+        /** SegmentTextChangeBody */
+        SegmentTextChangeBody: {
+            /**
+             * Path
+             * @description Empty for the document root, which uses a VersionRef.
+             */
+            path: string;
+            change: components["schemas"]["SegmentChangeKind"];
+            old: components["schemas"]["TextSnapshotBody"] | null;
+            new: components["schemas"]["TextSnapshotBody"] | null;
+        };
         SegmentTypeName: string;
         /**
          * SegmentTypeScope
@@ -7885,6 +7974,27 @@ export interface components {
              */
             kind: "text";
         };
+        /** TextReplacementBody */
+        TextReplacementBody: {
+            /** Prefix Characters */
+            prefix_characters: number;
+            /** Suffix Characters */
+            suffix_characters: number;
+            /** Removed Characters */
+            removed_characters: number;
+            /** Added Characters */
+            added_characters: number;
+            /** Removed */
+            removed: string;
+            /** Added */
+            added: string;
+            /** Offset */
+            offset: number;
+            /** Limit */
+            limit: number;
+            /** Next Offset */
+            next_offset: number | null;
+        };
         /** TextResponse */
         TextResponse: {
             /**
@@ -7892,6 +8002,17 @@ export interface components {
              * @enum {string}
              */
             kind: "text";
+        };
+        /** TextSnapshotBody */
+        TextSnapshotBody: {
+            /** Reference */
+            reference: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Text Sha256 */
+            text_sha256: string;
         };
         /**
          * ThreadBindings
@@ -13979,13 +14100,24 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Validation Error */
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Unexpected server error. */
@@ -14002,7 +14134,11 @@ export interface operations {
     };
     read_corpus_change_set_api_content_corpus_change_sets__change_set_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                offset?: number;
+                limit?: number;
+                reviewed_head?: string | null;
+            };
             header?: never;
             path: {
                 change_set_id: string;
@@ -14060,13 +14196,219 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Validation Error */
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_corpus_document_segments_api_content_corpus_change_sets__change_set_id__documents__item_id__segments_get: {
+        parameters: {
+            query: {
+                reviewed_head: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                change_set_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorpusSegmentPageBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_corpus_segment_diff_api_content_corpus_change_sets__change_set_id__documents__item_id__text_diff_get: {
+        parameters: {
+            query: {
+                reviewed_head: string;
+                path?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                change_set_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextReplacementBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Unexpected server error. */

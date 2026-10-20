@@ -6098,12 +6098,24 @@
               }
             }
           },
-          "422": {
-            "description": "Validation Error",
+          "409": {
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry.",
             "content": {
+              "application/problem+json": {},
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -6126,6 +6138,44 @@
             "schema": {
               "type": "string",
               "title": "Change Set Id"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "reviewed_head",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reviewed Head"
             }
           }
         ],
@@ -6195,12 +6245,332 @@
               }
             }
           },
+          "409": {
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "Validation Error",
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content/corpus-change-sets/{change_set_id}/documents/{item_id}/segments": {
+      "get": {
+        "tags": [
+          "corpus change sets"
+        ],
+        "summary": "A page of segment text changes, with complete counts for this document",
+        "operationId": "read_corpus_document_segments_api_content_corpus_change_sets__change_set_id__documents__item_id__segments_get",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "reviewed_head",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Reviewed Head"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/CorpusSegmentPageBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content/corpus-change-sets/{change_set_id}/documents/{item_id}/text-diff": {
+      "get": {
+        "tags": [
+          "corpus change sets"
+        ],
+        "summary": "An exact replacement text diff, paged by Unicode code points on each side",
+        "operationId": "read_corpus_segment_diff_api_content_corpus_change_sets__change_set_id__documents__item_id__text_diff_get",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "reviewed_head",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Reviewed Head"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextReplacementBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -18250,6 +18620,40 @@
         ],
         "title": "CapabilityVocabularyBody"
       },
+      "ChangeCountsBody": {
+        "properties": {
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "modified": {
+            "type": "integer",
+            "title": "Modified"
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "added",
+          "modified",
+          "removed",
+          "unchanged",
+          "total"
+        ],
+        "title": "ChangeCountsBody"
+      },
       "ChangeSetAlignmentsBody": {
         "properties": {
           "base": {
@@ -19874,6 +20278,28 @@
             "type": "array",
             "title": "Documents"
           },
+          "counts": {
+            "$ref": "#/components/schemas/ChangeCountsBody"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          },
           "may_review": {
             "type": "boolean",
             "title": "May Review",
@@ -19891,6 +20317,10 @@
           "segmentation_changed",
           "provenance",
           "documents",
+          "counts",
+          "offset",
+          "limit",
+          "next_offset",
           "may_review"
         ],
         "title": "CorpusChangeSetBody"
@@ -19942,6 +20372,28 @@
             },
             "type": "object",
             "title": "Metadata"
+          },
+          "old_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Reference"
+          },
+          "new_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Reference"
           }
         },
         "additionalProperties": false,
@@ -19952,7 +20404,9 @@
           "key",
           "characters",
           "segments",
-          "metadata"
+          "metadata",
+          "old_reference",
+          "new_reference"
         ],
         "title": "CorpusDocumentChangeBody"
       },
@@ -20275,6 +20729,58 @@
           "hits"
         ],
         "title": "CorpusSearchResultBody"
+      },
+      "CorpusSegmentPageBody": {
+        "properties": {
+          "head": {
+            "type": "string",
+            "title": "Head"
+          },
+          "document_text": {
+            "$ref": "#/components/schemas/SegmentTextChangeBody"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ChangeCountsBody"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentTextChangeBody"
+            },
+            "type": "array",
+            "title": "Segments"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "head",
+          "document_text",
+          "counts",
+          "segments",
+          "offset",
+          "limit",
+          "next_offset"
+        ],
+        "title": "CorpusSegmentPageBody"
       },
       "CorpusVersionBody": {
         "properties": {
@@ -28811,6 +29317,16 @@
         ],
         "title": "SegmentBody"
       },
+      "SegmentChangeKind": {
+        "type": "string",
+        "enum": [
+          "added",
+          "modified",
+          "removed",
+          "unchanged"
+        ],
+        "title": "SegmentChangeKind"
+      },
       "SegmentRefsScope": {
         "properties": {
           "segment_refs": {
@@ -28840,6 +29356,47 @@
         ],
         "title": "SegmentSource",
         "description": "Where a corpus's segments come from."
+      },
+      "SegmentTextChangeBody": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "Empty for the document root, which uses a VersionRef."
+          },
+          "change": {
+            "$ref": "#/components/schemas/SegmentChangeKind"
+          },
+          "old": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TextSnapshotBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "new": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TextSnapshotBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "change",
+          "old",
+          "new"
+        ],
+        "title": "SegmentTextChangeBody"
       },
       "SegmentTypeName": {
         "type": "string",
@@ -30644,6 +31201,67 @@
         ],
         "title": "TextOutput"
       },
+      "TextReplacementBody": {
+        "properties": {
+          "prefix_characters": {
+            "type": "integer",
+            "title": "Prefix Characters"
+          },
+          "suffix_characters": {
+            "type": "integer",
+            "title": "Suffix Characters"
+          },
+          "removed_characters": {
+            "type": "integer",
+            "title": "Removed Characters"
+          },
+          "added_characters": {
+            "type": "integer",
+            "title": "Added Characters"
+          },
+          "removed": {
+            "type": "string",
+            "title": "Removed"
+          },
+          "added": {
+            "type": "string",
+            "title": "Added"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "prefix_characters",
+          "suffix_characters",
+          "removed_characters",
+          "added_characters",
+          "removed",
+          "added",
+          "offset",
+          "limit",
+          "next_offset"
+        ],
+        "title": "TextReplacementBody"
+      },
       "TextResponse": {
         "properties": {
           "kind": {
@@ -30658,6 +31276,35 @@
           "kind"
         ],
         "title": "TextResponse"
+      },
+      "TextSnapshotBody": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "text_sha256": {
+            "type": "string",
+            "title": "Text Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reference",
+          "start",
+          "end",
+          "text_sha256"
+        ],
+        "title": "TextSnapshotBody"
       },
       "ThreadBindings": {
         "properties": {

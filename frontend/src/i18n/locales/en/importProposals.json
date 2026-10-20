@@ -2,12 +2,17 @@
   "changes": {
     "added": "added",
     "modified": "changed",
-    "removed": "removed"
+    "removed": "removed",
+    "unchanged": "unchanged"
   },
   "list": {
     "title": "Corpus imports"
   },
   "page": {
+    "addedText_one": "{{count}} character inserted",
+    "addedText_other": "{{count}} characters inserted",
+    "after": "After",
+    "before": "Before",
     "columns": {
       "change": "Change",
       "characters": "Characters",
@@ -16,16 +21,26 @@
       "segments": "Segments"
     },
     "corpusMoved": "The corpus has a newer version than this import was planned on, so it cannot be merged. Scrap it and run the import again.",
+    "counts": "{{added}} added | {{modified}} changed | {{removed}} removed | {{unchanged}} unchanged",
     "decision": "Your decision as curator of the corpus",
+    "diffContext": "{{prefix}} unchanged characters before; {{suffix}} after",
+    "documentText": "Whole document text",
     "documents_one": "{{count}} document",
     "documents_other": "{{count}} documents",
     "fileStays": "The source file stayed on the host's PC; DMW keeps its SHA-256, so this version names exactly that file.",
     "importFile": "Import file",
+    "inspectSegments": "Inspect segments",
     "into": "Import into {{corpus}}",
     "madeIn": "Made by the tool run in",
     "merge": "Merge: new corpus version",
+    "next": "Next",
+    "pagination": "Change list pages",
+    "previous": "Previous",
     "provenance": "Where the documents come from",
+    "range": "{{start}}-{{end}} of {{total}}",
     "reason": "Why",
+    "removedText_one": "{{count}} character removed",
+    "removedText_other": "{{count}} characters removed",
     "runtime": "Runtime",
     "scrap": "Scrap",
     "segmentationChanged": "The import also changes the corpus's segmentation.",
