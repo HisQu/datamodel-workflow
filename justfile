@@ -188,7 +188,7 @@ check: check-core-boundary check-server check-web check-connector check-tools
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2 and refuses to skip the MongoDB tests.
 # Verify before a commit (.claude/skills/verify/SKILL.md): every check against a disposable test MongoDB, then one live Claude Code and one live Codex turn.
-verify: _require-test-mongo check connector-build
+verify $DMW_CONNECTOR_DATA_DIRECTORY=(local / "connector-data"): _require-test-mongo check connector-build
     node .claude/skills/verify/live_acp_turn.mjs connector claude-code {{quote(connector_config)}}
     node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
 

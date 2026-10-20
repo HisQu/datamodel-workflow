@@ -67,6 +67,15 @@ restrictive_mode = "read-only"
   configurationFile ?? "live.toml",
 );
 const dataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "dmw-live-acp-"));
+// A dedicated profile keeps its agent's login in the connector's data folder
+// (`agent-profiles/<agent>`); link it in, so the check runs the agent as the connector would.
+const profilesLink = path.join(dataDirectory, "agent-profiles");
+const connectorProfiles = process.env.DMW_CONNECTOR_DATA_DIRECTORY
+  ? path.join(process.env.DMW_CONNECTOR_DATA_DIRECTORY, "agent-profiles")
+  : undefined;
+if (connectorProfiles !== undefined && fs.existsSync(connectorProfiles)) {
+  fs.symlinkSync(connectorProfiles, profilesLink, "junction");
+}
 const route = new AcpTurnRoute({
   configuration,
   dataDirectory,
@@ -121,6 +130,8 @@ console.log(JSON.stringify({
   usage_records: finished.usage.records.length,
 }, null, 1));
 httpServer.close();
+// Remove the link itself first, so cleaning up never reaches into the connector's profiles.
+if (fs.existsSync(profilesLink) && fs.lstatSync(profilesLink).isSymbolicLink()) fs.unlinkSync(profilesLink);
 fs.rmSync(dataDirectory, { recursive: true, force: true, maxRetries: 3 });
 const passed = finished.outcome === "completed"
   && toolCalls.length === 1 && toolCalls[0] === "doc-1"
