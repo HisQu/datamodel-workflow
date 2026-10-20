@@ -220,7 +220,8 @@
   },
   "item": {
     "agentOnly": "Wird mit dem Agenten geändert.",
-    "edit": "Bearbeiten (neue Version)"
+    "edit": "Bearbeiten (neue Version)",
+    "editHint": "Saves the next version in a change set for review."
   },
   "labelList": {
     "about": "Über diese Labelliste",

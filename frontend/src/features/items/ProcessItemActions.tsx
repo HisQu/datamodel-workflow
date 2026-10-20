@@ -5,6 +5,7 @@ import type { ItemKind } from "../../api/content/reviewDecoders";
 import { appPaths } from "../../app/appPaths";
 import AskTheAgentDialog from "../processAuthoring/agent/AskTheAgentDialog";
 import AppButton from "../../ui/buttons/AppButton";
+import { buttonClassName } from "../../ui/styles/buttonStyles";
 
 /** Kinds with a form for their next version (AU-4, AU-5). */
 const FORM_KINDS: ReadonlySet<ItemKind> = new Set<ItemKind>(["step", "artifact", "label_list"]);
@@ -25,7 +26,7 @@ export default function ProcessItemActions({ projectId, kind, name, reference }:
   return (
     <div className="flex flex-wrap items-center gap-2">
       {editPath === null ? null : (
-        <Link to={editPath} className="app-button-primary app-button-sm">
+        <Link to={editPath} className={buttonClassName("primary", "sm")} title={t("authoring.item.editHint")}>
           {t("authoring.item.edit")}
         </Link>
       )}

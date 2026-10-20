@@ -56,8 +56,6 @@
 .app-section-title {
   font-size: var(--app-font-size-sm);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--app-heading-muted-color);
   text-shadow: var(--app-heading-text-shadow);
 }
@@ -68,8 +66,6 @@
   padding-bottom: var(--app-space-1);
   font-size: var(--app-font-size-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--app-heading-muted-color);
   text-shadow: var(--app-heading-text-shadow);
 }
@@ -271,8 +267,6 @@
   display: block;
   font-size: var(--app-font-size-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--app-text-muted);
 }
 

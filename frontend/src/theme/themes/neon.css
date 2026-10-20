@@ -107,8 +107,6 @@
 [data-theme="neon"] .app-button {
   border-width: 2px;
   border-radius: 0.2rem;
-  text-transform: uppercase;
-  letter-spacing: 0.045em;
   font-weight: 700;
 }
 

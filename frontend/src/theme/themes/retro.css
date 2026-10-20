@@ -64,7 +64,8 @@
 }
 
 [data-theme="retro"] .app-button-primary,
-[data-theme="retro"] .app-page-switcher-button {
+[data-theme="retro"] .app-page-switcher-button.app-nav-item-active,
+[data-theme="retro"] .app-page-switcher-button.app-topbar-nav-button-active {
   border-color: color-mix(in srgb, var(--app-accent) 68%, #5a5038);
   background: linear-gradient(
     180deg,
@@ -75,7 +76,8 @@
 }
 
 [data-theme="retro"] .app-button-primary:hover:not(:disabled),
-[data-theme="retro"] .app-page-switcher-button:hover:not(:disabled) {
+[data-theme="retro"] .app-page-switcher-button.app-nav-item-active:hover:not(:disabled),
+[data-theme="retro"] .app-page-switcher-button.app-topbar-nav-button-active:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--app-accent-hover) 72%, #4f5f3c);
   background: linear-gradient(
     180deg,
@@ -85,7 +87,9 @@
   color: var(--app-text);
 }
 
-[data-theme="retro"] .app-button-secondary {
+/* Tabs and toggles rest like secondary buttons; only the selected one is filled, and sunk in. */
+[data-theme="retro"] .app-button-secondary,
+[data-theme="retro"] .app-page-switcher-button {
   border-color: color-mix(in srgb, var(--app-border-strong) 90%, #5a513f);
   background: linear-gradient(
     180deg,
@@ -95,12 +99,20 @@
   color: var(--app-text);
 }
 
-[data-theme="retro"] .app-button-secondary:hover:not(:disabled) {
+[data-theme="retro"] .app-button-secondary:hover:not(:disabled),
+[data-theme="retro"] .app-page-switcher-button:hover:not(:disabled) {
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--app-surface) 92%, #fff) 0%,
     color-mix(in srgb, var(--app-surface-muted) 85%, #d9cfb8) 100%
   );
+}
+
+[data-theme="retro"] .app-page-switcher-button.app-nav-item-active,
+[data-theme="retro"] .app-page-switcher-button.app-topbar-nav-button-active {
+  box-shadow:
+    inset 1px 1px 0 color-mix(in srgb, #000 22%, transparent),
+    inset -1px -1px 0 color-mix(in srgb, #fff 40%, transparent);
 }
 
 [data-theme="retro"] .app-button-danger {
