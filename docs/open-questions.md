@@ -1338,7 +1338,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) a library is readable by every signed-in user of the server; (b) a library's administrators list the projects that may pin it; (c) a library's members only, so a project's pinners must also be library members.
 - **Input:** (a) is simplest and suits a shared HisQu library; (b) keeps control with the library's owners at the cost of one list; (c) mixes membership with reuse.
 - **Proposal:** (b), with (a) as a per-library switch for public libraries.
-- **Status:** open.
+- **Status:** open. Built provisionally (lane B, 2026-10-20, [process-governance.md](components/process-governance.md)): pinning a library needs read access to it, enforced on the HTTP propose and commit routes (not yet on MCP `propose_change_set`); members of a pinning project reach its items through the project; a library item's own page still needs library membership.
 
 ### Q-99 · Does retiring an item stop Threads that are already running
 
