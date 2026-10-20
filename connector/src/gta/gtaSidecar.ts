@@ -74,6 +74,7 @@ interface Running {
   readonly identity: GtaIdentity;
   /** The event listener of each running `completion.stream`, by request ID. */
   readonly streams: Map<number | string, (event: GtaCompletionEvent) => void>;
+  routeSync: Promise<void>;
   routesSignature: string;
   routesReadAt: number;
 }
@@ -104,7 +105,6 @@ export class GtaSidecar {
   private restartTimer: NodeJS.Timeout | null = null;
   private readonly retiring = new Set<Promise<void>>();
   private lastIdentity: GtaIdentity | null = null;
-  private routeSync: Promise<void> = Promise.resolve();
   private readonly shutdown = new AbortController();
   private readonly stateListeners: ((state: GtaSidecarState) => void)[] = [];
 
@@ -268,6 +268,7 @@ export class GtaSidecar {
           contract_version: initialized.contract_version,
           environment_digest: installation.environmentDigest,
         },
+        routeSync: Promise.resolve(),
         routesSignature: routesSignatureOf(routes),
         routesReadAt: Date.now(),
       };
@@ -318,17 +319,30 @@ export class GtaSidecar {
 
   /** Initializes GTA again when a route or its key changed since the routes were last read. */
   private syncRoutes(running: Running): Promise<void> {
-    if (Date.now() - running.routesReadAt < routeRecheckMilliseconds) return this.routeSync;
-    this.routeSync = this.routeSync.then(async () => {
+    if (Date.now() - running.routesReadAt < routeRecheckMilliseconds) return running.routeSync;
+    running.routeSync = running.routeSync.catch(() => undefined).then(async () => {
+      if (this.running !== running) throw new GtaUnavailableError("GTA restarted during route refresh.");
       if (Date.now() - running.routesReadAt < routeRecheckMilliseconds) return;
-      const routes = await this.dependencies.routes();
-      running.routesReadAt = Date.now();
-      const signature = routesSignatureOf(routes);
-      if (signature === running.routesSignature) return;
-      await running.connection.request("initialize", this.initializeParams(routes)).result;
+      const signature = await withTimeout(
+        this.refreshRoutes(running),
+        this.dependencies.gta.request_timeout_seconds * 1000,
+        () => new GtaUnavailableError("GTA did not finish route refresh in time."),
+      );
+      if (this.running !== running) throw new GtaUnavailableError("GTA restarted during route refresh.");
       running.routesSignature = signature;
+      running.routesReadAt = Date.now();
     });
-    return this.routeSync;
+    return running.routeSync;
+  }
+
+  /** Returns a candidate signature; a timed-out refresh cannot publish freshness later. */
+  private async refreshRoutes(running: Running): Promise<string> {
+    const routes = await this.dependencies.routes();
+    const signature = routesSignatureOf(routes);
+    if (signature !== running.routesSignature) {
+      await running.connection.request("initialize", this.initializeParams(routes)).result;
+    }
+    return signature;
   }
 
   private transition(next: GtaSidecarState): void {
