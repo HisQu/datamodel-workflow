@@ -115,11 +115,40 @@ provider and the real, pinned GTA; **no real key was used**. To check one:
 - **Gemini CLI** was not installed on the build PC; `status` says what to install.
 - **Context sizes of agents** are asserted once per project in a reviewed override (see
   the table above); DMW hardcodes no model facts.
-- **Annotation outputs in a Thread** ("12 annotations of …", the review step's input)
-  still name the document by its ID; the change set in **Reviews** names it by its key.
 - **SAP downloads** may break off (see "The PDFs"); the four other reports download.
-- **Not clicked through by hand yet:** the graph editor, the glossary form and "Analyse a
-  chapter" with an agent (walkthrough, last section). Their tests pass.
+- **Table-only chapters can have no candidates.** In Bayer 2025 `10.3`, the converter
+  classifies the goodwill and other intangible figures as table headers. The prepared
+  candidate step reads paragraphs and rows, so it returns an empty list; the isolated
+  annotation prompt then has no source reference. Use a prose chapter such as `9.1`
+  for the rehearsal. Selecting headers and handling empty candidates need a reviewed
+  process/converter change.
+- **A completed agent answer is not a successful Workflow result.** With empty
+  candidates, Codex returned an explanation without the required annotations: its turn
+  displayed "Completed", while the Thread correctly displayed "Failed". Look for the
+  structured output before retrying; the UI does not explain this distinction there.
+- **Chapter modelling still needs curator decisions.** On 2026-10-20, Codex's run on
+  Bayer 2025 `9.1` produced 177 reviewed annotations in about five minutes, then proposed
+  138 disclosures (39 figures) after more than ten minutes of modelling. The review
+  reported 200 violations of the prepared shapes, including source-passage and
+  date/year constraints. Resolving evidence-reference IRIs and the treatment of
+  operational figures needs a reviewed model/process change, not a silent override.
+  The two DSO/FieldView explanation links reached review too, with four source-passage
+  violations; both proposals were sent back rather than merged.
+- **Cross-year links need the comparison report already imported.** A Thread keeps
+  its corpus version. With only Bayer 2025 imported, gathering can find same-year
+  passages but leaves 2024 continuity unresolved; import 2024 before starting the
+  Thread when you want to test those links.
+- **The prepared assistant pauses the enclosing Workflow.** After `find.check`,
+  `find.assistant` is a main step that runs only on request. Choose **Skip** on it
+  to reach **Gather links** without running the optional assistant.
+- **Annotation review confirms the current set with a comment.** The Thread has no
+  inline annotation editor; corrections need a new agent submission.
+- **Graph loading is briefly misleading.** A newly added step can show "Could not be
+  read" until its definition finishes loading; wait for its title and ports. Binding
+  through the inspector, saving, review, merge and starting the new version work.
+- **Agent readiness does not prove the next turn can authenticate.** Claude Code
+  advertised models but its live turn failed with an expired OAuth session on
+  2026-10-20. Refresh its login outside DMW; the Codex live turn passed.
 - **Passwords piped from PowerShell** (`"…" | just seed-mvp2 … --password-stdin`) arrive
   wrong; type the password when asked, or pipe from Git Bash.
 - **Editing an existing skill** is done with the agent; a new skill has a form.
