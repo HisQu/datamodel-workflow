@@ -18,9 +18,11 @@ from dmw.content.records.record_support import require_inserted
 from dmw.content.reviews.model import (
     MergeAcknowledgement,
     OpenFindings,
+    ReleaseNote,
     ReviewDecision,
     ReviewDecisionId,
     ReviewDecisionKind,
+    VersionBump,
 )
 from dmw.kernel.ids import ChangeSetId, ItemId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
@@ -44,6 +46,8 @@ class _OpenFindingsDocument(StoredDocument):
     not_runnable_check_ids: tuple[str, ...]
     conflict_check_missing: bool
     conflict_finding_count: int
+    # Added with candidate proposals (curation-ui.md CU-6); older decisions have none.
+    open_candidate_count: int = 0
 
 
 class _AcknowledgementDocument(StoredDocument):
@@ -51,6 +55,11 @@ class _AcknowledgementDocument(StoredDocument):
     conflict_check_id: uuid.UUID | None
     note: str
     open_findings: _OpenFindingsDocument
+
+
+class _ReleaseDocument(StoredDocument):
+    note: str
+    version_bump: VersionBump | None
 
 
 class _DecisionDocument(StoredDocument):
@@ -65,6 +74,8 @@ class _DecisionDocument(StoredDocument):
     at: datetime
     # Added with the permission history (Q-67); older decisions have none.
     reviewer_grants: tuple[str, ...] = ()
+    # Added with the merge's release note (curation-ui.md, v1 parity); older ones have none.
+    release: _ReleaseDocument | None = None
 
 
 @final
@@ -130,11 +141,17 @@ def _document(decision: ReviewDecision) -> _DecisionDocument:
                     not_runnable_check_ids=acknowledgement.open_findings.not_runnable_check_ids,
                     conflict_check_missing=acknowledgement.open_findings.conflict_check_missing,
                     conflict_finding_count=acknowledgement.open_findings.conflict_finding_count,
+                    open_candidate_count=acknowledgement.open_findings.open_candidate_count,
                 ),
             )
         ),
         at=decision.at,
         reviewer_grants=decision.reviewer_grants,
+        release=(
+            _ReleaseDocument(note=decision.release.note, version_bump=decision.release.version_bump)
+            if decision.release is not None
+            else None
+        ),
     )
 
 
@@ -173,9 +190,15 @@ def _decision(document: Document) -> ReviewDecision:
                     not_runnable_check_ids=acknowledgement.open_findings.not_runnable_check_ids,
                     conflict_check_missing=acknowledgement.open_findings.conflict_check_missing,
                     conflict_finding_count=acknowledgement.open_findings.conflict_finding_count,
+                    open_candidate_count=acknowledgement.open_findings.open_candidate_count,
                 ),
             )
         ),
         at=stored.at,
         reviewer_grants=stored.reviewer_grants,
+        release=(
+            ReleaseNote(note=stored.release.note, version_bump=stored.release.version_bump)
+            if stored.release is not None
+            else None
+        ),
     )

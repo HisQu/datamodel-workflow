@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.project.item_edits import PlannedItemEdits
     from dmw.content.project.item_kinds import ItemLocation
+    from dmw.content.services.candidate_matching import CandidateMatcher
     from dmw.content.services.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project_content import ProjectContentService
@@ -56,6 +57,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
+_EDITABLE_STATES: Final = frozenset({ChangeSetState.OPEN, ChangeSetState.SENT_BACK})
 _MAXIMUM_AUTHOR_COMMITS: Final = 100_000
 """Commits walked to find a change set's authors; more is refused, never guessed."""
 
@@ -71,9 +73,16 @@ class ComparedVersions:
 
 @final
 class ProjectChangeSetService:
-    __slots__ = ("_change_sets", "_conflicts", "_context", "_libraries", "_project_content")
+    __slots__ = (
+        "_candidates",
+        "_change_sets",
+        "_conflicts",
+        "_context",
+        "_libraries",
+        "_project_content",
+    )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the services it composes, by keyword
         self,
         context: ContentContext,
         *,
@@ -81,8 +90,10 @@ class ProjectChangeSetService:
         project_content: ProjectContentService,
         conflicts: ConflictChecker,
         libraries: ProjectLibraryService | None = None,
+        candidates: CandidateMatcher | None = None,
     ) -> None:
         self._context = context
+        self._candidates = candidates
         self._change_sets = change_sets
         self._project_content = project_content
         self._conflicts = conflicts
@@ -134,9 +145,11 @@ class ProjectChangeSetService:
         expected_head: GitObjectId,
         edits: Sequence[ItemEdit],
         actor: UserId,
+        run_checks: bool = True,
     ) -> ChangeSetView:
         """Commit `edits` on `expected_head` and check the new head. Edits that change
-        nothing make no commit and no new check run."""
+        nothing make no commit and no new check run. Without `run_checks` the caller runs
+        them once it has recorded what the commit was for (a candidate resolution)."""
         record, _ = await self.project_change_set(change_set_id)
         current_head = await self._change_sets.change_set_head(change_set_id)
         if current_head != expected_head:
@@ -146,7 +159,7 @@ class ProjectChangeSetService:
                 details={"change_set_id": str(change_set_id), "state": record.state.value},
             )
         plan = await self._planned(record.collection_id, expected_head, edits)
-        if await self._commit_plan(record, expected_head, plan, actor) is not None:
+        if await self._commit_plan(record, expected_head, plan, actor) is not None and run_checks:
             await self.run_checks(change_set_id)
         return await self.change_set_view(change_set_id)
 
@@ -209,7 +222,7 @@ class ProjectChangeSetService:
             return base, _touched(store, base, head)
 
         base, touched = await in_worker_thread(read_base_and_touched)
-        return await self._conflicts.check(
+        run = await self._conflicts.check(
             change_set_id=record.change_set_id,
             collection_id=collection.collection_id,
             base=base,
@@ -217,6 +230,14 @@ class ProjectChangeSetService:
             touched=touched,
             head_check_run=check_run,
         )
+        if self._candidates is not None and record.state in _EDITABLE_STATES:
+            await self._candidates.refresh(
+                change_set_id=record.change_set_id,
+                collection_id=collection.collection_id,
+                base=base,
+                head=head,
+            )
+        return run
 
     async def change_set_view(self, change_set_id: ChangeSetId) -> ChangeSetView:
         record, collection = await self.project_change_set(change_set_id)

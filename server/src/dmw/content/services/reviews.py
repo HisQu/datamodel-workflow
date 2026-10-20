@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.candidates.model import CandidateState
 from dmw.content.model.change_sets import ChangeSetState
 from dmw.content.project.item_kinds import ItemLocation
 from dmw.content.reviews.model import (
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.content.model.change_sets import ChangeSetRecord
-    from dmw.content.reviews.model import AcknowledgementRequest, OpenFindings
+    from dmw.content.reviews.model import AcknowledgementRequest, OpenFindings, ReleaseNote
     from dmw.content.services.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project_change_sets import ProjectChangeSetService
@@ -96,7 +97,11 @@ class ReviewService:
             summary=review_summary(
                 touched, decisions, head, caller_covered=caller_covered, restrictions=restrictions
             ),
-            open_findings=open_findings(view.check_run, conflict_check),
+            open_findings=open_findings(
+                view.check_run,
+                conflict_check,
+                open_candidate_count=await self._open_candidates(change_set_id),
+            ),
         )
 
     async def decide(  # noqa: PLR0913 - one decision, by keyword
@@ -160,6 +165,7 @@ class ReviewService:
         actor: UserId,
         reviewer_grants: tuple[str, ...] = (),
         project_is_shared: bool = True,
+        release: ReleaseNote | None = None,
     ) -> ReviewView:
         """Merge exactly `reviewed_head` if every touched item is covered (R-2), the model
         at it is logically consistent (Q-40), and with an acknowledgement of whatever else
@@ -220,6 +226,7 @@ class ReviewService:
             actor=actor,
             acknowledgement=acknowledged,
             reviewer_grants=reviewer_grants,
+            release=release,
         )
         await self._change_sets.merge_change_set(
             change_set_id, reviewed_head=reviewed_head, actor=actor, reason=reason
@@ -366,7 +373,11 @@ class ReviewService:
         records = self._context.records
         check_run = await records.check_runs.latest_for(change_set_id, head)
         conflict_check = await records.conflict_checks.latest_for(change_set_id, head)
-        findings = open_findings(check_run, conflict_check)
+        findings = open_findings(
+            check_run,
+            conflict_check,
+            open_candidate_count=await self._open_candidates(change_set_id),
+        )
         if acknowledgement is None:
             if findings.any:
                 raise _acknowledgement_required(findings)
@@ -402,6 +413,15 @@ class ReviewService:
             open_findings=findings,
         )
 
+    async def _open_candidates(self, change_set_id: ChangeSetId) -> int:
+        """Open candidate proposals at or above the review threshold (CU-6): open findings."""
+        threshold = self._context.candidates.review_threshold
+        return sum(
+            1
+            for candidate in await self._context.records.term_candidates.list_for(change_set_id)
+            if candidate.state is CandidateState.OPEN and candidate.scores.total >= threshold
+        )
+
     async def _record(  # noqa: PLR0913 - one decision record, by keyword
         self,
         change_set_id: ChangeSetId,
@@ -413,6 +433,7 @@ class ReviewService:
         actor: UserId,
         reviewer_grants: tuple[str, ...],
         acknowledgement: MergeAcknowledgement | None,
+        release: ReleaseNote | None = None,
     ) -> None:
         await self._context.records.review_decisions.insert(
             ReviewDecision(
@@ -426,6 +447,7 @@ class ReviewService:
                 acknowledgement=acknowledgement,
                 at=self._context.now(),
                 reviewer_grants=reviewer_grants,
+                release=release,
             )
         )
 
@@ -454,12 +476,14 @@ def _approvals_missing(
 def _acknowledgement_required(findings: OpenFindings) -> DmwError:
     return DmwError(
         ErrorCode.REVIEW_ACKNOWLEDGEMENT_REQUIRED,
-        "Checks fail, did not run or found conflicts on this head; acknowledge them to merge.",
+        "Checks fail, did not run or found conflicts, or possible duplicates are open on this "
+        "head; acknowledge them to merge.",
         details={
             "check_run_missing": findings.check_run_missing,
             "failing_check_ids": list(findings.failing_check_ids),
             "not_runnable_check_ids": list(findings.not_runnable_check_ids),
             "conflict_check_missing": findings.conflict_check_missing,
             "conflict_finding_count": findings.conflict_finding_count,
+            "open_candidate_count": findings.open_candidate_count,
         },
     )

@@ -310,6 +310,27 @@ class ReviewSettings(SettingsSection):
     executable_items_require_second_reviewer: SecondReviewerPolicy
 
 
+class CandidateFieldAction(StrEnum):
+    ADD = "add"
+    REPLACE = "replace"
+    SKIP = "skip"
+
+
+class CandidateSettings(SettingsSection):
+    """Candidate proposals: possible duplicates of new terms (curation-ui.md CU-6)."""
+
+    proposal_threshold: float = Field(ge=0, le=1)
+    review_threshold: float = Field(ge=0, le=1)
+    suggest_merge_threshold: float = Field(ge=0, le=1)
+    bulk_keep_threshold: float = Field(ge=0, le=1)
+    structural_bonus: float = Field(ge=0, le=1)
+    maximum_per_term: PositiveInt
+    field_defaults: dict[str, CandidateFieldAction]
+    """Field choice defaults by predicate IRI, when merging a new term into another."""
+    other_fields: CandidateFieldAction
+    """The default for predicates `field_defaults` does not name."""
+
+
 class CapabilitySetting(SettingsSection):
     """One key of the capability vocabulary (capabilities.md CAP-5)."""
 
@@ -354,6 +375,7 @@ class ContentSettings(SettingsSection):
     maximum_listed_discussion_entries: PositiveInt
     conflict_rules: ConflictRuleSettings
     reviews: ReviewSettings
+    candidates: CandidateSettings
     capability_vocabulary: dict[CapabilityKeySetting, CapabilitySetting]
     """The capability keys steps may require and overrides may assert (CAP-5)."""
 

@@ -19,6 +19,26 @@ Imports only the kernel. Other modules and the API use only what this package ex
 build the module with `build_content_module`, then call its services.
 """
 
+from dmw.content.candidates.comparison import (
+    FieldComparison,
+    FieldValue,
+)
+from dmw.content.candidates.model import (
+    CandidateId,
+    CandidateScores,
+    CandidateSource,
+    CandidateSourceKind,
+    CandidateState,
+    Evidence,
+    EvidenceKind,
+    FieldAction,
+    FieldChoice,
+    Resolution,
+    ResolutionKind,
+    ResolutionReport,
+    ResolutionRequest,
+    TermCandidate,
+)
 from dmw.content.conflicts.item_usage import ItemUsage
 from dmw.content.conflicts.model import (
     ConflictCheckId,
@@ -293,17 +313,36 @@ from dmw.content.project.item_kinds import (
     ItemLocation,
     ProjectItemKind,
 )
+from dmw.content.reviews.marks import (
+    MarkVerdict,
+    MarkView,
+    ReviewMark,
+)
 from dmw.content.reviews.model import (
     AcknowledgementRequest,
     ItemCoverage,
     MergeAcknowledgement,
     OpenFindings,
+    ReleaseNote,
     ReviewDecision,
     ReviewDecisionKind,
     ReviewListEntry,
     ReviewListView,
     ReviewSummary,
     ReviewView,
+    VersionBump,
+)
+from dmw.content.reviews.units import (
+    ReviewUnit,
+    UnitChange,
+    UnitKind,
+)
+from dmw.content.services.candidates import (
+    CandidateListing,
+    CandidateService,
+    CandidateView,
+    ModuleSummary,
+    TermSummary,
 )
 from dmw.content.services.change_sets import ChangeSetService
 from dmw.content.services.collection_versions import CollectionVersionService, ItemChange
@@ -346,6 +385,10 @@ from dmw.content.services.process_lifecycles import RunScope
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
 from dmw.content.services.project_libraries import pinned_projects
+from dmw.content.services.review_marks import (
+    ReviewMarkService,
+    UnitsAndMarks,
+)
 from dmw.content.services.reviews import CoverageOf, ReviewService
 from dmw.content.services.term_alignments import ChangeSetAlignments, TermAlignmentService
 from dmw.content.term_alignment.alignments import (
@@ -389,6 +432,14 @@ __all__ = [
     "BuiltinToolRef",
     "BundledArtifact",
     "BundledTool",
+    "CandidateId",
+    "CandidateListing",
+    "CandidateScores",
+    "CandidateService",
+    "CandidateSource",
+    "CandidateSourceKind",
+    "CandidateState",
+    "CandidateView",
     "CapabilityOverrideEntry",
     "CapabilityOverridesContent",
     "CapabilityRequirement",
@@ -457,12 +508,18 @@ __all__ = [
     "DocumentVersion",
     "DocumentsScope",
     "EqualsRequirement",
+    "Evidence",
+    "EvidenceKind",
     "ExampleInclusion",
     "ExceptScope",
     "FewShotExampleContent",
     "FewShotExampleVersion",
     "FewShotExamplesSelector",
+    "FieldAction",
+    "FieldChoice",
+    "FieldComparison",
     "FieldDiff",
+    "FieldValue",
     "FileChangeKind",
     "FindingItem",
     "FindingKind",
@@ -506,11 +563,14 @@ __all__ = [
     "LatestDocumentVersion",
     "ListedTripleDiff",
     "LiteralText",
+    "MarkVerdict",
+    "MarkView",
     "MergeAcknowledgement",
     "MetadataScope",
     "ModelLocation",
     "ModelUse",
     "ModuleKind",
+    "ModuleSummary",
     "OntologyModuleContent",
     "OntologyModuleSummary",
     "OntologyService",
@@ -551,12 +611,17 @@ __all__ = [
     "RankedReference",
     "RdfItemVersion",
     "ReferenceConcept",
+    "ReleaseNote",
     "RemoveFile",
     "RemoveItem",
     "RenderedSkill",
     "ReplaceItem",
     "RepositoryPath",
     "RequiredCapabilities",
+    "Resolution",
+    "ResolutionKind",
+    "ResolutionReport",
+    "ResolutionRequest",
     "ResolvedScope",
     "RestrictionAxiom",
     "RestrictionConstraint",
@@ -564,9 +629,12 @@ __all__ = [
     "ReviewDecisionKind",
     "ReviewListEntry",
     "ReviewListView",
+    "ReviewMark",
+    "ReviewMarkService",
     "ReviewOutputResponse",
     "ReviewService",
     "ReviewSummary",
+    "ReviewUnit",
     "ReviewView",
     "RoleItemSelector",
     "RunScope",
@@ -612,6 +680,7 @@ __all__ = [
     "TemplatePart",
     "TermAlignment",
     "TermAlignmentService",
+    "TermCandidate",
     "TermChange",
     "TermChangeKind",
     "TermDetails",
@@ -621,6 +690,7 @@ __all__ = [
     "TermRestriction",
     "TermSearchResult",
     "TermStatement",
+    "TermSummary",
     "TermsScope",
     "TextOutput",
     "TextReplacement",
@@ -639,8 +709,12 @@ __all__ = [
     "ToolStepLimits",
     "TriggerEvidence",
     "UnionScope",
+    "UnitChange",
+    "UnitKind",
+    "UnitsAndMarks",
     "ValueKind",
     "ValueUpload",
+    "VersionBump",
     "WorkflowContent",
     "WorkflowListing",
     "WorkflowListingEntry",

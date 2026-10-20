@@ -1,0 +1,208 @@
+"""Review units and marks of a change set (curation-ui.md CU-2, CU-5).
+
+The units are computed from the whole diff of the head (not the capped listing), so their
+digests are exact. A mark names the head and the unit's digest there; a `needs_change`
+mark's note is a comment on the unit's subject, so it can be discussed at once (R-7).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, final
+
+from dmw.content.discussions.model import DiscussionSubject, SubjectKind
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.project_repository import list_item_files, required_blob
+from dmw.content.reviews.marks import (
+    MarkHistoryEntry,
+    MarkVerdict,
+    ReviewMark,
+    current_marks,
+)
+from dmw.content.reviews.units import (
+    CONVERSATION_UNIT_KEY,
+    ModuleDiff,
+    OtherItemChange,
+    UnitInputs,
+    UnitKind,
+    review_units,
+    units_by_key,
+)
+from dmw.content.services.context import in_worker_thread
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import CollectionVersionRef
+
+if TYPE_CHECKING:
+    from dmw.content.reviews.marks import MarkView
+    from dmw.content.reviews.units import ReviewUnit
+    from dmw.content.services.context import ContentContext
+    from dmw.content.services.discussions import DiscussionService
+    from dmw.content.services.ontology import OntologyService
+    from dmw.content.services.project_change_sets import ProjectChangeSetService
+    from dmw.kernel.ids import ChangeSetId, UserId
+    from dmw.kernel.refs import GitObjectId
+
+
+@dataclass(frozen=True, slots=True)
+class UnitsAndMarks:
+    head: GitObjectId
+    units: tuple[ReviewUnit, ...]
+    marks: tuple[MarkView, ...]
+
+
+@final
+class ReviewMarkService:
+    __slots__ = ("_context", "_discussions", "_ontology", "_project_change_sets")
+
+    def __init__(
+        self,
+        context: ContentContext,
+        *,
+        ontology: OntologyService,
+        project_change_sets: ProjectChangeSetService,
+        discussions: DiscussionService,
+    ) -> None:
+        self._context = context
+        self._ontology = ontology
+        self._project_change_sets = project_change_sets
+        self._discussions = discussions
+
+    async def units_and_marks(self, change_set_id: ChangeSetId) -> UnitsAndMarks:
+        head, units = await self.units(change_set_id)
+        await self._context.records.ensure_ready()
+        marks = await self._context.records.review_marks.list_for(change_set_id)
+        return UnitsAndMarks(
+            head=head, units=units, marks=current_marks(marks, units_by_key(units), head)
+        )
+
+    async def units(self, change_set_id: ChangeSetId) -> tuple[GitObjectId, tuple[ReviewUnit, ...]]:
+        versions = await self._project_change_sets.compared_versions(change_set_id)
+        view = await self._project_change_sets.change_set_view(change_set_id)
+        records = self._context.records
+        conflict_check = await records.conflict_checks.latest_for(change_set_id, versions.head)
+        collection_id = versions.collection_id
+        base_model = await self._ontology.model_graph(
+            CollectionVersionRef(collection_id, versions.base)
+        )
+        head_model = await self._ontology.model_graph(
+            CollectionVersionRef(collection_id, versions.head)
+        )
+        touched = set(await self._project_change_sets.touched_items(change_set_id))
+        codec = self._context.item_files.rdf
+
+        def read() -> tuple[list[ModuleDiff], list[OtherItemChange]]:
+            store = self._context.open_store(collection_id)
+            base_files = {f.location: f.file.blob for f in list_item_files(store, versions.base)}
+            head_files = {f.location: f.file.blob for f in list_item_files(store, versions.head)}
+            modules: list[ModuleDiff] = []
+            others: list[OtherItemChange] = []
+            for item in touched:
+                old, new = base_files.get(item), head_files.get(item)
+                if item.kind is not ProjectItemKind.ONTOLOGY_MODULE:
+                    others.append(OtherItemChange(item=item, old=old, new=new))
+                    continue
+                old_triples = (
+                    codec.parse(required_blob(store, old)).graph.triples if old else frozenset()
+                )
+                new_triples = (
+                    codec.parse(required_blob(store, new)).graph.triples if new else frozenset()
+                )
+                modules.append(
+                    ModuleDiff(
+                        item=item,
+                        added=new_triples - old_triples,
+                        removed=old_triples - new_triples,
+                    )
+                )
+            return modules, others
+
+        modules, others = await in_worker_thread(read)
+        check_run = view.check_run
+        units = review_units(
+            UnitInputs(
+                modules=modules,
+                other_items=others,
+                base_terms=frozenset(base_model.terms),
+                head_terms=frozenset(head_model.terms),
+                findings=conflict_check.outcome.findings if conflict_check is not None else (),
+                check_results=check_run.results if check_run is not None else (),
+                maximum_listed_triples=self._context.maximum_listed_diff_triples,
+            )
+        )
+        return versions.head, units
+
+    async def mark(  # noqa: PLR0913 - one mark, by keyword
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        head: GitObjectId,
+        unit_key: str,
+        verdict: MarkVerdict | None,
+        note: str,
+        actor: UserId,
+    ) -> ReviewMark:
+        """Set (or, with `verdict` `None`, clear) the actor's mark on a unit at `head`."""
+        current_head, units = await self.units(change_set_id)
+        if current_head != head:
+            raise DmwError(
+                ErrorCode.REVIEW_DECISION_STALE,
+                "The change set has another head than the one reviewed; read it again.",
+                details={"change_set_id": str(change_set_id), "current_head": str(current_head)},
+            )
+        unit = units_by_key(units).get(unit_key)
+        if unit is None:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "The change set has no such review unit at this head.",
+                details={"field": "unit_key", "unit_key": unit_key},
+            )
+        comment_id = None
+        if verdict is MarkVerdict.NEEDS_CHANGE:
+            if not note.strip():
+                raise DmwError(
+                    ErrorCode.INVALID_VALUE,
+                    "A 'needs change' mark needs a note.",
+                    details={"field": "note"},
+                )
+            project_id = (await self._project_change_sets.change_set_view(change_set_id)).project_id
+            comment = await self._discussions.comment(
+                project_id=project_id,
+                subject=_subject(unit, change_set_id),
+                body=note,
+                issue_id=None,
+                at_version=None,
+                change_set_id=change_set_id,
+                actor=actor,
+            )
+            comment_id = comment.comment_id
+        records = self._context.records.review_marks
+        await self._context.records.ensure_ready()
+        previous = await records.find(change_set_id, actor, unit_key)
+        at = self._context.now()
+        history = (
+            (*previous.history, MarkHistoryEntry(previous.verdict, previous.head, previous.at))
+            if previous is not None
+            else ()
+        )
+        mark = ReviewMark(
+            change_set_id=change_set_id,
+            reviewer=actor,
+            unit_key=unit_key,
+            verdict=verdict,
+            comment_id=comment_id,
+            head=head,
+            unit_digest=unit.digest,
+            at=at,
+            history=history,
+        )
+        await records.store(mark)
+        return mark
+
+
+def _subject(unit: ReviewUnit, change_set_id: ChangeSetId) -> DiscussionSubject:
+    """What a unit's note is about: its term, its item, or else the change set."""
+    if unit.kind is UnitKind.TERM and unit.term is not None:
+        return DiscussionSubject(SubjectKind.ONTOLOGY_TERM, unit.term)
+    if unit.kind in {UnitKind.ITEM, UnitKind.AFFECTED} and unit.key != CONVERSATION_UNIT_KEY:
+        return DiscussionSubject(SubjectKind.ITEM, unit.key.split(":", 1)[1])
+    return DiscussionSubject(SubjectKind.CHANGE_SET, str(change_set_id))

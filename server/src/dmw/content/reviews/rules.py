@@ -36,7 +36,10 @@ _APPROVING: Final = frozenset({ReviewDecisionKind.APPROVE, ReviewDecisionKind.ME
 
 
 def open_findings(
-    check_run: CheckRun | None, conflict_check: ConflictCheckRun | None
+    check_run: CheckRun | None,
+    conflict_check: ConflictCheckRun | None,
+    *,
+    open_candidate_count: int = 0,
 ) -> OpenFindings:
     """What needs an acknowledgement at a head (R-3, Q-40's least committal option)."""
     results = check_run.results if check_run is not None else ()
@@ -52,6 +55,7 @@ def open_findings(
             if conflict_check is not None
             else 0
         ),
+        open_candidate_count=open_candidate_count,
     )
 
 

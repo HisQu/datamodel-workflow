@@ -27,6 +27,10 @@ from dmw.content.model.change_sets import (
 )
 from dmw.content.model.collections import CollectionKind, CollectionRecord
 from dmw.content.model.corpus_imports import CorpusImportProvenance, ImportedSourceFile
+from dmw.content.records.candidates_mongo import (
+    TERM_CANDIDATES_COLLECTION_NAME,
+    MongoTermCandidateRecords,
+)
 from dmw.content.records.check_runs_mongo import CHECK_RUNS_COLLECTION_NAME, MongoCheckRunRecords
 from dmw.content.records.conflict_checks_mongo import (
     CONFLICT_CHECKS_COLLECTION_NAME,
@@ -42,6 +46,10 @@ from dmw.content.records.record_support import require_inserted
 from dmw.content.records.review_decisions_mongo import (
     REVIEW_DECISIONS_COLLECTION_NAME,
     MongoReviewDecisionRecords,
+)
+from dmw.content.records.review_marks_mongo import (
+    REVIEW_MARKS_COLLECTION_NAME,
+    MongoReviewMarkRecords,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
@@ -266,6 +274,8 @@ class MongoContentRecords:
         "issues",
         "item_locations",
         "review_decisions",
+        "review_marks",
+        "term_candidates",
     )
 
     def __init__(self, connection: DatabaseConnection) -> None:
@@ -276,6 +286,8 @@ class MongoContentRecords:
         decisions_collection = connection.document_collection(REVIEW_DECISIONS_COLLECTION_NAME)
         comments_collection = connection.document_collection(COMMENTS_COLLECTION_NAME)
         issues_collection = connection.document_collection(ISSUES_COLLECTION_NAME)
+        candidates_collection = connection.document_collection(TERM_CANDIDATES_COLLECTION_NAME)
+        marks_collection = connection.document_collection(REVIEW_MARKS_COLLECTION_NAME)
         self._collections: Final = (
             (collections_collection, MongoCollectionRecords.INDEXES),
             (change_sets_collection, MongoChangeSetRecords.INDEXES),
@@ -284,6 +296,8 @@ class MongoContentRecords:
             (decisions_collection, MongoReviewDecisionRecords.INDEXES),
             (comments_collection, MongoCommentRecords.INDEXES),
             (issues_collection, MongoIssueRecords.INDEXES),
+            (candidates_collection, MongoTermCandidateRecords.INDEXES),
+            (marks_collection, MongoReviewMarkRecords.INDEXES),
         )
         self.collections: Final = MongoCollectionRecords(collections_collection)
         self.item_locations: Final = MongoItemLocations(
@@ -295,6 +309,8 @@ class MongoContentRecords:
         self.review_decisions: Final = MongoReviewDecisionRecords(decisions_collection)
         self.comments: Final = MongoCommentRecords(comments_collection)
         self.issues: Final = MongoIssueRecords(issues_collection)
+        self.term_candidates: Final = MongoTermCandidateRecords(candidates_collection)
+        self.review_marks: Final = MongoReviewMarkRecords(marks_collection)
         self._ready: Final = asyncio.Event()
         self._ready_lock: Final = asyncio.Lock()
 

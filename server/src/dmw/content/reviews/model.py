@@ -62,11 +62,14 @@ class OpenFindings:
     not_runnable_check_ids: tuple[str, ...]
     conflict_check_missing: bool
     conflict_finding_count: int
+    open_candidate_count: int = 0
+    """Open candidate proposals at or above the review threshold (curation-ui.md CU-6)."""
 
     @property
     def any(self) -> bool:
         return (
-            self.check_run_missing
+            self.open_candidate_count > 0
+            or self.check_run_missing
             or self.conflict_check_missing
             or bool(self.failing_check_ids)
             or bool(self.not_runnable_check_ids)
@@ -82,6 +85,23 @@ class MergeAcknowledgement:
     conflict_check_id: ConflictCheckId | None
     note: str
     open_findings: OpenFindings
+
+
+class VersionBump(StrEnum):
+    """How big the merged change is, as v1 asked at publish (built provisionally)."""
+
+    MAJOR = "major"
+    MINOR = "minor"
+    PATCH = "patch"
+
+
+@dataclass(frozen=True, slots=True)
+class ReleaseNote:
+    """What a merge says to readers of the model's history: a changelog line and how big
+    the change is (v1's publish dialog). Optional; the merge reason stays the record."""
+
+    note: str
+    version_bump: VersionBump | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +120,8 @@ class ReviewDecision:
     """Module A's IDs of the curator assignments that let the reviewer decide (Q-67). The
     decision keeps counting after one is removed; A's permission history tells who
     granted it and when. Empty where no curation was needed."""
+    release: ReleaseNote | None = None
+    """For a merge: its release note, if the curator wrote one."""
 
 
 @dataclass(frozen=True, slots=True)

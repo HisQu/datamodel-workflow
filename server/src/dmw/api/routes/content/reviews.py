@@ -113,6 +113,7 @@ async def merge(change_set_id: str, body: MergeRequestBody, caller: Caller) -> R
         actor=caller.principal.user_id,
         reviewer_grants=await caller.curation_grants_for(project_id, tuple(covered)),
         project_is_shared=await caller.project_is_shared(project_id),
+        release=body.release(),
     )
     return ReviewViewBody.of(view)
 

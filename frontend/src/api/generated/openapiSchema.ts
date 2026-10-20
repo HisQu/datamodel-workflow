@@ -1125,6 +1125,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/change-sets/{change_set_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Possible duplicates of the terms the change set adds, with their evidence */
+        get: operations["list_candidates_api_content_change_sets__change_set_id__candidates_get"];
+        put?: never;
+        /** Propose that a term the change set adds may duplicate an existing one */
+        post: operations["propose_candidate_api_content_change_sets__change_set_id__candidates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/change-sets/{change_set_id}/candidates/{candidate_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep the new term, merge it into the existing one, or drop it: one commit */
+        post: operations["resolve_candidate_api_content_change_sets__change_set_id__candidates__candidate_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/change-sets/{change_set_id}/candidates/{candidate_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss a proposal: the new term is no duplicate of the target */
+        post: operations["dismiss_candidate_api_content_change_sets__change_set_id__candidates__candidate_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/change-sets/{change_set_id}/term-renames": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rename a term's IRI in every module and in the change set's own items */
+        post: operations["rename_term_api_content_change_sets__change_set_id__term_renames_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/change-sets/{change_set_id}/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The change set's review units at its head, and the marks on them */
+        get: operations["list_units_api_content_change_sets__change_set_id__units_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/change-sets/{change_set_id}/marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark one review unit OK or needing change at the head, or clear the mark */
+        put: operations["mark_unit_api_content_change_sets__change_set_id__marks_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/discussion": {
         parameters: {
             query?: never;
@@ -3082,6 +3185,42 @@ export interface components {
             /** Tool */
             tool: string;
         };
+        /** CandidateListingBody */
+        CandidateListingBody: {
+            /** Head */
+            head: string;
+            /** Candidates */
+            candidates: components["schemas"]["CandidateViewBody"][];
+            /** Modules */
+            modules: components["schemas"]["ModuleSummaryBody"][];
+        };
+        /** CandidateResolutionBody */
+        CandidateResolutionBody: {
+            candidate: components["schemas"]["TermCandidateBody"];
+            change_set: components["schemas"]["ChangeSetViewBody"];
+        };
+        /**
+         * CandidateSourceKind
+         * @enum {string}
+         */
+        CandidateSourceKind: "builtin_lexical" | "tool_run" | "agent_turn" | "person";
+        /**
+         * CandidateState
+         * @enum {string}
+         */
+        CandidateState: "open" | "resolved" | "superseded" | "dismissed";
+        /** CandidateViewBody */
+        CandidateViewBody: {
+            candidate: components["schemas"]["TermCandidateBody"];
+            term_summary: components["schemas"]["TermSummaryBody"] | null;
+            target_summary: components["schemas"]["TermSummaryBody"] | null;
+            /** Fields */
+            fields: components["schemas"]["FieldComparisonBody"][];
+            /** Needs Resolution */
+            needs_resolution: boolean;
+            /** Suggests Merge */
+            suggests_merge: boolean;
+        };
         /**
          * CannotRunReason
          * @enum {string}
@@ -4304,6 +4443,13 @@ export interface components {
             comment: string;
             acknowledgement: components["schemas"]["AcknowledgementRecordBody"] | null;
             /**
+             * Release Note
+             * @description For a merge: its release note.
+             * @default
+             */
+            release_note: string;
+            version_bump?: components["schemas"]["VersionBump"] | null;
+            /**
              * At
              * Format: date-time
              */
@@ -4477,6 +4623,11 @@ export interface components {
              */
             issues: components["schemas"]["IssueBody"][];
         };
+        /** DismissCandidateBody */
+        DismissCandidateBody: {
+            /** Reason */
+            reason: string;
+        };
         /** DmwToolBody */
         DmwToolBody: {
             /** Name */
@@ -4598,6 +4749,17 @@ export interface components {
             /** Equals */
             equals: boolean | number | string;
         };
+        /** EvidenceBody */
+        EvidenceBody: {
+            kind: components["schemas"]["EvidenceKind"];
+            /** Text */
+            text: string;
+        };
+        /**
+         * EvidenceKind
+         * @enum {string}
+         */
+        EvidenceKind: "lexical" | "semantic" | "structural" | "usage" | "rationale";
         /**
          * ExampleInclusion
          * @enum {string}
@@ -4893,6 +5055,39 @@ export interface components {
             maximum_examples: number;
             /** Include Notes */
             include_notes: boolean;
+        };
+        /**
+         * FieldAction
+         * @description v1's add, replace and reject per predicate (CU-6, field choices).
+         * @enum {string}
+         */
+        FieldAction: "add" | "replace" | "skip";
+        /** FieldChoiceBody */
+        FieldChoiceBody: {
+            /** Predicate */
+            predicate: string;
+            action: components["schemas"]["FieldAction"];
+        };
+        /** FieldComparisonBody */
+        FieldComparisonBody: {
+            /** Predicate */
+            predicate: string;
+            /** Term Values */
+            term_values: components["schemas"]["FieldValueBody"][];
+            /** Target Values */
+            target_values: components["schemas"]["FieldValueBody"][];
+            /** Differs */
+            differs: boolean;
+            default_action: components["schemas"]["FieldAction"];
+        };
+        /** FieldValueBody */
+        FieldValueBody: {
+            /** Text */
+            text: string;
+            /** Language */
+            language: string | null;
+            /** Is Iri */
+            is_iri: boolean;
         };
         /**
          * FileChangeKind
@@ -5941,6 +6136,32 @@ export interface components {
             password: string;
             transport: components["schemas"]["SessionTransport"];
         };
+        /** MarkRequestBody */
+        MarkRequestBody: {
+            /**
+             * Head
+             * @description The head the reviewer saw.
+             */
+            head: string;
+            /**
+             * Unit Key
+             * @description A unit key of the head.
+             */
+            unit_key: string;
+            /** Verdict */
+            verdict: components["schemas"]["MarkVerdict"] | "cleared";
+            /**
+             * Note
+             * @description Required for needs_change.
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * MarkVerdict
+         * @enum {string}
+         */
+        MarkVerdict: "ok" | "needs_change";
         /** McpTransports */
         McpTransports: {
             /** Http */
@@ -5988,6 +6209,14 @@ export interface components {
             reason: string;
             /** @description Required when checks fail, did not run, or conflicts were found (R-3). */
             acknowledgement?: components["schemas"]["AcknowledgementBody"] | null;
+            /**
+             * Release Note
+             * @description A changelog line for the model's history (v1's publish message).
+             * @default
+             */
+            release_note: string;
+            /** @description How big the change is: major, minor or patch. */
+            version_bump?: components["schemas"]["VersionBump"] | null;
         };
         /**
          * MessageLocale
@@ -6040,6 +6269,13 @@ export interface components {
          * @enum {string}
          */
         ModelUse: "none" | "embedding";
+        /** ModuleSummaryBody */
+        ModuleSummaryBody: {
+            /** Item Id */
+            item_id: string;
+            /** Name */
+            name: string;
+        };
         /** NumberParameter */
         NumberParameter: {
             /**
@@ -6161,6 +6397,12 @@ export interface components {
             conflict_check_missing: boolean;
             /** Conflict Finding Count */
             conflict_finding_count: number;
+            /**
+             * Open Candidate Count
+             * @description Open possible duplicates at or above the review threshold.
+             * @default 0
+             */
+            open_candidate_count: number;
             /** Needs Acknowledgement */
             needs_acknowledgement: boolean;
         };
@@ -6684,6 +6926,32 @@ export interface components {
             name: components["schemas"]["ItemName"];
         };
         /**
+         * ProposeCandidateBody
+         * @description A person's proposal that a new term may duplicate an existing one.
+         */
+        ProposeCandidateBody: {
+            /**
+             * Head
+             * @description The head the person saw.
+             */
+            head: string;
+            /**
+             * Term
+             * @description The IRI of a term the change set adds.
+             */
+            term: string;
+            /**
+             * Target
+             * @description The IRI of an existing term.
+             */
+            target: string;
+            /**
+             * Rationale
+             * @default
+             */
+            rationale: string;
+        };
+        /**
          * ProposeOutput
          * @description Propose output `output` in a change set when the run completes.
          */
@@ -7003,6 +7271,24 @@ export interface components {
              */
             based_on?: string | null;
         };
+        /** RenameTermBody */
+        RenameTermBody: {
+            /**
+             * Expected Head
+             * @description The head the curator saw.
+             */
+            expected_head: string;
+            /**
+             * Term
+             * @description The IRI of a term declared at the head.
+             */
+            term: string;
+            /**
+             * New Iri
+             * @description An IRI no term has yet.
+             */
+            new_iri: string;
+        };
         /** ReplaceItemBody */
         ReplaceItemBody: {
             /**
@@ -7074,6 +7360,74 @@ export interface components {
          * @enum {string}
          */
         RequirementOutcome: "met" | "not_met" | "unknown";
+        /** ResolutionBody */
+        ResolutionBody: {
+            kind: components["schemas"]["ResolutionKind"];
+            /** Field Choices */
+            field_choices: components["schemas"]["FieldChoiceBody"][];
+            /** Narrower */
+            narrower: boolean;
+            /** Module */
+            module: string | null;
+            /** Reason */
+            reason: string;
+            /** Target */
+            target: string;
+            /** Resolved Head */
+            resolved_head: string;
+            /** Result Head */
+            result_head: string | null;
+            /** Items */
+            items: components["schemas"]["RewrittenItemBody"][];
+            /** Dropped Triples */
+            dropped_triples: string[];
+            /** Dropped Triple Count */
+            dropped_triple_count: number;
+            /** Field Outcomes */
+            field_outcomes: components["schemas"]["FieldChoiceBody"][];
+            /** Actor */
+            actor: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /**
+         * ResolutionKind
+         * @enum {string}
+         */
+        ResolutionKind: "keep_new" | "merge_into" | "drop_new";
+        /** ResolveCandidateBody */
+        ResolveCandidateBody: {
+            /**
+             * Expected Head
+             * @description The head the curator saw; a newer one is refused.
+             */
+            expected_head: string;
+            kind: components["schemas"]["ResolutionKind"];
+            /**
+             * Field Choices
+             * @description For merge_into, per predicate; others take the configured defaults.
+             */
+            field_choices?: components["schemas"]["FieldChoiceBody"][];
+            /**
+             * Narrower
+             * @description For keep_new: make it a narrower term of the target.
+             * @default false
+             */
+            narrower: boolean;
+            /**
+             * Module
+             * @description For keep_new: the ontology module the term moves into.
+             */
+            module?: string | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /** ResolvedCapabilityBody */
         ResolvedCapabilityBody: {
             /** Key */
@@ -7126,6 +7480,28 @@ export interface components {
          * @enum {string}
          */
         ReviewListView: "open" | "to_review" | "merged";
+        /** ReviewMarkBody */
+        ReviewMarkBody: {
+            /** Reviewer */
+            reviewer: string;
+            /** Unit Key */
+            unit_key: string;
+            verdict: components["schemas"]["MarkVerdict"];
+            /** Comment Id */
+            comment_id: string | null;
+            /** Head */
+            head: string;
+            /**
+             * Current
+             * @description It counts at the shown head: same head or same digest.
+             */
+            current: boolean;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
         /**
          * ReviewOutputResponse
          * @description The participant confirms or edits the structured input `input`.
@@ -7154,6 +7530,27 @@ export interface components {
             /** Caller Can Merge */
             caller_can_merge: boolean;
         };
+        /** ReviewUnitBody */
+        ReviewUnitBody: {
+            /** Key */
+            key: string;
+            kind: components["schemas"]["UnitKind"];
+            /** Digest */
+            digest: string;
+            /** Items */
+            items: components["schemas"]["UnitItemBody"][];
+            change: components["schemas"]["UnitChange"] | null;
+            /** Term */
+            term: string | null;
+            /** Added Triples */
+            added_triples: string[];
+            /** Removed Triples */
+            removed_triples: string[];
+            /** Added Count */
+            added_count: number;
+            /** Removed Count */
+            removed_count: number;
+        };
         /** ReviewViewBody */
         ReviewViewBody: {
             review: components["schemas"]["ChangeSetViewBody"];
@@ -7165,6 +7562,21 @@ export interface components {
             decisions: components["schemas"]["DecisionBody"][];
             summary: components["schemas"]["ReviewSummaryBody"];
             open_findings: components["schemas"]["OpenFindingsBody"];
+        };
+        /** RewrittenItemBody */
+        RewrittenItemBody: {
+            /** Item Id */
+            item_id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Rewritten Uses */
+            rewritten_uses: number;
+            /** Removed Triples */
+            removed_triples: number;
+            /** Added Triples */
+            added_triples: number;
         };
         /**
          * RoleItemSelector
@@ -7273,6 +7685,17 @@ export interface components {
             document_key: string;
             /** Segment Path */
             segment_path: string | null;
+        };
+        /** ScoresBody */
+        ScoresBody: {
+            /** Total */
+            total: number;
+            /** Lexical */
+            lexical?: number | null;
+            /** Semantic */
+            semantic?: number | null;
+            /** Structural */
+            structural?: number | null;
         };
         /** SearchHitBody */
         SearchHitBody: {
@@ -7590,6 +8013,14 @@ export interface components {
             /** Rows */
             rows: (string | null)[][];
         };
+        /** SourceBody */
+        SourceBody: {
+            kind: components["schemas"]["CandidateSourceKind"];
+            /** Thread Entry */
+            thread_entry: string | null;
+            /** Person */
+            person: string | null;
+        };
         SourceScope: components["schemas"]["CorpusScope"] | components["schemas"]["DocumentsScope"] | components["schemas"]["MetadataScope"] | components["schemas"]["SegmentsScope"] | components["schemas"]["SegmentRefsScope"] | components["schemas"]["UnionScope"] | components["schemas"]["IntersectionScope"] | components["schemas"]["ExceptScope"] | components["schemas"]["ItemsScope"] | components["schemas"]["TermsScope"];
         /**
          * SourceScopeSelector
@@ -7656,6 +8087,19 @@ export interface components {
             session: components["schemas"]["SessionBody"];
             /** Session Token */
             session_token: string | null;
+        };
+        /** StateChangeBody */
+        StateChangeBody: {
+            state: components["schemas"]["CandidateState"];
+            /** Actor */
+            actor: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * StatementBody
@@ -7878,6 +8322,28 @@ export interface components {
             /** Triggers */
             triggers: components["schemas"]["TriggerEvidenceBody"][];
         };
+        /** TermCandidateBody */
+        TermCandidateBody: {
+            /** Candidate Id */
+            candidate_id: string;
+            /** Change Set Id */
+            change_set_id: string;
+            /** Found At Head */
+            found_at_head: string;
+            /** Term */
+            term: string;
+            /** Target */
+            target: string;
+            scores: components["schemas"]["ScoresBody"];
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceBody"][];
+            /** Sources */
+            sources: components["schemas"]["SourceBody"][];
+            state: components["schemas"]["CandidateState"];
+            resolution: components["schemas"]["ResolutionBody"] | null;
+            /** History */
+            history: components["schemas"]["StateChangeBody"][];
+        };
         /** TermCardBody */
         TermCardBody: {
             /** Iri */
@@ -8018,6 +8484,19 @@ export interface components {
              * @description The modules holding the triple (VersionRefs).
              */
             modules: string[];
+        };
+        /** TermSummaryBody */
+        TermSummaryBody: {
+            /** Iri */
+            iri: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string | null;
+            /** Module */
+            module: string;
+            /** Module Name */
+            module_name: string;
         };
         /** TermUsageBody */
         TermUsageBody: {
@@ -9060,6 +9539,23 @@ export interface components {
             /** Union */
             union: components["schemas"]["SourceScope"][];
         };
+        /**
+         * UnitChange
+         * @enum {string}
+         */
+        UnitChange: "added" | "changed" | "removed";
+        /** UnitItemBody */
+        UnitItemBody: {
+            /** Kind */
+            kind: string;
+            /** Item Id */
+            item_id: string;
+        };
+        /**
+         * UnitKind
+         * @enum {string}
+         */
+        UnitKind: "conversation" | "term" | "item" | "affected" | "check";
         /** UnitPage */
         UnitPage: {
             /** Scope Digest */
@@ -9083,6 +9579,15 @@ export interface components {
             text_sha256: string;
             /** Source Map */
             source_map?: null;
+        };
+        /** UnitsBody */
+        UnitsBody: {
+            /** Head */
+            head: string;
+            /** Units */
+            units: components["schemas"]["ReviewUnitBody"][];
+            /** Marks */
+            marks: components["schemas"]["ReviewMarkBody"][];
         };
         /** UsageBody */
         UsageBody: {
@@ -9209,6 +9714,12 @@ export interface components {
          */
         ValueKind: "text" | "choice" | "annotations" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import";
         VariableName: string;
+        /**
+         * VersionBump
+         * @description How big the merged change is, as v1 asked at publish (built provisionally).
+         * @enum {string}
+         */
+        VersionBump: "major" | "minor" | "patch";
         /** VersionRequestBody */
         VersionRequestBody: {
             /**
@@ -15216,6 +15727,700 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_candidates_api_content_change_sets__change_set_id__candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateListingBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    propose_candidate_api_content_change_sets__change_set_id__candidates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeCandidateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermCandidateBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `review_decision_stale` (the head or the runs moved; read it again), `review_approvals_missing`, `review_acknowledgement_required`, `illegal_state_transition` or `change_set_merge_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    resolve_candidate_api_content_change_sets__change_set_id__candidates__candidate_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveCandidateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateResolutionBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `review_decision_stale` (the head or the runs moved; read it again), `review_approvals_missing`, `review_acknowledgement_required`, `illegal_state_transition` or `change_set_merge_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    dismiss_candidate_api_content_change_sets__change_set_id__candidates__candidate_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissCandidateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermCandidateBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    rename_term_api_content_change_sets__change_set_id__term_renames_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameTermBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeSetViewBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `review_decision_stale` (the head or the runs moved; read it again), `review_approvals_missing`, `review_acknowledgement_required`, `illegal_state_transition` or `change_set_merge_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_units_api_content_change_sets__change_set_id__units_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitsBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    mark_unit_api_content_change_sets__change_set_id__marks_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitsBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `review_decision_stale` (the head or the runs moved; read it again), `review_approvals_missing`, `review_acknowledgement_required`, `illegal_state_transition` or `change_set_merge_conflict`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed` or `invalid_value`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Unexpected server error. */

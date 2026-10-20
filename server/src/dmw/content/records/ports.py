@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.content.candidates.model import CandidateId, TermCandidate
     from dmw.content.conflicts.model import ConflictCheckRun
     from dmw.content.discussions.model import (
         Comment,
@@ -24,8 +25,9 @@ if TYPE_CHECKING:
     from dmw.content.model.change_sets import ChangeSetRecord, ChangeSetState
     from dmw.content.model.collections import CollectionKind, CollectionRecord
     from dmw.content.model.project_items import CheckRun
+    from dmw.content.reviews.marks import ReviewMark
     from dmw.content.reviews.model import ReviewDecision
-    from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
+    from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 
@@ -99,6 +101,42 @@ class ReviewDecisionRecords(Protocol):
         ...
 
 
+class TermCandidateRecords(Protocol):
+    """Candidate proposals (curation-ui.md CU-6): one per change set, term and target."""
+
+    async def insert(self, candidate: TermCandidate) -> None:
+        """Store a new proposal; `RESOURCE_ALREADY_EXISTS` if its ID, or its change set, term
+        and target, are taken."""
+        ...
+
+    async def find(self, candidate_id: CandidateId) -> TermCandidate | None: ...
+
+    async def list_for(self, change_set_id: ChangeSetId) -> list[TermCandidate]:
+        """The change set's proposals, by term, then target."""
+        ...
+
+    async def replace(self, candidate: TermCandidate) -> None:
+        """Store `candidate` if the stored one has revision `candidate.revision - 1`;
+        otherwise raise `CONTENT_VERSION_CONFLICT` and change nothing."""
+        ...
+
+
+class ReviewMarkRecords(Protocol):
+    """Review marks (curation-ui.md CU-5): one per change set, reviewer and unit."""
+
+    async def store(self, mark: ReviewMark) -> None:
+        """Insert the mark, or replace the reviewer's mark on the same unit."""
+        ...
+
+    async def find(
+        self, change_set_id: ChangeSetId, reviewer: UserId, unit_key: str
+    ) -> ReviewMark | None: ...
+
+    async def list_for(self, change_set_id: ChangeSetId) -> list[ReviewMark]:
+        """The change set's marks, oldest first."""
+        ...
+
+
 class CommentRecords(Protocol):
     async def insert(self, comment: Comment) -> None: ...
 
@@ -150,6 +188,12 @@ class ContentRecords(Protocol):
 
     @property
     def review_decisions(self) -> ReviewDecisionRecords: ...
+
+    @property
+    def term_candidates(self) -> TermCandidateRecords: ...
+
+    @property
+    def review_marks(self) -> ReviewMarkRecords: ...
 
     @property
     def comments(self) -> CommentRecords: ...

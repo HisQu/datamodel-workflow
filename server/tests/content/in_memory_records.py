@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content import (
+        CandidateId,
         ChangeSetRecord,
         ChangeSetState,
         CheckRun,
@@ -26,8 +27,10 @@ if TYPE_CHECKING:
         IssueId,
         IssueState,
         ReviewDecision,
+        ReviewMark,
+        TermCandidate,
     )
-    from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
+    from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
 
@@ -195,6 +198,55 @@ class InMemoryIssueRecords:
         self.issues[issue.issue_id] = issue
 
 
+class InMemoryTermCandidateRecords:
+    def __init__(self) -> None:
+        self.candidates: dict[CandidateId, TermCandidate] = {}
+
+    async def insert(self, candidate: TermCandidate) -> None:
+        taken = any(
+            (stored.change_set_id, stored.term, stored.target)
+            == (candidate.change_set_id, candidate.term, candidate.target)
+            for stored in self.candidates.values()
+        )
+        if candidate.candidate_id in self.candidates or taken:
+            raise DmwError(ErrorCode.RESOURCE_ALREADY_EXISTS, "Taken.")
+        self.candidates[candidate.candidate_id] = candidate
+
+    async def find(self, candidate_id: CandidateId) -> TermCandidate | None:
+        return self.candidates.get(candidate_id)
+
+    async def list_for(self, change_set_id: ChangeSetId) -> list[TermCandidate]:
+        return sorted(
+            (c for c in self.candidates.values() if c.change_set_id == change_set_id),
+            key=lambda c: (c.term, c.target),
+        )
+
+    async def replace(self, candidate: TermCandidate) -> None:
+        stored = self.candidates.get(candidate.candidate_id)
+        if stored is None or stored.revision != candidate.revision - 1:
+            raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, "Moved.")
+        self.candidates[candidate.candidate_id] = candidate
+
+
+class InMemoryReviewMarkRecords:
+    def __init__(self) -> None:
+        self.marks: dict[tuple[ChangeSetId, UserId, str], ReviewMark] = {}
+
+    async def store(self, mark: ReviewMark) -> None:
+        self.marks[mark.change_set_id, mark.reviewer, mark.unit_key] = mark
+
+    async def find(
+        self, change_set_id: ChangeSetId, reviewer: UserId, unit_key: str
+    ) -> ReviewMark | None:
+        return self.marks.get((change_set_id, reviewer, unit_key))
+
+    async def list_for(self, change_set_id: ChangeSetId) -> list[ReviewMark]:
+        return sorted(
+            (m for m in self.marks.values() if m.change_set_id == change_set_id),
+            key=lambda m: m.at,
+        )
+
+
 class InMemoryContentRecords:
     def __init__(self) -> None:
         self._collections = InMemoryCollectionRecords()
@@ -205,6 +257,8 @@ class InMemoryContentRecords:
         self._review_decisions = InMemoryReviewDecisionRecords()
         self._comments = InMemoryCommentRecords()
         self._issues = InMemoryIssueRecords()
+        self._term_candidates = InMemoryTermCandidateRecords()
+        self._review_marks = InMemoryReviewMarkRecords()
 
     @property
     def collections(self) -> InMemoryCollectionRecords:
@@ -229,6 +283,14 @@ class InMemoryContentRecords:
     @property
     def review_decisions(self) -> InMemoryReviewDecisionRecords:
         return self._review_decisions
+
+    @property
+    def term_candidates(self) -> InMemoryTermCandidateRecords:
+        return self._term_candidates
+
+    @property
+    def review_marks(self) -> InMemoryReviewMarkRecords:
+        return self._review_marks
 
     @property
     def comments(self) -> InMemoryCommentRecords:

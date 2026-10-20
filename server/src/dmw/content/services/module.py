@@ -16,6 +16,8 @@ from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.records.mongo import MongoContentRecords
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
+from dmw.content.services.candidate_matching import CandidateMatcher
+from dmw.content.services.candidates import CandidateService
 from dmw.content.services.change_sets import ChangeSetService
 from dmw.content.services.collection_versions import CollectionVersionService
 from dmw.content.services.context import ContentContext
@@ -31,6 +33,7 @@ from dmw.content.services.process_lifecycles import ProcessLifecycleService
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
 from dmw.content.services.project_libraries import ProjectLibraryService
+from dmw.content.services.review_marks import ReviewMarkService
 from dmw.content.services.reviews import ReviewService
 from dmw.content.services.source_scopes import SourceScopeService
 from dmw.content.services.term_alignments import TermAlignmentService
@@ -77,6 +80,10 @@ class ContentModule:
     term_alignments: TermAlignmentService
     reviews: ReviewService
     discussions: DiscussionService
+    candidates: CandidateService
+    """Possible duplicates of new terms, and their resolutions (curation-ui.md CU-6)."""
+    review_marks: ReviewMarkService
+    """Review units and per-unit marks (curation-ui.md CU-2, CU-5)."""
     capability_vocabulary: CapabilityVocabulary
     """The capability keys steps may require and overrides may assert (CAP-5)."""
 
@@ -177,6 +184,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         executable_items_require_second_reviewer=(
             settings.reviews.executable_items_require_second_reviewer
         ),
+        candidates=settings.candidates,
         instance_iris=InstanceIris(iri_base),
         project_curators=project_curators,
         now=now,
@@ -191,7 +199,9 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_content=project_content,
         conflicts=ConflictChecker(context, ontology),
         libraries=project_libraries,
+        candidates=CandidateMatcher(context, ontology),
     )
+    discussions = DiscussionService(context)
     process_items = ProcessItemService(context, project_content, project_libraries)
     return ContentModule(
         corpora=CorpusService(context),
@@ -212,7 +222,16 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         reviews=ReviewService(
             context, change_sets=change_sets, project_change_sets=project_change_sets
         ),
-        discussions=DiscussionService(context),
+        discussions=discussions,
+        candidates=CandidateService(
+            context, ontology=ontology, project_change_sets=project_change_sets
+        ),
+        review_marks=ReviewMarkService(
+            context,
+            ontology=ontology,
+            project_change_sets=project_change_sets,
+            discussions=discussions,
+        ),
         capability_vocabulary=context.item_files.capability_vocabulary,
     )
 

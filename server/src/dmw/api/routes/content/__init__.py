@@ -10,6 +10,7 @@ from dmw.api.routes.content.change_sets import change_sets_router
 from dmw.api.routes.content.content_reads import content_reads_router
 from dmw.api.routes.content.corpora import corpora_router
 from dmw.api.routes.content.corpus_change_sets import corpus_change_sets_router
+from dmw.api.routes.content.curation import curation_router
 from dmw.api.routes.content.discussions import discussions_router
 from dmw.api.routes.content.ontology import ontology_router
 from dmw.api.routes.content.process_graphs import process_graphs_router
@@ -27,6 +28,7 @@ CONTENT_ROUTERS: Final = (
     question_imports_router,
     corpus_change_sets_router,
     reviews_router,
+    curation_router,
     discussions_router,
     workflow_saves_router,
     content_reads_router,

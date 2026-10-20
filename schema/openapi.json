@@ -7436,6 +7436,866 @@
         }
       }
     },
+    "/api/content/change-sets/{change_set_id}/candidates": {
+      "get": {
+        "tags": [
+          "curation"
+        ],
+        "summary": "Possible duplicates of the terms the change set adds, with their evidence",
+        "operationId": "list_candidates_api_content_change_sets__change_set_id__candidates_get",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateListingBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "curation"
+        ],
+        "summary": "Propose that a term the change set adds may duplicate an existing one",
+        "operationId": "propose_candidate_api_content_change_sets__change_set_id__candidates_post",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeCandidateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermCandidateBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`review_decision_stale` (the head or the runs moved; read it again), `review_approvals_missing`, `review_acknowledgement_required`, `illegal_state_transition` or `change_set_merge_conflict`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed` or `invalid_value`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content/change-sets/{change_set_id}/candidates/{candidate_id}/resolve": {
+      "post": {
+        "tags": [
+          "curation"
+        ],
+        "summary": "Keep the new term, merge it into the existing one, or drop it: one commit",
+        "operationId": "resolve_candidate_api_content_change_sets__change_set_id__candidates__candidate_id__resolve_post",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          },
+          {
+            "name": "candidate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Candidate Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveCandidateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateResolutionBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`review_decision_stale` (the head or the runs moved; read it again), `review_approvals_missing`, `review_acknowledgement_required`, `illegal_state_transition` or `change_set_merge_conflict`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed` or `invalid_value`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content/change-sets/{change_set_id}/candidates/{candidate_id}/dismiss": {
+      "post": {
+        "tags": [
+          "curation"
+        ],
+        "summary": "Dismiss a proposal: the new term is no duplicate of the target",
+        "operationId": "dismiss_candidate_api_content_change_sets__change_set_id__candidates__candidate_id__dismiss_post",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          },
+          {
+            "name": "candidate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Candidate Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissCandidateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermCandidateBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content/change-sets/{change_set_id}/term-renames": {
+      "post": {
+        "tags": [
+          "curation"
+        ],
+        "summary": "Rename a term's IRI in every module and in the change set's own items",
+        "operationId": "rename_term_api_content_change_sets__change_set_id__term_renames_post",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameTermBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeSetViewBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`review_decision_stale` (the head or the runs moved; read it again), `review_approvals_missing`, `review_acknowledgement_required`, `illegal_state_transition` or `change_set_merge_conflict`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed` or `invalid_value`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content/change-sets/{change_set_id}/units": {
+      "get": {
+        "tags": [
+          "curation"
+        ],
+        "summary": "The change set's review units at its head, and the marks on them",
+        "operationId": "list_units_api_content_change_sets__change_set_id__units_get",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitsBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content/change-sets/{change_set_id}/marks": {
+      "put": {
+        "tags": [
+          "curation"
+        ],
+        "summary": "Mark one review unit OK or needing change at the head, or clear the mark",
+        "operationId": "mark_unit_api_content_change_sets__change_set_id__marks_put",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkRequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitsBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`review_decision_stale` (the head or the runs moved; read it again), `review_approvals_missing`, `review_acknowledgement_required`, `illegal_state_transition` or `change_set_merge_conflict`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed` or `invalid_value`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/discussion": {
       "get": {
         "tags": [
@@ -18382,6 +19242,126 @@
         ],
         "title": "BundledTool"
       },
+      "CandidateListingBody": {
+        "properties": {
+          "head": {
+            "type": "string",
+            "title": "Head"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateViewBody"
+            },
+            "type": "array",
+            "title": "Candidates"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleSummaryBody"
+            },
+            "type": "array",
+            "title": "Modules"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "head",
+          "candidates",
+          "modules"
+        ],
+        "title": "CandidateListingBody"
+      },
+      "CandidateResolutionBody": {
+        "properties": {
+          "candidate": {
+            "$ref": "#/components/schemas/TermCandidateBody"
+          },
+          "change_set": {
+            "$ref": "#/components/schemas/ChangeSetViewBody"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "candidate",
+          "change_set"
+        ],
+        "title": "CandidateResolutionBody"
+      },
+      "CandidateSourceKind": {
+        "type": "string",
+        "enum": [
+          "builtin_lexical",
+          "tool_run",
+          "agent_turn",
+          "person"
+        ],
+        "title": "CandidateSourceKind"
+      },
+      "CandidateState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "resolved",
+          "superseded",
+          "dismissed"
+        ],
+        "title": "CandidateState"
+      },
+      "CandidateViewBody": {
+        "properties": {
+          "candidate": {
+            "$ref": "#/components/schemas/TermCandidateBody"
+          },
+          "term_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermSummaryBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermSummaryBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldComparisonBody"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "needs_resolution": {
+            "type": "boolean",
+            "title": "Needs Resolution"
+          },
+          "suggests_merge": {
+            "type": "boolean",
+            "title": "Suggests Merge"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "candidate",
+          "term_summary",
+          "target_summary",
+          "fields",
+          "needs_resolution",
+          "suggests_merge"
+        ],
+        "title": "CandidateViewBody"
+      },
       "CannotRunReason": {
         "type": "string",
         "enum": [
@@ -21556,6 +22536,22 @@
               }
             ]
           },
+          "release_note": {
+            "type": "string",
+            "title": "Release Note",
+            "description": "For a merge: its release note.",
+            "default": ""
+          },
+          "version_bump": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VersionBump"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "at": {
             "type": "string",
             "format": "date-time",
@@ -21911,6 +22907,22 @@
           "issues"
         ],
         "title": "DiscussionBody"
+      },
+      "DismissCandidateBody": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "DismissCandidateBody"
       },
       "DmwToolBody": {
         "properties": {
@@ -22350,6 +23362,37 @@
           "equals"
         ],
         "title": "EqualsRequirement"
+      },
+      "EvidenceBody": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/EvidenceKind"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "EvidenceBody"
+      },
+      "EvidenceKind": {
+        "type": "string",
+        "enum": [
+          "lexical",
+          "semantic",
+          "structural",
+          "usage",
+          "rationale"
+        ],
+        "title": "EvidenceKind"
       },
       "ExampleInclusion": {
         "type": "string",
@@ -23081,6 +24124,105 @@
         ],
         "title": "FewShotExamplesSelector",
         "description": "Few-shot examples (vector-search.md V-7, Q-69). As text, each example is a block\nwith its input text, its expected output graph and, if `include_notes`, its notes;\ncompaction drops the notes, then examples from the end. As a tool input value, one\n`text_units` unit per example: its `VersionRef` and its input text."
+      },
+      "FieldAction": {
+        "type": "string",
+        "enum": [
+          "add",
+          "replace",
+          "skip"
+        ],
+        "title": "FieldAction",
+        "description": "v1's add, replace and reject per predicate (CU-6, field choices)."
+      },
+      "FieldChoiceBody": {
+        "properties": {
+          "predicate": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Predicate"
+          },
+          "action": {
+            "$ref": "#/components/schemas/FieldAction"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "predicate",
+          "action"
+        ],
+        "title": "FieldChoiceBody"
+      },
+      "FieldComparisonBody": {
+        "properties": {
+          "predicate": {
+            "type": "string",
+            "title": "Predicate"
+          },
+          "term_values": {
+            "items": {
+              "$ref": "#/components/schemas/FieldValueBody"
+            },
+            "type": "array",
+            "title": "Term Values"
+          },
+          "target_values": {
+            "items": {
+              "$ref": "#/components/schemas/FieldValueBody"
+            },
+            "type": "array",
+            "title": "Target Values"
+          },
+          "differs": {
+            "type": "boolean",
+            "title": "Differs"
+          },
+          "default_action": {
+            "$ref": "#/components/schemas/FieldAction"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "predicate",
+          "term_values",
+          "target_values",
+          "differs",
+          "default_action"
+        ],
+        "title": "FieldComparisonBody"
+      },
+      "FieldValueBody": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "is_iri": {
+            "type": "boolean",
+            "title": "Is Iri"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "language",
+          "is_iri"
+        ],
+        "title": "FieldValueBody"
       },
       "FileChangeKind": {
         "type": "string",
@@ -25902,6 +27044,57 @@
         ],
         "title": "LoginBody"
       },
+      "MarkRequestBody": {
+        "properties": {
+          "head": {
+            "type": "string",
+            "title": "Head",
+            "description": "The head the reviewer saw."
+          },
+          "unit_key": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Unit Key",
+            "description": "A unit key of the head."
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarkVerdict"
+              },
+              {
+                "type": "string",
+                "const": "cleared"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "description": "Required for needs_change.",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "head",
+          "unit_key",
+          "verdict"
+        ],
+        "title": "MarkRequestBody"
+      },
+      "MarkVerdict": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "needs_change"
+        ],
+        "title": "MarkVerdict"
+      },
       "McpTransports": {
         "properties": {
           "http": {
@@ -26043,6 +27236,24 @@
               }
             ],
             "description": "Required when checks fail, did not run, or conflicts were found (R-3)."
+          },
+          "release_note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Release Note",
+            "description": "A changelog line for the model's history (v1's publish message).",
+            "default": ""
+          },
+          "version_bump": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VersionBump"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How big the change is: major, minor or patch."
           }
         },
         "additionalProperties": false,
@@ -26148,6 +27359,25 @@
           "embedding"
         ],
         "title": "ModelUse"
+      },
+      "ModuleSummaryBody": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "item_id",
+          "name"
+        ],
+        "title": "ModuleSummaryBody"
       },
       "NumberParameter": {
         "properties": {
@@ -26445,6 +27675,12 @@
           "conflict_finding_count": {
             "type": "integer",
             "title": "Conflict Finding Count"
+          },
+          "open_candidate_count": {
+            "type": "integer",
+            "title": "Open Candidate Count",
+            "description": "Open possible duplicates at or above the review threshold.",
+            "default": 0
           },
           "needs_acknowledgement": {
             "type": "boolean",
@@ -27897,6 +29133,42 @@
         "title": "ProposalTarget",
         "description": "An item of project content: a new one, or a new version of a named one."
       },
+      "ProposeCandidateBody": {
+        "properties": {
+          "head": {
+            "type": "string",
+            "title": "Head",
+            "description": "The head the person saw."
+          },
+          "term": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Term",
+            "description": "The IRI of a term the change set adds."
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Target",
+            "description": "The IRI of an existing term."
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Rationale",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "head",
+          "term",
+          "target"
+        ],
+        "title": "ProposeCandidateBody",
+        "description": "A person's proposal that a new term may duplicate an existing one."
+      },
       "ProposeOutput": {
         "properties": {
           "output": {
@@ -28611,6 +29883,36 @@
         ],
         "title": "RemoveItemBody"
       },
+      "RenameTermBody": {
+        "properties": {
+          "expected_head": {
+            "type": "string",
+            "title": "Expected Head",
+            "description": "The head the curator saw."
+          },
+          "term": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Term",
+            "description": "The IRI of a term declared at the head."
+          },
+          "new_iri": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "New Iri",
+            "description": "An IRI no term has yet."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_head",
+          "term",
+          "new_iri"
+        ],
+        "title": "RenameTermBody"
+      },
       "ReplaceItemBody": {
         "properties": {
           "operation": {
@@ -28853,6 +30155,171 @@
         ],
         "title": "RequirementOutcome"
       },
+      "ResolutionBody": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ResolutionKind"
+          },
+          "field_choices": {
+            "items": {
+              "$ref": "#/components/schemas/FieldChoiceBody"
+            },
+            "type": "array",
+            "title": "Field Choices"
+          },
+          "narrower": {
+            "type": "boolean",
+            "title": "Narrower"
+          },
+          "module": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "resolved_head": {
+            "type": "string",
+            "title": "Resolved Head"
+          },
+          "result_head": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Head"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RewrittenItemBody"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "dropped_triples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dropped Triples"
+          },
+          "dropped_triple_count": {
+            "type": "integer",
+            "title": "Dropped Triple Count"
+          },
+          "field_outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/FieldChoiceBody"
+            },
+            "type": "array",
+            "title": "Field Outcomes"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "field_choices",
+          "narrower",
+          "module",
+          "reason",
+          "target",
+          "resolved_head",
+          "result_head",
+          "items",
+          "dropped_triples",
+          "dropped_triple_count",
+          "field_outcomes",
+          "actor",
+          "at"
+        ],
+        "title": "ResolutionBody"
+      },
+      "ResolutionKind": {
+        "type": "string",
+        "enum": [
+          "keep_new",
+          "merge_into",
+          "drop_new"
+        ],
+        "title": "ResolutionKind"
+      },
+      "ResolveCandidateBody": {
+        "properties": {
+          "expected_head": {
+            "type": "string",
+            "title": "Expected Head",
+            "description": "The head the curator saw; a newer one is refused."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ResolutionKind"
+          },
+          "field_choices": {
+            "items": {
+              "$ref": "#/components/schemas/FieldChoiceBody"
+            },
+            "type": "array",
+            "title": "Field Choices",
+            "description": "For merge_into, per predicate; others take the configured defaults."
+          },
+          "narrower": {
+            "type": "boolean",
+            "title": "Narrower",
+            "description": "For keep_new: make it a narrower term of the target.",
+            "default": false
+          },
+          "module": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Module",
+            "description": "For keep_new: the ontology module the term moves into."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_head",
+          "kind"
+        ],
+        "title": "ResolveCandidateBody"
+      },
       "ResolvedCapabilityBody": {
         "properties": {
           "key": {
@@ -29018,6 +30485,58 @@
         ],
         "title": "ReviewListView"
       },
+      "ReviewMarkBody": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer"
+          },
+          "unit_key": {
+            "type": "string",
+            "title": "Unit Key"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/MarkVerdict"
+          },
+          "comment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment Id"
+          },
+          "head": {
+            "type": "string",
+            "title": "Head"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "It counts at the shown head: same head or same digest."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reviewer",
+          "unit_key",
+          "verdict",
+          "comment_id",
+          "head",
+          "current",
+          "at"
+        ],
+        "title": "ReviewMarkBody"
+      },
       "ReviewOutputResponse": {
         "properties": {
           "kind": {
@@ -29083,6 +30602,86 @@
         ],
         "title": "ReviewSummaryBody"
       },
+      "ReviewUnitBody": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/UnitKind"
+          },
+          "digest": {
+            "type": "string",
+            "title": "Digest"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UnitItemBody"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnitChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "term": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term"
+          },
+          "added_triples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added Triples"
+          },
+          "removed_triples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removed Triples"
+          },
+          "added_count": {
+            "type": "integer",
+            "title": "Added Count"
+          },
+          "removed_count": {
+            "type": "integer",
+            "title": "Removed Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "digest",
+          "items",
+          "change",
+          "term",
+          "added_triples",
+          "removed_triples",
+          "added_count",
+          "removed_count"
+        ],
+        "title": "ReviewUnitBody"
+      },
       "ReviewViewBody": {
         "properties": {
           "review": {
@@ -29123,6 +30722,45 @@
           "open_findings"
         ],
         "title": "ReviewViewBody"
+      },
+      "RewrittenItemBody": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rewritten_uses": {
+            "type": "integer",
+            "title": "Rewritten Uses"
+          },
+          "removed_triples": {
+            "type": "integer",
+            "title": "Removed Triples"
+          },
+          "added_triples": {
+            "type": "integer",
+            "title": "Added Triples"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "item_id",
+          "kind",
+          "name",
+          "rewritten_uses",
+          "removed_triples",
+          "added_triples"
+        ],
+        "title": "RewrittenItemBody"
       },
       "RoleItemSelector": {
         "properties": {
@@ -29460,6 +31098,61 @@
           "segment_path"
         ],
         "title": "ScopeUnitBody"
+      },
+      "ScoresBody": {
+        "properties": {
+          "total": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Total"
+          },
+          "lexical": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lexical"
+          },
+          "semantic": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semantic"
+          },
+          "structural": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structural"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total"
+        ],
+        "title": "ScoresBody"
       },
       "SearchHitBody": {
         "properties": {
@@ -30266,6 +31959,43 @@
         "title": "SolutionsExpectedResult",
         "description": "The exact multiset of solutions; terms in N-Triples syntax, `null` for unbound."
       },
+      "SourceBody": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CandidateSourceKind"
+          },
+          "thread_entry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Entry"
+          },
+          "person": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "thread_entry",
+          "person"
+        ],
+        "title": "SourceBody"
+      },
       "SourceScope": {
         "anyOf": [
           {
@@ -30456,6 +32186,42 @@
           "session_token"
         ],
         "title": "StartedSessionBody"
+      },
+      "StateChangeBody": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/CandidateState"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "actor",
+          "at",
+          "reason"
+        ],
+        "title": "StateChangeBody"
       },
       "StatementBody": {
         "properties": {
@@ -31039,6 +32805,83 @@
         ],
         "title": "TermAlignmentBody"
       },
+      "TermCandidateBody": {
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "title": "Candidate Id"
+          },
+          "change_set_id": {
+            "type": "string",
+            "title": "Change Set Id"
+          },
+          "found_at_head": {
+            "type": "string",
+            "title": "Found At Head"
+          },
+          "term": {
+            "type": "string",
+            "title": "Term"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "scores": {
+            "$ref": "#/components/schemas/ScoresBody"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceBody"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceBody"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CandidateState"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResolutionBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/StateChangeBody"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "candidate_id",
+          "change_set_id",
+          "found_at_head",
+          "term",
+          "target",
+          "scores",
+          "evidence",
+          "sources",
+          "state",
+          "resolution",
+          "history"
+        ],
+        "title": "TermCandidateBody"
+      },
       "TermCardBody": {
         "properties": {
           "iri": {
@@ -31430,6 +33273,47 @@
         ],
         "title": "TermStatementBody",
         "description": "One label or definition triple, exactly as stored: what an edit replaces."
+      },
+      "TermSummaryBody": {
+        "properties": {
+          "iri": {
+            "type": "string",
+            "title": "Iri"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "module": {
+            "type": "string",
+            "title": "Module"
+          },
+          "module_name": {
+            "type": "string",
+            "title": "Module Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "iri",
+          "kind",
+          "label",
+          "module",
+          "module_name"
+        ],
+        "title": "TermSummaryBody"
       },
       "TermUsageBody": {
         "properties": {
@@ -34333,6 +36217,45 @@
         ],
         "title": "UnionScope"
       },
+      "UnitChange": {
+        "type": "string",
+        "enum": [
+          "added",
+          "changed",
+          "removed"
+        ],
+        "title": "UnitChange"
+      },
+      "UnitItemBody": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "item_id"
+        ],
+        "title": "UnitItemBody"
+      },
+      "UnitKind": {
+        "type": "string",
+        "enum": [
+          "conversation",
+          "term",
+          "item",
+          "affected",
+          "check"
+        ],
+        "title": "UnitKind"
+      },
       "UnitPage": {
         "properties": {
           "scope_digest": {
@@ -34406,6 +36329,36 @@
           "text_sha256"
         ],
         "title": "UnitText"
+      },
+      "UnitsBody": {
+        "properties": {
+          "head": {
+            "type": "string",
+            "title": "Head"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewUnitBody"
+            },
+            "type": "array",
+            "title": "Units"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewMarkBody"
+            },
+            "type": "array",
+            "title": "Marks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "head",
+          "units",
+          "marks"
+        ],
+        "title": "UnitsBody"
       },
       "UsageBody": {
         "properties": {
@@ -34852,6 +36805,16 @@
       "VariableName": {
         "type": "string",
         "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}$"
+      },
+      "VersionBump": {
+        "type": "string",
+        "enum": [
+          "major",
+          "minor",
+          "patch"
+        ],
+        "title": "VersionBump",
+        "description": "How big the merged change is, as v1 asked at publish (built provisionally)."
       },
       "VersionRequestBody": {
         "properties": {

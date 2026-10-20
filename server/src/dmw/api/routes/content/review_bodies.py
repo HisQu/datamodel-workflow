@@ -16,8 +16,10 @@ from dmw.content import (
     ConflictLevel,
     FindingKind,
     ProjectItemKind,
+    ReleaseNote,
     ReviewDecisionKind,
     TermChangeKind,
+    VersionBump,
 )
 from dmw.kernel.checks import CheckStatus
 
@@ -69,6 +71,19 @@ class MergeRequestBody(_Body):
         default=None,
         description="Required when checks fail, did not run, or conflicts were found (R-3).",
     )
+    release_note: str = Field(
+        default="",
+        max_length=MAXIMUM_NOTE_CHARACTERS,
+        description="A changelog line for the model's history (v1's publish message).",
+    )
+    version_bump: VersionBump | None = Field(
+        default=None, description="How big the change is: major, minor or patch."
+    )
+
+    def release(self) -> ReleaseNote | None:
+        if not self.release_note.strip() and self.version_bump is None:
+            return None
+        return ReleaseNote(note=self.release_note.strip(), version_bump=self.version_bump)
 
 
 class ItemLocationBody(_Body):
@@ -93,6 +108,9 @@ class OpenFindingsBody(_Body):
     not_runnable_check_ids: list[str]
     conflict_check_missing: bool
     conflict_finding_count: int
+    open_candidate_count: int = Field(
+        default=0, description="Open possible duplicates at or above the review threshold."
+    )
     needs_acknowledgement: bool
 
     @classmethod
@@ -103,6 +121,7 @@ class OpenFindingsBody(_Body):
             not_runnable_check_ids=list(findings.not_runnable_check_ids),
             conflict_check_missing=findings.conflict_check_missing,
             conflict_finding_count=findings.conflict_finding_count,
+            open_candidate_count=findings.open_candidate_count,
             needs_acknowledgement=findings.any,
         )
 
@@ -129,6 +148,8 @@ class DecisionBody(_Body):
     )
     comment: str
     acknowledgement: AcknowledgementRecordBody | None
+    release_note: str = Field(default="", description="For a merge: its release note.")
+    version_bump: VersionBump | None = None
     at: datetime
 
     @classmethod
@@ -143,6 +164,8 @@ class DecisionBody(_Body):
             covered_items=_locations(decision.covered_items),
             reviewer_grants=list(decision.reviewer_grants),
             comment=decision.comment,
+            release_note=decision.release.note if decision.release is not None else "",
+            version_bump=decision.release.version_bump if decision.release is not None else None,
             acknowledgement=(
                 None
                 if acknowledgement is None

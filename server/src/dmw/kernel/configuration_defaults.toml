@@ -197,6 +197,31 @@ unused_term_changed = "info"
 # every other item kind.
 executable_items_require_second_reviewer = "when_shared"
 
+[content.candidates]
+# Possible duplicates of the terms a change set adds (docs/components/curation-ui.md CU-6).
+# The built-in lexical matcher proposes a term at proposal_threshold or above, at most
+# maximum_per_term per new term; a shared parent, domain or range adds structural_bonus.
+# Open proposals at review_threshold or above need a resolution or the merge
+# acknowledgement; at suggest_merge_threshold the page suggests merging (v1's 0.92). Bulk
+# "keep new" is offered only below bulk_keep_threshold.
+proposal_threshold = 0.8
+review_threshold = 0.85
+suggest_merge_threshold = 0.92
+bulk_keep_threshold = 0.5
+structural_bonus = 0.05
+maximum_per_term = 3
+# Field choices when merging into an existing term: "add" (labels become alternative
+# labels), "replace" (the target's values in the same languages) or "skip". The target's
+# identity stays unless someone chooses otherwise.
+other_fields = "skip"
+
+[content.candidates.field_defaults]
+"http://www.w3.org/2000/01/rdf-schema#label" = "skip"
+"http://www.w3.org/2004/02/skos/core#prefLabel" = "skip"
+"http://www.w3.org/2004/02/skos/core#definition" = "skip"
+"http://www.w3.org/2004/02/skos/core#altLabel" = "add"
+"http://www.w3.org/2004/02/skos/core#example" = "add"
+
 # The capability vocabulary (capabilities.md CAP-5): the keys steps may require and
 # capability overrides may assert. Facts come from agents, provider listings, probes, turns
 # and reviewed overrides, never from DMW's code. A new capability is one more entry here;
