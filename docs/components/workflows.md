@@ -460,3 +460,150 @@ stand.
 
 None. v1's NER guideline filter and OPA budget fitting are cited as evidence for W-4 and
 W-9; nothing is carried.
+
+## As built: batch runs (FR-WF-5, AUD-59; 2026-10-20)
+
+"Run on many documents": one Workflow version over the documents or segments of a source
+scope, one child Thread per item, on the starter's own connector (C-3, kept by Johannes,
+audit D-1). Code: `server/src/dmw/threads/batches/` (`domain/` pure rules, `persistence/`,
+`service/`), routes `server/src/dmw/api/routes/threads/batches.py`, web app
+`frontend/src/features/batches/`. Built from the brief of 2026-10-20. The shape below did not
+go through `/architect`'s two-candidate round and awaits Johannes's review.
+
+- **The batch only decides which item starts when.** Each child Thread runs its Workflow
+  with its own runner, exactly like a Thread started by hand on that document or segment.
+  The batch reads the child's folded log and moves the item to match. The log stays the
+  truth (T-1); the item is a projection of it.
+- **States.** Batch: `planned → running ⇄ paused → completed | failed | cancelled`.
+  `failed` means "finished, some items failed"; retrying one runs the batch again. Pause
+  reasons:
+  - `requested`: the starter paused it.
+  - `connector_offline`: ends by itself when the connector is back.
+  - `route_blocked`: a refused key or no credit (Q-93).
+  - `repeated_failures`: `pause_after_consecutive_failures` items failed in a row, so a
+    shared problem does not fail the rest. Interruptions of the PC do not count.
+
+  Item: `pending → running ⇄ waiting_for_human → done | failed | cancelled`;
+  `failed → pending` is a retry. Both are kernel `StateMachine`s. Every write is
+  conditional on the state and revision that were read (RC-2).
+- **Identity (RC-1).** An attempt's key `(batch, item index, attempt)` is the child
+  Thread's creation key, so starting the attempt again after a crash finds the same
+  Thread. Inside it, the runner requests each step once (T-7) and the connector accepts
+  each turn ID once (T-11, CN-12). So the key of every paid call is
+  `(batch, item, step, attempt)`, and each item lists its turns with that key. A retry is
+  a new attempt: a new Thread and a new call, only when someone asks. Each chunk has the
+  identity `(batch, chunk number)`. It is written `proposing` before its change set opens,
+  and after a stop it looks for that change set by origin.
+- **Scheduling.** A round runs on the clock (every 2 s, and at startup), after a child's
+  entry, and after each control. No item starts while the connector is offline, its route
+  is blocked or rate-limited, or a backoff holds. Otherwise items start until
+  `concurrency` children have work. `concurrency` is the batch's own setting, or the
+  connector's reported `maximum_concurrent_turns`, capped by
+  `[threads.batches] maximum_concurrency`. Waiting human steps hold no slot. Rounds for
+  one batch never overlap in one process. Across processes the conditional writes keep
+  the records right, but the limit holds per process.
+- **Provider refusals.** A turn refused before any work (`provider_rate_limited`,
+  `provider_insufficient_credits`, `provider_authentication_failed`) requeues its item as
+  a new attempt, up to `maximum_automatic_attempts`. A rate limit holds new starts for
+  `rate_limit_backoff_seconds`; a refused credit or key pauses the batch. Every other
+  failure, and every turn whose provider may have been reached, waits for an explicit
+  retry (T-11).
+- **Route budget (seam).** Before it starts an item, the scheduler asks the `RouteBudget`
+  port when the batch's route may take its next call. Until then the batch holds
+  (`held`, `held_until`): it fails no item and counts no failure, and it waits until the
+  next day if a daily quota is used up. The budget belongs to the route, with one owner:
+  the route's own configuration on the PC, next to its key (audit §9.1). Today every
+  route is unlimited (`UnlimitedRouteBudget`); declaring and reporting the budgets is a
+  follow-up.
+- **Human steps.** `queue`: the item waits as `waiting_for_human` in its child Thread and
+  finishes once answered. `skip` ("review at the end"): the batch skips each waiting human
+  step. To make this possible, a waiting human step that is `in_progress` may now be
+  skipped (FR-WF-4: `in_progress → skipped`, and the request is withdrawn). A step with an
+  open turn still cannot be skipped. If a later step is bound to the skipped step's
+  output, it fails, and its item with it.
+- **Change sets.** `per_item`: each child proposes its annotations as any Thread does
+  (Q-43). `chunked` (`items_per_change_set`): the children propose none of their own
+  (`ProposalGrouping`). Instead the batch proposes the same `dmw-annotation-set/1`
+  artifacts (`annotation_set_edit`, shared with the per-Thread path) as one change set per
+  chunk of done items, with every output entry as its origin, plus one for the rest when
+  the batch finishes. Only content annotations are grouped; knowledge-data outputs and
+  tool proposals keep their own paths.
+- **Scope.** The document and segment forms of V-1's `source_scope@1` are built in module
+  B (`content/corpus/source_scopes.py`, `content.source_scopes.resolve`): `corpus`,
+  `documents` (keys or `VersionRef`s), `metadata`, `segments {type, within}`,
+  `segment_refs`, `union`, `intersection` and `except`. They resolve in reference order,
+  with a digest. The item and term forms are refused until they are built. The batch pins
+  the corpus version, content version and Workflow version, and keeps the scope's digest.
+  Its items are planned again only if the scope still resolves to the same units.
+- **Progress.** Counts per state; usage of every attempt (tokens, and cost per currency
+  where the route reports it; unknown stays unknown, T-12); the mean item time and an
+  ETA; the connector's presence; the route's condition; and the chunks.
+- **HTTP.**
+  - `POST /projects/{p}/batches/scope-preview`
+  - `POST /projects/{p}/batches` (idempotent by `client_request_id`)
+  - `GET /projects/{p}/batches`, `GET /batches/{b}`, `GET /batches/{b}/items`
+  - `POST /batches/{b}/start|pause|resume|cancel`
+  - `POST /batches/{b}/items/{i}/retry`
+  - `PATCH /batches/{b}/settings`: concurrency and human steps; the grouping is fixed at
+    planning.
+
+  Planning and controls need `propose_change`, and only the starter controls a batch.
+- **Web app.** A Thread's host starts a batch from that Thread (**Run on many
+  documents**). The batch takes the vetted Thread's Workflow version, model version,
+  corpus version, route, profile and connector (UC-8: vet on a few documents, then run
+  them all). In the dialog the host:
+  - picks the documents: the whole corpus, a list of keys, or a metadata value;
+  - optionally narrows them to one segment type;
+  - previews the units;
+  - picks the route: those that can run every turn, API-key routes first and suggested
+    (a metered quota of their own), subscription agents still allowed;
+  - sets concurrency, human-step handling and grouping.
+
+  `/batches/<id>` shows the progress, the controls, the change sets, and the items with
+  links to their Threads and a retry for failed ones. The Threads page lists the
+  project's batches. Starting a batch from the Workflow page, without a vetted Thread, is
+  not built.
+- **Configuration** `[threads.batches]`: `maximum_items_per_batch` (2000),
+  `maximum_concurrency` (16), `maximum_automatic_attempts` (3),
+  `rate_limit_backoff_seconds` (60), `pause_after_consecutive_failures` (3).
+- **Tests.**
+  - `tests/threads/test_batch_rules.py`: state machines, rounds, item rules, keys, ETA.
+  - `tests/threads/test_batch_runs.py`: the concurrency limit; a server restart mid-batch
+    with no turn sent twice; a start cut off before its Thread was linked; an offline
+    connector past the host grace; a failed item and its retry; chunked change sets;
+    queued and skipped human steps; the failure breaker; two days offline with a call in
+    flight and a restarted connector; a spent route budget that holds the batch.
+  - `tests/content/test_source_scopes.py`, `tests/api/test_batch_routes.py` and
+    `frontend/src/features/batches/scopeForm.test.ts`.
+- **Live check (2026-10-20, disposable stack, Codex).** The setup:
+  - "Annotate a document" from the text-corpus starter, over the 18 scenes of *Julius
+    Caesar* (Project Gutenberg);
+  - 3 at once, human review skipped, change sets of 6;
+  - Codex's context size asserted by a reviewed override, as the MVP 2 runbook does.
+
+  The connector was stopped hard after 7 scenes, with 3 turns in flight. The batch paused
+  (`connector_offline`) 30 s later, stayed paused through a server restart, and resumed
+  within seconds of the connector's return. Of the 3 turns in flight, the connector
+  delivered one and reported two as `turn_interrupted`; those two were retried by hand.
+
+  Result:
+  - 18 of 18 scenes done, in 20 child Threads.
+  - 20 turn requests, 20 distinct turn IDs, and 20 turns in the connector's journal, each
+    `delivered` once. No step was requested twice in any Thread.
+  - 494,285 input and 19,955 output tokens; Codex reports no cost.
+  - 9 min wall time, including 3 min offline; 56 s per scene.
+  - Four change sets (6, 6, 4 and 2 items).
+
+  A first run on the agent's default model failed every item with `capability_mismatch`
+  within seconds and made no call. That is why the failure breaker exists.
+- **Left for scale.**
+  - The concurrency limit holds per server process; several processes need a lease.
+  - A round reads the log of every running and waiting item; thousands of waiting items
+    need paging and change streams.
+  - Planning resolves the scope and inserts every item at once (bounded by
+    `maximum_items_per_batch`).
+  - Route budgets are a seam only. The follow-up: `requests_per_minute` and
+    `requests_per_day` in each route's connector configuration; the connector reports
+    them, and the calls it started, in its capability report; and a `RouteBudget` that
+    reads them. GTA's `batch.*` is not used.
+  - Chunked grouping covers content annotations only.

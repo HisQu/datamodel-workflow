@@ -714,6 +714,13 @@ also carries the exact subject independently of the editable title. Both Thread 
 and the header show the document title and segment path at the pinned version.
 
 
+## As built: skipping a waiting human step (2026-10-20)
+
+Step progress allows `in_progress → skipped` for a human step that waits for an answer:
+the skip withdraws its request, and a later answer to it is refused. A step with an open
+turn is still not skipped (`thread_busy`). Batch runs use it for "review at the end"
+([workflows.md, As built: batch runs](workflows.md#as-built-batch-runs-fr-wf-5-aud-59-2026-10-20)).
+
 Security follow-up L-4 (2026-10-20): the browser live socket authenticates the session
 and checks `READ_PROJECT` again for every active Thread and project subscription on a
 fixed `session_recheck_seconds` deadline. Incoming traffic cannot postpone that deadline.

@@ -156,6 +156,29 @@ shown, click **Confirm**. Then **Data** → the result "Reviewed by a participan
 > it happened: which step version, which Thread entry, who reviewed it. None of it comes
 > from what the model wrote."
 
+## 7. The same Workflow on many documents (optional, 4 min)
+
+Do this in a Thread you host, whose Workflow ran well on its document (UC-8: vet first).
+Click **Run on many documents**. Choose the documents (the whole corpus, some keys, or a
+metadata value), optionally **only segments of this type**, and click **Show what it runs
+on**. Set **At once** to 3, **Steps that need a person** to "Skip them: review at the
+end", and **Proposals** to change sets of 6. Then click **Start the batch**.
+
+The batch page shows the items running three at a time, the tokens used, the time left,
+and each item's Thread. Every six finished items become one change set under **Reviews**.
+
+> "Every call runs on my PC, with my own login. If I close the laptop, the batch pauses.
+> When the connector is back, it goes on from where it was, and no finished call is ever
+> paid twice. A failed item can be retried on its own."
+
+Rehearsed on a disposable stack (2026-10-20): 18 scenes of *Julius Caesar* on Codex, with
+the connector stopped halfway. The batch paused and resumed; there were 20 calls for 18
+scenes (two interrupted ones were retried by hand), each sent once; 9 min in all.
+[Evidence](../../components/workflows.md#as-built-batch-runs-fr-wf-5-aud-59-2026-10-20).
+Codex and Claude Code do not report their context size: assert it once per project (the
+**Go live…** dialog's override), or every item fails at once and the batch pauses after
+three.
+
 ## Pairing a connector (if asked)
 
 `dmw-connector pair <origin>` prints a code; the browser page shows which PC asks and its

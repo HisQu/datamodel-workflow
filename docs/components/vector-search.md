@@ -74,6 +74,11 @@ which units, as one value of a closed, versioned grammar (selector `source_scope
   example's `input_text`, an annotation set's document text), or a term card rendered as
   `label · definition · parents` by the term-card text rendering version.
 
+As built (2026-10-20): the document and segment forms resolve in module B for batch runs
+([workflows.md, As built: batch runs](workflows.md#as-built-batch-runs-fr-wf-5-aud-59-2026-10-20)).
+The `items` and `terms` forms, the selector rendering and `maximum_scope_units` are not
+built yet.
+
 ### V-2 · The search code is item tools
 
 *Revised 2026-10-20, awaiting Johannes.* The first version specified Node-only tools and
