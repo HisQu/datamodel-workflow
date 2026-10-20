@@ -75,15 +75,16 @@ def check_regressions(
     return tuple(regressions)
 
 
-def conflict_outcome(
+def conflict_outcome(  # noqa: PLR0913 - the inputs and bounds of one pure check
     term_changes: Sequence[TermChange],
     usages: Sequence[ItemUsage],
     regressions: Sequence[CheckRegression],
     *,
     rules: ConflictRules,
     maximum_listed: int,
+    additional_findings: Sequence[ConflictFinding] = (),
 ) -> ConflictOutcome:
-    findings: list[ConflictFinding] = []
+    findings = list(additional_findings)
     changes = {change.iri: change for change in term_changes}
     used: set[str] = set()
     for usage in usages:

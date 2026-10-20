@@ -112,7 +112,9 @@ function FindingRow({
           )}
         </span>
       ) : null}
-      {finding.kind === "term_used" ? (
+      {finding.kind === "possible_duplicate" ? (
+        <span>{finding.message}</span>
+      ) : finding.kind === "term_used" ? (
         <span>{t("reviews.conflicts.uses", { term: termName, changes })}</span>
       ) : finding.kind === "unused_term_changed" ? (
         <span>{t("reviews.conflicts.unused", { term: termName, changes })}</span>

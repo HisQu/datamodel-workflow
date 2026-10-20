@@ -173,6 +173,7 @@ class FindingItemBody(_Body):
 
 
 class ConflictFindingBody(_Body):
+    message: str | None = None
     level: ConflictLevel
     kind: FindingKind
     item: FindingItemBody | None
@@ -240,6 +241,7 @@ class ConflictCheckBody(_Body):
                     renamed_to=finding.renamed_to,
                     via=str(finding.via) if finding.via is not None else None,
                     check_id=finding.check_id,
+                    message=finding.message,
                 )
                 for finding in outcome.findings
             ],

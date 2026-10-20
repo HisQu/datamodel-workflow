@@ -3122,6 +3122,8 @@ export interface components {
         };
         /** ConflictFindingBody */
         ConflictFindingBody: {
+            /** Message */
+            message?: string | null;
             level: components["schemas"]["ConflictLevel"];
             kind: components["schemas"]["FindingKind"];
             item: components["schemas"]["FindingItemBody"] | null;
@@ -4268,7 +4270,7 @@ export interface components {
          * FindingKind
          * @enum {string}
          */
-        FindingKind: "term_used" | "unused_term_changed" | "check_regressed";
+        FindingKind: "possible_duplicate" | "term_used" | "unused_term_changed" | "check_regressed";
         /**
          * FindingSeverity
          * @enum {string}

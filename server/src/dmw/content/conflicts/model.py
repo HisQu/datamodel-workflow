@@ -47,6 +47,8 @@ class TermChangeKind(StrEnum):
 
 
 class FindingKind(StrEnum):
+    POSSIBLE_DUPLICATE = "possible_duplicate"
+    """A new process item may duplicate a reusable existing item."""
     TERM_USED = "term_used"
     """A connected item uses a changed term."""
     UNUSED_TERM_CHANGED = "unused_term_changed"
@@ -102,6 +104,7 @@ class ConflictFinding:
     """For steps and Workflows: the pinned prompt or step that connects them."""
     check_id: str | None
     """For regressions: the check that now fails."""
+    message: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

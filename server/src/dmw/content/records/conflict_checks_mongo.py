@@ -59,6 +59,7 @@ class _FindingItemDocument(StoredDocument):
 
 
 class _FindingDocument(StoredDocument):
+    message: str | None = None
     level: ConflictLevel
     kind: FindingKind
     item: _FindingItemDocument | None
@@ -160,6 +161,7 @@ def _document(run: ConflictCheckRun) -> _ConflictCheckDocument:
                 renamed_to=finding.renamed_to,
                 via=str(finding.via) if finding.via is not None else None,
                 check_id=finding.check_id,
+                message=finding.message,
             )
             for finding in outcome.findings
         ),
@@ -213,6 +215,7 @@ def _run(document: Document) -> ConflictCheckRun:
                     renamed_to=finding.renamed_to,
                     via=VersionRef.parse(finding.via) if finding.via is not None else None,
                     check_id=finding.check_id,
+                    message=finding.message,
                 )
                 for finding in stored.findings
             ),

@@ -16935,6 +16935,17 @@
       },
       "ConflictFindingBody": {
         "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
           "level": {
             "$ref": "#/components/schemas/ConflictLevel"
           },
@@ -19817,6 +19828,7 @@
       "FindingKind": {
         "type": "string",
         "enum": [
+          "possible_duplicate",
           "term_used",
           "unused_term_changed",
           "check_regressed"

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.conflicts.duplicates import possible_duplicates
 from dmw.content.conflicts.findings import check_regressions, conflict_outcome
 from dmw.content.conflicts.item_usage import connected_item_usages, finding_item_of
 from dmw.content.conflicts.model import ConflictCheckId, ConflictCheckRun
@@ -90,6 +91,23 @@ class ConflictChecker:
             regressions,
             rules=context.conflict_rules,
             maximum_listed=context.maximum_listed_conflict_findings,
+            additional_findings=await in_worker_thread(
+                lambda: possible_duplicates(
+                    context.process_indexes.at(
+                        CollectionVersionRef(collection_id=collection_id, commit=base),
+                        store,
+                        context.item_files,
+                        context.step_catalogue,
+                    ).items,
+                    context.process_indexes.at(
+                        CollectionVersionRef(collection_id=collection_id, commit=head),
+                        store,
+                        context.item_files,
+                        context.step_catalogue,
+                    ).items,
+                    threshold=context.possible_duplicate_similarity,
+                )
+            ),
         )
         run = ConflictCheckRun(
             conflict_check_id=ConflictCheckId.generate(),

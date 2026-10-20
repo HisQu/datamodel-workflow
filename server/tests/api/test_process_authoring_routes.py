@@ -198,3 +198,26 @@ def test_reuse_search_is_ranked_filtered_and_reads_only_merged_content(client: T
     assert hit["score"] > 0
     filtered = client.get(url, params={"query": "entities", "kinds": "step"}, headers=headers)
     assert filtered.json()["items"] == []
+
+    duplicate = client.post(
+        f"/api/projects/{project_id}/content/change-sets",
+        headers=headers,
+        json={
+            "title": "Duplicate prompt",
+            "edits": [
+                {
+                    "operation": "create",
+                    "content": ANNOTATION_PROMPT.model_dump(mode="json"),
+                }
+            ],
+        },
+    )
+    assert duplicate.status_code == 201, duplicate.text
+    duplicate_id = duplicate.json()["change_set"]["change_set_id"]
+    review = client.get(f"/api/content/change-sets/{duplicate_id}/review", headers=headers)
+    assert review.status_code == 200, review.text
+    (finding,) = review.json()["conflict_check"]["findings"]
+    assert finding["kind"] == "possible_duplicate"
+    assert finding["level"] == "check"
+    assert finding["message"] == "identical to Annotate entities"
+    assert finding["via"] == hit["reference"]
