@@ -10,8 +10,9 @@ imports, for example from a Workflow that converts source files. Documents prepa
 the seed, such as a corpus whose text may not be committed, are named at load time instead.
 
 An optional `seed.json` (`SeedManifest`) names the folders whose item files make up the
-`items/` layer, so a seed can keep files under separate terms in a folder of their own:
-`{"items": ["items", "rg-derived/items"]}`."""
+`items/` layer, so a seed can keep files under separate terms in a folder of their own, and
+a folder of saved runs: finished example Threads, imported after the items (saved_runs.py):
+`{"items": ["items", "rg-derived/items"], "saved_runs": "rg-derived/saved-runs"}`."""
 
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from dmw.content import ProjectItemKind, SegmentationConfiguration, read_item_file
 from dmw.kernel.errors import DmwError
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.saved_runs import SavedRun, read_saved_run
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -56,14 +58,17 @@ CORPUS_DESCRIPTION_FILE: Final = "corpus.json"
 """`{"name": …}`; without it the corpus has the MVP 1 seed's name."""
 CORPUS_NAME: Final = "Fictional register of Valdoria"
 SEED_MANIFEST_FILE: Final = "seed.json"
+SAVED_RUN_SUFFIX: Final = ".json"
 
 
 class SeedManifest(BaseModel):
-    """`seed.json`: where a seed keeps its items, relative to it."""
+    """`seed.json`: where a seed keeps its items and saved runs, relative to it."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     items: tuple[str, ...] = Field(default=(ITEMS_DIRECTORY,), min_length=1)
+    saved_runs: str | None = None
+    """A folder of `dmw-saved-run/1` files, imported in file-name order."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +126,8 @@ class ProcessSeed:
     demo on it makes live, so the user can merge both. Also `capability_overrides`: an
     agent may not report what a step requires, such as its context size, and the host then
     asserts it for the project in a reviewed override (capabilities.md CAP-3)."""
+    saved_runs: tuple[SavedRun, ...] = ()
+    """Finished example Threads, imported after the items, in order."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:
@@ -138,7 +145,7 @@ def read_process_seed(
     if not directory.is_dir():
         message = f"No seed folder at {directory}. Name it with --seed-directory."
         raise SeedingFailedError(message)
-    manifest = _manifest(directory)
+    manifest = read_seed_manifest(directory)
     items_directories = tuple(directory / name for name in manifest.items)
     layers = [_seed_layer(ITEMS_DIRECTORY, items_directories, ExistingItemPolicy.KEEP)]
     prepared = directory / PREPARED_DIRECTORY
@@ -161,11 +168,12 @@ def read_process_seed(
         else None,
         curated_kinds=_kinds_in((*items_directories, prepared))
         | {ProjectItemKind.CAPABILITY_OVERRIDES},
+        saved_runs=_saved_runs(directory, manifest),
     )
 
 
-def _manifest(directory: Path) -> SeedManifest:
-    """`seed.json`, or the default: `items/` alone."""
+def read_seed_manifest(directory: Path) -> SeedManifest:
+    """`seed.json`, or the default: `items/` alone and no saved runs."""
     manifest = directory / SEED_MANIFEST_FILE
     if not manifest.is_file():
         return SeedManifest()
@@ -174,6 +182,16 @@ def _manifest(directory: Path) -> SeedManifest:
     except (OSError, ValueError) as error:  # a ValidationError is a ValueError
         message = f"{manifest} cannot be read: {error}"
         raise SeedingFailedError(message) from error
+
+
+def _saved_runs(directory: Path, manifest: SeedManifest) -> tuple[SavedRun, ...]:
+    if manifest.saved_runs is None:
+        return ()
+    folder = directory / manifest.saved_runs
+    return tuple(
+        read_saved_run(path.read_bytes(), shown_as=str(path))
+        for path in sorted(folder.glob(f"*{SAVED_RUN_SUFFIX}"))
+    )
 
 
 def _kinds_in(directories: tuple[Path, ...]) -> frozenset[ProjectItemKind]:

@@ -27,6 +27,8 @@ from dmw.content.process.definition_checks import (
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.seeding import read_process_seed
+from dmw.threads import RecordedThread
+from dmw.threads.domain.recording_mapping import entries_as_recorded, require_recorded_digests
 from dmw.threads.preparation.catalogue import ThreadsStepCatalogue
 from tests.seed.annual_reports_files import definitions_of, loaded_items
 from tests.seed.seed_files import content_defaults
@@ -128,3 +130,18 @@ def _toml_list(path: Path, key: str) -> list[str]:
     value = tomllib.loads(path.read_text(encoding="utf-8"))[key]
     assert isinstance(value, list)
     return [str(member) for member in value]
+
+
+def test_the_saved_runs_are_whole_recordings_with_their_change_sets() -> None:
+    seed = read_process_seed(SEED_DIRECTORY)
+
+    assert [run.thread["title"] for run in seed.saved_runs] == [
+        "Build the annotation guideline (RG core labels)",
+        "Modelling mode: RG 6 10600302 (examples by tags, no similarity selection yet)",
+    ]
+    for run in seed.saved_runs:
+        recording = RecordedThread.model_validate(run.thread)
+        require_recorded_digests(entries_as_recorded(recording))
+        replayed = {change_set.recorded_change_set_id for change_set in run.change_sets}
+        assert set(recording.change_set_ids) <= replayed
+        assert {document.key for document in recording.documents} == set(run.corpus_keys)

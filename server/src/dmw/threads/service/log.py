@@ -43,6 +43,8 @@ class EntryDraft:
     idempotency_key: str | None = None
     search_text: str | None = None
     turn_id: TurnId | None = None
+    recorded_at: datetime | None = None
+    """Only for an imported example: the time the entry was recorded; otherwise now."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,14 +104,14 @@ class ThreadLog:
             if draft.idempotency_key is not None:
                 existing = await self._existing(thread, draft)
                 if existing is not None:
-                    await self._complete_append(thread, existing)
+                    await self._complete_append(thread, existing, draft)
                     return AppendedEntry(existing, created=False)
             if expected_last is not None and last != expected_last:
                 raise log_conflict(last)
             entry = ThreadEntry(
                 thread_id=str(thread.thread_id),
                 number=last + 1,
-                at=self._now(),
+                at=draft.recorded_at or self._now(),
                 author=draft.author,
                 payload=draft.payload,
             )
@@ -123,7 +125,7 @@ class ThreadLog:
                 )
             )
             if outcome is InsertOutcome.INSERTED:
-                await self._complete_append(thread, entry)
+                await self._complete_append(thread, entry, draft)
                 return AppendedEntry(entry, created=True)
             # Another writer took the number, or the same key: look again.
         raise DmwError(
@@ -132,7 +134,9 @@ class ThreadLog:
             details={"setting": "threads.append_retry_limit"},
         )
 
-    async def _complete_append(self, thread: ThreadRecord, entry: ThreadEntry) -> None:
+    async def _complete_append(
+        self, thread: ThreadRecord, entry: ThreadEntry, draft: EntryDraft
+    ) -> None:
         # Metadata uses $max; notifications tell readers to re-read durable entries.
         # Both may be repeated, including after a post-insert interruption.
         await self._storage.threads.note_appended(thread.thread_id, entry.number, entry.at)
@@ -141,6 +145,7 @@ class ThreadLog:
                 thread_id=thread.thread_id,
                 project_id=thread.project_id,
                 number=entry.number,
+                imported_example=draft.recorded_at is not None,
             )
         )
 

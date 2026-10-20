@@ -1,0 +1,184 @@
+"""Loading a seed's saved runs into a project (Thread import): each run's change sets are
+replayed through the change-set API, as a curator would propose and merge them, then the
+recorded Thread is imported. No model runs.
+
+Running it again changes nothing: a replay is found by its title, and the server imports
+a recording into a project once.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from dmw.content import read_item_file
+from dmw.kernel.errors import DmwError
+from dmw.seeding.failures import SeedingFailedError
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from dmw.seeding.api_client import DmwApiClient
+    from dmw.seeding.saved_runs import ReplayedChangeSet, ReplayedItem, SavedRun
+
+_REPLAYED_STATES: Final = ("open", "merged")
+_DOCUMENTS_PAGE: Final = 500
+
+
+@dataclass(frozen=True, slots=True)
+class SavedRunReport:
+    title: str
+    thread_id: str
+    change_sets_replayed: int
+
+
+def seed_saved_runs(
+    api: DmwApiClient, project_id: str, corpus_id: str | None, runs: tuple[SavedRun, ...]
+) -> tuple[SavedRunReport, ...]:
+    """Replay and import every run, in order; `SeedingFailedError` if one is refused."""
+    return tuple(_seed_saved_run(api, project_id, corpus_id, run) for run in runs)
+
+
+def _seed_saved_run(
+    api: DmwApiClient, project_id: str, corpus_id: str | None, run: SavedRun
+) -> SavedRunReport:
+    replayed = 0
+    change_sets: dict[str, str] = {}
+    for change_set in run.change_sets:
+        own_id, made = _replay(api, project_id, change_set)
+        change_sets[change_set.recorded_change_set_id] = own_id
+        replayed += made
+    corpus_version = _corpus_version(api, project_id, corpus_id) if run.names_a_corpus else None
+    documents: dict[str, JsonValue] = (
+        dict(_documents_by_key(api, corpus_version, run.recorded_documents))
+        if corpus_version is not None
+        else {}
+    )
+    run_change_sets: dict[str, JsonValue] = {
+        recorded: change_sets[recorded] for recorded in run.recorded_change_set_ids
+    }
+    body: JsonValue = {
+        "recording": run.thread,
+        "provenance": run.provenance.model_dump(mode="json"),
+        "content_version": api.project_content(project_id).latest_version,
+        "corpus_version": corpus_version,
+        "documents": documents,
+        "change_sets": run_change_sets,
+    }
+    imported = api.json("POST", f"/projects/{project_id}/threads/imports", json_body=body)
+    thread_id = imported.get("thread_id") if isinstance(imported, dict) else None
+    return SavedRunReport(
+        title=str(run.thread.get("title")), thread_id=str(thread_id), change_sets_replayed=replayed
+    )
+
+
+def _replay(api: DmwApiClient, project_id: str, change_set: ReplayedChangeSet) -> tuple[str, int]:
+    """The change set that replays `change_set` in the project, and 1 if this made it."""
+    for state in _REPLAYED_STATES:
+        for existing in api.change_sets(project_id, state=state):
+            if existing.title == change_set.replay_title:
+                return existing.change_set_id, 0
+    edits = [_edit(api, project_id, item) for item in change_set.items]
+    proposed = api.propose_change_set(project_id, change_set.replay_title, edits)
+    change_set_id = proposed.change_set.change_set_id
+    if change_set.merged:
+        _merge(api, change_set_id, change_set)
+    return change_set_id, 1
+
+
+def _edit(api: DmwApiClient, project_id: str, item: ReplayedItem) -> JsonValue:
+    current = api.item_reference(project_id, item.item_id)
+    based_on = current.split("@", 1)[1] if current is not None else None
+    if item.operation == "remove":
+        return {
+            "operation": "remove",
+            "kind": item.kind,
+            "item_id": item.item_id,
+            "based_on": based_on,
+        }
+    if item.file is None:
+        message = f"The saved run's item {item.item_id} has no file to {item.operation} it with."
+        raise SeedingFailedError(message)
+    try:
+        content: JsonValue = read_item_file(item.file.encode()).content.model_dump(mode="json")
+    except DmwError as error:
+        message = f"The saved run's item {item.item_id} is no valid item file: {error.message}"
+        raise SeedingFailedError(message) from error
+    edit: dict[str, JsonValue] = {
+        "operation": "create" if current is None else "replace",
+        "item_id": item.item_id,
+        "content": content,
+    }
+    if based_on is not None:
+        edit["based_on"] = based_on
+    return edit
+
+
+def _merge(api: DmwApiClient, change_set_id: str, change_set: ReplayedChangeSet) -> None:
+    """Merge the replay as the recorded change set was merged. Findings a curator
+    acknowledged then (conflicts with examples that use changed terms, say) are
+    acknowledged again with the recorded reason; a failing check still stops seeding."""
+    review = api.json("GET", f"/content/change-sets/{change_set_id}/review")
+    if not isinstance(review, dict):
+        message = f"Change set {change_set_id} has no review to read."
+        raise SeedingFailedError(message)
+    state = api.review(change_set_id)
+    findings = state.open_findings
+    if findings.failing_check_ids or findings.not_runnable_check_ids:
+        message = (
+            f"The replay of {change_set.recorded_change_set_id} fails checks "
+            f"{findings.failing_check_ids or findings.not_runnable_check_ids}; it stays open "
+            f"as change set {change_set_id}."
+        )
+        raise SeedingFailedError(message)
+    reason = (
+        change_set.merge_reason or f"Replayed from saved run {change_set.recorded_change_set_id}."
+    )
+    acknowledgement: JsonValue = None
+    if findings.needs_acknowledgement:
+        acknowledgement = {
+            "check_run_id": _nested_id(review, "review", "checks", "check_run_id"),
+            "conflict_check_id": _nested_id(review, "conflict_check", "conflict_check_id"),
+            "note": f"Acknowledged as when it was recorded: {reason}"[:2000],
+        }
+    api.merge(change_set_id, state.review.head, reason, acknowledgement=acknowledgement)
+
+
+def _nested_id(value: JsonValue, *path: str) -> JsonValue:
+    for key in path:
+        value = value.get(key) if isinstance(value, dict) else None
+    return value
+
+
+def _corpus_version(api: DmwApiClient, project_id: str, corpus_id: str | None) -> str:
+    corpora = [corpus for corpus in api.corpora(project_id) if corpus.corpus_id == corpus_id]
+    if not corpora:
+        message = "A saved run names corpus documents, but the seed loaded no corpus."
+        raise SeedingFailedError(message)
+    return corpora[0].latest_version
+
+
+def _documents_by_key(
+    api: DmwApiClient, corpus_version: str, recorded: tuple[tuple[str, str], ...]
+) -> dict[str, str]:
+    """Recorded document version → this corpus version's document of the same key; the
+    server checks that its text is the recorded one."""
+    corpus_id, commit = corpus_version.split("@")
+    wanted = dict(recorded)
+    found: dict[str, str] = {}
+    offset = 0
+    while len(found) < len(wanted):
+        query = {"offset": str(offset), "limit": str(_DOCUMENTS_PAGE)}
+        page = api.json("GET", f"/corpora/{corpus_id}/versions/{commit}/documents", query=query)
+        documents = page.get("documents", []) if isinstance(page, dict) else []
+        if not isinstance(documents, list) or not documents:
+            break
+        for document in documents:
+            if isinstance(document, dict) and document.get("key") in wanted:
+                found[wanted[str(document["key"])]] = str(document["reference"])
+        offset += len(documents)
+    missing = sorted(key for key, version in wanted.items() if version not in found)
+    if missing:
+        message = f"The corpus lacks documents a saved run names: {', '.join(missing)}."
+        raise SeedingFailedError(message)
+    return found

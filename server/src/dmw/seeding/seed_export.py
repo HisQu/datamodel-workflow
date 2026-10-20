@@ -38,7 +38,7 @@ from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.seeding.failures import SeedingFailedError
-from dmw.seeding.process_seed import ITEM_DIRECTORY_KINDS, _manifest, git_blob_id
+from dmw.seeding.process_seed import ITEM_DIRECTORY_KINDS, git_blob_id, read_seed_manifest
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -133,7 +133,7 @@ def export_items(
     chosen = _selected(entries, selection, file_of)
     exported: list[ExportedItem] = []
     provenance = _read_provenance(seed_directory)
-    seed_files = _SeedFiles(seed_directory, _manifest(seed_directory).items)
+    seed_files = _SeedFiles(seed_directory, read_seed_manifest(seed_directory).items)
     for item_id in sorted(chosen, key=lambda chosen_id: (entries[chosen_id].kind, chosen_id)):
         entry = entries[item_id]
         content = file_of(item_id)

@@ -55,6 +55,7 @@ from dmw.threads.domain.lifecycles import (
     ThreadState,
     TurnState,
 )
+from dmw.threads.domain.recordings import ImportedExample, RecordedThread
 from dmw.threads.domain.settings import AnsweringPolicy, ThreadBindings, ThreadSettings
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
@@ -90,6 +91,7 @@ from dmw.threads.ports import (
     ToolUploadTokens,
 )
 from dmw.threads.preparation.catalogue import DMW_TOOLS, ThreadsStepCatalogue
+from dmw.threads.service.imports import RecordingProvenance, ThreadImportRequest, ThreadImports
 from dmw.threads.service.offers import OpenHostOffer
 from dmw.threads.service.presence import ConnectorPresence, OnlineConnector
 from dmw.threads.service.reads import (
@@ -130,6 +132,7 @@ __all__ = [
     "ConnectorStatus",
     "EntryMention",
     "HostOfferState",
+    "ImportedExample",
     "IssuedSessionToken",
     "KnowledgeDataIntake",
     "KnowledgeHandoff",
@@ -141,6 +144,8 @@ __all__ = [
     "OpenHostOffer",
     "ParticipantDirectory",
     "ReceivedFrame",
+    "RecordedThread",
+    "RecordingProvenance",
     "RequirementBasis",
     "RequirementEvaluation",
     "RequirementOutcome",
@@ -163,6 +168,8 @@ __all__ = [
     "TextFrame",
     "ThreadBindings",
     "ThreadEntry",
+    "ThreadImportRequest",
+    "ThreadImports",
     "ThreadListing",
     "ThreadOverview",
     "ThreadRecord",

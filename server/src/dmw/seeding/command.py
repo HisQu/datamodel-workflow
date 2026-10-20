@@ -118,6 +118,11 @@ def _report_text(project_name: str, report: SeedReport) -> str:
             for layer in report.layers
         ),
         "Merged change sets: " + (", ".join(report.merged_change_set_ids) or "none needed"),
+        *(
+            f"Saved run {run.title!r}: Thread {run.thread_id}, "
+            f"{run.change_sets_replayed} change sets replayed"
+            for run in report.saved_runs
+        ),
     ]
     return "\n".join(lines) + "\n"
 

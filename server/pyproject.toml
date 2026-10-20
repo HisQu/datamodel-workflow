@@ -25,6 +25,7 @@ dmw-server = "dmw.entry_point:main"
 dmw-export-openapi = "dmw.api.openapi_export:main"
 dmw-export-schemas = "dmw.api.schema_export:main"
 dmw-seed-processes = "dmw.seeding.command:main"
+dmw-saved-run-export = "dmw.seeding.saved_run_command:main"
 dmw-seed-export = "dmw.seeding.export_command:main"
 
 [dependency-groups]

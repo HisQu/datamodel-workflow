@@ -58,7 +58,10 @@ class KnowledgeHandoff:
         self._intake = intake
 
     async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
-        """Record the output an entry completes; a failure becomes a `problem` entry."""
+        """Record the output an entry completes; a failure becomes a `problem` entry. An
+        imported example's output is not data of this project."""
+        if event.imported_example:
+            return
         stored = await self._context.storage.entries.find(event.thread_id, event.number)
         if stored is None or stored.entry().kind not in _COMPLETING_KINDS:
             return

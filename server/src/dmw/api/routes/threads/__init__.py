@@ -7,8 +7,9 @@ from typing import Final
 
 from dmw.api.routes.threads.conversation import threads_router
 from dmw.api.routes.threads.hosting import hosting_router
+from dmw.api.routes.threads.imports import imports_router
 from dmw.api.routes.threads.live_socket import live_router
 
-THREADS_ROUTERS: Final = (threads_router, hosting_router, live_router)
+THREADS_ROUTERS: Final = (threads_router, hosting_router, imports_router, live_router)
 
 __all__ = ["THREADS_ROUTERS"]

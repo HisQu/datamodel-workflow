@@ -1835,6 +1835,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import a recorded Thread as a saved example run (again: the same Thread) */
+        post: operations["import_thread_api_projects__project_id__threads_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/knowledge-data/extractions": {
         parameters: {
             query?: never;
@@ -4594,6 +4611,30 @@ export interface components {
          * @enum {string}
          */
         ImportMode: "replace_all" | "upsert";
+        /**
+         * ImportedExample
+         * @description What marks an imported Thread, so nobody takes it for a live run: when and with
+         *     what it was recorded, and which recording it is.
+         */
+        ImportedExample: {
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Model
+             * @description The agent and model that ran its turns, as the recording's turns report them.
+             */
+            model: string;
+            /** Connector Version */
+            connector_version: string;
+            /**
+             * Recording Sha256
+             * @description Of the recorded Thread (RFC 8785 form): the same recording imports once per user.
+             */
+            recording_sha256: string;
+        };
         /** ImportedSourceFileBody */
         ImportedSourceFileBody: {
             /** Input */
@@ -5903,6 +5944,62 @@ export interface components {
             note: string;
         };
         /**
+         * RecordedDocument
+         * @description A corpus document the recording names; the importing server finds its own version
+         *     by key and proves it is the same text.
+         */
+        RecordedDocument: {
+            /** Key */
+            key: string;
+            /**
+             * Version
+             * @description The version on the recording server.
+             */
+            version: string;
+            /**
+             * Text Sha256
+             * @description Of the document's UTF-8 text.
+             */
+            text_sha256: string;
+        };
+        /** RecordedEntry */
+        RecordedEntry: {
+            /** Number */
+            number: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Author */
+            author: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Payload */
+            payload: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /**
+         * RecordedIdentifiers
+         * @description The recording server's own IDs that its entries hold.
+         */
+        RecordedIdentifiers: {
+            /** Project Id */
+            project_id: string;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * User Ids
+             * @description Every user the entries name; the import names the importing user instead.
+             */
+            user_ids: string[];
+            /** Content Collection Id */
+            content_collection_id: string;
+            /** Corpus Collection Id */
+            corpus_collection_id: string | null;
+        };
+        /**
          * RecordedProblem
          * @description A problem as the log keeps it: the kernel's problem details without the request
          *     they first appeared in (NFR-5).
@@ -5941,6 +6038,44 @@ export interface components {
              * @description `None` keeps the agent's default model.
              */
             requested_model: string | null;
+        };
+        /**
+         * RecordedThread
+         * @description One Thread's log as recorded; what the import endpoint receives.
+         */
+        RecordedThread: {
+            /**
+             * Format
+             * @constant
+             */
+            format: "dmw-thread-recording/1";
+            /** Title */
+            title: string;
+            recorded: components["schemas"]["RecordedIdentifiers"];
+            /** Documents */
+            documents: components["schemas"]["RecordedDocument"][];
+            /**
+             * Change Set Ids
+             * @description The project content change sets the entries name, made during the recorded run.
+             */
+            change_set_ids: string[];
+            /** Entries */
+            entries: components["schemas"]["RecordedEntry"][];
+        };
+        /** RecordingProvenanceBody */
+        RecordingProvenanceBody: {
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Model
+             * @description The agent and model that ran the recorded turns.
+             */
+            model: string;
+            /** Connector Version */
+            connector_version: string;
         };
         /** RegistrationBody */
         RegistrationBody: {
@@ -6921,6 +7056,7 @@ export interface components {
             open_human_step_entry: number | null;
             /** Agent Mention */
             agent_mention: string;
+            imported_example?: components["schemas"]["ImportedExample"] | null;
         };
         /**
          * ThreadEntry
@@ -6938,6 +7074,35 @@ export interface components {
             at: string;
             author: components["schemas"]["Author"];
             payload: components["schemas"]["EntryPayload"];
+        };
+        /** ThreadImportBody */
+        ThreadImportBody: {
+            recording: components["schemas"]["RecordedThread"];
+            provenance: components["schemas"]["RecordingProvenanceBody"];
+            /**
+             * Content Version
+             * @description This project's model version that stands for the recording's model versions; its item versions are checked one by one.
+             */
+            content_version: string;
+            /**
+             * Corpus Version
+             * @description The corpus version whose documents the recording's documents map to.
+             */
+            corpus_version: string | null;
+            /**
+             * Documents
+             * @description Recorded document version → this project's version of the same key and text.
+             */
+            documents: {
+                [key: string]: string;
+            };
+            /**
+             * Change Sets
+             * @description Recorded change set → the change set in this project that replays it.
+             */
+            change_sets: {
+                [key: string]: string;
+            };
         };
         /**
          * ThreadListing
@@ -8230,6 +8395,16 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description `rate_limited`: too many failed logins for this email or address; wait `retry_after_seconds`. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Unexpected server error. */
@@ -11465,6 +11640,87 @@ export interface operations {
             };
         };
     };
+    read_item_file_api_content_items__reference__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     open_item_by_id_api_projects__project_id__content_items_by_id__item_id__get: {
         parameters: {
             query?: {
@@ -11630,87 +11886,6 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": unknown;
-    read_item_file_api_content_items__reference__file_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                reference: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/octet-stream": string;
-                };
-            };
-            /** @description `invalid_identifier` or `invalid_version_reference`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": unknown;
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": unknown;
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": unknown;
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description `resource_not_found`: corpus, version or document. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": unknown;
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": unknown;
-                    "application/json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
                     "application/json": components["schemas"]["ProblemDetails"];
                 };
             };
@@ -17420,6 +17595,102 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AcceptForkOfferBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    import_thread_api_projects__project_id__threads_imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadImportBody"];
             };
         };
         responses: {

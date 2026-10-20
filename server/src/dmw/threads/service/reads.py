@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId
     from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
     from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.recordings import ImportedExample
     from dmw.threads.live.messages import ThreadListing
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.persistence.turns import TurnRecord
@@ -42,6 +43,8 @@ class ThreadOverview:
     open_turn: TurnRecord | None
     agent_mention: str
     """`[threads] agent_mention`: text that addresses the agent (T-6, Q-64)."""
+    imported_example: ImportedExample | None = None
+    """Set when the Thread was imported as a saved example run, not run here."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +109,7 @@ class ThreadReads:
             ),
             open_turn=open_turn,
             agent_mention=self._context.policy.agent_mention,
+            imported_example=await self._context.storage.imports.find(thread_id),
         )
 
     async def connector_status(self, connector_id: ConnectorId) -> ConnectorStatus:

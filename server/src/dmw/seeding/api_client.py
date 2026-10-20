@@ -270,10 +270,36 @@ class DmwApiClient:
     def review(self, change_set_id: str) -> ReviewState:
         return self._call("GET", f"/content/change-sets/{change_set_id}/review", ReviewState)
 
-    def merge(self, change_set_id: str, reviewed_head: str, reason: str) -> ReviewState:
-        body: JsonValue = {"reviewed_head": reviewed_head, "reason": reason}
+    def merge(
+        self,
+        change_set_id: str,
+        reviewed_head: str,
+        reason: str,
+        *,
+        acknowledgement: JsonValue = None,
+    ) -> ReviewState:
+        """Merge the reviewed head; `acknowledgement` names the check runs and the note a
+        curator gave for failing checks or conflicts (R-3)."""
+        body: dict[str, JsonValue] = {"reviewed_head": reviewed_head, "reason": reason}
+        if acknowledgement is not None:
+            body["acknowledgement"] = acknowledgement
         path = f"/content/change-sets/{change_set_id}/merge"
         return self._call("POST", path, ReviewState, json_body=body)
+
+    def json(
+        self,
+        method: str,
+        path: str,
+        *,
+        json_body: JsonValue = None,
+        query: Mapping[str, str] | None = None,
+    ) -> JsonValue:
+        """The response as JSON, for callers that pass a value on as it is (saved runs)."""
+        response = self.transport.send(
+            self._request(method, path, query=query, json_body=json_body)
+        )
+        value: JsonValue = json.loads(_successful(method, path, response).body)
+        return value
 
     def _call[ReadT: _Read](
         self,
@@ -294,6 +320,7 @@ class DmwApiClient:
     ) -> list[ReadT]:
         response = self.transport.send(self._request(method, path, query=query))
         return _read_list(model, _successful(method, path, response))
+
     def _request(
         self,
         method: str,

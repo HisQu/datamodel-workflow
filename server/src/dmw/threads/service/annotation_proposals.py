@@ -55,6 +55,8 @@ class ContentAnnotationProposals:
         self._context = context
 
     async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
+        if event.imported_example:
+            return
         entries = self._context.storage.entries
         stored = await entries.find(event.thread_id, event.number)
         finished = stored.entry().payload if stored is not None else None

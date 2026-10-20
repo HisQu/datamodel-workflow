@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from dmw.threads import (
     HostOfferState,
+    ImportedExample,
     Mention,
     OpenHostOffer,
     SearchHit,
@@ -162,6 +163,9 @@ class ThreadBody(_Body):
     open_human_step_entry: int | None
     agent_mention: str
     """Text in a message that addresses the agent (T-6), compared ignoring case."""
+    imported_example: ImportedExample | None = None
+    """Set when the Thread is a saved example run imported from a recording: when and with
+    which agent and connector it ran. Its turns did not run on this server."""
 
     @classmethod
     def of(cls, overview: ThreadOverview) -> Self:
@@ -200,6 +204,7 @@ class ThreadBody(_Body):
                 view.open_human_step.request_entry if view.open_human_step is not None else None
             ),
             agent_mention=overview.agent_mention,
+            imported_example=overview.imported_example,
         )
 
 

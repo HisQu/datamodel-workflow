@@ -77,3 +77,30 @@ def test_corpus_documents_named_at_load_time_replace_the_seeds_own(tmp_path: Pat
     assert loaded.corpus.documents_json_lines == documents.read_bytes()
     with pytest.raises(SeedingFailedError, match="cannot be read"):
         read_process_seed(seed, corpus_documents=tmp_path / "missing.jsonl")
+
+
+def test_saved_runs_load_in_file_name_order_and_a_bad_one_is_refused(tmp_path: Path) -> None:
+    seed = _seed(tmp_path, {"items/prompts/annotate-entities.md": PROMPT})
+    runs = seed / "runs"
+    runs.mkdir()
+    for name, title in (("02-second.json", "Second"), ("01-first.json", "First")):
+        run = {
+            "format": "dmw-saved-run/1",
+            "provenance": {
+                "recorded_at": "2026-10-20T09:00:00Z",
+                "model": "fictional-agent 1.0",
+                "connector_version": "0.1.0",
+            },
+            "corpus_keys": [],
+            "change_sets": [],
+            "thread": {"title": title},
+        }
+        (runs / name).write_text(json.dumps(run))
+    (seed / "seed.json").write_text(json.dumps({"saved_runs": "runs"}))
+
+    loaded = read_process_seed(seed)
+
+    assert [run.thread["title"] for run in loaded.saved_runs] == ["First", "Second"]
+    (runs / "03-broken.json").write_text('{"format": "dmw-saved-run/1"}')
+    with pytest.raises(SeedingFailedError, match="03-broken"):
+        read_process_seed(seed)

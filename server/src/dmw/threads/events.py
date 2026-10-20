@@ -21,6 +21,9 @@ class ThreadEntryAppended(DomainEvent):
     thread_id: ThreadId
     project_id: ProjectId
     number: int
+    imported_example: bool = False
+    """Written by a Thread import: a recorded fact, so nothing it would set off live (a
+    proposal of its annotations, knowledge data) happens again."""
 
 
 @dataclass(frozen=True, slots=True)

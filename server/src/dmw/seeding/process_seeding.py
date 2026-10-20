@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content import CORPUS_CURATION_KIND
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.process_seed import ExistingItemPolicy
+from dmw.seeding.saved_run_seeding import SavedRunReport, seed_saved_runs
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -57,6 +58,8 @@ class SeedReport:
     corpus: CorpusSeedReport | None
     """`None` for a seed without a corpus."""
     layers: tuple[LayerReport, ...]
+    saved_runs: tuple[SavedRunReport, ...] = ()
+    """The example Threads imported after the items, in order."""
 
     @property
     def items_added(self) -> int:
@@ -92,12 +95,16 @@ def seed_processes(
     curated_kinds_added = _make_curator(api, project_id, user, seed)
     corpus = None if seed.corpus is None else _import_corpus(api, project_id, seed.corpus)
     layers = tuple(_seed_layer(api, project_id, seed.name, layer) for layer in seed.layers)
+    saved_runs = seed_saved_runs(
+        api, project_id, corpus.corpus_id if corpus is not None else None, seed.saved_runs
+    )
     return SeedReport(
         project_id=project_id,
         project_created=project_created,
         curated_kinds_added=curated_kinds_added,
         corpus=corpus,
         layers=layers,
+        saved_runs=saved_runs,
     )
 
 

@@ -43,6 +43,7 @@ from dmw.threads.service.builtin_tools import BuiltinToolRunner
 from dmw.threads.service.context import ServiceContext, ThreadsPolicy
 from dmw.threads.service.conversation import Conversation
 from dmw.threads.service.hosting import Hosting
+from dmw.threads.service.imports import ThreadImports
 from dmw.threads.service.log import ThreadLog
 from dmw.threads.service.offers import Offers
 from dmw.threads.service.outlines import OutlineReader
@@ -110,6 +111,8 @@ class ThreadsModule:
     """Large tool outputs a connector uploads (processes.md P-7)."""
     tool_upload_tokens: ToolUploadTokens
     workflow_saving: WorkflowSaving
+    imports: ThreadImports
+    """Recorded Threads imported as saved example runs."""
     knowledge_handoff: KnowledgeHandoff
     """Thread outputs that are data, to module D (knowledge-data.md K-2)."""
 
@@ -350,5 +353,6 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         tool_uploads=tool_uploads,
         tool_upload_tokens=upload_tokens,
         workflow_saving=WorkflowSaving(context),
+        imports=ThreadImports(context),
         knowledge_handoff=knowledge_handoff,
     )

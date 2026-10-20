@@ -1,0 +1,292 @@
+"""Saved runs: a Thread recorded on one server, to be shown as a finished example on
+another (`dmw-saved-run-export`, and the `saved_runs` folder of a seed).
+
+A saved run file (`dmw-saved-run/1`, JSON) holds:
+
+- `thread`: the Thread's log as recorded (`dmw-thread-recording/1`), with the recording
+  server's own IDs, which the importing server maps to its own;
+- `change_sets`: the project content change sets to replay first, in order, each with the
+  exact stored file of every item it changed: those the run made, and any it was run after
+  (`--after-change-set`), such as a capability override;
+- `provenance`: when, with which agent and model, and with which connector it ran;
+- `corpus_keys`: the corpus documents it names, so a seed's corpus sample includes them.
+
+Export reads only through the HTTP API, as any client would.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from datetime import datetime
+from typing import TYPE_CHECKING, Final, Literal
+
+from pydantic import BaseModel, ConfigDict, JsonValue
+
+from dmw.seeding.failures import SeedingFailedError
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Sequence
+
+    from dmw.seeding.api_client import DmwApiClient
+
+SAVED_RUN_FORMAT: Final = "dmw-saved-run/1"
+RECORDING_FORMAT: Final = "dmw-thread-recording/1"
+ENTRIES_PAGE: Final = 500
+USER_FIELDS: Final = frozenset({"user_id", "host", "requested_by", "by", "from_user", "to_user"})
+"""Payload fields that name a user: the import names the importing user instead."""
+_VERSION_REFERENCE: Final = re.compile(
+    r"(?P<id>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})@(?P<version>[0-9a-f]{40})"
+)
+NO_AGENT: Final = "no agent: tool steps only"
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class SavedRunProvenance(_Model):
+    recorded_at: datetime
+    model: str
+    connector_version: str
+
+
+class ReplayedItem(_Model):
+    kind: str
+    item_id: str
+    operation: Literal["create", "replace", "remove"]
+    file: str | None
+    """The item's stored file at the change set's head; `None` when it is removed."""
+
+
+class ReplayedChangeSet(_Model):
+    recorded_change_set_id: str
+    title: str
+    merged: bool
+    merge_reason: str | None
+    items: tuple[ReplayedItem, ...]
+
+    @property
+    def replay_title(self) -> str:
+        """The title of its replay, by which a second load finds it."""
+        return f"{self.title} (saved run {self.recorded_change_set_id})"
+
+
+class SavedRun(_Model):
+    format: Literal["dmw-saved-run/1"]
+    provenance: SavedRunProvenance
+    corpus_keys: tuple[str, ...]
+    change_sets: tuple[ReplayedChangeSet, ...]
+    thread: dict[str, JsonValue]
+    """The recording the import endpoint receives; read there, passed on as it is here."""
+
+    @property
+    def recorded_change_set_ids(self) -> tuple[str, ...]:
+        value = self.thread.get("change_set_ids", [])
+        return tuple(str(member) for member in value) if isinstance(value, list) else ()
+
+    @property
+    def names_a_corpus(self) -> bool:
+        recorded = self.thread.get("recorded")
+        return isinstance(recorded, dict) and recorded.get("corpus_collection_id") is not None
+
+    @property
+    def recorded_documents(self) -> tuple[tuple[str, str], ...]:
+        """(key, recorded version) of each document the run names."""
+        value = self.thread.get("documents", [])
+        return tuple(
+            (str(document["key"]), str(document["version"]))
+            for document in (value if isinstance(value, list) else [])
+            if isinstance(document, dict)
+        )
+
+
+def read_saved_run(content: bytes, *, shown_as: str) -> SavedRun:
+    try:
+        return SavedRun.model_validate_json(content)
+    except ValueError as error:  # a ValidationError is a ValueError
+        message = f"{shown_as} is not a {SAVED_RUN_FORMAT} file: {error}"
+        raise SeedingFailedError(message) from error
+
+
+def export_saved_run(
+    api: DmwApiClient, thread_id: str, *, after_change_sets: Sequence[str] = ()
+) -> SavedRun:
+    """The Thread as a saved run; `SeedingFailedError` if it is still live or running."""
+    thread = _object(api.json("GET", f"/threads/{thread_id}"))
+    if thread.get("state") == "live" or thread.get("open_turn") is not None:
+        message = f"Thread {thread_id} is live or running; detach it before saving it."
+        raise SeedingFailedError(message)
+    entries = list(_entries(api, thread_id))
+    bindings = _object(thread["bindings"])
+    content_collection = str(bindings["content_version"]).split("@")[0]
+    corpus_version = bindings.get("corpus_version")
+    corpus_collection = str(corpus_version).split("@")[0] if corpus_version else None
+    documents = _documents(api, entries, {content_collection, corpus_collection})
+    run_change_sets = _change_set_ids(entries)
+    recording: dict[str, JsonValue] = {
+        "format": RECORDING_FORMAT,
+        "title": str(thread["title"]),
+        "recorded": {
+            "project_id": str(thread["project_id"]),
+            "thread_id": thread_id,
+            "user_ids": list[JsonValue](sorted(_user_ids(entries))),
+            "content_collection_id": content_collection,
+            "corpus_collection_id": corpus_collection,
+        },
+        "documents": list[JsonValue]([document for document, _key in documents]),
+        "change_set_ids": list[JsonValue](run_change_sets),
+        "entries": [
+            {key: entry[key] for key in ("number", "at", "author", "payload")} for entry in entries
+        ],
+    }
+    return SavedRun(
+        format=SAVED_RUN_FORMAT,
+        provenance=_provenance(api, entries),
+        corpus_keys=tuple(key for _document, key in documents),
+        change_sets=tuple(
+            _replayed(api, change_set_id)
+            for change_set_id in [*after_change_sets, *run_change_sets]
+        ),
+        thread=recording,
+    )
+
+
+def _entries(api: DmwApiClient, thread_id: str) -> Iterator[dict[str, JsonValue]]:
+    after = 0
+    while True:
+        query = {"after": str(after), "limit": str(ENTRIES_PAGE)}
+        page = _object(api.json("GET", f"/threads/{thread_id}/entries", query=query))
+        entries = [_object(entry) for entry in _list(page["entries"])]
+        yield from entries
+        if not entries:
+            return
+        after = int(str(entries[-1]["number"]))
+
+
+def _change_set_ids(entries: Sequence[dict[str, JsonValue]]) -> tuple[str, ...]:
+    found: list[str] = []
+    for entry in entries:
+        output = _object(entry["payload"]).get("output")
+        if (
+            isinstance(output, dict)
+            and output.get("output_kind") == "change_set"
+            and output.get("collection", "project_content") == "project_content"
+            and output["change_set_id"] not in found
+        ):
+            found.append(str(output["change_set_id"]))
+    return tuple(found)
+
+
+def _user_ids(entries: Sequence[dict[str, JsonValue]]) -> set[str]:
+    found: set[str] = set()
+
+    def visit(value: JsonValue) -> None:
+        if isinstance(value, dict):
+            for key, member in value.items():
+                if key in USER_FIELDS and isinstance(member, str):
+                    found.add(member)
+                visit(member)
+        elif isinstance(value, list):
+            for member in value:
+                visit(member)
+
+    for entry in entries:
+        visit(entry["author"])
+        visit(entry["payload"])
+    return found
+
+
+def _documents(
+    api: DmwApiClient, entries: Sequence[dict[str, JsonValue]], collections: set[str | None]
+) -> list[tuple[dict[str, JsonValue], str]]:
+    """Each corpus document version the entries name, with its key and text digest."""
+    candidates = sorted(
+        {
+            match.group(0)
+            for entry in entries
+            for match in _VERSION_REFERENCE.finditer(str(entry["payload"]))
+            if match.group("id") not in collections
+        }
+    )
+    documents: list[tuple[dict[str, JsonValue], str]] = []
+    for reference in candidates:
+        try:
+            document = _object(api.json("GET", f"/content/documents/{reference}"))
+        except SeedingFailedError:
+            continue  # an item version of the project content, not a document
+        text_sha256 = "sha256:" + hashlib.sha256(str(document["text"]).encode()).hexdigest()
+        key = str(document["key"])
+        documents.append(({"key": key, "version": reference, "text_sha256": text_sha256}, key))
+    return documents
+
+
+def _replayed(api: DmwApiClient, change_set_id: str) -> ReplayedChangeSet:
+    read = _object(api.json("GET", f"/content/change-sets/{change_set_id}"))
+    change_set = _object(read["change_set"])
+    merges = [
+        _object(event)
+        for event in _list(change_set.get("history", []))
+        if _object(event).get("event") == "merge"
+    ]
+    items = []
+    for value in _list(read["items"]):
+        item = _object(value)
+        old, new = item.get("old"), item.get("new")
+        operation: Literal["create", "replace", "remove"] = (
+            "create" if old is None else "remove" if new is None else "replace"
+        )
+        items.append(
+            ReplayedItem(
+                kind=str(item["kind"]),
+                item_id=str(item["item_id"]),
+                operation=operation,
+                file=api.item_file(str(new)).decode() if new is not None else None,
+            )
+        )
+    return ReplayedChangeSet(
+        recorded_change_set_id=change_set_id,
+        title=str(change_set["title"]),
+        merged=change_set.get("state") == "merged",
+        merge_reason=str(merges[-1]["reason"]) if merges else None,
+        items=tuple(items),
+    )
+
+
+def _provenance(api: DmwApiClient, entries: Sequence[dict[str, JsonValue]]) -> SavedRunProvenance:
+    agents = sorted(
+        {
+            f"{agent['name']} {agent['version']}, model {agent['model_id']}"
+            for entry in entries
+            if isinstance(agent := _object(entry["payload"]).get("agent"), dict)
+        }
+    )
+    connector_ids = {
+        str(connector)
+        for entry in entries
+        if (connector := _object(entry["payload"]).get("connector_id")) is not None
+    }
+    versions = sorted(
+        str(_object(_object(connector)["device"])["connector_version"])
+        for connector in _list(api.json("GET", "/connectors"))
+        if _object(connector)["connector_id"] in connector_ids
+    )
+    return SavedRunProvenance(
+        recorded_at=datetime.fromisoformat(str(entries[0]["at"])),
+        model="; ".join(agents) or NO_AGENT,
+        connector_version=", ".join(sorted(set(versions))) or "unknown",
+    )
+
+
+def _object(value: JsonValue) -> dict[str, JsonValue]:
+    if not isinstance(value, dict):
+        message = "The server answered with something other than a JSON object."
+        raise SeedingFailedError(message)
+    return value
+
+
+def _list(value: JsonValue) -> list[JsonValue]:
+    if not isinstance(value, list):
+        message = "The server answered with something other than a JSON list."
+        raise SeedingFailedError(message)
+    return value
