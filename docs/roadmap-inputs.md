@@ -54,7 +54,7 @@ FR-MODEL-3 is met by the one-time reviewed CSV import; see [acceptance notes](ac
 | Annotation change sets name the document by ID, not key | mvp2/RUNBOOK.md, known limits | known limit | — |
 | Corpus import syncs every Git object to disk: 14 ms per document on Windows (1.6 ms without the sync), so all 72,070 RG entries take 37 minutes. Write an import's documents as one pack, synced once | [demo/rg/README.md](demo/rg/README.md#set-up) (measured 2026-10-20) | not started | — |
 | Thread import: an imported Thread's model versions are the import's, not the recording's; check-run IDs in check reports keep the recording's values; replayed change sets name no Thread as origin | [demo/rg/README.md](demo/rg/README.md#the-saved-example-runs) | known limit | — |
-| RG anomalies: RG 10's 5,610 entries with the whole regest in the head; RG 2's 568 `_AM_` entries | [demo/rg/README.md](demo/rg/README.md#open-rg-questions-for-johannes); [tools/rg](../tools/rg/README.md) | open | Johannes |
+| RG anomalies: RG 10's 5,610 entries with the whole regest in the head; RG 2's 568 `_AM_` entries | [demo/rg/README.md](demo/rg/README.md#source-questions-for-johannes); [tools/rg](../tools/rg/README.md) | open | Johannes |
 | RG shapes: the core ontology `core@d9cb1be6` has none; the RG project checks consistency and competency questions only | [demo/rg/README.md](demo/rg/README.md#generic-processes-rg-bindings) | open | Johannes: shapes elsewhere, or proposed by a run |
 
 ## 2. Threads and agents
@@ -130,7 +130,7 @@ FR-MODEL-3 is met by the one-time reviewed CSV import; see [acceptance notes](ac
 | Q-80 (c): seeding label lists from v1 | open-questions Q-80; [label-lists.md](components/label-lists.md#open-points) | decided in direction | label lists (§7) |
 | Q-91: structured figures in extraction mode. Proposal: an extraction output contract writing ABox statements with evidence, shape-checked; a table-to-values tool inside it | open-questions Q-91 | open | — |
 | ESEF / inline XBRL figures as a cross-check | mvp2/scope.md, out of scope | not started | Q-91 |
-| A2-6 "Analyse a chapter" end to end was not run with an agent in the rehearsal | [demo/mvp2/README.md](demo/mvp2/README.md#what-this-rehearsal-did-not-drive-by-hand) | built, limited | today's test |
+| A2-6 "Analyse a chapter" end to end was not run with an agent in the rehearsal | [demo/mvp2/README.md](demo/mvp2/README.md#what-the-rehearsals-did-not-drive-by-hand) | built, limited | today's test |
 | Editing an existing skill, and tool code, in the browser (the agent does it today) | mvp2/scope.md; mvp2/RUNBOOK.md, known limits | not started | — |
 | Non-sequence Workflows | mvp2/scope.md, out of scope | not started | — |
 | Q-44 follow-up: DMW skills as MCP prompts or resources | [mcp-endpoint.md, Open points](components/mcp-endpoint.md#open-points) | not started | S-8 "later" |

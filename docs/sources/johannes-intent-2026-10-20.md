@@ -578,3 +578,9 @@ On Q-121:
 Asked which version of Daniel Motz's stack the RG path builds on, with the recommendation (a), branch `rgo-0.5.0-rg-vi-02029` (`d084bada`: FCO 0.7.0, FCX 0.1.4, RGO 0.5.0 and the worked regests), pinned by commit and repinned when Daniel tags a release:
 
 > Yes!
+
+## Merge view parity with v1, same day, verbatim
+
+After the screenshots of the review page:
+
+> sorry i had one more thought when looking at the screenshots: Did you have the full functionality of the old merge view replicated with the new view integrated? Because the merging is very important anto be complete in terms of that people have full information of whatthey can do for each item, ofc most of the time they just accept it but we shoudl have at least the same amount of choices but better packed for the ui/ux view ofc

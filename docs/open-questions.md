@@ -362,7 +362,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   other inputs and versions: a newer datamodel, another description of which
   annotation labels matter, a better compaction method, other skill servers. Nothing
   reruns automatically.
-- **Status:** answered; see [overview §2](overview.md#2-eight-ideas).
+- **Status:** answered; see [overview §2](overview.md#2-nine-ideas).
 
 ### Q-15 · What curating an output does
 
@@ -378,7 +378,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   when it isn't ready, or scrap it as redundant, obsolete or outdated.
 - **Still open:** who may curate is part of Q-9; what exactly is reviewed as one unit
   is Q-21.
-- **Status:** answered; see [overview §2](overview.md#2-eight-ideas).
+- **Status:** answered; see [overview §2](overview.md#2-nine-ideas).
 
 ### Q-16 · First build scope
 
@@ -510,7 +510,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   the operators or users put under versioning can warrant a review: a process, a
   Workflow, the ontology datamodel, the few-shot examples for a version, or an
   annotation label list. Different processes can have different curators.
-- **Status:** answered; see [overview §2](overview.md#2-eight-ideas). Whether several
+- **Status:** answered; see [overview §2](overview.md#2-nine-ideas). Whether several
   linked version changes are reviewed together is Q-22.
 
 ### Q-22 · Reviewing linked version changes together
@@ -1431,7 +1431,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 
 ### Q-116 · The unit of the backward direction
 
-- **Context:** [K-8](components/knowledge-data.md#k-8--the-backward-direction-designed-not-built-fr-data-5) and ADR-0014 read DMW's own named graphs back and list statements added elsewhere "never merged". The trial reads ResearchSpace's form code ([RS-4](research/researchspace-trial.md#rs-4--how-an-edit-is-stored-source-evidence-runtime-test-pending)): forms insert into `http://www.researchspace.org/resource/g/data` and delete without a GRAPH clause, so a correction removes the old triple from DMW's graph and puts the new one in ResearchSpace's graph. Runtime behaviour is pending.
+- **Context:** [K-8](components/knowledge-data.md#k-8--the-backward-direction-designed-not-built-fr-data-5) and ADR-0014 read DMW's own named graphs back and list statements added elsewhere "never merged". The trial reads ResearchSpace's form code ([RS-4](research/researchspace-trial.md#rs-4--how-an-edit-is-stored-key-input-for-k-8)): forms insert into `http://www.researchspace.org/resource/g/data` and delete without a GRAPH clause, so a correction removes the old triple from DMW's graph and puts the new one in ResearchSpace's graph. Runtime behaviour is pending.
 - **Options:** (a) Shape A, the store is the meeting point: reconcile reads DMW's graphs (deletions) and the target's configured edit graphs (insertions whose subject DMW issued), one proposed revision per affected result; an export guard refuses to overwrite a changed graph; (b) Shape B, DMW-generated forms write change records (old value, new value, user, time) into a proposal graph and never touch DMW's graphs; (c) K-8 unchanged.
 - **Input:** (c) drops every corrected value as "outside DMW's graphs". (a) needs no product code and keeps ResearchSpace's own editing; it amends ADR-0014's rule. (b) records who and when per edit but needs a form generator for ResearchSpace templates and a new ADR. Comparison in [mvp3/scope.md](mvp3/scope.md#candidate-shapes).
 - **Proposal:** (a), pending the trial's runtime check of RS-4; (b) if in-place deletes turn out unreadable.
