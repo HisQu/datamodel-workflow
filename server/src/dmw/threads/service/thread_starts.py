@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content import CollectionKind
+from dmw.content import CollectionKind, RunScope
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
 from dmw.kernel.persistence.documents import InsertOutcome
@@ -68,12 +68,18 @@ class ThreadStarts:
         settings: ThreadSettings | None,
         actor: UserId,
         client_key: str | None,
+        continuing_job: bool = False,
     ) -> LoadedThread:
+        """`continuing_job` for an item of a batch already started: it is part of running
+        work, so a retired item lets it run, and only a withdrawn one refuses it (PG-6)."""
         context = self._context
         chosen = settings or self.default_settings()
         check_preamble_method(chosen.history_preamble)
         await self.check_bindings(project_id, bindings)
         await self.check_references(project_id, workflow, settings=chosen)
+        await self.check_workflow_lifecycle(
+            workflow, scope=RunScope.RUNNING_WORK if continuing_job else RunScope.NEW_WORK
+        )
         await context.outlines.outline(str(workflow) if workflow is not None else None)
         thread_id = ThreadId.generate()
         record = await self._insert(
@@ -141,6 +147,10 @@ class ThreadStarts:
         await self.check_bindings(project_id, chosen_bindings)
         await self.check_references(project_id, workflow)
         chosen_workflow = str(workflow) if workflow is not None else point.workflow
+        await self.check_workflow_lifecycle(
+            VersionRef.parse(chosen_workflow) if chosen_workflow is not None else None,
+            scope=RunScope.NEW_WORK,
+        )
         await context.outlines.outline(chosen_workflow)
         new_id = ThreadId.generate()
         record = await self._insert(
@@ -191,6 +201,16 @@ class ThreadStarts:
         for reference in named:
             await self._context.content.collection_versions.require_in_project(
                 project_id, reference
+            )
+
+    async def check_workflow_lifecycle(
+        self, workflow: VersionRef | None, *, scope: RunScope
+    ) -> None:
+        """`item_retired` or `item_withdrawn` if the Workflow runs an item that may not
+        start this work (PG-6, Q-99 decided (c))."""
+        if workflow is not None:
+            await self._context.content.process_lifecycles.require_workflow_startable(
+                workflow, scope=scope
             )
 
     async def check_bindings(self, project_id: ProjectId, bindings: ThreadBindings) -> None:

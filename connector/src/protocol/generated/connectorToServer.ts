@@ -138,6 +138,7 @@ export type Code =
   | "provider_insufficient_credits"
   | "provider_request_failed"
   | "item_retired"
+  | "item_withdrawn"
   | "tool_not_reviewed"
   | "tool_runtime_unavailable"
   | "tool_timed_out"

@@ -320,6 +320,7 @@ from dmw.content.services.process_items import (
     WorkflowListing,
     WorkflowListingEntry,
 )
+from dmw.content.services.process_lifecycles import RunScope
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
 from dmw.content.services.reviews import CoverageOf, ReviewService
@@ -524,6 +525,7 @@ __all__ = [
     "ReviewService",
     "ReviewSummary",
     "ReviewView",
+    "RunScope",
     "ScopeUnit",
     "Segment",
     "SegmentRefsScope",

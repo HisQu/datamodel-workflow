@@ -1002,7 +1002,8 @@
       "requested": "von dir pausiert",
       "connector_offline": "der Connector ist offline",
       "route_blocked": "Schlüssel oder Guthaben der Route wurde abgelehnt",
-      "repeated_failures": "mehrere Einträge in Folge fehlgeschlagen; erst nachsehen, dann weiter"
+      "repeated_failures": "mehrere Einträge in Folge fehlgeschlagen; erst nachsehen, dann weiter",
+      "item_withdrawn": "ein Element, das der Workflow ausführt, wurde zurückgezogen; kein weiterer Eintrag kann laufen"
     },
     "itemState": {
       "pending": "Wartet",
@@ -1589,13 +1590,15 @@
         "draft": "Entwurf",
         "active": "Aktiv",
         "deprecated": "Veraltet",
-        "retired": "Stillgelegt"
+        "retired": "Stillgelegt",
+        "withdrawn": "Zurückgezogen"
       },
       "reason": "Grund: {{reason}}",
       "replacedBy": "Ersetzt durch Element {{itemId}}.",
       "noReplacement": "Nichts ersetzt es.",
       "deprecatedNote": "Läuft noch, aber neue Pins werden gemeldet. Wechsle zum Ersatz.",
-      "retiredNote": "Läuft nie mehr, und Threads, die es pinnen, halten vor ihrem nächsten Turn an."
+      "retiredNote": "Startet keinen neuen Thread und keinen neuen Batch; laufende Arbeit endet normal, und ihre Ergebnisse bleiben gültig.",
+      "withdrawnNote": "Als falsch oder unsicher zurückgezogen: nichts führt es mehr aus, und laufende Threads halten vor ihrem nächsten Turn an. Seine Ergebnisse stehen zur erneuten Prüfung an."
     },
     "index": {
       "intro": "Jede Änderung an versionierten Inhalten wird als Änderungssatz vorgeschlagen. Die Kuratorinnen und Kuratoren der geänderten Elemente entscheiden; DMW zeigt, mit welchen früheren Entscheidungen eine Änderung kollidiert.",

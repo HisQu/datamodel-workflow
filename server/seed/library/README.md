@@ -2,7 +2,7 @@
 
 This seed holds what every project's process items are checked against
 ([process-governance.md](../../../docs/components/process-governance.md) PG-3, PG-4): one
-shapes item and seven competency questions, all with `graph: process`. They run on the
+shapes item and eight competency questions, all with `graph: process`. They run on the
 process graph, the description of a project's Workflows, steps, prompts, tools, skills,
 artifacts and label lists in the DMW process vocabulary `dmw-process@1`
 (`server/src/dmw/content/process/graph/dmw-process.ttl`).
@@ -10,7 +10,7 @@ artifacts and label lists in the DMW process vocabulary `dmw-process@1`
 | Item | What it says |
 |---|---|
 | `shapes/dmw-process-shapes.ttl` | PS-1 to PS-12: names and descriptions, what a Workflow gives, library bindings, naming, orphans, pins and the lifecycle, deprecation reasons, exact copies, dependency direction, curators |
-| `competency-questions/pcq-1-…` to `pcq-7-…` | Impact of a tool change, steps that change the ontology, items without a curator, pins of deprecated items, unbound roles, readers of an artifact, tools that call a model |
+| `competency-questions/pcq-1-…` to `pcq-7-…`, `pcq-9-…` | Impact of a tool change, steps that change the ontology, items without a curator, pins of deprecated items, unbound roles, readers of an artifact, tools that call a model, results of a withdrawn item for re-review (PCQ-8 is reserved for skills per model) |
 
 PS-3 (pins resolve, no cycles) and PS-9 (a tool's runtime, pinned dependencies and limits)
 are definition checks in code: the runner needs them, so a commit is refused without them.

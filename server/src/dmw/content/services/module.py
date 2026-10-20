@@ -197,7 +197,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         process_items=process_items,
         process_discovery=ProcessDiscoveryService(context),
         process_graphs=ProcessGraphService(context),
-        process_lifecycles=ProcessLifecycleService(context, project_content),
+        process_lifecycles=ProcessLifecycleService(context, project_content, process_items),
         item_usage=ItemUsageService(context, project_content, process_items),
         ontology=ontology,
         reviews=ReviewService(

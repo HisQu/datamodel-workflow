@@ -291,6 +291,10 @@ export const problemCodeSpecifications = {
     "status": 422,
     "title": "Item retired"
   },
+  "item_withdrawn": {
+    "status": 422,
+    "title": "Item withdrawn"
+  },
   "tool_not_reviewed": {
     "status": 422,
     "title": "Tool not reviewed"

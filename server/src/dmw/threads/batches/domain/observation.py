@@ -51,6 +51,9 @@ INTERRUPTIONS: Final = frozenset(
     }
 )
 """Failures of the PC, not of the step: they never count towards a run of failures."""
+WITHDRAWN: Final = ErrorCode.ITEM_WITHDRAWN.identifier
+"""A bad apple the Workflow runs was withdrawn (process-governance.md PG-6): the item stops,
+the batch pauses, and it never counts towards a run of failures."""
 
 
 class ChildStatus(StrEnum):

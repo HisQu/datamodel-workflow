@@ -74,6 +74,7 @@ def _fictional_versions() -> list[ProcessItemVersion]:
             state=LifecycleState.DEPRECATED, reason="Fictional.", replaced_by=replacement
         ),
         ItemLifecycle(state=LifecycleState.RETIRED, reason="Fictional.", replaced_by="none"),
+        ItemLifecycle(state=LifecycleState.WITHDRAWN, reason="Fictional: unsafe."),
     ]
     versions = [
         ProcessItemVersion(

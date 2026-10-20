@@ -1,4 +1,4 @@
-"""The base process shapes (PS-1 to PS-12) and questions (PCQ-1 to PCQ-7) of the seed's
+"""The base process shapes (PS-1 to PS-12) and questions (PCQ-1 to PCQ-7, PCQ-9) of the seed's
 library part, each on a passing and a failing fictional case, through the real request
 builder and check engine (process-governance.md PG-3, PG-4, Testing)."""
 
@@ -7,9 +7,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+import pyoxigraph
 import pytest
 
 from dmw.content.model.project_items import ProcessItemVersion
+from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.graph.item_triples import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import (
     ProcessGraphInput,
@@ -340,3 +342,66 @@ async def test_pcq7_lists_the_tools_that_call_a_model(settings: DmwSettings) -> 
     result = _result(report, "pcq-7")
     assert result.status is CheckStatus.PASSED
     assert result.solution_count == 1
+
+
+@pytest.mark.asyncio
+async def test_ps7_flags_a_pin_of_a_withdrawn_item(settings: DmwSettings) -> None:
+    withdrawn = _prompt(
+        "Asked for entities.",
+        ItemLifecycle(state=LifecycleState.WITHDRAWN, reason="Fictional: it is unsafe."),
+    )
+    step = _step_pinning(withdrawn)
+    report = await _report(settings, _graph([withdrawn, step]), touched=[step])
+    assert _findings(report, "PS-7", step) == ["violation"]
+
+
+@pytest.mark.asyncio
+async def test_pcq9_lists_the_results_of_a_withdrawn_item_for_re_review(
+    settings: DmwSettings,
+) -> None:
+    tool = next(v for v in _seed() if v.kind is ProjectItemKind.TOOL)
+    withdrawn = _new(
+        tool.content.model_copy(
+            update={
+                "lifecycle": ItemLifecycle(
+                    state=LifecycleState.WITHDRAWN, reason="Fictional: it writes wrong maps."
+                )
+            }
+        ),
+        item_id=tool.reference.item_id,
+    )
+    made_from_it = _new(
+        ArtifactContent.model_validate(
+            {
+                "kind": "artifact",
+                "name": "Fictional map",
+                "media_type": "text/markdown",
+                "schema": "markdown",
+                "derived_from": [str(tool.reference)],
+                "content": "# Map\n",
+                "description": "A map the withdrawn tool made.",
+            }
+        )
+    )
+    untouched = _prompt("Asks for entities.")
+    graph = _graph([withdrawn, made_from_it, untouched, _step_pinning(untouched)])
+    report = await _report(settings, graph)
+    assert _result(report, "pcq-9").solution_count == 1
+
+    store = pyoxigraph.Store()
+    store.load(graph, pyoxigraph.RdfFormat.N_TRIPLES)
+    question = parse_competency_question(
+        (LIBRARY / "competency-questions" / "pcq-9-results-of-withdrawn-items.json").read_bytes()
+    ).content
+    assert question.sparql is not None
+    rows = [
+        (row["result"].value, row["withdrawn"].value, row["reason"].value)
+        for row in store.query(question.sparql, use_default_graph_as_union=True)  # type: ignore[union-attr]
+    ]
+    assert rows == [
+        (
+            IRIS.item(made_from_it.reference.item_id).value,
+            IRIS.item(tool.reference.item_id).value,
+            "Fictional: it writes wrong maps.",
+        )
+    ]

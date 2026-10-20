@@ -71,6 +71,9 @@ class PauseReason(StrEnum):
     REPEATED_FAILURES = "repeated_failures"
     """Several items in a row failed: a problem they share (a missing capability, a broken
     step) would fail the rest too, so the starter looks before more run."""
+    ITEM_WITHDRAWN = "item_withdrawn"
+    """An item the Workflow runs was withdrawn as wrong or unsafe (process-governance.md
+    PG-6): every further item would stop too. Not a run of failures."""
 
 
 class BatchItemState(StrEnum):

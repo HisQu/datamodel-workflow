@@ -1,23 +1,27 @@
-"""Whether a step may run, by the lifecycle of what it runs (process-governance.md PG-6).
+"""Whether work may start or go on, by the lifecycle of what it runs (process-governance.md
+PG-6, Q-99 decided (c) by Johannes, 2026-10-20).
 
 The state that counts is the one at the project's current `main`, the latest reviewed
-word, not the Thread's bound content version: retiring is also the stop for a bad tool. So a
-retired step, prompt, skill, tool or Workflow refuses every new turn, in new Threads and in
-Threads already running that pin it, with `item_retired`; the runner records that as the
-Thread's problem entry before the turn (Q-99, option a: Claude's proposal, built
-provisionally, awaiting Johannes's answer). A turn already running finishes. Deprecated and
-draft items run; their state is shown where they are viewed.
+word, not the Thread's bound content version. Two scopes:
+
+- **New work** (a new Thread, a new batch, starting a planned batch) refuses a Workflow
+  that runs anything retired (`item_retired`) or withdrawn (`item_withdrawn`).
+- **Running work** (the next turn of a running Thread, an item of a batch already started)
+  refuses only what is withdrawn: retiring is housekeeping and lets running work finish on
+  its pinned versions, withdrawing stops a bad apple everywhere. The runner records the
+  refusal as the Thread's problem entry before the turn; a turn already running finishes.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from functools import partial
 from typing import TYPE_CHECKING, final
 
 from dmw.content.process.definition_files import lifecycle_field, parse_definition
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState, lifecycle_of
-from dmw.content.process.steps import AgentStepDefinition, StepContent
+from dmw.content.process.steps import AgentStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.project.item_kinds import ProjectItemKind, item_paths
 from dmw.content.project.project_repository import required_blob
@@ -28,9 +32,18 @@ from dmw.kernel.refs import VersionRef
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.content.process.steps import StepDefinition
     from dmw.content.services.context import ContentContext
+    from dmw.content.services.process_items import ProcessItemService
     from dmw.content.services.project_content import ProjectContentService
     from dmw.kernel.ids import CollectionId
+
+
+class RunScope(StrEnum):
+    NEW_WORK = "new_work"
+    """A new Thread or batch: neither retired nor withdrawn items start."""
+    RUNNING_WORK = "running_work"
+    """Work already running: only withdrawn items stop it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,12 +56,12 @@ class PinnedState:
 
 
 def run_pins(
-    step: VersionRef, content: StepContent
+    step: VersionRef, definition: StepDefinition
 ) -> tuple[tuple[ProjectItemKind, VersionRef], ...]:
     """The step and the definitions it pins and runs: its prompt, skills, item tools, or
     its tool."""
     pins: list[tuple[ProjectItemKind, VersionRef]] = [(ProjectItemKind.STEP, step)]
-    match content.definition:
+    match definition:
         case AgentStepDefinition() as agent:
             pins.append((ProjectItemKind.PROMPT, VersionRef.parse(agent.prompt)))
             pins.extend(
@@ -67,11 +80,17 @@ def run_pins(
 
 @final
 class ProcessLifecycleService:
-    __slots__ = ("_context", "_project_content")
+    __slots__ = ("_context", "_process_items", "_project_content")
 
-    def __init__(self, context: ContentContext, project_content: ProjectContentService) -> None:
+    def __init__(
+        self,
+        context: ContentContext,
+        project_content: ProjectContentService,
+        process_items: ProcessItemService,
+    ) -> None:
         self._context = context
         self._project_content = project_content
+        self._process_items = process_items
 
     async def states_at_main(
         self, pins: Sequence[tuple[ProjectItemKind, VersionRef]]
@@ -89,38 +108,49 @@ class ProcessLifecycleService:
         return tuple(states)
 
     async def require_runnable(
-        self, pins: Sequence[tuple[ProjectItemKind, VersionRef]]
+        self, pins: Sequence[tuple[ProjectItemKind, VersionRef]], *, scope: RunScope
     ) -> tuple[PinnedState, ...]:
-        """The states of what a turn runs; `ITEM_RETIRED` if any is retired."""
+        """The states of what the work runs; `ITEM_WITHDRAWN` if any is withdrawn, and for
+        new work `ITEM_RETIRED` if any is retired."""
         states = await self.states_at_main(pins)
-        retired = [state for state in states if state.lifecycle.state is LifecycleState.RETIRED]
-        if retired:
-            first = retired[0]
-            reason = f" Reason: {first.lifecycle.reason}" if first.lifecycle.reason else ""
-            raise DmwError(
+        withdrawn = [s for s in states if s.lifecycle.state is LifecycleState.WITHDRAWN]
+        if withdrawn:
+            raise _refusal(
+                ErrorCode.ITEM_WITHDRAWN,
+                withdrawn,
+                "was withdrawn as wrong or unsafe, so nothing runs it any more, in this "
+                "Thread or any other. Its results are listed for re-review (PCQ-9).",
+            )
+        retired = [s for s in states if s.lifecycle.state is LifecycleState.RETIRED]
+        if retired and scope is RunScope.NEW_WORK:
+            raise _refusal(
                 ErrorCode.ITEM_RETIRED,
-                f"The {first.kind.value.replace('_', ' ')} {first.reference} was retired, so "
-                f"this step no longer runs, in this Thread or any other.{reason} Fork the "
-                "Thread onto a Workflow that no longer uses it.",
-                details={
-                    "items": [str(state.reference) for state in retired],
-                    "replaced_by": [
-                        state.lifecycle.replaced_by
-                        for state in retired
-                        if state.lifecycle.replaced_by is not None
-                    ],
-                },
+                retired,
+                "was retired, so no new Thread or batch starts with it; work already "
+                "running finishes. Start from a Workflow that no longer uses it.",
             )
         return states
 
     async def require_step_runnable(
-        self, step: VersionRef, content: StepContent, *, workflow: VersionRef | None
+        self, step: VersionRef, definition: StepDefinition, *, workflow: VersionRef | None
     ) -> tuple[PinnedState, ...]:
-        """`require_runnable` for a step turn: the step, what it pins, and its Workflow."""
-        pins = run_pins(step, content)
+        """The next turn of running work: the step, what it pins, and its Workflow."""
+        pins = run_pins(step, definition)
         if workflow is not None:
             pins = ((ProjectItemKind.WORKFLOW, workflow), *pins)
-        return await self.require_runnable(pins)
+        return await self.require_runnable(pins, scope=RunScope.RUNNING_WORK)
+
+    async def require_workflow_startable(
+        self, workflow: VersionRef, *, scope: RunScope
+    ) -> tuple[PinnedState, ...]:
+        """Work on a Workflow version: it, its sub-workflows, and every step with what it
+        pins."""
+        flat = await self._process_items.flatten_workflow(workflow)
+        pins: list[tuple[ProjectItemKind, VersionRef]] = [(ProjectItemKind.WORKFLOW, workflow)]
+        pins.extend((ProjectItemKind.WORKFLOW, sub) for sub in flat.sub_workflows.values())
+        for step in flat.steps:
+            pins.extend(run_pins(step.step, step.definition))
+        return await self.require_runnable(tuple(dict.fromkeys(pins)), scope=scope)
 
     def _at_main(
         self, collection_id: CollectionId, kind: ProjectItemKind, reference: VersionRef
@@ -135,3 +165,20 @@ class ProcessLifecycleService:
                 content = parse_definition(required_blob(store, stored.blob)).content
                 return lifecycle_of(lifecycle_field(content))
         return lifecycle_of(None)
+
+
+def _refusal(code: ErrorCode, ended: Sequence[PinnedState], what: str) -> DmwError:
+    first = ended[0]
+    reason = f" Reason: {first.lifecycle.reason}" if first.lifecycle.reason else ""
+    return DmwError(
+        code,
+        f"The {first.kind.value.replace('_', ' ')} {first.reference} {what}{reason}",
+        details={
+            "items": [str(state.reference) for state in ended],
+            "replaced_by": [
+                state.lifecycle.replaced_by
+                for state in ended
+                if state.lifecycle.replaced_by is not None
+            ],
+        },
+    )

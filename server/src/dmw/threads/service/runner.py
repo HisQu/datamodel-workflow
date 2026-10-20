@@ -300,7 +300,7 @@ class Runner:
     async def turn_draft(self, loaded: LoadedThread, plan: TurnPlan) -> EntryDraft:
         """Prepare a turn: a tool turn for a tool step (processes.md P-6), otherwise an
         agent turn the attached connector is checked to be able to run. A step whose
-        step, prompt, skills, tools or Workflow is retired does not run (PG-6)."""
+        step, prompt, skills, tools or Workflow is withdrawn does not run (PG-6)."""
         reference = self._step_reference(loaded, plan)
         if reference is not None:
             await self._require_runnable(loaded, reference)
@@ -369,12 +369,13 @@ class Runner:
         return plan.step or (outline_step.step if outline_step is not None else None)
 
     async def _require_runnable(self, loaded: LoadedThread, reference: VersionRef) -> None:
-        """`item_retired` if the step or anything it runs is retired at `main` now, so a
-        running Thread stops before its next turn (Q-99, built provisionally)."""
+        """`item_withdrawn` if the step or anything it runs is withdrawn at `main` now, so a
+        running Thread stops before its next turn; a retired item lets it finish (Q-99,
+        decided (c))."""
         content = self._parts.content
         await content.process_lifecycles.require_step_runnable(
             reference,
-            await content.process_items.open_step(reference),
+            (await content.process_items.open_step(reference)).definition,
             workflow=loaded.outline.workflow if loaded.outline is not None else None,
         )
 

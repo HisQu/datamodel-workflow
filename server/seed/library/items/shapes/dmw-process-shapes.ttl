@@ -170,14 +170,14 @@ dmwps:PS-6 a sh:NodeShape ;
         """ ;
     ] .
 
-# PS-7 · Pins follow the lifecycle: no pins to a deprecated or retired item, and only drafts
+# PS-7 · Pins follow the lifecycle: no pins to a deprecated, retired or withdrawn item, and only drafts
 # pin drafts. A violation where the change set touches the pinning item, a warning where it
 # does not (the change context, PG-2).
 dmwps:PS-7 a sh:NodeShape ;
     sh:targetClass dmwp:ItemVersion ;
     sh:sparql [
         a sh:SPARQLConstraint ;
-        sh:message "PS-7: this item pins {?value}, which is deprecated, retired, or a draft; pin its replacement." ;
+        sh:message "PS-7: this item pins {?value}, which is deprecated, retired, withdrawn, or a draft; pin its replacement." ;
         sh:prefixes dmwps:prefixes ;
         sh:select """
             SELECT DISTINCT $this ?value WHERE {
@@ -186,7 +186,7 @@ dmwps:PS-7 a sh:NodeShape ;
                 $this (^p-plan:isStepOfPlan)?/(dmwp:runs|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill) ?target .
                 ?target dmwp:versionOf ?value .
                 ?value dmwp:lifecycle ?state .
-                FILTER(?state IN (dmwp:Deprecated, dmwp:Retired)
+                FILTER(?state IN (dmwp:Deprecated, dmwp:Retired, dmwp:Withdrawn)
                     || (?state = dmwp:Draft && ?own != dmwp:Draft))
             }
         """ ;
@@ -197,7 +197,7 @@ dmwps:PS-7-untouched a sh:NodeShape ;
     sh:severity sh:Warning ;
     sh:sparql [
         a sh:SPARQLConstraint ;
-        sh:message "PS-7: this item pins {?value}, which is deprecated, retired, or a draft; migrate to its replacement." ;
+        sh:message "PS-7: this item pins {?value}, which is deprecated, retired, withdrawn, or a draft; migrate to its replacement." ;
         sh:prefixes dmwps:prefixes ;
         sh:select """
             SELECT DISTINCT $this ?value WHERE {
@@ -207,7 +207,7 @@ dmwps:PS-7-untouched a sh:NodeShape ;
                 $this (^p-plan:isStepOfPlan)?/(dmwp:runs|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill) ?target .
                 ?target dmwp:versionOf ?value .
                 ?value dmwp:lifecycle ?state .
-                FILTER(?state IN (dmwp:Deprecated, dmwp:Retired)
+                FILTER(?state IN (dmwp:Deprecated, dmwp:Retired, dmwp:Withdrawn)
                     || (?state = dmwp:Draft && ?own != dmwp:Draft))
             }
         """ ;

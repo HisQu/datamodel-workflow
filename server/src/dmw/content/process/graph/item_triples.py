@@ -37,6 +37,7 @@ from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinit
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import StepUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
 from dmw.kernel.rdf import Iri, Literal, Quad, sha256_digest
 from dmw.kernel.rdf_vocabularies import (
@@ -104,6 +105,7 @@ LIFECYCLE_STATES: Final[Mapping[LifecycleState, Iri]] = {
     LifecycleState.ACTIVE: DMWP.term("Active"),
     LifecycleState.DEPRECATED: DMWP.term("Deprecated"),
     LifecycleState.RETIRED: DMWP.term("Retired"),
+    LifecycleState.WITHDRAWN: DMWP.term("Withdrawn"),
 }
 
 _ALIGNED_CLASSES: Final[Mapping[ProjectItemKind, tuple[Iri, ...]]] = {
@@ -162,6 +164,7 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
         case ArtifactContent():
             for source in content.derived_from:
                 triples.add(subject, PROV["wasDerivedFrom"], iris.version_reference(source))
+                _version_of(triples, source, iris)
         case _:
             pass
     return tuple(triples.quads)
@@ -213,7 +216,7 @@ def _item_state(triples: _Triples, item: Iri, content: ProcessContent, iris: Ins
     lifecycle = lifecycle_of(lifecycle_field(content))
     triples.types(item, DMWP.term("Item"))
     triples.add(item, DMWP.term("lifecycle"), LIFECYCLE_STATES[lifecycle.state])
-    if lifecycle.state in {LifecycleState.DEPRECATED, LifecycleState.RETIRED}:
+    if lifecycle.state.ended:
         triples.add(item, OWL["deprecated"], _TRUE)
     if lifecycle.reason is not None:
         triples.add(item, DMWP.term("lifecycleReason"), Literal(lifecycle.reason))
@@ -228,6 +231,16 @@ def _pin(triples: _Triples, subject: Iri, predicate: str, text: str, iris: Insta
     target = iris.item_version(reference)
     triples.add(subject, DMWP.term(predicate), target)
     triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
+
+
+def _version_of(triples: _Triples, text: str, iris: InstanceIris) -> None:
+    """`dmwp:versionOf` for a source that is an item version, so questions find what was
+    made from any version of an item (PCQ-9)."""
+    try:
+        reference = VersionRef.parse(text)
+    except DmwError:
+        return
+    triples.add(iris.item_version(reference), DMWP.term("versionOf"), iris.item(reference.item_id))
 
 
 def _workflow(

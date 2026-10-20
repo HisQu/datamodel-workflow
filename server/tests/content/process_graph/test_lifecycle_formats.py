@@ -134,14 +134,38 @@ def test_a_prompt_header_out_of_order_is_refused() -> None:
         (LifecycleState.RETIRED, LifecycleState.DEPRECATED, True),
         (LifecycleState.RETIRED, LifecycleState.ACTIVE, False),
         (LifecycleState.ACTIVE, LifecycleState.ACTIVE, True),
+        (LifecycleState.DRAFT, LifecycleState.WITHDRAWN, True),
+        (LifecycleState.ACTIVE, LifecycleState.WITHDRAWN, True),
+        (LifecycleState.DEPRECATED, LifecycleState.WITHDRAWN, True),
+        (LifecycleState.RETIRED, LifecycleState.WITHDRAWN, True),
+        (LifecycleState.WITHDRAWN, LifecycleState.DEPRECATED, True),
+        (LifecycleState.WITHDRAWN, LifecycleState.ACTIVE, False),
+        (LifecycleState.WITHDRAWN, LifecycleState.RETIRED, False),
+        (None, LifecycleState.WITHDRAWN, False),
     ],
 )
 def test_lifecycle_transitions_follow_the_state_machine(
     previous: LifecycleState | None, current: LifecycleState, *, allowed: bool
 ) -> None:
     before = None if previous is None else ItemLifecycle(state=previous)
-    problem = lifecycle_transition_problem(before, ItemLifecycle(state=current))
+    problem = lifecycle_transition_problem(
+        before, ItemLifecycle(state=current, reason="Fictional.")
+    )
     assert (problem is None) is allowed, problem
+
+
+def test_a_withdrawal_needs_a_reason() -> None:
+    active = ItemLifecycle(state=LifecycleState.ACTIVE)
+    problem = lifecycle_transition_problem(active, ItemLifecycle(state=LifecycleState.WITHDRAWN))
+    assert problem is not None
+    assert "why" in problem
+
+
+def test_what_each_state_lets_run() -> None:
+    starts = {state for state in LifecycleState if state.starts_new_work}
+    keeps = {state for state in LifecycleState if state.keeps_running}
+    assert starts == {LifecycleState.DRAFT, LifecycleState.ACTIVE, LifecycleState.DEPRECATED}
+    assert keeps == set(LifecycleState) - {LifecycleState.WITHDRAWN}
 
 
 def test_a_reason_must_fit_in_one_header_line() -> None:

@@ -12,10 +12,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.content import CollectionKind
+from dmw.content import CollectionKind, RunScope
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import BatchId
-from dmw.kernel.refs import CollectionVersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.batches.domain.identity import BatchItemKey
 from dmw.threads.batches.domain.states import BatchItemState, BatchState
 from dmw.threads.batches.persistence.batches import StoredBatch, scope_document
@@ -27,7 +27,6 @@ if TYPE_CHECKING:
     from dmw.content import ResolvedScope, SourceScope
     from dmw.kernel.config import BatchRunSettings
     from dmw.kernel.ids import ConnectorId, ProjectId, UserId
-    from dmw.kernel.refs import VersionRef
     from dmw.threads.batches.domain.settings import BatchSettings
     from dmw.threads.batches.persistence.batches import BatchRecord
     from dmw.threads.batches.persistence.storage import BatchStorage
@@ -164,6 +163,14 @@ class BatchPlanning:
                 )
             )
 
+    async def check_startable(self, batch: BatchRecord) -> None:
+        """Starting a planned batch is new work: `item_retired` or `item_withdrawn` if its
+        Workflow runs such an item. Once started, the batch runs as one job, so a later
+        retirement lets its remaining items run (PG-6, Q-99 decided (c))."""
+        await self._starts.check_workflow_lifecycle(
+            VersionRef.parse(batch.workflow), scope=RunScope.NEW_WORK
+        )
+
     async def _check(self, request: BatchRequest) -> None:
         starts = self._starts
         await starts.check_bindings(
@@ -177,6 +184,7 @@ class BatchPlanning:
         await starts.check_references(
             request.project_id, request.workflow, settings=request.thread_settings
         )
+        await starts.check_workflow_lifecycle(request.workflow, scope=RunScope.NEW_WORK)
         if await self._context.outlines.outline(str(request.workflow)) is None:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,

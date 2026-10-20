@@ -1002,7 +1002,8 @@
       "requested": "paused by you",
       "connector_offline": "the connector is offline",
       "route_blocked": "the route's key or credit was refused",
-      "repeated_failures": "several items in a row failed; look before more run"
+      "repeated_failures": "several items in a row failed; look before more run",
+      "item_withdrawn": "an item the Workflow runs was withdrawn; no further item can run"
     },
     "itemState": {
       "pending": "Pending",
@@ -1589,13 +1590,15 @@
         "draft": "Draft",
         "active": "Active",
         "deprecated": "Deprecated",
-        "retired": "Retired"
+        "retired": "Retired",
+        "withdrawn": "Withdrawn"
       },
       "reason": "Reason: {{reason}}",
       "replacedBy": "Replaced by item {{itemId}}.",
       "noReplacement": "Nothing replaces it.",
       "deprecatedNote": "Still runs, but new pins are flagged. Move to the replacement.",
-      "retiredNote": "Never runs, and Threads that pin it stop before their next turn."
+      "retiredNote": "Starts no new Thread or batch; work already running finishes, and its results stay valid.",
+      "withdrawnNote": "Withdrawn as wrong or unsafe: nothing runs it any more, and running Threads stop before their next turn. Its results are listed for re-review."
     },
     "index": {
       "intro": "Every change to versioned content is proposed as a change set. Curators of the changed items decide; DMW shows which earlier decisions a change conflicts with.",

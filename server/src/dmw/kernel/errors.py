@@ -283,6 +283,9 @@ class ErrorCode(Enum):
     ITEM_RETIRED = ErrorCodeSpecification(
         "item_retired", HTTPStatus.UNPROCESSABLE_CONTENT, "Item retired"
     )
+    ITEM_WITHDRAWN = ErrorCodeSpecification(
+        "item_withdrawn", HTTPStatus.UNPROCESSABLE_CONTENT, "Item withdrawn"
+    )
     # Tool runs (docs/components/processes.md P-5, P-6).
     TOOL_NOT_REVIEWED = ErrorCodeSpecification(
         "tool_not_reviewed", HTTPStatus.UNPROCESSABLE_CONTENT, "Tool not reviewed"

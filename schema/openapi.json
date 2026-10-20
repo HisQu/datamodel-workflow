@@ -24864,7 +24864,8 @@
           "draft",
           "active",
           "deprecated",
-          "retired"
+          "retired",
+          "withdrawn"
         ],
         "title": "LifecycleState"
       },
@@ -25710,7 +25711,8 @@
           "requested",
           "connector_offline",
           "route_blocked",
-          "repeated_failures"
+          "repeated_failures",
+          "item_withdrawn"
         ],
         "title": "PauseReason",
         "description": "Why a batch is paused. Only `connector_offline` ends by itself."
@@ -26203,6 +26205,7 @@
               "provider_insufficient_credits",
               "provider_request_failed",
               "item_retired",
+              "item_withdrawn",
               "tool_not_reviewed",
               "tool_runtime_unavailable",
               "tool_timed_out",

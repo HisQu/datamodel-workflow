@@ -68,6 +68,7 @@ class BatchControls:
 
     async def start(self, batch_id: BatchId, actor: UserId) -> BatchRecord:
         batch = await self.starters_batch(batch_id, actor)
+        await self._planning.check_startable(batch)
         await self._planning.ensure_items(batch)
         now = self._context.now()
         started = await self._write(

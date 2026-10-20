@@ -29,3 +29,10 @@ describe("a check run's process section", () => {
     expect(readCheckRun({ check_run_id: "run", status: "pass", results: [] }).processResults).toBeNull();
   });
 });
+
+describe("a withdrawn item", () => {
+  it("is read with its reason", () => {
+    const prompt = { kind: "prompt", lifecycle: { state: "withdrawn", reason: "Fictional: unsafe." } };
+    expect(itemLifecycle(prompt)).toEqual({ state: "withdrawn", reason: "Fictional: unsafe.", replacedBy: null });
+  });
+});

@@ -46,7 +46,7 @@ const BATCH_STATES = enumMembers<BatchState>({
   failed: true,
   cancelled: true,
 });
-const PAUSE_REASONS = enumMembers<PauseReason>({ requested: true, connector_offline: true, route_blocked: true, repeated_failures: true });
+const PAUSE_REASONS = enumMembers<PauseReason>({ requested: true, connector_offline: true, route_blocked: true, repeated_failures: true, item_withdrawn: true });
 const ROUTE_CONDITIONS = enumMembers<RouteCondition>({ usable: true, rate_limited: true, blocked: true });
 const CHUNK_STATES = enumMembers<ChunkState>({ proposing: true, proposed: true, failed: true, empty: true });
 const HUMAN_STEP_HANDLINGS = enumMembers<HumanStepHandling>({ queue: true, skip: true });

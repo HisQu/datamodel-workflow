@@ -2,6 +2,7 @@
 stored in the item like `owl:deprecated` is stored in an ontology.
 
     draft → active → deprecated → retired, and back through reinstate
+    any of them → withdrawn → deprecated (reinstate)
 
 An item without a `lifecycle` field is `active`, so files written before it keep their
 bytes. A transition is an edit in a change set, reviewed by the item's curators; the
@@ -9,9 +10,14 @@ commit checks it against the previous version (`lifecycle_transition_problem`). 
 deprecated item names its reason and replacement is a process shape (PS-8), not a format
 rule: the format holds what the team wrote, the shapes say what the team wants.
 
-What the states mean for runs: draft and active run; deprecated runs with a warning and
-gets no new pins (PS-7); retired never runs, and stops running Threads that pin it (Q-99,
-built provisionally).
+What the states mean for runs (Q-99, decided (c) by Johannes, 2026-10-20: "We need to only
+sort for bad apples"): draft, active and deprecated items start new work; deprecated ones
+get no new pins (PS-7). **Retiring** is housekeeping (obsolete, merged into another item):
+no new Thread or batch starts with a retired item, but work already running finishes on
+its pinned versions and its results stay valid. **Withdrawing** marks a bad apple (wrong or
+unsafe): reachable from every state in one change set, with a reason; it also stops
+running Threads and batch items before their next turn, and its results are listed for
+re-review (PCQ-9). Nothing is ever deleted.
 """
 
 from __future__ import annotations
@@ -41,16 +47,26 @@ class LifecycleState(StrEnum):
     DEPRECATED = "deprecated"
     """Still runs, with a warning; gets no new pins."""
     RETIRED = "retired"
-    """Never runs. Nothing is deleted; old Threads stay readable."""
+    """Housekeeping: starts no new work; work already running finishes. Nothing is
+    deleted; old Threads stay readable."""
+    WITHDRAWN = "withdrawn"
+    """A bad apple: never runs again, not even in running work; its results are listed
+    for re-review. Needs a reason."""
 
     @property
-    def runs(self) -> bool:
-        return self is not LifecycleState.RETIRED
+    def starts_new_work(self) -> bool:
+        """A new Thread or batch may start with it."""
+        return self not in {LifecycleState.RETIRED, LifecycleState.WITHDRAWN}
 
     @property
-    def warns(self) -> bool:
-        """A run shows the state, so people move to the replacement."""
-        return self is LifecycleState.DEPRECATED
+    def keeps_running(self) -> bool:
+        """Work already running that pins it may take its next turn."""
+        return self is not LifecycleState.WITHDRAWN
+
+    @property
+    def ended(self) -> bool:
+        """Mirrored as `owl:deprecated true` in the process graph."""
+        return self in {LifecycleState.DEPRECATED, LifecycleState.RETIRED, LifecycleState.WITHDRAWN}
 
 
 class LifecycleEvent(StrEnum):
@@ -59,6 +75,7 @@ class LifecycleEvent(StrEnum):
     REINSTATE = "reinstate"
     RETIRE = "retire"
     ABANDON = "abandon"
+    WITHDRAW = "withdraw"
 
 
 LIFECYCLE_STATE_MACHINE: Final = StateMachine(
@@ -70,6 +87,16 @@ LIFECYCLE_STATE_MACHINE: Final = StateMachine(
         Transition(LifecycleState.DEPRECATED, LifecycleEvent.REINSTATE, LifecycleState.ACTIVE),
         Transition(LifecycleState.DEPRECATED, LifecycleEvent.RETIRE, LifecycleState.RETIRED),
         Transition(LifecycleState.RETIRED, LifecycleEvent.REINSTATE, LifecycleState.DEPRECATED),
+        *(
+            Transition(source, LifecycleEvent.WITHDRAW, LifecycleState.WITHDRAWN)
+            for source in (
+                LifecycleState.DRAFT,
+                LifecycleState.ACTIVE,
+                LifecycleState.DEPRECATED,
+                LifecycleState.RETIRED,
+            )
+        ),
+        Transition(LifecycleState.WITHDRAWN, LifecycleEvent.REINSTATE, LifecycleState.DEPRECATED),
     ],
 )
 
@@ -150,7 +177,10 @@ def lifecycle_transition_problem(
         if state in {LifecycleState.DRAFT, LifecycleState.ACTIVE}:
             return None
         return f"A new item starts as draft or active, not {state}."
-    source, target = previous.state, lifecycle_of(current).state
+    reached = lifecycle_of(current)
+    if reached.state is LifecycleState.WITHDRAWN and reached.reason is None:
+        return "A withdrawn item says why it was withdrawn (lifecycle.reason)."
+    source, target = previous.state, reached.state
     reachable = sorted(
         LIFECYCLE_STATE_MACHINE.apply(source, event)
         for event in LIFECYCLE_STATE_MACHINE.allowed_events(source)

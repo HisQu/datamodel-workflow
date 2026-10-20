@@ -1,20 +1,26 @@
 import { useTranslation } from "react-i18next";
 import type { JsonObject } from "../../api/http/jsonDecoding";
-import { itemLifecycle } from "./itemLifecycle";
+import { itemLifecycle, type LifecycleState } from "./itemLifecycle";
 
-/** The lifecycle state of a process item: a chip, and for deprecated and retired items
- * what that means, why, and what replaces it. */
+const NOTES: Readonly<Partial<Record<LifecycleState, string>>> = {
+  deprecated: "reviews.lifecycle.deprecatedNote",
+  retired: "reviews.lifecycle.retiredNote",
+  withdrawn: "reviews.lifecycle.withdrawnNote",
+};
+
+/** The lifecycle state of a process item: a chip, and for deprecated, retired and
+ * withdrawn items what that means, why, and what replaces it (process-governance.md PG-6). */
 export default function ItemLifecycleBadge({ definition }: { definition: JsonObject | null }) {
   const { t } = useTranslation();
   const lifecycle = itemLifecycle(definition);
   if (lifecycle === null) {
     return null;
   }
-  const ended = lifecycle.state === "deprecated" || lifecycle.state === "retired";
+  const note = NOTES[lifecycle.state];
   return (
     <div className="space-y-0.5 text-xs" data-lifecycle={lifecycle.state}>
-      <p className={`app-chip inline-block px-1.5 py-0.5 ${ended ? "font-semibold" : ""}`}>{t(`reviews.lifecycle.state.${lifecycle.state}`)}</p>
-      {ended ? <p className="app-text-muted">{t(`reviews.lifecycle.${lifecycle.state === "retired" ? "retiredNote" : "deprecatedNote"}`)}</p> : null}
+      <p className={`app-chip inline-block px-1.5 py-0.5 ${note === undefined ? "" : "font-semibold"}`}>{t(`reviews.lifecycle.state.${lifecycle.state}`)}</p>
+      {note === undefined ? null : <p className="app-text-muted">{t(note)}</p>}
       {lifecycle.reason !== null ? <p className="app-text-muted">{t("reviews.lifecycle.reason", { reason: lifecycle.reason })}</p> : null}
       {lifecycle.replacedBy === "none" ? <p className="app-text-muted">{t("reviews.lifecycle.noReplacement")}</p> : null}
       {lifecycle.replacedBy !== null && lifecycle.replacedBy !== "none" ? (

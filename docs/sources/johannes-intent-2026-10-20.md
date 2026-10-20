@@ -450,9 +450,3 @@ version after working in the competency questions), and wrote:
 > Maybe we can do something alongside that?
 
 > So ye we ll have some CQs as start poitns maybe
-
-Daniel then pointed to RGO 0.5.0 on branch `rgo-0.5.0-rg-vi-02029` (FCO 0.7.0 is still in development; current on `core` are FCO 0.6.0 and RGO 0.3.0). Johannes:
-
-> ok but at least we know the repo versions are the current ones, i can talk about it later in peson
-
-> he said it has already some example regestas that would be good for first examples so we can make sure our first exampels align with it

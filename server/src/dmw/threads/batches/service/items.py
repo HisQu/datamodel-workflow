@@ -22,6 +22,7 @@ from dmw.kernel.structured_logging import log_fields
 from dmw.threads.batches.domain.observation import (
     INTERRUPTIONS,
     ROUTE_BLOCKING,
+    WITHDRAWN,
     ChildStatus,
     ItemProblem,
     observe_child,
@@ -174,11 +175,14 @@ class BatchItems:
             if moved is None:
                 return SyncOutcome(item=current, freed_slot=False)
             current = moved
-            interrupted = observed.problem is not None and observed.problem.code in INTERRUPTIONS
-            if event is BatchItemEvent.FINISH or (event is BatchItemEvent.FAIL and not interrupted):
+            code = observed.problem.code if observed.problem is not None else None
+            uncounted = code in INTERRUPTIONS or code == WITHDRAWN
+            if event is BatchItemEvent.FINISH or (event is BatchItemEvent.FAIL and not uncounted):
                 await self._storage.batches.note_item_finished(
                     batch.batch_id, failed=event is BatchItemEvent.FAIL, now=self._context.now()
                 )
+            if event is BatchItemEvent.FAIL and code == WITHDRAWN:
+                await self._pause_for_withdrawal(batch)
             if event is BatchItemEvent.REQUEUE and observed.problem is not None:
                 await self._slow_down(batch, observed.problem)
         if not events:
@@ -214,6 +218,18 @@ class BatchItems:
             "turns": stored_turns(observed.turns),
             "usage": StoredUsage.of(observed.usage).model_dump(mode="python"),
         }
+
+    async def _pause_for_withdrawal(self, batch: BatchRecord) -> None:
+        """A withdrawn item stops every further item too: no new item starts until the
+        starter looks (PG-6)."""
+        current = await self._storage.batches.find(batch.batch_id)
+        if current is not None and current.state is BatchState.RUNNING:
+            await self._storage.batches.transition(
+                current,
+                BatchEvent.PAUSE,
+                now=self._context.now(),
+                changes={"pause_reason": PauseReason.ITEM_WITHDRAWN.value},
+            )
 
     async def _slow_down(self, batch: BatchRecord, problem: ItemProblem) -> None:
         """A refused call holds the batch's starts for the backoff; a refused key or
@@ -277,6 +293,7 @@ class BatchItems:
             settings=batch.thread_settings,
             actor=batch.created_by,
             client_key=key,
+            continuing_job=True,
         )
         return loaded.thread.thread_id
 
@@ -302,10 +319,16 @@ class BatchItems:
                 "finished_at": self._context.now(),
             },
         )
-        if failed is not None:
-            await self._storage.batches.note_item_finished(
-                item.key.batch_id, failed=True, now=self._context.now()
-            )
+        if failed is None:
+            return
+        if error.code is ErrorCode.ITEM_WITHDRAWN:
+            batch = await self._storage.batches.find(item.key.batch_id)
+            if batch is not None:
+                await self._pause_for_withdrawal(batch)
+            return
+        await self._storage.batches.note_item_finished(
+            item.key.batch_id, failed=True, now=self._context.now()
+        )
 
 
 def next_attempt_fields(item: BatchItemRecord, problem: ItemProblem | None) -> dict[str, object]:
