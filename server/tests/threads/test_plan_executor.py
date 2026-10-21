@@ -35,9 +35,20 @@ if TYPE_CHECKING:
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 
-async def planned(world: World, *, budget: int = 2000, review: bool = False) -> BatchRecord:
+async def planned(
+    world: World,
+    *,
+    budget: int = 2000,
+    review: bool = False,
+    corpus_version: str | None = None,
+    legacy: bool = False,
+) -> BatchRecord:
     _, _, value = await _plan(world)
     raw = BatchPlanContent.model_validate(_content(value)).model_dump(mode="json")
+    if legacy:
+        raw.pop("corpus_version", None)
+    elif corpus_version is not None:
+        raw["corpus_version"] = corpus_version
     raw["budget"]["context_tokens"] += budget
     raw["budget"]["earlier_context_tokens"] = budget
     plain = {key: raw[key] for key in ("format", "budget", "units", "unplannable")}
@@ -189,12 +200,13 @@ def _lose_one_assembly_write(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
     return raced
 
 
+@pytest.mark.parametrize("legacy", [False, True])
 async def test_units_dependencies_context_assemblies_and_resume(
-    processes_world: World, monkeypatch: pytest.MonkeyPatch
+    processes_world: World, monkeypatch: pytest.MonkeyPatch, *, legacy: bool
 ) -> None:
     raced = _lose_one_assembly_write(monkeypatch)
     world = processes_world
-    batch = await planned(world)
+    batch = await planned(world, legacy=legacy)
     async with connected(world) as socket:
         await world.threads.batches.controls.start(batch.batch_id, world.host)
         await socket.wait_for("turn.start", count=2)
@@ -207,6 +219,7 @@ async def test_units_dependencies_context_assemblies_and_resume(
         assert items[2].thread_id is not None
         assert items[2].plan_unit is not None
         grouped = await world.threads.runner.load(items[2].thread_id)
+        assert grouped.view.bindings.corpus_version == world.bindings.corpus_version
         assert len({ref.split("#")[0] for ref in grouped.view.bindings.selection}) == 2
         assert items[2].heads == tuple(v.head for v in items[2].plan_unit.vitae)
         await world.threads.batches.controls.pause(batch.batch_id, world.host)
@@ -227,6 +240,7 @@ async def test_units_dependencies_context_assemblies_and_resume(
         items = await restarted.batches.storage.items.all_of(batch.batch_id)
         assert items[1].thread_id is not None
         later = await restarted.runner.load(items[1].thread_id)
+        assert later.view.bindings.corpus_version == world.bindings.corpus_version
         assert len(later.view.bindings.context_outputs) == 1
         start = started_turns(socket)[0]
         assert str(start["turn_id"]) not in completed_turns
@@ -392,3 +406,22 @@ async def test_plan_source_accepts_confirmed_review_entry(processes_world: World
                 ),
             )
         )
+
+
+async def test_plan_refuses_a_different_corpus_version(processes_world: World) -> None:
+    world = processes_world
+    corpus = str(world.bindings.corpus_version)
+    other = corpus.split("@", maxsplit=1)[0] + "@" + "b" * 40
+    with pytest.raises(DmwError) as caught:
+        await planned(world, corpus_version=other)
+    assert caught.value.code.identifier == "invalid_value"
+    assert str(world.bindings.corpus_version) in str(caught.value)
+    assert other in str(caught.value)
+
+
+async def test_legacy_plan_accepts_request_corpus_version(processes_world: World) -> None:
+    world = processes_world
+    batch = await planned(world, legacy=True)
+    assert batch.plan is not None
+    assert batch.plan.corpus_version is None
+    assert batch.corpus_version == world.bindings.corpus_version

@@ -1072,10 +1072,8 @@ human-reviewed context, predecessor failure, budget refusal before a turn, parti
 complete assemblies, conditional manifest-write conflicts, confirmed plan-review sources,
 and completed-call identity after module restart.
 
-**As built: open.** `BatchPlanContent` currently records the model and document versions,
-but has no corpus collection-version field (`content/process/batch_artifacts.py`). The
-executor therefore uses the creation request's exact corpus version and checks every
-selected segment against it before creating items. A future artifact-schema change can
-pin that collection version in the artifact itself; no schema representation was changed
-here. Dedicated unit/vita manifest publication and ABox-view navigation remain outside
-this executor: manifests are exposed by the existing batch read route.
+**As built: corpus pinning.** New batch plans record the turn's bound corpus collection
+version. The executor uses that version and rejects requests naming a different corpus
+version, reporting both references. Earlier plans without the optional field retain the
+request's exact corpus version. The existing batch read route exposes vita manifests;
+the assemblies list links to each vita's combined ABox view and its part results.

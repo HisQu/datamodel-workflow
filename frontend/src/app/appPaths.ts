@@ -53,6 +53,7 @@ export const ROUTE_PATTERNS = {
   thread: "/threads/:threadId",
   threadHostOffer: "/threads/:threadId/host-offers/:offerId",
   batch: "/batches/:batchId",
+  batchVita: "/batches/:batchId/vitae/:vita",
   workflows: "/workflows",
   newStep: "/workflows/new/step",
   newArtifact: "/workflows/new/artifact",
@@ -132,6 +133,7 @@ export const appPaths = {
   threadHostOffer: (threadId: string, offerId: string) =>
     `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}/host-offers/${encodePathSegment(offerId)}`,
   /** A batch run: one Workflow over many documents (FR-WF-5). */
+  batchVita: (batchId: string, vita: string) => `/batches/${encodePathSegment(batchId)}/vitae/${encodePathSegment(vita)}`,
   batch: (batchId: string) => `/batches/${encodePathSegment(batchId)}`,
   /** The process library, on one of its tabs (`?tab=steps`; Workflows by default). */
   workflows: (tab: LibraryTab = "workflows") =>

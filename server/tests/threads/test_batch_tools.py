@@ -155,6 +155,7 @@ async def test_real_builtin_plans_splits_groups_and_rejects_invalid_artifacts(
     world = processes_world
     loaded, request, output = await _plan(world)
     plan = BatchPlanContent.model_validate(_content(output))
+    assert plan.corpus_version == processes_world.bindings.corpus_version
     assert len(plan.sources) == 3
     assert len(plan.units) == 3
     assert plan.units[1].depends_on == ("u1",)

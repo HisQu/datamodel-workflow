@@ -81,6 +81,12 @@ async def _reviewed_plan(
     if plan.model != str(request.content_version):
         msg = "The content version must match the plan's model version."
         raise _invalid(msg)
+    if plan.corpus_version is not None and plan.corpus_version != str(request.corpus_version):
+        message = (
+            f"The batch corpus version {request.corpus_version} differs from the plan corpus "
+            f"version {plan.corpus_version}."
+        )
+        raise _invalid(message)
     await _check_sources(context, starts, request, plan)
     _check_parts(plan)
     for unit in plan.units:
@@ -95,7 +101,7 @@ async def _reviewed_plan(
             request.project_id,
             ThreadBindings(
                 content_version=plan.model,
-                corpus_version=str(request.corpus_version),
+                corpus_version=plan.corpus_version or str(request.corpus_version),
                 subject=selection[0],
                 selection=selection,
             ),
@@ -111,7 +117,7 @@ async def _check_sources(
             request.project_id,
             ThreadBindings(
                 content_version=plan.model,
-                corpus_version=str(request.corpus_version),
+                corpus_version=plan.corpus_version or str(request.corpus_version),
                 subject=source.vita,
             ),
         )

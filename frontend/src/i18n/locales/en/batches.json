@@ -116,8 +116,10 @@
     "planned": "Planned",
     "running": "Running"
   },
+  "statementParts": "Part results",
   "unknown": "not known yet",
   "unplannable": "Unplannable",
   "vitaAssemblies": "Vita assemblies",
+  "vitaNotFound": "This vita assembly is not available.",
   "workflow": "Workflow"
 }

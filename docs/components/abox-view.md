@@ -352,3 +352,5 @@ evidence in the pinned document. All evidence is highlighted; uncovered text sta
 unhighlighted. Technical details show the complete N-Triples and offer N-Quads from
 the existing extraction IRI resolver. No view-profile artifact is used yet.
 Per-vita review comes with W-15 E-6.
+
+**As built:** Each batch vita links to a combined ABox view with manifest membership, part-result links, document evidence and a missing-units banner for partial assemblies.

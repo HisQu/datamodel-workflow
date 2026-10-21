@@ -136,6 +136,7 @@ class BatchTools:
                 "parameters": settings.model_dump(mode="json"),
                 "plan_digest": plan.digest,
                 "model": request.versions_used.content_version,
+                "corpus_version": request.versions_used.corpus_version,
                 "workflow": request.versions_used.workflow,
             }
         )

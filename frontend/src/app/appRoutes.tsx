@@ -33,6 +33,7 @@ import SourceDocumentPage from "../features/sources/document/SourceDocumentPage"
 import CorpusImportPage from "../features/sources/import/CorpusImportPage";
 import SourcesIndexPage from "../features/sources/SourcesIndexPage";
 import ThreadsIndexPage from "../features/threads/list/ThreadsIndexPage";
+import BatchVitaPage from "../features/batches/BatchVitaPage";
 import BatchPage from "../features/batches/BatchPage";
 import ThreadPage from "../features/threads/page/ThreadPage";
 import WorkflowPage from "../features/workflows/page/WorkflowPage";
@@ -76,6 +77,7 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.thread, element: <ThreadPage /> },
               { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage /> },
               { path: ROUTE_PATTERNS.batch, element: <BatchPage /> },
+              { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage /> },
               { path: ROUTE_PATTERNS.workflows, element: <WorkflowsIndexPage /> },
               { path: ROUTE_PATTERNS.newStep, element: <NewStepPage /> },
               { path: ROUTE_PATTERNS.newArtifact, element: <NewArtifactPage /> },

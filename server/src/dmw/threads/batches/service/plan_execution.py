@@ -87,7 +87,7 @@ class PlanExecution:
         selection = tuple(ref for vita in unit.vitae for ref in (vita.head, *vita.regests))
         return ThreadBindings(
             content_version=plan.model,
-            corpus_version=batch.corpus_version,
+            corpus_version=plan.corpus_version or batch.corpus_version,
             subject=selection[0],
             selection=selection,
             context_outputs=tuple(references),

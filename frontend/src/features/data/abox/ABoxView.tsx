@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Extraction } from "../../../api/data/knowledgeDataDecoders";
@@ -6,8 +7,8 @@ import ABoxSource from "./ABoxSource";
 import ABoxTechnicalDetails from "./ABoxTechnicalDetails";
 import { groupIndividuals } from "./aboxViewModel";
 
-/** One result, statements first; its source and graph are opened on request. */
-export default function ABoxView({ extraction }: { extraction: Pick<Extraction, "document" | "instanceStatements" | "threadId" | "outputEntry"> }) {
+/** Statements first; its source and graph are opened on request. */
+export default function ABoxView({ extraction, statementParts }: { extraction: Pick<Extraction, "document" | "instanceStatements"> & Partial<Pick<Extraction, "threadId" | "outputEntry">>; statementParts?: (number: number) => ReactNode }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<"overview" | "source">("overview");
   const [selected, setSelected] = useState<number | null>(null);
@@ -32,6 +33,7 @@ export default function ABoxView({ extraction }: { extraction: Pick<Extraction, 
                 {individual.lines.map(({ triple, text, statement }) => (
                   <li key={`${statement.number}:${triple}`}>
                     <button type="button" className="app-link text-left text-sm" onClick={() => { setSelected(statement.number); setTab("source"); }}>{text}</button>
+                    {statementParts?.(statement.number)}
                     {statement.note === "" ? null : <p className="app-text-muted text-xs">{statement.note}</p>}
                   </li>
                 ))}

@@ -6,11 +6,12 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { toUiError, type UiError } from "../../../errors/uiError";
 import { wholeGraph } from "./aboxViewModel";
 
-export default function ABoxTechnicalDetails({ extraction }: { extraction: Pick<Extraction, "instanceStatements" | "threadId" | "outputEntry"> }) {
+export default function ABoxTechnicalDetails({ extraction }: { extraction: Pick<Extraction, "instanceStatements"> & Partial<Pick<Extraction, "threadId" | "outputEntry">> }) {
   const { t } = useTranslation();
   const [error, setError] = useState<UiError | null>(null);
   const [busy, setBusy] = useState(false);
   const download = async () => {
+    if (extraction.threadId === undefined || extraction.outputEntry === undefined) return;
     setBusy(true);
     setError(null);
     try {
@@ -31,7 +32,7 @@ export default function ABoxTechnicalDetails({ extraction }: { extraction: Pick<
     <details>
       <summary className="app-link cursor-pointer text-sm">{t("data.abox.technical")}</summary>
       <pre className="my-2 overflow-x-auto text-xs">{wholeGraph(extraction.instanceStatements)}</pre>
-      <button type="button" className="app-link text-sm" disabled={busy} onClick={() => { void download(); }}>{t("data.abox.download")}</button>
+      {extraction.threadId === undefined || extraction.outputEntry === undefined ? null : <button type="button" className="app-link text-sm" disabled={busy} onClick={() => { void download(); }}>{t("data.abox.download")}</button>}
       {error === null ? null : <ErrorNotice error={error} />}
     </details>
   );

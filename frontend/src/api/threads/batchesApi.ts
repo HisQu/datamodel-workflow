@@ -80,6 +80,7 @@ export interface PlanUnit {
   readonly dependsOn: readonly string[];
 }
 export interface VitaAssembly {
+  readonly membership: readonly (readonly string[])[];
   readonly vita: string;
   readonly complete: boolean;
   readonly missingUnits: readonly string[];
@@ -218,7 +219,7 @@ function decodeBatch(body: unknown): Batch {
     }),
     assemblies: readArray(batch["assemblies"] ?? [], "assemblies", (value) => {
       const assembly = readObject(value, "assembly");
-      return { vita: readString(assembly, "vita"), complete: readBoolean(assembly, "complete"), missingUnits: readStrings(assembly["missing_units"], "missing units"), partOutputs: readStrings(assembly["part_outputs"], "part outputs"), digest: readString(assembly, "digest") };
+      return { membership: readArray(assembly["membership"], "membership", (value) => readStrings(value, "statement parts")), vita: readString(assembly, "vita"), complete: readBoolean(assembly, "complete"), missingUnits: readStrings(assembly["missing_units"], "missing units"), partOutputs: readStrings(assembly["part_outputs"], "part outputs"), digest: readString(assembly, "digest") };
     }),
     batchId: readString(batch, "batch_id"),
     projectId: readString(batch, "project_id"),

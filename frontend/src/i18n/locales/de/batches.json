@@ -116,8 +116,10 @@
     "planned": "Geplant",
     "running": "Läuft"
   },
+  "statementParts": "Teilergebnisse",
   "unknown": "noch nicht bekannt",
   "unplannable": "Nicht planbar",
   "vitaAssemblies": "Zusammengeführte Vitae",
+  "vitaNotFound": "Diese Vita-Zusammenstellung ist nicht verfügbar.",
   "workflow": "Workflow"
 }

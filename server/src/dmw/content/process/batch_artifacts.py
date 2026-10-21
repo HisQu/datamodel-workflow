@@ -93,6 +93,7 @@ class BatchPlanContent(DefinitionModel):
     parameters: BatchParameters
     plan_digest: Digest
     model: CollectionVersionRefText
+    corpus_version: CollectionVersionRefText | None = None
     workflow: VersionRefText | None
 
     @model_validator(mode="after")
