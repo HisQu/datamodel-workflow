@@ -888,6 +888,35 @@ These are proposals, awaiting Johannes; nothing in the library was changed.
 Built provisionally where it decides who may accept results (knowledge-data.md K-9); the rest
 follows the two-Workflow design above.
 
+
+**Found by the end-to-end test.**
+
+`server/tests/api/test_extraction_workflow.py` seeds the library in process and pins it
+from a fictional project. It binds `corpus_description`, `annotation_guideline`,
+`abbreviation_table` and `ontology_conventions` (the assistant's skills read the last).
+A fake connector returns the preparation tool's identity expansion, then submits instance
+data through MCP. Human confirmation records a second proposed extraction. Its
+`entity_root`, triples and evidence keep the first result's individual IRIs (Q-118).
+The extraction turn cannot call `propose_change_set` and refuses a model-term declaration.
+The assistant stays due until requested; this test does not run that assistant.
+
+**Defect: PCQ-5 checks unused library Workflows.** The library question
+`01a158ff-b22d-7758-b3a3-0caf8b575066` (`pcq-5-unbound-roles.json`) starts with any
+`dmwp:Project` and any `dmwp:Workflow` in the process graph. It never joins the Workflow
+to the project's selected roots. A project pinning the library therefore gets missing-role
+findings for unrelated Workflows, even with every extraction role bound. The minimal
+project cannot merge without acknowledging these findings. The runnable test asserts
+that PCQ-5 alone fails, that none of its findings names this extraction Workflow, and
+acknowledges that known defect through the normal review API. The check for a clean
+minimal-project merge is skipped with this reason. No library item was changed.
+
+**Proposed fix for the library owner.** Scope PCQ-5 to the Workflows selected for the
+project and their reachable steps, sub-Workflows and skills. Distinguish an available
+library Workflow from one the project runs. Keep the missing-role finding for any role
+that a selected Workflow actually reads. Do not require dummy bindings for unused
+modelling Workflows just to run extraction.
+
+
 - **Built.** The output contract `instance_data` and the MCP tool `submit_instance_data` (M3-4);
   the library items "Extract instance data from an entry" (prompt), "Extract instance data from
   the entry" (agent step: terms of the pinned model by `ontology_terms@3` filtered by the subject,
