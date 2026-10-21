@@ -256,3 +256,11 @@ On keeping "si neutri" as its own provision form in the re-run until Daniel answ
 On building the missing pieces (an MCP tool to read a change set, a way for agents to search DMW's own vocabulary, a field to type Workflows with project vocabulary terms) and on letting the general process assistant propose shapes, competency questions and ontology modules itself (every proposal still reviewed):
 
 > yes and yes
+
+## Python performance, same morning, verbatim
+
+On whether parts would be more memory- and CPU-efficient elsewhere (preliminary answer: no rewrite of the Python server; move SHACL checks from pyshacl to a Rust engine, rudof now or NRESE later, behind the existing check contract; fix the heaviest loops, term matching, the corpus diff and seeding, by algorithm and batching rather than language):
+
+> Also any idea on the python botzle neck question, would we be more memory and cpu efficient if we d done some parts else where and is that worth the effort
+
+> Please get those in order as well i approve the suggestions
