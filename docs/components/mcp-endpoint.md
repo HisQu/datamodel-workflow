@@ -131,6 +131,8 @@ input.
 | `read_competency_questions` | `tags?`, `query?`, `include_sparql?`, `limit?` | `content_version`, `questions: [{question_ref, question, tags, sparql, example_answer}]` | `read_project` |
 | `search_reference_vocabularies` | `query` (1–500), `vocabularies?` (names), `kinds?`, `offset?`, `limit?` (default 10), `token_budget?` (200–8000, default 1500) | `content_version`, `vocabularies: [{name, version, terms, problem}]`, `total_matches`, `cards`, `next_offset`, `cut_by_budget` ([Reference vocabularies](#reference-vocabularies)) | `read_project` |
 | `read_reference_concept` | `iri`, `vocabulary?` | `content_version`, `vocabularies`, `concept` in full with its neighbourhood, or null | `read_project` |
+| `search_dmw_vocabulary` | `query` (1–500), `vocabularies?` (`dmw-process`, `dmw-terms`), `kinds?`, `offset?`, `limit?` (default 10), `token_budget?` (200–8000, default 1500) | `vocabularies: [{name, version, namespace, terms}]`, `total_matches`, `cards`, `next_offset`, `cut_by_budget` ([DMW vocabularies](#dmw-vocabularies)) | `read_project` |
+| `read_dmw_term` | `iri` | `vocabularies`, `term` in full with its neighbourhood, or null | `read_project` |
 | `search_threads` | `query`, `limit?`, `include_this_thread?` | `hits: [{entry, thread_title, author_label, at, snippet}]` in this project | `read_project` |
 | `read_thread_entries` | `entry` (`ThreadEntryRef`), `before?`, `after?` (0–20) | entries on that entry's path: kind, author label, time, text or summary | `read_project` |
 | `list_skills` | none | the step's `skills: [{name, description, use, skill}]` | `read_project`; only the turn's skills (processes.md P-10) |
@@ -144,7 +146,7 @@ input.
 | `validate_definition` | `content`, `item_id?` | `valid`, `problems` (format and cross-item rules); nothing is committed | `read_project` |
 | `propose_change_set` | `title`, `description?`, `change_set_id?` with `expected_head?` (to add a commit to a change set this Thread opened), `edits` | `change_set_id`, `head`, per item: kind, ID, new `VersionRef`, added and removed triple counts, touched terms; the check run summary | `propose_change` |
 | `run_checks` | `change_set_id` | the check run: overall status; per check its ID, kind, status, summary, finding count and the first findings | `propose_change` |
-| `read_change_set` | `change_set_id`, `offset?`, `limit?` (1â€“100, default 20), `triples_per_unit?` (0â€“20, default 3), `token_budget?` (200â€“8000, default 2000) | the header, review state and one page of review units ([Change sets](#change-sets)) | `read_project` |
+| `read_change_set` | `change_set_id`, `offset?`, `limit?` (1–100, default 20), `triples_per_unit?` (0–20, default 3), `token_budget?` (200–8000, default 2000) | the header, review state and one page of review units ([Change sets](#change-sets)) | `read_project` |
 | `resubmit_change_set` | `change_set_id`, `reason` | `change_set_id`, `state`, `head`, the new check run | `propose_change`; only a change set this Thread opened |
 | `submit_annotations` | `annotations: [{segment_path, quote, occurrence, label, note}]`, `document?` (default: the Thread's subject) | `accepted`, each annotation anchored as `{segment, start, end}` | the turn's step must declare an `annotations` output |
 | `propose_term_candidates` | `change_set_id`, `head`, `candidates` (scores 0–1, evidence), `tool_run_entry?` | `proposed` candidate proposals for curators (curation-ui.md CU-6) | `propose_change` |
@@ -210,6 +212,26 @@ without the vocabulary in its context.
   and kept for the eight most recently read. On the RG taxonomy: 0.05 s to index, about
   25 ms a search, 600 to 5000 characters a page instead of 617 000.
 
+### DMW vocabularies
+
+DMW's own vocabularies are the process vocabulary `dmwp:` (`dmw-process.ttl`, PG-1) and
+the terms vocabulary `dmwt:` (`dmw-terms.ttl`, identifiers.md ID-2). Before these tools an
+agent saw only the `dmwp:` terms the process graph uses, so a project term could not be
+given its DMW parent by search (core-skills.md CSK-3).
+
+- **Where they are read.** From the server's files, where the code loads them today.
+  `content/process/graph/dmw_vocabularies.py` `dmw_vocabulary_files` is the one function
+  that says where; Q-111 repoints it to the content of a DMW project.
+- **Same reads as reference vocabularies.** The same index, matching, ranking, cards and
+  budget as [Reference vocabularies](#reference-vocabularies), parsed once per server run.
+  A `dmwp:` term the exporter never writes itself has `abstract: true`; one whose item
+  format is not built yet has `reserved_for` with its work package. Neither is a type to
+  extend for an item.
+- **Versions.** Each vocabulary's version is its name and the first 16 hex digits of the
+  file's SHA-256 (`dmw-process@sha256:…`); `references_read` names both.
+- **Resource.** Both tools read process items' vocabulary (`process_items` in the
+  Workflow view's map), and need no binding.
+
 ### Change sets
 
 An agent reviews a change set, or answers the review of its own, without the review page
@@ -251,6 +273,7 @@ An agent reviews a change set, or answers the review of its own, without the rev
 | `search_threads`, `read_thread_entries` | C `search.search_threads`, `threads.read_entries` | in C |
 | `propose_change_set` | B `project_change_sets.propose_change_set` and `commit_item_edits`, with `ReplaceItem.expected_version` and a new `PatchRdfItem` edit | the two edit changes |
 | `run_checks` | B `project_change_sets.run_checks` | no |
+| `search_dmw_vocabulary`, `read_dmw_term` | B `search_dmw_vocabularies`, `read_dmw_term` over `dmw_vocabulary_files` (`content/process/graph/dmw_vocabularies.py`) | registered 2026-10-21 |
 | `read_change_set`, `resubmit_change_set` | B `project_change_sets`, `reviews.review_view`, `review_marks.units_and_marks`, `candidates.list_candidates`, `discussions.discussion_of`, `project_change_sets.resubmit_change_set`; C `tool_support.change_set_opened_here` | registered 2026-10-21 |
 | `submit_annotations` | B label list read; C `tool_support.record_step_output`, which validates and anchors | in C |
 | `propose_term_candidates` | B `dmw.content.candidates` (curation-ui.md CU-6): candidate proposals for a change set's head, `source: tool_run` or `agent_turn` | registered 2026-10-21 |

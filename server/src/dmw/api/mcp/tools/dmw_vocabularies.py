@@ -1,0 +1,171 @@
+"""`search_dmw_vocabulary` and `read_dmw_term` (mcp-endpoint.md, DMW vocabularies): DMW's
+own process vocabulary `dmwp:` and terms vocabulary `dmwt:`, read in parts, so an agent
+finds the class a project term should extend without reading the files whole."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Literal, override
+
+from pydantic import Field, JsonValue
+
+from dmw.accounts import Action
+from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.content import (
+    ReferenceSearch,
+    ReferenceTermKind,
+    dmw_vocabulary_summaries,
+    read_dmw_term,
+    search_dmw_vocabularies,
+)
+
+if TYPE_CHECKING:
+    from dmw.api.mcp.tool_framework import ToolContext
+
+DEFAULT_TOKEN_BUDGET: Final = 1500
+MAXIMUM_TOKEN_BUDGET: Final = 8000
+
+type DmwVocabularyName = Literal["dmw-process", "dmw-terms"]
+
+
+class DmwVocabulary(ToolModel):
+    name: str
+    version: str
+    """The exact version read: the name and the file's SHA-256."""
+    namespace: str
+    terms: int
+
+
+def _vocabularies() -> list[DmwVocabulary]:
+    return [
+        DmwVocabulary(
+            name=summary.name,
+            version=summary.reference,
+            namespace=summary.namespace,
+            terms=summary.terms,
+        )
+        for summary in dmw_vocabulary_summaries()
+    ]
+
+
+class SearchDmwVocabularyInput(ToolModel):
+    query: Annotated[str, Field(min_length=1, max_length=500)]
+    """Label, IRI local name or definition text; case and accents are ignored."""
+    vocabularies: list[DmwVocabularyName] | None = None
+    """Both if omitted."""
+    kinds: list[ReferenceTermKind] | None = None
+    offset: Annotated[int, Field(ge=0)] = 0
+    limit: Annotated[int, Field(ge=1)] = 10
+    token_budget: Annotated[int, Field(ge=200, le=MAXIMUM_TOKEN_BUDGET)] = DEFAULT_TOKEN_BUDGET
+    """At most this many tokens of cards (estimated); the first card always comes."""
+
+
+class SearchDmwVocabularyOutput(ToolModel):
+    vocabularies: list[DmwVocabulary]
+    total_matches: int
+    cards: list[JsonValue]
+    """Per hit: iri, vocabulary, kind, labels, a definition excerpt, parents (iri and
+    label), what matched; `abstract` or `reserved_for` on a `dmwp:` term that is no type
+    to use."""
+    next_offset: int | None
+    """Pass as `offset` for the next page; `None` after the last match."""
+    cut_by_budget: bool
+
+
+class SearchDmwVocabulary(TypedTool[SearchDmwVocabularyInput]):
+    name: ClassVar[str] = "search_dmw_vocabulary"
+    description: ClassVar[str] = (
+        "Search DMW's own vocabularies, the process vocabulary dmwp: and the terms "
+        "vocabulary dmwt:, by label, local name or definition; compact cards, paged, "
+        "within a token budget. Use to find the DMW class a project term extends."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[SearchDmwVocabularyInput]:
+        return SearchDmwVocabularyInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return SearchDmwVocabularyOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: SearchDmwVocabularyInput) -> ToolResult:
+        settings = context.settings
+        characters_per_token = context.threads.settings.preparation.estimated_characters_per_token
+        page = search_dmw_vocabularies(
+            ReferenceSearch(
+                query=arguments.query,
+                vocabularies=frozenset(arguments.vocabularies) if arguments.vocabularies else None,
+                kinds=frozenset(arguments.kinds) if arguments.kinds else None,
+                offset=arguments.offset,
+                limit=min(arguments.limit, settings.maximum_search_results),
+                maximum_characters=min(
+                    arguments.token_budget * characters_per_token,
+                    settings.maximum_tool_result_characters,
+                ),
+            )
+        )
+        vocabularies = _vocabularies()
+        return ToolResult(
+            output=SearchDmwVocabularyOutput(
+                vocabularies=vocabularies,
+                total_matches=page.total_matches,
+                cards=list(page.cards),
+                next_offset=page.next_offset,
+                cut_by_budget=page.cut_by_budget,
+            ),
+            recorded_arguments={
+                "query": arguments.query,
+                "vocabularies": list(arguments.vocabularies or []),
+                "kinds": [kind.value for kind in arguments.kinds or []],
+                "offset": arguments.offset,
+                "limit": arguments.limit,
+                "token_budget": arguments.token_budget,
+            },
+            result_summary={"matches": page.total_matches, "cards": len(page.cards)},
+            references_read=tuple(vocabulary.version for vocabulary in vocabularies),
+        )
+
+
+class ReadDmwTermInput(ToolModel):
+    iri: Annotated[str, Field(min_length=1, max_length=2000)]
+
+
+class ReadDmwTermOutput(ToolModel):
+    vocabularies: list[DmwVocabulary]
+    term: JsonValue | None
+    """All labels and definitions, and the neighbourhood: parents, children, siblings and
+    the properties that take it as domain or range (each list at most 50, with its total).
+    `None` if no DMW vocabulary declares the IRI: never invent one."""
+
+
+class ReadDmwTerm(TypedTool[ReadDmwTermInput]):
+    name: ClassVar[str] = "read_dmw_term"
+    description: ClassVar[str] = (
+        "Read one term of DMW's own vocabularies (dmwp:, dmwt:) by IRI, with its parents, "
+        "children, siblings and the properties that use it."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[ReadDmwTermInput]:
+        return ReadDmwTermInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return ReadDmwTermOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: ReadDmwTermInput) -> ToolResult:
+        term = read_dmw_term(arguments.iri)
+        vocabularies = _vocabularies()
+        return ToolResult(
+            output=ReadDmwTermOutput(vocabularies=vocabularies, term=term),
+            recorded_arguments={"iri": arguments.iri},
+            result_summary={"found": term is not None},
+            references_read=tuple(vocabulary.version for vocabulary in vocabularies),
+        )

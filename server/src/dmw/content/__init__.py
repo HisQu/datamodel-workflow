@@ -181,6 +181,12 @@ from dmw.content.process.definition_values import (
 from dmw.content.process.discovery.index import ProcessUsage
 from dmw.content.process.discovery.ranking import DiscoverableItem, RankedItem
 from dmw.content.process.flattening import KEY_SEPARATOR, FlatStep, FlatWorkflow
+from dmw.content.process.graph.dmw_vocabularies import (
+    DmwVocabularySummary,
+    dmw_vocabulary_summaries,
+    read_dmw_term,
+    search_dmw_vocabularies,
+)
 from dmw.content.process.label_lists import Label, LabelListContent
 from dmw.content.process.prompts import (
     LiteralText,
@@ -526,6 +532,7 @@ __all__ = [
     "Discussion",
     "DiscussionService",
     "DiscussionSubject",
+    "DmwVocabularySummary",
     "DocumentChangeKind",
     "DocumentListing",
     "DocumentListingEntry",
@@ -766,11 +773,14 @@ __all__ = [
     "build_content_module",
     "build_content_module_from_parts",
     "canonical_json_bytes",
+    "dmw_vocabulary_summaries",
     "fitted_name",
     "parameter_value_problem",
     "parse_tool_reference",
     "pinned_projects",
+    "read_dmw_term",
     "read_item_file",
     "review_subjects",
+    "search_dmw_vocabularies",
     "value_problems",
 ]

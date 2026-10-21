@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.api.mcp.tools.change_sets import ReadChangeSet, ResubmitChangeSet
 from dmw.api.mcp.tools.corpus import ReadSourceText, SearchCorpus
 from dmw.api.mcp.tools.curation import ProposeTermCandidates
+from dmw.api.mcp.tools.dmw_vocabularies import ReadDmwTerm, SearchDmwVocabulary
 from dmw.api.mcp.tools.memories import ReadMemories, SaveMemory, SearchMemories
 from dmw.api.mcp.tools.model import (
     ReadCompetencyQuestions,
@@ -50,6 +51,8 @@ MCP_TOOLS: Final[Mapping[str, McpTool]] = MappingProxyType(
             ReadCompetencyQuestions(),
             SearchReferenceVocabularies(),
             ReadReferenceConcept(),
+            SearchDmwVocabulary(),
+            ReadDmwTerm(),
             SearchThreads(),
             ReadThreadEntries(),
             SearchMemories(),
