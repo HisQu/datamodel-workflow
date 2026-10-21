@@ -58,6 +58,11 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
             CatalogueTool(
                 "read_thread_entries", submits=None, resource=ToolResource.THREAD_HISTORY
             ),
+            CatalogueTool("search_memories", submits=None, resource=ToolResource.THREAD_HISTORY),
+            CatalogueTool("read_memories", submits=None, resource=ToolResource.THREAD_HISTORY),
+            CatalogueTool(
+                "save_memory", submits=None, resource=ToolResource.THREAD_HISTORY, writes=True
+            ),
             CatalogueTool("list_skills", submits=None, resource=ToolResource.SKILLS),
             CatalogueTool("read_skill", submits=None, resource=ToolResource.SKILLS),
             CatalogueTool("read_skill_file", submits=None, resource=ToolResource.SKILLS),
