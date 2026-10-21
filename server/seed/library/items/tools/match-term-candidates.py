@@ -229,13 +229,20 @@ def read_references(request, roles):
     return records, provenance
 
 
+def is_word(character):
+    """A regex word character: alphanumeric as str.isalnum() says, or the underscore."""
+    return character.isalnum() or character == "_"
+
+
 def edge_match(text, form):
+    """Whether `form` starts or ends `text` at a word boundary. Both are normalised, so a
+    single line; string checks instead of a regex compiled for every pair."""
     if text == form:
         return True
-    return bool(
-        re.match(re.escape(form) + r"(?!\w)", text)
-        or re.search(r"(?<!\w)" + re.escape(form) + r"$", text)
-    )
+    if text.startswith(form) and (len(text) == len(form) or not is_word(text[len(form)])):
+        return True
+    start = len(text) - len(form)
+    return text.endswith(form) and (start == 0 or not is_word(text[start - 1]))
 
 
 def rank(quote, records):
