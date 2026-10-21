@@ -1390,7 +1390,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   4. The code pins a release of that project, as it pins the FCO core. The server's Turtle files are exported from it, and a test fails if a role or schema constant in the code is missing from the pinned release. A change to DMW's own model then goes: change set in DMW, review, release, repin in the code.
 - **Options:** (a) as sketched; (b) declarations in code only (one role and schema registry module, with a test over the seed items), no DMW project; (c) (b) now, moved into the project as (a) later.
 - **Proposal:** (a). It moves where DMW's own vocabulary is decided, so it needs an ADR before it is built.
-- **Status:** open.
+- **Status:** decided in principle 2026-10-21: (a). Johannes on 2026-10-20 ("DMW kinda becoming a project … managed by the DMW", [verbatim](sources/johannes-intent-2026-10-20.md)) and 2026-10-21 ("the DMW has its own extendable vocab that can be extended by projects in their own namespaces for their own workflows", [verbatim](sources/johannes-intent-2026-10-21.md#verbatim)). An ADR is written before it is built; the core skill `vocabulary-extension` sends proposals for DMW's own vocabulary to that project.
 
 ### Q-112 · Model gaps found by extraction, as data
 
