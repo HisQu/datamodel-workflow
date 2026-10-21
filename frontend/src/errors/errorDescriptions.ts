@@ -73,6 +73,7 @@ export const DESCRIBED_PROBLEM_CODES = [
   "provider_request_failed",
   "tool_not_allowed",
   "tool_call_limit_exceeded",
+  "tool_consent_required",
 ] as const;
 
 type DescribedProblemCode = (typeof DESCRIBED_PROBLEM_CODES)[number];
@@ -103,6 +104,8 @@ const PROBLEM_CODES_WITH_HELPFUL_DETAIL: ReadonlySet<string> = new Set<Described
   "output_invalid",
   "agent_failed",
   "provider_request_failed",
+  // The connector names the command that approves the tool version on the host's PC.
+  "tool_consent_required",
 ]);
 
 /** Codes where trying again can help: the cause is temporary or on the server's side. */

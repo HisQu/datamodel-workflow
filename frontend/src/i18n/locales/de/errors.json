@@ -266,6 +266,10 @@
       "message": "Der Agent hat öfter Werkzeuge aufgerufen, als dieser Zug erlaubt, und wurde gestoppt.",
       "title": "Zu viele Werkzeugaufrufe"
     },
+    "tool_consent_required": {
+      "message": "Diese Version des Werkzeugs lief auf dem PC des Hosts noch nie. Die Person, der der PC gehört, gibt sie dort in einem Terminal frei; dann den Schritt erneut ausführen.",
+      "title": "Werkzeug auf dem PC des Hosts freigeben"
+    },
     "tool_not_allowed": {
       "message": "Der Agent wollte ein DMW-Werkzeug nutzen, das dieser Zug nicht nutzen darf.",
       "title": "Werkzeug nicht erlaubt"

@@ -7,6 +7,8 @@ import { useThreadContext } from "../page/threadPageContext";
 import { EntryTools } from "./EntryFrame";
 import { entriesOfBlock, type ToolStepBlock } from "./logBlocks";
 import { recordedProblemError } from "./recordedProblems";
+import ToolApprovalNotice from "./ToolApprovalNotice";
+import { toolApprovalOf } from "./toolApproval";
 import ThreadEntryView from "./ThreadEntryView";
 import { ToolTurnOutcome, ToolValuePreview } from "./ToolTurnEntries";
 import { StepOutputBody } from "./TurnEntries";
@@ -19,7 +21,7 @@ import { StepOutputBody } from "./TurnEntries";
  */
 export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const { t } = useTranslation();
-  const { highlightedEntry, stepName } = useThreadContext();
+  const { highlightedEntry, stepName, retryFailedStep } = useThreadContext();
   const entries = entriesOfBlock(block);
   const cited = highlightedEntry !== null && entries.some((entry) => entry.number === highlightedEntry);
   const [detailsOpen, setDetailsOpen] = useState(cited);
@@ -34,6 +36,8 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const latest = entries.at(-1) ?? block.request;
   const finished = block.finished?.payload ?? null;
   const turnStep = { stepKey: block.request.payload.step_key, step: block.request.payload.step };
+  const { run } = block.request.payload;
+  const approval = finished?.problem == null ? null : toolApprovalOf(finished.problem.code, { reference: run.tool, name: run.tool_name }, window.location.origin);
 
   return (
     <li className="group app-card space-y-2 border-l-4 border-l-[var(--app-accent)] p-3">
@@ -48,7 +52,11 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
       {block.outputs.map((output) => (
         <OutputSummary key={output.number} payload={output.payload} />
       ))}
-      {finished?.problem == null ? null : <ErrorNotice error={recordedProblemError(finished.problem)} />}
+      {approval !== null ? (
+        <ToolApprovalNotice approval={approval} onRetry={retryFailedStep(turnStep.stepKey)} />
+      ) : finished?.problem == null ? null : (
+        <ErrorNotice error={recordedProblemError(finished.problem)} />
+      )}
       {finished === null ? null : <ToolTurnOutcome payload={finished} />}
       <details open={detailsOpen} onToggle={(event) => { setDetailsOpen(event.currentTarget.open); }}>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>

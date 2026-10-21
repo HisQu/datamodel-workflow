@@ -393,6 +393,18 @@
       "label": "Arbeitet"
     }
   },
+  "toolApproval": {
+    "answer": "Autor, Reviewer, Laufzeit und Abhängigkeiten prüfen, dann y eingeben, um freizugeben (n lehnt ab, Enter entscheidet später). Die Freigabe startet den Schritt nicht neu.",
+    "copyCommand": "Befehl kopieren",
+    "copyVersion": "Werkzeugversion kopieren",
+    "inCheckout": "Auf diesem PC, im DMW-Ordner (v2):",
+    "message": "Dieser Schritt lief nicht. Diese Version des Werkzeugs lief auf dem PC des Hosts noch nie, und nur die Person, der der PC gehört, kann sie erlauben. Sie gibt sie dort einmal in einem Terminal frei; aus der Web-App kann niemand sie freigeben.",
+    "retry": "Schritt wiederholen",
+    "retryByHost": "Nach der Freigabe wiederholt, wer den Thread ausführt, den Schritt.",
+    "title": "{{tool}} auf dem PC des Hosts freigeben",
+    "version": "Werkzeug {{tool}}, Version {{version}}",
+    "withoutJust": "Oder ohne just, mit den Einstellungen des laufenden Connectors (dasselbe DMW_CONNECTOR_DATA_DIRECTORY):"
+  },
   "toolCall": {
     "read": "Gelesen: {{references}}",
     "summary": "Werkzeug {{tool}}: {{outcome}}, {{milliseconds}} ms"
