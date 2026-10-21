@@ -115,7 +115,7 @@ sequenceDiagram
 ## Tools
 
 Every tool the endpoint serves, in the order of `server/src/dmw/api/mcp/tools/registry.py`;
-the step catalogue (`DMW_TOOLS`) names the same 24, and a test holds the two together. Names
+the step catalogue (`DMW_TOOLS`) names the same tools, and a test holds the two together. Names
 are what the agent sees after its MCP prefix (`mcp__dmw__…` in Claude Code). Every input and
 output below is a Pydantic model; `tools/list` serves the schemas. A `?` marks an optional
 input.
@@ -144,6 +144,8 @@ input.
 | `validate_definition` | `content`, `item_id?` | `valid`, `problems` (format and cross-item rules); nothing is committed | `read_project` |
 | `propose_change_set` | `title`, `description?`, `change_set_id?` with `expected_head?` (to add a commit to a change set this Thread opened), `edits` | `change_set_id`, `head`, per item: kind, ID, new `VersionRef`, added and removed triple counts, touched terms; the check run summary | `propose_change` |
 | `run_checks` | `change_set_id` | the check run: overall status; per check its ID, kind, status, summary, finding count and the first findings | `propose_change` |
+| `read_change_set` | `change_set_id`, `offset?`, `limit?` (1â€“100, default 20), `triples_per_unit?` (0â€“20, default 3), `token_budget?` (200â€“8000, default 2000) | the header, review state and one page of review units ([Change sets](#change-sets)) | `read_project` |
+| `resubmit_change_set` | `change_set_id`, `reason` | `change_set_id`, `state`, `head`, the new check run | `propose_change`; only a change set this Thread opened |
 | `submit_annotations` | `annotations: [{segment_path, quote, occurrence, label, note}]`, `document?` (default: the Thread's subject) | `accepted`, each annotation anchored as `{segment, start, end}` | the turn's step must declare an `annotations` output |
 | `propose_term_candidates` | `change_set_id`, `head`, `candidates` (scores 0–1, evidence), `tool_run_entry?` | `proposed` candidate proposals for curators (curation-ui.md CU-6) | `propose_change` |
 
@@ -208,6 +210,36 @@ without the vocabulary in its context.
   and kept for the eight most recently read. On the RG taxonomy: 0.05 s to index, about
   25 ms a search, 600 to 5000 characters a page instead of 617 000.
 
+### Change sets
+
+An agent reviews a change set, or answers the review of its own, without the review page
+(core-skills.md CSK-6, CSK-7; RG campaign finding RGC-5).
+
+- **`read_change_set`** reads any change set of the Thread's project; another project's
+  is `resource_not_found`. The header always comes: title, `description` (cut at 2000
+  characters, with `description_truncated`), state, base and head, who opened it and when,
+  `opened_here` (this Thread opened it), the state history with its reasons, the changed
+  items (kind, ID, name, old and new versions, triple counts or changed fields), the
+  checks of the head (status, counts by status, each check that did not pass with its
+  first finding), the conflict check (counts, the first ten findings), each reviewer's
+  newest decision, the open findings of a merge (reviews.md R-3), up to 20 candidate
+  duplicates (curation-ui.md CU-6) and the discussion of the review (reviews.md R-7: the
+  newest 20 comments, cut at 500 characters, and the issues).
+- **Review units** follow in the review page's order (curation-ui.md CU-2): key, kind,
+  change, term, the items whose curators decide it, triple counts, up to
+  `triples_per_unit` added and removed N-Triples, and the marks on it with their notes and
+  whether they still count at the head. Units are added until the next would pass
+  `token_budget` after the header; the first always comes, and `next_offset` pages on.
+- **Answering a review.** The agent adds commits with `propose_change_set` (`change_set_id`
+  and `expected_head`); a change set that is `open` takes them as they are. One that was
+  sent back is then resubmitted with `resubmit_change_set`: the state machine's
+  `resubmit`, with the reason in the history, and the checks run again. Both tools take
+  only a change set a `propose_change_set` call on this Thread's path opened, the rule
+  `propose_change_set` already had; the action is `propose_change`, as for proposing. A
+  change set in another state is `illegal_state_transition`.
+- **Recorded:** the arguments, the state, head and unit counts; `references_read` names
+  the head and base versions.
+
 ## What each tool needs from the modules
 
 | Tool | Function | New in M3 |
@@ -219,6 +251,7 @@ without the vocabulary in its context.
 | `search_threads`, `read_thread_entries` | C `search.search_threads`, `threads.read_entries` | in C |
 | `propose_change_set` | B `project_change_sets.propose_change_set` and `commit_item_edits`, with `ReplaceItem.expected_version` and a new `PatchRdfItem` edit | the two edit changes |
 | `run_checks` | B `project_change_sets.run_checks` | no |
+| `read_change_set`, `resubmit_change_set` | B `project_change_sets`, `reviews.review_view`, `review_marks.units_and_marks`, `candidates.list_candidates`, `discussions.discussion_of`, `project_change_sets.resubmit_change_set`; C `tool_support.change_set_opened_here` | registered 2026-10-21 |
 | `submit_annotations` | B label list read; C `tool_support.record_step_output`, which validates and anchors | in C |
 | `propose_term_candidates` | B `dmw.content.candidates` (curation-ui.md CU-6): candidate proposals for a change set's head, `source: tool_run` or `agent_turn` | registered 2026-10-21 |
 | `search_reference_vocabularies`, `read_reference_concept` | B `reference_vocabularies.search` and `concept` over the vocabularies bound by role (`content/services/reference_vocabularies.py`) | registered 2026-10-21 |

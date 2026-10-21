@@ -6,6 +6,7 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from dmw.api.mcp.tools.change_sets import ReadChangeSet, ResubmitChangeSet
 from dmw.api.mcp.tools.corpus import ReadSourceText, SearchCorpus
 from dmw.api.mcp.tools.curation import ProposeTermCandidates
 from dmw.api.mcp.tools.model import (
@@ -61,6 +62,8 @@ MCP_TOOLS: Final[Mapping[str, McpTool]] = MappingProxyType(
             ValidateDefinition(),
             ProposeChangeSet(),
             RunChecks(),
+            ReadChangeSet(),
+            ResubmitChangeSet(),
             SubmitAnnotations(),
             ProposeTermCandidates(),
         )

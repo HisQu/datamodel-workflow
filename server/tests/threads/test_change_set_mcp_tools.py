@@ -1,0 +1,249 @@
+"""An agent reads a change set and answers its review (mcp-endpoint.md, Change sets;
+core-skills.md CSK-6, CSK-7): `propose_change_set` stores the description,
+`read_change_set` reads the state, units, checks and discussion within a budget, and
+`resubmit_change_set` resubmits only a change set this Thread opened. Fictional data only."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.accounts import AccountRole, Principal
+from dmw.api.mcp.tool_framework import ToolContext
+from dmw.api.mcp.tools.change_set_digest import ChangeSetDigest
+from dmw.api.mcp.tools.change_sets import (
+    ReadChangeSet,
+    ReadChangeSetInput,
+    ResubmitChangeSet,
+    ResubmitInput,
+)
+from dmw.api.mcp.tools.outputs import ProposeChangeSet, ProposeInput
+from dmw.content import (
+    CreateItem,
+    DiscussionSubject,
+    OntologyModuleContent,
+    PromptContent,
+    StepContent,
+    SubjectKind,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import AgentSessionKey, ChangeSetId, TurnId
+from dmw.kernel.refs import VersionRef
+from dmw.threads.service.tool_support import ToolCallRecord
+from tests.support import at
+from tests.threads.hub_support import connected
+from tests.threads.process_support import Proposal, use, workflow
+
+if TYPE_CHECKING:
+    from tests.threads.support import World
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+EX: Final = "https://example.invalid/fictional#"
+PREFIXES: Final = f"""@prefix ex: <{EX}> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+"""
+CORE: Final = PREFIXES + 'ex:Person a owl:Class ; rdfs:label "Person"@en .\n'
+PLACES: Final = (
+    PREFIXES
+    + 'ex:Monastery a owl:Class ; rdfs:label "Monastery"@en .\n'
+    + 'ex:Abbey a owl:Class ; rdfs:label "Abbey"@en ; rdfs:subClassOf ex:Monastery .\n'
+    + 'ex:Priory a owl:Class ; rdfs:label "Priory"@en ; rdfs:subClassOf ex:Monastery .\n'
+)
+
+
+@pytest.fixture
+def world(processes_world: World) -> World:
+    return processes_world
+
+
+def _modelling_step(prompt: str) -> StepContent:
+    return StepContent.model_validate(
+        {
+            "kind": "step",
+            "definition": {
+                "kind": "agent",
+                "name": "Propose the model change",
+                "description": "",
+                "prompt": prompt,
+                "placeholders": {},
+                "inputs": {},
+                "skills": [],
+                "tools": {
+                    "dmw": ["propose_change_set", "read_change_set", "resubmit_change_set"],
+                    "item_tools": [],
+                    "skill_servers": [],
+                },
+                "output": {
+                    "kind": "change_set",
+                    "allowed_item_kinds": ["ontology_module"],
+                    "required": True,
+                },
+                "session": {"mode": "isolated"},
+                "context_compaction": {"method": "none", "version": 1, "parameters": {}},
+                "requirements": [
+                    {"capability": "text", "equals": True},
+                    {"capability": "tools", "equals": True},
+                ],
+                "limits": None,
+            },
+        }
+    )
+
+
+async def _context(world: World) -> ToolContext:
+    """A running turn of a one-step Workflow whose step proposes model changes."""
+    proposal = Proposal(world)
+    await proposal.add(OntologyModuleContent(kind="ontology_module", name="Core", turtle=CORE))
+    prompt = await proposal.add(PromptContent(kind="prompt", name="Model", text="Model places."))
+    step = await proposal.add(_modelling_step(prompt))
+    pipeline = await proposal.add(workflow([use("model", step, start="automatic")]))
+    version = await proposal.merge()
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Model the places",
+        workflow=VersionRef.parse(pipeline),
+        bindings=world.bindings.model_copy(update={"content_version": str(version)}),
+        settings=world.settings(),
+        actor=world.host,
+        client_key="start",
+    )
+    thread_id = loaded.thread.thread_id
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        start = at(socket.of_type("turn.start")[0], "payload")
+        socket.push("turn.accepted", {"turn_id": at(start, "turn_id"), "attempt": 1})
+        turn_id = TurnId.parse(str(at(start, "turn_id")))
+        for _ in range(100):
+            turn = await world.threads.storage.turns.find(turn_id)
+            if turn is not None and turn.state.value == "running":
+                break
+            await asyncio.sleep(0.02)
+        key = AgentSessionKey.parse(str(at(start, "agent_session", "key")))
+        active = await world.threads.tool_support.active_turn(thread_id, key)
+    return ToolContext(
+        content=world.content,
+        threads=world.threads,
+        loaded=await world.threads.runner.load(thread_id),
+        active=active,
+        principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
+        settings=world.threads.settings.mcp_endpoint,
+    )
+
+
+async def _propose(context: ToolContext) -> str:
+    """`propose_change_set` as the endpoint runs it: the call, then its record."""
+    arguments = ProposeInput.model_validate(
+        {
+            "title": "Add monasteries",
+            "description": "Adds monasteries and their kinds. Step map: none.",
+            "edits": [
+                {
+                    "operation": "create",
+                    "content": {"kind": "ontology_module", "name": "Places", "turtle": PLACES},
+                }
+            ],
+        }
+    )
+    result = await ProposeChangeSet().run(context, arguments)
+    await context.threads.tool_support.record_tool_call(
+        context.active,
+        ToolCallRecord(
+            tool="propose_change_set",
+            arguments=result.recorded_arguments,
+            outcome="ok",
+            result_summary=result.result_summary,
+            references_read=result.references_read,
+            started_at="2026-10-21T09:00:00.000+00:00",
+            duration_milliseconds=1,
+        ),
+    )
+    return str(result.result_summary["change_set_id"])
+
+
+async def test_an_agent_reads_its_change_set_and_resubmits_it_after_review(
+    world: World,
+) -> None:
+    context = await _context(world)
+    change_set_id = await _propose(context)
+    read = ReadChangeSet()
+
+    first = (await read.run(context, ReadChangeSetInput(change_set_id=change_set_id))).output
+    body = first.model_dump()
+    assert body["description"] == "Adds monasteries and their kinds. Step map: none."
+    assert (body["state"], body["opened_here"]) == ("open", True)
+    assert [item["kind"] for item in body["items"]] == ["ontology_module"]
+    assert body["checks"] is not None
+    keys = [unit["key"] for unit in body["units"]]
+    assert keys[0] == "conversation"
+    assert {f"term:{EX}Abbey", f"term:{EX}Monastery", f"term:{EX}Priory"} <= set(keys)
+    assert body["total_units"] == len(keys)
+
+    small = await read.run(
+        context,
+        ReadChangeSetInput(change_set_id=change_set_id, limit=2, triples_per_unit=1),
+    )
+    page = small.output.model_dump()
+    assert len(page["units"]) == 2
+    assert page["next_offset"] == 2, "the next page starts after the units read"
+    assert all(len(unit["added"]) <= 1 for unit in page["units"])
+    assert small.references_read[0].endswith(f"@{body['head']}")
+
+    stored = await world.content.project_change_sets.change_set_view(
+        ChangeSetId.parse(change_set_id)
+    )
+    assert stored.record.description == body["description"], "stored, not only recorded"
+
+    await world.content.discussions.comment(
+        project_id=world.project_id,
+        subject=DiscussionSubject(SubjectKind.ONTOLOGY_TERM, f"{EX}Priory"),
+        body="A priory depends on an abbey; say so.",
+        issue_id=None,
+        at_version=None,
+        change_set_id=ChangeSetId.parse(change_set_id),
+        actor=world.host,
+    )
+    await world.content.change_sets.send_back_change_set(
+        ChangeSetId.parse(change_set_id), actor=world.host, reason="See the note on priories."
+    )
+    sent_back = (await read.run(context, ReadChangeSetInput(change_set_id=change_set_id))).output
+    assert isinstance(sent_back, ChangeSetDigest)
+    assert sent_back.state == "sent_back"
+    assert sent_back.history[-1].reason == "See the note on priories."
+    (comment,) = sent_back.discussion.comments
+    assert (comment.subject, comment.in_this_review) == (f"ontology_term:{EX}Priory", True)
+
+    resubmitted = await ResubmitChangeSet().run(
+        context, ResubmitInput(change_set_id=change_set_id, reason="Priories now depend on abbeys.")
+    )
+    assert resubmitted.output.model_dump()["state"] == "open"
+    with pytest.raises(DmwError) as again:
+        await ResubmitChangeSet().run(
+            context, ResubmitInput(change_set_id=change_set_id, reason="Once more.")
+        )
+    assert again.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+
+
+async def test_only_a_change_set_this_thread_opened_is_resubmitted(world: World) -> None:
+    context = await _context(world)
+    elsewhere = await world.content.project_change_sets.propose_change_set(
+        project_id=world.project_id,
+        title="Someone else's places",
+        edits=[
+            CreateItem(OntologyModuleContent(kind="ontology_module", name="Ours", turtle=PLACES))
+        ],
+        actor=world.host,
+    )
+    change_set_id = str(elsewhere.record.change_set_id)
+
+    read = await ReadChangeSet().run(context, ReadChangeSetInput(change_set_id=change_set_id))
+    assert read.output.model_dump()["opened_here"] is False
+    with pytest.raises(DmwError) as refused:
+        await ResubmitChangeSet().run(
+            context, ResubmitInput(change_set_id=change_set_id, reason="Not mine to resubmit.")
+        )
+    assert refused.value.code is ErrorCode.TOOL_NOT_ALLOWED
