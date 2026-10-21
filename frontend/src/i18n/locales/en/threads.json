@@ -217,6 +217,7 @@
       "up": "Move fallback {{position}} up"
     },
     "fit": {
+      "defaultToolsDropped": "This route has no tools, so replies in this Thread start without the memory tools.",
       "fits": "This model has what every turn of this Thread requires.",
       "lacksTitle": "This model cannot run every turn of this Thread",
       "no": "lacks {{capability}}",

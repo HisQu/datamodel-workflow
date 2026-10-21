@@ -16,13 +16,13 @@ import FallbackRoutesField from "./FallbackRoutesField";
 import RouteCapabilityDetails from "./RouteCapabilityDetails";
 import RouteFitNotice from "./RouteFitNotice";
 import { routeFitSuffix } from "./routeFitText";
-import { onlineConnectors, opensWorkspaceToTools, optionOf, routeChoicesOf, routeFitOf, routeOf, sameRoute, suggestedProfile, type HostingChoice, type TurnRoute } from "./routeChoices";
+import { hasOnlyDefaultReplyTools, onlineConnectors, opensWorkspaceToTools, optionOf, replyLacksTools, routeChoicesOf, routeFitOf, routeOf, sameRoute, suggestedProfile, type HostingChoice, type TurnRoute } from "./routeChoices";
 
 interface HostingChoiceFormProps {
   /** The Thread that goes live: the server checks each model against its turns (Q-63). */
   threadId: string;
   /** The route, fallbacks and profile the Thread has now, preselected where the connector offers them. */
-  current: { route: AgentRoute | ApiKeyRoute | null; fallbackRoutes: readonly TurnRoute[]; permissionProfile: string; connectorId: string | null };
+  current: { route: AgentRoute | ApiKeyRoute | null; fallbackRoutes: readonly TurnRoute[]; permissionProfile: string; connectorId: string | null; replyTools: readonly string[] };
   submitLabel: string;
   submitting: boolean;
   onSubmit: (choice: HostingChoice) => void;
@@ -115,7 +115,10 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
   const profile = chosenProfile ?? suggestedProfile(profiles, current.permissionProfile, workspaceFileSteps);
   const profileLacksWorkspace = workspaceFileSteps.length > 0 && !opensWorkspaceToTools(profiles.find((candidate) => candidate.name === profile));
   const route = routeChoice === undefined ? null : routeOf(routeChoice, model);
-  const fit = routeFitOf(options, route);
+  // Only the default memory tools make reply turns need tools: a route without them starts without those tools.
+  const onlyDefaultTools = hasOnlyDefaultReplyTools(current.replyTools);
+  const dropsDefaultTools = onlyDefaultTools && replyLacksTools(optionOf(options, route));
+  const fit = routeFitOf(options, route, onlyDefaultTools);
   const [fallbackRoutes, setFallbackRoutes] = useState(current.fallbackRoutes);
 
   return (
@@ -165,6 +168,7 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
         </p>
       ) : null}
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
+      {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
       <RouteCapabilityDetails option={optionOf(options, route)} />
       <FallbackRoutesField choices={choices} own={route} value={fallbackRoutes} onChange={setFallbackRoutes} />
       <div className="flex justify-end gap-2">
@@ -174,7 +178,7 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
           size="sm"
           disabled={submitting || route === null || fit.kind === "lacks"}
           onClick={() => {
-            if (route !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile, fallbackRoutes: fallbackRoutes.filter((fallback) => !sameRoute(fallback, route)) });
+            if (route !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile, fallbackRoutes: fallbackRoutes.filter((fallback) => !sameRoute(fallback, route)), dropsDefaultReplyTools: dropsDefaultTools });
           }}
         >
           {submitLabel}

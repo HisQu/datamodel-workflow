@@ -217,6 +217,7 @@
       "up": "Ausweichroute {{position}} nach oben"
     },
     "fit": {
+      "defaultToolsDropped": "Diese Route hat keine Tools, daher beginnen Antworten in diesem Thread ohne die Erinnerungs-Tools.",
       "fits": "Dieses Modell kann, was jeder Turn dieses Threads verlangt.",
       "lacksTitle": "Dieses Modell kann nicht jeden Turn dieses Threads ausführen",
       "no": "kein {{capability}}",

@@ -201,8 +201,12 @@ sequenceDiagram
   the tools at its start (T-3), so **existing Threads are unchanged**; a host may add or
   remove them in the Thread's settings. When `[threads.memories] enabled` is false, new
   Threads start with no memory tools. Fork copies its parent's settings, as before. A
-  reply turn that names a DMW tool requires a route with tools (CAP-3), so a new Thread's
-  reply route must support them; routes without tool support need the tools removed.
+  reply turn that names a DMW tool requires a route with tools (CAP-3). So the default
+  stays only while the chosen reply route offers tools: when the host picks a route
+  without tools (**Go live…**, accepting a host offer) and the reply tools are still only
+  the defaults, the form removes them and says so. A Thread that starts with no route
+  keeps the defaults until one is chosen. Tools the host added are never removed; a route
+  without tools stays unusable for such a Thread, and the route picker names the gap.
 - **Exact reads.** `read_memories` returns the note, each source's verbatim text, entry
   ref and Thread title. `read_thread_entries` widens the view around a source.
 

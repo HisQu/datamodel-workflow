@@ -28,6 +28,16 @@ export interface HostingChoice {
   readonly permissionProfile: string;
   /** Routes a turn may fall back to, in order, when its own has a refused key or no credit (Q-93, Q-96). */
   readonly fallbackRoutes: readonly TurnRoute[];
+  /** The route has no tools, so the Thread's default memory tools come off its reply tools (memory.md MEM-3). */
+  readonly dropsDefaultReplyTools: boolean;
+}
+
+/** The memory tools a new Thread's reply turns get by default (the server's `MEMORY_REPLY_TOOLS`). */
+const DEFAULT_REPLY_TOOLS: readonly string[] = ["search_memories", "read_memories"];
+
+/** Whether the reply tools are still only the defaults: then a route without tools may drop them. */
+export function hasOnlyDefaultReplyTools(replyTools: readonly string[]): boolean {
+  return replyTools.length > 0 && replyTools.every((tool) => DEFAULT_REPLY_TOOLS.includes(tool));
 }
 
 /** The server's limit on fallback routes (`MAXIMUM_FALLBACK_ROUTES`). */
@@ -36,12 +46,21 @@ export const MAXIMUM_FALLBACK_ROUTES = 8;
 /** The Thread's settings with the host's choice, or `null` when the choice changes none of them. */
 export function settingsWithChoice(settings: ThreadSettings, choice: HostingChoice): ThreadSettings | null {
   const fallbackRoutes = [...choice.fallbackRoutes];
+  const dropsTools = choice.dropsDefaultReplyTools && hasOnlyDefaultReplyTools(settings.reply_tools.dmw);
   const unchanged =
+    !dropsTools &&
     sameRoute(settings.route, choice.route) &&
     settings.permission_profile === choice.permissionProfile &&
     JSON.stringify(settings.fallback_routes ?? []) === JSON.stringify(fallbackRoutes);
   // The generated type spells the server's limit as tuples; `withFallback` keeps within it.
-  return unchanged ? null : { ...settings, route: choice.route, permission_profile: choice.permissionProfile, fallback_routes: fallbackRoutes as ThreadSettings["fallback_routes"] };
+  if (unchanged) return null;
+  return {
+    ...settings,
+    route: choice.route,
+    permission_profile: choice.permissionProfile,
+    fallback_routes: fallbackRoutes as ThreadSettings["fallback_routes"],
+    reply_tools: dropsTools ? { ...settings.reply_tools, dmw: [] } : settings.reply_tools,
+  };
 }
 
 /** Add a fallback at the end, unless it is the Thread's own route, already listed, or the list is full. */
@@ -120,7 +139,11 @@ export function optionOf(options: readonly RouteOption[] | null, route: AgentRou
   return route === null ? undefined : options?.find((candidate) => sameRoute(candidate.route, route));
 }
 
-export function routeFitOf(options: readonly RouteOption[] | null, route: AgentRoute | ApiKeyRoute | null): RouteFit {
+/**
+ * With `withoutReplyTools`, a missing `tools` capability of reply turns is not a gap: the
+ * reply tools are only the defaults and come off with this route.
+ */
+export function routeFitOf(options: readonly RouteOption[] | null, route: AgentRoute | ApiKeyRoute | null, withoutReplyTools = false): RouteFit {
   const option = optionOf(options, route);
   if (option === undefined) {
     return { kind: "unchecked" };
@@ -128,7 +151,15 @@ export function routeFitOf(options: readonly RouteOption[] | null, route: AgentR
   if (option.runsEveryTurn) {
     return { kind: "fits" };
   }
-  return { kind: "lacks", gaps: option.fits.flatMap((fit) => fit.gaps.map((gap) => ({ ...gap, stepKey: fit.stepKey }))) };
+  const gaps = option.fits.flatMap((fit) =>
+    fit.gaps.filter((gap) => !(withoutReplyTools && fit.stepKey === null && gap.capability === "tools")).map((gap) => ({ ...gap, stepKey: fit.stepKey })),
+  );
+  return gaps.length === 0 && option.available ? { kind: "fits" } : { kind: "lacks", gaps };
+}
+
+/** Whether reply turns lack `tools` on the route (known to lack or unknown): the case the default memory tools drop in. */
+export function replyLacksTools(option: RouteOption | undefined): boolean {
+  return option?.fits.some((fit) => fit.stepKey === null && fit.gaps.some((gap) => gap.capability === "tools")) ?? false;
 }
 
 /** Whether reviewed tools may read the profile's workspace (Q-81). */

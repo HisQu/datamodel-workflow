@@ -42,7 +42,7 @@ export default function AttachConnectorDialog({ lastEntryNumber, onClose }: Atta
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
         <HostingChoiceForm
           threadId={threadId}
-          current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: overview.attachedConnector }}
+          current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: overview.attachedConnector, replyTools: overview.settings.reply_tools.dmw }}
           submitLabel={t("threads.hosting.attach")}
           submitting={state.status === "submitting"}
           onSubmit={apply}
