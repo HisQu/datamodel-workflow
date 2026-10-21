@@ -37,6 +37,7 @@ from dmw.threads.connector_hub.protocol.server_messages import (
 )
 from dmw.threads.connector_hub.protocol.tool_turns import SOURCE_INPUTS_FEATURE, TOOL_RUNS_FEATURE
 from dmw.threads.connector_hub.protocol.values import format_timestamp
+from dmw.threads.connector_hub.protocol.workspace_messages import WORKSPACES_FEATURE
 from dmw.threads.connector_hub.transport import (
     BinaryFrame,
     CloseCode,
@@ -46,13 +47,17 @@ from dmw.threads.connector_hub.transport import (
 from dmw.threads.service.presence import OnlineConnector
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable
     from datetime import datetime, timedelta
 
     from dmw.kernel.events import ConnectorRevoked
     from dmw.kernel.ids import ThreadId
     from dmw.threads.connector_hub.dispatch import TurnSender
     from dmw.threads.connector_hub.handlers import MessageHandlers
+    from dmw.threads.connector_hub.protocol.workspace_messages import (
+        WorkspaceChanged,
+        WorkspaceSourceMoved,
+    )
     from dmw.threads.connector_hub.transport import ConnectorSocket, ReceivedFrame
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
@@ -61,7 +66,7 @@ if TYPE_CHECKING:
 
 _logger: Final = logging.getLogger(__name__)
 RECONNECT_AFTER_SHUTDOWN_SECONDS: Final = 5
-SERVER_FEATURES: Final = frozenset({TOOL_RUNS_FEATURE, SOURCE_INPUTS_FEATURE})
+SERVER_FEATURES: Final = frozenset({TOOL_RUNS_FEATURE, SOURCE_INPUTS_FEATURE, WORKSPACES_FEATURE})
 """Features this server speaks; a connection agrees to those both sides list."""
 
 
@@ -83,6 +88,7 @@ class HubPolicy:
 @final
 class ConnectorHub:
     __slots__ = (
+        "_connected_listeners",
         "_connections",
         "_handlers",
         "_identity",
@@ -111,6 +117,7 @@ class ConnectorHub:
         self._presence = presence
         self._now = now
         self._connections: dict[ConnectorId, ConnectorConnection] = {}
+        self._connected_listeners: list[Callable[[ConnectorConnection], Awaitable[None]]] = []
         self._handlers: MessageHandlers | None = None
         self._sender: TurnSender | None = None
 
@@ -125,6 +132,27 @@ class ConnectorHub:
     def connection(self, connector_id: ConnectorId) -> ConnectorConnection | None:
         connection = self._connections.get(connector_id)
         return connection if connection is not None and not connection.closed else None
+
+    def on_connected(self, listener: Callable[[ConnectorConnection], Awaitable[None]]) -> None:
+        """Call `listener` after each connector authenticated and was welcomed. A failing
+        listener is logged; the connection goes on. Register at composition."""
+        self._connected_listeners.append(listener)
+
+    async def push_workspace_changed(
+        self, connection: ConnectorConnection, payload: WorkspaceChanged
+    ) -> bool:
+        """Tell a connector about a workspace; False if it did not agree to `workspaces/1`
+        or its socket is gone."""
+        if WORKSPACES_FEATURE not in connection.features:
+            return False
+        return await connection.send(outbound.workspace_changed(self._now(), payload))
+
+    async def push_workspace_source_moved(
+        self, connection: ConnectorConnection, payload: WorkspaceSourceMoved
+    ) -> bool:
+        if WORKSPACES_FEATURE not in connection.features:
+            return False
+        return await connection.send(outbound.workspace_source_moved(self._now(), payload))
 
     def connections(self) -> list[ConnectorConnection]:
         return [connection for connection in self._connections.values() if not connection.closed]
@@ -228,6 +256,14 @@ class ConnectorHub:
             "A connector connected",
             extra=log_fields(connector_id=str(connection.connector_id)),
         )
+        for listener in self._connected_listeners:
+            try:
+                await listener(connection)
+            except Exception:
+                _logger.exception(
+                    "A connection listener failed",
+                    extra=log_fields(connector_id=str(connection.connector_id)),
+                )
         return connection
 
     async def _receive_loop(self, connection: ConnectorConnection) -> None:

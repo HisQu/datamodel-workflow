@@ -34,6 +34,8 @@ from dmw.threads.connector_hub.protocol.server_messages import (
     TurnFinishedAck,
     TurnFinishedAckMessage,
     TurnStartMessage,
+    WorkspaceChangedMessage,
+    WorkspaceSourceMovedMessage,
 )
 from dmw.threads.connector_hub.protocol.values import (
     PROTOCOL_NAME,
@@ -47,6 +49,10 @@ if TYPE_CHECKING:
     from dmw.kernel.errors import DmwError
     from dmw.threads.connector_hub.protocol.tool_turns import ToolTurnStart
     from dmw.threads.connector_hub.protocol.turns import TurnStart
+    from dmw.threads.connector_hub.protocol.workspace_messages import (
+        WorkspaceChanged,
+        WorkspaceSourceMoved,
+    )
 
 EMPTY: Final = EmptyPayload()
 
@@ -189,6 +195,22 @@ def session_close(now: datetime, session_key: str, reason: AgentSessionCloseReas
                 "type": "agent_session.close",
                 "payload": AgentSessionClose(session_key=session_key, reason=reason),
             }
+        )
+    )
+
+
+def workspace_changed(now: datetime, payload: WorkspaceChanged) -> str:
+    return encode_server_message(
+        WorkspaceChangedMessage.model_validate(
+            {**_envelope(now, None), "type": "workspace.changed", "payload": payload}
+        )
+    )
+
+
+def workspace_source_moved(now: datetime, payload: WorkspaceSourceMoved) -> str:
+    return encode_server_message(
+        WorkspaceSourceMovedMessage.model_validate(
+            {**_envelope(now, None), "type": "workspace.source_moved", "payload": payload}
         )
     )
 

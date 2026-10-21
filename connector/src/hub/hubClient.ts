@@ -7,6 +7,7 @@ import {
   protocolMajorVersion,
   toolRunsFeature,
   sourceInputsFeature,
+  workspacesFeature,
   webSocketSubprotocol,
   type ConnectorPayloadOfType,
   type ConnectorToServerMessage,
@@ -168,7 +169,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, sourceInputsFeature],
+            features: [toolRunsFeature, sourceInputsFeature, workspacesFeature],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;
@@ -218,6 +219,8 @@ export class HubClient {
       case "turn.cancel":
       case "turn.finished.ack":
       case "agent_session.close":
+      case "workspace.changed":
+      case "workspace.source_moved":
         if (this.state === "greeting" || this.state === "ready") this.requireDelegate().handle(message);
         return;
     }

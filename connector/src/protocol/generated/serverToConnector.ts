@@ -15,6 +15,8 @@ export type ServerToConnectorMessage =
   | TurnCancelMessage
   | TurnFinishedAckMessage
   | AgentSessionCloseMessage
+  | WorkspaceChangedMessage
+  | WorkspaceSourceMovedMessage
   | HeartbeatAckMessage
   | ConnectorRevokedMessage
   | ErrorMessage;
@@ -496,8 +498,40 @@ export type SentAt11 = string;
  * The message this one answers.
  */
 export type InReplyTo11 = string | null;
-export type Type12 = "heartbeat.ack";
-export type ServerTime2 = string;
+export type Type12 = "workspace.changed";
+export type ProjectId3 = string;
+export type WorkspaceId = string;
+export type Revision1 = number;
+export type ClonePath = string;
+/**
+ * The user's own branch, `users/<user id>/work`.
+ */
+export type UserBranch = string;
+/**
+ * Where a diverged PC saves, `users/<user id>/devices/<connector id>`.
+ */
+export type DeviceBranch = string;
+export type GitToken = string;
+export type TokenExpiresAt = string;
+export type SourceId = string;
+/**
+ * The folder name of the mount below the workspace's `sources` folder.
+ */
+export type Name2 = string;
+export type Pinned = string | null;
+/**
+ * The source's current `main`.
+ */
+export type Head = string | null;
+export type MountPolicy = "automatic" | "on_demand";
+export type UpdateAvailable = boolean;
+/**
+ * Paths to materialise. Empty: nothing, the source stays on the server.
+ *
+ * @maxItems 1000
+ */
+export type Selection = string[];
+export type Mounts = WorkspaceMount[];
 export type Protocol12 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
@@ -511,7 +545,11 @@ export type SentAt12 = string;
  * The message this one answers.
  */
 export type InReplyTo12 = string | null;
-export type Type13 = "connector.revoked";
+export type Type13 = "workspace.source_moved";
+export type WorkspaceId1 = string;
+export type SourceId1 = string;
+export type Old = string | null;
+export type New = string;
 export type Protocol13 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
@@ -525,7 +563,36 @@ export type SentAt13 = string;
  * The message this one answers.
  */
 export type InReplyTo13 = string | null;
-export type Type14 = "error";
+export type Type14 = "heartbeat.ack";
+export type ServerTime2 = string;
+export type Protocol14 = "dmw-connector/1";
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId14 = string;
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt14 = string;
+/**
+ * The message this one answers.
+ */
+export type InReplyTo14 = string | null;
+export type Type15 = "connector.revoked";
+export type Protocol15 = "dmw-connector/1";
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId15 = string;
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt15 = string;
+/**
+ * The message this one answers.
+ */
+export type InReplyTo15 = string | null;
+export type Type16 = "error";
 
 export interface AuthChallengeMessage {
   protocol: Protocol;
@@ -909,12 +976,67 @@ export interface AgentSessionClose {
   session_key: SessionKey;
   reason: AgentSessionCloseReason;
 }
-export interface HeartbeatAckMessage {
+/**
+ * Feature `workspaces/1`.
+ */
+export interface WorkspaceChangedMessage {
   protocol: Protocol11;
   message_id: MessageId11;
   sent_at: SentAt11;
   in_reply_to: InReplyTo11;
   type: Type12;
+  payload: WorkspaceChanged;
+}
+/**
+ * The workspace as it is now. Sent after connecting and whenever it changes.
+ */
+export interface WorkspaceChanged {
+  project_id: ProjectId3;
+  workspace_id: WorkspaceId;
+  revision: Revision1;
+  clone_path: ClonePath;
+  user_branch: UserBranch;
+  device_branch: DeviceBranch;
+  git_token: GitToken;
+  token_expires_at: TokenExpiresAt;
+  mounts: Mounts;
+}
+export interface WorkspaceMount {
+  source_id: SourceId;
+  name: Name2;
+  pinned: Pinned;
+  head: Head;
+  policy: MountPolicy;
+  update_available: UpdateAvailable;
+  selection: Selection;
+}
+/**
+ * Feature `workspaces/1`.
+ */
+export interface WorkspaceSourceMovedMessage {
+  protocol: Protocol12;
+  message_id: MessageId12;
+  sent_at: SentAt12;
+  in_reply_to: InReplyTo12;
+  type: Type13;
+  payload: WorkspaceSourceMoved;
+}
+/**
+ * A mounted source's pin moved (`automatic`) or has a newer commit (`on_demand`).
+ */
+export interface WorkspaceSourceMoved {
+  workspace_id: WorkspaceId1;
+  source_id: SourceId1;
+  old: Old;
+  new: New;
+  policy: MountPolicy;
+}
+export interface HeartbeatAckMessage {
+  protocol: Protocol13;
+  message_id: MessageId13;
+  sent_at: SentAt13;
+  in_reply_to: InReplyTo13;
+  type: Type14;
   payload: HeartbeatAck;
 }
 export interface HeartbeatAck {
@@ -924,11 +1046,11 @@ export interface HeartbeatAck {
  * Then close 4403; the connector stops.
  */
 export interface ConnectorRevokedMessage {
-  protocol: Protocol12;
-  message_id: MessageId12;
-  sent_at: SentAt12;
-  in_reply_to: InReplyTo12;
-  type: Type13;
+  protocol: Protocol14;
+  message_id: MessageId14;
+  sent_at: SentAt14;
+  in_reply_to: InReplyTo14;
+  type: Type15;
   payload: EmptyPayload;
 }
 /**
@@ -936,11 +1058,11 @@ export interface ConnectorRevokedMessage {
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  protocol: Protocol13;
-  message_id: MessageId13;
-  sent_at: SentAt13;
-  in_reply_to: InReplyTo13;
-  type: Type14;
+  protocol: Protocol15;
+  message_id: MessageId15;
+  sent_at: SentAt15;
+  in_reply_to: InReplyTo15;
+  type: Type16;
   payload: ProblemPayload;
 }
 export interface ProblemPayload {

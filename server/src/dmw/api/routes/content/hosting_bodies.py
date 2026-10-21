@@ -8,10 +8,16 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.content import MirrorStatus, RefOrigin
+from dmw.content import MirrorStatus, MountPolicy, RefOrigin
 
 if TYPE_CHECKING:
-    from dmw.content import CollectionRecord, MirrorFetchResult, RefUpdated
+    from dmw.content import (
+        CollectionRecord,
+        MirrorFetchResult,
+        MountedSource,
+        RefUpdated,
+        WorkspaceView,
+    )
 
 
 class _Body(BaseModel):
@@ -111,4 +117,54 @@ class RefUpdatedBody(_Body):
             origin=event.origin,
             correlation_id=event.correlation_id,
             cursor=event.cursor,
+        )
+
+
+class MountCreationBody(_Body):
+    source_id: str
+    name: str = Field(min_length=1, max_length=64)
+    policy: MountPolicy = MountPolicy.AUTOMATIC
+    selection: list[str] = Field(default_factory=list, max_length=1000)
+
+
+class MountChangeBody(_Body):
+    policy: MountPolicy | None = None
+    selection: list[str] | None = Field(default=None, max_length=1000)
+
+
+class MountBody(_Body):
+    source_id: str
+    name: str
+    pinned: str | None
+    head: str | None = Field(description="The source's current main.")
+    policy: MountPolicy
+    update_available: bool
+    selection: list[str]
+
+    @classmethod
+    def of(cls, item: MountedSource) -> Self:
+        return cls(
+            source_id=str(item.mount.source_id),
+            name=item.mount.name,
+            pinned=None if item.mount.pinned is None else str(item.mount.pinned),
+            head=None if item.head is None else str(item.head),
+            policy=item.mount.policy,
+            update_available=item.update_available,
+            selection=list(item.mount.selection),
+        )
+
+
+class WorkspaceBody(_Body):
+    repository: RepositoryBody
+    revision: int
+    mounts: list[MountBody]
+    user_branch: str = Field(description="Where the caller's PC saves.")
+
+    @classmethod
+    def of(cls, view: WorkspaceView, user_branch: str) -> Self:
+        return cls(
+            repository=RepositoryBody.of(view.workspace),
+            revision=view.revision,
+            mounts=[MountBody.of(item) for item in view.mounts],
+            user_branch=user_branch,
         )

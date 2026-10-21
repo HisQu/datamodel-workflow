@@ -45,6 +45,7 @@ from dmw.api.threads_ports import (
     AccountsSessionTokens,
     AccountsToolUploadTokens,
 )
+from dmw.api.workspace_notifier import WorkspaceNotifier, run_workspace_sweeps
 from dmw.content import CURATABLE_ITEM_KINDS, build_content_module
 from dmw.data import open_data_module
 from dmw.kernel.errors import DmwError
@@ -186,12 +187,30 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 server_version=version(DISTRIBUTION_NAME),
                 now=clock.now,
             )
+            git_access = AccountsGitAccess(
+                accounts,
+                lifetime=timedelta(hours=settings.content.hosting.token_lifetime_hours),
+            )
+            workspace_notifier = WorkspaceNotifier(
+                channel=threads.connector_hub,
+                content=content,
+                accounts=accounts,
+                access=git_access,
+            )
             stop = asyncio.Event()
             background = asyncio.create_task(
                 run_threads_in_background(threads, data.knowledge, stop)
             )
             hosts = asyncio.create_task(server_keys.run(stop))
             revocations = asyncio.create_task(run_companion_revocation_retries(accounts, stop))
+            workspaces = asyncio.create_task(run_workspace_sweeps(workspace_notifier, stop))
+            mirrors = asyncio.create_task(
+                run_mirrors_in_background(
+                    content.hosting,
+                    stop,
+                    interval_seconds=settings.content.hosting.mirror_check_interval_seconds,
+                )
+            )
             try:
                 yield {
                     APPLICATION_RESOURCES_STATE_KEY: ApplicationResources(
@@ -202,10 +221,8 @@ def create_app(settings: DmwSettings) -> FastAPI:
                         knowledge=data.knowledge,
                         session_tokens=session_tokens,
                         server_keys=server_keys,
-                        git_access=AccountsGitAccess(
-                            accounts,
-                            lifetime=timedelta(hours=settings.content.hosting.token_lifetime_hours),
-                        ),
+                        git_access=git_access,
+                        workspace_notifier=workspace_notifier,
                     )
                 }
             finally:
@@ -213,6 +230,8 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 await background
                 await hosts
                 await revocations
+                await workspaces
+                await mirrors
                 await server_keys.close()
                 await threads.connector_hub.shut_down()
                 await accounts.email_outbox.wait_until_sent(EMAIL_SHUTDOWN_GRACE_SECONDS)

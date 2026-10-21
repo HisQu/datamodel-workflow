@@ -5,6 +5,7 @@ One uvicorn serves the application; the API calls and Git use the same port.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import shutil
 import socket
@@ -13,7 +14,7 @@ import threading
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, override
 from urllib.parse import parse_qs, urlsplit
 
 import httpx2
@@ -31,7 +32,7 @@ from tests.content.test_corpus_lookup_routes import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Coroutine, Iterator
     from pathlib import Path
 
     from dmw.api.resources import ApplicationResources
@@ -43,6 +44,17 @@ class GitResult:
     output: str
 
 
+class _Server(uvicorn.Server):
+    """A uvicorn server that remembers its event loop, so tests can run code on it."""
+
+    loop: asyncio.AbstractEventLoop | None = None
+
+    @override
+    async def startup(self, sockets: list[socket.socket] | None = None) -> None:
+        self.loop = asyncio.get_running_loop()
+        await super().startup(sockets=sockets)
+
+
 @dataclass(frozen=True, slots=True)
 class LiveServer:
     api: httpx2.Client
@@ -50,6 +62,13 @@ class LiveServer:
     port: int
     administrator: dict[str, str]
     project_id: str
+    loop: asyncio.AbstractEventLoop
+
+    def run_on_server[ResultT](
+        self, work: Callable[[], Coroutine[object, object, ResultT]]
+    ) -> ResultT:
+        """Run a coroutine on the server's own event loop (its database objects live there)."""
+        return asyncio.run_coroutine_threadsafe(work(), self.loop).result(60)
 
     def remote(self, repository_id: str, token: str, user: str = "dmw") -> str:
         return f"http://{user}:{token}@127.0.0.1:{self.port}/git/{repository_id}.git"
@@ -139,9 +158,7 @@ def live_server(tmp_path: Path, extra_configuration: str = "") -> Iterator[LiveS
     settings = mongo_test_settings(tmp_path, extra_configuration=extra_configuration)
     application = create_app(settings)
     port = _free_port()
-    server = uvicorn.Server(
-        uvicorn.Config(application, host="127.0.0.1", port=port, log_level="warning")
-    )
+    server = _Server(uvicorn.Config(application, host="127.0.0.1", port=port, log_level="warning"))
     runner = threading.Thread(target=server.run, daemon=True)
     try:
         runner.start()
@@ -156,7 +173,8 @@ def live_server(tmp_path: Path, extra_configuration: str = "") -> Iterator[LiveS
                 "/api/projects", json={"name": "Fictional project"}, headers=administrator
             )
             assert project.status_code == 201, project.text
-            yield LiveServer(api, resources, port, administrator, project.json()["id"])
+            assert server.loop is not None
+            yield LiveServer(api, resources, port, administrator, project.json()["id"], server.loop)
     finally:
         server.should_exit = True
         runner.join(30)

@@ -873,7 +873,7 @@ and of the push rules below. Code: `server/src/dmw/content/hosting/`, routes in
 - **B stays the only ref writer.** A push is read first (`pkt_line.py`): the push policy
   (`push_policy.py`) decides each ref before Git receives a byte, and a refused push gets
   Git's own `ng` report with the reason. Otherwise Git receives the pack into the
-  namespace `refs/namespaces/intake/` and `GitRepositoryHost.accept_push` moves the
+  namespace `refs/namespaces/q/` and `GitRepositoryHost.accept_push` moves the
   allowed refs with the same compare-and-swap merges use. One push per repository at a
   time. **Departure from the plan row:** the quarantine is a Git namespace in the same
   repository, not a second intake repository; objects of a refused or lost push stay
@@ -907,3 +907,47 @@ and of the push rules below. Code: `server/src/dmw/content/hosting/`, routes in
   ACLs), the GitHub backup mirror (configured off, no repository created), HTTP rate
   limits on failed authentication, forged-author tests (SC-27: the pusher is the token's
   user, never commit text), operational checkpoints (SC-24).
+
+## As built: hosted workspaces (M3-11, 2026-10-21)
+
+Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md)
+and of who may change a workspace's mounts (contributors, as for project content).
+
+- **One workspace per project** (kind `workspace`, SC-2): `PUT /api/projects/{id}/workspace`
+  opens it, `GET` describes it for the caller. Shared state lives in `main`, which only the
+  server merges. Each member saves to their own branch `users/<user id>/work`; a PC that
+  diverged saves to `users/<user id>/dev/<first 12 hex of the connector ID>` (Windows paths
+  are short). The intake namespace is `refs/namespaces/q/`.
+- **Mounts** (`hosting/workspaces.py`, state file `dmw-workspace.json` beside the repository,
+  revision on every change): `POST /api/workspaces/{id}/mounts` mounts a source of the
+  project at its current `main` with a policy (`automatic`, `on_demand`) and a path
+  selection; `PATCH` changes policy or selection; `POST .../move` answers "update
+  available"; `DELETE` unmounts. A mount holds a commit and paths, never source bodies. A
+  background sweep (every five seconds) moves `automatic` pins to the source's new `main`
+  and announces `on_demand` news once per commit.
+- **Protocol** (feature `workspaces/1`, [connector-protocol.md](connector-protocol.md)):
+  `workspace.changed` (with a Git token issued for that connector and project, replacing its
+  earlier one) after every connect and change, and `workspace.source_moved`.
+  `ConnectorHub.on_connected` lets the composition root (`api/workspace_notifier.py`) send
+  the first one.
+- **Connector** (`connector/src/workspaces/hosted/`, the user's own Git behind `GitCli`):
+  `work/` is a clone on the user's branch; autosave commits and fast-forward pushes (when a
+  quiet tick finds no running turn, every minute); a rejected push goes to the device branch
+  and `reconcile()` merges the user's branch back, leaving a real conflict to the user. Mounts
+  with a selection are fetched as one commit without trees or blobs
+  (`--depth=1 --filter=tree:0`) and checked out sparsely; a mount with no selection holds
+  nothing. Nothing moves while a turn runs; a change that arrives then waits for the next
+  quiet tick. Secrets and caches (`.env*`, `*.pem`, `.venv/`, `node_modules/`, ...) are
+  excluded from saves; the token is kept in memory, never in the state file; the user's Git
+  hooks and `autocrlf` do not apply to DMW's saves.
+- **Transfer budgets** (SC-7, SC-8; `tests/source_control/test_transfer_budgets.py`, a source
+  of 3,000 entries of about 1 KiB; application bytes of every Git request, counted by the
+  server): cold open of a fresh PC 1,242 bytes (ceiling 512 KiB) with 0 source bytes; warm
+  reopen 800 bytes (ceiling 256 KiB); first materialisation of one selected 939-byte entry
+  77,430 bytes (ceiling selected + 2 MiB); an update of one selected entry 77,658 bytes
+  (ceiling changed + 512 KiB). This is a scaled fixture, not the proposed 1 GiB fixture F;
+  the opening costs do not depend on the source's size, which stays on the server.
+- **Not built here:** the connector's report of what it holds back to the server, the turn
+  record naming the source commits its workspace held, the guided setup that lists hosted
+  workspaces and writes `[workspaces]` entries, a `workspaces` command and any web page for
+  mounts, private areas.

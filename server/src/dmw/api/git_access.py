@@ -11,14 +11,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.accounts import Action, ProjectResource, SecretToken, TokenScope
+from dmw.accounts import Action, ProjectResource, SecretToken, TokenScope, TokenScopeFilter
 from dmw.kernel.errors import DmwError
 
 if TYPE_CHECKING:
     from datetime import datetime, timedelta
 
     from dmw.accounts import AccountsModule, Principal, ScopedTokenGrant
-    from dmw.kernel.ids import ConnectorId, ProjectId
+    from dmw.kernel.ids import ConnectorId, ProjectId, UserId
 
 GIT_ACCESS_SCOPE: Final = "git_access"
 
@@ -56,6 +56,35 @@ class AccountsGitAccess:
             user_id=principal.user_id,
             project_id=project_id,
             scope=TokenScope(kind=GIT_ACCESS_SCOPE, attributes=attributes),
+            lifetime=self._lifetime,
+        )
+        return IssuedGitToken(token=issued.token.value, expires_at=issued.record.expires_at)
+
+    async def issue_for_connector(
+        self, user_id: UserId, project_id: ProjectId, connector_id: ConnectorId
+    ) -> IssuedGitToken | None:
+        """A fresh token for one connector and project, replacing the one it had; `None` if
+        the user is gone, disabled or may no longer read the project."""
+        principal = await self._accounts.users.active_principal(user_id)
+        if principal is None or not await self.can(principal, Action.READ_REPOSITORY, project_id):
+            return None
+        await self._accounts.scoped_tokens.revoke(
+            TokenScopeFilter(
+                kind=GIT_ACCESS_SCOPE,
+                attributes={"connector_id": str(connector_id), "project": str(project_id)},
+            )
+        )
+        issued = await self._accounts.scoped_tokens.issue(
+            user_id=user_id,
+            project_id=project_id,
+            scope=TokenScope(
+                kind=GIT_ACCESS_SCOPE,
+                attributes={
+                    "label": "connector",
+                    "connector_id": str(connector_id),
+                    "project": str(project_id),
+                },
+            ),
             lifetime=self._lifetime,
         )
         return IssuedGitToken(token=issued.token.value, expires_at=issued.record.expires_at)

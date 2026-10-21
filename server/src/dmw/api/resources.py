@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from dmw.accounts import AccountsModule
     from dmw.api.git_access import AccountsGitAccess
     from dmw.api.threads_ports import AccountsSessionTokens
+    from dmw.api.workspace_notifier import WorkspaceNotifier
     from dmw.content import ContentModule
     from dmw.data import KnowledgeData
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -37,6 +38,8 @@ class ApplicationResources:
     """Server keys and server hosts (ADR-0023); `None` where the application has none."""
     git_access: AccountsGitAccess | None = None
     """Git tokens and push rights for DMW's Git host (ADR-0022); `None` where there is none."""
+    workspace_notifier: WorkspaceNotifier | None = None
+    """Tells connectors about hosted workspaces (M3-11); `None` where there is none."""
 
 
 def application_resources(request: Request) -> ApplicationResources:
@@ -59,6 +62,13 @@ def git_access_of(connection: HTTPConnection) -> AccountsGitAccess:
     if access is None:
         raise DmwError(ErrorCode.INTERNAL_ERROR, "This application has no Git host.")
     return access
+
+
+def workspace_notifier_of(connection: HTTPConnection) -> WorkspaceNotifier:
+    notifier = resources_of(connection).workspace_notifier
+    if notifier is None:
+        raise DmwError(ErrorCode.INTERNAL_ERROR, "This application has no workspace notifier.")
+    return notifier
 
 
 def database_connection(request: Request) -> DatabaseConnection:

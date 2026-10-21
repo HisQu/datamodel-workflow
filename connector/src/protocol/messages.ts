@@ -21,6 +21,8 @@ export const webSocketSubprotocol = "dmw-connector.v1";
 /** The features this connector lists in `auth.response` (connector-protocol.md "Versioning and features"). */
 export const toolRunsFeature = "tool_runs/1";
 export const sourceInputsFeature = "source_inputs/1";
+/** Hosted project workspaces and their source mounts (ADR-0022, M3-11). */
+export const workspacesFeature = "workspaces/1";
 
 /** A tool turn is told apart by its required `tool` field (schema/README-tool-runs.md). */
 export function isToolTurnStart(payload: TurnStartPayload): payload is ToolTurnStart {
@@ -33,6 +35,9 @@ export type ConnectionWelcome = ToConnector.ConnectionWelcome;
 export type TurnStart = ToConnector.TurnStart;
 export type TurnCancel = ToConnector.TurnCancel;
 export type AgentSessionClose = ToConnector.AgentSessionClose;
+export type WorkspaceChanged = ToConnector.WorkspaceChanged;
+export type WorkspaceMount = ToConnector.WorkspaceMount;
+export type WorkspaceSourceMoved = ToConnector.WorkspaceSourceMoved;
 export type InputBlock = ToConnector.InputBlock;
 export type McpAccess = ToConnector.McpAccess;
 export type AgentRoute = ToConnector.AgentRoute;

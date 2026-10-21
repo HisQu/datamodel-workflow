@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections import deque
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final, final
 
@@ -43,19 +44,20 @@ if TYPE_CHECKING:
     from datetime import datetime
     from pathlib import Path
 
-    from dmw.content.hosting.model import MirrorIn, Pusher, RefUpdated
+    from dmw.content.hosting.model import MirrorIn, Pusher, RefUpdated, TransferRecord
     from dmw.content.hosting.ref_events import RefEventLogs
     from dmw.content.records.ports import ContentRecords
     from dmw.content.versioning.ports import VersionStore, VersionStoreProvider
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
-INTAKE_NAMESPACE: Final = "intake"
-"""Pushes land under `refs/namespaces/intake/` and are moved by the host, never by Git."""
+INTAKE_NAMESPACE: Final = "q"
+"""Pushes land under `refs/namespaces/q/` and are moved by the host, never by Git."""
 INTAKE_PREFIX: Final = f"refs/namespaces/{INTAKE_NAMESPACE}/"
 _HEADS: Final = "refs/heads/"
 _HOSTED_KINDS: Final = frozenset({CollectionKind.SOURCE, CollectionKind.WORKSPACE})
 _MAXIMUM_NAME_LENGTH: Final = 200
+_MAXIMUM_TRANSFER_RECORDS: Final = 2000
 
 _logger: Final = logging.getLogger(__name__)
 
@@ -71,6 +73,7 @@ class GitRepositoryHost:
         "_provider",
         "_records",
         "_root_directory",
+        "_transfers",
     )
 
     def __init__(  # noqa: PLR0913 - every dependency is injected by keyword
@@ -92,10 +95,15 @@ class GitRepositoryHost:
         self._now = now
         self._allow_local_mirrors = allow_local_mirrors
         self._locks: dict[CollectionId, asyncio.Lock] = {}
+        self._transfers: deque[TransferRecord] = deque(maxlen=_MAXIMUM_TRANSFER_RECORDS)
 
     @property
     def provider(self) -> VersionStoreProvider:
         return self._provider
+
+    @property
+    def root_directory(self) -> Path:
+        return self._root_directory
 
     @property
     def main_branch_name(self) -> str:
@@ -103,6 +111,11 @@ class GitRepositoryHost:
 
     def directory_of(self, repository_id: CollectionId) -> Path:
         return repository_directory(self._root_directory, repository_id)
+
+    @property
+    def transfers(self) -> deque[TransferRecord]:
+        """The latest Git requests with the bytes they moved (bounded, in memory)."""
+        return self._transfers
 
     def write_lock(self, repository_id: CollectionId) -> asyncio.Lock:
         """Held while a push is received and published, so pushes to one repository queue."""

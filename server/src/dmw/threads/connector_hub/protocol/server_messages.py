@@ -26,6 +26,10 @@ from dmw.threads.connector_hub.protocol.values import (
     Timestamp,
     UuidV7,
 )
+from dmw.threads.connector_hub.protocol.workspace_messages import (
+    WorkspaceChanged,
+    WorkspaceSourceMoved,
+)
 
 
 class ClosingReason(StrEnum):
@@ -165,6 +169,20 @@ class AgentSessionCloseMessage(ProtocolMessage):
     payload: AgentSessionClose
 
 
+class WorkspaceChangedMessage(ProtocolMessage):
+    """Feature `workspaces/1`."""
+
+    type: Literal["workspace.changed"]
+    payload: WorkspaceChanged
+
+
+class WorkspaceSourceMovedMessage(ProtocolMessage):
+    """Feature `workspaces/1`."""
+
+    type: Literal["workspace.source_moved"]
+    payload: WorkspaceSourceMoved
+
+
 class HeartbeatAckMessage(ProtocolMessage):
     type: Literal["heartbeat.ack"]
     payload: HeartbeatAck
@@ -189,6 +207,8 @@ ServerToConnectorMessage = Annotated[
     | TurnCancelMessage
     | TurnFinishedAckMessage
     | AgentSessionCloseMessage
+    | WorkspaceChangedMessage
+    | WorkspaceSourceMovedMessage
     | HeartbeatAckMessage
     | ConnectorRevokedMessage
     | ErrorMessage,

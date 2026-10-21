@@ -97,6 +97,16 @@ from dmw.content.hosting.model import (
     RefUpdated,
 )
 from dmw.content.hosting.smart_http import GitHttpAnswer, GitHttpRequest, GitSmartHttp
+from dmw.content.hosting.workspaces import (
+    MountedSource,
+    MountPolicy,
+    SourceMount,
+    SourceMoved,
+    WorkspaceService,
+    WorkspaceView,
+    device_branch,
+    user_branch,
+)
 from dmw.content.model.canonical_json import canonical_json_bytes
 from dmw.content.model.change_sets import (
     CHANGE_SET_STATE_MACHINE,
@@ -635,6 +645,8 @@ __all__ = [
     "ModelUse",
     "ModuleKind",
     "ModuleSummary",
+    "MountPolicy",
+    "MountedSource",
     "OntologyModuleContent",
     "OntologyModuleSummary",
     "OntologyService",
@@ -743,6 +755,8 @@ __all__ = [
     "SkillUseMode",
     "SliceContent",
     "SolutionsExpectedResult",
+    "SourceMount",
+    "SourceMoved",
     "SourceScope",
     "SourceScopeSelector",
     "SplitRule",
@@ -805,11 +819,14 @@ __all__ = [
     "WorkflowStep",
     "WorkspaceFileResponse",
     "WorkspaceFileValue",
+    "WorkspaceService",
+    "WorkspaceView",
     "WriteFile",
     "artifact_content_as",
     "build_content_module",
     "build_content_module_from_parts",
     "canonical_json_bytes",
+    "device_branch",
     "dmw_vocabulary_summaries",
     "fitted_name",
     "parameter_value_problem",
@@ -819,5 +836,6 @@ __all__ = [
     "read_item_file",
     "review_subjects",
     "search_dmw_vocabularies",
+    "user_branch",
     "value_problems",
 ]

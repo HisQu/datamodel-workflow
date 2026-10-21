@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.hosting.cgi_backend import BackendRequest, run_http_backend
 from dmw.content.hosting.host import INTAKE_NAMESPACE
-from dmw.content.hosting.model import PushVerdict, RefUpdateRequest
+from dmw.content.hosting.model import PushVerdict, RefUpdateRequest, TransferRecord
 from dmw.content.hosting.pkt_line import (
     PushCommand,
     PushCommands,
@@ -38,7 +38,7 @@ from dmw.kernel.refs import GitObjectId
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Sequence
+    from collections.abc import AsyncIterator, Callable, Sequence
 
     from dmw.content.hosting.host import GitRepositoryHost
     from dmw.content.hosting.model import Pusher
@@ -95,6 +95,8 @@ class GitSmartHttp:
         body: AsyncIterator[bytes],
     ) -> GitHttpAnswer:
         service = _service_of(request)
+        count = _Count()
+        body = count.requests(body)
         if (
             request.content_length is not None
             and request.content_length > self._settings.maximum_push_bytes
@@ -108,8 +110,18 @@ class GitSmartHttp:
             if not request.may_push:
                 raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not push to this project.")
             await self._host.writable(record.collection_id)
-            return await self._receive(record, pusher, request, body)
-        return await self._upload(record, request, body)
+            answer = await self._receive(record, pusher, request, body)
+        else:
+            answer = await self._upload(record, request, body)
+        answer.body = count.responses(
+            answer.body,
+            lambda: self._host.transfers.append(
+                TransferRecord(
+                    record.collection_id, request.service_path, count.received, count.sent
+                )
+            ),
+        )
+        return answer
 
     async def _upload(
         self, record: CollectionRecord, request: GitHttpRequest, body: AsyncIterator[bytes]
@@ -231,6 +243,7 @@ class GitSmartHttp:
             git_namespace=namespace,
             git_settings=[
                 ("receive.maxInputSize", str(self._settings.maximum_push_bytes)),
+                ("core.longpaths", "true"),
                 *settings,
             ],
             maximum_body_bytes=self._settings.maximum_push_bytes,
@@ -263,6 +276,29 @@ def _update_of(command: PushCommand) -> RefUpdateRequest | None:
         )
     except DmwError:
         return None
+
+
+class _Count:
+    """Counts the bytes of one request and of its response."""
+
+    def __init__(self) -> None:
+        self.received = 0
+        self.sent = 0
+
+    async def requests(self, body: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
+        async for chunk in body:
+            self.received += len(chunk)
+            yield chunk
+
+    async def responses(
+        self, body: AsyncIterator[bytes], done: Callable[[], None]
+    ) -> AsyncIterator[bytes]:
+        try:
+            async for chunk in body:
+                self.sent += len(chunk)
+                yield chunk
+        finally:
+            done()
 
 
 async def _drain(body: AsyncIterator[bytes], limit: int) -> None:

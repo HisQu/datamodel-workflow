@@ -1003,6 +1003,14 @@
       "title": "McpAccess",
       "type": "object"
     },
+    "MountPolicy": {
+      "enum": [
+        "automatic",
+        "on_demand"
+      ],
+      "title": "MountPolicy",
+      "type": "string"
+    },
     "Problem": {
       "description": "The kernel's problem details (RFC 9457) on this socket: `request_id` is the\n`message_id` the problem is about, and `instance` is\n`urn:dmw:connector-message:<message id>`.",
       "properties": {
@@ -2132,6 +2140,302 @@
       ],
       "title": "ValueKind",
       "type": "string"
+    },
+    "WorkspaceChanged": {
+      "description": "The workspace as it is now. Sent after connecting and whenever it changes.",
+      "properties": {
+        "project_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "workspace_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Workspace Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "clone_path": {
+          "pattern": "^/git/\\S+\\.git$",
+          "title": "Clone Path",
+          "type": "string"
+        },
+        "user_branch": {
+          "description": "The user's own branch, `users/<user id>/work`.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "User Branch",
+          "type": "string"
+        },
+        "device_branch": {
+          "description": "Where a diverged PC saves, `users/<user id>/devices/<connector id>`.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Device Branch",
+          "type": "string"
+        },
+        "git_token": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Git Token",
+          "type": "string"
+        },
+        "token_expires_at": {
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Token Expires At",
+          "type": "string"
+        },
+        "mounts": {
+          "items": {
+            "$ref": "#/$defs/WorkspaceMount"
+          },
+          "title": "Mounts",
+          "type": "array"
+        }
+      },
+      "required": [
+        "project_id",
+        "workspace_id",
+        "revision",
+        "clone_path",
+        "user_branch",
+        "device_branch",
+        "git_token",
+        "token_expires_at",
+        "mounts"
+      ],
+      "title": "WorkspaceChanged",
+      "type": "object"
+    },
+    "WorkspaceChangedMessage": {
+      "description": "Feature `workspaces/1`.",
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "workspace.changed",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/WorkspaceChanged"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "WorkspaceChangedMessage",
+      "type": "object"
+    },
+    "WorkspaceMount": {
+      "properties": {
+        "source_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "name": {
+          "description": "The folder name of the mount below the workspace's `sources` folder.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "pinned": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pinned"
+        },
+        "head": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The source's current `main`.",
+          "title": "Head"
+        },
+        "policy": {
+          "$ref": "#/$defs/MountPolicy"
+        },
+        "update_available": {
+          "title": "Update Available",
+          "type": "boolean"
+        },
+        "selection": {
+          "description": "Paths to materialise. Empty: nothing, the source stays on the server.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 1000,
+          "title": "Selection",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_id",
+        "name",
+        "pinned",
+        "head",
+        "policy",
+        "update_available",
+        "selection"
+      ],
+      "title": "WorkspaceMount",
+      "type": "object"
+    },
+    "WorkspaceSourceMoved": {
+      "description": "A mounted source's pin moved (`automatic`) or has a newer commit (`on_demand`).",
+      "properties": {
+        "workspace_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Workspace Id",
+          "type": "string"
+        },
+        "source_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "old": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Old"
+        },
+        "new": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "New",
+          "type": "string"
+        },
+        "policy": {
+          "$ref": "#/$defs/MountPolicy"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "source_id",
+        "old",
+        "new",
+        "policy"
+      ],
+      "title": "WorkspaceSourceMoved",
+      "type": "object"
+    },
+    "WorkspaceSourceMovedMessage": {
+      "description": "Feature `workspaces/1`.",
+      "properties": {
+        "protocol": {
+          "const": "dmw-connector/1",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "message_id": {
+          "description": "Unique per sender; logged; the `request_id` of problems about this message.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "sent_at": {
+          "description": "The sender's clock; informational.",
+          "examples": [
+            "2026-10-19T12:00:00.000Z"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "in_reply_to": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The message this one answers.",
+          "title": "In Reply To"
+        },
+        "type": {
+          "const": "workspace.source_moved",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/WorkspaceSourceMoved"
+        }
+      },
+      "required": [
+        "protocol",
+        "message_id",
+        "sent_at",
+        "in_reply_to",
+        "type",
+        "payload"
+      ],
+      "title": "WorkspaceSourceMovedMessage",
+      "type": "object"
     }
   },
   "oneOf": [
@@ -2167,6 +2471,12 @@
     },
     {
       "$ref": "#/$defs/AgentSessionCloseMessage"
+    },
+    {
+      "$ref": "#/$defs/WorkspaceChangedMessage"
+    },
+    {
+      "$ref": "#/$defs/WorkspaceSourceMovedMessage"
     },
     {
       "$ref": "#/$defs/HeartbeatAckMessage"

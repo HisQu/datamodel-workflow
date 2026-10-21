@@ -107,6 +107,18 @@ class RefUpdated:
     """The event's position in its repository's log; resume with `events_after(cursor)`."""
 
 
+@dataclass(frozen=True, slots=True)
+class TransferRecord:
+    """Bytes one Git request moved, for the transfer budgets (SC-7, SC-8). Application
+    bytes as Git sent them: the request body and the response body."""
+
+    repository_id: CollectionId
+    service: str
+    """`info/refs`, `git-upload-pack` or `git-receive-pack`."""
+    received_bytes: int
+    sent_bytes: int
+
+
 class MirrorStatus(StrEnum):
     UNCHANGED = "unchanged"
     FETCHED = "fetched"

@@ -11,6 +11,7 @@ from dmw.content.conflicts.model import ConflictLevel, ConflictRules, TermChange
 from dmw.content.corpus.import_input import ImportLimits
 from dmw.content.hosting.host import GitRepositoryHost
 from dmw.content.hosting.ref_events import RefEventLogs
+from dmw.content.hosting.workspaces import WorkspaceService
 from dmw.content.model.segmentation import SegmentationLimits
 from dmw.content.process.definition_files import DefinitionLimits
 from dmw.content.project.item_files import ItemFileCodec
@@ -106,6 +107,9 @@ class ContentModule:
     """Bulk decisions, only where safe (curation-ui.md CU-9)."""
     capability_vocabulary: CapabilityVocabulary
     """The capability keys steps may require and overrides may assert (CAP-5)."""
+    """Corpora following hosted sources, and the update requests (M3-1, provisional)."""
+    workspaces: WorkspaceService
+    """The project workspace and the sources mounted in it (M3-11, provisional)."""
     hosting: GitRepositoryHost
     """DMW's Git host: sources, workspaces, pushes, mirrors and `ref_updated` events
     (ADR-0022, built provisionally, awaiting acceptance)."""
@@ -249,6 +253,15 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         discussions=discussions,
         review_requests=review_requests,
     )
+    hosting = GitRepositoryHost(
+        provider=provider,
+        records=records,
+        logs=ref_event_logs or RefEventLogs(durable=settings.synchronise_writes_to_disk),
+        root_directory=settings.repositories_root_directory,
+        main_branch_name=settings.main_branch_name,
+        now=now,
+        allow_local_mirrors=settings.hosting.allow_local_mirrors,
+    )
     return ContentModule(
         corpora=CorpusService(context),
         source_scopes=SourceScopeService(context),
@@ -283,15 +296,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
             context, candidates=candidates, review_marks=review_marks
         ),
         capability_vocabulary=context.item_files.capability_vocabulary,
-        hosting=GitRepositoryHost(
-            provider=provider,
-            records=records,
-            logs=ref_event_logs or RefEventLogs(durable=settings.synchronise_writes_to_disk),
-            root_directory=settings.repositories_root_directory,
-            main_branch_name=settings.main_branch_name,
-            now=now,
-            allow_local_mirrors=settings.hosting.allow_local_mirrors,
-        ),
+        workspaces=WorkspaceService(hosting),
+        hosting=hosting,
     )
 
 

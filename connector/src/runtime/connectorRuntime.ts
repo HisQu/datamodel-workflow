@@ -32,6 +32,7 @@ import { offeredToolRuntimes } from "../tools/offeredToolRuntimes.js";
 import { removeLeftoverRunFolders } from "../tools/runFolder.js";
 import { ToolRunner } from "../tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../turns/turnRunner.js";
+import { WorkspaceManager } from "../workspaces/hosted/workspaceManager.js";
 import { removeLeftoverSessionFolders } from "../workspaces/workingFolders.js";
 import { connectorVersion } from "./connectorVersion.js";
 import { ProcessLock } from "./processLock.js";
@@ -181,6 +182,14 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       },
     });
     const turnRunner = runner;
+    // Hosted project workspaces (ADR-0022, M3-11): nothing they hold moves during a turn.
+    const workspaces = new WorkspaceManager({
+      dataDirectory: input.dataDirectory,
+      serverUrl: input.origin,
+      logger: logger.child({ component: "workspaces" }),
+      turnsRunning: () => turnRunner.runningTurns().length,
+    });
+    const stopWorkspaces = workspaces.start();
     reporter.onChange(() => {
       const messageId = newMessageId();
       hub.send(buildConnectorMessage("capabilities.changed", { report: reporter.buildReport(messageId) }, null, messageId));
@@ -214,6 +223,12 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
           case "agent_session.close":
             void turnRunner.handleAgentSessionClose(message);
             return;
+          case "workspace.changed":
+            workspaces.handleChanged(message.payload);
+            return;
+          case "workspace.source_moved":
+            workspaces.handleSourceMoved(message.payload);
+            return;
           case "capabilities.refresh":
             inBackground(reporter.refreshModels(message.payload.agent_id), "model_refresh_failed");
             return;
@@ -226,6 +241,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     stopSignal.addEventListener("abort", () => { hub.stop("shutdown"); }, { once: true });
     const reason = await hub.stopped();
     stopWatchingFacts();
+    stopWorkspaces();
     logger.log("info", "connector_stopping", { reason });
     await turnRunner.stopAll();
     await sessions.closeAll();

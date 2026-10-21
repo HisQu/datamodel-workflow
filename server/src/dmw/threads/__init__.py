@@ -33,6 +33,7 @@ from dmw.threads.capabilities.resolution import (
     ResolvedCapability,
     RouteCapabilities,
 )
+from dmw.threads.connector_hub.connection import ConnectorConnection
 from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
 from dmw.threads.connector_hub.protocol.schema_export import write_connector_protocol_schemas
 from dmw.threads.connector_hub.protocol.turns import (
@@ -45,6 +46,12 @@ from dmw.threads.connector_hub.protocol.turns import (
     TurnTools,
 )
 from dmw.threads.connector_hub.protocol.values import WEBSOCKET_SUBPROTOCOL
+from dmw.threads.connector_hub.protocol.workspace_messages import (
+    MountPolicy,
+    WorkspaceChanged,
+    WorkspaceMount,
+    WorkspaceSourceMoved,
+)
 from dmw.threads.connector_hub.transport import (
     BinaryFrame,
     CloseCode,
@@ -190,6 +197,7 @@ __all__ = [
     "ChunkState",
     "CleanupReport",
     "CloseCode",
+    "ConnectorConnection",
     "ConnectorIdentity",
     "ConnectorPresence",
     "ConnectorSocket",
@@ -222,6 +230,7 @@ __all__ = [
     "MemoryScope",
     "MemoryState",
     "Mention",
+    "MountPolicy",
     "OnlineConnector",
     "OpenHostOffer",
     "OriginKind",
@@ -295,6 +304,9 @@ __all__ = [
     "WorkflowEventKind",
     "WorkflowPick",
     "WorkflowSaving",
+    "WorkspaceChanged",
+    "WorkspaceMount",
+    "WorkspaceSourceMoved",
     "build_threads_module",
     "write_connector_protocol_schemas",
     "write_thread_live_schemas",

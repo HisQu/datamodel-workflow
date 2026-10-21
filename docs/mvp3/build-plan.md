@@ -415,3 +415,45 @@ step, Q-75 stays open). Facts and departures are in
   extended for QLever and NRESE; see the report for whether it was run against the real engines.
 - **Extraction Workflow (W-14).** The planner and the assembler are pure and tested; the unit
   executor, resume, built-in tool steps and the ABox batch items are not built.
+
+## As built: lane S, M3-11 hosted workspaces (2026-10-21)
+
+Built provisionally, awaiting acceptance of ADR-0022 and of who may change a workspace's
+mounts (contributors). The ADR's revision wins over this plan's row: one shared cloud
+workspace **per project** (not per user), personal branches, selective checkout, no full
+source checkout on any PC. Details: [content.md](../components/content.md#as-built-hosted-workspaces-m3-11-2026-10-21).
+
+**What works.** The server describes a project's workspace to each connected connector
+(`workspace.changed`, `workspace.source_moved`, feature `workspaces/1`) with a Git token
+for that connector and project. The connector keeps `work/` on the user's branch, autosaves
+with a fast-forward push when no turn runs, moves a diverged PC to its device branch and
+merges back (a real conflict is left to the user), holds the selected paths of each mount at
+its pinned commit (a treeless one-commit fetch and a sparse checkout; nothing for a mount with
+no selection), moves nothing while a turn runs, never saves secrets or caches, and keeps the
+token out of its state file. `automatic` mounts follow the source's `main`; `on_demand`
+mounts announce the news once and move when asked. Checks: the connector's two-PC tests with
+real Git against a local bare "server" (8), the server's workspace service tests (3), and a
+live-server test with a fake connector channel and real Git (token clone, save to the user's
+branch, `main` refused, a second PC gets the note, device branch, source movement).
+
+**Transfer budgets** (SC-7, SC-8, scaled fixture of 3,000 entries; see content.md): cold
+open 1,242 bytes of 512 KiB, warm 800 of 256 KiB, first materialisation of one entry 77 KB,
+update 78 KB. The proposed 1 GiB fixture F is not built.
+
+**Departures.**
+
+- The connector reaches Git through the user's own `git` (the plan's fallback), behind one
+  class (`GitCli`); no pure-JS client was added.
+- No connector-to-server message: the Git token travels in `workspace.changed`. The
+  connector's report of what it holds, and the turn record naming the source commits its
+  workspace held, are not built.
+- Mounts and their pins are a state file beside the workspace repository, not a MongoDB
+  record.
+- The guided setup does not list hosted workspaces; no `workspaces` command and no web page
+  for mounts or "update available" yet (the state is in `GET /api/projects/{id}/workspace`).
+- Private areas are not built (owner-only storage is a separate repository per user, later).
+
+**Checks run** in a clean snapshot of HEAD plus this change: server ruff, format, mypy,
+import-linter, pytest with a disposable MongoDB; connector typecheck, lint, tests, size
+checks, build; web check; core boundary; distribution. Not run: the tools checks
+(untouched), the live Claude Code and Codex turns, `/simplify` and `/code-review` as skills.
