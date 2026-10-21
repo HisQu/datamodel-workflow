@@ -264,9 +264,10 @@ can copy and change it:
 | 5 · Purge | tool step `purge_memories(retention_days)` | retired and discarded longer than `retention_days` → deleted; default 30 days |
 
 - The server implements each step as one stateless operation over the store
-  (`MemoryCleanup`). Until the Workflow ships as library data, a project administrator
-  runs the same operations in order from the catalogue (**Run cleanup now**), with the
-  configured defaults.
+  (`MemoryCleanup`). The Workflow ships as the library's "Clean up memories"
+  (2026-10-21, `86c27290`); a project administrator can also run the same operations in
+  order from the catalogue (**Run cleanup now**), with the configured defaults. Not built
+  yet: a start permission on Workflows, a scheduled start, and one human step per owner.
 - **Built-in tools.** Each tool step names one built-in tool of the step catalogue
   (processes.md P-3), implemented in `threads/preparation/memory_cleanup_catalogue.py` and
   run by `threads/service/memory_cleanup_tools.py`. Each has one integer parameter, the
@@ -377,7 +378,7 @@ purge leaves no record. Route tests for permissions. No tests for message wordin
 | MEM-B2 | MCP tools, use tracking, title and note search | built provisionally |
 | MEM-B3 | Index in the turn note | built provisionally |
 | MEM-B4 | Web: catalogue on the Threads page, en and de strings | built provisionally |
-| MEM-B5 | `memory-cleanup` Workflow as library data, built-in tools for its steps, inbox notice | built-in tools built provisionally; Workflow as library data and inbox notice follow (library seeds are another lane's) |
+| MEM-B5 | `memory-cleanup` Workflow as library data, built-in tools for its steps, inbox notice | built-in tools and the library Workflow "Clean up memories" built provisionally (`86c27290`); inbox notice, scheduled start and start permission follow |
 | MEM-B6 | **Keep as memory** on a Thread selection; a "memory saved" notice in the Thread; own page in the shell; "My memories" in the profile; memory tools in new Threads' reply tools | built provisionally |
 | MEM-B7 | Generic scheduled Workflow start | follow-up |
 
