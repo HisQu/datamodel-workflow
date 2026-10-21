@@ -11,7 +11,7 @@ import pytest
 
 from dmw.content.corpus.import_input import ImportMode
 from dmw.content.model.project_items import ProcessItemVersion
-from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind
 from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.process.graph.item_triples import PROCESS_ITEM_KINDS
@@ -131,9 +131,29 @@ def _fictional_versions() -> list[ProcessItemVersion]:
             reference=VersionRef(item_id=ItemId.generate(), version=GitObjectId(blob * 40)),
             content=content,
         )
-        for blob, content in (("8", every_kind), ("9", corpus_import), ("e", _derived(seed)))
+        for blob, content in (
+            ("8", every_kind),
+            ("9", corpus_import),
+            ("e", _derived(seed)),
+            ("f", _annotation_set()),
+        )
     )
     return versions
+
+
+def _annotation_set() -> ArtifactContent:
+    """A run's reviewed annotations, as the server proposes them (processes.md P-7)."""
+    return ArtifactContent.model_validate(
+        {
+            "kind": "artifact",
+            "name": "Annotations of fictional-1",
+            "description": "The reviewed annotations of a fictional entry from its run.",
+            "media_type": "application/json",
+            "schema": ANNOTATION_SET_SCHEMA,
+            "derived_from": [],
+            "content": {"annotations": []},
+        }
+    )
 
 
 DERIVED_TYPE: Final = "https://example.invalid/fictional#ExtractionWorkflow"
@@ -278,6 +298,20 @@ def test_a_derived_workflow_names_its_source_version_and_its_project_type() -> N
     assert f"{derived} <{DMWP.term('derivedFrom').value}> <{source}> ." in text
     assert f"{derived} <http://www.w3.org/ns/prov#wasDerivedFrom> <{source}> ." in text
     assert f"{derived} {RDF_TYPE} <{DMWP.term('Workflow').value}> ." in text
+
+
+def test_a_runs_reviewed_annotations_are_an_annotation_set() -> None:
+    versions = [*_seed_versions(), *_fictional_versions()]
+    text = _graph(versions).decode()
+    annotations = next(
+        version
+        for version in versions
+        if isinstance(version.content, ArtifactContent)
+        and version.content.schema_name == ANNOTATION_SET_SCHEMA
+    )
+    subject = IRIS.item_version(annotations.reference).value
+    assert f"<{subject}> {RDF_TYPE} <{DMWP.term('AnnotationSet').value}> ." in text
+    assert text.count(f"{RDF_TYPE} <{DMWP.term('AnnotationSet').value}> .") == 1
 
 
 def test_every_written_term_is_declared_and_every_declared_term_is_written() -> None:

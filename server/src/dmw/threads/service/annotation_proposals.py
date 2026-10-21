@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.content import (
+    ANNOTATION_SET_SCHEMA,
     AnnotationDestination,
     ArtifactContent,
     ArtifactMediaType,
@@ -42,7 +43,6 @@ from dmw.threads.domain.turn_entries import (
     TurnRequestedPayload,
 )
 from dmw.threads.service.log import EntryDraft
-from dmw.threads.service.tool_proposals import ANNOTATION_SET_SCHEMA
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule

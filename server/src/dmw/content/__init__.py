@@ -151,6 +151,7 @@ from dmw.content.ontology.term_details import (
     TermStatement,
 )
 from dmw.content.process.artifacts import (
+    ANNOTATION_SET_SCHEMA,
     ArtifactContent,
     ArtifactMediaType,
     artifact_content_as,
@@ -432,6 +433,7 @@ from dmw.content.versioning.ports import (
 )
 
 __all__ = [
+    "ANNOTATION_SET_SCHEMA",
     "BINDINGS_SCHEMA",
     "CHANGE_SET_STATE_MACHINE",
     "CORPUS_CURATION_KIND",

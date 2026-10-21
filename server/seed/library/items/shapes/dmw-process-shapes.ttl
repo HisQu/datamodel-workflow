@@ -31,7 +31,8 @@ dmwps:prefixes a owl:Ontology ;
         [ sh:prefix "p-plan" ; sh:namespace "http://purl.org/net/p-plan#"^^xsd:anyURI ] ,
         [ sh:prefix "wfdesc" ; sh:namespace "http://purl.org/wf4ever/wfdesc#"^^xsd:anyURI ] ,
         [ sh:prefix "schema" ; sh:namespace "https://schema.org/"^^xsd:anyURI ] ,
-        [ sh:prefix "dcterms" ; sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] .
+        [ sh:prefix "dcterms" ; sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] ,
+        [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] .
 
 # PS-1 · A name and a one-sentence description of at most 200 characters.
 dmwps:PS-1 a sh:NodeShape ;
@@ -142,20 +143,23 @@ dmwps:PS-5 a sh:NodeShape ;
         sh:message "PS-5: a Workflow or step name is in sentence case and at most 60 characters." ;
     ] .
 
-# PS-6 · No orphans: every item but a Workflow or the project's bindings is reached by an active or
-# draft item. An item that has ended (deprecated, retired, withdrawn) is meant to lose its pins.
+# PS-6 · No orphans: every item but a Workflow, the project's bindings or a run's reviewed annotations
+# (an annotation set, the record of the run that made it) is reached by an active or draft item: it
+# pins, binds or is derived from it (a descriptor from the file it describes). An item that has
+# ended (deprecated, retired, withdrawn) is meant to lose its pins.
 dmwps:PS-6 a sh:NodeShape ;
     sh:targetClass dmwp:ItemVersion ;
     sh:severity sh:Warning ;
     sh:sparql [
         a sh:SPARQLConstraint ;
-        sh:message "PS-6: no active Workflow, step, skill or binding reaches this item." ;
+        sh:message "PS-6: no active Workflow, step, skill or binding reaches this item, and no active item is derived from it." ;
         sh:prefixes dmwps:prefixes ;
         sh:select """
             SELECT $this WHERE {
                 $this dmwp:versionOf ?item .
                 FILTER NOT EXISTS { $this a dmwp:Workflow }
                 FILTER NOT EXISTS { $this a dmwp:Bindings }
+                FILTER NOT EXISTS { $this a dmwp:AnnotationSet }
                 FILTER NOT EXISTS {
                     ?item dmwp:lifecycle ?ended .
                     FILTER(?ended IN (dmwp:Deprecated, dmwp:Retired, dmwp:Withdrawn))
@@ -170,6 +174,12 @@ dmwps:PS-6 a sh:NodeShape ;
                     ?owner dmwp:binds/dmwp:bindsItem ?target .
                     FILTER(?target = ?item || EXISTS { ?target dmwp:versionOf ?item })
                     ?owner dmwp:versionOf/dmwp:lifecycle ?state .
+                    FILTER(?state IN (dmwp:Active, dmwp:Draft))
+                }
+                FILTER NOT EXISTS {
+                    ?derived prov:wasDerivedFrom ?source .
+                    ?source dmwp:versionOf ?item .
+                    ?derived dmwp:versionOf/dmwp:lifecycle ?state .
                     FILTER(?state IN (dmwp:Active, dmwp:Draft))
                 }
             }

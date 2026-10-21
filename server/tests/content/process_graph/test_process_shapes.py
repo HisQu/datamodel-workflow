@@ -11,7 +11,11 @@ import pyoxigraph
 import pytest
 
 from dmw.content.model.project_items import ProcessItemVersion
-from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.artifacts import (
+    ANNOTATION_SET_SCHEMA,
+    ArtifactContent,
+    ArtifactMediaType,
+)
 from dmw.content.process.graph.item_triples import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import (
     ProcessGraphInput,
@@ -283,6 +287,53 @@ async def test_ps6_finds_orphans(settings: DmwSettings) -> None:
     assert _findings(report, "PS-6", orphan) == ["warning"]
     assert _findings(report, "PS-6", used) == []
     assert _findings(report, "PS-6", ended) == []
+
+
+def _markdown(
+    name: str,
+    derived_from: tuple[ProcessItemVersion, ...] = (),
+    lifecycle: ItemLifecycle | None = None,
+) -> ProcessItemVersion:
+    return _new(
+        ArtifactContent(
+            kind="artifact",
+            name=name,
+            description="A fictional file.",
+            media_type=ArtifactMediaType.MARKDOWN,
+            schema="markdown",
+            derived_from=tuple(str(source.reference) for source in derived_from),
+            content="# Fictional\n",
+            lifecycle=lifecycle,
+        )
+    )
+
+
+@pytest.mark.asyncio
+async def test_ps6_counts_derivations_and_leaves_out_a_runs_reviewed_annotations(
+    settings: DmwSettings,
+) -> None:
+    taxonomy = _markdown("Fictional taxonomy")
+    descriptor = _markdown("Fictional descriptor", derived_from=(taxonomy,))
+    old_file = _markdown("Fictional old file")
+    ended = ItemLifecycle(state=LifecycleState.DEPRECATED, reason="Fictional.", replaced_by="none")
+    from_old_file = _markdown("Fictional old descriptor", (old_file,), ended)
+    annotations = _new(
+        ArtifactContent(
+            kind="artifact",
+            name="Annotations of fictional-1",
+            description="The reviewed annotations of a fictional entry from its run.",
+            media_type=ArtifactMediaType.JSON,
+            schema=ANNOTATION_SET_SCHEMA,
+            derived_from=(),
+            content={"annotations": []},
+        )
+    )
+    versions = [taxonomy, descriptor, old_file, from_old_file, annotations]
+    report = await _report(settings, _graph(versions))
+    assert _findings(report, "PS-6", taxonomy) == []
+    assert _findings(report, "PS-6", annotations) == []
+    assert _findings(report, "PS-6", old_file) == ["warning"]
+    assert _findings(report, "PS-6", descriptor) == ["warning"]
 
 
 @pytest.mark.asyncio

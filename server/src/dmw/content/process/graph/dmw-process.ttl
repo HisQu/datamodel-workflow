@@ -82,6 +82,10 @@ dmwp:Bindings a owl:Class ;
     rdfs:subClassOf dmwp:Artifact ;
     rdfs:comment "A project's bindings: an artifact of schema dmw-bindings/1 that fills roles with the project's items and pins library versions." .
 
+dmwp:AnnotationSet a owl:Class ;
+    rdfs:subClassOf dmwp:Artifact ;
+    rdfs:comment "The reviewed annotations a run's step proposed as content: an artifact of schema dmw-annotation-set/1, the record of that run." .
+
 dmwp:Role a owl:Class ;
     rdfs:subClassOf prov:Role ;
     rdfs:comment "A named data slot a library item reads; a project's bindings fill it with one of its items." .

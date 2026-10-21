@@ -1,0 +1,25 @@
+{
+  "description": "Each owner keeps or retires their stale memories in the catalogue.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "flagged": {
+      "accepts": [
+        "text"
+      ],
+      "required": true
+    }
+  },
+  "instructions": "Open **Memories** and filter to your stale memories. For each, choose **Keep** if it is still right and useful, or **Retire** if it is not. A memory you leave stale is retired after the grace period. A project administrator answers for memories whose owner has left.",
+  "item_id": "01a15e24-f3b2-7638-abb1-6ef17aca7fda",
+  "kind": "human",
+  "name": "Keep or retire stale memories",
+  "response": {
+    "kind": "choice",
+    "options": [
+      {
+        "key": "done",
+        "label": "Done"
+      }
+    ]
+  }
+}

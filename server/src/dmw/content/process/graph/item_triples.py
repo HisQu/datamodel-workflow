@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Final
 from urllib.parse import quote
 
 from dmw.content.model.canonical_json import canonical_json_bytes
-from dmw.content.process.artifacts import ArtifactContent
+from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.process.bindings import ProjectBindings, project_bindings_of
 from dmw.content.process.definition_files import lifecycle_field
 from dmw.content.process.definition_values import (
@@ -87,7 +87,8 @@ PROCESS_ITEM_KINDS: Final = frozenset(
 )
 """The kinds the process graph describes (process-governance.md, Concepts). Capability
 overrides are configuration, not process; cookbooks have no format yet. Bindings are
-artifacts of schema `dmw-bindings/1`, typed `dmwp:Bindings` as well (PG-5)."""
+artifacts of schema `dmw-bindings/1`, typed `dmwp:Bindings` as well (PG-5); a run's reviewed
+annotations, schema `dmw-annotation-set/1`, are typed `dmwp:AnnotationSet`."""
 
 KIND_CLASSES: Final[Mapping[ProjectItemKind, Iri]] = {
     ProjectItemKind.WORKFLOW: DMWP.term("Workflow"),
@@ -175,6 +176,8 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
             bindings = project_bindings_of(content)
             if bindings is not None:
                 _project_bindings(triples, subject, bindings, iris)
+            if content.schema_name == ANNOTATION_SET_SCHEMA:
+                triples.types(subject, DMWP.term("AnnotationSet"))
         case _:
             pass
     return tuple(triples.quads)

@@ -1,0 +1,16 @@
+{
+  "description": "Flag the project's active memories that nobody used for the period as stale, for their owners to keep or retire.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {},
+  "item_id": "01a15e24-f3b2-7638-abb1-6ef007d8e9fe",
+  "kind": "tool",
+  "limits": null,
+  "name": "Flag unused memories",
+  "parameters": {
+    "stale_after_days": 90
+  },
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:flag_unused_memories@1"
+}

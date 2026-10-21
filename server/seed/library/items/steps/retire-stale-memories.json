@@ -1,0 +1,16 @@
+{
+  "description": "Retire the memories that stayed stale longer than the grace period.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {},
+  "item_id": "01a15e24-f3b2-7638-abb1-6ef29bf78801",
+  "kind": "tool",
+  "limits": null,
+  "name": "Retire stale memories",
+  "parameters": {
+    "grace_days": 30
+  },
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:retire_stale_memories@1"
+}

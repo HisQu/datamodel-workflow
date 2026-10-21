@@ -211,7 +211,7 @@ lifecycle. No rule lives in both places.
 | PS-3 | Pins resolve and form no cycle. | definition check (code), listed here for completeness |
 | PS-4 | A library item binds data only by role, never by floating item ID; its prompt, skill and tool text names no IRI outside the W3C, SKOS, PROV and DMW vocabularies (`dmwp:mentionsIri`). | violation; warning for IRIs |
 | PS-5 | Naming: Workflow and step names are sentence-case verb phrases of at most 60 characters; Workflow keys and tool names are `snake_case`; skill names follow Agent Skills; no project, corpus or version words in library names (a list in the conventions artifact). | warning |
-| PS-6 | No orphans: an item no active Workflow, step, skill, cookbook or binding reaches, and that is not a top-level Workflow or an ended (deprecated, retired, withdrawn) item. | warning |
+| PS-6 | No orphans: an item no active or draft Workflow, step, skill, cookbook or binding reaches and no active or draft item is derived from, and that is not a top-level Workflow, the bindings, a run's reviewed annotations (`dmwp:AnnotationSet`) or an ended (deprecated, retired, withdrawn) item ([checks.md](checks.md#process-checks-what-counts-as-used-ps-6)). | warning |
 | PS-7 | No new pins to a deprecated item (a touched item pins one); no pins at all to a retired one; an active item pins no draft. | violation (touched); warning (untouched, with the replacement) |
 | PS-8 | A deprecated item has a reason, and a replacement or an explicit "no replacement". | violation |
 | PS-9 | An executable item (tool) declares its runtime, has its dependencies pinned (PEP 723 with `exclude-newer`, or none for Node) and declares limits. Fixture tests (Q-82) are reported. | violation; info for tests |

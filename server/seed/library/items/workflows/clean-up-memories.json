@@ -1,0 +1,70 @@
+{
+  "derived_from": null,
+  "description": "Flag unused memories, let owners keep or retire them, then retire, expire and purge by each step's period.",
+  "exports": {
+    "expired": {
+      "from_step": "expire",
+      "part": "report"
+    },
+    "flagged": {
+      "from_step": "flag",
+      "part": "report"
+    },
+    "purged": {
+      "from_step": "purge",
+      "part": "report"
+    },
+    "retired": {
+      "from_step": "retire",
+      "part": "report"
+    }
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a15e24-f3b2-7638-abb1-6ef55805c9a1",
+  "name": "Clean up memories",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "flag",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15e24-f3b2-7638-abb1-6ef007d8e9fe@275877bb48a01dec34e38a9257f7cfff9e96ba71"
+    },
+    {
+      "input_bindings": {
+        "flagged": {
+          "from_step": "flag",
+          "part": "report"
+        }
+      },
+      "key": "ask",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15e24-f3b2-7638-abb1-6ef17aca7fda@d9a88b03e55ccc190df8cde17c6a1aba1378e096"
+    },
+    {
+      "input_bindings": {},
+      "key": "retire",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15e24-f3b2-7638-abb1-6ef29bf78801@d00b1861c4ebdf6dd73765e3d57d472a34d7f457"
+    },
+    {
+      "input_bindings": {},
+      "key": "expire",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15e24-f3b2-7638-abb1-6ef34b8df83a@48db5846624443a08c023bf7fa9cfb7bf117334e"
+    },
+    {
+      "input_bindings": {},
+      "key": "purge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15e24-f3b2-7638-abb1-6ef4fdb6eefa@9448b18cee44d96a827b6b0b0cfa0fa82072ab0b"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

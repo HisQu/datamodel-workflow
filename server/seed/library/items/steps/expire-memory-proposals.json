@@ -1,0 +1,16 @@
+{
+  "description": "Discard the proposed memories nobody confirmed within the period.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {},
+  "item_id": "01a15e24-f3b2-7638-abb1-6ef34b8df83a",
+  "kind": "tool",
+  "limits": null,
+  "name": "Expire memory proposals",
+  "parameters": {
+    "proposal_expiry_days": 14
+  },
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:expire_memory_proposals@1"
+}

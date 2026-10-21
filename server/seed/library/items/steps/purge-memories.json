@@ -1,0 +1,16 @@
+{
+  "description": "Delete the retired and discarded memories past their retention, leaving no record.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {},
+  "item_id": "01a15e24-f3b2-7638-abb1-6ef4fdb6eefa",
+  "kind": "tool",
+  "limits": null,
+  "name": "Purge memories",
+  "parameters": {
+    "retention_days": 30
+  },
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:purge_memories@1"
+}

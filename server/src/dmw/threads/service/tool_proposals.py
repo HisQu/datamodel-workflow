@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Final, final
 from pydantic import TypeAdapter, ValidationError
 
 from dmw.content import (
+    ANNOTATION_SET_SCHEMA,
     ITEM_NAME_MAXIMUM_LENGTH,
     ArtifactContent,
     ArtifactMediaType,
@@ -63,7 +64,6 @@ if TYPE_CHECKING:
     )
     from dmw.threads.service.tool_uploads import ToolUploads
 
-ANNOTATION_SET_SCHEMA: Final = "dmw-annotation-set/1"
 _ITEM_CONTENT: Final = TypeAdapter[ItemContent](ItemContent)
 
 
