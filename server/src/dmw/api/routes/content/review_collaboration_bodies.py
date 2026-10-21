@@ -1,0 +1,174 @@
+"""Request and response bodies of working together in review: the inbox, presence, review
+requests and bulk decisions (docs/components/curation-ui.md CU-9, CU-10)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING, Self
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from dmw.api.routes.content.review_bodies import ReviewListEntryBody
+from dmw.content import ReviewRequestState
+
+if TYPE_CHECKING:
+    from dmw.content import InboxEntry, PresenceView, ReviewInbox, ReviewRequest
+    from dmw.kernel.ids import ProjectId
+
+MAXIMUM_NOTE_CHARACTERS = 2000
+MAXIMUM_UNIT_KEY_CHARACTERS = 4000
+MAXIMUM_BULK_SELECTION = 500
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class RequestStateChangeBody(_Body):
+    state: ReviewRequestState
+    actor: str
+    at: datetime
+    reason: str
+
+
+class ReviewRequestBody(_Body):
+    request_id: str
+    change_set_id: str
+    asked_by: str
+    asked: str
+    unit_keys: list[str] = Field(description="Empty: the whole change set.")
+    note: str
+    state: ReviewRequestState
+    at: datetime
+    history: list[RequestStateChangeBody]
+
+    @classmethod
+    def of(cls, request: ReviewRequest) -> Self:
+        return cls(
+            request_id=str(request.request_id),
+            change_set_id=str(request.change_set_id),
+            asked_by=str(request.asked_by),
+            asked=str(request.asked),
+            unit_keys=list(request.unit_keys),
+            note=request.note,
+            state=request.state,
+            at=request.at,
+            history=[
+                RequestStateChangeBody(
+                    state=change.state, actor=str(change.actor), at=change.at, reason=change.reason
+                )
+                for change in request.history
+            ],
+        )
+
+
+class NewReviewRequestBody(_Body):
+    asked: str = Field(description="The user ID of the project member to ask.")
+    unit_keys: list[str] = Field(
+        default_factory=list,
+        max_length=200,
+        description="Unit keys of the head to look at; empty for the whole change set.",
+    )
+    note: str = Field(min_length=1, max_length=MAXIMUM_NOTE_CHARACTERS)
+
+
+class DeclineReviewRequestBody(_Body):
+    reason: str = Field(min_length=1, max_length=MAXIMUM_NOTE_CHARACTERS)
+
+
+class SentBackBody(_Body):
+    actor: str
+    at: datetime
+    reason: str
+
+
+class InboxEntryBody(_Body):
+    review: ReviewListEntryBody
+    to_approve: bool = Field(
+        description="The caller curates a touched item and has not approved the shown head."
+    )
+    requests: list[ReviewRequestBody] = Field(
+        description="Waiting for me: open requests to me. My proposals: my open requests."
+    )
+    open_candidate_count: int = Field(
+        description="Possible duplicates that need a resolution before the merge."
+    )
+    sent_back: SentBackBody | None
+
+    @classmethod
+    def of(cls, entry: InboxEntry, project_id: ProjectId) -> Self:
+        sent_back = entry.sent_back
+        return cls(
+            review=ReviewListEntryBody.of(entry.review, project_id),
+            to_approve=entry.to_approve,
+            requests=[ReviewRequestBody.of(request) for request in entry.requests],
+            open_candidate_count=entry.open_candidate_count,
+            sent_back=(
+                SentBackBody(actor=str(sent_back.actor), at=sent_back.at, reason=sent_back.reason)
+                if sent_back is not None
+                else None
+            ),
+        )
+
+
+class InboxBody(_Body):
+    waiting_for_me: list[InboxEntryBody]
+    sent_back_to_me: list[InboxEntryBody]
+    my_open_proposals: list[InboxEntryBody]
+    recently_merged: list[InboxEntryBody]
+
+    @classmethod
+    def of(cls, inbox: ReviewInbox, project_id: ProjectId) -> Self:
+        def section(entries: tuple[InboxEntry, ...]) -> list[InboxEntryBody]:
+            return [InboxEntryBody.of(entry, project_id) for entry in entries]
+
+        return cls(
+            waiting_for_me=section(inbox.waiting_for_me),
+            sent_back_to_me=section(inbox.sent_back_to_me),
+            my_open_proposals=section(inbox.my_open_proposals),
+            recently_merged=section(inbox.recently_merged),
+        )
+
+
+class HeartbeatBody(_Body):
+    unit_key: str | None = Field(
+        default=None,
+        max_length=MAXIMUM_UNIT_KEY_CHARACTERS,
+        description="The unit the caller looks at.",
+    )
+
+
+class PresentPersonBody(_Body):
+    user_id: str
+    unit_key: str | None
+    since: datetime
+
+
+class PresenceBody(_Body):
+    head: str = Field(description="The change set's head now; reload if it is not the shown one.")
+    activity: str = Field(
+        description="Changes with every decision, mark, candidate proposal or review request."
+    )
+    present: list[PresentPersonBody] = Field(description="Who has the review open, the caller too.")
+
+    @classmethod
+    def of(cls, view: PresenceView) -> Self:
+        return cls(
+            head=str(view.head),
+            activity=view.activity,
+            present=[
+                PresentPersonBody(user_id=str(p.user), unit_key=p.unit_key, since=p.since)
+                for p in view.present
+            ],
+        )
+
+
+class BulkMarkBody(_Body):
+    head: str = Field(description="The head the reviewer saw.")
+    unit_keys: list[str] = Field(min_length=1, max_length=MAXIMUM_BULK_SELECTION)
+
+
+class BulkKeepBody(_Body):
+    expected_head: str
+    candidate_ids: list[str] = Field(min_length=1, max_length=MAXIMUM_BULK_SELECTION)
+    reason: str = Field(min_length=1, max_length=MAXIMUM_NOTE_CHARACTERS)

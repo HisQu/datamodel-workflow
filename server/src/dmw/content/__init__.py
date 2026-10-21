@@ -314,6 +314,8 @@ from dmw.content.project.item_kinds import (
     ItemLocation,
     ProjectItemKind,
 )
+from dmw.content.reviews.bulk import BulkRefusal
+from dmw.content.reviews.inbox import InboxEntry, ReviewInbox
 from dmw.content.reviews.marks import (
     MarkVerdict,
     MarkView,
@@ -332,6 +334,12 @@ from dmw.content.reviews.model import (
     ReviewSummary,
     ReviewView,
     VersionBump,
+)
+from dmw.content.reviews.presence import PRESENCE_LIFETIME, Presence
+from dmw.content.reviews.requests import (
+    ReviewRequest,
+    ReviewRequestId,
+    ReviewRequestState,
 )
 from dmw.content.reviews.units import (
     ReviewUnit,
@@ -395,8 +403,10 @@ from dmw.content.services.reference_vocabularies import (
 )
 from dmw.content.services.review_marks import (
     ReviewMarkService,
+    ReviewUnitsState,
     UnitsAndMarks,
 )
+from dmw.content.services.review_presence import PresenceView
 from dmw.content.services.reviews import CoverageOf, ReviewService
 from dmw.content.services.term_alignments import ChangeSetAlignments, TermAlignmentService
 from dmw.content.term_alignment.alignments import (
@@ -424,6 +434,7 @@ __all__ = [
     "ITEM_NAME_MAXIMUM_LENGTH",
     "KEY_SEPARATOR",
     "OUTPUT_DESTINATIONS",
+    "PRESENCE_LIFETIME",
     "PROPOSED_CHANGE_SET_PART",
     "SEGMENTATION_FORMAT",
     "SELECTOR_MODELS",
@@ -442,6 +453,7 @@ __all__ = [
     "BoundVocabularies",
     "BoundVocabularySummary",
     "BuiltinToolRef",
+    "BulkRefusal",
     "BundledArtifact",
     "BundledTool",
     "CandidateId",
@@ -541,6 +553,7 @@ __all__ = [
     "HumanStepDefinition",
     "ImportMode",
     "ImportedSourceFile",
+    "InboxEntry",
     "InputBinding",
     "InputSegment",
     "InputSlot",
@@ -602,6 +615,8 @@ __all__ = [
     "PinnedExamples",
     "PinnedItemSelector",
     "Placeholder",
+    "Presence",
+    "PresenceView",
     "ProcessContent",
     "ProcessItemService",
     "ProcessItemVersion",
@@ -645,14 +660,19 @@ __all__ = [
     "RestrictionConstraint",
     "ReviewDecision",
     "ReviewDecisionKind",
+    "ReviewInbox",
     "ReviewListEntry",
     "ReviewListView",
     "ReviewMark",
     "ReviewMarkService",
     "ReviewOutputResponse",
+    "ReviewRequest",
+    "ReviewRequestId",
+    "ReviewRequestState",
     "ReviewService",
     "ReviewSummary",
     "ReviewUnit",
+    "ReviewUnitsState",
     "ReviewView",
     "RoleItemSelector",
     "RunScope",

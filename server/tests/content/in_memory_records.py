@@ -28,6 +28,8 @@ if TYPE_CHECKING:
         IssueState,
         ReviewDecision,
         ReviewMark,
+        ReviewRequest,
+        ReviewRequestId,
         TermCandidate,
     )
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
@@ -247,6 +249,35 @@ class InMemoryReviewMarkRecords:
         )
 
 
+class InMemoryReviewRequestRecords:
+    def __init__(self) -> None:
+        self.requests: dict[ReviewRequestId, ReviewRequest] = {}
+
+    async def insert(self, request: ReviewRequest) -> None:
+        if request.request_id in self.requests:
+            raise DmwError(ErrorCode.RESOURCE_ALREADY_EXISTS, "Taken.")
+        self.requests[request.request_id] = request
+
+    async def find(self, request_id: ReviewRequestId) -> ReviewRequest | None:
+        return self.requests.get(request_id)
+
+    async def list_for(self, change_set_id: ChangeSetId) -> list[ReviewRequest]:
+        return sorted(
+            (r for r in self.requests.values() if r.change_set_id == change_set_id),
+            key=lambda r: r.at,
+        )
+
+    async def list_open_to(self, user: UserId, limit: int) -> list[ReviewRequest]:
+        open_to = [r for r in self.requests.values() if r.asked == user and r.state == "open"]
+        return sorted(open_to, key=lambda r: r.at, reverse=True)[:limit]
+
+    async def replace(self, request: ReviewRequest) -> None:
+        stored = self.requests.get(request.request_id)
+        if stored is None or stored.revision != request.revision - 1:
+            raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, "Moved.")
+        self.requests[request.request_id] = request
+
+
 class InMemoryContentRecords:
     def __init__(self) -> None:
         self._collections = InMemoryCollectionRecords()
@@ -259,6 +290,7 @@ class InMemoryContentRecords:
         self._issues = InMemoryIssueRecords()
         self._term_candidates = InMemoryTermCandidateRecords()
         self._review_marks = InMemoryReviewMarkRecords()
+        self._review_requests = InMemoryReviewRequestRecords()
 
     @property
     def collections(self) -> InMemoryCollectionRecords:
@@ -291,6 +323,10 @@ class InMemoryContentRecords:
     @property
     def review_marks(self) -> InMemoryReviewMarkRecords:
         return self._review_marks
+
+    @property
+    def review_requests(self) -> InMemoryReviewRequestRecords:
+        return self._review_requests
 
     @property
     def comments(self) -> InMemoryCommentRecords:

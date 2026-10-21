@@ -16,6 +16,7 @@ from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
 from dmw.content.records.mongo import MongoContentRecords
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
+from dmw.content.services.bulk_decisions import BulkDecisionService
 from dmw.content.services.candidate_matching import CandidateMatcher
 from dmw.content.services.candidates import CandidateService
 from dmw.content.services.change_sets import ChangeSetService
@@ -34,7 +35,10 @@ from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
 from dmw.content.services.project_libraries import ProjectLibraryService
 from dmw.content.services.reference_vocabularies import ReferenceVocabularyService
+from dmw.content.services.review_inbox import ReviewInboxService
 from dmw.content.services.review_marks import ReviewMarkService
+from dmw.content.services.review_presence import ReviewPresenceService
+from dmw.content.services.review_requests import ReviewRequestService
 from dmw.content.services.reviews import ReviewService
 from dmw.content.services.source_scopes import SourceScopeService
 from dmw.content.services.term_alignments import TermAlignmentService
@@ -87,6 +91,14 @@ class ContentModule:
     """Possible duplicates of new terms, and their resolutions (curation-ui.md CU-6)."""
     review_marks: ReviewMarkService
     """Review units and per-unit marks (curation-ui.md CU-2, CU-5)."""
+    review_requests: ReviewRequestService
+    """Asking a named person to look at a change set (curation-ui.md CU-10)."""
+    review_inbox: ReviewInboxService
+    """What waits for a person in review (curation-ui.md CU-10, Q-124)."""
+    review_presence: ReviewPresenceService
+    """Who has a review open; in memory, never stored (curation-ui.md CU-10)."""
+    bulk_decisions: BulkDecisionService
+    """Bulk decisions, only where safe (curation-ui.md CU-9)."""
     capability_vocabulary: CapabilityVocabulary
     """The capability keys steps may require and overrides may assert (CAP-5)."""
 
@@ -206,6 +218,23 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     )
     discussions = DiscussionService(context)
     process_items = ProcessItemService(context, project_content, project_libraries)
+    review_requests = ReviewRequestService(context, change_sets=change_sets)
+    reviews = ReviewService(
+        context,
+        change_sets=change_sets,
+        project_change_sets=project_change_sets,
+        review_requests=review_requests,
+    )
+    candidates = CandidateService(
+        context, ontology=ontology, project_change_sets=project_change_sets
+    )
+    review_marks = ReviewMarkService(
+        context,
+        ontology=ontology,
+        project_change_sets=project_change_sets,
+        discussions=discussions,
+        review_requests=review_requests,
+    )
     return ContentModule(
         corpora=CorpusService(context),
         source_scopes=SourceScopeService(context),
@@ -223,18 +252,20 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         ontology=ontology,
         term_alignments=TermAlignmentService(context, project_change_sets),
         reference_vocabularies=ReferenceVocabularyService(context),
-        reviews=ReviewService(
-            context, change_sets=change_sets, project_change_sets=project_change_sets
-        ),
+        reviews=reviews,
         discussions=discussions,
-        candidates=CandidateService(
-            context, ontology=ontology, project_change_sets=project_change_sets
-        ),
-        review_marks=ReviewMarkService(
+        candidates=candidates,
+        review_marks=review_marks,
+        review_requests=review_requests,
+        review_inbox=ReviewInboxService(
             context,
-            ontology=ontology,
+            reviews=reviews,
+            review_requests=review_requests,
             project_change_sets=project_change_sets,
-            discussions=discussions,
+        ),
+        review_presence=ReviewPresenceService(context, project_change_sets=project_change_sets),
+        bulk_decisions=BulkDecisionService(
+            context, candidates=candidates, review_marks=review_marks
         ),
         capability_vocabulary=context.item_files.capability_vocabulary,
     )

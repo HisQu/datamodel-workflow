@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from dmw.content.model.project_items import CheckRun
     from dmw.content.reviews.marks import ReviewMark
     from dmw.content.reviews.model import ReviewDecision
+    from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -137,6 +138,29 @@ class ReviewMarkRecords(Protocol):
         ...
 
 
+class ReviewRequestRecords(Protocol):
+    """Review requests (curation-ui.md CU-10): who asked whom to look at a change set."""
+
+    async def insert(self, request: ReviewRequest) -> None:
+        """Store a new request; `RESOURCE_ALREADY_EXISTS` if its ID is taken."""
+        ...
+
+    async def find(self, request_id: ReviewRequestId) -> ReviewRequest | None: ...
+
+    async def list_for(self, change_set_id: ChangeSetId) -> list[ReviewRequest]:
+        """The change set's requests, oldest first."""
+        ...
+
+    async def list_open_to(self, user: UserId, limit: int) -> list[ReviewRequest]:
+        """The open requests to `user`, in every project, newest first."""
+        ...
+
+    async def replace(self, request: ReviewRequest) -> None:
+        """Store `request` if the stored one has revision `request.revision - 1`; otherwise
+        raise `CONTENT_VERSION_CONFLICT` and change nothing."""
+        ...
+
+
 class CommentRecords(Protocol):
     async def insert(self, comment: Comment) -> None: ...
 
@@ -194,6 +218,9 @@ class ContentRecords(Protocol):
 
     @property
     def review_marks(self) -> ReviewMarkRecords: ...
+
+    @property
+    def review_requests(self) -> ReviewRequestRecords: ...
 
     @property
     def comments(self) -> CommentRecords: ...

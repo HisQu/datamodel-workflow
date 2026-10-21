@@ -101,6 +101,8 @@ class CandidateListing:
     candidates: tuple[CandidateView, ...]
     modules: tuple[ModuleSummary, ...]
     """Ontology modules at the head: where a kept new term may go."""
+    bulk_keep_threshold: float
+    """Open proposals scored below it may be kept in bulk (CU-9)."""
 
 
 @final
@@ -208,6 +210,7 @@ class CandidateService:
             head=versions.head,
             candidates=tuple(views),
             modules=tuple(ModuleSummary(item_id, name) for item_id, name in modules.items()),
+            bulk_keep_threshold=settings.bulk_keep_threshold,
         )
 
     async def open_findings_count(self, change_set_id: ChangeSetId) -> int:

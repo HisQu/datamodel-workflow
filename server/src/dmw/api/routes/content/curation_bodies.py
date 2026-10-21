@@ -323,6 +323,9 @@ class CandidateListingBody(_Body):
     head: str
     candidates: list[CandidateViewBody]
     modules: list[ModuleSummaryBody]
+    bulk_keep_threshold: float = Field(
+        description="Open proposals scored below it may be kept in bulk (curation-ui.md CU-9)."
+    )
 
     @classmethod
     def of(cls, listing: CandidateListing) -> Self:
@@ -333,6 +336,7 @@ class CandidateListingBody(_Body):
                 ModuleSummaryBody(item_id=str(module.item_id), name=module.name)
                 for module in listing.modules
             ],
+            bulk_keep_threshold=listing.bulk_keep_threshold,
         )
 
 

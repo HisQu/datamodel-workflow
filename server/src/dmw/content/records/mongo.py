@@ -51,6 +51,10 @@ from dmw.content.records.review_marks_mongo import (
     REVIEW_MARKS_COLLECTION_NAME,
     MongoReviewMarkRecords,
 )
+from dmw.content.records.review_requests_mongo import (
+    REVIEW_REQUESTS_COLLECTION_NAME,
+    MongoReviewRequestRecords,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
@@ -277,6 +281,7 @@ class MongoContentRecords:
         "item_locations",
         "review_decisions",
         "review_marks",
+        "review_requests",
         "term_candidates",
     )
 
@@ -290,6 +295,7 @@ class MongoContentRecords:
         issues_collection = connection.document_collection(ISSUES_COLLECTION_NAME)
         candidates_collection = connection.document_collection(TERM_CANDIDATES_COLLECTION_NAME)
         marks_collection = connection.document_collection(REVIEW_MARKS_COLLECTION_NAME)
+        requests_collection = connection.document_collection(REVIEW_REQUESTS_COLLECTION_NAME)
         self._collections: Final = (
             (collections_collection, MongoCollectionRecords.INDEXES),
             (change_sets_collection, MongoChangeSetRecords.INDEXES),
@@ -300,6 +306,7 @@ class MongoContentRecords:
             (issues_collection, MongoIssueRecords.INDEXES),
             (candidates_collection, MongoTermCandidateRecords.INDEXES),
             (marks_collection, MongoReviewMarkRecords.INDEXES),
+            (requests_collection, MongoReviewRequestRecords.INDEXES),
         )
         self.collections: Final = MongoCollectionRecords(collections_collection)
         self.item_locations: Final = MongoItemLocations(
@@ -313,6 +320,7 @@ class MongoContentRecords:
         self.issues: Final = MongoIssueRecords(issues_collection)
         self.term_candidates: Final = MongoTermCandidateRecords(candidates_collection)
         self.review_marks: Final = MongoReviewMarkRecords(marks_collection)
+        self.review_requests: Final = MongoReviewRequestRecords(requests_collection)
         self._ready: Final = asyncio.Event()
         self._ready_lock: Final = asyncio.Lock()
 

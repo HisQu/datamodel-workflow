@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from dmw.content.services.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project_change_sets import ProjectChangeSetService
+    from dmw.content.services.review_requests import ReviewRequestService
     from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -58,7 +59,7 @@ _STATES_OF_VIEW: Final = {
 
 @final
 class ReviewService:
-    __slots__ = ("_change_sets", "_context", "_project_change_sets")
+    __slots__ = ("_change_sets", "_context", "_project_change_sets", "_review_requests")
 
     def __init__(
         self,
@@ -66,10 +67,12 @@ class ReviewService:
         *,
         change_sets: ChangeSetService,
         project_change_sets: ProjectChangeSetService,
+        review_requests: ReviewRequestService,
     ) -> None:
         self._context = context
         self._change_sets = change_sets
         self._project_change_sets = project_change_sets
+        self._review_requests = review_requests
 
     async def review_view(
         self,
@@ -100,7 +103,7 @@ class ReviewService:
             open_findings=open_findings(
                 view.check_run,
                 conflict_check,
-                open_candidate_count=await self._open_candidates(change_set_id),
+                open_candidate_count=await self.open_candidate_count(change_set_id),
             ),
         )
 
@@ -147,6 +150,7 @@ class ReviewService:
             acknowledgement=None,
             reviewer_grants=reviewer_grants,
         )
+        await self._review_requests.settle_by_decision(change_set_id, actor)
         return await self.review_view(
             change_set_id,
             caller_covered=covered_items,
@@ -231,6 +235,7 @@ class ReviewService:
         await self._change_sets.merge_change_set(
             change_set_id, reviewed_head=reviewed_head, actor=actor, reason=reason
         )
+        await self._review_requests.settle_by_decision(change_set_id, actor)
         return await self.review_view(
             change_set_id,
             caller_covered=covered_items,
@@ -259,7 +264,7 @@ class ReviewService:
         records.sort(key=lambda record: record.opened_at, reverse=True)
         entries: list[ReviewListEntry] = []
         for record in records[:limit]:
-            entry = await self._list_entry(
+            entry = await self.list_entry(
                 project_id, record, caller, coverage_of, project_is_shared=project_is_shared
             )
             if view is not ReviewListView.TO_REVIEW or (
@@ -268,7 +273,7 @@ class ReviewService:
                 entries.append(entry)
         return entries
 
-    async def _list_entry(
+    async def list_entry(
         self,
         project_id: ProjectId,
         record: ChangeSetRecord,
@@ -277,6 +282,7 @@ class ReviewService:
         *,
         project_is_shared: bool,
     ) -> ReviewListEntry:
+        """One row of the review list (R-9)."""
         change_set_id = record.change_set_id
         _, collection = await self._project_change_sets.project_change_set(change_set_id)
         head = await self._project_change_sets.displayed_head(record, collection)
@@ -376,7 +382,7 @@ class ReviewService:
         findings = open_findings(
             check_run,
             conflict_check,
-            open_candidate_count=await self._open_candidates(change_set_id),
+            open_candidate_count=await self.open_candidate_count(change_set_id),
         )
         if acknowledgement is None:
             if findings.any:
@@ -413,7 +419,7 @@ class ReviewService:
             open_findings=findings,
         )
 
-    async def _open_candidates(self, change_set_id: ChangeSetId) -> int:
+    async def open_candidate_count(self, change_set_id: ChangeSetId) -> int:
         """Open candidate proposals at or above the review threshold (CU-6): open findings."""
         threshold = self._context.candidates.review_threshold
         return sum(
