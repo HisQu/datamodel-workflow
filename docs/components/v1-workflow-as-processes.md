@@ -178,3 +178,4 @@ Built provisionally, awaiting acceptance, as reviewed library items
 | Seeded process | State | Differs from the table above |
 |---|---|---|
 | `select_few_shot_examples` ("Select similar examples") | in the library, from the RG campaign | no abbreviation expansion (Johannes: raw text, multilingual MPNet, fused with BM25 by RRF `k = 60`); `embed`, `dense`, `lexical`, `fuse` |
+| `check_trigger_coverage` ("Check trigger coverage") | in the library | the corpus through `source_scope@1` `{corpus: "bound"}`, read once by the SDK iterator; misses also as `item_refs` |

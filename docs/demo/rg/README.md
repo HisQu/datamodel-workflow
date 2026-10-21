@@ -415,3 +415,14 @@ The ordinary `dmw_rg.upload` imports directly and does **not** exercise review.
 - For the local baseline, the generic `--without-saved-runs` option retains the old
   recordings without importing them. The in-app campaign will record against the new
   source and replace the old modelling run before the default seed source changes.
+
+## Morning approvals
+
+The v1-parity items ([v1-parity.md](v1-parity.md)) are merged and validated, but a tool
+version runs on a PC only after its owner approves it at the connector's terminal, by
+design. In this order, with `node connector/dist/cli/main.js tools approve --server <origin>
+--config <connector.toml>` (it lists each pending version with its reviewers and asks for a
+typed yes):
+
+1. `check_trigger_coverage` (new version): then start "Check trigger coverage" in the RG
+   project; it reads the whole bound corpus once.

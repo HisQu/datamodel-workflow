@@ -29,6 +29,10 @@
 // maximum = 20
 // default = 3
 //
+// [outputs.misses]
+// kind = "item_refs"
+// description = "Missed triggers linked to their terms."
+//
 // [outputs.report]
 // kind = "check_report"
 //
@@ -50,34 +54,44 @@
 // The report is a value in the Thread: a person reads the misses and decides whether to
 // fix the trigger, the abbreviation table or nothing.
 
-import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
+import { readRequest, writeResult, scopeDigest } from "./dmw-tool-sdk.mjs";
 
 /** The coverage report; the pure core of the tool. */
-export function triggerCoverage(terms, corpus, expanded, propertiesItem, parameters) {
+export function triggerCoverage(terms, corpus, expanded, propertiesItem, parameters, corpusDigest = null) {
   const properties = propertyRoles(propertiesItem, ["trigger"]);
-  const texts = [...corpus, ...(expanded ?? [])];
-  const checked = [];
+  const pending = [];
   for (const term of terms) {
     for (const trigger of triggersOf(term, properties.trigger)) {
-      const pattern = triggerPattern(trigger);
-      const units = [];
-      for (const unit of texts) {
-        if (units.length >= parameters.maximum_examples) {
-          break;
-        }
-        if (pattern.test(unit.text) && !units.includes(unit.unit)) {
-          units.push(unit.unit);
-        }
-      }
-      checked.push({ term: term.iri, trigger, found: units.length > 0, examples: units });
+      pending.push({ term: term.iri, trigger, pattern: triggerPattern(trigger), examples: [] });
     }
   }
+  let unitsRead = 0;
+  let remaining = pending.length;
+  function scan(source) {
+    if (remaining === 0) return;
+    for (const unit of source) {
+      unitsRead += 1;
+      for (const entry of pending) {
+        if (entry.examples.length >= parameters.maximum_examples) continue;
+        if (entry.pattern.test(unit.text) && !entry.examples.includes(unit.unit)) {
+          entry.examples.push(unit.unit);
+          if (entry.examples.length === parameters.maximum_examples) remaining -= 1;
+        }
+      }
+      if (remaining === 0) break;
+    }
+  }
+  scan(corpus);
+  if (expanded != null) scan(expanded);
+  const checked = pending.map(({ term, trigger, examples }) => ({
+    term, trigger, found: examples.length > 0, examples,
+  }));
   const misses = checked.filter((entry) => !entry.found);
   return {
     status: misses.length === 0 ? "passed" : "failed",
     summary:
       `${checked.length - misses.length} of ${checked.length} trigger phrases occur ` +
-      `in ${corpus.length} text units.`,
+      `in ${unitsRead} text units read; corpus scope digest: ${corpusDigest}.`,
     misses: misses.map(({ term, trigger }) => ({ term, trigger })),
     found: checked.filter((entry) => entry.found),
   };
@@ -110,12 +124,17 @@ function propertyRoles(item, requiredRoles) {
 }
 
 const request = await readRequest();
-await writeResult({
-  report: triggerCoverage(
-    request.inputs.terms,
-    request.inputs.corpus,
-    request.inputs.expanded ?? null,
-    request.inputs.properties,
-    request.parameters,
-  ),
-});
+const report = triggerCoverage(
+  request.inputs.terms,
+  request.inputs.corpus,
+  request.inputs.expanded ?? null,
+  request.inputs.properties,
+  request.parameters,
+  scopeDigest("corpus"),
+);
+const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+const misses = report.misses
+  .slice()
+  .sort((a, b) => compare(a.term, b.term) || compare(a.trigger, b.trigger))
+  .map(({ term, trigger }) => ({ ref: term, refers_to: "term", label: trigger, score: 0 }));
+await writeResult({ report, misses });

@@ -394,20 +394,20 @@
     },
     "01a15806-d722-75c5-a78e-28c0aa64b7bf": {
       "exported_from": {
-        "model_version": "474e41b231b48811f6ca153d00ada5868e206645",
+        "model_version": "8f2fc9ee96272f0668d7d930509a466cea70c000",
         "project": "DMW library"
       },
       "file": "items/tools/check-trigger-coverage.mjs",
-      "introduced_in": "01a15b1f-245a-7012-9d72-49dfecaf48c7@788563486f30848dbcb9f3b3d097697cc462ab7a",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@8f2fc9ee96272f0668d7d930509a466cea70c000",
       "kind": "tool",
       "made_by": {
-        "change_set_id": "01a15b1f-3be1-709f-8c6d-e94c54f3f707",
+        "change_set_id": "01a15bd9-f074-7083-811a-48bf0fa35109",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "check_trigger_coverage",
-      "reference": "01a15806-d722-75c5-a78e-28c0aa64b7bf@e8a880af6acf33648bb5e49cdfaaf6cfc83e0a88"
+      "reference": "01a15806-d722-75c5-a78e-28c0aa64b7bf@51c2c88772b21baa840247a002627aa00e9abf5d"
     },
     "01a15806-d722-75c5-a78e-28c1322e487b": {
       "exported_from": {
@@ -1105,6 +1105,57 @@
       },
       "name": "Import pinned ontology modules",
       "reference": "01a15b43-5293-75c7-aaba-5d84084f72a8@db473c7a4d99bcb0dfe6e8fc9382876f92ed883f"
+    },
+    "01a15bd9-bbeb-777e-87b8-07771a3d94b3": {
+      "exported_from": {
+        "model_version": "8f2fc9ee96272f0668d7d930509a466cea70c000",
+        "project": "DMW library"
+      },
+      "file": "items/prompts/plan-the-model-change.md",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@a1abddd68a029e4004bfa9ded39195a4d8e7f162",
+      "kind": "prompt",
+      "made_by": {
+        "change_set_id": "01a15bd9-bbed-714e-98e6-a380497a525b",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Plan the model change",
+      "reference": "01a15bd9-bbeb-777e-87b8-07771a3d94b3@ec2c1fdb5a76be5c8625abbc81cb3f9b61d936d2"
+    },
+    "01a15bda-2a58-75b8-a5bf-65c4904d276b": {
+      "exported_from": {
+        "model_version": "8f2fc9ee96272f0668d7d930509a466cea70c000",
+        "project": "DMW library"
+      },
+      "file": "items/steps/check-trigger-coverage.json",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@8f2fc9ee96272f0668d7d930509a466cea70c000",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a15bd9-f074-7083-811a-48bf0fa35109",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Check trigger coverage",
+      "reference": "01a15bda-2a58-75b8-a5bf-65c4904d276b@66e7b416ebcd51f2909804665c37e27363c0c480"
+    },
+    "01a15bda-5b8a-72f2-92e0-c51d3b1382e0": {
+      "exported_from": {
+        "model_version": "8f2fc9ee96272f0668d7d930509a466cea70c000",
+        "project": "DMW library"
+      },
+      "file": "items/workflows/check-trigger-coverage.json",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@8f2fc9ee96272f0668d7d930509a466cea70c000",
+      "kind": "workflow",
+      "made_by": {
+        "change_set_id": "01a15bd9-f074-7083-811a-48bf0fa35109",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Check trigger coverage",
+      "reference": "01a15bda-5b8a-72f2-92e0-c51d3b1382e0@ef4f27982ec3736c269e1891a580df4dac09ef84"
     }
   }
 }

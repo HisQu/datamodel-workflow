@@ -39,3 +39,28 @@ curator's audit:
 Checks pass; the only findings are two warnings that were there before (PS-6 on an old tool
 version, PS-13 on the import Workflow). The candidates are the project's few-shot examples
 tagged `modelling`, through `few_shot_examples@1` (at most 20, RGC-31).
+
+## 4. Trigger coverage over the bound corpus (v1 B5)
+
+v1 checked the guideline's trigger phrases against the corpus (`check_rg_local.py`). The
+library had the tool `check_trigger_coverage` but no Workflow, since no selector gave a tool
+the whole corpus (RGC-27). Codex (`gpt-6.1-sol`, through the connector, Thread "v1 parity 4:
+trigger coverage over the bound corpus") proposed change set "Trigger coverage over the
+bound corpus (v1 B5)", merged after the curator's audit:
+
+- **`check_trigger_coverage`, new version:** the same matching rules; it reads the corpus
+  once, unit by unit through the SDK's scoped iterator (never spread into an array), stops
+  when every trigger has its examples, names the units read and the scope digest in the
+  summary, and gives a second output `misses` (`item_refs`: the term's IRI, `refers_to:
+  term`, the trigger as label), ordered by term and trigger.
+- **Step "Check trigger coverage":** `corpus` from `source_scope@1` `{corpus: "bound"}`;
+  `terms` and `properties` with the exact selectors of "Find term candidates" (by role
+  `term_properties`); `maximum_examples` 3.
+- **Workflow "Check trigger coverage":** its own Thread without a subject, one step,
+  exporting `report` and `misses`.
+
+The curator shortened the Workflow's description (the first edit broke PS-1, 200
+characters). The tool was run on fictional inputs with the corpus as a non-array iterable,
+and `tests/seed/test_library_tools.py` now does the same for it and for `merge_rankings`.
+Its first live run waits for the PC owner's consent (Morning approvals in the
+[README](README.md#morning-approvals)).
