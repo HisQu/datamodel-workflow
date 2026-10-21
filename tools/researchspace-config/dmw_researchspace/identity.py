@@ -56,6 +56,9 @@ ROLES = """[users]
 # already uses these pac4j-jee classes; naming them here repairs the ini without a copy of it.
 # The ini's `${RS_SSO_...}` placeholders also come out blank for the client, so the values
 # are set here too (the file holds the local, fictional client secret and is not committed).
+# Without buji-pac4j's bridge the pac4j profile never logs the Shiro subject in: pages load,
+# but every permission check (SPARQL, REST) sees an anonymous user.
+# All of this is a stopgap for upstream defects (docs/components/accounts.md, M3-8 findings).
 SSO_PARAMETERS = """[main]
 securityFilter = org.pac4j.jee.filter.SecurityFilter
 callbackFilter = org.pac4j.jee.filter.CallbackFilter
@@ -64,6 +67,8 @@ oidcDiscoveryUri.value = {discovery}
 clientId.value = {client_id}
 clientSecret.value = {secret}
 roleJsonPaths.value = \\$.{role_claim}
+pac4jToShiroBridge = io.buji.pac4j.bridge.Pac4jShiroBridge
+pac4jToShiroBridge.config = $config
 """
 
 

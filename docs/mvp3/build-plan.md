@@ -385,9 +385,9 @@ ResearchSpace 4.1.0 and the memory figures are in
 Done: links and pseudonymous subjects in module A, Hydra login/consent/logout bridge,
 disable with recorded and retried revocation, the real login from DMW through Hydra to
 ResearchSpace (one authenticated ResearchSpace session per historian; the principal is the
-pseudonym), no local human credential in ResearchSpace. Open: ResearchSpace answers 401 and
-403 to the signed-in user's REST and SPARQL calls although the profile holds the role and
-its permissions, so the editing interface is not shown to work; the edit-to-account proof
+pseudonym), no local human credential in ResearchSpace. The signed-in historian reads through
+ResearchSpace's SPARQL endpoint as `…/user/<pseudonym>` and cannot run raw updates (the
+401/403 was an upstream ini defect, see accounts.md). Open: the edit-to-account proof
 belongs to M3-7; the five-minute session bound, key rotation and restore are untested.
 
 

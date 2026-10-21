@@ -496,7 +496,7 @@ OIDC engine; module A is its login, consent and logout. No Kratos, no Java servi
   off), `issuer`, `revocation_retry_seconds`, and `[[...apps]]` with `app_id`, `client_id`,
   `scopes`, `roles`.
 
-**Departure from ADR-0024 (needs Johannes's decision, Q-130 proposal).** The ADR asks for
+**Departure from ADR-0024 (needs Johannes's decision, Q-131 proposal).** The ADR asks for
 Hydra's pairwise subjects. Hydra refuses pairwise subjects for a client whose access tokens
 are JWTs ("not supported by the JWT access token strategy"), and ResearchSpace 4.1.0 parses
 its access token as a JWT to read roles. So the client is `public`, and module A gives
@@ -514,21 +514,37 @@ ADR-0024's "pairwise" requirement.
    (role path `$.ext.roles`). Roles map to permissions only with `enableLocalUsers=true` and
    a `shiro.ini` that defines `[roles]`; `tools/researchspace-config` writes one with an
    empty `[users]`, so no local human credential exists (the form is hidden as well).
-The tool repairs 1 to 4 with a generated `shiro-sso-params.ini` (merged over the shipped
-ini, nothing copied from it).
+5. The ini never declares buji-pac4j 8's `Pac4jShiroBridge`, so the pac4j profile never
+   logs the Shiro subject in. Pages load, but every permission check sees an anonymous
+   user: REST answers 401 and `/sparql` 403. Evidence (2026-10-21): with the bridge
+   declared, the SSO historian's `SELECT ?__useruri__` answers 200 with
+   `…/resource/user/<pseudonym>`. A temporary local Basic user with the same role answered
+   200 before the bridge was added, so the role is right and the subject was the fault. A
+   raw SPARQL update by the historian is still 403, because the role grants no update.
+
+**Owner: upstream ResearchSpace.** Items 1, 2 and 5 are defects of ResearchSpace 4.1.0's
+`shiro-sso-oidc-default.ini`. The fix belongs upstream:
+- use `org.pac4j.jee.filter.{Security,Callback,Logout}Filter`;
+- declare `pac4jToShiroBridge = io.buji.pac4j.bridge.Pac4jShiroBridge` with
+  `pac4jToShiroBridge.config = $config`;
+- resolve the `RS_SSO_*` values.
+
+Until a fixed release is pinned, the tool writes these lines into a generated
+`shiro-sso-params.ini`, which is merged over the shipped ini and copies nothing from it.
+This is a stopgap and is removed with the upstream fix. Whether and under whose name to
+submit the issue or pull request is Johannes's decision, as for Q-128. Items 3 and 4 are
+client behaviour and are configured, not repaired.
 
 **Memory** (Docker Desktop, idle after one login): Hydra 25.7 MiB, its PostgreSQL 17
 45 MiB, ResearchSpace 1.14 GiB, QLever 102 MiB, proxy 15 MiB. Hydra and its database add
 about 71 MiB (6 %) to the stack. Login and edit bursts, refresh, restart peaks and the
 swap/OOM record are not measured.
 
-**Not proven yet.** (a) After the login, ResearchSpace answered 401 on its REST calls and
-403 on `/sparql` for the signed-in user, although the profile holds the role and its
-permissions; the cause is not found, so the browser interface of an SSO user is not shown
-to work. (b) "Edits map to their DMW accounts" belongs to the M3-7 adapter. (c) The
-five-minute bound for existing sessions: the stack sets `shiroSessionTimeoutSecs=300`, not
-yet tested; DMW already refuses proposals of a disabled account at once. (d) Key rotation
-and restore of Hydra, back-channel logout. (e) Nonce (ResearchSpace sends none).
+**Not proven yet.** (a) "Edits map to their DMW accounts" belongs to the M3-7 adapter
+([companion-proposals.md](companion-proposals.md)). (b) The five-minute bound for existing
+sessions: the stack sets `shiroSessionTimeoutSecs=300`, not yet tested; DMW already refuses
+proposals of a disabled account at once. (c) Key rotation and restore of Hydra,
+back-channel logout. (d) Nonce (ResearchSpace sends none).
 
 Tests: `tests/accounts/test_companion_identity.py` (fake engine: links, bridge, disable,
 retry), `tests/api/test_companion_sign_in_live.py` (opt-in, real Hydra, a real DMW server:

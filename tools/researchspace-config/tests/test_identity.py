@@ -46,5 +46,6 @@ def test_the_client_secret_is_made_once_and_the_ini_names_the_repaired_filters(
         f"clientSecret.value = {secret}",
         f"oidcDiscoveryUri.value = {ISSUER}/.well-known/openid-configuration",
         "roleJsonPaths.value = \\$.ext.roles",
+        "pac4jToShiroBridge.config = $config",
     ):
         assert line in first
