@@ -27,8 +27,8 @@ flowchart LR
     M36[M3-6 stack on QLever,<br/>token, pages, forms] --> M313[M3-13 search on<br/>QLever text search]
   end
   subgraph K[Lane K · ResearchSpace as a DMW process]
-    M37a[M3-7a Correct knowledge data,<br/>revisions] --> M37b[M3-7b ResearchSpace<br/>adapter, pending R5]
-    M38a[M3-8a subjects toward<br/>connected apps] --> M38b[M3-8b sign-in through DMW,<br/>pending R4]
+    M37a[M3-7a Correct knowledge data,<br/>revisions] --> M37b[M3-7b proposal adapter<br/>R5 returned 2026-10-21]
+    M38a[M3-8a subjects toward<br/>connected apps] --> M38b[M3-8b real OIDC bridge<br/>R4 returned 2026-10-21]
     M37b --> M314[M3-14 model edits<br/>to modelling mode]
   end
   M35 --> M37a
@@ -40,6 +40,16 @@ flowchart LR
 M3-4's mechanics (output kind, MCP tool, evidence check) start on a fictional ontology
 while M3-12 runs; only its RG Workflow waits for M3-12. M3-7a starts on annotation results
 and fictional fixtures before M3-5 lands.
+
+**2026-10-21 · M3-6/7/8 revision (Q-125, Q-127–Q-129).** R4 and R5 have returned;
+[digest](../research/2026-10-21-r4-r5/README.md),
+[ADR-0024](../adr/0024-identity-for-companion-apps.md) and
+[ADR-0025](../adr/0025-write-back-from-companion-apps.md) propose the real identity and
+proposal paths. No detection-only or manually attributed stand-in completes these
+milestones. These ADRs await Johannes's acceptance. RG text may live on the server
+(Q-125); local reproducibility remains useful, but an RG-text-on-PC restriction is no
+longer a prerequisite. Server deployment still needs explicit origins, TLS, access and
+memory configuration; this plan change does not deploy anything.
 
 ## Milestones
 
@@ -65,18 +75,18 @@ and fictional fixtures before M3-5 lands.
 
 | ID | What | Acceptance check | Effort | Spec it changes (proposed) | Folders | Needs |
 |---|---|---|---|---|---|---|
-| **M3-6** | `compose.researchspace.yml`: ResearchSpace v4.1.0 by digest, QLever as its only store (Q-120), the write token per Q-128, loopback only, 1 GB heaps, `just rs-up` / `rs-down`, outside `just check`. QLever is a `graph_store` export target as today. A reviewed tool generates ResearchSpace resource configurations, forms (for the types of Q-129) and a `preferredLabels` rule from the release's model graphs; model graphs get no forms (M3-14). "Open in ResearchSpace" in the Data view from a configured URL pattern; pages link back to `/id` | An opt-in test pushes a release and finds the class page and an individual's page with label and DMW IRI; ResearchSpace's own configuration survives a QLever restart; the stack stops and its volumes are removed | 2.5 d | knowledge-data.md K-7; identifiers.md (link back) | `compose.researchspace.yml`, `tools/researchspace-config/`, `frontend/src/features/data/`, `justfile` (proposed to its owner) | Q-128, Q-129 |
+| **M3-6** | **Revised 2026-10-21.** ResearchSpace v4.1.0 by digest, QLever only (Q-120), retain the token proxy (Q-128), bounded memory, reproducible loopback `rs-up` / `rs-down` outside `just check`. QLever remains a `graph_store` target. RG text is allowed on the server (Q-125); a server profile needs configured HTTPS origins and protected internal endpoints. Generate pages/labels for discovered classes and generic proposal forms from supported versioned shapes/patterns (Q-129, ADR-0025 §5), including real released FCO/RGO patterns; report unsupported paths and route them contextually to DMW. Model pages remain read-only with a modelling action. Forms use M3-7b's proposal persistence, not shared-graph CRUD. Data links to ResearchSpace and pages back to `/id` | Real pinned stack renders class/individual pages and labels, preserves configuration on restart, and submits a supported FCO/RGO correction through M3-7b. Coverage manifest identifies editable/read-only paths. Fictional integration data tests the deployed path; server text placement is not blocked by the old local-only rule. Teardown removes owned disposable resources | 2.5 d original; generator/adapter delta to re-estimate | knowledge-data.md K-7; identifiers.md; ADR-0025 §5 | `compose.researchspace.yml`, `tools/researchspace-config/`, `frontend/src/features/data/`, `justfile` (proposed to its owner) | M3-7b persistence contract, M3-8b identity, Q-129 recommendation |
 | **M3-13** | Search on QLever. A spike first: does QLever's text index cover literals added by SPARQL Update? Then the 38 `bds:search` template queries rewritten to QLever's text search, as files the M3-6 tool ships; if updates are not covered, the local stack rebuilds QLever's index after a DMW push | Keyword search and the Finder find a fictional person's label and the dataset title | 2 d | none in DMW (ResearchSpace configuration) | `tools/researchspace-config/`, `compose.researchspace.yml` | M3-6 |
 
 ### Lane K · ResearchSpace as a DMW process
 
 | ID | What | Acceptance check | Effort | Spec it changes (proposed) | Folders | Needs |
 |---|---|---|---|---|---|---|
-| **M3-7a** | Built now. Library Workflow "Correct knowledge data": a human step with response `review_output` on an accepted result (W-11), the checks (shapes, competency questions), a curator review. Module D: a result revision whose generation is `corrected`, with `prov:wasRevisionOf`, the step answer's author as `prov:wasAttributedTo`, the surface it came through as a `prov:SoftwareAgent` (the DMW web app or a connected app), IRIs kept; `datasets.create_version` takes the latest accepted revision per lineage and refuses a version holding both; the Data view shows the diff. The export guard of M3-5 refers to this Workflow | Run from the ABox view on a fictional result: the revision names the historian's user ID and the Workflow step; a second correction revises the first; version k+1 holds it, version k is byte-identical | 2 d | knowledge-data.md K-1, K-5, K-8 (rewritten: the backward direction is a Workflow), workflows.md W-11 | `server/src/dmw/data/knowledge/services/`, `server/seed/library/`, `frontend/src/features/data/` | — |
-| **M3-7b** | Pending R5. The ResearchSpace adapter answers M3-7a's step: capture per R5's pattern (candidates: forms for DMW's types writing into a DMW-owned edit graph via `targetGraphIri`; change records; a patch posted to DMW), turned into the step's answer with the editor's DMW account (M3-8b), the form and the time. Before R5: a per-resource read across DMW's graphs and ResearchSpace's `g/data` that *detects* edits about DMW-issued IRIs and opens a correction Thread for a person to confirm, marked "built provisionally" (Q-127). Statements about IRIs DMW never issued are listed, never merged | The fixture edit becomes one step answer with author, surface and interval; a second read of the same state adds nothing; a foreign statement is listed only; a push before capture is refused | 1 d after R5 | knowledge-data.md K-8; ADR-0014 (amendment, if R5 departs from it) | `server/src/dmw/data/knowledge/connected_apps/` (new) | R5, M3-6, M3-8b, Q-127 |
+| **M3-7a** | **Revised 2026-10-21; proposed ADR-0025.** Library Workflow "Correct knowledge data": a human `review_output` answer against an identified published result revision, durable proposal envelope, checks and curator inbox (Q-124). Module D creates `corrected` revisions with editor, evidence, surface, `prov:wasRevisionOf` and stable IRIs. Show base/proposed/current, send-back/comments and attributable curator fixes; decisions name the candidate head. Dataset versions contain one accepted revision per lineage. Retain full provenance behind a compact expandable summary; retain ADR-0003 merge semantics | A real correction names historian, Workflow and base publication; send-back/fix/review records every actor. A stale decision fails. Version k stays byte-identical; k+1 contains the accepted revision. Compact provenance expands to the same complete change graph | 2 d original; inbox/envelope delta to re-estimate | knowledge-data.md K-1, K-5, K-8; workflows.md W-11; inbox contract; ADR-0025 | `server/src/dmw/data/knowledge/services/`, `server/seed/library/`, `frontend/src/features/data/` | ADR-0025 contract; M3-5 for release integration |
+| **M3-7b** | **Revised 2026-10-21; R5 returned, Q-127 stand-in dropped.** Implement real ResearchSpace save-time proposal capture (ADR-0025): old/new quads, immutable base/publication, authenticated human binding (M3-8b), evidence, form/rule versions and times. Durably record before acknowledging save, deliver one Workflow answer with retry/crash recovery. Protect release graphs from direct writes; keep pending records outside export scope. Resolve stale bases explicitly, preserve proposals through republication and acknowledge the resulting accepted publication. Store diffs are drift alarms only | On real ResearchSpace/QLever: distinct users, deletion and A→B→A remain attributable; retry gives one answer; actor spoofing and raw release-graph writes fail. Republish with a pending proposal; its record survives. Conflicting and disjoint changes get explicit resolution/rebase and renewed review; failed export stays "accepted, not published" | Re-estimate after real persistence/security spike; old 1 d estimate withdrawn | knowledge-data.md K-8; proposed amendment to ADR-0014; ADR-0025 | `server/src/dmw/data/knowledge/connected_apps/` (new); ResearchSpace persistence/configuration contract coordinated with lane R | M3-7a, core M3-6 stack, M3-8b; ADR-0025 |
 | **M3-14** | Q-121. Model graphs are read-only in ResearchSpace (no forms, M3-6). A captured statement whose subject or predicate is a term of the project's model graphs, or which types something as a class or property, is not applied as data: it starts modelling mode's "Propose the model change" with the statement and its page as evidence and the editor as a participant; term alignment, shapes, competency questions and change-set review apply. A correction with no fitting term is recorded as a model gap (Q-112) | A fixture label change on an RGO class opens a modelling Thread, and its change set fails AL checks until aligned; no data result changes | 1 d | workflows.md (a Thread started from a captured edit), reviews.md | `server/src/dmw/data/knowledge/connected_apps/`, `server/seed/library/` | M3-7b |
-| **M3-8a** | Built now. Each DMW user gets a stable, non-personal subject toward each connected app (pairwise, never a name or e-mail), held in module A beside the user; ResearchSpace sees it as `preferred_username`. Every R4 option needs it | A subject is the same on every request, differs per connected app, and contains no personal data | 0.5 d | accounts.md (external subjects) | `server/src/dmw/accounts/` | — |
-| **M3-8b** | Pending R4. Sign-in through DMW by the chosen mechanism: DMW as OIDC provider for ResearchSpace (`config.environment.sso = oidc`), a separate identity provider both trust, or an authenticating proxy. ResearchSpace's local login hidden (`enableLocalLogin=false`) except its service account | A fictional historian signs in to ResearchSpace through DMW; the edit names the M3-8a subject, which maps to the DMW account | 1–3 d after R4 | accounts.md (`IdentityProvider`), a new ADR if DMW becomes a provider | `server/src/dmw/accounts/`, `compose.researchspace.yml` | R4 |
+| **M3-8a** | **Revised 2026-10-21.** Stable random pairwise app subjects and exact issuer/subject bindings in A, plus companion actor links, recorded linking and tombstones (ADR-0024). ResearchSpace gets an opaque `preferred_username`; it is not the OIDC identity key. These are pseudonymous identifiers, not anonymous/non-personal data | Stable across rename/restart; distinct app sectors differ; no email/name-derived key; duplicate/unproved links fail and historical actors remain resolvable | 0.5 d original; linking delta to re-estimate | accounts.md (outward subject registry); ADR-0024 | `server/src/dmw/accounts/` | ADR-0024 contract |
+| **M3-8b** | **Revised 2026-10-21; R4 returned.** Proposed ADR-0024: pinned Hydra OIDC engine with DMW login/consent and existing A accounts/sessions, no Kratos or additional Java service. Real ResearchSpace OIDC client, pairwise claims, private admin/storage, Code/PKCE validation, current-account checks, disable/logout/recovery and actor binding to M3-7b. Disable ordinary local human credentials as well as hiding the form. Measure full-stack RAM including persistence. No manually supplied editor stand-in | Two fictional approved users sign in to real ResearchSpace and edits map to their DMW accounts; disabled/nonmember users cannot submit from cached tabs. Test link/rename/restart, wrong issuer/audience, replay, callbacks and key rotation/restore; prove proposed five-minute companion revocation bound and memory fit | Re-estimate after interoperability/RAM spike; old 1–3 d estimate unverified | accounts.md (outward OIDC bridge, distinct from incoming `IdentityProvider`); ADR-0024 | `server/src/dmw/accounts/`, `compose.researchspace.yml` | M3-8a; ADR-0024 |
 
 ### Lane-free
 
@@ -84,19 +94,21 @@ and fictional fixtures before M3-5 lands.
 |---|---|---|---|---|---|---|
 | **M3-9** | Acceptance: the opt-in round-trip test below; the click path on a local RG sample; a rehearsal; sanitized screenshots; `docs/demo/mvp3/` walkthrough | The test passes twice from a fresh stack; the click path runs without a fallback | 2 d | none (records facts in As built) | `server/tests/mvp3/`, `docs/demo/mvp3/` | everything |
 
-**Total:** about 31.5 person-days (M3-8b at 2 d): lane S 11, lane X 7.5, lane R 4.5, lane K
+**Total (original estimate; M3-6/7/8 delta pending re-estimate, 2026-10-21):** about 31.5 person-days (M3-8b at 2 d): lane S 11, lane X 7.5, lane R 4.5, lane K
 6.5, M3-9 2.
 
-**Critical path:** M3-12 → M3-4's RG Workflow → M3-5 → M3-7a's release step → M3-9, about
-9 working days; lane S (M3-10 → M3-11, M3-1 → M3-3 → M3-9) is about as long. M3-7b and
-M3-8b add one to three days at the end if R4 and R5 come back after their lanes are
-otherwise done.
+**Critical path, revised 2026-10-21 for M3-6/7/8:** the original release path is
+M3-12 → M3-4 → M3-5 → M3-7a → M3-9; lane S remains as planned. The real M3-6/7/8
+persistence, identity and resource-fit spikes now determine the remaining duration;
+the old research-return contingency and one-to-three-day tail estimate no longer apply.
 
-**What does not wait for R4 or R5:** all of lanes S, X and R; M3-7a (the Workflow,
-revisions, lineage, the Data view diff, the export guard); M3-8a (subjects); M3-14's
-classification rule and its modelling Thread start (on fixtures); the round-trip test up
-to step 8. **What waits:** M3-7b's capture pattern and edit provenance vocabulary (R5);
-M3-8b's sign-in mechanism (R4); the final form of K-8 and any ADR-0014 amendment.
+**2026-10-21 · work after research return:** R4/R5 are available.
+M3-6's core stack, M3-7a's proposal/Workflow contract and M3-8's identity integration
+can proceed together against the proposed ADRs; generated editable forms wait for the
+M3-7b persistence contract, not another research report. Core stack startup does not
+depend on the finished forms. End-to-end acceptance requires the actual OIDC login,
+ResearchSpace save and publication acknowledgement. Fixtures test these paths; a
+detection-only correction or manually asserted actor does not complete them (Q-127).
 
 **Lanes and ownership:**
 
@@ -129,7 +141,7 @@ folders stand for two PCs of the same user.
 | 6 | Impact report; acknowledge; merge; bulk carry-forward; re-run entry 1 | entry 1's result on the changed segment is `changed`; the rest carried forward with their IRIs; dataset version 2 exported; version 1 unchanged |
 | 7 | ResearchSpace | class and individual pages answer with label and DMW IRI; a keyword search finds the individual |
 | 8 | Correct a statement through "Correct knowledge data" from DMW's own surface | one revision authored by the fictional historian; version 3; version 2 unchanged |
-| 9 | Edit a statement in ResearchSpace as the historian signed in through DMW (*pending R4, R5*; before them, the provisional detection of M3-7b) | one step answer naming the historian's account and ResearchSpace; push of version 3 refused until captured |
+| 9 | **Revised 2026-10-21:** edit a statement in real ResearchSpace as the historian signed in through DMW; no detection stand-in (Q-127) | one durable proposal/step answer naming account, base publication, old/new quads and evidence; retry adds nothing; republishing preserves the pending record; unexpected graph drift still blocks a push |
 | 10 | Edit an RGO class label in ResearchSpace | a modelling Thread opens with the edit as evidence; no data result changes |
 | 11 | Curator accepts the correction; dataset version 4; export | ResearchSpace shows the corrected value; a new read finds nothing; versions 1 to 3 byte-identical |
 | 12 | Clean up | the test's graphs and repositories removed; containers stopped by `just rs-down` |
@@ -138,8 +150,11 @@ folders stand for two PCs of the same user.
 
 A fresh local stack; RG_data mirrored into DMW's Git host at an older commit; the RG
 project on FCO 0.7.0 and RGO 0.5.0; two browser profiles (historian and curator); two
-paired connector data folders; `just rs-up`. RG text stays on the PC (Q-119); screenshots
-are sanitized or fictional.
+paired connector data folders; `just rs-up`. Screenshots are sanitized or fictional.
+**Revised 2026-10-21 for M3-6/7/8 (Q-125):** RG text may also live on the server;
+the old PC-only restriction is superseded. This local click path remains a reproducible
+demo. The identity/proposal path uses its actual configured origins, including HTTPS
+when deployed on the server.
 
 1. Workspace: the historian's notes and RG_data on PC 1; pair PC 2; the same workspace.
 2. Sources: "Repertorium Germanicum, connected to RG_data `main`"; the mirror fetches the
@@ -158,9 +173,10 @@ are sanitized or fictional.
   hosted workspaces, DMW's own Git host, source control as a port.
 - **Instance data as knowledge data** (Q-113, Q-118): a second output kind in module D and
   how individuals are named; it amends Q-43's second kind. Written with M3-4.
-- **Editing layers as Workflow surfaces** (Q-116, Q-121): after R5; amends ADR-0014's
-  backward direction.
-- **Sign-in through DMW for connected apps** (Q-117): after R4.
+- **2026-10-21 · [ADR-0025](../adr/0025-write-back-from-companion-apps.md)** (proposed,
+  Q-116/Q-121/Q-129): R5-based proposal capture; amends ADR-0014's backward direction.
+- **2026-10-21 · [ADR-0024](../adr/0024-identity-for-companion-apps.md)** (proposed,
+  Q-117): R4-based outward OIDC with DMW account authority.
 
 ## Risks to the plan
 
@@ -170,11 +186,17 @@ are sanitized or fictional.
 | A pure-JS Git client misses a feature on Windows (case-insensitive paths, long paths) | M3-11 slips | the user's own Git behind the same `WorkspaceSync` port |
 | The ontology move uncovers modelling gaps in RGO 0.5.0 for the starter regests | M3-12 runs long; M3-4's RG Workflow waits | M3-4 is accepted on the fictional ontology; gaps go to Daniel as issues |
 | QLever's text index ignores updates | M3-13 needs index rebuilds | rebuild after each DMW push on the local stack |
-| R5 recommends editing only inside DMW | M3-7b becomes "view in ResearchSpace, correct in DMW" | M3-7a already is that path |
-| R4 recommends a separate identity provider | memory and operations of one more service on the PC | the R4 report's lightest provider; local stack only for MVP 3 |
+| **2026-10-21 · M3-7b:** pinned ResearchSpace form persistence cannot call the proposal service safely | Real capture needs a persistence extension | Build/test that extension; contextual DMW editing serves unsupported operations but does not complete the required ResearchSpace round trip |
+| **2026-10-21 · M3-8b:** Hydra/client compatibility or complete-stack RAM does not fit | Recommended composition cannot be accepted as working | Record measurements and revise ADR-0024; no shared editor identity or unsupported "lightest provider" claim |
 
 
 ## As built: lane R, M3-6 and M3-13 (2026-10-20)
+
+**2026-10-21 note:** the following records historical work, not completion of revised
+M3-6/7/8. Q-125 permits server RG text; Q-128 retains the proxy. Q-127 drops stand-ins;
+the fictional fixture forms below are not the real ADR-0025 capture path. Q-129's
+generic-form recommendation is now in proposed ADR-0025 §5; no universal form coverage
+or live OIDC result is implied by the older acceptance evidence.
 
 Built provisionally, awaiting acceptance for Q-128 and Q-129. Q-119, Q-120 and Q-121
 are followed: local loopback endpoints, QLever as the only store, no forms on model
