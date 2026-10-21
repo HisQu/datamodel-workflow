@@ -58,6 +58,17 @@ class StoredEntry(StoredDocument):
         )
 
 
+class StoredSearchEntry(StoredDocument):
+    """Only search evidence crosses the port, not a matched entry's full payload."""
+
+    entry_key: str = Field(alias="_id")
+    thread_id: uuid.UUID
+    number: int
+    author: dict[str, JsonValue]
+    at: datetime
+    search_text: str | None
+
+
 def payload_digest(entry: ThreadEntry) -> str:
     """What an idempotent write must repeat exactly: author and payload, not the time."""
     canonical = json.dumps(
@@ -182,12 +193,25 @@ class EntryRepository:
         return await self._collection.count({"turn_id": turn_id.value, "kind": kind})
 
     async def search(
-        self, project_ids: Sequence[ProjectId], query: str, *, limit: int
-    ) -> list[StoredEntry]:
-        """Entries whose search text matches `query`, best first, in these projects."""
+        self,
+        project_ids: Sequence[ProjectId],
+        query: str,
+        *,
+        limit: int,
+        offset: int = 0,
+        exclude_thread: ThreadId | None = None,
+    ) -> list[StoredSearchEntry]:
+        """Entries whose search text matches, best first, without decoding their payloads."""
+        filters: dict[str, object] = {
+            "project_id": {"$in": [project_id.value for project_id in project_ids]}
+        }
+        if exclude_thread is not None:
+            filters["thread_id"] = {"$ne": exclude_thread.value}
         found = await self._collection.find_text(
             query,
-            {"project_id": {"$in": [project_id.value for project_id in project_ids]}},
+            filters,
             limit=limit,
+            offset=offset,
+            fields=("thread_id", "number", "author", "at", "search_text"),
         )
-        return [StoredEntry.from_document(document) for document in found]
+        return [StoredSearchEntry.from_document(document) for document in found]

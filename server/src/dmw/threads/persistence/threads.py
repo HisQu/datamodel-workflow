@@ -278,11 +278,36 @@ class ThreadRepository:
         return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
 
     async def search_titles(
-        self, project_ids: Sequence[ProjectId], query: str, *, limit: int
+        self,
+        project_ids: Sequence[ProjectId],
+        query: str,
+        *,
+        limit: int,
+        offset: int = 0,
+        exclude_thread: ThreadId | None = None,
     ) -> list[ThreadRecord]:
         found = await self._collection.find_text(
             query,
-            {"project_id": {"$in": [project_id.value for project_id in project_ids]}},
+            _search_filter(project_ids, exclude_thread),
             limit=limit,
+            offset=offset,
         )
         return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
+
+    async def count_title_matches(
+        self, project_ids: Sequence[ProjectId], query: str, *, exclude_thread: ThreadId | None
+    ) -> int:
+        return await self._collection.count(
+            {**_search_filter(project_ids, exclude_thread), "$text": {"$search": query}}
+        )
+
+
+def _search_filter(
+    project_ids: Sequence[ProjectId], excluded: ThreadId | None
+) -> dict[str, object]:
+    filters: dict[str, object] = {
+        "project_id": {"$in": [project_id.value for project_id in project_ids]}
+    }
+    if excluded is not None:
+        filters["_id"] = {"$ne": excluded.value}
+    return filters
