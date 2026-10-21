@@ -151,6 +151,10 @@ name, linked, and the corpus version labelled as such.
 Expected: the new version appears without an error. The decoder and the 201 response
 disagree on `core_ontology`.
 
+**Status: fixed** (h24, 2026-10-21). The shipped provenance mapping names no core
+ontology, so `release.mapping.core_ontology` is `null`; the web app's decoder now reads it
+as optional. Test: `frontend/src/api/data/knowledgeDataDecoders.test.ts`.
+
 ### F-6
 
 **Import into an input-segmented corpus: the form does not say segments are needed, and

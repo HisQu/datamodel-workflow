@@ -160,8 +160,8 @@ export interface DatasetVersion {
   readonly metadata: DatasetMetadata;
   readonly members: readonly string[];
   readonly mappingVersion: string;
-  readonly coreOntologyVersion: string;
-  readonly coreOntologyCommit: string;
+  /** The core ontology the package conforms to; a mapping may name none (F-5). */
+  readonly coreOntology: { readonly versionIri: string; readonly commit: string } | null;
   readonly iriBase: string;
   readonly createdBy: string;
   readonly createdAt: string;
@@ -335,7 +335,7 @@ export function readDatasetVersion(value: unknown): DatasetVersion {
   const body = readObject(value, "dataset version");
   const release = readObject(body["release"], "release");
   const mapping = readObject(release["mapping"], "mapping");
-  const core = readObject(mapping["core_ontology"], "core ontology");
+  const core = mapping["core_ontology"] == null ? null : readObject(mapping["core_ontology"], "core ontology");
   return {
     iri: readString(body, "iri"),
     datasetId: readString(release, "dataset_id"),
@@ -343,8 +343,7 @@ export function readDatasetVersion(value: unknown): DatasetVersion {
     metadata: readMetadata(release["metadata"]),
     members: readArray(release["members"], "members", (item) => readString(readObject(item, "member"), "extraction")),
     mappingVersion: readString(mapping, "mapping_version"),
-    coreOntologyVersion: readString(core, "version_iri"),
-    coreOntologyCommit: readString(core, "commit"),
+    coreOntology: core === null ? null : { versionIri: readString(core, "version_iri"), commit: readString(core, "commit") },
     iriBase: readString(release, "iri_base"),
     createdBy: readString(release, "created_by"),
     createdAt: readString(release, "created_at"),
