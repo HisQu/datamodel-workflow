@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from dmw.content.conflicts.conflict_checker import ConflictChecker
 from dmw.content.conflicts.model import ConflictLevel, ConflictRules, TermChangeKind
 from dmw.content.corpus.import_input import ImportLimits
+from dmw.content.hosting.connections import SourceConnectionService
 from dmw.content.hosting.host import GitRepositoryHost
 from dmw.content.hosting.ref_events import RefEventLogs
 from dmw.content.hosting.workspaces import WorkspaceService
@@ -28,6 +29,7 @@ from dmw.content.services.context import ContentContext
 from dmw.content.services.corpora import CorpusService
 from dmw.content.services.corpus_change_sets import CorpusChangeSetService
 from dmw.content.services.discussions import DiscussionService
+from dmw.content.services.impact import FewShotDependents, ImpactReportService
 from dmw.content.services.instance_data import InstanceDataService
 from dmw.content.services.item_usage import ItemUsageService
 from dmw.content.services.ontology import OntologyService
@@ -107,6 +109,9 @@ class ContentModule:
     """Bulk decisions, only where safe (curation-ui.md CU-9)."""
     capability_vocabulary: CapabilityVocabulary
     """The capability keys steps may require and overrides may assert (CAP-5)."""
+    impact: ImpactReportService
+    """What rests on the documents a corpus change set changes (M3-3, Q-115 (b))."""
+    source_connections: SourceConnectionService
     """Corpora following hosted sources, and the update requests (M3-1, provisional)."""
     workspaces: WorkspaceService
     """The project workspace and the sources mounted in it (M3-11, provisional)."""
@@ -253,6 +258,9 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         discussions=discussions,
         review_requests=review_requests,
     )
+    corpus_change_sets = CorpusChangeSetService(context, change_sets)
+    impact = ImpactReportService(context, corpus_change_sets)
+    impact.add_source(FewShotDependents(project_content))
     hosting = GitRepositoryHost(
         provider=provider,
         records=records,
@@ -267,7 +275,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         source_scopes=SourceScopeService(context),
         collection_versions=CollectionVersionService(context, project_libraries),
         change_sets=change_sets,
-        corpus_change_sets=CorpusChangeSetService(context, change_sets),
+        corpus_change_sets=corpus_change_sets,
         project_content=project_content,
         project_change_sets=project_change_sets,
         process_items=process_items,
@@ -296,6 +304,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
             context, candidates=candidates, review_marks=review_marks
         ),
         capability_vocabulary=context.item_files.capability_vocabulary,
+        impact=impact,
+        source_connections=SourceConnectionService(hosting),
         workspaces=WorkspaceService(hosting),
         hosting=hosting,
     )

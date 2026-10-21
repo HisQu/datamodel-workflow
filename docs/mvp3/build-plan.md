@@ -457,3 +457,21 @@ update 78 KB. The proposed 1 GiB fixture F is not built.
 import-linter, pytest with a disposable MongoDB; connector typecheck, lint, tests, size
 checks, build; web check; core boundary; distribution. Not run: the tools checks
 (untouched), the live Claude Code and Codex turns, `/simplify` and `/code-review` as skills.
+
+## As built: lane S, M3-1 and M3-3, module B's part (2026-10-21)
+
+Built provisionally, awaiting acceptance of ADR-0022. Full description:
+[content.md](../components/content.md#as-built-source-connections-and-the-impact-report-m3-1-and-m3-3-2026-10-21).
+The acceptance checks of both rows need other lanes' parts and **do not pass yet**:
+
+- M3-1: the event, the request per commit, `automatic`/`on_demand`, the old and new commits as
+  server facts and the "upstream at B, imported A" state work and are tested (4 tests). That
+  the event "starts the Workflow on the host's connector", the change set's provenance naming
+  A and B, and the offline-host message need module C's runner and the RG converter.
+- M3-3: the classification and the report for a corpus change set work and are tested
+  (9 rule tests, 2 service tests): a result on the changed segment is `changed`, one on the
+  unchanged segment `unchanged`, one on an untouched document absent, a quote found once
+  `moved`. The acknowledgement, the bulk carry-forward and `withdrawn` are not built.
+
+**Departures.** Connections are a state file beside the source repository, not a project
+artifact. The report reads dependents through a port; only few-shot examples are wired.

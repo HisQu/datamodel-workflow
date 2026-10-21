@@ -87,6 +87,16 @@ from dmw.content.discussions.model import (
     IssueState,
     SubjectKind,
 )
+from dmw.content.hosting.connections import (
+    ConnectionState,
+    ConnectionView,
+    RequestProgress,
+    SourceConnection,
+    SourceConnectionService,
+    UpdatePolicy,
+    UpdateRequest,
+    UpdateRequestState,
+)
 from dmw.content.hosting.host import GitRepositoryHost
 from dmw.content.hosting.model import (
     MirrorFetchResult,
@@ -404,6 +414,13 @@ from dmw.content.services.corpus_change_sets import (
     CorpusSegmentPage,
 )
 from dmw.content.services.discussions import DiscussionService, review_subjects
+from dmw.content.services.impact import (
+    Dependent,
+    DependentSource,
+    ImpactFinding,
+    ImpactReport,
+    ImpactReportService,
+)
 from dmw.content.services.instance_data import (
     CheckedInstanceData,
     InstanceDataService,
@@ -549,6 +566,8 @@ __all__ = [
     "ConflictCheckRun",
     "ConflictFinding",
     "ConflictLevel",
+    "ConnectionState",
+    "ConnectionView",
     "ContentModule",
     "CorpusChangeSetService",
     "CorpusChangeSetView",
@@ -570,6 +589,8 @@ __all__ = [
     "CoverageOf",
     "CreateItem",
     "DefinitionProblem",
+    "Dependent",
+    "DependentSource",
     "DiscoverableItem",
     "Discussion",
     "DiscussionService",
@@ -604,6 +625,9 @@ __all__ = [
     "GitRepositoryHost",
     "GitSmartHttp",
     "HumanStepDefinition",
+    "ImpactFinding",
+    "ImpactReport",
+    "ImpactReportService",
     "ImportMode",
     "ImportedSourceFile",
     "InboxEntry",
@@ -716,6 +740,7 @@ __all__ = [
     "RenderedSkill",
     "ReplaceItem",
     "RepositoryPath",
+    "RequestProgress",
     "RequiredCapabilities",
     "Resolution",
     "ResolutionKind",
@@ -765,6 +790,8 @@ __all__ = [
     "SkillUseMode",
     "SliceContent",
     "SolutionsExpectedResult",
+    "SourceConnection",
+    "SourceConnectionService",
     "SourceMount",
     "SourceMoved",
     "SourceScope",
@@ -819,6 +846,9 @@ __all__ = [
     "UnitChange",
     "UnitKind",
     "UnitsAndMarks",
+    "UpdatePolicy",
+    "UpdateRequest",
+    "UpdateRequestState",
     "ValueKind",
     "ValueUpload",
     "VersionBump",

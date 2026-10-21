@@ -951,3 +951,48 @@ and of who may change a workspace's mounts (contributors, as for project content
   record naming the source commits its workspace held, the guided setup that lists hosted
   workspaces and writes `[workspaces]` entries, a `workspaces` command and any web page for
   mounts, private areas.
+
+## As built: source connections and the impact report (M3-1 and M3-3, 2026-10-21)
+
+Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md).
+Only module B's part is built; the Workflow, the converter and the review steps belong to other
+lanes and are listed under "Left".
+
+**Source connections** (`hosting/connections.py`, `api/routes/content/connections.py`). A
+connection says: this corpus follows this branch of this hosted source with this converter,
+`automatic` (default) or `on_demand`. State is `dmw-connections.json` beside the source
+repository (departure from the plan: not a project artifact `dmw-source-connection/1`), with
+the event cursor.
+
+- `process_events` reads the source's `ref_updated` events once and keeps one **update
+  request** per connection and new commit (key: the commit), so repeated events and restarts
+  create nothing twice. `automatic` creates the request; `on_demand` only notes the news
+  until `POST .../connections/{id}/update` asks. Connecting asks for the branch's current
+  head by policy. Reconcile events change nothing.
+- A request's old commit is the last merged import's commit (`imported(...)`), else the
+  event's old head: server facts, not a tool's claim. Progress (`pending`, `started`,
+  `proposed`, `failed`) only moves forward; module C reports it with `mark(...)`.
+- `GET /api/sources/{id}/connections` gives "upstream at B, imported A" and the state
+  (`up_to_date`, `update_available`, `update_pending`, `update_running`).
+- The background sweep (`WorkspaceNotifier.sweep_once`, every five seconds) calls
+  `process_all` before it moves mounts.
+
+**Impact report** (`kernel/anchor_impact.py`, `services/impact.py`,
+`GET /api/content/corpus-change-sets/{id}/impact`). The pure rule classifies an anchor (old
+segment text and quote against the new segment or document) as `unchanged`, `moved` (quote
+found exactly once), `changed` or `removed`. `ImpactReportService` takes every document a
+corpus change set modifies or removes, asks each `DependentSource` for the anchors on the old
+versions, and classifies them against the proposed head. Module B's source is few-shot
+examples whose `source` names a segment or document (the example's input text is the quote).
+
+**Left (owner, proposal).**
+
+- C starts the library Workflow "Update the source" for each pending request and calls
+  `mark`/`imported` (engine lane; `pending(source_id)` is the port). C and D add their
+  `DependentSource`s (Thread subjects, results) with `ImpactReportService.add_source`.
+- The `source_version` value kind and the RG converter as a reviewed Python tool (lane X owns
+  `content/process/values.py`; the tool needs the RG sample).
+- Merge acknowledgement (R-3), the one bulk carry-forward decision with `carried_forward`
+  revisions, and Q-78's `withdrawn` state (reviews and knowledge-data owners).
+- The Sources page ("upstream at B, imported A", "update available") and the Reviews page's
+  impact section (web).
