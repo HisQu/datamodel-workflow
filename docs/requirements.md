@@ -145,6 +145,7 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-MODEL-6 | Offer Protégé's main editing functions in the frontend, backed by backend operations; later, building on what Patrick's v1 frontend (dev branch) already has. | should | Classes, properties and axioms can be created, edited and browsed in DMW. | [S24; S26] |
 | FR-MODEL-7 | Built-in tooling for annotation steps: annotation is a core feature of any text corpus work, run as an instantiated Workflow, with labels from a versioned label list. Annotation export formats may be offered. | must | A team annotates documents through a Workflow and the annotations are versioned. | [S24; S6; S26] |
 | FR-MODEL-8 | Keep the existing standards and datamodel modules in use, and check new work against them. | must | Imported standard modules take part in every check. | [S23] |
+| FR-MODEL-9 | The build-out Workflow models a set of entries an expert selects (one or more regests or vitae): it finds what the model lacks, suggests terms and consolidates the suggestions; competency questions come from a separate Workflow. Added 2026-10-21 from Johannes's statement. | must | Experts select 1–N entries as one subject; the run proposes and consolidates terms the entries support. | [2026-10-21](sources/johannes-intent-2026-10-21.md#verbatim) |
 
 ### 6.3 Versions and review (VERSION)
 
@@ -169,6 +170,7 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-WF-4 | Never lock users into one Workflow: free conversation and ad-hoc steps are always possible. | must | A user can leave the Workflow path in a Thread at any point and continue freely. | [S23] |
 | FR-WF-5 | One runner for every Workflow, interactive or corpus-wide; human actions are steps; a batch is the same Workflow over many documents. | must | The same Workflow runs on one document and on a corpus without changes. | [S25 point 1] |
 | FR-WF-6 | Fix a run's inputs before it starts; resuming never repeats paid calls. | must | After a crash, a resumed run makes no call it had already completed. | [S25 point 2] |
+| FR-WF-7 | Derived Workflows are stored with their exact ancestry and share pinned definitions with the Workflow they derive from (for example extraction derived from build-out), findable through the process vocabulary. Added 2026-10-21 from Johannes's statement. | must | The library and a process-vocabulary query find a Workflow's parent and its derived Workflows; updating the parent leaves existing versions unchanged. | [2026-10-21](sources/johannes-intent-2026-10-21.md#verbatim) |
 
 ### 6.5 Threads (THREAD)
 
@@ -207,6 +209,7 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-DATA-5 | Transfer data back and forth with those targets. The MVP builds the forward direction; the ResearchSpace connection can wait. The exchange is designed so the backward direction and ResearchSpace plug in later without rework, and are built right away if that is simpler. | must | Changes made in a target can be brought back as proposals. | [S1 §5; S26] |
 | FR-DATA-6 | Export a reduced version to FactGrid, later. Nothing is hardcoded for FactGrid's data model; the ResearchSpace export covers what is needed. | may | Later. | [S1 §5; S26] |
 | FR-DATA-7 | Check data with SHACL and competency questions through one check contract, with native, low-memory engines now and NRESE later. | must | Swapping the check engine changes no other part of DMW. | [S11] |
+| FR-DATA-8 | The extraction Workflow, once the model is complete, adds instance data only (no new terms), in configurable batches (one or several vitae per call) with shared cached context, resumable, and stores each batch's instance data so it can be reviewed on its own. Added 2026-10-21 from Johannes's statement. | must | A batch run rejects new terms, does not replay completed calls on resume, and each batch's instance data opens in review separately. | [2026-10-21](sources/johannes-intent-2026-10-21.md#verbatim) |
 
 ### 6.8 Access (ACCESS)
 
