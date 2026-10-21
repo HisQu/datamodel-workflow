@@ -32,6 +32,7 @@ from dmw.threads.events import (
 )
 from dmw.threads.knowledge_handoff.service import KnowledgeHandoff
 from dmw.threads.live.hub import LiveHub, LivePolicy
+from dmw.threads.memories import ThreadMemories, build_thread_memories
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.selector_reads import SelectorReader
@@ -120,9 +121,12 @@ class ThreadsModule:
     """Thread outputs that are data, to module D (knowledge-data.md K-2)."""
     batches: BatchRuns
     """One Workflow over many documents, one child Thread each (FR-WF-5)."""
+    memories: ThreadMemories
+    """Notes and verbatim passages kept at hand (memory.md)."""
 
     async def ensure_storage_ready(self) -> None:
         await self.storage.ensure_ready()
+        await self.memories.storage.ensure_ready()
 
     async def recover(self) -> None:
         """Complete turn records whose result entry exists, then let the runner decide
@@ -176,6 +180,17 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         directory=Path(settings.tools.upload_directory).parent / "source-inputs",
         maximum_units=settings.tools.maximum_scope_units,
     )
+    builder = TurnBuilder(
+        content,
+        selectors,
+        PreparationPolicy(
+            maximum_turn_input_bytes=settings.maximum_turn_input_bytes,
+            characters_per_token=settings.preparation.estimated_characters_per_token,
+            default_timeout_seconds=settings.default_turn_timeout_seconds,
+            default_maximum_tool_rounds=settings.default_maximum_tool_rounds,
+            server_version=server_version,
+        ),
+    )
     runner = Runner(
         RunnerParts(
             storage=storage,
@@ -191,17 +206,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
                     server_version=server_version,
                 ),
             ),
-            builder=TurnBuilder(
-                content,
-                selectors,
-                PreparationPolicy(
-                    maximum_turn_input_bytes=settings.maximum_turn_input_bytes,
-                    characters_per_token=settings.preparation.estimated_characters_per_token,
-                    default_timeout_seconds=settings.default_turn_timeout_seconds,
-                    default_maximum_tool_rounds=settings.default_maximum_tool_rounds,
-                    server_version=server_version,
-                ),
-            ),
+            builder=builder,
             content=content,
             capabilities=capabilities,
             participants=participants,
@@ -315,6 +320,15 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     runner.connect_dispatcher(hub)
     context.hub = hub
     reads = ThreadReads(context)
+    memories = build_thread_memories(
+        connection,
+        settings.memories,
+        reads=reads,
+        screening=screening,
+        characters_per_token=settings.preparation.estimated_characters_per_token,
+        now=now,
+    )
+    builder.connect_memories(memories.memories)
     live = LiveHub(
         reads,
         LivePolicy(
@@ -383,4 +397,5 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         imports=ThreadImports(context),
         knowledge_handoff=knowledge_handoff,
         batches=batches,
+        memories=memories,
     )

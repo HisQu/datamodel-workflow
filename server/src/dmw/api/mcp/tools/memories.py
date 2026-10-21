@@ -1,0 +1,243 @@
+"""`search_memories`, `read_memories` and `save_memory` (memory.md MEM-4): agents find and
+read the project's memories, and save one in the turn with the passages it rests on.
+
+A turn sees project memories and its host's personal ones. What a save becomes, active or
+proposed, is the project's agent memory policy. Built provisionally, awaiting acceptance.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Annotated, ClassVar, override
+
+from pydantic import Field
+
+from dmw.accounts import Action
+from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.kernel.ids import MemoryId
+from dmw.kernel.refs import ThreadEntryRef
+from dmw.threads import MemoryDraft, MemoryScope, SourceDraft
+
+if TYPE_CHECKING:
+    from dmw.api.mcp.tool_framework import ToolContext
+    from dmw.kernel.ids import ProjectId
+
+SNIPPET_CHARACTERS = 200
+MAXIMUM_SEARCH_RESULTS = 20
+MAXIMUM_READ = 10
+
+
+def _project(context: ToolContext) -> ProjectId:
+    return context.loaded.thread.project_id
+
+
+class SearchMemoriesInput(ToolModel):
+    query: Annotated[str, Field(min_length=1, max_length=480)]
+    limit: Annotated[int, Field(ge=1, le=MAXIMUM_SEARCH_RESULTS)] = 10
+
+
+class MemoryHit(ToolModel):
+    memory_id: str
+    title: str
+    note: str | None
+    """The note's first 200 characters."""
+    scope: MemoryScope
+    last_used_at: str | None
+
+
+class SearchMemoriesOutput(ToolModel):
+    hits: list[MemoryHit]
+
+
+class SearchMemories(TypedTool[SearchMemoriesInput]):
+    name: ClassVar[str] = "search_memories"
+    description: ClassVar[str] = (
+        "Search the titles and notes of this project's memories: notes and exact Thread "
+        "passages people and agents kept. Cheaper than search_threads; read a hit with "
+        "read_memories."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[SearchMemoriesInput]:
+        return SearchMemoriesInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return SearchMemoriesOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: SearchMemoriesInput) -> ToolResult:
+        found = await context.threads.memories.memories.search(
+            _project(context), context.principal.user_id, arguments.query, limit=arguments.limit
+        )
+        hits = [
+            MemoryHit(
+                memory_id=str(memory.memory_id),
+                title=memory.title,
+                note=memory.note[:SNIPPET_CHARACTERS] if memory.note else None,
+                scope=memory.scope,
+                last_used_at=memory.last_used_at.isoformat() if memory.last_used_at else None,
+            )
+            for memory in found
+        ]
+        return ToolResult(
+            output=SearchMemoriesOutput(hits=hits),
+            recorded_arguments={"query": arguments.query, "limit": arguments.limit},
+            result_summary={"hits": len(hits)},
+            references_read=(),
+        )
+
+
+class ReadMemoriesInput(ToolModel):
+    memory_ids: Annotated[list[str], Field(min_length=1, max_length=MAXIMUM_READ)]
+
+
+class SourceCard(ToolModel):
+    entry: str
+    """`<thread id>#<entry number>`; read around it with read_thread_entries."""
+    thread_title: str
+    text: str
+    """The passage, verbatim."""
+
+
+class MemoryCard(ToolModel):
+    memory_id: str
+    title: str
+    note: str | None
+    scope: MemoryScope
+    sources: list[SourceCard]
+
+
+class ReadMemoriesOutput(ToolModel):
+    memories: list[MemoryCard]
+
+
+class ReadMemories(TypedTool[ReadMemoriesInput]):
+    name: ClassVar[str] = "read_memories"
+    description: ClassVar[str] = (
+        "Read memories of this project by ID: each one's note and the exact Thread passages "
+        "it rests on."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+
+    @property
+    @override
+    def input_model(self) -> type[ReadMemoriesInput]:
+        return ReadMemoriesInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return ReadMemoriesOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: ReadMemoriesInput) -> ToolResult:
+        identifiers = [MemoryId.parse(text) for text in arguments.memory_ids]
+        readings = await context.threads.memories.memories.read_for_turn(
+            _project(context), context.principal.user_id, identifiers
+        )
+        cards = [
+            MemoryCard(
+                memory_id=str(reading.memory.memory_id),
+                title=reading.memory.title,
+                note=reading.memory.note,
+                scope=reading.memory.scope,
+                sources=[
+                    SourceCard(
+                        entry=str(source.entry), thread_title=source.thread_title, text=source.text
+                    )
+                    for source in reading.sources
+                ],
+            )
+            for reading in readings
+        ]
+        return ToolResult(
+            output=ReadMemoriesOutput(memories=cards),
+            recorded_arguments={"memory_ids": list(arguments.memory_ids)},
+            result_summary={"memories": len(cards)},
+            references_read=tuple(f"memory:{card.memory_id}" for card in cards),
+        )
+
+
+class SourceInput(ToolModel):
+    entry: Annotated[str, Field(min_length=3, max_length=100)]
+    """`<thread id>#<entry number>` of a message, an agent answer or a comment."""
+    quote: Annotated[str, Field(min_length=1, max_length=4000)]
+    """Exact text from that entry."""
+    occurrence: Annotated[int, Field(ge=1)] = 1
+
+
+class SaveMemoryInput(ToolModel):
+    title: Annotated[str, Field(min_length=1, max_length=120)]
+    note: Annotated[str | None, Field(max_length=1000)] = None
+    """What to remember, in your words; leave it out when the passage says it all."""
+    reason: Annotated[str, Field(min_length=1, max_length=300)]
+    """Why the project needs this again."""
+    scope: MemoryScope = MemoryScope.PROJECT
+    sources: Annotated[list[SourceInput], Field(min_length=1, max_length=5)]
+    replaces: str | None = None
+    """A memory this one corrects; it is retired when this one is active."""
+
+
+class SaveMemoryOutput(ToolModel):
+    memory_id: str
+    state: str
+    """`active`, or `proposed` until a person confirms it."""
+
+
+class SaveMemory(TypedTool[SaveMemoryInput]):
+    name: ClassVar[str] = "save_memory"
+    description: ClassVar[str] = (
+        "Save a memory for later turns: a title, an optional note, and the exact Thread "
+        "passages it rests on, quoted from their entries. Save only what the project needs "
+        "again, never secrets. Depending on the project it is kept at once or waits for a "
+        "person."
+    )
+    action: ClassVar[Action | None] = Action.COMMENT
+
+    @property
+    @override
+    def input_model(self) -> type[SaveMemoryInput]:
+        return SaveMemoryInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return SaveMemoryOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: SaveMemoryInput) -> ToolResult:
+        memory = await context.threads.memories.memories.save_from_turn(
+            project_id=_project(context),
+            turn_id=context.active.turn.turn_id,
+            host=context.principal.user_id,
+            draft=MemoryDraft(
+                scope=arguments.scope,
+                title=arguments.title,
+                note=arguments.note,
+                sources=tuple(
+                    SourceDraft(
+                        entry=ThreadEntryRef.parse(source.entry),
+                        quote=source.quote,
+                        occurrence=source.occurrence,
+                    )
+                    for source in arguments.sources
+                ),
+            ),
+            reason=arguments.reason,
+            replaces=MemoryId.parse(arguments.replaces) if arguments.replaces else None,
+        )
+        return ToolResult(
+            output=SaveMemoryOutput(memory_id=str(memory.memory_id), state=memory.state.value),
+            recorded_arguments={
+                # A personal memory's title stays out of the Thread others read.
+                "title": arguments.title if arguments.scope is MemoryScope.PROJECT else None,
+                "scope": arguments.scope.value,
+                "sources": [source.entry for source in arguments.sources],
+                "replaces": arguments.replaces,
+            },
+            result_summary={"memory_id": str(memory.memory_id), "state": memory.state.value},
+            references_read=tuple(source.entry for source in arguments.sources),
+        )

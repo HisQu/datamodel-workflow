@@ -6,6 +6,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useProjects } from "../../../projects/projectContext";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import ProjectBatches from "../../batches/ProjectBatches";
+import ProjectMemories from "../../memories/ProjectMemories";
 import { useMemberNames } from "../data/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
 import { useThreadRowFacts } from "../data/useThreadRowFacts";
@@ -32,6 +33,7 @@ export default function ThreadsIndexPage() {
         <>
           <ProjectBatches projectId={projectId} />
           <WhatNeedsYou projectId={projectId} />
+          <ProjectMemories projectId={projectId} />
         </>
       )}
     </div>

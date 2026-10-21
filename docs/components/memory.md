@@ -1,7 +1,9 @@
-# C-C2 · Memories: verbatim Thread passages kept at hand
+# C-C2 · Memories: notes and verbatim Thread passages kept at hand
 
-Status: proposal for Johannes, 2026-10-21; revision in progress: Johannes wants both person-created and agent-created memories, following the state of the art ([verbatim](../sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim)) · Owner: module C (`dmw.threads.memories`) ·
-Container: DMW server · Language: Python 3.13
+Status: revised 2026-10-21 after Johannes's "both can be valid … find out whats state of
+the art, implement that!" ([verbatim](../sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim)).
+MEM-B1 to MEM-B4 are **built provisionally, awaiting acceptance** (see *As built*) ·
+Owner: module C (`dmw.threads.memories`) · Container: DMW server · Language: Python 3.13
 
 Q-20 is revised ([status line](../open-questions.md#q-20--what-becomes-a-memory),
 [verbatim](../sources/johannes-intent-2026-10-21.md#verbatim)): Thread history stays the
@@ -13,9 +15,9 @@ is to "shorten the load on the reading threads process".
 
 ## Responsibility
 
-Keep a small, curated set of pointers to exact Thread passages that agents and people
-need again, make them cheap to find and read, track their use, and retire the ones
-nobody uses.
+Keep a small, curated set of memories that agents and people need again: each one a title,
+an optional note, and the exact Thread passages it rests on. Make them cheap to find and
+read, track their use, and retire the ones nobody uses.
 
 ## Satisfies
 
@@ -24,93 +26,135 @@ context), NFR-6 (no secrets), the privacy rules in [AGENTS.md](../../AGENTS.md#p
 Proposed new requirement (text for Johannes, not edited into
 [requirements.md](../requirements.md)):
 
-> **FR-THREAD-10 (should).** People and agents can keep a verbatim Thread passage as a
-> memory. Memories have an owner-visible catalogue, can be cleaned up at any time, and a
-> cleanup process retires memories not used for a long time. *Acceptance:* an agent in a
-> new Thread reads a memory's exact passage without searching Threads; a memory unused
-> past the configured period is retired by the cleanup Workflow.
+> **FR-THREAD-10 (should).** People and agents can keep memories: a note with the Thread
+> passages it rests on, or a verbatim passage alone. Whether an agent's memory is kept at
+> once or waits for a person is a project setting. Memories have an owner-visible
+> catalogue, can be cleaned up at any time, and a cleanup process retires memories not
+> used for a long time. *Acceptance:* an agent in a new Thread reads a memory's note and
+> exact passages without searching Threads; a memory unused past the configured period is
+> retired by the cleanup.
 
-## What others do
+## State of the art (researched 2026-10-21)
 
-| Product | What a memory is | Who writes it | How it is read | Cleanup and catalogue |
-|---|---|---|---|---|
-| Claude Code auto memory | One Markdown file per fact with a `type`, plus a `MEMORY.md` index, one line per memory, per repository and machine | Claude, from corrections and preferences | The first 200 lines or 25 KB of the index at every session start; topic files read on demand | Plain files the user edits or deletes; `/memory` lists them; Claude is reminded to merge or drop stale entries when the index nears its limit. Memory files are kept out of the transcript retention sweep ([docs](https://code.claude.com/docs/en/memory#auto-memory)) |
-| Codex memories | Summaries, durable entries and evidence from earlier chats under `~/.codex/memories/` | A background extractor after a chat has been idle; off by default; secrets redacted; `disable_on_external_context` skips chats that used MCP or web search | `memories.use_memories` injects them into new sessions | `memories.max_unused_days` (default 30) drops unused memories from consolidation; **Delete Codex memories** resets the store. "Rules that must always apply belong in `AGENTS.md`"; memories are "a helpful recall layer" ([docs](https://learn.chatgpt.com/docs/customization/memories), [config reference](https://learn.chatgpt.com/docs/config-file/config-reference)) |
-| Claude.ai | Topics saved while chatting; each project has its own memory | Claude, or the user ("remember this") | Project memory plus account memory; chat search is a separate RAG tool with citations to the chats | Settings → Memory lists topics to edit or delete; deleting a chat does not delete its memories ([help](https://support.claude.com/en/articles/11817273-using-claude-s-chat-search-and-memory-to-build-on-previous-context)) |
-| Gemini CLI Auto Memory, Cursor | Proposed memory and skill patches from past sessions | A background analyser | After approval | Gemini holds patches in an inbox until approved; Cursor warns that untrusted input can create misleading memories ([industry practice](../research/2026-10-20-r1-r2/industry-practice.md), S18, S34) |
+Primary sources, all accessed 2026-10-21. "Agent, in turn" means the model writes through a
+tool while it works; "background" means a separate pass over finished sessions.
 
-Three lessons for DMW. First, everyone pairs a **cheap index loaded every time** with
-**detail read on demand**. Second, automatic extraction writes *summaries*, which is what
-Johannes does not want: a memory here must be verbatim. Third, persistent memory is an
-injection surface (Cursor's warning), so a person confirms what agents propose.
+| Product | Who writes | When | Review | Scope | How it is read | Size and staleness | User controls |
+|---|---|---|---|---|---|---|---|
+| **Claude Code** `CLAUDE.md` / auto memory ([docs](https://code.claude.com/docs/en/memory)) | `CLAUDE.md`: the user. Auto memory: Claude, from corrections and preferences, or when asked "remember …"; skips what the code or `CLAUDE.md` already say | Agent, in turn ("Saved 2 memories") | None before saving; plain files the user can open | `CLAUDE.md`: org, project, user. Auto memory: per repository, machine-local; on by default | `MEMORY.md` index loaded every session (first 200 lines or 25 KB); topic files read on demand | Near the limit Claude is told to merge or drop stale entries; exempt from the transcript retention sweep | `/memory` lists and opens files, toggles `autoMemoryEnabled`; `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` |
+| **Claude API memory tool** ([docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool)) | Claude, through the `memory` tool (`view`, `create`, `str_replace`, `insert`, `delete`, `rename`) | Agent, in turn; told to check memory first | The application's handler decides | Whatever store the application maps `/memories` to | Agent `view`s on demand ("just-in-time context retrieval") | Docs advise capping file size and "periodically delete memory files that haven't been accessed in a long time"; strip sensitive data in the handler | The application's |
+| **Claude.ai** ([help](https://support.claude.com/en/articles/11817273-using-claude-s-chat-search-and-memory-to-build-on-previous-context)) | Claude "saves on its own", and the user can say "remember this" | Agent, during the chat ("as you chat, rather than summarizing conversations after they end"); the legacy system synthesised every 24 hours | None | Account memory plus one memory per project; a project can turn off account memory | Memory as context; chat search is a separate RAG tool with visible tool calls | Not stated; deleting a chat does not delete its memories | Settings → Memory lists topics to edit or delete; pause; reset; incognito; per-chat off; Team/Enterprise owners decide |
+| **ChatGPT** (OpenAI help and release notes, via search; direct fetch refused with 403) | ChatGPT, automatically; the user can ask | During chats; reference chat history is a second, retrieved layer | None | Account; projects can be "project-only" | Saved memories as context; chat history retrieved; "Sources" shows which memories were used | Automatic memory management keeps relevant details "prioritized" by recency and frequency; version history | Manage, delete, restore versions, turn off, temporary chat |
+| **OpenAI Codex** ([memories](https://learn.chatgpt.com/docs/customization/memories), [config](https://learn.chatgpt.com/docs/config-file/config-reference)) | Background extractor and consolidator; `AGENTS.md` for rules that must always apply | Background, after a chat is idle (`min_rollout_idle_hours` 6) | None; off by default (`features.memories`) | Local `~/.codex/memories/` | Injected into new sessions (`use_memories`) | `max_unused_days` 30: unused memories leave consolidation; secrets redacted; `disable_on_external_context` skips chats that used MCP or web search | `/memories` per chat; delete all; settings toggles |
+| **Gemini CLI** ([Auto Memory](https://geminicli.com/docs/cli/auto-memory/)) | The agent edits Markdown memory files for explicit instructions; Auto Memory drafts patches | In turn for explicit instructions; Auto Memory in the background (sessions idle ≥ 3 h with ≥ 10 user messages) | Auto Memory: every patch waits in `/memory inbox` for approval; it may not edit project `GEMINI.md` | Project, subdirectory, private, global tiers | `GEMINI.md` tiers loaded; drafts never loaded | "Defaults to creating no artifacts unless the evidence is strong" | `/memory add · list · show · inbox`; experimental flag, off by default |
+| **GitHub Copilot Memory** ([docs](https://docs.github.com/en/copilot/concepts/agents/copilot-memory), [engineering blog](https://github.blog/ai-and-ml/github-copilot/building-an-agentic-memory-system-for-github-copilot/)) | The agent, through a `store_memory` tool with `subject`, `fact`, `citations`, `reason` | Agent, in turn | None; repository facts only from users with write access | Repository facts for everyone with access; user preferences per user | Recent memories in the prompt; citations checked against the current branch before use ("only validated facts are used") | Unused for 28 days: deleted; use may reset the timer; a contradicted memory is stored again corrected ("self-healed") | Repository owners review and delete; users delete their preferences; admins turn it off per repository |
+| **Cursor** ([1.2 changelog](https://cursor.com/changelog/1-2)) | Background-generated from chats, or on request | Background | "User approvals for background-generated memories to preserve trust" | Project | As rules | Not documented | Settings → Rules. A forum moderator reports the editor feature removed in 2.1 (not in the [2.1 changelog](https://cursor.com/changelog/2-1); unconfirmed) |
+| **T3 Code** ([repository](https://github.com/pingdotgg/t3code)) | No memory store of its own; the harnesses it drives (Claude Code, Codex …) keep theirs | — | — | It keeps Codex's `memories/` local to each provider home instead of sharing it ([CodexHomeLayout.ts](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/provider/Drivers/CodexHomeLayout.ts), `SHADOW_LOCAL_ENTRY_NAMES`) | — | — | — |
 
-## Shapes compared
+**The dominant pattern.**
 
-| | **A · Anchored passage (recommended)** | B · Versioned content item | C · Extracted fact |
-|---|---|---|---|
-| A memory is | a pointer to a span of one Thread entry, with a title | a `memory` item in project content (Git), reviewed in change sets like skills | free text an agent writes from Threads, as Codex and Claude do |
-| Verbatim | yes, by construction: the text is the immutable entry (T-1) | yes if copied, but a copy | no: a summary |
-| Duplication | none; the text lives once, in the Thread | a second copy in Git | a third form |
-| Clean up "anytime" | a delete removes the record; nothing else changes | deletion stays in Git history; a change set and review per cleanup | easy |
-| Privacy | follows the Thread's readers; deletion is real | personal data lingers in history | extractor may lift personal content anywhere |
-| Who may create | person marks; agent proposes, person confirms | contributors propose, curators merge | the extractor |
-| Fits Q-20 | yes: "only an option for things that we definitely need verbatim" | heavier than asked; memories are not project knowledge to version | contradicts "verbatim" |
-| Effort | about 7 days | about 10 days, plus review load | about 5 days, plus evaluation of extraction |
+1. **Two layers.** Rules people write (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, rules) are
+   always loaded. Memories the agent writes are "a helpful recall layer" (Codex) beside
+   them, never the place for rules that must hold.
+2. **The agent writes, in the turn, through a tool.** Claude Code, the Claude API, Claude.ai,
+   Copilot and Gemini all let the agent save while it works, and the user can always say
+   "remember this". The write is visible (a notice or a tool call), not hidden.
+3. **What the agent writes in a turn is kept at once; what a background pass writes waits.**
+   Gemini's inbox and Cursor's approvals gate background extraction; no vendor gates
+   in-turn writes for personal memory. Codex extracts in the background without review but
+   is off by default.
+4. **Shared scope is gated.** Copilot takes repository facts only from people with write
+   access; Gemini Auto Memory may not touch the shared `GEMINI.md`; Claude Code's auto
+   memory is personal and machine-local, and the shared file stays human-written.
+5. **A small index always, details on demand.** Claude Code's 200-line index plus topic
+   files; Claude's memory tool reads just in time; chat search is a separate tool.
+6. **Evidence with the memory.** Copilot stores citations and checks them before use;
+   its preferences may cite "direct user quotes". A wrong memory is replaced, not argued
+   with.
+7. **Unused memories expire.** Copilot after 28 days unused, Codex after 30; Anthropic
+   advises deleting files not accessed in a long time; ChatGPT ranks by recency and use.
+8. **The user sees, edits and deletes everything,** can switch memory off, and can keep
+   one chat out. Deleting a chat does not delete memories drawn from it (Claude.ai,
+   ChatGPT).
 
-**Recommendation: A.** A memory is a bookmark with a title, not a document. The Thread
-stays the truth and the memory makes one passage reachable without a search.
+**Where vendors differ:** in turn (Claude, Copilot) versus background (Codex, Gemini Auto
+Memory, Cursor); free text (Claude, Codex) versus fact plus evidence (Copilot); on by
+default (Claude Code, Copilot individual plans, Claude.ai) versus off (Codex, Gemini Auto
+Memory); and expiry by the store (Copilot, Codex) versus pruning by the agent (Claude Code).
+
+**For DMW.** DMW follows the dominant pattern and Copilot's evidence: agents save in the
+turn through an MCP tool, with a reason and the passages it rests on; people save too.
+Personal agent memories are kept at once; project memories wait for a member by default,
+because a project memory steers every member's agents and persistent memory is an
+injection surface (Cursor's warning, [industry practice](../research/2026-10-20-r1-r2/industry-practice.md)
+S18, S34). Both are a project setting, not code. No background extractor in the MVP: it
+would read Threads with no person present.
 
 ## Concepts
 
 | Term | Meaning |
 |---|---|
-| **Memory** | A record that names a span of one Thread entry (`ThreadEntryRef` plus code-point start and end), with a title, a scope and a state. Its text is always read from the entry. |
-| **Scope** | `project`: readable by the project's readers and offered to every agent turn in the project. `personal`: readable only by its owner and offered only to turns the owner's own agent runs (Q-101 (b)). No Thread scope (the Thread already holds it) and no cross-project scope (projects stay self-contained, as skills do in [SK-1](skills.md#sk-1--four-scopes-held-by-ordinary-collections-moving-is-a-copy-through-a-change-set)). |
-| **Memory index** | The titles and IDs of the active memories a turn may use, within a token budget. |
-| **Use** | An agent's `read_memories` of it in a turn, or a person's mention of it in a message. Listing in the index is not use. |
-| **Cleanup Workflow** | The `memory-cleanup` Workflow (process as data) that flags, asks about and retires unused memories (MEM-6). |
+| **Memory** | A title, an optional note, and 1 to 5 **sources**: spans of Thread entries in the same project. With no note the passage itself is the memory (verbatim); with a note the sources are its evidence. Source text is always read from the entry, never copied. |
+| **Origin** | `person` (kept by a person) or `agent` (saved by an agent in a turn, with its reason and turn). |
+| **Scope** | `project`: readable by the project's readers and offered to every agent turn in the project that may read memories. `personal`: readable only by its owner and offered only to turns run by the owner's agent (Q-101 (b)). No cross-project scope. |
+| **Agent memory policy** | Per project and scope: `keep` (active at once), `confirm` (held until a person confirms) or `off` (agents may not save). |
+| **Memory index** | Titles and IDs of the active memories a turn may read, within a token budget. |
+| **Use** | An agent's `read_memories` of it in a turn. Listing in the index is not use. |
 
 ## Decisions
 
-### MEM-1 · A memory is an anchored span, never a copy
+### MEM-1 · A memory is a note with its passages, never a copy
 
 ```text
 Memory {
   memory_id, project_id, scope: project | personal, owner_user_id,
-  anchor: { entry: ThreadEntryRef, start: int, end: int },   # code points in the entry text
-  title: str (≤ 120), note: str | null (≤ 300, why it matters),
-  state, created_by: { kind: person | agent_proposal, user_id, turn_id | null },
-  confirmed_by: user_id | null, created_at, confirmed_at,
-  last_used_at, use_count, stale_since | null, retired_at | null, revision
+  title (≤ 120), note (≤ 1000) | null, reason (≤ 300) | null,
+  sources: [{ entry: ThreadEntryRef, start, end }]    # 1..5, code points of the entry text
+  origin: { kind: person | agent, user_id, turn_id | null },
+  state, confirmed_by | null, confirmed_at | null, replaces: memory_id | null,
+  created_at, updated_at, last_used_at | null, use_count, stale_since | null, retired_at | null
 }
 ```
 
-- The span must lie inside the entry's text field (`message`, agent answer, human
-  comment). Tool results and step outputs are not anchors: they are reproducible from
-  versions ([mcp-endpoint.md](mcp-endpoint.md#what-is-recorded)), so a memory of them
-  would be a stale copy. A whole entry is a span from 0 to its length.
-- Span length: 1 to `maximum_span_characters` (default 4000). Longer passages are split
-  or left in the Thread.
-- Because entries never change (T-1, invariant 2), the anchor resolves to the same text
-  forever. Bindings (content version, subject) are read from the Thread at that entry,
-  not stored again.
-- Collection `threads_memories`, owned by module C. Unique (project, anchor) per scope
-  and owner, so the same passage is not kept twice.
+- A source lies inside the text of a message, an agent's answer or a human step's comment.
+  Tool results and step outputs are not sources: they are reproducible from versions.
+- Agents and people give a source as `entry` plus `quote`, the first occurrence unless
+  `occurrence` says otherwise, as `submit_annotations` anchors. The agent cannot invent
+  text: a quote not in the entry is refused.
+- Span length 1 to `maximum_span_characters` (default 4000). Entries never change (T-1),
+  so a source resolves to the same text forever.
+- The note is the only text DMW stores, and only when someone wrote one. It is screened
+  against T-16's secret patterns, as are the sources.
+- Collection `threads_memories`, owned by module C. Search runs over titles and notes, so
+  the passage text is never indexed a second time.
 
-### MEM-2 · Who creates a memory: a person marks, an agent proposes
+### MEM-2 · Who creates a memory: people and agents, by project policy
 
-- **A person marks a passage** in a Thread they can read: select text → **Keep as
-  memory**, choose scope, edit the title. The memory is `active` at once; marking is the
-  confirmation. Project scope needs the A action `comment` (the same as writing in the
-  Thread); personal scope needs `read_project`.
-- **An agent proposes** with `propose_memory` (MEM-4). The proposal appears as a card in
-  the Thread with the quoted span and **Keep** · **Edit** · **Discard**. A personal
-  proposal is confirmed by the owner of the agent's turn. A project proposal is confirmed
-  by a project member with `propose_change`, because a project memory steers every
-  member's agents. **Built provisionally, awaiting acceptance** (it decides who may
-  approve). Proposals not answered in `proposal_expiry_days` (default 14) expire.
-- No background extractor. Agents propose only inside a turn they are running, at most
-  `maximum_proposals_per_turn` (default 3).
+- **A person keeps** a passage or writes a note with its passages (catalogue, HTTP; a
+  **Keep as memory** action on a Thread selection is the next web slice). Active at once.
+  Project scope needs `comment`; personal scope needs `read_project`.
+- **An agent saves** with `save_memory` (MEM-4) during a turn it runs, at most
+  `maximum_saves_per_turn` (default 3). The tool call entry records it in the Thread. The
+  project's agent memory policy for the scope decides the state:
+
+  | Policy | Agent memory becomes | Default for |
+  |---|---|---|
+  | `keep` | `active` | personal scope |
+  | `confirm` | `proposed`, until confirmed or discarded | project scope |
+  | `off` | refused with `permission_denied` | — |
+
+- Defaults come from `[threads.memories]`; a project administrator (`manage_members`)
+  changes the project's policy in the catalogue. **Built provisionally, awaiting
+  acceptance**: who sets the policy, and the default that project memories wait.
+- **Confirming** a project proposal needs `propose_change` (a member who may change the
+  project, because a project memory steers every member's agents); a personal proposal is
+  confirmed by its owner. **Built provisionally, awaiting acceptance** (MEM-Q1).
+- **Replacing.** `save_memory` may name `replaces`: when the new memory becomes active, the
+  old one is retired (Copilot's self-healing). Replacing a project memory follows the
+  project policy like any save.
+- **Never into the user's own store.** The turn note tells the agent to save DMW memories
+  only with `save_memory`; the connector keeps harness memory writing off
+  ([AP-4](agent-profiles.md#ap-4--what-the-personal-layer-may-not-do)).
 
 ### MEM-3 · How agents read memories: a budgeted index, then exact reads
 
@@ -119,28 +163,24 @@ sequenceDiagram
   participant C as Threads (C)
   participant AG as Agent
   participant E as MCP endpoint
-  C->>AG: turn input with memory index (titles, IDs) within budget
+  C->>AG: turn note with memory index (IDs, titles) within budget
   AG->>E: read_memories([m3, m7])
-  E->>C: resolve anchors on the entries; record use
-  C-->>E: verbatim spans, entry refs, Thread titles
+  E->>C: resolve sources on the entries; record use
+  C-->>E: note, verbatim passages, entry refs, Thread titles
   E-->>AG: result
   Note over AG,E: no fitting title? search_memories, then search_threads as today
 ```
 
-- **Index in the turn input.** T-4's preparation adds a `memories` block: `id · title ·
-  scope · last used`, sorted by `use_count` and recency, cut at
-  `memory_index_budget_tokens` (default 1200, about 60 lines, the same order as Claude
-  Code's 200-line index). The block is part of the frozen turn input, so a turn's
-  provenance names exactly which memories it was offered (T-4, NFR-16).
-- **Steps decide.** A step setting `memories: index | search_only | none` (default
-  `index` for reply turns, `search_only` for steps). Batch extraction steps (Johannes's
-  second Workflow, STRICT) set `none` so their input stays small and comparable.
-- **Exact reads.** `read_memories` returns the verbatim span, the entry ref, the Thread
-  title and the content version at that entry. The agent can widen the view with
-  `read_thread_entries` around the anchor, as today.
-- **Search.** `search_memories` searches titles, notes and the anchored text, in the same
-  MongoDB text index port as `search_threads` (`ThreadSearch`, T-13). It is cheaper than a
-  Thread search because only kept passages are indexed.
+- **Index in the turn note.** When a turn may call `read_memories`, T-4's preparation adds
+  the active memories the turn may read, `id · title · scope`, most used and most recently
+  used first, cut at `memory_index_budget_tokens` (default 1200, the order of Claude
+  Code's 200-line index). The note is part of the frozen input, so the turn's record names
+  exactly which memories it was offered (T-4, NFR-16).
+- **Steps decide** by naming the tools, as for every DMW tool (W-12): a step without
+  `read_memories` gets no index. Batch extraction steps (STRICT) leave them out, so their
+  input stays small and comparable. Reply turns get them from the Thread's reply tools.
+- **Exact reads.** `read_memories` returns the note, each source's verbatim text, entry
+  ref and Thread title. `read_thread_entries` widens the view around a source.
 
 ### MEM-4 · MCP tools
 
@@ -148,181 +188,177 @@ Added to [mcp-endpoint.md's list](mcp-endpoint.md#tools) (text for that spec's o
 
 | Tool | Input | Output | Action |
 |---|---|---|---|
-| `search_memories` | `query`, `limit` (≤ 20), `scope` filter | `hits: [{memory_id, title, snippet, scope, last_used_at}]` | `read_project` |
-| `read_memories` | `memory_ids` (1–10) | `memories: [{memory_id, title, note, text, entry, thread_title, content_version}]` | `read_project` |
-| `propose_memory` | `entry` (`ThreadEntryRef` in this project), `quote` (must occur in the entry; first occurrence unless `occurrence`), `title`, `why`, `scope` | `memory_id`, state `proposed` | `comment` |
+| `search_memories` | `query`, `limit` (≤ 20) | `hits: [{memory_id, title, note snippet, scope, last_used_at}]` | `read_project` |
+| `read_memories` | `memory_ids` (1–10) | `memories: [{memory_id, title, note, scope, sources: [{entry, thread_title, text}]}]` | `read_project` |
+| `save_memory` | `title`, `note` (optional), `reason`, `scope`, `sources: [{entry, quote, occurrence}]` (1–5), `replaces` (optional) | `memory_id`, `state` (`active` or `proposed`) | `comment` |
 
-- Personal memories are visible only to turns run by their owner's agent; another
-  participant's turn sees only project memories.
-- `propose_memory` anchors by quote, as `submit_annotations` does, so the agent cannot
-  invent text. The span is checked against T-16's secret patterns again.
-- `read_memories` records each ID in the `tool_call` entry's `references_read`, which
-  updates `last_used_at` and `use_count`.
+- A turn sees project memories and the memories personal to its host; never another
+  person's personal memories.
+- `read_memories` updates `last_used_at` and `use_count` and names each memory in the tool
+  call's `references_read` (`memory:<id>`). `save_memory` records the title only for project
+  scope, so a personal memory's title stays out of a Thread others read.
 
 ### MEM-5 · States
 
 ```mermaid
 stateDiagram-v2
-  [*] --> proposed: agent proposes
-  [*] --> active: person marks
+  [*] --> proposed: agent saves, policy confirm
+  [*] --> active: person keeps, or agent saves with policy keep
   proposed --> active: confirmed
   proposed --> discarded: discarded or expired
   active --> stale: cleanup flags (unused past stale_after_days)
   stale --> active: used, or owner keeps it
   stale --> retired: owner retires, or grace period ends
-  active --> retired: owner retires
-  retired --> active: owner restores (within retention)
+  active --> retired: owner retires, or replaced
+  retired --> active: owner restores
   retired --> [*]: purged after retention_days
-  active --> [*]: deleted now
-  stale --> [*]: deleted now
   discarded --> [*]: purged after retention_days
 ```
 
-- One explicit state machine in `dmw.threads.memories.states`, with the transitions above
-  and `illegal_state_transition` otherwise.
-- `retired` memories are not offered to agents or found by search, but stay in the
-  catalogue so a mistake can be undone.
-- **Delete** is a hard delete of the record at once, for the owner and for project
-  administrators. The Thread entry is not touched; turns that used the memory still name
-  the entry ref, so provenance does not break.
+- One explicit state machine in `dmw.threads.memories.domain.states`; anything else is
+  `illegal_state_transition`.
+- Only `active` and `stale` memories are offered to agents and found by agent search.
+- **Delete** removes the record at once from any state, for the owner or a project
+  administrator. Thread entries are untouched; a turn that used the memory still names it.
 
-### MEM-6 · Cleanup is a Workflow, not code
+### MEM-6 · Cleanup is a Workflow
 
-The rules live in a shipped Workflow `memory-cleanup` (a DMW core process, owned by the
-DMW vocabulary like other core processes), so a project can copy and change it:
+The rules belong in a shipped Workflow `memory-cleanup` (a DMW core process), so a project
+can copy and change it:
 
 | Step | Kind | Does |
 |---|---|---|
-| 1 · Find unused | tool step, built-in tool `select_unused_memories(stale_after_days)` | active memories with `last_used_at` (or `confirmed_at`) older than the period; default 90 days |
-| 2 · Flag | tool step `mark_memories_stale` | state `stale`, `stale_since` now; one inbox notice per owner (personal) or per project administrator (project) |
-| 3 · Ask | human step, per owner | the catalogue filtered to their stale memories: **Keep** (back to `active`, `last_used_at` reset) or **Retire**; no answer within `grace_days` (default 30) counts as retire |
-| 4 · Retire | tool step `retire_stale_memories` | retire what is still stale after the grace period |
-| 5 · Purge | tool step `purge_retired_memories(retention_days)` | hard delete retired and discarded memories older than `retention_days` (default 30) |
+| 1 · Flag unused | tool step `flag_unused_memories(stale_after_days)` | active memories not used (or, if never used, not created) for the period become `stale`; default 90 days |
+| 2 · Ask | human step, per owner | the catalogue filtered to their stale memories: **Keep** (back to `active`) or **Retire** |
+| 3 · Retire | tool step `retire_stale_memories(grace_days)` | stale longer than the grace period → `retired`; default 30 days |
+| 4 · Expire proposals | tool step `expire_memory_proposals(proposal_expiry_days)` | unanswered proposals → `discarded`; default 14 days |
+| 5 · Purge | tool step `purge_memories(retention_days)` | retired and discarded longer than `retention_days` → deleted; default 30 days |
 
-- **Trigger.** A generic scheduled start of a Workflow: configuration names the Workflow
-  and the interval (`[workflows.schedules] memory-cleanup = "weekly"`); the schedule
-  only *starts* the run, the logic is the Workflow. Until that scheduler exists, a
-  project administrator starts it from the catalogue (**Run cleanup now**).
-- Use resets staleness: a memory read between steps 2 and 4 returns to `active`.
-- A later step can propose merges of near-duplicate titles (an agent step that proposes,
-  a person confirms). Not in the first build.
+- The server implements each step as one stateless operation over the store
+  (`MemoryCleanup`). Until the Workflow ships as library data, a project administrator
+  runs the same operations in order from the catalogue (**Run cleanup now**), with the
+  configured defaults.
+- **Trigger.** A generic scheduled start of a Workflow (`[workflows.schedules]
+  memory-cleanup = "weekly"`); the schedule only starts the run.
+- Use resets staleness: a memory read while stale returns to `active`.
 
 ### MEM-7 · The catalogue
 
-Project → **Memories**, and Profile → **My memories** (personal memories across the
-user's projects, each labelled with its project).
+Shown on the Threads page (**Memories**), until the shell gives it its own page:
 
 ```text
-┌ Memories · RG project ─────────────────────── [Search…] [Run cleanup now] ┐
-│ State: (Active) Proposed  Stale  Retired     Scope: (All) Project  Mine  │
-│ Unused for: [any ▾]   Thread: [any ▾]                       [Select all] │
-├──────────────────────────────────────────────────────────────────────────┤
-│ ☐ "Petent role is a reified relation"        project · used 3 d ago · 14 │
-│   «we model the petitioner as a role, not a subclass, because …»        │
-│   Thread: Petent modelling #212 · kept by A. Example                    │
-│   [Open in Thread] [Edit title] [Retire] [Delete]                        │
-│ ☐ "Dates: Julian calendar before 1582"        personal · used 41 d ago · 2│
-│ …                                                                        │
-├──────────────────────────────────────────────────────────────────────────┤
-│ Selected: 0   [Retire] [Restore] [Delete]                                │
-└──────────────────────────────────────────────────────────────────────────┘
+┌ Memories · RG project ─────────── [Search…] [Agent memories ▾] [Run cleanup now] ┐
+│ State: (Active) Proposed  Stale  Retired     Scope: (All) Project  Mine          │
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ "Petent role is a reified relation"   project · agent · used 3 d ago · 14 uses   │
+│   Note: model the petitioner as a role, not a subclass.                          │
+│   «we model the petitioner as a role, not a subclass, because …»  Thread #212    │
+│   [Retire] [Delete]                                                              │
+│ "Dates: Julian calendar before 1582"  personal · person · never used  [Confirm]… │
+└──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Columns: title, scope, quoted span (first 200 characters), Thread and entry link, who
-  kept it, last used, uses, state. Bulk retire, restore and delete.
-- **Proposed** shows agent proposals waiting for confirmation, with the same actions as
-  the Thread card.
+- Rows: title, scope, origin, note, each source's quoted text (first 200 characters) with
+  its Thread link, last used, uses, state. Actions by state: **Confirm** and **Discard**
+  for proposals, **Keep** for stale, **Retire**, **Restore**, **Delete**.
 - Who sees what: project memories, every project reader; personal memories, only their
-  owner. Who may change: the creator and the confirmer edit title and note, retire and
-  restore; project administrators may do all of that and delete any project memory.
+  owner. Who may change: the owner retires, restores and deletes; project administrators
+  may do that for every project memory and set the agent memory policy.
 
 ### MEM-8 · Privacy and deletion
 
-- A memory adds no data: it points into a Thread the reader can already read. A project
-  memory's readers are a subset of the Thread's readers; a personal memory is only its
-  owner's.
-- Memories never leave their project: no cross-project scope, no export in the project
-  Git clone (memories are not project content), and never written into a harness's own
-  memory store ([agent-profiles.md AP-4](agent-profiles.md#ap-4--what-the-personal-layer-may-not-do)).
+- A source adds no data: it points into a Thread the reader can already read. A note is
+  new text, screened for secrets, and deleted with the memory.
+- Memories never leave their project: no cross-project scope, no export in the project Git
+  clone, and never written into a harness's own memory store (MEM-2).
 - Deletion is real: the record is removed, and a purge leaves nothing behind. If a Thread
-  entry is ever redacted (an erasure request), every memory anchored to it is deleted.
-- Spans are screened against T-16's secret patterns when kept; a match is refused with
-  `secret_detected`.
-- Screenshots and examples use fictional content, as everywhere.
+  entry is ever redacted, every memory with a source in it is deleted.
 
 ### MEM-9 · Limits (configuration, `[threads.memories]`)
 
 | Setting | Default |
 |---|---|
+| `enabled` | true |
+| `personal_agent_policy` · `project_agent_policy` | `keep` · `confirm` |
 | `maximum_span_characters` | 4000 |
-| `maximum_active_project_memories` | 500 per project |
+| `maximum_active_memories_per_project` | 500 (project scope) |
 | `maximum_active_personal_memories` | 200 per user and project |
 | `memory_index_budget_tokens` | 1200 |
-| `maximum_proposals_per_turn` | 3 |
-| `proposal_expiry_days` | 14 |
-| `read_memories` IDs per call | 10 |
+| `maximum_saves_per_turn` | 3 |
+| `stale_after_days` · `grace_days` · `proposal_expiry_days` · `retention_days` | 90 · 30 · 14 · 30 |
 
-The cleanup periods (`stale_after_days` 90, `grace_days` 30, `retention_days` 30) are
-parameters of the cleanup Workflow, not server settings. Reaching a maximum refuses new
-memories with `content_limit_exceeded` and points at the catalogue.
+The cleanup periods are the defaults of **Run cleanup now**; the Workflow takes them as
+parameters. Reaching a maximum refuses new memories with `content_limit_exceeded`.
 
 ## Provided interface
 
 | Service · operation | Input → output | Errors |
 |---|---|---|
-| `memories.keep` | entry, span, title, scope, actor → memory | `secret_detected`, `content_limit_exceeded`, `invalid_value` |
-| `memories.propose` | turn, entry, quote, title, why, scope → memory | same, `tool_call_limit_exceeded` |
-| `memories.confirm` · `discard` · `retire` · `restore` · `delete` · `keep_stale` | memory, expected revision, actor → memory | `illegal_state_transition`, `revision_conflict` |
-| `memories.edit` | memory, title, note, expected revision → memory | `revision_conflict` |
-| `memories.list` · `search` · `read` | project, filters, actor → memories | |
-| `memories.index_for_turn` | turn → index block | |
-| `memories.record_use` | turn, memory IDs | |
+| `memories.keep` | project, scope, title, note, sources, actor → memory | `secret_detected`, `content_limit_exceeded`, `invalid_value` |
+| `memories.save_from_turn` | turn, scope, title, note, reason, sources, replaces → memory | same, `permission_denied` (policy `off`), `tool_call_limit_exceeded` |
+| `memories.change` (`confirm`, `discard`, `keep`, `retire`, `restore`) | memory, event, actor → memory | `illegal_state_transition`, `permission_denied` |
+| `memories.delete` | memory, actor | |
+| `memories.catalogue` · `search` · `read_for_turn` | project, filters, reader → memories | |
+| `memories.index_for_turn` | project, host → index lines | |
+| `memories.policy` · `set_policy` | project → policy | |
+| `cleanup.flag_unused` · `retire_stale` · `expire_proposals` · `purge` | project, period → count | |
 
-HTTP under `/api/projects/{p}/memories` and `/api/me/memories`, with idempotency keys and
-problem details like every route. Live updates of proposal cards ride on the Thread's
-WebSocket (T-15) as a `memory_changed` message.
+HTTP under `/api/projects/{p}/memories` with problem details like every route.
 
 ## Invariants
 
-1. A memory's text is always its anchor's text; DMW stores no copy.
-2. Every anchor lies inside an entry text of a Thread in the memory's project.
+1. A source's text is always its entry's text; DMW stores no copy.
+2. Every source lies inside an entry text of a Thread in the memory's project.
 3. A personal memory is read only by its owner and offered only to the owner's turns.
 4. Only `active` and `stale` memories are offered to agents.
-5. Every memory a turn was offered or read is named in that turn's records.
+5. Every memory a turn was offered is in its frozen input; every memory it read is in its
+   tool call record.
 
 ## Testing
 
-State machine transitions (every pair, legal and illegal); anchor validation (span
-inside the text, quote occurrence, secret refusal); scope filtering for another
-participant's turn; index budget cut-off; use tracking from `references_read`; the
-cleanup Workflow end to end on a fake clock with fictional memories; purge leaves no
-record. Not trivia: no tests for title length messages.
+State machine transitions; source validation (quote occurrence, span limit, secret
+refusal); policy `keep`, `confirm`, `off`; scope filtering for another person's turn;
+index budget cut-off; use tracking; cleanup over a fake clock with fictional memories;
+purge leaves no record. Route tests for permissions. No tests for message wording.
 
 ## Build plan
 
-| Slice | Content | Effort |
+| Slice | Content | State |
 |---|---|---|
-| MEM-B1 | Record, collection, state machine, service, HTTP routes | 1.5 d |
-| MEM-B2 | MCP tools, use tracking, `ThreadSearch` index for memories | 1 d |
-| MEM-B3 | Index block in T-4's turn preparation; step setting `memories` | 0.5 d |
-| MEM-B4 | Web: **Keep as memory** on a selection, proposal card, catalogue pages, en and de strings | 2 d |
-| MEM-B5 | Built-in tools and the `memory-cleanup` Workflow; **Run cleanup now**; inbox notice | 1.5 d |
-| MEM-B6 | Generic scheduled Workflow start (shared with other periodic processes) | 0.5 d |
-| | **Total** | **about 7 days** |
+| MEM-B1 | Record, collection, state machine, service, policy, HTTP routes | built provisionally |
+| MEM-B2 | MCP tools, use tracking, title and note search | built provisionally |
+| MEM-B3 | Index in the turn note | built provisionally |
+| MEM-B4 | Web: catalogue on the Threads page, en and de strings | built provisionally |
+| MEM-B5 | `memory-cleanup` Workflow as library data, built-in tools for its steps, inbox notice | follow-up (library seeds are another lane's) |
+| MEM-B6 | **Keep as memory** on a Thread selection; a "memory saved" notice in the Thread; own page in the shell | follow-up |
+| MEM-B7 | Generic scheduled Workflow start | follow-up |
+
+## As built (2026-10-21, provisional)
+
+- `server/src/dmw/threads/memories/`: `domain/` (records, states, sources, index, policy),
+  `persistence/` (`threads_memories`, `threads_memory_policies`), `service/` (memories,
+  cleanup). Wired in `ThreadsModule.memories`.
+- MCP tools `search_memories`, `read_memories`, `save_memory` in
+  `server/src/dmw/api/mcp/tools/memories.py`. Registering them in the MCP registry and the
+  step catalogue waits for the lane editing those files.
+- Routes in `server/src/dmw/api/routes/threads/memories.py`.
+- Web: `frontend/src/features/memories/`.
 
 ## Proposed changes to other specs
 
-- [overview.md](../overview.md) row "Thread history as memory": replace "There is no
-  separate memory store." with "Thread history is the main memory. Verbatim passages that
-  must stay at hand can be kept as memories (memory.md), which are cleaned up when unused."
-- [threads.md](threads.md): `Owns` gains `threads_memories`; T-4's preparation gains the
-  memory index; T-13 names `search_memories` and `read_memories`.
+- [overview.md](../overview.md) row "Thread history as memory": "Thread history is the main
+  memory. People and agents can keep memories, notes with the passages they rest on
+  (memory.md); unused ones are cleaned up."
+- [threads.md](threads.md): `Owns` gains `threads_memories` and `threads_memory_policies`;
+  T-4's turn note gains the memory index; T-13 names the three memory tools.
 - [mcp-endpoint.md](mcp-endpoint.md#tools): the three tools of MEM-4.
-- [workflows.md](workflows.md): the step setting `memories`; scheduled starts (MEM-B6).
+- [workflows.md](workflows.md): scheduled starts (MEM-B7).
 
 ## Open points
 
 - **MEM-Q1:** Is project memory confirmation by a member with `propose_change` right, or
-  should any member with `comment` confirm? (Proposal: `propose_change`, MEM-2.)
-- **MEM-Q2:** Is 90 days unused, 30 days grace and 30 days retention the right default
-  for the cleanup Workflow?
+  should any member with `comment` confirm? (Built: `propose_change`.)
+- **MEM-Q2:** Are 90 days unused, 30 days grace, 14 days for proposals and 30 days
+  retention the right defaults? (Copilot uses 28 days unused, Codex 30.)
+- **MEM-Q3:** Should personal agent memories also wait for confirmation by default? The
+  state of the art keeps in-turn personal writes at once (built: `keep`).

@@ -212,6 +212,13 @@ class BatchId(TypedIdentifier):
 
 
 @final
+class MemoryId(TypedIdentifier):
+    """A memory: a note and the Thread passages it rests on (memory.md MEM-1)."""
+
+    __slots__ = ()
+
+
+@final
 class RequestId(TypedIdentifier):
     """One HTTP request. It correlates the response, problem details and every log line."""
 

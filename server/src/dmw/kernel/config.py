@@ -470,6 +470,28 @@ class BatchRunSettings(SettingsSection):
     problem."""
 
 
+type AgentMemoryPolicyName = Literal["keep", "confirm", "off"]
+
+
+class MemorySettings(SettingsSection):
+    """Memories: notes and verbatim Thread passages kept at hand (memory.md MEM-9)."""
+
+    enabled: bool
+    personal_agent_policy: AgentMemoryPolicyName
+    """What becomes of a personal memory an agent saves, unless the project says otherwise."""
+    project_agent_policy: AgentMemoryPolicyName
+    maximum_span_characters: PositiveInt
+    maximum_active_memories_per_project: PositiveInt
+    maximum_active_personal_memories: PositiveInt
+    """Per user and project."""
+    memory_index_budget_tokens: PositiveInt
+    maximum_saves_per_turn: PositiveInt
+    stale_after_days: PositiveInt
+    grace_days: PositiveInt
+    proposal_expiry_days: PositiveInt
+    retention_days: PositiveInt
+
+
 class PreparationSettings(SettingsSection):
     """Turn preparation (threads.md T-4, workflows.md W-9)."""
 
@@ -528,6 +550,7 @@ class ThreadsSettings(SettingsSection):
     mcp_endpoint: McpEndpointSettings
     live_updates: LiveUpdatesSettings
     batches: BatchRunSettings
+    memories: MemorySettings
 
     @model_validator(mode="after")
     def _a_turn_fits_in_a_frame(self) -> Self:

@@ -14,7 +14,7 @@ it as a `problem` entry and the step stays due (NFR-5).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, final
+from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.content import (
     AgentStepDefinition,
@@ -26,6 +26,7 @@ from dmw.content import (
     SessionMode,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.capabilities.route_status import choose_route
 from dmw.threads.connector_hub.protocol.codec import turn_input_digest
@@ -91,6 +92,15 @@ class PreparationPolicy:
     server_version: str
 
 
+READ_MEMORIES_TOOL: Final = "read_memories"
+
+
+class MemoryIndex(Protocol):
+    """The memory index of a turn (memory.md MEM-3), from `dmw.threads.memories`."""
+
+    async def index_for_turn(self, project_id: ProjectId, host: UserId) -> tuple[str, ...]: ...
+
+
 type SessionChooser = Callable[[bool, TurnRoute, tuple[str, ...]], Awaitable[AgentSessionRequest]]
 """(isolated, route, skill servers) → the session the turn runs in (T-5)."""
 
@@ -145,7 +155,7 @@ class _TurnBody:
 
 @final
 class TurnBuilder:
-    __slots__ = ("_content", "_policy", "_selectors")
+    __slots__ = ("_content", "_memories", "_policy", "_selectors")
 
     def __init__(
         self, content: ContentModule, selectors: SelectorReader, policy: PreparationPolicy
@@ -153,6 +163,11 @@ class TurnBuilder:
         self._content = content
         self._selectors = selectors
         self._policy = policy
+        self._memories: MemoryIndex | None = None
+
+    def connect_memories(self, memories: MemoryIndex) -> None:
+        """Connected after the memories are built: they read Thread entries."""
+        self._memories = memories
 
     async def build(  # noqa: PLR0913 - the turn's whole context, the report by keyword
         self,
@@ -188,7 +203,7 @@ class TurnBuilder:
                 )
             )
         blocks.append(
-            InputBlock(purpose=InputPurpose.TURN_NOTE, text=turn_note(body.tools, body.skills))
+            InputBlock(purpose=InputPurpose.TURN_NOTE, text=await self._turn_note(view, body))
         )
         self._check_size(blocks)
         payload = TurnRequestedPayload(
@@ -228,6 +243,16 @@ class TurnBuilder:
         return PreparedTurn(payload=payload, requirements=body.requirements)
 
     # ------------------------------------------------------------ parts
+
+    async def _turn_note(self, view: PathView, body: _TurnBody) -> str:
+        """The tools and skills, and the memory index when the turn may read memories."""
+        note = turn_note(body.tools, body.skills)
+        if self._memories is None or READ_MEMORIES_TOOL not in body.tools.dmw:
+            return note
+        index = await self._memories.index_for_turn(
+            ProjectId.parse(view.project_id), UserId.parse(view.host)
+        )
+        return "\n".join((note, *index))
 
     async def _step_body(
         self,

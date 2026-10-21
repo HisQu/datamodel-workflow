@@ -380,6 +380,25 @@ rate_limit_backoff_seconds = 60
 # model lacks, a broken step) would fail every item, possibly paid.
 pause_after_consecutive_failures = 3
 
+# Memories: notes and verbatim Thread passages kept at hand (memory.md MEM-9). Agent
+# policies: "keep" (active at once), "confirm" (held for a person) or "off". A project
+# administrator can change them per project.
+[threads.memories]
+enabled = true
+personal_agent_policy = "keep"
+project_agent_policy = "confirm"
+maximum_span_characters = 4000
+maximum_active_memories_per_project = 500
+maximum_active_personal_memories = 200
+# The memory index in a turn's note is cut here (about 60 lines).
+memory_index_budget_tokens = 1200
+maximum_saves_per_turn = 3
+# Defaults of "Run cleanup now"; the memory-cleanup Workflow takes them as parameters.
+stale_after_days = 90
+grace_days = 30
+proposal_expiry_days = 14
+retention_days = 30
+
 # The connector hub and connector pairing. See docs/components/connector-protocol.md.
 [threads.connector_hub]
 # The server's origin as connectors reach it: scheme, host and port, lowercase, no
