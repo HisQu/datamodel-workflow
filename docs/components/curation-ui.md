@@ -1,7 +1,8 @@
 # C-B3a · Curation and merge: one review page, candidate proposals, working together
 
-Status: proposed, 2026-10-20; build steps 1 to 3 and v1's remaining merge choices built
-provisionally, awaiting acceptance (2026-10-21, [As built](#as-built-2026-10-21)) · Owners: web app (`frontend/src/features/reviews/`), module B
+Status: proposed, 2026-10-20; build steps 1 to 4, CU-4, CU-9, the CU-10 inbox and v1's
+remaining merge choices built provisionally, awaiting acceptance (2026-10-21,
+[As built](#as-built-2026-10-21)) · Owners: web app (`frontend/src/features/reviews/`), module B
 for the new records (`dmw.content.candidates`, `dmw.content.reviews` marks and requests) ·
 Revises the M5 review page ([reviews.md](reviews.md), "As built in M5"); keeps R-1 to R-9 ·
 Mockups: [curation-review.html](../mockups/curation-review.html),
@@ -484,9 +485,10 @@ confidence, field actions) and CU-2 (counter, next unresolved). No code is carri
 
 ## As built (2026-10-21)
 
-Built provisionally, awaiting acceptance: build order steps 1 to 3 and v1's remaining merge
-choices (Johannes, 2026-10-20: "the merging is very important to be complete"). Step 4
-(presence, review requests), CU-4 and the CU-10 inbox are not built yet.
+Built provisionally, awaiting acceptance: build order steps 1 to 4, CU-4 as far as label
+lists exist, CU-9, the CU-10 inbox, and v1's remaining merge choices (Johannes, 2026-10-20:
+"the merging is very important to be complete"). The rules that decide who may answer a
+request or decide in bulk are provisional too.
 
 - **Server:** `dmw.content.candidates` (the model and its state machine; the pure lexical
   matcher `lexical.py`; `statements.py`; `comparison.py` for the side-by-side view;
@@ -518,7 +520,62 @@ choices (Johannes, 2026-10-20: "the merging is very important to be complete"). 
   the overview: decision history, term discussions, term alignments
   (`TermAlignmentsPanel`), every conflict by level with rerun, and the checks. The change-set
   picker offers other people's open change sets to anyone with `propose_change`. The M5
-  pieces that stay are in `page/`, and the inbox is still M5's `list/`.
-- **Not built:** CU-4 (label lists in review), the CU-10 inbox sections, presence and review
-  requests (step 4), bulk actions (CU-9), `usage` evidence from the matcher, and a split
-  (Q-130). Marks are visible to the team, as Q-85's proposal (a).
+  pieces that stay are in `page/`; the index page and its sidebar are in `list/`, and the
+  inbox sections in `inbox/`.
+- **Inbox (CU-10, Q-124):** `GET /projects/{project}/reviews/inbox` (a route of its own, not
+  `?view=for_me`, since it answers sections, not a list) and the pure `reviews/inbox.py`.
+  Q-124 decided that curators inspect and merge and people propose, so the inbox has four
+  sections, each row saying why it is there: **Waiting for me** (I curate a touched item
+  without my approval on the head, or someone asked me to look, with their note), **Sent
+  back to me** (my proposals, with who sent them back and their comment), **My open
+  proposals** (what each still waits for: approvals, failing checks, possible duplicates to
+  resolve, my open requests) and **Recently merged** (ten). A change set I proposed stays
+  in my own sections, so nothing shows twice. CU-10's "Affects my items" section is not
+  built; Q-124's four sections replaced it. `/reviews` opens on the inbox ("For me"; "Open"
+  and "Recently merged" stay as tabs); the Reviews sidebar lists "Waiting for me", and the
+  Reviews tab badge counts it (refreshed every two minutes).
+- **Review requests (step 4):** `dmw.content.reviews.requests` (record and state machine:
+  `open` → `done` · `declined` · `withdrawn`, with history), `content_review_requests`,
+  `services/review_requests.py`. `POST /content/change-sets/{id}/review-requests` (needs
+  `comment`; the person asked must be a project member; unit keys must exist at the head),
+  `GET` the same, `POST /content/review-requests/{r}/decline` (only the person asked, with a
+  reason) and `…/withdraw` (only the asker). A request is done when the person asked
+  decides on the change set, or has current marks on every requested unit; a request for
+  the whole change set is done by a decision only. The context pane lists the requests of
+  the unit in focus (all of them on the conversation unit) and has "Ask someone to look":
+  a member, this unit or the whole change set, and a note; the picker says who curates
+  which of the unit's items (`GET /projects/{project}/curators`).
+- **Presence (step 4):** a heartbeat, not a socket subscription: `PUT
+  /content/change-sets/{id}/presence {unit_key}` every 15 seconds while the page is visible
+  (and 0.4 seconds after the reviewer stops on a unit), `DELETE` on leaving. It answers who
+  is here, the head, and an activity stamp over decisions, marks, candidate proposals and
+  requests. Presence lives in the server process's memory (`reviews/presence.py`), an
+  entry is forgotten 45 seconds after its last heartbeat, and nothing is stored. The page
+  shows avatars in the header, "Also here" on the outline row and the unit, reloads quietly
+  when the stamp changes on the same head, and offers "Reload" when the head moved
+  (without the committer's name: the heartbeat does not carry it). Provisional deviation
+  from CU-10's `subscribe_review` on the live socket: the socket belongs to module C and a
+  heartbeat needs no push hub; it is one process's view, so a server with several workers
+  would need a shared store.
+- **Bulk decisions (CU-9):** `POST /content/change-sets/{id}/marks/bulk-ok` (needs curation
+  of an item of every chosen unit) and `POST …/candidates/bulk-keep` (needs
+  `propose_change`, a reason). The pure rule `reviews/bulk.py` refuses the whole selection,
+  with the reasons per unit, if any unit is not a term or item unit, has a `conflict` or
+  `check` finding, an open candidate proposal, or a failing check of its items; keeping in
+  bulk refuses proposals that are not open or score at or above `bulk_keep_threshold`
+  (now in the candidate listing). Each unit gets its own mark and each proposal its own
+  resolution. The conversation unit offers both, as a list to narrow and confirm. Bulk
+  include or exclude of pending label terms is not built: label lists have no pending terms
+  yet.
+- **Label lists (CU-4):** `labels/` in the web app. **Labels:** added, removed and changed
+  labels by key, with each changed field before and after. **Needs a decision:** labels
+  that link a term the change set removes or renames (from the conflict check); "Link X
+  instead" (renamed) or "Drop the link" commits the edited label list onto the head shown
+  (`commitItemEdits`, `propose_change`), keeping the stored definition's other fields.
+  **Rules:** label lists are written by hand today, so the block says there is nothing to
+  keep in step. Pending terms, parent and child overlaps, `drifted` adjustments,
+  regeneration and "Regenerate here" wait for label-lists L-1 to L-7 (generated layer,
+  rule sets, adjustments), which are not built.
+- **Not built:** CU-10's "Affects my items", `usage` evidence from the matcher, the label
+  list decisions that need label-lists L-1 to L-7, and a split (Q-130). Marks are visible
+  to the team, as Q-85's proposal (a).
