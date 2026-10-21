@@ -219,15 +219,7 @@ async def test_rejected_and_unverified_accounts_are_decided_by_an_administrator(
             await _login_error(accounts, email("hal.reject"))
         ).code is ErrorCode.ACCOUNT_DISABLED
 
-        # Approval cannot substitute for proof that the person owns the email.
-        with pytest.raises(DmwError) as unverified:
-            await accounts.users.approve(
-                principal_of(administrator), pending[email("ivy.vouched")].id
-            )
-        assert unverified.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
-        await accounts.registration.confirm_verification(
-            token_in(await last_email(accounts, EmailTemplate.EMAIL_VERIFICATION))
-        )
+        # The server sends no mail, so nobody can verify: the administrator vouches.
         approved = await accounts.users.approve(
             principal_of(administrator), pending[email("ivy.vouched")].id
         )

@@ -206,6 +206,7 @@ stateDiagram-v2
     pending_verification --> pending_approval: verify_email
     pending_verification --> active: verify_email (approval = none)
     pending_approval --> active: approve
+    pending_verification --> active: approve_unverified (sender = none only)
     pending_verification --> rejected: reject
     pending_approval --> rejected: reject
     active --> disabled: disable
@@ -451,8 +452,14 @@ an installation administrator decides whether their account may work.
   profile opt-in is enabled (off for existing and new users). New-registration mail has
   only the person's name, email and `/profile/accounts` link; no credentials or tokens.
   Approval and rejection mail the person through the existing background `EmailSender`.
-  `none` sends nothing; `resend` delivers when configured. Without delivery, users wait
-  until the operator configures mail; administrators cannot vouch for unverified emails.
+  `none` sends nothing; `resend` delivers when configured. Without delivery nobody can
+  verify an email, so an administrator approves an unverified account directly
+  (`approve_unverified`, `pending_verification → active`; the same `approve` action, the
+  service picks the event). The service allows it only while the sender is `none`
+  (`EmailOutbox.delivers` is false); with `resend` the person must verify first and
+  approval of an unverified account is `illegal_state_transition`. The account history
+  records it with the administrator as actor. Built provisionally, awaiting acceptance: it
+  decides who may activate accounts.
 - Web: Pending accounts at `/profile/accounts`, profile notification toggle, and
   `/waiting-for-approval`. A correct password for a pending account leads to the waiting
   page without issuing a session. Product APIs, connectors and scoped tokens still require

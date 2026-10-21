@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { readRegistrationStatus } from "../../api/accountsApi";
 import {
   approveAccount,
   listPendingAccounts,
@@ -15,12 +16,16 @@ import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 
 /**
  * `/profile/accounts` (administrators): registrations waiting for a decision (Q-36). An
- * unconfirmed email must be verified before approval.
+ * unconfirmed email must be verified before approval, unless the server sends no mail: then
+ * nobody can verify and the administrator approves it as it is.
  */
 export default function AccountApprovalsPage() {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listPendingAccounts(signal), []);
   const { state, reload } = useLoad(load);
+  const loadRegistrationStatus = useCallback((signal: AbortSignal) => readRegistrationStatus(signal), []);
+  const { state: registrationStatus } = useLoad(loadRegistrationStatus);
+  const approvesUnverified = registrationStatus.status === "loaded" && !registrationStatus.value.emailDelivery;
 
   return (
     <div className="app-card w-full max-w-2xl space-y-4 p-6 shadow-sm">
@@ -33,7 +38,12 @@ export default function AccountApprovalsPage() {
       {state.status === "loaded" && state.value.length > 0 ? (
         <ul className="app-divide-y">
           {state.value.map((account) => (
-            <PendingAccountRow key={account.userId} account={account} onDecided={reload} />
+            <PendingAccountRow
+              key={account.userId}
+              account={account}
+              approvesUnverified={approvesUnverified}
+              onDecided={reload}
+            />
           ))}
         </ul>
       ) : null}
@@ -41,7 +51,15 @@ export default function AccountApprovalsPage() {
   );
 }
 
-function PendingAccountRow({ account, onDecided }: { account: PendingAccount; onDecided: () => void }) {
+function PendingAccountRow({
+  account,
+  approvesUnverified,
+  onDecided,
+}: {
+  account: PendingAccount;
+  approvesUnverified: boolean;
+  onDecided: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
   const decide = (decision: (userId: string) => Promise<PendingAccount>) => {
@@ -67,7 +85,7 @@ function PendingAccountRow({ account, onDecided }: { account: PendingAccount; on
           <AppButton
             size="sm"
             variant="primary"
-            disabled={state.status === "submitting" || account.state !== "pending_approval"}
+            disabled={state.status === "submitting" || (account.state !== "pending_approval" && !approvesUnverified)}
             onClick={() => {
               decide(approveAccount);
             }}

@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule, Project, User
+    from dmw.accounts import AccountsModule, EmailSender, Project, User
     from dmw.kernel.config import DmwSettings
 
 TEST_MONGO_URL: Final = os.environ.get("DMW_TEST_MONGO_URL")
@@ -139,6 +139,7 @@ async def open_test_accounts(
     *,
     database_prefix: str = TEST_DATABASE_PREFIX,
     extra_configuration: str = "",
+    email_sender: EmailSender | None = None,
 ) -> AsyncIterator[AccountsModule]:
     """The accounts module on a fresh test database, its storage ready, dropped afterwards.
     `extra_configuration` is TOML inside `[accounts]` (see `accounts_test_settings`)."""
@@ -153,6 +154,7 @@ async def open_test_accounts(
                 connector_hub=settings.threads.connector_hub,
                 clock=clock,
                 events=EventBus(),
+                email_sender=email_sender,
                 curatable_item_kinds=TEST_CURATABLE_ITEM_KINDS,
             )
             await module.ensure_storage_ready()

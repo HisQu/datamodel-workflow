@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -15,6 +16,7 @@ from dmw.accounts import (
     InvitedMembership,
     PasswordCredentials,
     ProjectRole,
+    SecretToken,
     SessionTransport,
 )
 from dmw.accounts.domain.users import ACCOUNT_STATE_MACHINE, AccountEvent
@@ -34,7 +36,7 @@ from tests.accounts.support import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from dmw.accounts import AccountsModule
+    from dmw.accounts import AccountsModule, RenderedEmail, User
     from tests.accounts.support import ControlledClock
 
 
@@ -55,6 +57,20 @@ def test_account_state_machine_requires_verification_before_approval() -> None:
     ]:
         with pytest.raises(DmwError):
             ACCOUNT_STATE_MACHINE.apply(state, AccountEvent.APPROVE)
+    assert (
+        ACCOUNT_STATE_MACHINE.apply(
+            AccountState.PENDING_VERIFICATION, AccountEvent.APPROVE_UNVERIFIED
+        )
+        is AccountState.ACTIVE
+    )
+    for state in [
+        AccountState.PENDING_APPROVAL,
+        AccountState.ACTIVE,
+        AccountState.REJECTED,
+        AccountState.DISABLED,
+    ]:
+        with pytest.raises(DmwError):
+            ACCOUNT_STATE_MACHINE.apply(state, AccountEvent.APPROVE_UNVERIFIED)
     assert (
         ACCOUNT_STATE_MACHINE.apply(AccountState.PENDING_APPROVAL, AccountEvent.REJECT)
         is AccountState.REJECTED
@@ -258,3 +274,84 @@ async def test_review_mail_reaches_every_opted_in_active_administrator(
             if mail.template is EmailTemplate.SIGN_UP_REVIEW
         ]
         assert {mail.to for mail in reviews} == expected
+
+
+class _DeliveringSender:
+    """Stands in for Resend: a sender whose mail really leaves the server."""
+
+    delivers = True
+
+    def __init__(self) -> None:
+        self.recorded: list[RenderedEmail] = []
+
+    async def send(self, email: RenderedEmail) -> None:
+        self.recorded.append(email)
+
+
+async def _invite_and_accept_only(accounts: AccountsModule, administrator: User) -> User:
+    issued = await accounts.invitations.invite(
+        principal_of(administrator),
+        InvitationTerms(
+            email=email("unverified.person"), account_role=AccountRole.MEMBER, membership=None
+        ),
+    )
+    accepted = await accounts.invitations.accept(
+        issued.acceptance_token, password=PASSWORD, display_name=DisplayName("Unverified Person")
+    )
+    assert accepted.user.state is AccountState.PENDING_VERIFICATION
+    return accepted.user
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_without_mail_an_administrator_approves_an_unverified_account(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    async with open_test_accounts(tmp_path, clock) as accounts:
+        administrator = await set_up_administrator(accounts)
+        principal = principal_of(administrator)
+        invited = await _invite_and_accept_only(accounts, administrator)
+        assert invited in await accounts.users.list_pending(principal)
+        approved = await accounts.users.approve(principal, invited.id)
+        assert approved.state is AccountState.ACTIVE
+        await accounts.sessions.log_in_with_password(
+            PasswordCredentials(email=approved.email, password=PASSWORD),
+            SessionTransport.BEARER,
+            client_address=CLIENT_ADDRESS,
+        )
+        history = [
+            event
+            for event in await accounts.permission_history.account_history(principal)
+            if event.user_id == invited.id.value
+        ]
+        assert (history[-1].previous_state, history[-1].state) == (
+            AccountState.PENDING_VERIFICATION,
+            AccountState.ACTIVE,
+        )
+        assert history[-1].actor == administrator.id.value
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_with_mail_an_unverified_account_must_verify_before_approval(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    sender = _DeliveringSender()
+    async with open_test_accounts(tmp_path, clock, email_sender=sender) as accounts:
+        administrator = await set_up_administrator(accounts)
+        principal = principal_of(administrator)
+        invited = await _invite_and_accept_only(accounts, administrator)
+        with pytest.raises(DmwError) as refused:
+            await accounts.users.approve(principal, invited.id)
+        assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+        await accounts.email_outbox.wait_until_sent()
+        link = next(
+            mail.link
+            for mail in sender.recorded
+            if mail.template is EmailTemplate.EMAIL_VERIFICATION
+        )
+        verified = await accounts.registration.confirm_verification(
+            SecretToken(parse_qs(urlsplit(link).query)["token"][0])
+        )
+        approved = await accounts.users.approve(principal, verified.id)
+        assert approved.state is AccountState.ACTIVE

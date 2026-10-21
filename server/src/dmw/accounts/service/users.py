@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.permissions import Action, InstallationResource
-from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, AccountEvent
+from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, AccountEvent, AccountState
 from dmw.accounts.email.messages import EmailTemplate
 from dmw.accounts.service.email_links import SIGN_IN_PAGE
 from dmw.accounts.service.failures import apply_account_event, existing_user
@@ -59,13 +59,26 @@ class UserAdministrationService:
         return await self._users.list_all()
 
     async def list_pending(self, principal: Principal) -> list[User]:
-        """Pending registrations, oldest first. Approval still requires a verified email."""
+        """Pending registrations, oldest first. Approval needs a verified email, unless the
+        server sends no mail."""
         await self._require_administrator(principal)
         return await self._users.list_in_states(PENDING_ACCOUNT_STATES)
 
     async def approve(self, principal: Principal, user_id: UserId) -> User:
+        """Approve a verified registration. Where the server sends no mail, an account
+        whose email is still unverified can be approved too (it never could verify);
+        with mail configured it must verify first and this raises the transition error.
+        Built provisionally, awaiting acceptance: it decides who may activate accounts."""
         await self._require_administrator(principal)
-        approved = await self._apply(principal, user_id, AccountEvent.APPROVE)
+        user = await existing_user(self._users, user_id)
+        unverified_without_mail = (
+            user.state is AccountState.PENDING_VERIFICATION and not self._outbox.delivers
+        )
+        approved = await self._apply(
+            principal,
+            user,
+            AccountEvent.APPROVE_UNVERIFIED if unverified_without_mail else AccountEvent.APPROVE,
+        )
         self._outbox.submit(
             account_email(approved, EmailTemplate.ACCOUNT_APPROVED, self._links.page(SIGN_IN_PAGE))
         )
@@ -73,7 +86,7 @@ class UserAdministrationService:
 
     async def reject(self, principal: Principal, user_id: UserId) -> User:
         await self._require_administrator(principal)
-        rejected = await self._apply(principal, user_id, AccountEvent.REJECT)
+        rejected = await self._apply_to_user_id(principal, user_id, AccountEvent.REJECT)
         self._outbox.submit(
             account_email(rejected, EmailTemplate.ACCOUNT_REJECTED, self._links.page(SIGN_IN_PAGE))
         )
@@ -88,19 +101,23 @@ class UserAdministrationService:
                 "You may not disable your own account.",
                 details={"action": Action.MANAGE_ACCOUNTS.value, "reason": "own_account"},
             )
-        disabled = await self._apply(principal, user_id, AccountEvent.DISABLE)
+        disabled = await self._apply_to_user_id(principal, user_id, AccountEvent.DISABLE)
         await self._sessions.revoke_all_of(user_id)
         return disabled
 
     async def enable(self, principal: Principal, user_id: UserId) -> User:
         await self._require_administrator(principal)
-        return await self._apply(principal, user_id, AccountEvent.ENABLE)
+        return await self._apply_to_user_id(principal, user_id, AccountEvent.ENABLE)
 
     async def _require_administrator(self, principal: Principal) -> None:
         await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
 
-    async def _apply(self, principal: Principal, user_id: UserId, event: AccountEvent) -> User:
-        user = await existing_user(self._users, user_id)
+    async def _apply_to_user_id(
+        self, principal: Principal, user_id: UserId, event: AccountEvent
+    ) -> User:
+        return await self._apply(principal, await existing_user(self._users, user_id), event)
+
+    async def _apply(self, principal: Principal, user: User, event: AccountEvent) -> User:
         changed = await apply_account_event(self._users, user, event)
         await self._history.account_changed(changed, user.state, actor=principal.user_id)
         return changed

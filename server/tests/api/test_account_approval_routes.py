@@ -25,6 +25,22 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 
+def test_without_mail_an_administrator_approves_an_unverified_invited_account(
+    tmp_path: Path,
+) -> None:
+    with _open_client(tmp_path) as client:
+        _set_up_administrator(client)
+        token = _log_in_with_bearer(client, ADMINISTRATOR_EMAIL)
+        accepted = _accept(client, _invite(client, token, MEMBER_EMAIL))
+        assert accepted.json()["user"]["state"] == "pending_verification"
+        approved = client.post(
+            f"/api/accounts/users/{accepted.json()['user']['id']}/approve", headers=_bearer(token)
+        )
+        assert approved.status_code == 200
+        assert approved.json()["state"] == "active"
+        assert _log_in_with_bearer(client, MEMBER_EMAIL)
+
+
 def test_pending_accounts_have_no_product_session_and_only_installation_admin_can_approve(
     tmp_path: Path,
 ) -> None:
@@ -35,12 +51,6 @@ def test_pending_accounts_have_no_product_session_and_only_installation_admin_ca
         assert accepted.status_code == 201
         assert accepted.json()["user"]["state"] == "pending_verification"
         user_id = accepted.json()["user"]["id"]
-        assert (
-            client.post(
-                f"/api/accounts/users/{user_id}/approve", headers=_bearer(token)
-            ).status_code
-            == 409
-        )
         login = client.post(
             "/api/accounts/sessions",
             json={"email": MEMBER_EMAIL, "password": PASSWORD.plaintext, "transport": "cookie"},

@@ -41,6 +41,9 @@ class AccountEvent(StrEnum):
     VERIFY_EMAIL_OPEN = "verify_email_open"
     """As `VERIFY_EMAIL`, where self-registration needs no approval."""
     APPROVE = "approve"
+    APPROVE_UNVERIFIED = "approve_unverified"
+    """An administrator vouches for an email nobody can verify. Allowed only where the
+    server sends no mail (`accounts.email.sender = "none"`); the service enforces that."""
     REJECT = "reject"
     DISABLE = "disable"
     ENABLE = "enable"
@@ -58,6 +61,9 @@ ACCOUNT_STATE_MACHINE: Final = StateMachine[AccountState, AccountEvent](
             AccountState.PENDING_VERIFICATION, AccountEvent.VERIFY_EMAIL_OPEN, AccountState.ACTIVE
         ),
         Transition(AccountState.PENDING_APPROVAL, AccountEvent.APPROVE, AccountState.ACTIVE),
+        Transition(
+            AccountState.PENDING_VERIFICATION, AccountEvent.APPROVE_UNVERIFIED, AccountState.ACTIVE
+        ),
         Transition(AccountState.PENDING_VERIFICATION, AccountEvent.REJECT, AccountState.REJECTED),
         Transition(AccountState.PENDING_APPROVAL, AccountEvent.REJECT, AccountState.REJECTED),
         Transition(AccountState.ACTIVE, AccountEvent.DISABLE, AccountState.DISABLED),
