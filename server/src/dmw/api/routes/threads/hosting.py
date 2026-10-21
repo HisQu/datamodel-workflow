@@ -9,9 +9,10 @@ annotations at runtime.
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 
 from dmw.accounts import Action, ProjectResource
+from dmw.api.resources import application_resources
 from dmw.api.routes.accounts.dependencies import AUTHENTICATED_ROUTE_RESPONSES
 from dmw.api.routes.threads.bodies import (
     AcceptForkOfferBody,
@@ -178,16 +179,19 @@ async def list_incoming_host_offers(caller: Caller) -> list[IncomingHostOfferBod
     responses=THREAD_RESPONSES,
 )
 async def list_route_options(
-    thread_id: str, connector_id: Annotated[str, Query()], caller: Caller
+    thread_id: str, connector_id: Annotated[str, Query()], caller: Caller, request: Request
 ) -> RouteOptionsBody:
     """For choosing the Thread's default route before it goes live (Q-63): every
     capability with the source of its value, and per turn how each requirement was decided
     and what is missing or unknown (capabilities.md CAP-3)."""
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    connector = ConnectorId.parse(connector_id)
     listing = await caller.threads.route_options.for_thread(
-        thread.thread_id, ConnectorId.parse(connector_id), caller.principal.user_id
+        thread.thread_id, connector, caller.principal.user_id
     )
-    return RouteOptionsBody.of(listing, caller.threads.route_options.vocabulary)
+    server_keys = application_resources(request).server_keys
+    host_pays = await server_keys.host_pays_routes(connector) if server_keys else frozenset()
+    return RouteOptionsBody.of(listing, caller.threads.route_options.vocabulary, host_pays)
 
 
 @hosting_router.post(

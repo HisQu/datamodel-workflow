@@ -15,6 +15,7 @@ const KNOWN: RouteOption = {
     { stepKey: "annotate", requirements: [], gaps: [] },
   ],
   runsEveryTurn: true,
+  hostPaysAllowed: false,
 };
 
 const UNLISTED: RouteOption = {
@@ -35,6 +36,7 @@ const UNLISTED: RouteOption = {
     },
   ],
   runsEveryTurn: false,
+  hostPaysAllowed: false,
 };
 
 describe("how a route fits the Thread's turns (Q-63)", () => {
@@ -108,8 +110,8 @@ describe("the fallback routes Go live… keeps (Q-93, Q-96)", () => {
 
   it("changes the settings only when the route, profile or fallbacks differ", () => {
     const settings = { route: claude, permission_profile: "dmw_tools_only", fallback_routes: [] } as unknown as ThreadSettings;
-    expect(settingsWithChoice(settings, { connectorId: "c", route: claude, permissionProfile: "dmw_tools_only", fallbackRoutes: [], dropsDefaultReplyTools: false })).toBeNull();
-    expect(settingsWithChoice(settings, { connectorId: "c", route: claude, permissionProfile: "dmw_tools_only", fallbackRoutes: [codex, kisski], dropsDefaultReplyTools: false })).toMatchObject({
+    expect(settingsWithChoice(settings, { connectorId: "c", route: claude, permissionProfile: "dmw_tools_only", fallbackRoutes: [], dropsDefaultReplyTools: false, hostPaysServerKeys: false })).toBeNull();
+    expect(settingsWithChoice(settings, { connectorId: "c", route: claude, permissionProfile: "dmw_tools_only", fallbackRoutes: [codex, kisski], dropsDefaultReplyTools: false, hostPaysServerKeys: false })).toMatchObject({
       route: claude,
       fallback_routes: [codex, kisski],
     });
@@ -134,7 +136,7 @@ describe("the memory tools a new Thread's replies start with", () => {
   const stepGap: RouteOption = { ...textOnly, fits: [{ stepKey: "annotate", requirements: [], gaps: [{ capability: "tools", known: "no" }] }] };
   const claude: TurnRoute = { kind: "agent", agent_id: "claude-code", model_id: null };
   const settings = (dmw: string[]) => ({ route: null, permission_profile: "dmw_tools_only", fallback_routes: [], reply_tools: { dmw, skill_servers: [], agent_skills: [] } }) as unknown as ThreadSettings;
-  const choice = { connectorId: "c", route: textOnly.route, permissionProfile: "dmw_tools_only", fallbackRoutes: [], dropsDefaultReplyTools: true } as const;
+  const choice = { connectorId: "c", route: textOnly.route, permissionProfile: "dmw_tools_only", fallbackRoutes: [], dropsDefaultReplyTools: true, hostPaysServerKeys: false } as const;
 
   it("recognises only the defaults, never an empty or a widened list", () => {
     expect(hasOnlyDefaultReplyTools(["search_memories", "read_memories"])).toBe(true);
@@ -160,5 +162,22 @@ describe("the memory tools a new Thread's replies start with", () => {
     const keeps = { ...choice, route: claude, dropsDefaultReplyTools: false };
     expect(settingsWithChoice(settings(["search_memories", "read_memories"]), keeps)).toMatchObject({ reply_tools: { dmw: ["search_memories", "read_memories"] } });
     expect(settingsWithChoice(settings(["read_memories", "save_memory"]), choice)).toMatchObject({ reply_tools: { dmw: ["read_memories", "save_memory"] } });
+  });
+});
+
+describe("the host-pays switch of a server route (ADR-0023)", () => {
+  const kisski: TurnRoute = { kind: "api_key", route_id: "kisski", model_id: "fictional-model" };
+  const settings = (hostPays: boolean) => ({ route: kisski, permission_profile: "server_dmw_tools", fallback_routes: [], host_pays_server_keys: hostPays, reply_tools: { dmw: [], skill_servers: [], agent_skills: [] } }) as unknown as ThreadSettings;
+  const choice = { connectorId: "c", route: kisski, permissionProfile: "server_dmw_tools", fallbackRoutes: [], dropsDefaultReplyTools: false } as const;
+
+  it("changes the settings when the host turns it on or off, and only then", () => {
+    expect(settingsWithChoice(settings(false), { ...choice, hostPaysServerKeys: false })).toBeNull();
+    expect(settingsWithChoice(settings(false), { ...choice, hostPaysServerKeys: true })).toMatchObject({ host_pays_server_keys: true });
+    expect(settingsWithChoice(settings(true), { ...choice, hostPaysServerKeys: false })).toMatchObject({ host_pays_server_keys: false });
+  });
+
+  it("treats a Thread whose settings never named it as off", () => {
+    const older = { ...settings(false), host_pays_server_keys: undefined } as unknown as ThreadSettings;
+    expect(settingsWithChoice(older, { ...choice, hostPaysServerKeys: false })).toBeNull();
   });
 });

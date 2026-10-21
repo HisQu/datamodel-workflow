@@ -151,6 +151,13 @@ Each usage record carries `payer` (`kind`, `user_id`, `grant_id`); connectors le
 host's grant unless both the key and the Thread allow it (Johannes, 2026-10-21: host-pays
 is against many providers' terms and risks a ban).
 
+**The switch.** The host turns `host_pays_server_keys` on in the Go live… form (the same
+form that picks the route). The form shows the switch, with a warning to check the
+provider's terms, only when the chosen route is a route of a server host whose key an
+administrator marked `host_pays_allowed`. `GET /threads/{t}/route-options` carries that
+fact per route as `host_pays_allowed` (false for a connector's own routes), so the web
+app asks no administrator endpoint. Choosing another route turns the setting off.
+
 ## PR-7 · The tool loop in GTA
 
 `completion.tool_loop` (GTA contract 1.2.0) takes a route, a completion request with the

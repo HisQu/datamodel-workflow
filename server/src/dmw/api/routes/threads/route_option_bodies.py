@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Literal, Self
 from pydantic import BaseModel, ConfigDict
 
 from dmw.threads import (
+    ApiKeyRoute,
     CapabilityClaim,
     CapabilitySource,
     RequirementBasis,
@@ -99,9 +100,14 @@ class RouteOptionBody(_Body):
     capabilities: list[ResolvedCapabilityBody]
     fits: list[TurnFitBody]
     runs_every_turn: bool
+    host_pays_allowed: bool
+    """A server route whose key lets a Thread's host pay for other participants' turns
+    (ADR-0023); always false for a connector's own routes."""
 
     @classmethod
-    def of(cls, option: RouteOption, vocabulary: CapabilityVocabulary) -> Self:
+    def of(
+        cls, option: RouteOption, vocabulary: CapabilityVocabulary, host_pays_routes: frozenset[str]
+    ) -> Self:
         known = option.capabilities
         return cls(
             route=option.route,
@@ -127,6 +133,8 @@ class RouteOptionBody(_Body):
                 for fit in option.fits
             ],
             runs_every_turn=option.runs_every_turn,
+            host_pays_allowed=isinstance(option.route, ApiKeyRoute)
+            and option.route.route_id in host_pays_routes,
         )
 
 
@@ -141,10 +149,18 @@ class RouteOptionsBody(_Body):
     profile whose `item_tools_workspace` opens it (Q-81)."""
 
     @classmethod
-    def of(cls, listing: RouteOptionListing, vocabulary: CapabilityVocabulary) -> Self:
+    def of(
+        cls,
+        listing: RouteOptionListing,
+        vocabulary: CapabilityVocabulary,
+        host_pays_routes: frozenset[str],
+    ) -> Self:
         return cls(
             report_received_at=listing.report_received_at,
             overrides_used=list(listing.overrides_used),
             workspace_file_steps=list(listing.workspace_file_steps),
-            options=[RouteOptionBody.of(option, vocabulary) for option in listing.options],
+            options=[
+                RouteOptionBody.of(option, vocabulary, host_pays_routes)
+                for option in listing.options
+            ],
         )

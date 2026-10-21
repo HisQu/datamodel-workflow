@@ -3147,27 +3147,6 @@ export interface components {
             key: string;
         };
         /**
-         * AgentSetupKind
-         * @description Whose configuration an agent turn starts with (agent-profiles.md AP-1).
-         * @enum {string}
-         */
-        AgentSetupKind: "extend" | "dmw_only";
-        /**
-         * AgentSetupRecord
-         * @description What an agent turn ran with (agent-profiles.md AP-3), written by the connector.
-         */
-        AgentSetupRecord: {
-            setup: components["schemas"]["AgentSetupKind"];
-            /** @description `null` for `dmw_only`, and for an agent whose setup the connector cannot inspect. */
-            personal_layer: components["schemas"]["PersonalLayerRecord"] | null;
-            dmw_layer: components["schemas"]["DmwLayerRecord"];
-            /**
-             * Setup Digest
-             * @description Over both layers: "same setup?" between two runs is digest equality.
-             */
-            setup_digest: string;
-        };
-        /**
          * AgentStatus
          * @enum {string}
          */
@@ -5092,27 +5071,6 @@ export interface components {
             /** Reason */
             reason: string;
         };
-        /** DmwLayerRecord */
-        DmwLayerRecord: {
-            /**
-             * Instructions Sha256
-             * @description The DMW instructions file in the session folder; `null` in a named workspace, where
-             *     the connector writes nothing (AP-2).
-             */
-            instructions_sha256: string | null;
-            /** Skills */
-            skills: components["schemas"]["DmwSkillRecord"][];
-            skills_offered_by: components["schemas"]["SkillDelivery"];
-        };
-        /** DmwSkillRecord */
-        DmwSkillRecord: {
-            /** Name */
-            name: string;
-            /** Version */
-            version: string;
-            /** Sha256 */
-            sha256: string;
-        };
         /** DmwToolBody */
         DmwToolBody: {
             /** Name */
@@ -6964,11 +6922,6 @@ export interface components {
          * @enum {string}
          */
         MemoryState: "proposed" | "active" | "stale" | "retired" | "discarded";
-        /**
-         * MemoryUse
-         * @enum {string}
-         */
-        MemoryUse: "on" | "off";
         Mention: components["schemas"]["UserMention"] | components["schemas"]["AgentMention"] | components["schemas"]["EntryMention"];
         /** MergeFactsBody */
         MergeFactsBody: {
@@ -7334,76 +7287,6 @@ export interface components {
              * @description None if the account no longer exists.
              */
             display_name: string | null;
-        };
-        /** PersonalInstructionFile */
-        PersonalInstructionFile: {
-            /**
-             * Scope
-             * @constant
-             */
-            scope: "user";
-            /** Sha256 */
-            sha256: string;
-            /** Bytes */
-            bytes: number;
-        };
-        /**
-         * PersonalLayerRecord
-         * @description The user's own setup in an `extend` turn, by names, counts and digests; never
-         *     content, paths or configuration values (agent-profiles.md AP-3).
-         */
-        PersonalLayerRecord: {
-            /** Instruction Files */
-            instruction_files: components["schemas"]["PersonalInstructionFile"][];
-            /** Skills */
-            skills: components["schemas"]["PersonalSkill"][];
-            /** Mcp Servers */
-            mcp_servers: components["schemas"]["PersonalServer"][];
-            /** Plugins */
-            plugins: components["schemas"]["PersonalPlugin"][];
-            /**
-             * Hooks
-             * @description Hooks per event.
-             */
-            hooks: {
-                [key: string]: number;
-            };
-            memory_read: components["schemas"]["MemoryUse"];
-            /**
-             * Memory Write
-             * @description Always off in DMW turns (AP-4).
-             * @constant
-             */
-            memory_write: "off";
-        };
-        /** PersonalPlugin */
-        PersonalPlugin: {
-            /** Name */
-            name: string;
-            /** Version */
-            version: string | null;
-            /** Loaded */
-            loaded: boolean;
-        };
-        /** PersonalServer */
-        PersonalServer: {
-            /** Name */
-            name: string;
-            /**
-             * Loaded
-             * @description `false` when it was not ticked (or the user switched it off) and so did not load.
-             */
-            loaded: boolean;
-        };
-        /** PersonalSkill */
-        PersonalSkill: {
-            /** Name */
-            name: string;
-            /**
-             * Sha256
-             * @description Of the skill's `SKILL.md`.
-             */
-            sha256: string;
         };
         /**
          * PinnedExamples
@@ -8244,8 +8127,6 @@ export interface components {
             };
             /** Client Request Id */
             client_request_id: string;
-            /** @default extend */
-            agent_setup: components["schemas"]["AgentSetupKind"];
         };
         /** RequirementBasis */
         RequirementBasis: {
@@ -9020,12 +8901,6 @@ export interface components {
             body: string;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
         };
-        /**
-         * SkillDelivery
-         * @description How DMW's skills reached the agent (processes.md P-10).
-         * @enum {string}
-         */
-        SkillDelivery: "mcp" | "folder";
         /** SkillUse */
         SkillUse: {
             /** Skill */
@@ -9835,12 +9710,6 @@ export interface components {
              * @default false
              */
             host_pays_server_keys: boolean;
-            /**
-             * @description `dmw_only`: the host's agent runs every turn of the Thread with DMW's own folder, not
-             *     the host's own setup (agent-profiles.md AP-6, "DMW only"). Batch items always do.
-             * @default extend
-             */
-            agent_setup: components["schemas"]["AgentSetupKind"];
         };
         /**
          * ThreadStartedPayload
@@ -10487,11 +10356,6 @@ export interface components {
              * @enum {string}
              */
             reported_by: "connector" | "server";
-            /**
-             * @description What the agent ran with, by names and digests (agent-profiles.md AP-3); `None` for
-             *     API-key turns, server-written results and turns before it was recorded.
-             */
-            agent_setup?: components["schemas"]["AgentSetupRecord"] | null;
         };
         /** TurnFitBody */
         TurnFitBody: {
@@ -10574,11 +10438,6 @@ export interface components {
             next_route?: (components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"]) | null;
             /** @description What the route was matched on (CAP-3); `None` in turns before capability facts. */
             capabilities?: components["schemas"]["TurnCapabilityBasis"] | null;
-            /**
-             * @description `dmw_only` when the turn must not use the host's own agent setup (AP-6).
-             * @default extend
-             */
-            agent_setup: components["schemas"]["AgentSetupKind"];
         };
         /**
          * TurnSkill

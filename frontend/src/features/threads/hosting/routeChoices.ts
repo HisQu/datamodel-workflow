@@ -30,6 +30,8 @@ export interface HostingChoice {
   readonly fallbackRoutes: readonly TurnRoute[];
   /** The route has no tools, so the Thread's default memory tools come off its reply tools (memory.md MEM-3). */
   readonly dropsDefaultReplyTools: boolean;
+  /** The host pays for other participants' turns on this server key (only where it allows it; ADR-0023). */
+  readonly hostPaysServerKeys: boolean;
 }
 
 /** The memory tools a new Thread's reply turns get by default (the server's `MEMORY_REPLY_TOOLS`). */
@@ -49,6 +51,7 @@ export function settingsWithChoice(settings: ThreadSettings, choice: HostingChoi
   const dropsTools = choice.dropsDefaultReplyTools && hasOnlyDefaultReplyTools(settings.reply_tools.dmw);
   const unchanged =
     !dropsTools &&
+    (settings.host_pays_server_keys ?? false) === choice.hostPaysServerKeys &&
     sameRoute(settings.route, choice.route) &&
     settings.permission_profile === choice.permissionProfile &&
     JSON.stringify(settings.fallback_routes ?? []) === JSON.stringify(fallbackRoutes);
@@ -59,6 +62,7 @@ export function settingsWithChoice(settings: ThreadSettings, choice: HostingChoi
     route: choice.route,
     permission_profile: choice.permissionProfile,
     fallback_routes: fallbackRoutes as ThreadSettings["fallback_routes"],
+    host_pays_server_keys: choice.hostPaysServerKeys,
     reply_tools: dropsTools ? { ...settings.reply_tools, dmw: [] } : settings.reply_tools,
   };
 }

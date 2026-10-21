@@ -25,6 +25,7 @@ const OPTION: RouteOption = {
     },
   ],
   runsEveryTurn: false,
+  hostPaysAllowed: false,
 };
 
 describe("capabilities a team could assert for a route (CAP-4)", () => {

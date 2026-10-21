@@ -347,6 +347,31 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
             world.thread_body, client, headers, world.project_id, "fictional-model"
         )
         _attach(client, headers, thread_id, host_id)
+
+        # The route picker tells a Thread's host whether this key lets them pay for others.
+        def pays_for_others() -> object:
+            options = _ok(
+                client.get(
+                    f"/api/threads/{thread_id}/route-options",
+                    params={"connector_id": host_id},
+                    headers=headers,
+                )
+            )
+            return {
+                at(option, "route", "route_id"): at(option, "host_pays_allowed")
+                for option in each(options, "options")
+            }
+
+        assert pays_for_others() == {ROUTE: False}
+        _ok(
+            client.put(
+                f"/api/server-keys/keys/{key['key_id']}",
+                json={"trial_allowed": False, "host_pays_allowed": True},
+                headers=headers,
+            )
+        )
+        assert pays_for_others() == {ROUTE: True}
+
         result = at(
             _until(
                 lambda: _finished(client, headers, thread_id),

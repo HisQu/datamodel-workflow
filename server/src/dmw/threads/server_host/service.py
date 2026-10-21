@@ -318,6 +318,18 @@ class ServerKeys:
     async def list_keys(self) -> list[StoredServerKey]:
         return await self._keys.list_all()
 
+    async def host_pays_routes(self, connector_id: ConnectorId) -> frozenset[str]:
+        """The routes of the server host `connector_id` on which a Thread's host may pay for
+        other participants: the active keys an administrator allowed it for (ADR-0023).
+        Empty for any other connector."""
+        if not self.available or await self._grants.of_connector(connector_id.value) is None:
+            return frozenset()
+        return frozenset(
+            key.route_id
+            for key in await self._keys.list_all()
+            if key.state is KeyState.ACTIVE and key.host_pays_allowed
+        )
+
     async def add_key(  # noqa: PLR0913 - the fields of one key
         self,
         *,

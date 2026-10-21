@@ -478,27 +478,6 @@
     "agent": "Agent",
     "agentOnly": "agent {{agent}}",
     "agentRoute": "agent {{agent}}, {{model}}",
-    "agentSetup": {
-      "counts": "{{skills}} personal skills, {{servers}} MCP servers, {{files}} instruction files",
-      "digest": "Setup digest",
-      "dmw_only": "Ran with DMW only",
-      "extend": "Ran with your setup + DMW",
-      "hooks": "Hooks",
-      "memory": "Agent memory",
-      "memoryRead": "read: {{read}}, saving: off",
-      "memoryStates": {
-        "off": "off",
-        "on": "on"
-      },
-      "personalSkills": "Personal skills",
-      "plugins": "Plugins",
-      "serverLoaded": "{{name}} (loaded)",
-      "serverOff": "{{name}} (not ticked, off)",
-      "servers": "MCP servers",
-      "title": "Agent setup",
-      "tryDmwOnly": "Try with DMW only",
-      "tryDmwOnlyHelp": "Runs this again without your own instructions, skills, MCP servers and plugins, to see whether they caused the failure."
-    },
     "answers": "Answers request",
     "apiRoute": "API {{route}}, {{model}}",
     "askedAgent": "Asked the agent: {{what}}",
