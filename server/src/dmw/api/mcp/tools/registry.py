@@ -41,7 +41,10 @@ from dmw.api.mcp.tools.threads import ReadThreadEntries, SearchThreads
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from pydantic import JsonValue
+
     from dmw.api.mcp.tool_framework import McpTool
+    from dmw.threads import ToolCallLine
 
 MCP_TOOLS: Final[Mapping[str, McpTool]] = MappingProxyType(
     {
@@ -82,3 +85,11 @@ MCP_TOOLS: Final[Mapping[str, McpTool]] = MappingProxyType(
         )
     }
 )
+
+
+def call_line(
+    tool: str, arguments: dict[str, JsonValue], result_summary: dict[str, JsonValue]
+) -> ToolCallLine | None:
+    """A recorded call's line from its tool; `None` for a tool this server doesn't have."""
+    found = MCP_TOOLS.get(tool)
+    return None if found is None else found.summarize(arguments, result_summary)

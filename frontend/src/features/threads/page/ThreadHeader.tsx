@@ -9,6 +9,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { formatThreadEntryRef, parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import CopyReference from "../../../ui/content/CopyReference";
 import { routeLabel } from "../entries/routeLabels";
+import { parseToolCallDisplay, setToolCallDisplay, TOOL_CALL_DISPLAYS, useToolCallDisplay } from "../preferences/toolCallDisplay";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { ThreadDisplayStatus } from "../status/threadStatus";
 import ThreadSubjectLink from "./ThreadSubjectLink";
@@ -25,6 +26,7 @@ interface ThreadHeaderProps {
 export default function ThreadHeader({ status, connectorOnline, lastEntryNumber, actions }: ThreadHeaderProps) {
   const { t, i18n } = useTranslation();
   const { threadId, overview } = useThreadContext();
+  const toolCallDisplay = useToolCallDisplay(threadId);
   const imported = overview.importedExample;
   const parent = overview.parent === null ? null : parseThreadEntryRef(overview.parent);
 
@@ -56,7 +58,15 @@ export default function ThreadHeader({ status, connectorOnline, lastEntryNumber,
         </p>
       )}
       <ForkLinks threadId={threadId} />
-      <div className="flex flex-wrap items-center gap-2 pt-1">{actions}</div>
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        {actions}
+        <label className="app-text-muted ml-auto flex items-center gap-2 text-xs">
+          {t("threads.toolCalls.label")}
+          <select className="app-input app-select py-1 text-xs" value={toolCallDisplay} onChange={(event) => { setToolCallDisplay(parseToolCallDisplay(event.target.value), threadId); }}>
+            {TOOL_CALL_DISPLAYS.map((option) => <option key={option} value={option}>{t(`threads.toolCalls.${option}`)}</option>)}
+          </select>
+        </label>
+      </div>
     </header>
   );
 }

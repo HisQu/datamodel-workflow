@@ -42200,6 +42200,30 @@
         ],
         "title": "ThreadState"
       },
+      "ToolCallLine": {
+        "properties": {
+          "en": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "En"
+          },
+          "de": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "De"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "en",
+          "de"
+        ],
+        "title": "ToolCallLine",
+        "description": "A tool call in one plain line, what it did and what came back, in each UI language."
+      },
       "ToolCallPayload": {
         "properties": {
           "kind": {
@@ -42249,6 +42273,17 @@
           "duration_milliseconds": {
             "type": "integer",
             "title": "Duration Milliseconds"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolCallLine"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The tool's own line for a call that succeeded; absent on failures and older entries."
           }
         },
         "additionalProperties": false,

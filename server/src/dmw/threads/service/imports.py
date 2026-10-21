@@ -45,14 +45,14 @@ from dmw.threads.domain.recording_mapping import (
     version_references,
 )
 from dmw.threads.domain.recordings import ImportedExample
-from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload
+from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload, ToolCallPayload
 from dmw.threads.persistence.imports import stored_import
 from dmw.threads.persistence.threads import StoredThread
 from dmw.threads.service.log import EntryDraft
 from dmw.threads.service.outlines import current_workflow
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
     from datetime import datetime
 
     from pydantic import JsonValue
@@ -60,6 +60,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.recordings import RecordedThread
+    from dmw.threads.domain.turn_entries import ToolCallLine
     from dmw.threads.service.context import ServiceContext
     from dmw.threads.service.runner import LoadedThread
 
@@ -89,6 +90,9 @@ class ThreadImportRequest:
     change_sets: Mapping[str, ChangeSetId]
     """Recorded change set → the change set that replays it in this project."""
     actor: UserId
+    call_line: Callable[[str, dict[str, JsonValue], dict[str, JsonValue]], ToolCallLine | None]
+    """A tool's line for a call, from its tool, arguments and result summary: recordings
+    made before tools had lines get them, as a live call would."""
 
 
 @final
@@ -119,7 +123,10 @@ class ThreadImports:
                 return await self._context.runner.load(earlier)
         thread_id = earlier or ThreadId.generate()
         replacements = await self._replacements(request, thread_id)
-        entries = mapped_entries(recording, str(thread_id), replacements)
+        entries = tuple(
+            _with_call_line(entry, request.call_line)
+            for entry in mapped_entries(recording, str(thread_id), replacements)
+        )
         await self._require_resolvable(request, entries)
         await self._require_importable(request, entries)
         if await storage.imports.thread_of(request.project_id, example.recording_sha256) is None:
@@ -346,6 +353,23 @@ class ThreadImports:
                 last_entry_at=entries[0].at,
             )
         )
+
+
+def _with_call_line(
+    entry: ThreadEntry,
+    call_line: Callable[[str, dict[str, JsonValue], dict[str, JsonValue]], ToolCallLine | None],
+) -> ThreadEntry:
+    """A successful tool call recorded without a line gets its tool's line. The recording's
+    digest is taken before, so importing it again stays the same import."""
+    payload = entry.payload
+    if not isinstance(payload, ToolCallPayload) or payload.summary is not None:
+        return entry
+    if payload.outcome != "ok":  # a failure shows its problem, not a line
+        return entry
+    line = call_line(payload.tool, payload.arguments, payload.result_summary)
+    if line is None:
+        return entry
+    return entry.model_copy(update={"payload": payload.model_copy(update={"summary": line})})
 
 
 def _draft(entry: ThreadEntry) -> EntryDraft:

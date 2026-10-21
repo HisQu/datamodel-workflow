@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
 from dmw.api.routes.content.change_set_bodies import CheckRunBody
 from dmw.api.routes.content.project_bodies import (
     CreateItemBody,
@@ -70,6 +70,10 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
         "Each edit names the version it was based on; a newer version fails the call."
     )
     action: ClassVar[Action | None] = Action.PROPOSE_CHANGE
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en='Proposed change set "{title}" → {items} items',
+        de="Änderungssatz „{title}“ vorgeschlagen → {items} Elemente",
+    )
 
     @property
     @override
@@ -191,6 +195,10 @@ class RunChecks(TypedTool[RunChecksInput]):
         "Check a change set of this project: SHACL, competency questions and consistency."
     )
     action: ClassVar[Action | None] = Action.PROPOSE_CHANGE
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Ran the checks → {status}",
+        de="Prüfungen ausgeführt → {status}",
+    )
 
     @property
     @override
@@ -256,6 +264,10 @@ class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
         "and label. Invalid items are listed by index; nothing is recorded until all are valid."
     )
     action: ClassVar[Action | None] = None
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Submitted annotations → {accepted} accepted",
+        de="Annotationen eingereicht → {accepted} angenommen",
+    )
 
     @property
     @override
@@ -343,6 +355,10 @@ class SubmitInstanceData(TypedTool[SubmitInstanceDataInput]):
         "are listed by index; nothing is recorded until all are valid."
     )
     action: ClassVar[Action | None] = None
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Submitted instance data → {accepted} statements accepted, {triples} triples",
+        de="Instanzdaten eingereicht → {accepted} Aussagen angenommen, {triples} Tripel",
+    )
 
     @property
     @override

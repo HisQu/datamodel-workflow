@@ -27,5 +27,15 @@
     "serverKeys": "Server keys"
   },
   "reportIssue": "Report a problem",
+  "threadView": {
+    "condensed": "Condensed",
+    "condensedDescription": "Each turn’s calls fold into one line you can open.",
+    "detailed": "Detailed",
+    "detailedDescription": "Every call is listed with what it did.",
+    "hidden": "Hidden",
+    "hiddenDescription": "Only the agent’s messages and step results. A note shows how many calls ran.",
+    "title": "Thread view",
+    "toolCalls": "Tool calls"
+  },
   "title": "Profile"
 }

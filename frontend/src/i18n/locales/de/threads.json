@@ -417,8 +417,26 @@
     "withoutJust": "Oder ohne just, mit den Einstellungen des laufenden Connectors (dasselbe DMW_CONNECTOR_DATA_DIRECTORY):"
   },
   "toolCall": {
+    "failed": "{{tool}} fehlgeschlagen: {{reason}}",
+    "failureStatus": "Fehlgeschlagen",
+    "generic": "{{tool}} aufgerufen",
+    "input": "Eingabe",
+    "ok": "Erfolgreich",
+    "output": "Ausgabe",
     "read": "Gelesen: {{references}}",
     "summary": "Werkzeug {{tool}}: {{outcome}}, {{milliseconds}} ms"
+  },
+  "toolCalls": {
+    "condensed": "Kompakt",
+    "count_one": "{{count}} Werkzeugaufruf",
+    "count_other": "{{count}} Werkzeugaufrufe",
+    "detailed": "Ausführlich",
+    "failed_one": "{{count}} fehlgeschlagen",
+    "failed_other": "{{count}} fehlgeschlagen",
+    "hidden": "Ausgeblendet",
+    "label": "Werkzeugaufrufe",
+    "worked_one": "{{duration}} gearbeitet · {{count}} Werkzeugaufruf",
+    "worked_other": "{{duration}} gearbeitet · {{count}} Werkzeugaufrufe"
   },
   "toolStep": {
     "checks": {

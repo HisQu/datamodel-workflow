@@ -2838,6 +2838,30 @@ export const serverToBrowserSchema: object = {
       "title": "ToolCallEvent",
       "type": "object"
     },
+    "ToolCallLine": {
+      "additionalProperties": false,
+      "description": "A tool call in one plain line, what it did and what came back, in each UI language.",
+      "properties": {
+        "en": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "En",
+          "type": "string"
+        },
+        "de": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "De",
+          "type": "string"
+        }
+      },
+      "required": [
+        "en",
+        "de"
+      ],
+      "title": "ToolCallLine",
+      "type": "object"
+    },
     "ToolCallPayload": {
       "additionalProperties": false,
       "description": "One DMW tool call by the agent (mcp-endpoint.md, What is recorded). No item content\nor annotation lists: those are in Git or in the `step_output` entry.",
@@ -2889,6 +2913,18 @@ export const serverToBrowserSchema: object = {
         "duration_milliseconds": {
           "title": "Duration Milliseconds",
           "type": "integer"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolCallLine"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The tool's own line for a call that succeeded; absent on failures and older entries."
         }
       },
       "required": [

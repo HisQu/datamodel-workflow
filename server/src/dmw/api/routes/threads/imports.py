@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from dmw.accounts import Action
+from dmw.api.mcp.tools.registry import call_line
 from dmw.api.routes.threads.bodies import ThreadBody
 from dmw.api.routes.threads.dependencies import THREAD_WRITE_RESPONSES, Caller
 from dmw.kernel.ids import ChangeSetId, ProjectId
@@ -80,6 +81,7 @@ async def import_thread(project_id: str, body: ThreadImportBody, caller: Caller)
                 recorded: ChangeSetId.parse(own) for recorded, own in body.change_sets.items()
             },
             actor=caller.principal.user_id,
+            call_line=call_line,
         )
     )
     return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))

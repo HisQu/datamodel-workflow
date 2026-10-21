@@ -101,7 +101,7 @@ export default function ThreadEntryView({ entry, turnStep }: { entry: ThreadEntr
       const savedMemory = agentMemorySave(payload);
       return savedMemory === null ? (
         <EntryFrame entry={entry} authorLabel={author} layout="line">
-          <ToolCallBody payload={payload} />
+          <ToolCallBody payload={payload} threadId={entry.thread_id} />
         </EntryFrame>
       ) : (
         <EntryFrame entry={entry} authorLabel={author} layout="card" tone="system">

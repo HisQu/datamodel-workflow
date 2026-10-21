@@ -9,13 +9,14 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool, found_call_line
 from dmw.content import ReferenceSearch, ReferenceTermKind
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
     from dmw.content import BoundVocabularies
+    from dmw.threads import ToolCallLine
 
 DEFAULT_TOKEN_BUDGET: Final = 1500
 MAXIMUM_TOKEN_BUDGET: Final = 8000
@@ -88,6 +89,10 @@ class SearchReferenceVocabularies(TypedTool[SearchReferenceInput]):
         "concept it should map to and avoid duplicates."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en='Searched reference vocabularies for "{query}" → {matches} matches, {cards} cards',
+        de="Referenzvokabulare nach „{query}“ durchsucht → {matches} Treffer, {cards} Karten",
+    )
 
     @property
     @override
@@ -164,6 +169,18 @@ class ReadReferenceConcept(TypedTool[ReadReferenceConceptInput]):
         "children, siblings and related terms."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Looked up reference concept {iri} → {outcome}",
+        de="Referenzbegriff {iri} nachgeschlagen → {outcome}",
+    )
+
+    @override
+    def summarize(
+        self, arguments: dict[str, JsonValue], result_summary: dict[str, JsonValue]
+    ) -> ToolCallLine | None:
+        if self.call_line is None:
+            return None
+        return found_call_line(self.call_line, arguments, result_summary)
 
     @property
     @override

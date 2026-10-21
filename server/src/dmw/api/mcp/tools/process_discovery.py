@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Self, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
 from dmw.content import ProjectItemKind  # noqa: TC001 - Pydantic resolves tool schemas at runtime
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -65,6 +65,10 @@ class FindProcessItems(TypedTool[FindProcessItemsInput]):
         "and declared inputs/outputs). Read promising hits and reuse or extend them first."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en='Searched process items for "{query}" → {items} items',
+        de="Prozesselemente nach „{query}“ durchsucht → {items} Elemente",
+    )
 
     @property
     @override
@@ -133,6 +137,10 @@ class ItemUsages(TypedTool[ItemUsagesInput]):
         "Each usage names the consuming item's version, the bound target version and field."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Looked for uses of {ref} → {usages} uses",
+        de="Verwendungen von {ref} gesucht → {usages} Verwendungen",
+    )
 
     @property
     @override
@@ -185,6 +193,10 @@ class ReadProcessGraph(TypedTool[ReadProcessGraphInput]):
         "`about` to read only the triples about it."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Read the process graph → {triples} statements",
+        de="Prozessgraph gelesen → {triples} Aussagen",
+    )
 
     @property
     @override

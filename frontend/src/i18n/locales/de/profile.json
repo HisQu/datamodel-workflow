@@ -27,5 +27,15 @@
     "serverKeys": "Server-Schlüssel"
   },
   "reportIssue": "Problem melden",
+  "threadView": {
+    "condensed": "Kompakt",
+    "condensedDescription": "Die Aufrufe jedes Turns sind in einer aufklappbaren Zeile zusammengefasst.",
+    "detailed": "Ausführlich",
+    "detailedDescription": "Jeder Aufruf wird mit seiner Tätigkeit aufgelistet.",
+    "hidden": "Ausgeblendet",
+    "hiddenDescription": "Nur die Nachrichten des Agenten und Schrittergebnisse. Ein Hinweis zeigt die Anzahl der Aufrufe.",
+    "title": "Thread-Ansicht",
+    "toolCalls": "Werkzeugaufrufe"
+  },
   "title": "Profil"
 }

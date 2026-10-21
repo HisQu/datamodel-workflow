@@ -267,6 +267,7 @@ async def _call_tool(  # noqa: PLR0913 - the facts of one call
     except Exception as error:  # noqa: BLE001 - recorded as internal_error, then answered
         failure = DmwError(ErrorCode.INTERNAL_ERROR, "The tool failed unexpectedly.", cause=error)
         outcome = failure.code.identifier
+    line = None if failure is not None else tool.summarize(recorded, summary)
     await threads.tool_support.record_tool_call(
         active,
         ToolCallRecord(
@@ -278,6 +279,7 @@ async def _call_tool(  # noqa: PLR0913 - the facts of one call
             started_at=started_at.isoformat(timespec="milliseconds"),
             duration_milliseconds=round((time.perf_counter() - clock) * 1000),
             problem=failure,
+            summary=line,
         ),
     )
     if failure is not None or output is None:

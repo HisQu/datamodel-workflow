@@ -14,6 +14,7 @@ import type { TurnProgressView } from "../live/turnProgress";
 import { entryAnchor } from "./entryAnchors";
 import { logView, type TurnStep } from "./logBlocks";
 import ThreadEntryView from "./ThreadEntryView";
+import ToolCallGroupView from "./ToolCallGroupView";
 import ToolStepBlockView from "./ToolStepBlockView";
 
 interface EntryLogProps {
@@ -95,6 +96,8 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
         {view.blocks.map((block) =>
           block.kind === "toolStep" ? (
             <ToolStepBlockView key={block.request.number} block={block} />
+          ) : block.kind === "toolCalls" ? (
+            <ToolCallGroupView key={block.calls[0]?.number} block={block} threadId={threadId} highlightedEntry={highlightedEntry} />
           ) : (
             <ThreadEntryView key={block.entry.number} entry={block.entry} turnStep={turnStepOf(block.entry, view.turnSteps)} />
           ),

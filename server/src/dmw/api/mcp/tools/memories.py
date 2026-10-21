@@ -9,10 +9,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Annotated, ClassVar, override
 
-from pydantic import Field
+from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool, fill_call_line
 from dmw.kernel.ids import MemoryId
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads import MemoryDraft, MemoryScope, SourceDraft
@@ -20,6 +20,7 @@ from dmw.threads import MemoryDraft, MemoryScope, SourceDraft
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
     from dmw.kernel.ids import ProjectId
+    from dmw.threads import ToolCallLine
 
 SNIPPET_CHARACTERS = 200
 MAXIMUM_SEARCH_RESULTS = 20
@@ -56,6 +57,10 @@ class SearchMemories(TypedTool[SearchMemoriesInput]):
         "read_memories."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en='Searched memories for "{query}" → {hits} matches',
+        de="Erinnerungen nach „{query}“ durchsucht → {hits} Treffer",
+    )
 
     @property
     @override
@@ -121,6 +126,10 @@ class ReadMemories(TypedTool[ReadMemoriesInput]):
         "it rests on."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Read memories → {memories} memories",
+        de="Erinnerungen gelesen → {memories} Erinnerungen",
+    )
 
     @property
     @override
@@ -196,6 +205,26 @@ class SaveMemory(TypedTool[SaveMemoryInput]):
         "person."
     )
     action: ClassVar[Action | None] = Action.COMMENT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Saved a memory → {state}",
+        de="Erinnerung gespeichert → {state}",
+    )
+
+    @override
+    def summarize(
+        self, arguments: dict[str, JsonValue], result_summary: dict[str, JsonValue]
+    ) -> ToolCallLine | None:
+        # Personal titles never appear in the shared Thread, even if supplied here.
+        if arguments.get("scope") == "project" and arguments.get("title"):
+            return fill_call_line(
+                CallLine(
+                    en='Saved memory "{title}" → {state}',
+                    de="Erinnerung „{title}“ gespeichert → {state}",
+                ),
+                arguments,
+                result_summary,
+            )
+        return super().summarize(arguments, result_summary)
 
     @property
     @override

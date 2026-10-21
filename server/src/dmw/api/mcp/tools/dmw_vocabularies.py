@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Literal, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool, found_call_line
 from dmw.content import (
     ReferenceSearch,
     ReferenceTermKind,
@@ -20,6 +20,7 @@ from dmw.content import (
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
+    from dmw.threads import ToolCallLine
 
 DEFAULT_TOKEN_BUDGET: Final = 1500
 MAXIMUM_TOKEN_BUDGET: Final = 8000
@@ -79,6 +80,10 @@ class SearchDmwVocabulary(TypedTool[SearchDmwVocabularyInput]):
         "within a token budget. Use to find the DMW class a project term extends."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en='Searched DMW vocabularies for "{query}" → {matches} matches, {cards} cards',
+        de="DMW-Vokabulare nach „{query}“ durchsucht → {matches} Treffer, {cards} Karten",
+    )
 
     @property
     @override
@@ -148,6 +153,18 @@ class ReadDmwTerm(TypedTool[ReadDmwTermInput]):
         "children, siblings and the properties that use it."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Looked up DMW term {iri} → {outcome}",
+        de="DMW-Begriff {iri} nachgeschlagen → {outcome}",
+    )
+
+    @override
+    def summarize(
+        self, arguments: dict[str, JsonValue], result_summary: dict[str, JsonValue]
+    ) -> ToolCallLine | None:
+        if self.call_line is None:
+            return None
+        return found_call_line(self.call_line, arguments, result_summary)
 
     @property
     @override

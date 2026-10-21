@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
 from dmw.content import (
     CandidateScores,
     CandidateSource,
@@ -76,6 +76,13 @@ class ProposeTermCandidates(TypedTool[ProposeTermCandidatesInput]):
         "(0 to 1) and evidence. Curators then keep, merge or drop each new term in review."
     )
     action: ClassVar[Action | None] = Action.PROPOSE_CHANGE
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Proposed term candidates for change set {change_set_id} → {proposed} candidates",
+        de=(
+            "Begriffskandidaten für Änderungssatz {change_set_id} vorgeschlagen → "
+            "{proposed} Kandidaten"
+        ),
+    )
 
     @property
     @override

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { EntryPayload } from "../../../api/threads/liveMessages";
 import { checkOutput, entry, message, toolFinished, toolRequested } from "./logFixtures";
-import { entriesOfBlock, logView, type LogBlock } from "./logBlocks";
+import { toolCall } from "./toolCallFixtures";
+import { entriesOfBlock, logView, toolCallGroupStats, type LogBlock } from "./logBlocks";
 
 const shape = (blocks: readonly LogBlock[]) =>
   blocks.map((block) => (block.kind === "entry" ? block.entry.number : entriesOfBlock(block).map((held) => held.number)));
@@ -45,5 +46,22 @@ describe("the log's blocks", () => {
   it("names no step for a reply turn's output", () => {
     const reply = entry(2, { kind: "turn_requested", turn_id: "r1", step_key: null, step: null } as unknown as EntryPayload);
     expect(logView([reply]).turnSteps.has("r1")).toBe(false);
+  });
+});
+
+
+describe("consecutive agent tool calls", () => {
+  it("groups only adjacent calls of the same turn", () => {
+    expect(shape(logView([toolCall(1), toolCall(2), message(3), toolCall(4), toolCall(5, { turn_id: "turn-2" })]).blocks)).toEqual([[1, 2], 3, [4], [5]]);
+  });
+
+  it("keeps memory cards separate and ends the group", () => {
+    const memory = toolCall(2, { tool: "save_memory", result_summary: { state: "active" }, arguments: { scope: "project", title: "Fictional memory" } });
+    expect(shape(logView([toolCall(1), memory, toolCall(3)]).blocks)).toEqual([[1], 2, [3]]);
+  });
+
+  it("uses the first start and latest end, including overlapping calls", () => {
+    expect(toolCallGroupStats([toolCall(1, { duration_milliseconds: 5000 }), toolCall(2, { started_at: "2026-10-20T09:04:01Z", duration_milliseconds: 100, outcome: "tool_error" })])).toEqual({ milliseconds: 5000, count: 2, failed: 1 });
+    expect(toolCallGroupStats([])).toEqual({ milliseconds: 0, count: 0, failed: 0 });
   });
 });

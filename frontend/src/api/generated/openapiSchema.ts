@@ -10595,6 +10595,16 @@ export interface components {
          */
         ThreadState: "saved" | "live" | "closed";
         /**
+         * ToolCallLine
+         * @description A tool call in one plain line, what it did and what came back, in each UI language.
+         */
+        ToolCallLine: {
+            /** En */
+            en: string;
+            /** De */
+            de: string;
+        };
+        /**
          * ToolCallPayload
          * @description One DMW tool call by the agent (mcp-endpoint.md, What is recorded). No item content
          *     or annotation lists: those are in Git or in the `step_output` entry.
@@ -10628,6 +10638,8 @@ export interface components {
             started_at: string;
             /** Duration Milliseconds */
             duration_milliseconds: number;
+            /** @description The tool's own line for a call that succeeded; absent on failures and older entries. */
+            summary?: components["schemas"]["ToolCallLine"] | null;
         };
         /**
          * ToolCallStatus

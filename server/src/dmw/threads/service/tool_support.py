@@ -28,6 +28,7 @@ from dmw.threads.domain.turn_entries import (
     InstanceDataSet,
     OutputKind,
     StepOutputPayload,
+    ToolCallLine,
     ToolCallPayload,
     TurnRequestedPayload,
 )
@@ -90,6 +91,7 @@ class ToolCallRecord:
     started_at: str
     duration_milliseconds: int
     problem: DmwError | None = None
+    summary: ToolCallLine | None = None
 
 
 @final
@@ -181,6 +183,7 @@ class ToolSupport:
                 references_read=record.references_read,
                 started_at=record.started_at,
                 duration_milliseconds=record.duration_milliseconds,
+                summary=record.summary,
             ),
             key=f"tool-call:{active.turn.turn_id}:{uuid.uuid4()}",
         )

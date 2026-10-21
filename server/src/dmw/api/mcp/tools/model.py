@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, Literal, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
 from dmw.content import CompetencyQuestionVersion, OntologyTermKind, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
@@ -63,6 +63,10 @@ class SearchOntologyTerms(TypedTool[SearchTermsInput]):
         "Find ontology terms by label or IRI at the Thread's model version; term cards only."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en='Searched the ontology for "{query}" → {terms} terms',
+        de="Ontologie nach „{query}“ durchsucht → {terms} Begriffe",
+    )
 
     @property
     @override
@@ -117,6 +121,10 @@ class ReadOntologySlice(TypedTool[SliceInput]):
         "adds parents, children and properties, 2 one more step."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Read part of the ontology → {triples} statements",
+        de="Teil der Ontologie gelesen → {triples} Aussagen",
+    )
 
     @property
     @override
@@ -196,6 +204,10 @@ class ReadCompetencyQuestions(TypedTool[QuestionsInput]):
         "Read the competency questions at the Thread's model version, by tags or text."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Read competency questions → {questions} questions",
+        de="Kompetenzfragen gelesen → {questions} Fragen",
+    )
 
     @property
     @override

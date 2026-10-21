@@ -89,6 +89,7 @@ from dmw.threads.domain.turn_entries import (
     InstanceEvidence,
     InstanceStatement,
     StructuredOutput,
+    ToolCallLine,
     ToolValueOutput,
     TurnSkill,
 )
@@ -281,6 +282,7 @@ __all__ = [
     "ThreadState",
     "ThreadsModule",
     "ThreadsStepCatalogue",
+    "ToolCallLine",
     "ToolCallRecord",
     "ToolUploadGrant",
     "ToolUploadTokens",

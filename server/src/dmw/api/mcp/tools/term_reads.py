@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
@@ -48,6 +48,10 @@ class ReadTermCards(TypedTool[TermCardsInput]):
         "Read the cards of up to 50 ontology terms by IRI at the Thread's model version."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Read term cards → {cards} cards, {unknown} unknown terms",
+        de="Begriffskarten gelesen → {cards} Karten, {unknown} unbekannte Begriffe",
+    )
 
     @property
     @override
@@ -114,6 +118,16 @@ class FindTermUsage(TypedTool[TermUsageInput]):
         "examples and label lists."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en=(
+            "Looked for uses of {iri} → {properties} properties, "
+            "{subclasses} subclasses, {items} items"
+        ),
+        de=(
+            "Verwendungen von {iri} gesucht → {properties} Eigenschaften, "
+            "{subclasses} Unterklassen, {items} Elemente"
+        ),
+    )
 
     @property
     @override

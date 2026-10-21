@@ -194,6 +194,13 @@ class TurnRequestedPayload(ThreadsModel):
     """`dmw_only` when the turn must not use the host's own agent setup (AP-6)."""
 
 
+class ToolCallLine(ThreadsModel):
+    """A tool call in one plain line, what it did and what came back, in each UI language."""
+
+    en: Annotated[str, StringConstraints(min_length=1, max_length=300)]
+    de: Annotated[str, StringConstraints(min_length=1, max_length=300)]
+
+
 class ToolCallPayload(ThreadsModel):
     """One DMW tool call by the agent (mcp-endpoint.md, What is recorded). No item content
     or annotation lists: those are in Git or in the `step_output` entry."""
@@ -208,6 +215,8 @@ class ToolCallPayload(ThreadsModel):
     references_read: tuple[str, ...]
     started_at: str
     duration_milliseconds: int
+    summary: ToolCallLine | None = Field(default=None, exclude_if=lambda value: value is None)
+    """The tool's own line for a call that succeeded; absent on failures and older entries."""
 
 
 class Annotation(ThreadsModel):

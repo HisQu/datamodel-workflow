@@ -417,8 +417,26 @@
     "withoutJust": "Or without just, with the running connector's settings (the same DMW_CONNECTOR_DATA_DIRECTORY):"
   },
   "toolCall": {
+    "failed": "{{tool}} failed: {{reason}}",
+    "failureStatus": "Failed",
+    "generic": "Called {{tool}}",
+    "input": "Input",
+    "ok": "Succeeded",
+    "output": "Output",
     "read": "Read: {{references}}",
     "summary": "Tool {{tool}}: {{outcome}}, {{milliseconds}} ms"
+  },
+  "toolCalls": {
+    "condensed": "Condensed",
+    "count_one": "{{count}} tool call",
+    "count_other": "{{count}} tool calls",
+    "detailed": "Detailed",
+    "failed_one": "{{count}} failed",
+    "failed_other": "{{count}} failed",
+    "hidden": "Hidden",
+    "label": "Tool calls",
+    "worked_one": "Worked {{duration}} · {{count}} tool call",
+    "worked_other": "Worked {{duration}} · {{count}} tool calls"
   },
   "toolStep": {
     "checks": {

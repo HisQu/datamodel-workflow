@@ -124,6 +124,7 @@ def _request(world: World, loaded: LoadedThread, recording: RecordedThread) -> T
         documents={str(world.document): world.document},
         change_sets={},
         actor=world.host,
+        call_line=lambda _tool, _arguments, _result: None,
     )
 
 

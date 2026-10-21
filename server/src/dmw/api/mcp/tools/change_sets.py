@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
 from dmw.api.mcp.tools.change_set_digest import (
     ChangeSetDigest,
     ChangeSetReads,
@@ -72,6 +72,13 @@ class ReadChangeSet(TypedTool[ReadChangeSetInput]):
         "discussion, and a page of review units with their diff excerpts and marks."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Read change set {change_set_id} → {state}, {units} of {total_units} review units",
+        de=(
+            "Änderungssatz {change_set_id} gelesen → {state}, {units} von "
+            "{total_units} Prüfeinheiten"
+        ),
+    )
 
     @property
     @override
@@ -154,6 +161,10 @@ class ResubmitChangeSet(TypedTool[ResubmitInput]):
         "answer the review with propose_change_set; its checks run again."
     )
     action: ClassVar[Action | None] = Action.PROPOSE_CHANGE
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Resubmitted change set {change_set_id} → {state}",
+        de="Änderungssatz {change_set_id} erneut eingereicht → {state}",
+    )
 
     @property
     @override

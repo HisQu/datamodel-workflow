@@ -339,6 +339,8 @@ export type Outcome = string;
 export type ReferencesRead1 = string[];
 export type StartedAt = string;
 export type DurationMilliseconds = number;
+export type En = string;
+export type De = string;
 export type Kind13 = "step_output";
 export type TurnId3 = string;
 export type Part = string;
@@ -1075,12 +1077,23 @@ export interface ToolCallPayload {
   references_read: ReferencesRead1;
   started_at: StartedAt;
   duration_milliseconds: DurationMilliseconds;
+  /**
+   * The tool's own line for a call that succeeded; absent on failures and older entries.
+   */
+  summary?: ToolCallLine | null;
 }
 export interface Arguments {
   [k: string]: JsonValue;
 }
 export interface ResultSummary {
   [k: string]: JsonValue;
+}
+/**
+ * A tool call in one plain line, what it did and what came back, in each UI language.
+ */
+export interface ToolCallLine {
+  en: En;
+  de: De;
 }
 /**
  * A valid structured submission; a later one in the same turn replaces it. An agent

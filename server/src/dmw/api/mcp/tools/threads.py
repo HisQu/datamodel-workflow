@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
 from dmw.kernel.refs import ThreadEntryRef
@@ -49,6 +49,10 @@ class SearchThreads(TypedTool[SearchThreadsInput]):
         "Search the messages, answers and titles of this project's Threads."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en='Searched Threads for "{query}" → {hits} matches',
+        de="Threads nach „{query}“ durchsucht → {hits} Treffer",
+    )
 
     @property
     @override
@@ -117,6 +121,10 @@ class ReadThreadEntries(TypedTool[ReadEntriesInput]):
         "Read a Thread entry of this project and its neighbours on that entry's path."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Read Thread around {entry} → {entries} entries",
+        de="Thread um {entry} gelesen → {entries} Einträge",
+    )
 
     @property
     @override

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Final, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef, VersionRef
 
@@ -55,6 +55,10 @@ class ReadSourceText(TypedTool[ReadSourceTextInput]):
         "version reference, segment reference or document key."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Read {reference} → {characters} characters",
+        de="{reference} gelesen → {characters} Zeichen",
+    )
 
     @property
     @override
@@ -197,6 +201,10 @@ class SearchCorpus(TypedTool[SearchCorpusInput]):
         "Search the Thread's corpus version for segments that hold every word of the query."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en='Searched the corpus for "{query}" → {hits} passages',
+        de="Korpus nach „{query}“ durchsucht → {hits} Passagen",
+    )
 
     @property
     @override
