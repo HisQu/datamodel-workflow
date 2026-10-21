@@ -281,3 +281,18 @@ On whether signed reviews must come before anyone switches on automatic tool app
 
 > Yes to all the recommendations
 > We move forward
+
+## Server keys: the server host, who pays, GTA, same day, verbatim
+
+On whether "the server as a host" (the connector protocol run inside the server, admin-held API keys only) is what was meant by "not through a connector":
+
+> Yes just ment as connector running on server kinda, but you can set it up responsibly
+
+On who pays in a shared Thread (the Thread host's grant pays for every turn today):
+
+> Can we make that a thread setting, but really we can't have that because we need to make sure the client sending the message pays or its from global pool. Because otherwise it is against the TOS and we can get banned
+> -> so configurable for those services where its not against ToS
+
+On pushing the GTA tool-loop branch:
+
+> The dev branch of GTA is all yours take it and use it you can merge there too
