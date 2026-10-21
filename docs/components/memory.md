@@ -130,9 +130,9 @@ Memory {
 
 ### MEM-2 · Who creates a memory: people and agents, by project policy
 
-- **A person keeps** a passage or writes a note with its passages (catalogue, HTTP; a
-  **Keep as memory** action on a Thread selection is the next web slice). Active at once.
-  Project scope needs `comment`; personal scope needs `read_project`.
+- **A person keeps** a passage or writes a note with its passages: **Keep as memory** on a
+  selection in the Thread log (below), or HTTP. Active at once. Project scope needs
+  `comment`; personal scope needs `read_project`.
 - **An agent saves** with `save_memory` (MEM-4) during a turn it runs, at most
   `maximum_saves_per_turn` (default 3). The tool call entry records it in the Thread. The
   project's agent memory policy for the scope decides the state:
@@ -152,6 +152,21 @@ Memory {
 - **Replacing.** `save_memory` may name `replaces`: when the new memory becomes active, the
   old one is retired (Copilot's self-healing). Replacing a project memory follows the
   project policy like any save.
+- **Keep as memory (web).** A person selects text in the Thread log; an action appears
+  beside the selection. It opens a dialog with a title (the passage's first words), an
+  optional note and the scope (project, or only me). Each selected part becomes one source:
+  the web app finds the selected text in the entry's own text, ignoring Markdown marks and
+  line breaks, and sends that exact text as the `quote` with the `occurrence` the person
+  marked (as MEM-1 asks of agents). A selection may span several entries, at most five
+  passages; parts that cannot be quoted (tool results, step outputs, text that is not in an
+  entry's own text) are left out and the dialog says how many. Only messages, an agent's
+  last answer and human step comments carry passages (MEM-1). Keeping needs no running
+  Thread.
+- **Seen in the Thread.** An agent's successful `save_memory` shows as a card in the log:
+  "The agent kept a memory: *title*" or "The agent proposed a memory … It waits for a person
+  to confirm it", with a link to the catalogue (the proposals tab for a proposal). It is
+  read from the tool call's record (`result_summary.state`), so it needs no new entry. A
+  personal memory's card has no title (MEM-4). A failed save stays a collapsed tool call.
 - **Never into the user's own store.** The turn note tells the agent to save DMW memories
   only with `save_memory`; the connector keeps harness memory writing off
   ([AP-4](agent-profiles.md#ap-4--what-the-personal-layer-may-not-do)).
@@ -179,6 +194,15 @@ sequenceDiagram
 - **Steps decide** by naming the tools, as for every DMW tool (W-12): a step without
   `read_memories` gets no index. Batch extraction steps (STRICT) leave them out, so their
   input stays small and comparable. Reply turns get them from the Thread's reply tools.
+- **Reply tools by default.** A **new** Thread starts with `search_memories` and
+  `read_memories` in its reply tools (`MEMORY_REPLY_TOOLS`), so a default reply turn is
+  offered the index and can read. `save_memory` is not in the default: a reply turn reads
+  memories and saves one only when its Thread's tools say so. The Thread's settings freeze
+  the tools at its start (T-3), so **existing Threads are unchanged**; a host may add or
+  remove them in the Thread's settings. When `[threads.memories] enabled` is false, new
+  Threads start with no memory tools. Fork copies its parent's settings, as before. A
+  reply turn that names a DMW tool requires a route with tools (CAP-3), so a new Thread's
+  reply route must support them; routes without tool support need the tools removed.
 - **Exact reads.** `read_memories` returns the note, each source's verbatim text, entry
   ref and Thread title. `read_thread_entries` widens the view around a source.
 
@@ -238,13 +262,32 @@ can copy and change it:
   (`MemoryCleanup`). Until the Workflow ships as library data, a project administrator
   runs the same operations in order from the catalogue (**Run cleanup now**), with the
   configured defaults.
+- **Built-in tools.** Each tool step names one built-in tool of the step catalogue
+  (processes.md P-3), implemented in `threads/preparation/memory_cleanup_catalogue.py` and
+  run by `threads/service/memory_cleanup_tools.py`. Each has one integer parameter, the
+  period in days (1 to 3650, default as MEM-9), no inputs and one `text` output `report`,
+  a sentence with the count:
+
+  | Step | Built-in tool | Parameter (default) |
+  |---|---|---|
+  | 1 · Flag unused | `builtin:flag_unused_memories@1` | `stale_after_days` (90) |
+  | 3 · Retire | `builtin:retire_stale_memories@1` | `grace_days` (30) |
+  | 4 · Expire proposals | `builtin:expire_memory_proposals@1` | `proposal_expiry_days` (14) |
+  | 5 · Purge | `builtin:purge_memories@1` | `retention_days` (30) |
+
+  They run in the project of the Thread the Workflow runs in. **Built provisionally,
+  awaiting acceptance:** no check beyond who may start the Workflow; **Run cleanup now**
+  stays limited to project administrators (`manage_members`), the Workflow's start is the
+  library's to restrict.
 - **Trigger.** A generic scheduled start of a Workflow (`[workflows.schedules]
   memory-cleanup = "weekly"`); the schedule only starts the run.
 - Use resets staleness: a memory read while stale returns to `active`.
 
 ### MEM-7 · The catalogue
 
-Shown on the Threads page (**Memories**), until the shell gives it its own page:
+The **Memories** page (`/memories`, a section in the top bar, no sidebar) shows the chosen
+project's catalogue; the profile page **My memories** (`/profile/memories`) shows only the
+reader's personal memories in the chosen project:
 
 ```text
 ┌ Memories · RG project ─────────── [Search…] [Agent memories ▾] [Run cleanup now] ┐
@@ -329,8 +372,8 @@ purge leaves no record. Route tests for permissions. No tests for message wordin
 | MEM-B2 | MCP tools, use tracking, title and note search | built provisionally |
 | MEM-B3 | Index in the turn note | built provisionally |
 | MEM-B4 | Web: catalogue on the Threads page, en and de strings | built provisionally |
-| MEM-B5 | `memory-cleanup` Workflow as library data, built-in tools for its steps, inbox notice | follow-up (library seeds are another lane's) |
-| MEM-B6 | **Keep as memory** on a Thread selection; a "memory saved" notice in the Thread; own page in the shell | follow-up |
+| MEM-B5 | `memory-cleanup` Workflow as library data, built-in tools for its steps, inbox notice | built-in tools built provisionally; Workflow as library data and inbox notice follow (library seeds are another lane's) |
+| MEM-B6 | **Keep as memory** on a Thread selection; a "memory saved" notice in the Thread; own page in the shell; "My memories" in the profile; memory tools in new Threads' reply tools | built provisionally |
 | MEM-B7 | Generic scheduled Workflow start | follow-up |
 
 ## As built (2026-10-21, provisional)
@@ -342,7 +385,11 @@ purge leaves no record. Route tests for permissions. No tests for message wordin
   `server/src/dmw/api/mcp/tools/memories.py`, registered in the MCP registry and declared in
   the step catalogue under the Thread history resource.
 - Routes in `server/src/dmw/api/routes/threads/memories.py`.
-- Web: `frontend/src/features/memories/`.
+- Web: `frontend/src/features/memories/` (catalogue, `MemoriesPage`, `MyMemoriesPage`,
+  `keep/` for the selection and dialog, `MemorySavedBody` for the Thread card).
+- New Threads' reply tools: `ThreadsPolicy.default_reply_tools`, set from
+  `[threads.memories] enabled` in `threads/module.py`.
+- Cleanup built-in tools: see MEM-6.
 
 ## Proposed changes to other specs
 
