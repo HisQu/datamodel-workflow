@@ -250,3 +250,9 @@ On keeping "si neutri" as its own provision form in the re-run until Daniel answ
 > Yes i agree with your assessment but we should strictly build on 0.5.0 and 0.7.7 version for now and work on top of that afterwards, we can have the proposed changes though in the dmw itself for review ;)
 
 (Orchestrator's note: Daniel's pinned commit `d084bada` carries RGO 0.5.0 and FCO 0.7.0; no 0.7.7 exists in his repository, so this is read as FCO 0.7.0.)
+
+## Skills: missing tools and the process assistant, same morning, verbatim
+
+On building the missing pieces (an MCP tool to read a change set, a way for agents to search DMW's own vocabulary, a field to type Workflows with project vocabulary terms) and on letting the general process assistant propose shapes, competency questions and ontology modules itself (every proposal still reviewed):
+
+> yes and yes
