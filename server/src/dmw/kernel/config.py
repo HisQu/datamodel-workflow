@@ -398,6 +398,8 @@ class HostingSettings(SettingsSection):
     """How often the server looks for mirrors whose interval has passed."""
     token_lifetime_hours: PositiveInt
     """How long a Git token for a connector or a person works."""
+    maximum_source_version_bytes: PositiveInt
+    """Most bytes a tool input of kind `source_version` may select from one commit."""
 
 
 class ContentSettings(SettingsSection):

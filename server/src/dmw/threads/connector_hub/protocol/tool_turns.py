@@ -60,6 +60,9 @@ if TYPE_CHECKING:
     from pydantic.config import JsonDict
 
 TOOL_RUNS_FEATURE: Final = "tool_runs/1"
+SOURCE_VERSIONS_FEATURE: Final = "source_versions/1"
+"""Tool inputs of kind `source_version`: the connector stages and checks one exact
+commit of a hosted source (processes.md P-6)."""
 SOURCE_INPUTS_FEATURE: Final = "source_inputs/1"
 
 ToolValueName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}$")]

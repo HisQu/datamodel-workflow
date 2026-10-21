@@ -726,3 +726,24 @@ and checks `READ_PROJECT` again for every active Thread and project subscription
 fixed `session_recheck_seconds` deadline. Incoming traffic cannot postpone that deadline.
 Every client message is revalidated before it changes subscriptions. Revocation closes
 the socket: 4401 for an ended session, 4403 for lost project access.
+
+## As built: source updates (M3-1, 2026-10-21)
+
+Built provisionally, awaiting acceptance of Q-124's host rule. `threads.source_updates.sweep()`
+runs in the background loop with the other sweeps:
+
+1. Module B reads each connected source's new `ref_updated` events into update requests
+   (one per connection and new commit, `content.source_connections`).
+2. Each pending request starts one Thread of the connection's Workflow, hosted by the person
+   who connected the source (Q-124 (a)), bound to the project content's and the corpus's
+   latest versions and to `source_version = <source>@<new commit>`. Its creation key is the
+   connection and the commit, so a repeated sweep or a restart starts nothing twice.
+3. A started request's Thread goes live on the host's online connector; while none is online
+   the request says "Waiting for the host's connector to come online." A corpus change set
+   proposed from the Thread marks the request `proposed`; a Workflow that ended without one
+   found nothing to change, and the commit counts as imported.
+
+The import's provenance names the source and the old and new commits (old: the corpus's
+last merged import from this source), and merging it marks the new commit imported.
+Not built: server-side preparation without any host's PC (Q-124's decision points there;
+ADR-0022 proposes bounded server jobs and leaves the runtime seam to a spec change).

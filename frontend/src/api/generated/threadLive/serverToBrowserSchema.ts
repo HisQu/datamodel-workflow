@@ -2337,6 +2337,19 @@ export const serverToBrowserSchema: object = {
           "description": "A document `VersionRef` or a `SegmentRef`, or none.",
           "title": "Subject"
         },
+        "source_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A commit of a hosted source of the project, for `source_version` tool inputs\n(processes.md P-6); a source update's Thread binds the new commit.",
+          "title": "Source Version"
+        },
         "selection": {
           "default": [],
           "description": "Ordered, non-overlapping entries of the bound corpus (W-15).",
@@ -3727,6 +3740,19 @@ export const serverToBrowserSchema: object = {
         "server_version": {
           "title": "Server Version",
           "type": "string"
+        },
+        "source_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The Thread's bound source commit, when a tool input read it.",
+          "title": "Source Version"
         }
       },
       "required": [
@@ -4750,7 +4776,8 @@ export const serverToBrowserSchema: object = {
         "check_report",
         "derived",
         "workspace_file",
-        "corpus_import"
+        "corpus_import",
+        "source_version"
       ],
       "title": "ValueKind",
       "type": "string"

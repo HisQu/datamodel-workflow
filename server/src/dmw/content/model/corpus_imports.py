@@ -35,6 +35,17 @@ class ImportedSourceFile:
 
 
 @dataclass(frozen=True, slots=True)
+class SourceVersionChange:
+    """The hosted source commits an import converted (M3-1): `old` is the commit of the
+    corpus's last merged import from this source, `new` the one converted now. Both are the
+    server's facts, never a tool's claim."""
+
+    source_id: str
+    old: str | None
+    new: str
+
+
+@dataclass(frozen=True, slots=True)
 class CorpusImportProvenance:
     tool: str
     """The tool's `VersionRef`."""
@@ -46,6 +57,8 @@ class CorpusImportProvenance:
     import_sha256: str
     """`sha256:` of the JSON Lines file the tool made."""
     mode: ImportMode
+    source_version: SourceVersionChange | None = None
+    """Set when the tool read a hosted source version (processes.md P-6)."""
 
     def commit_message_lines(self) -> tuple[str, ...]:
         """The provenance as lines of the import commit's message."""
@@ -59,4 +72,12 @@ class CorpusImportProvenance:
             ),
             f"Tool: {self.tool} ({self.runtime}{environment})",
             f"Import: {self.import_sha256}, mode {self.mode.value}",
+            *(
+                ()
+                if self.source_version is None
+                else (
+                    f"Source version: {self.source_version.source_id}@{self.source_version.new}"
+                    f" (last imported: {self.source_version.old or 'none'})",
+                )
+            ),
         )

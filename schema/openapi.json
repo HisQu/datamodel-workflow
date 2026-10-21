@@ -6794,6 +6794,7 @@
           "corpus change sets"
         ],
         "summary": "Merge the reviewed import: a new corpus version (curators of the corpus only)",
+        "description": "Curators merge with impact acknowledgement; built provisionally, awaiting acceptance.",
         "operationId": "merge_corpus_change_set_api_content_corpus_change_sets__change_set_id__merge_post",
         "parameters": [
           {
@@ -12663,6 +12664,266 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content/corpus-change-sets/{change_set_id}/impact/decisions": {
+      "post": {
+        "tags": [
+          "corpus change sets"
+        ],
+        "summary": "Record a curator's decisions on the merged import's impact",
+        "description": "Curators decide; built provisionally, awaiting acceptance.",
+        "operationId": "decide_impact_api_content_corpus_change_sets__change_set_id__impact_decisions_post",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImpactDecisionsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImpactDecisionBody"
+                  },
+                  "title": "Response Decide Impact Api Content Corpus Change Sets  Change Set Id  Impact Decisions Post"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/content/corpus-change-sets/{change_set_id}/impact/carry-forward": {
+      "post": {
+        "tags": [
+          "corpus change sets"
+        ],
+        "summary": "Carry forward every undecided unchanged or moved anchor",
+        "description": "The one bulk curator decision; built provisionally, awaiting acceptance.",
+        "operationId": "carry_forward_impact_api_content_corpus_change_sets__change_set_id__impact_carry_forward_post",
+        "parameters": [
+          {
+            "name": "change_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Change Set Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImpactDecisionBody"
+                  },
+                  "title": "Response Carry Forward Impact Api Content Corpus Change Sets  Change Set Id  Impact Carry Forward Post"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`content_limit_exceeded`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -22343,6 +22604,157 @@
           }
         }
       }
+    },
+    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}/tree": {
+      "get": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "Source Tree",
+        "operationId": "source_tree_api_connector_tool_uploads__turn_id__inputs__input_name__tree_get",
+        "parameters": [
+          {
+            "name": "turn_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Turn Id"
+            }
+          },
+          {
+            "name": "input_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Input Name"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 2000,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceTreePage"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}/blobs/{blob}": {
+      "get": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "Source Blob",
+        "operationId": "source_blob_api_connector_tool_uploads__turn_id__inputs__input_name__blobs__blob__get",
+        "parameters": [
+          {
+            "name": "turn_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Turn Id"
+            }
+          },
+          {
+            "name": "input_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Input Name"
+            }
+          },
+          {
+            "name": "blob",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Blob"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -26760,16 +27172,14 @@
           "policy": {
             "$ref": "#/components/schemas/UpdatePolicy"
           },
-          "converter_tool": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Converter Tool"
+          "workflow": {
+            "type": "string",
+            "title": "Workflow"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host",
+            "description": "Whose Threads run the updates."
           },
           "upstream": {
             "anyOf": [
@@ -26814,7 +27224,8 @@
           "corpus_id",
           "branch",
           "policy",
-          "converter_tool",
+          "workflow",
+          "host",
           "upstream",
           "imported",
           "state",
@@ -26839,23 +27250,17 @@
             "$ref": "#/components/schemas/UpdatePolicy",
             "default": "automatic"
           },
-          "converter_tool": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Converter Tool",
-            "description": "A reviewed tool version, '<item id>@<blob id>'."
+          "workflow": {
+            "type": "string",
+            "title": "Workflow",
+            "description": "The Workflow version each update runs, '<item id>@<blob id>' (the library's \"Update the source\")."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "corpus_id"
+          "corpus_id",
+          "workflow"
         ],
         "title": "ConnectionCreationBody"
       },
@@ -27546,6 +27951,16 @@
             "maxLength": 2000,
             "minLength": 1,
             "title": "Reason"
+          },
+          "impact_acknowledgement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImpactAcknowledgementBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -31741,6 +32156,168 @@
         ],
         "title": "HumanStepRequestedPayload"
       },
+      "ImpactAcknowledgementBody": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "ImpactAcknowledgementBody"
+      },
+      "ImpactDecisionBody": {
+        "properties": {
+          "change_set_id": {
+            "type": "string",
+            "title": "Change Set Id"
+          },
+          "module": {
+            "type": "string",
+            "title": "Module"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "identifier": {
+            "type": "string",
+            "title": "Identifier"
+          },
+          "anchor": {
+            "type": "string",
+            "title": "Anchor"
+          },
+          "impact": {
+            "$ref": "#/components/schemas/AnchorImpact"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/ImpactDecisionKind"
+          },
+          "new_anchor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Anchor"
+          },
+          "new_span": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Span"
+          },
+          "decided_by": {
+            "type": "string",
+            "title": "Decided By"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Decided At"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "change_set_id",
+          "module",
+          "kind",
+          "identifier",
+          "anchor",
+          "impact",
+          "decision",
+          "new_anchor",
+          "new_span",
+          "decided_by",
+          "decided_at",
+          "note"
+        ],
+        "title": "ImpactDecisionBody"
+      },
+      "ImpactDecisionInput": {
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Identifier"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/ImpactDecisionKind"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "identifier",
+          "decision"
+        ],
+        "title": "ImpactDecisionInput"
+      },
+      "ImpactDecisionKind": {
+        "type": "string",
+        "enum": [
+          "carry_forward",
+          "re_review",
+          "re_run",
+          "withdraw",
+          "keep_historical"
+        ],
+        "title": "ImpactDecisionKind"
+      },
+      "ImpactDecisionsBody": {
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactDecisionInput"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Decisions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decisions"
+        ],
+        "title": "ImpactDecisionsBody"
+      },
       "ImpactFindingBody": {
         "properties": {
           "module": {
@@ -31793,6 +32370,16 @@
               }
             ],
             "title": "New Span"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImpactDecisionBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -31804,7 +32391,8 @@
           "anchor",
           "quote",
           "impact",
-          "new_span"
+          "new_span",
+          "decision"
         ],
         "title": "ImpactFindingBody"
       },
@@ -31838,6 +32426,10 @@
             },
             "type": "array",
             "title": "Findings"
+          },
+          "undecided": {
+            "type": "integer",
+            "title": "Undecided"
           }
         },
         "additionalProperties": false,
@@ -31847,7 +32439,8 @@
           "head",
           "documents_changed",
           "counts",
-          "findings"
+          "findings",
+          "undecided"
         ],
         "title": "ImpactReportBody"
       },
@@ -39809,6 +40402,9 @@
             "$ref": "#/components/schemas/SourceScopeSelector"
           },
           {
+            "$ref": "#/components/schemas/SourceVersionSelector"
+          },
+          {
             "$ref": "#/components/schemas/EarlierResultsSelector"
           }
         ],
@@ -39822,6 +40418,7 @@
             "label_list": "#/components/schemas/LabelListSelector",
             "ontology_terms": "#/components/schemas/OntologyTermsSelector",
             "source_scope": "#/components/schemas/SourceScopeSelector",
+            "source_version": "#/components/schemas/SourceVersionSelector",
             "subject_text": "#/components/schemas/SubjectTextSelector"
           }
         }
@@ -39836,6 +40433,7 @@
           "item",
           "few_shot_examples",
           "source_scope",
+          "source_version",
           "earlier_results"
         ],
         "title": "SelectorKind"
@@ -40602,6 +41200,121 @@
         ],
         "title": "SourceScopeSelector",
         "description": "Frozen, lazily read text units for a tool input (V-1)."
+      },
+      "SourceTreeEntry": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "100644",
+              "100755",
+              "120000",
+              "160000"
+            ],
+            "title": "Mode"
+          },
+          "blob": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+            "title": "Blob"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Size"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "mode",
+          "blob",
+          "size"
+        ],
+        "title": "SourceTreeEntry"
+      },
+      "SourceTreePage": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "entry_count": {
+            "type": "integer",
+            "title": "Entry Count"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/SourceTreeEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "entry_count",
+          "offset",
+          "next_offset",
+          "entries"
+        ],
+        "title": "SourceTreePage"
+      },
+      "SourceVersionSelector": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "source_version",
+            "title": "Kind"
+          },
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version"
+          },
+          "paths": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000,
+              "minLength": 1,
+              "pattern": "^[^/\\\\:\\x00-\\x1f]+(?:/[^/\\\\:\\x00-\\x1f]+)*$"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Paths",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "version"
+        ],
+        "title": "SourceVersionSelector",
+        "description": "The Thread's bound source version, as a `source_version` tool input. `paths` selects\nwhat the tool receives; empty: the whole commit."
       },
       "SparqlRequestBody": {
         "properties": {
@@ -42145,6 +42858,18 @@
             ],
             "title": "Subject",
             "description": "A document `VersionRef` or a `SegmentRef`, or none."
+          },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version",
+            "description": "A commit of a hosted source of the project, for `source_version` tool inputs\n(processes.md P-6); a source update's Thread binds the new commit."
           },
           "selection": {
             "items": {
@@ -44114,6 +44839,18 @@
           "server_version": {
             "type": "string",
             "title": "Server Version"
+          },
+          "source_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Version",
+            "description": "The Thread's bound source commit, when a tool input read it."
           }
         },
         "additionalProperties": false,
@@ -45580,7 +46317,8 @@
           "check_report",
           "derived",
           "workspace_file",
-          "corpus_import"
+          "corpus_import",
+          "source_version"
         ],
         "title": "ValueKind"
       },

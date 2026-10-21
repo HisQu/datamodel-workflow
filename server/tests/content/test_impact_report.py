@@ -17,9 +17,9 @@ from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.content.test_corpus_segment_changes import NEW_TEXT, OLD_TEXT, PROVENANCE
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Sequence
 
-    from dmw.content import ContentModule
+    from dmw.content import ContentModule, ImpactDecision
 
 pytestmark = pytest.mark.asyncio
 
@@ -40,6 +40,9 @@ class _FakeSource:
         assert project_id == PROJECT
         self.asked_about = documents
         return self.dependents
+
+    async def apply(self, decisions: Sequence[ImpactDecision]) -> None:
+        pass
 
 
 async def test_anchors_on_changed_text_are_classified_and_untouched_documents_are_absent(
@@ -157,7 +160,7 @@ async def test_few_shot_examples_that_name_a_changed_document_are_its_dependents
         VersionRef(ItemId.generate(), GitObjectId.parse("5" * 40)): _example(str(other_document)),
         VersionRef(ItemId.generate(), GitObjectId.parse("6" * 40)): _example(None),
     }
-    source = FewShotDependents(_FakeProjectContent(examples))  # type: ignore[arg-type]
+    source = FewShotDependents(_FakeProjectContent(examples), None)  # type: ignore[arg-type]
 
     found = await source.dependents_of(PROJECT, frozenset({old_document}))
 

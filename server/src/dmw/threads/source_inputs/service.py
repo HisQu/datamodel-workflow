@@ -22,8 +22,17 @@ from dmw.threads.source_inputs.models import (
     UnitText,
 )
 from dmw.threads.source_inputs.resolution import ScopeResolver, item_text, term_text
+from dmw.threads.source_inputs.versions import (
+    SOURCE_VERSION_FORMAT,
+    FrozenSourceVersion,
+    SourceTreePage,
+    freeze_source_version,
+    selected_blob,
+    tree_page,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from pydantic import JsonValue
@@ -68,9 +77,45 @@ class SourceInputs:
         finally:
             manifest.close()
 
-    async def allowed(
+    async def freeze_version(
+        self, version: CollectionVersionRef, paths: Sequence[str]
+    ) -> FrozenSourceVersion:
+        return await freeze_source_version(self._content, version, paths)
+
+    async def allowed_version(
         self, turn_id: TurnId, connector_id: ConnectorId, input_name: str
-    ) -> FrozenScope:
+    ) -> FrozenSourceVersion:
+        """The frozen source version this connector's running tool turn reads as
+        `input_name`; `RESOURCE_NOT_FOUND` for anything else."""
+        request, value = await self._running_input(turn_id, connector_id, input_name)
+        if not isinstance(value, dict) or value.get("format") != SOURCE_VERSION_FORMAT:
+            raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This input is not a source version.")
+        frozen = FrozenSourceVersion.model_validate(value)
+        provenance = next(
+            (use for use in request.versions_used.inputs if use.input == input_name), None
+        )
+        if (
+            provenance is None
+            or provenance.selector_kind != "source_version"
+            or request.versions_used.source_version != frozen.source
+        ):
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "This turn did not freeze that source version at its bindings.",
+            )
+        return frozen
+
+    async def tree_page(
+        self, frozen: FrozenSourceVersion, *, offset: int, limit: int
+    ) -> SourceTreePage:
+        return await tree_page(self._content, frozen, offset=offset, limit=limit)
+
+    async def blob(self, frozen: FrozenSourceVersion, blob: str) -> bytes:
+        return await selected_blob(self._content, frozen, blob)
+
+    async def _running_input(
+        self, turn_id: TurnId, connector_id: ConnectorId, input_name: str
+    ) -> tuple[ToolTurnRequestedPayload, JsonValue]:
         turn = await self._storage.turns.find(turn_id)
         stored = (
             await self._storage.entries.find(turn.thread_id, turn.request_entry)
@@ -89,7 +134,12 @@ class SourceInputs:
                 ErrorCode.RESOURCE_NOT_FOUND,
                 "No running tool turn of this connector reads that input.",
             )
-        value = request.run.inputs[input_name].value
+        return request, request.run.inputs[input_name].value
+
+    async def allowed(
+        self, turn_id: TurnId, connector_id: ConnectorId, input_name: str
+    ) -> FrozenScope:
+        request, value = await self._running_input(turn_id, connector_id, input_name)
         if not isinstance(value, dict) or value.get("format") != "dmw-source-scope/1":
             raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, "This input is not a frozen source scope.")
         scope = FrozenScope.model_validate(value)

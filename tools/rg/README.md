@@ -145,6 +145,19 @@ Changing a clone does not regenerate saved runs.
 5. The script refuses non-loopback servers. `--allow-non-local-server` is for the later
    move to the server, once Johannes decides it (Q-80 (l): "don't replace that just yet").
 
+## Reviewed tool
+
+`reviewed-tool.py` reads the connector's `dmw-local-source-version/1` descriptor and
+converts the materialised commit's `rg_json/` directory without network access. It
+returns one `corpus_import` documents file with a document count and null segmentation,
+plus a text report naming the converter version, source commit, volume counts and
+finding counts. Error findings remain available for curator review and do not stop
+the output; an unreadable source stops the tool.
+
+Build the pinned `dmw-rg==0.1.0` wheel into the connector's configured `find_links`
+folder with `uv build --wheel --out-dir <find_links folder>` from `tools/rg/`.
+The library's writer adds the library item and replaces the placeholder item ID.
+
 ## Check
 
 From `tools/rg/`:

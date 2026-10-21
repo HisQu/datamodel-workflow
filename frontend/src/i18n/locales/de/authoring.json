@@ -310,6 +310,7 @@
       "label_list": "Label-Liste",
       "ontology_terms": "Ontologiebegriffe",
       "source_scope": "Quellenauswahl",
+      "source_version": "Quellversion",
       "subject_text": "Text des Gegenstands"
     },
     "labelList": "Label-Liste, die in {{name}} gelesen wird",
@@ -324,6 +325,9 @@
     "scope": "Umfang",
     "scopeOf": "Umfang von {{name}}",
     "segmentType": "Segmenttyp",
+    "sourceVersionPaths": "Quellversion: Dateien, die das Tool erhält",
+    "sourceVersionPathsHint": "Ein relativer Pfad pro Zeile (mit /). Leer lassen für den gesamten Commit.",
+    "sourceVersionPathsInvalid": "Höchstens 100 relative Pfade mit je bis zu 1000 Zeichen, ohne leere, . oder .. Segmente. Die letzte gültige Auswahl bleibt erhalten.",
     "wholeDocument": "das ganze Dokument"
   },
   "similar": {

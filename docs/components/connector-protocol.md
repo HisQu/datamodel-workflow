@@ -168,6 +168,7 @@ at transport level. State is rebuilt from the hello:
 | `turn.cancel` | `turn_id`, `reason`: `participant`, `thread_closed`, `host_changed`, `timeout` | reliable |
 | `turn.finished.ack` | `turn_id`, `entry_number` | the number of the `turn_finished` entry |
 | `agent_session.close` | `session_key`, `reason`: `thread_saved`, `thread_closed`, `host_changed`, `settings_changed`, `reset`, `token_expiring` | reliable |
+| `turn.start` (tool, feature `source_versions/1`) | an input of kind `source_version` holds a frozen `dmw-source-version/1` descriptor; the connector reads its tree and selected files through `source_read` (`GET …/inputs/{name}/tree`, `GET …/inputs/{name}/blobs/{blob}`) and checks the commit ID before the run ([processes.md](processes.md#as-built-source_version-inputs-m3-1-2026-10-21)) | |
 | `workspace.changed` | feature `workspaces/1`: `project_id`, `workspace_id`, `revision`, `clone_path` (`/git/<id>.git`), `user_branch`, `device_branch`, `git_token` and `token_expires_at` (for this connector and project), `mounts`: `source_id`, `name`, `pinned`, `head`, `policy` (`automatic`, `on_demand`), `update_available`, `selection` (paths to materialise; empty: nothing) | sent after the welcome and after every change; the connector applies it between turns |
 | `workspace.source_moved` | feature `workspaces/1`: `workspace_id`, `source_id`, `old`, `new`, `policy` | a mounted source's pin moved (`automatic`) or has a newer commit (`on_demand`); `workspace.changed` carries the new state |
 | `heartbeat.ack` | `server_time` | |

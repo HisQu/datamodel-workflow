@@ -55,6 +55,11 @@ export type CorpusVersion = string | null;
  */
 export type Subject = string | null;
 /**
+ * A commit of a hosted source of the project, for `source_version` tool inputs
+ * (processes.md P-6); a source update's Thread binds the new commit.
+ */
+export type SourceVersion = string | null;
+/**
  * Ordered, non-overlapping entries of the bound corpus (W-15).
  *
  * @maxItems 200
@@ -410,7 +415,8 @@ export type ValueKind =
   | "check_report"
   | "derived"
   | "workspace_file"
-  | "corpus_import";
+  | "corpus_import"
+  | "source_version";
 /**
  * `sha256:` of the RFC 8785 form of `value`.
  */
@@ -620,6 +626,10 @@ export type ReferencesRead2 = string[];
 export type InputEntry1 = number | null;
 export type Inputs1 = ToolInputUse[];
 export type ServerVersion1 = string;
+/**
+ * The Thread's bound source commit, when a tool input read it.
+ */
+export type SourceVersion1 = string | null;
 /**
  * The output the step proposes as a change set when the run completes.
  */
@@ -846,6 +856,7 @@ export interface ThreadBindings {
   content_version: ContentVersion;
   corpus_version: CorpusVersion;
   subject: Subject;
+  source_version?: SourceVersion;
   selection?: Selection;
   context_outputs?: ContextOutputs;
 }
@@ -1456,6 +1467,7 @@ export interface ToolVersionsUsed {
   subject: Subject2;
   inputs: Inputs1;
   server_version: ServerVersion1;
+  source_version?: SourceVersion1;
 }
 /**
  * How one tool input was filled: by which selector or input slot, reading what.

@@ -310,6 +310,7 @@
       "label_list": "Label list",
       "ontology_terms": "Ontology terms",
       "source_scope": "Source scope",
+      "source_version": "Source version",
       "subject_text": "Subject text"
     },
     "labelList": "Label list read into {{name}}",
@@ -324,6 +325,9 @@
     "scope": "Scope",
     "scopeOf": "Scope of {{name}}",
     "segmentType": "Segment type",
+    "sourceVersionPaths": "Source version: files the tool receives",
+    "sourceVersionPathsHint": "One relative path per line (use /). Leave empty for the whole commit.",
+    "sourceVersionPathsInvalid": "Use at most 100 relative paths, up to 1000 characters each, without empty, . or .. segments. The last valid selection is kept.",
     "wholeDocument": "the whole document"
   },
   "similar": {

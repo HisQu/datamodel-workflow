@@ -1,0 +1,235 @@
+"""Real fictional source commits and the fake converter for M3-1 acceptance tests."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content import CollectionKind, UpdatePolicy, UpdateRequestState
+from dmw.content.hosting.model import MirrorIn
+from dmw.content.process.tools import parse_tool
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ChangeSetId, ConnectorId, ThreadId, TurnId
+from dmw.kernel.refs import CollectionVersionRef
+from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
+from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload
+from tests.source_control.live_git import commit_file, git, new_local_repository
+from tests.support import at
+from tests.threads.process_support import Proposal, tool_step, use, workflow
+from tests.threads.test_ingestion_turns import PYTHON_RUNTIME, PYTHON_TOOL_FILE
+from tests.threads.test_tool_turns import _finish, _value
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+    from pathlib import Path
+
+    from pydantic import JsonValue
+
+    from dmw.content import ConnectionView, CorpusChangeSetView
+    from dmw.kernel.ids import CollectionId
+    from dmw.kernel.refs import GitObjectId
+    from tests.threads.support import FakeConnectorSocket, World
+
+FEATURES: Final = ["tool_runs/1", "source_inputs/1", "source_versions/1"]
+ENTRIES_A: Final = {"1": "Fabelbach, first entry.", "2": "Sonstwo, second entry."}
+ENTRIES_B: Final = {**ENTRIES_A, "2": "Sonstwo, revised entry.", "3": "Nirgends, new entry."}
+
+
+async def source(world: World, tmp_path: Path) -> tuple[Path, CollectionVersionRef]:
+    upstream = new_local_repository(tmp_path / "upstream")
+    (upstream / "rg_json").mkdir()
+    (upstream / "README.md").write_text("Fictional unselected file.\n", encoding="utf-8")
+    (upstream / "rg_json/rg1.json").write_text(json.dumps(ENTRIES_A), encoding="utf-8")
+    assert git("add", "-A", cwd=upstream).returncode == 0
+    assert git("commit", "-q", "-m", "Fictional A", cwd=upstream).returncode == 0
+    hosted = await world.content.hosting.create(
+        project_id=world.project_id,
+        kind=CollectionKind.SOURCE,
+        name="Fictional upstream",
+        actor=world.host,
+    )
+    source_id = hosted.collection_id
+    await world.content.hosting.configure_mirror(
+        source_id, MirrorIn(str(upstream), ("main",), None)
+    )
+    fetched = await world.content.hosting.fetch_mirror(source_id)
+    ((_branch, _old, commit),) = fetched.moved
+    return upstream, CollectionVersionRef(source_id, commit)
+
+
+async def advance(world: World, upstream: Path, version: CollectionVersionRef) -> GitObjectId:
+    commit = commit_file(upstream, "rg_json/rg1.json", json.dumps(ENTRIES_B).encode())
+    fetched = await world.content.hosting.fetch_mirror(version.collection_id)
+    ((_branch, old, new),) = fetched.moved
+    assert old == version.commit
+    assert str(new) == commit
+    return new
+
+
+async def converter_workflow(world: World) -> str:
+    proposal = Proposal(world)
+    tool = await proposal.add(
+        parse_tool(
+            PYTHON_TOOL_FILE.replace(
+                'accepts = ["workspace_file"]', 'accepts = ["source_version"]'
+            ).encode()
+        ).content
+    )
+    step = await proposal.add(
+        tool_step(
+            tool,
+            inputs={
+                "source": {
+                    "source": "selector",
+                    "selector": {"kind": "source_version", "version": 1, "paths": ["rg_json"]},
+                }
+            },
+            propose={
+                "output": "corpus",
+                "as": {"kind": "corpus", "corpus": "bound", "mode": "upsert"},
+                "title": "Import the fictional source",
+            },
+        )
+    )
+    pipeline = await proposal.add(workflow([use("convert", step)]))
+    await proposal.merge()
+    return pipeline
+
+
+async def connect(
+    world: World,
+    version: CollectionVersionRef,
+    pipeline: str,
+    *,
+    corpus_id: CollectionId | None = None,
+    policy: UpdatePolicy = UpdatePolicy.AUTOMATIC,
+) -> ConnectionView:
+    bound = CollectionVersionRef.parse(str(world.bindings.corpus_version)).collection_id
+    return await world.content.source_connections.connect(
+        source_id=version.collection_id,
+        corpus_id=corpus_id or bound,
+        branch="main",
+        policy=policy,
+        workflow=pipeline,
+        host=world.host,
+    )
+
+
+async def connection_view(world: World, initial: ConnectionView) -> ConnectionView:
+    return next(
+        view
+        for view in await world.content.source_connections.views(initial.connection.source_id)
+        if view.connection.connection_id == initial.connection.connection_id
+    )
+
+
+async def import_a(
+    world: World,
+    socket: FakeConnectorSocket,
+    initial: ConnectionView,
+    version: CollectionVersionRef,
+) -> object:
+    await world.threads.source_updates.sweep()
+    await socket.wait_for("turn.start")
+    start = at(socket.of_type("turn.start")[0], "payload")
+    first = await convert(world, socket, start, version)
+    current = await connection_view(world, initial)
+    assert current.connection.requests[0].state is UpdateRequestState.PROPOSED
+    assert current.connection.requests[0].detail == str(first.record.change_set_id)
+    assert current.connection.last_imported is None
+    assert {document.key for document in first.documents} == set(ENTRIES_A)
+    await world.content.corpus_change_sets.merge(
+        first.record.change_set_id,
+        reviewed_head=first.head,
+        actor=world.host,
+        reason="Curator checked the fictional documents.",
+    )
+    current = await connection_view(world, initial)
+    assert current.connection.last_imported == version.commit
+    assert current.connection.requests == ()
+    return start
+
+
+async def convert(
+    world: World,
+    socket: FakeConnectorSocket,
+    start: object,
+    expected: CollectionVersionRef,
+) -> CorpusChangeSetView:
+    """Read authorized source bytes, upload JSONL, finish and find the proposal."""
+    turn_id = TurnId.parse(str(at(start, "turn_id")))
+    access = at(start, "source_read")
+    grant = await world.upload_tokens.authenticate(str(at(access, "token")))
+    assert grant is not None
+    assert (grant.turn_id, grant.connector_id) == (turn_id, world.connector_id)
+    reads = world.threads.source_inputs
+    frozen = await reads.allowed_version(turn_id, world.connector_id, "source")
+    assert frozen.source == str(expected)
+    assert frozen.commit == str(expected.commit)
+    assert frozen.format == "dmw-source-version/1"
+    assert at(start, "tool", "inputs", "source", "kind") == "source_version"
+    assert at(start, "tool", "inputs", "source", "value") == frozen.model_dump(mode="json")
+    for connector, name in ((world.connector_id, "other"), (ConnectorId.generate(), "source")):
+        with pytest.raises(DmwError) as denied:
+            await reads.allowed_version(turn_id, connector, name)
+        assert denied.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    page = await reads.tree_page(frozen, offset=0, limit=2000)
+    assert page.source == str(expected)
+    assert page.next_offset is None
+    files = {entry.path: entry.blob for entry in page.entries}
+    assert set(files) == {"README.md", "rg_json/rg1.json"}
+    with pytest.raises(DmwError) as unselected:
+        await reads.blob(frozen, files["README.md"])
+    assert unselected.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    entries = json.loads(await reads.blob(frozen, files["rg_json/rg1.json"]))
+    assert isinstance(entries, dict)
+    documents = b"".join(
+        json.dumps({"key": key, "text": text}).encode() + b"\n" for key, text in entries.items()
+    )
+
+    async def chunks() -> AsyncIterator[bytes]:
+        yield documents
+
+    stored = await world.threads.tool_uploads.receive(
+        turn_id=turn_id,
+        connector_id=world.connector_id,
+        output="corpus",
+        chunks=chunks(),
+    )
+    value: JsonValue = {
+        "documents": {"sha256": stored.sha256, "size_bytes": stored.size_bytes},
+        "document_count": len(entries),
+        "segmentation": None,
+    }
+    await _finish(
+        socket,
+        start,
+        {
+            "corpus": _value("corpus_import", value),
+            "findings": _value("text", "Fictional conversion."),
+        },
+        runtime={**PYTHON_RUNTIME},
+    )
+    thread_id = ThreadId.parse(str(at(start, "thread_id")))
+    async with asyncio.timeout(5):
+        while True:
+            recorded = await world.threads.reads.entries(thread_id, after=0, limit=200)
+            finished = [
+                e.payload for e in recorded if isinstance(e.payload, ToolTurnFinishedPayload)
+            ]
+            if finished:
+                assert finished[0].outcome.value == "completed", finished[0].problem
+            results = [
+                e.payload.output
+                for e in recorded
+                if isinstance(e.payload, StepOutputPayload)
+                and isinstance(e.payload.output, ChangeSetResult)
+            ]
+            if results:
+                break
+            await asyncio.sleep(0.01)
+    await world.threads.source_updates.sweep()
+    return await world.content.corpus_change_sets.view(ChangeSetId.parse(results[0].change_set_id))

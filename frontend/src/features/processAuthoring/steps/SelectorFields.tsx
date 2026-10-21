@@ -37,12 +37,45 @@ export default function SelectorFields({ selector, options, onChange, label }: {
       );
     case "subject_text":
       return selector.scope === "selection" ? <RawSelector selector={selector} onChange={onChange} label={label} /> : <SubjectTextFields selector={selector} onChange={onChange} label={label} />;
+    case "source_version":
+      return <SourceVersionFields selector={selector} onChange={onChange} />;
     case "competency_questions":
     case "ontology_terms":
     case "few_shot_examples":
     case "source_scope":
       return <RawSelector selector={selector} onChange={onChange} label={label} />;
   }
+}
+
+function SourceVersionFields({ selector, onChange }: { selector: ApiSchema<"SourceVersionSelector">; onChange: (next: Selector) => void }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const [text, setText] = useState(() => selector.paths.join("\n"));
+  const [invalid, setInvalid] = useState(false);
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id}>{t("authoring.selector.sourceVersionPaths")}</label>
+      <textarea
+        id={id}
+        className={`${FORM_COMPACT_CONTROL_CLASS} font-mono text-xs`}
+        rows={4}
+        aria-describedby={`${id}-hint`}
+        aria-invalid={invalid}
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          try {
+            onChange(decodeSelector({ ...selector, paths: event.target.value.split(/\r?\n/).filter((path) => path !== "") }));
+            setInvalid(false);
+          } catch {
+            setInvalid(true);
+          }
+        }}
+      />
+      <p id={`${id}-hint`} className="app-help-text">{t("authoring.selector.sourceVersionPathsHint")}</p>
+      {invalid ? <p className="app-error-text text-xs" role="alert">{t("authoring.selector.sourceVersionPathsInvalid")}</p> : null}
+    </div>
+  );
 }
 
 function SubjectTextFields({ selector, onChange, label }: { selector: ApiSchema<"SubjectTextSelector">; onChange: (next: Selector) => void; label: string }) {

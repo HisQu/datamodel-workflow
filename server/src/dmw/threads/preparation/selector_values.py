@@ -11,6 +11,8 @@ kind with every reference it read:
   `@3` adds those of the `dmw-term-properties/1` artifact it names, at the bindings.
 - `few_shot_examples@1` (tagged or pinned) → `text_units`: one unit per example, so a
   similarity search can rank them (`few_shot_examples.py`).
+- `source_version@1` → `source_version`: the bound source commit with its selected paths,
+  frozen so the connector can check the commit ID (`source_inputs/versions.py`).
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ from dmw.content import (
     SegmentTypeScope,
     SelectorKind,
     SourceScopeSelector,
+    SourceVersionSelector,
     SubjectTextSelector,
     TermProperties,
     ValueKind,
@@ -79,16 +82,8 @@ class SelectorValueReader:
             )
         version = CollectionVersionRef.parse(bindings.content_version)
         match selector:
-            case SourceScopeSelector():
-                if self._source_inputs is None:
-                    raise DmwError(
-                        ErrorCode.DEFINITION_INVALID, "Source scope delivery is unavailable."
-                    )
-                frozen = await self._source_inputs.freeze(selector, bindings)
-                references = (bindings.content_version,) + (
-                    (bindings.corpus_version,) if bindings.corpus_version else ()
-                )
-                return RenderedValue(kind, frozen.model_dump(mode="json"), references)
+            case SourceScopeSelector() | SourceVersionSelector():
+                return await self._frozen(kind, selector, bindings)
             case SubjectTextSelector():
                 if selector.scope == "selection" and subject is not None:
                     entries = await SelectorReader(self._content).selection(bindings)
@@ -123,6 +118,32 @@ class SelectorValueReader:
                 )
             case _:
                 raise DmwError(ErrorCode.DEFINITION_INVALID, "This selector renders no value.")
+
+    async def _frozen(
+        self,
+        kind: ValueKind,
+        selector: SourceScopeSelector | SourceVersionSelector,
+        bindings: ThreadBindings,
+    ) -> RenderedValue:
+        """A source scope or version, frozen so the connector reads exactly it (P-6)."""
+        if self._source_inputs is None:
+            raise DmwError(ErrorCode.DEFINITION_INVALID, "Source input delivery is unavailable.")
+        if isinstance(selector, SourceScopeSelector):
+            frozen = await self._source_inputs.freeze(selector, bindings)
+            references = (bindings.content_version,) + (
+                (bindings.corpus_version,) if bindings.corpus_version else ()
+            )
+            return RenderedValue(kind, frozen.model_dump(mode="json"), references)
+        if bindings.source_version is None:
+            raise DmwError(
+                ErrorCode.DEFINITION_INVALID,
+                "The step reads the Thread's source version, but the Thread binds none.",
+                details={"selector_kind": selector.kind},
+            )
+        version = await self._source_inputs.freeze_version(
+            CollectionVersionRef.parse(bindings.source_version), selector.paths
+        )
+        return RenderedValue(kind, version.model_dump(mode="json"), (bindings.source_version,))
 
     async def _term_cards(
         self,

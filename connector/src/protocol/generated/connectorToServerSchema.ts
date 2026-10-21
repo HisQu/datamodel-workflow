@@ -3326,7 +3326,8 @@ export const connectorToServerSchema: object = {
         "check_report",
         "derived",
         "workspace_file",
-        "corpus_import"
+        "corpus_import",
+        "source_version"
       ],
       "title": "ValueKind",
       "type": "string"

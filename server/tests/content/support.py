@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.versioning.ports import (
+        CommitObject,
         CommitSummary,
         FileChange,
         NewCommit,
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
         ReferenceUpdate,
         RepositoryPath,
         StoredFile,
+        TreeEntry,
         VersionStore,
     )
     from dmw.kernel.ids import ProjectId, UserId
@@ -84,6 +86,12 @@ class StoreWithBarrierBeforeMerges:
         self, commit: GitObjectId, directory: RepositoryPath | None
     ) -> Iterator[StoredFile]:
         return self._store.iter_files(commit, directory)
+
+    def iter_tree_entries(self, commit: GitObjectId) -> Iterator[TreeEntry]:
+        return self._store.iter_tree_entries(commit)
+
+    def commit_object(self, commit: GitObjectId) -> CommitObject | None:
+        return self._store.commit_object(commit)
 
     def changed_files(
         self, from_commit: GitObjectId | None, to_commit: GitObjectId

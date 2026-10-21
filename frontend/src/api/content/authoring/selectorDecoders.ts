@@ -32,6 +32,7 @@ export const SELECTOR_KINDS = enumMembers<SelectorKind>({
   item: true,
   few_shot_examples: true,
   source_scope: true,
+  source_version: true,
 });
 
 export const VALUE_KINDS = enumMembers<ValueKind>({
@@ -48,6 +49,7 @@ export const VALUE_KINDS = enumMembers<ValueKind>({
   derived: true,
   workspace_file: true,
   corpus_import: true,
+  source_version: true,
 });
 
 const SUBJECT_RENDERINGS = enumMembers<ApiSchema<"SubjectRendering">>({ plain: true, numbered_segments: true });
@@ -81,6 +83,14 @@ export function decodeSelector(value: unknown): Selector {
   const kind = readOneOf(selector, "kind", SELECTOR_KINDS);
   const version = readInteger(selector, "version");
   switch (kind) {
+    case "source_version": {
+      if (version !== 1) throw new JsonContractError("Unknown source_version version.");
+      const paths = selector["paths"] === undefined ? [] : readStrings(selector["paths"], "source paths");
+      if (paths.length > 100 || paths.some((path) => path.length > 1000 || /[\\:]/.test(path) || Array.from(path).some((character) => character.charCodeAt(0) < 32) || path.split("/").some((segment) => segment === "" || segment === "." || segment === ".."))) {
+        throw new JsonContractError("Expected at most 100 plain relative source paths, each at most 1000 characters.");
+      }
+      return { kind, version, paths };
+    }
     case "earlier_results":
       if (version !== 1) throw new JsonContractError("Unknown earlier_results version.");
       return { kind, version };

@@ -18,6 +18,7 @@ from pygit2.enums import DeltaStatus, FileMode, SortMode
 
 from dmw.content.versioning.blob_pack import write_blob_packs
 from dmw.content.versioning.ports import (
+    CommitObject,
     CommitSummary,
     FileChange,
     FileChangeKind,
@@ -26,6 +27,7 @@ from dmw.content.versioning.ports import (
     RemoveFile,
     RepositoryPath,
     StoredFile,
+    TreeEntry,
     WriteFile,
 )
 from dmw.content.versioning.repository_layout import branch_reference, repository_directory
@@ -271,6 +273,19 @@ class Pygit2VersionStore:
                 tree, prefix = subtree, directory.segments
             yield from self._walk_files(tree, prefix)
 
+    def iter_tree_entries(self, commit: GitObjectId) -> Iterator[TreeEntry]:
+        with _git_errors("list tree entries"):
+            entries = list(self._walk_entries(self._commit(commit).tree, ()))
+        return iter(sorted(entries, key=lambda entry: entry.path.encode("utf-8")))
+
+    def commit_object(self, commit: GitObjectId) -> CommitObject | None:
+        with _git_errors("read commit object"):
+            stored_object: object = self._repository.get(_oid(commit))
+            if not isinstance(stored_object, pygit2.Commit):
+                return None
+            _kind, body = self._repository.odb.read(_oid(commit))
+            return CommitObject(tree=_object_id(stored_object.tree_id), body=bytes(body))
+
     def changed_files(
         self, from_commit: GitObjectId | None, to_commit: GitObjectId
     ) -> list[FileChange]:
@@ -402,6 +417,25 @@ class Pygit2VersionStore:
                     yield from self._walk_files(subtree, segments)
             elif mode in {b"100644", b"100755", b"120000"}:
                 yield StoredFile(RepositoryPath("/".join(segments)), _object_id(oid))
+
+    def _walk_entries(self, tree: pygit2.Tree, prefix: _PathSegments) -> Iterator[TreeEntry]:
+        """Like `_walk_files`, with every mode kept and each blob's size from its header."""
+        raw, offset = tree.read_raw(), 0
+        while offset < len(raw):
+            separator = raw.index(b" ", offset)
+            end = raw.index(b"\0", separator)
+            mode = raw[offset:separator].decode("ascii")
+            name = raw[separator + 1 : end].decode("utf-8")
+            oid = pygit2.Oid(raw=raw[end + 1 : end + 21])
+            offset = end + 21
+            segments = (*prefix, name)
+            if mode == "40000":
+                subtree = self._repository[oid]
+                if isinstance(subtree, pygit2.Tree):
+                    yield from self._walk_entries(subtree, segments)
+                continue
+            size = 0 if mode == "160000" else self._repository.odb.read_header(oid)[1]
+            yield TreeEntry("/".join(segments), mode, _object_id(oid), size)
 
     def _blobs_by_path(
         self, changes: Sequence[TreeChange]

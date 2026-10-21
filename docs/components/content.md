@@ -985,14 +985,46 @@ corpus change set modifies or removes, asks each `DependentSource` for the ancho
 versions, and classifies them against the proposed head. Module B's source is few-shot
 examples whose `source` names a segment or document (the example's input text is the quote).
 
+**Completed later the same day.** A connection now names the Workflow version each update
+runs (`workflow`) and its host (`host`, the person who connected it; the old `converter_tool`
+is gone: the Workflow pins the converter). Module C starts the Workflow for each pending
+request ([threads.md](threads.md#as-built-source-updates-m3-1-2026-10-21)). The tool reads the
+commit as a `source_version` input ([processes.md](processes.md#as-built-source_version-inputs-m3-1-2026-10-21));
+B serves it through `SourceVersionReads` (`hosting/source_versions.py`) over two new
+`VersionStore` reads (`iter_tree_entries` with modes and sizes, `commit_object`). A corpus
+import's provenance has `source_version` (source, old, new), written into the commit message
+too, and its merge marks the commit imported (`imported_into`). The RG converter is a
+reviewed tool entrypoint, `tools/rg/reviewed-tool.py`; its library items wait for the
+library's writer. The connection records moved to `hosting/connection_records.py`.
+
 **Left (owner, proposal).**
 
-- C starts the library Workflow "Update the source" for each pending request and calls
-  `mark`/`imported` (engine lane; `pending(source_id)` is the port). C and D add their
-  `DependentSource`s (Thread subjects, results) with `ImpactReportService.add_source`.
-- The `source_version` value kind and the RG converter as a reviewed Python tool (lane X owns
-  `content/process/values.py`; the tool needs the RG sample).
-- Merge acknowledgement (R-3), the one bulk carry-forward decision with `carried_forward`
-  revisions, and Q-78's `withdrawn` state (reviews and knowledge-data owners).
+- The library items "Update the source", its step and the converter tool (the library's
+  writer, lane X).
+- C and D add their `DependentSource`s (Thread subjects, results), and D builds
+  `carried_forward` revisions and Q-78's `withdrawn` (knowledge-data owner).
 - The Sources page ("upstream at B, imported A", "update available") and the Reviews page's
   impact section (web).
+
+## As built: impact acknowledgement and decisions (M3-3, module B, 2026-10-21)
+
+Built provisionally, awaiting acceptance: curators decide, and the acknowledgement rule below
+decides when a merge may go ahead.
+
+- **Acknowledgement at merge** (R-3 for impact). Merging a corpus change set whose impact
+  report, at exactly the reviewed head, has `changed` or `removed` findings needs
+  `impact_acknowledgement: {note}` in the merge body; without it the merge is refused with
+  `review_acknowledgement_required` and the counts. The acknowledgement is recorded with the
+  head, the curator, the time and the counts it covered.
+- **Decisions** (Q-115 (b)), only after the merge, one per dependent and never replaced:
+  `carry_forward` (only for `unchanged` and `moved`, with the anchor at the new document
+  version and the new span), `re_review`, `re_run`, `withdraw`, `keep_historical`.
+  `POST …/impact/carry-forward` is the **one bulk decision** for every undecided unchanged and
+  moved finding; `POST …/impact/decisions` records the others. `GET …/impact` shows each
+  finding's decision and how many changed or removed ones are still undecided. Records:
+  MongoDB `content_impact_decisions` (`records/impact_decisions_mongo.py`).
+- **Applying decisions** is each module's job through `DependentSource.apply`. Module B's
+  few-shot examples: one proposed project change set moves every carried-forward example's
+  `source` to its new anchor. Module D's results (`carried_forward` revisions with their IRIs,
+  Q-78's `withdrawn`) and C's Thread subjects are not wired yet; their owners implement the
+  same port.

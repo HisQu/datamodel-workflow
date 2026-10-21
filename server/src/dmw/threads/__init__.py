@@ -163,6 +163,7 @@ from dmw.threads.service.runner import LoadedThread
 from dmw.threads.service.tool_support import ActiveTurn, AnnotationDraft, ToolCallRecord
 from dmw.threads.service.tool_uploads import StoredUpload, ToolUploads
 from dmw.threads.source_inputs.models import TextPage, TextRead, UnitPage
+from dmw.threads.source_inputs.versions import FrozenSourceVersion, SourceTreePage
 from dmw.threads.workflow_saving.planning import WorkflowPick
 from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, WorkflowSaving
 
@@ -204,6 +205,7 @@ __all__ = [
     "ConnectorSocket",
     "ConnectorStatus",
     "EntryMention",
+    "FrozenSourceVersion",
     "GrantBudget",
     "GrantEvent",
     "GrantKind",
@@ -259,6 +261,7 @@ __all__ = [
     "SessionTokens",
     "SocketClosed",
     "SourceDraft",
+    "SourceTreePage",
     "StepProgressState",
     "StoredGrant",
     "StoredHostOffer",

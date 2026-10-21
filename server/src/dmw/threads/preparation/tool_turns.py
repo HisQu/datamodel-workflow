@@ -175,6 +175,9 @@ class ToolTurnBuilder:
                 subject=view.bindings.subject,
                 inputs=tuple(entry.use for entry in inputs.values()),
                 server_version=self._policy.server_version,
+                source_version=view.bindings.source_version
+                if any(entry.use.selector_kind == "source_version" for entry in inputs.values())
+                else None,
             ),
             proposes=step.propose.output if step.propose is not None else None,
             requested_by=plan.requested_by,

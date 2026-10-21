@@ -1066,7 +1066,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Merge the reviewed import: a new corpus version (curators of the corpus only) */
+        /**
+         * Merge the reviewed import: a new corpus version (curators of the corpus only)
+         * @description Curators merge with impact acknowledgement; built provisionally, awaiting acceptance.
+         */
         post: operations["merge_corpus_change_set_api_content_corpus_change_sets__change_set_id__merge_post"];
         delete?: never;
         options?: never;
@@ -1740,6 +1743,46 @@ export interface paths {
         get: operations["read_impact_api_content_corpus_change_sets__change_set_id__impact_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/corpus-change-sets/{change_set_id}/impact/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a curator's decisions on the merged import's impact
+         * @description Curators decide; built provisionally, awaiting acceptance.
+         */
+        post: operations["decide_impact_api_content_corpus_change_sets__change_set_id__impact_decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/content/corpus-change-sets/{change_set_id}/impact/carry-forward": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Carry forward every undecided unchanged or moved anchor
+         * @description The one bulk curator decision; built provisionally, awaiting acceptance.
+         */
+        post: operations["carry_forward_impact_api_content_corpus_change_sets__change_set_id__impact_carry_forward_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3120,6 +3163,40 @@ export interface paths {
         put?: never;
         /** Source Texts */
         post: operations["source_texts_api_connector_tool_uploads__turn_id__inputs__input_name__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Source Tree */
+        get: operations["source_tree_api_connector_tool_uploads__turn_id__inputs__input_name__tree_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connector/tool-uploads/{turn_id}/inputs/{input_name}/blobs/{blob}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Source Blob */
+        get: operations["source_blob_api_connector_tool_uploads__turn_id__inputs__input_name__blobs__blob__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4688,8 +4765,13 @@ export interface components {
             /** Branch */
             branch: string;
             policy: components["schemas"]["UpdatePolicy"];
-            /** Converter Tool */
-            converter_tool: string | null;
+            /** Workflow */
+            workflow: string;
+            /**
+             * Host
+             * @description Whose Threads run the updates.
+             */
+            host: string;
             /**
              * Upstream
              * @description The source branch's head now.
@@ -4716,10 +4798,10 @@ export interface components {
             /** @default automatic */
             policy: components["schemas"]["UpdatePolicy"];
             /**
-             * Converter Tool
-             * @description A reviewed tool version, '<item id>@<blob id>'.
+             * Workflow
+             * @description The Workflow version each update runs, '<item id>@<blob id>' (the library's "Update the source").
              */
-            converter_tool?: string | null;
+            workflow: string;
         };
         /**
          * ConnectionState
@@ -4981,6 +5063,7 @@ export interface components {
             reviewed_head: string;
             /** Reason */
             reason: string;
+            impact_acknowledgement?: components["schemas"]["ImpactAcknowledgementBody"] | null;
         };
         /**
          * CorpusProposalTarget
@@ -6617,6 +6700,63 @@ export interface components {
                 [key: string]: components["schemas"]["JsonValue"];
             };
         };
+        /** ImpactAcknowledgementBody */
+        ImpactAcknowledgementBody: {
+            /** Note */
+            note: string;
+        };
+        /** ImpactDecisionBody */
+        ImpactDecisionBody: {
+            /** Change Set Id */
+            change_set_id: string;
+            /** Module */
+            module: string;
+            /** Kind */
+            kind: string;
+            /** Identifier */
+            identifier: string;
+            /** Anchor */
+            anchor: string;
+            impact: components["schemas"]["AnchorImpact"];
+            decision: components["schemas"]["ImpactDecisionKind"];
+            /** New Anchor */
+            new_anchor: string | null;
+            /** New Span */
+            new_span: [
+                number,
+                number
+            ] | null;
+            /** Decided By */
+            decided_by: string;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+            /** Note */
+            note: string;
+        };
+        /** ImpactDecisionInput */
+        ImpactDecisionInput: {
+            /** Identifier */
+            identifier: string;
+            decision: components["schemas"]["ImpactDecisionKind"];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * ImpactDecisionKind
+         * @enum {string}
+         */
+        ImpactDecisionKind: "carry_forward" | "re_review" | "re_run" | "withdraw" | "keep_historical";
+        /** ImpactDecisionsBody */
+        ImpactDecisionsBody: {
+            /** Decisions */
+            decisions: components["schemas"]["ImpactDecisionInput"][];
+        };
         /** ImpactFindingBody */
         ImpactFindingBody: {
             /** Module */
@@ -6635,6 +6775,7 @@ export interface components {
                 number,
                 number
             ] | null;
+            decision: components["schemas"]["ImpactDecisionBody"] | null;
         };
         /** ImpactReportBody */
         ImpactReportBody: {
@@ -6650,6 +6791,8 @@ export interface components {
             };
             /** Findings */
             findings: components["schemas"]["ImpactFindingBody"][];
+            /** Undecided */
+            undecided: number;
         };
         /**
          * ImportMode
@@ -9674,12 +9817,12 @@ export interface components {
              */
             segments: components["schemas"]["SegmentsOf"];
         };
-        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["EarlierResultsSelector"];
+        Selector: components["schemas"]["SubjectTextSelector"] | components["schemas"]["LabelListSelector"] | components["schemas"]["OntologyTermsSelector"] | components["schemas"]["CompetencyQuestionsSelector"] | components["schemas"]["ItemValueSelector"] | components["schemas"]["FewShotExamplesSelector"] | components["schemas"]["SourceScopeSelector"] | components["schemas"]["SourceVersionSelector"] | components["schemas"]["EarlierResultsSelector"];
         /**
          * SelectorKind
          * @enum {string}
          */
-        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "earlier_results";
+        SelectorKind: "subject_text" | "label_list" | "ontology_terms" | "competency_questions" | "item" | "few_shot_examples" | "source_scope" | "source_version" | "earlier_results";
         /** SelectorKindBody */
         SelectorKindBody: {
             kind: components["schemas"]["SelectorKind"];
@@ -9986,6 +10129,55 @@ export interface components {
              */
             version: 1;
             scope: components["schemas"]["SourceScope"];
+        };
+        /** SourceTreeEntry */
+        SourceTreeEntry: {
+            /** Path */
+            path: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "100644" | "100755" | "120000" | "160000";
+            /** Blob */
+            blob: string;
+            /** Size */
+            size: number;
+        };
+        /** SourceTreePage */
+        SourceTreePage: {
+            /** Source */
+            source: string;
+            /** Entry Count */
+            entry_count: number;
+            /** Offset */
+            offset: number;
+            /** Next Offset */
+            next_offset: number | null;
+            /** Entries */
+            entries: components["schemas"]["SourceTreeEntry"][];
+        };
+        /**
+         * SourceVersionSelector
+         * @description The Thread's bound source version, as a `source_version` tool input. `paths` selects
+         *     what the tool receives; empty: the whole commit.
+         */
+        SourceVersionSelector: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "source_version";
+            /**
+             * Version
+             * @constant
+             */
+            version: 1;
+            /**
+             * Paths
+             * @default []
+             */
+            paths: string[];
         };
         /** SparqlRequestBody */
         SparqlRequestBody: {
@@ -10550,6 +10742,12 @@ export interface components {
              * @description A document `VersionRef` or a `SegmentRef`, or none.
              */
             subject: string | null;
+            /**
+             * Source Version
+             * @description A commit of a hosted source of the project, for `source_version` tool inputs
+             *     (processes.md P-6); a source update's Thread binds the new commit.
+             */
+            source_version?: string | null;
             /**
              * Selection
              * @description Ordered, non-overlapping entries of the bound corpus (W-15).
@@ -11285,6 +11483,11 @@ export interface components {
             inputs: components["schemas"]["ToolInputUse"][];
             /** Server Version */
             server_version: string;
+            /**
+             * Source Version
+             * @description The Thread's bound source commit, when a tool input read it.
+             */
+            source_version?: string | null;
         };
         /** TransitionBody */
         TransitionBody: {
@@ -11752,7 +11955,7 @@ export interface components {
          * ValueKind
          * @enum {string}
          */
-        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import";
+        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version";
         VariableName: string;
         /**
          * VersionBump
@@ -22079,6 +22282,214 @@ export interface operations {
             };
         };
     };
+    decide_impact_api_content_corpus_change_sets__change_set_id__impact_decisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImpactDecisionsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpactDecisionBody"][];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    carry_forward_impact_api_content_corpus_change_sets__change_set_id__impact_carry_forward_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpactDecisionBody"][];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     search_corpus_api_corpora__corpus_id__search_get: {
         parameters: {
             query: {
@@ -29638,6 +30049,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TextPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    source_tree_api_connector_tool_uploads__turn_id__inputs__input_name__tree_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                turn_id: string;
+                input_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceTreePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    source_blob_api_connector_tool_uploads__turn_id__inputs__input_name__blobs__blob__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+                input_name: string;
+                blob: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

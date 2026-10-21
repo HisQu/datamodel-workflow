@@ -10,6 +10,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from dmw.content import CollectionKind
+from dmw.content.impact.model import ImpactAcknowledgementRecord, ImpactRecord
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -161,6 +162,33 @@ class InMemoryReviewDecisionRecords:
         return [decision for decision in self.decisions if decision.change_set_id == change_set_id]
 
 
+class InMemoryImpactDecisionRecords:
+    def __init__(self) -> None:
+        self.decisions: list[ImpactRecord] = []
+
+    async def insert(self, decision: ImpactRecord) -> None:
+        def key(record: ImpactRecord) -> tuple[str, ...]:
+            if isinstance(record, ImpactAcknowledgementRecord):
+                return (str(record.change_set_id), "acknowledgement", str(record.head))
+            return (
+                str(record.change_set_id),
+                "decision",
+                record.module,
+                record.kind,
+                record.identifier,
+            )
+
+        if any(key(d) == key(decision) for d in self.decisions):
+            raise DmwError(ErrorCode.RESOURCE_ALREADY_EXISTS, "This impact decision is recorded.")
+        self.decisions.append(decision)
+
+    async def list_for(self, change_set_id: ChangeSetId) -> list[ImpactRecord]:
+        return sorted(
+            (d for d in self.decisions if d.change_set_id == change_set_id),
+            key=lambda d: d.decided_at,
+        )
+
+
 class InMemoryCommentRecords:
     def __init__(self) -> None:
         self.comments: list[Comment] = []
@@ -295,6 +323,7 @@ class InMemoryContentRecords:
         self._change_sets = InMemoryChangeSetRecords()
         self._check_runs = InMemoryCheckRunRecords()
         self._conflict_checks = InMemoryConflictCheckRecords()
+        self.impact_decisions = InMemoryImpactDecisionRecords()
         self._review_decisions = InMemoryReviewDecisionRecords()
         self._comments = InMemoryCommentRecords()
         self._issues = InMemoryIssueRecords()

@@ -1,0 +1,180 @@
+"""The values of source connections and their state file `dmw-connections.json` (M3-1).
+
+One file beside each source repository holds its connections, their update requests and
+the cursor of the `ref_updated` events already read. It is written atomically.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final
+
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import CollectionId, UserId
+from dmw.kernel.refs import GitObjectId
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+CONNECTIONS_FILE_NAME: Final = "dmw-connections.json"
+
+
+class UpdatePolicy(StrEnum):
+    AUTOMATIC = "automatic"
+    ON_DEMAND = "on_demand"
+
+
+class UpdateRequestState(StrEnum):
+    PENDING = "pending"
+    """Waiting for module C to start the Workflow."""
+    STARTED = "started"
+    """A Thread runs the Workflow; it may wait for the host's connector."""
+    PROPOSED = "proposed"
+    """The Workflow proposed the corpus change set; the import is not merged yet."""
+    FAILED = "failed"
+
+
+@dataclass(frozen=True, slots=True)
+class UpdateRequest:
+    """One import of a new source commit, for one connection. Idempotent by its commit."""
+
+    new_commit: GitObjectId
+    old_commit: GitObjectId | None
+    """The last merged import's commit, or the event's old head if nothing was imported."""
+    state: UpdateRequestState
+    thread: str | None = None
+    detail: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RequestProgress:
+    """How far module C got with the request for `new_commit`."""
+
+    new_commit: GitObjectId
+    state: UpdateRequestState
+    thread: str | None = None
+    detail: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SourceConnection:
+    connection_id: str
+    source_id: CollectionId
+    corpus_id: CollectionId
+    branch: str
+    workflow: str
+    """The library Workflow version ("Update the source") each update runs, `<item>@<blob>`;
+    it pins the converter tool."""
+    host: UserId
+    """Whose Threads run the updates: the person who connected the source (Q-124 (a)).
+    Built provisionally, awaiting acceptance."""
+    policy: UpdatePolicy
+    last_imported: GitObjectId | None
+    """The source commit of the last merged import."""
+    requests: tuple[UpdateRequest, ...]
+    available: GitObjectId | None
+    """The newest source commit seen for an `on_demand` connection with no request yet."""
+
+
+class ConnectionState(StrEnum):
+    UP_TO_DATE = "up_to_date"
+    UPDATE_AVAILABLE = "update_available"
+    UPDATE_PENDING = "update_pending"
+    UPDATE_RUNNING = "update_running"
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectionView:
+    connection: SourceConnection
+    upstream: GitObjectId | None
+    """The source branch's head now: "upstream at B"."""
+    state: ConnectionState
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectionsFile:
+    cursor: int
+    connections: tuple[SourceConnection, ...]
+
+
+def _commit(text: str | None) -> GitObjectId | None:
+    return None if text is None else GitObjectId(text)
+
+
+def _text(commit: GitObjectId | None) -> str | None:
+    return None if commit is None else str(commit)
+
+
+def read_connections(directory: Path) -> ConnectionsFile:
+    path = directory / CONNECTIONS_FILE_NAME
+    if not path.exists():
+        return ConnectionsFile(0, ())
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+        return ConnectionsFile(
+            document["cursor"],
+            tuple(
+                SourceConnection(
+                    connection_id=item["connection_id"],
+                    source_id=CollectionId.parse(item["source_id"]),
+                    corpus_id=CollectionId.parse(item["corpus_id"]),
+                    branch=item["branch"],
+                    workflow=item["workflow"],
+                    host=UserId.parse(item["host"]),
+                    policy=UpdatePolicy(item["policy"]),
+                    last_imported=_commit(item["last_imported"]),
+                    available=_commit(item["available"]),
+                    requests=tuple(
+                        UpdateRequest(
+                            new_commit=GitObjectId(r["new_commit"]),
+                            old_commit=_commit(r["old_commit"]),
+                            state=UpdateRequestState(r["state"]),
+                            thread=r["thread"],
+                            detail=r["detail"],
+                        )
+                        for r in item["requests"]
+                    ),
+                )
+                for item in document["connections"]
+            ),
+        )
+    except (ValueError, KeyError, TypeError) as error:
+        raise DmwError(
+            ErrorCode.STORED_CONTENT_INVALID, "A source's connections are damaged.", cause=error
+        ) from error
+
+
+def write_connections(directory: Path, data: ConnectionsFile) -> None:
+    document = {
+        "cursor": data.cursor,
+        "connections": [
+            {
+                "connection_id": c.connection_id,
+                "source_id": str(c.source_id),
+                "corpus_id": str(c.corpus_id),
+                "branch": c.branch,
+                "workflow": c.workflow,
+                "host": str(c.host),
+                "policy": c.policy.value,
+                "last_imported": _text(c.last_imported),
+                "available": _text(c.available),
+                "requests": [
+                    {
+                        "new_commit": str(r.new_commit),
+                        "old_commit": _text(r.old_commit),
+                        "state": r.state.value,
+                        "thread": r.thread,
+                        "detail": r.detail,
+                    }
+                    for r in c.requests
+                ],
+            }
+            for c in data.connections
+        ],
+    }
+    path = directory / CONNECTIONS_FILE_NAME
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8", newline="\n")
+    temporary.replace(path)

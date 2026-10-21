@@ -475,3 +475,48 @@ The acceptance checks of both rows need other lanes' parts and **do not pass yet
 
 **Departures.** Connections are a state file beside the source repository, not a project
 artifact. The report reads dependents through a port; only few-shot examples are wired.
+
+## As built: lane S, M3-1 complete on the server and connector (2026-10-21)
+
+Built provisionally, awaiting acceptance of ADR-0022 and of Q-124's host rule (the person who
+connects a source hosts its update Threads). The engine lane's parts moved to lane S.
+
+**Acceptance (server, `tests/threads/test_source_updates.py`, fictional data, real Git for the
+upstream).** Two fixture commits A and B: the first sweep starts the Workflow on the host's
+connector; the connector reads exactly A through the turn's source reads; the change set is
+proposed and merged, so the connection shows "imported A"; after B is mirrored it shows
+"upstream at B, imported A"; one sweep starts the second Thread and a second sweep starts
+nothing more; the second change set's provenance names A (old) and B (new) as server facts and
+the tool turn records `<source>@B`; an `on_demand` connection starts nothing until
+`request_update`; with the host offline the Thread stays saved and the request says "Waiting for
+the host's connector to come online", and the next sweep after the connector returns attaches
+it. The connector's staging of `source_version` inputs is tested against real Git repositories
+(tree and commit IDs rebuilt from the listing, tampering refused, cache reuse). The RG converter's
+entrypoint is tested in `tools/rg`.
+
+**Departures from the row.**
+
+- The source reaches the tool through the turn-scoped source-input path (listing plus selected
+  blobs, verified against the commit ID), not a Git checkout on the PC.
+- A connection names its Workflow version and host; there is no separate converter field (the
+  Workflow pins the converter). Connections stay a state file beside the source repository.
+- Movements recorded late (`reconcile`) start updates like any other movement (SC-29).
+- The Sources page in the web app is not built; the state is in
+  `GET /api/sources/{id}/connections`.
+
+**Left.** The library items "Update the source", its step and the converter tool (specs handed
+to the library's writer); the web Sources page; server-side preparation without any PC (Q-124's
+decision points there; ADR-0022 leaves the runtime seam to a spec change). The ten RG volume
+files a step selects are about 45 MB, within the default 2 GiB source-version bound; whether one
+replacement import of all 72,070 entries fits `content.maximum_import_bytes` (64 MiB) is not
+measured yet.
+
+## As built: lane S, M3-3 module B's decisions (2026-10-21)
+
+The merge acknowledgement, the recorded decisions and the one bulk carry-forward decision are
+built in module B, and B's own dependents (few-shot examples) are carried forward by a proposed
+change set ([content.md](../components/content.md#as-built-impact-acknowledgement-and-decisions-m3-3-module-b-2026-10-21)).
+The acceptance check is **not passed yet**: it names results, so module D must report its
+results as dependents and apply `carry_forward` (proposed `carried_forward` revisions, IRIs
+kept) and `withdraw` (Q-78 (b), provisional). The port is `DependentSource` in `dmw.content`;
+the handoff is with the orchestrator for module D's owner.

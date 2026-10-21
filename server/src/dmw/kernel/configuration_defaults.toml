@@ -223,6 +223,8 @@ allow_local_mirrors = false
 mirror_check_interval_seconds = 30
 # A Git token (a person's, or the one a connector gets for its workspace) works this long.
 token_lifetime_hours = 168
+# Most bytes a tool may receive from one source version (processes.md P-6). 2147483648 = 2 GiB.
+maximum_source_version_bytes = 2147483648
 
 [content.candidates]
 # Possible duplicates of the terms a change set adds (docs/components/curation-ui.md CU-6).

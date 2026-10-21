@@ -105,8 +105,6 @@ class WorkspaceNotifier:
                 await self._channel.push_workspace_source_moved(connection, payload)
 
     async def sweep_once(self) -> None:
-        # Source events first: they start updates; then mounts follow their sources.
-        await self._content.source_connections.process_all()
         moves = await self._content.workspaces.sweep()
         if moves:
             await self.moved(moves)

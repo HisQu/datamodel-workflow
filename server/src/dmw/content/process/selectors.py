@@ -12,7 +12,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import AfterValidator, Field, StringConstraints, model_validator
 
 from dmw.content.corpus.source_scopes import (
     ExceptScope,
@@ -45,6 +45,7 @@ class SelectorKind(StrEnum):
     """One project item: an artifact, a label list or any other kind (processes.md P-6)."""
     FEW_SHOT_EXAMPLES = "few_shot_examples"
     SOURCE_SCOPE = "source_scope"
+    SOURCE_VERSION = "source_version"
     EARLIER_RESULTS = "earlier_results"
     """The Thread's bound source version, for a tool input (processes.md P-6)."""
     """Few-shot example items: ranked by an earlier step, tagged, or pinned (V-7, Q-69)."""
@@ -212,6 +213,35 @@ class SourceScopeSelector(DefinitionModel):
     scope: SourceScope
 
 
+_SOURCE_SEGMENT: Final = r"[^/\\:\x00-\x1f]+"
+
+
+def _plain_segments(path: str) -> str:
+    if any(segment in {".", ".."} for segment in path.split("/")):
+        message = "a source path has no '.' or '..' segment"
+        raise ValueError(message)
+    return path
+
+
+SourcePath = Annotated[
+    str,
+    StringConstraints(
+        min_length=1, max_length=1000, pattern=rf"^{_SOURCE_SEGMENT}(?:/{_SOURCE_SEGMENT})*$"
+    ),
+    AfterValidator(_plain_segments),
+]
+"""A relative path in a source repository: `/`-separated, no `.` or `..` segment."""
+
+
+class SourceVersionSelector(DefinitionModel):
+    """The Thread's bound source version, as a `source_version` tool input. `paths` selects
+    what the tool receives; empty: the whole commit."""
+
+    kind: Literal["source_version"]
+    version: Literal[1]
+    paths: tuple[SourcePath, ...] = Field(default=(), max_length=100)
+
+
 class EarlierResultsSelector(DefinitionModel):
     """Frozen results of predecessor units, for reference only (W-15 E-4)."""
 
@@ -227,6 +257,7 @@ type Selector = Annotated[
     | ItemValueSelector
     | FewShotExamplesSelector
     | SourceScopeSelector
+    | SourceVersionSelector
     | EarlierResultsSelector,
     Field(discriminator="kind"),
 ]
@@ -241,6 +272,7 @@ SELECTOR_MODELS: Final[Mapping[SelectorKind, type[DefinitionModel]]] = MappingPr
         SelectorKind.ITEM: ItemValueSelector,
         SelectorKind.FEW_SHOT_EXAMPLES: FewShotExamplesSelector,
         SelectorKind.SOURCE_SCOPE: SourceScopeSelector,
+        SelectorKind.SOURCE_VERSION: SourceVersionSelector,
         SelectorKind.EARLIER_RESULTS: EarlierResultsSelector,
     }
 )

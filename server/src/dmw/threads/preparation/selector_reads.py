@@ -22,6 +22,7 @@ from dmw.content import (
     OntologyTermsSelector,
     ProjectItemKind,
     SourceScopeSelector,
+    SourceVersionSelector,
     SubjectRendering,
     SubjectTextSelector,
 )
@@ -143,10 +144,10 @@ class SelectorReader:
                     )
                 text = await read_context(self._storage, bindings.context_outputs)
                 return RenderedSelector((text,), bindings.context_outputs, None)
-            case SourceScopeSelector():
+            case SourceScopeSelector() | SourceVersionSelector():
                 raise DmwError(
                     ErrorCode.DEFINITION_INVALID,
-                    "A source scope is a tool input; use a tool step to consume it.",
+                    "A source scope or version is a tool input; use a tool step to consume it.",
                 )
             case SubjectTextSelector():
                 if selector.scope == "selection" and subject is not None:

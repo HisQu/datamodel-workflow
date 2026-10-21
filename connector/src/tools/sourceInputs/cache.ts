@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const keyPattern = /^(?:text|manifest)-[0-9a-f]{64}$/;
+const keyPattern = /^(?:(?:text|manifest)-[0-9a-f]{64}|blob-(?:[0-9a-f]{40}|[0-9a-f]{64}))$/;
 const maximumEntries = 200_000;
 
 /** A byte-bounded disk LRU. Active runs copy files, so eviction cannot break a tool. */

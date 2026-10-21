@@ -1,117 +1,62 @@
 """Source connections: a hosted source followed by a corpus, and the update requests its
 movements cause (M3-1, ADR-0022, built provisionally, awaiting acceptance).
 
-A connection says: this corpus is imported from this branch of this source, with this
-converter, and an update starts by itself (`automatic`) or when asked (`on_demand`). Module
-B watches the source's `ref_updated` events and keeps one durable **update request** per
-connection and new commit. Module C starts the library Workflow "Update the source" for
-each pending request and reports back; B never starts a Workflow itself. The old commit of
-a request is the last merged import's commit, the new one the event's: server facts, not
-anything a tool says.
-
-State is one file beside the source repository, `dmw-connections.json`, written
-atomically, with the event cursor: restarts and repeated events change nothing twice.
+A connection says: this corpus is imported from this branch of this source by this library
+Workflow, hosted by this person, and an update starts by itself (`automatic`) or when asked
+(`on_demand`). Module B watches the source's `ref_updated` events and keeps one durable
+**update request** per connection and new commit. Module C starts the Workflow for each
+pending request and reports back; B never starts a Workflow itself. The old commit of a
+request is the last merged import's commit, the new one the event's: server facts, not
+anything a tool says. A merged import of a source version marks it imported
+(`imported_into`), so the next request starts from it.
 """
 
 from __future__ import annotations
 
 import asyncio
-import json
 import re
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.hosting.model import RefOrigin
+from dmw.content.hosting.connection_records import (
+    CONNECTIONS_FILE_NAME,
+    ConnectionsFile,
+    ConnectionState,
+    ConnectionView,
+    RequestProgress,
+    SourceConnection,
+    UpdatePolicy,
+    UpdateRequest,
+    UpdateRequestState,
+    read_connections,
+    write_connections,
+)
 from dmw.content.model.collections import CollectionKind
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
-from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from dmw.content.hosting.host import GitRepositoryHost
     from dmw.content.hosting.model import RefUpdated
+    from dmw.kernel.ids import UserId
+    from dmw.kernel.refs import GitObjectId
 
-CONNECTIONS_FILE_NAME: Final = "dmw-connections.json"
+__all__ = [
+    "ConnectionState",
+    "ConnectionView",
+    "RequestProgress",
+    "SourceConnection",
+    "SourceConnectionService",
+    "UpdatePolicy",
+    "UpdateRequest",
+    "UpdateRequestState",
+]
+
 _EVENT_PAGE: Final = 500
 _MAXIMUM_CONNECTIONS: Final = 50
-_TOOL_REFERENCE: Final = re.compile(r"^[0-9a-f-]{36}@[0-9a-f]{40}$")
-
-
-class UpdatePolicy(StrEnum):
-    AUTOMATIC = "automatic"
-    ON_DEMAND = "on_demand"
-
-
-class UpdateRequestState(StrEnum):
-    PENDING = "pending"
-    """Waiting for module C to start the Workflow (or for the host's connector)."""
-    STARTED = "started"
-    PROPOSED = "proposed"
-    """The Workflow proposed the corpus change set; the import is not merged yet."""
-    FAILED = "failed"
-
-
-@dataclass(frozen=True, slots=True)
-class UpdateRequest:
-    """One import of a new source commit, for one connection. Idempotent by its key."""
-
-    new_commit: GitObjectId
-    old_commit: GitObjectId | None
-    """The last merged import's commit, or the event's old head if nothing was imported."""
-    state: UpdateRequestState
-    thread: str | None = None
-    detail: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class RequestProgress:
-    """How far module C got with the request for `new_commit`."""
-
-    new_commit: GitObjectId
-    state: UpdateRequestState
-    thread: str | None = None
-    detail: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class SourceConnection:
-    connection_id: str
-    source_id: CollectionId
-    corpus_id: CollectionId
-    branch: str
-    converter_tool: str | None
-    """The reviewed converter tool version (`<item id>@<blob id>`), as the Workflow needs it."""
-    policy: UpdatePolicy
-    last_imported: GitObjectId | None
-    """The source commit of the last merged import."""
-    requests: tuple[UpdateRequest, ...]
-    available: GitObjectId | None
-    """The newest source commit seen for an `on_demand` connection with no request yet."""
-
-
-class ConnectionState(StrEnum):
-    UP_TO_DATE = "up_to_date"
-    UPDATE_AVAILABLE = "update_available"
-    UPDATE_PENDING = "update_pending"
-    UPDATE_RUNNING = "update_running"
-
-
-@dataclass(frozen=True, slots=True)
-class ConnectionView:
-    connection: SourceConnection
-    upstream: GitObjectId | None
-    """The source branch's head now: "upstream at B"."""
-    state: ConnectionState
-
-
-@dataclass(frozen=True, slots=True)
-class _File:
-    cursor: int
-    connections: tuple[SourceConnection, ...]
+_VERSION_REFERENCE: Final = re.compile(r"^[0-9a-f-]{36}@(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 
 
 @final
@@ -121,18 +66,19 @@ class SourceConnectionService:
     def __init__(self, host: GitRepositoryHost) -> None:
         self._host = host
 
-    async def connect(
+    async def connect(  # noqa: PLR0913 - the facts of one connection, by keyword
         self,
         *,
         source_id: CollectionId,
         corpus_id: CollectionId,
         branch: str,
         policy: UpdatePolicy,
-        converter_tool: str | None,
+        workflow: str,
+        host: UserId,
     ) -> ConnectionView:
         """Follow `branch` of the source with the corpus (same project, `automatic` by default
-        in the API). The corpus is imported from the source's current head only when asked or
-        when the branch moves."""
+        in the API), updated by `workflow` in Threads `host` hosts. What the branch holds
+        now needs an import too: it is requested by policy."""
         source = await self._host.writable(source_id)
         corpus = await self._host.describe(corpus_id)
         if (
@@ -141,8 +87,8 @@ class SourceConnectionService:
             or source.project_id != corpus.project_id
         ):
             raise _invalid(_Reason.OWN_PROJECT)
-        if converter_tool is not None and _TOOL_REFERENCE.fullmatch(converter_tool) is None:
-            raise _invalid(_Reason.CONVERTER)
+        if _VERSION_REFERENCE.fullmatch(workflow) is None:
+            raise _invalid(_Reason.WORKFLOW)
         branch_reference(branch)  # plain branch names only
         async with self._host.write_lock(source_id):
             # Earlier movements concern the connections that exist; this one starts now.
@@ -161,28 +107,26 @@ class SourceConnectionService:
                 source_id=source_id,
                 corpus_id=corpus_id,
                 branch=branch,
-                converter_tool=converter_tool,
+                workflow=workflow,
+                host=host,
                 policy=policy,
                 last_imported=None,
                 requests=(),
                 available=None,
             )
-            # What the branch holds now needs an import too: ask for it by policy.
-            connection = self._after_head(connection, None, head, origin=RefOrigin.API)
+            connection = self._after_head(connection, None, head)
             await self._store(source_id, replace(data, connections=(*data.connections, connection)))
         return self._view(connection, head)
 
     async def process_all(self) -> int:
         """`process_events` for every source that has connections; how many requests."""
+        return sum([await self.process_events(source_id) for source_id in await self._sources()])
+
+    async def _sources(self) -> list[CollectionId]:
         files = await asyncio.to_thread(
             lambda: sorted(self._host.root_directory.glob(f"*.git/{CONNECTIONS_FILE_NAME}"))
         )
-        return sum(
-            [
-                await self.process_events(CollectionId.parse(file.parent.name.removesuffix(".git")))
-                for file in files
-            ]
-        )
+        return [CollectionId.parse(file.parent.name.removesuffix(".git")) for file in files]
 
     async def views(self, source_id: CollectionId) -> list[ConnectionView]:
         await self._host.describe(source_id)
@@ -216,6 +160,42 @@ class SourceConnectionService:
             for request in connection.requests
             if request.state is UpdateRequestState.PENDING
         ]
+
+    async def all_pending(self) -> list[tuple[SourceConnection, UpdateRequest]]:
+        """`pending` for every source with connections."""
+        found: list[tuple[SourceConnection, UpdateRequest]] = []
+        for source_id in await self._sources():
+            found += await self.pending(source_id)
+        return found
+
+    async def all_started(self) -> list[tuple[SourceConnection, UpdateRequest]]:
+        """The requests whose Thread runs, for module C to follow up."""
+        found: list[tuple[SourceConnection, UpdateRequest]] = []
+        for source_id in await self._sources():
+            data = await self._load(source_id)
+            found += [
+                (connection, request)
+                for connection in data.connections
+                for request in connection.requests
+                if request.state is UpdateRequestState.STARTED
+            ]
+        return found
+
+    async def connection_for(
+        self, source_id: CollectionId, corpus_id: CollectionId
+    ) -> SourceConnection | None:
+        """The connection by which the corpus follows the source, if any."""
+        data = await self._load(source_id)
+        return next((c for c in data.connections if c.corpus_id == corpus_id), None)
+
+    async def imported_into(
+        self, source_id: CollectionId, corpus_id: CollectionId, source_commit: GitObjectId
+    ) -> None:
+        """A merged corpus change set imported `source_commit`; nothing if the corpus does
+        not follow the source."""
+        connection = await self.connection_for(source_id, corpus_id)
+        if connection is not None:
+            await self.imported(source_id, connection.connection_id, source_commit)
 
     async def mark(
         self, source_id: CollectionId, connection_id: str, progress: RequestProgress
@@ -258,7 +238,9 @@ class SourceConnectionService:
                 await self._store(source_id, data)
         return created
 
-    async def _advance(self, source_id: CollectionId, data: _File) -> tuple[_File, int]:
+    async def _advance(
+        self, source_id: CollectionId, data: ConnectionsFile
+    ) -> tuple[ConnectionsFile, int]:
         """`data` with every event after its cursor applied."""
         created = 0
         while True:
@@ -268,7 +250,7 @@ class SourceConnectionService:
                 connections, count = self._apply(connections, event)
                 created += count
             if events:
-                data = _File(events[-1].cursor, connections)
+                data = ConnectionsFile(events[-1].cursor, connections)
             if len(events) < _EVENT_PAGE:
                 return data, created
 
@@ -279,11 +261,7 @@ class SourceConnectionService:
         updated: list[SourceConnection] = []
         for connection in connections:
             followed = event.ref == str(branch_reference(connection.branch)) and event.new
-            after = (
-                self._after_head(connection, event.old, event.new, origin=event.origin)
-                if followed
-                else connection
-            )
+            after = self._after_head(connection, event.old, event.new) if followed else connection
             created += len(after.requests) - len(connection.requests)
             updated.append(after)
         return tuple(updated), created
@@ -293,12 +271,11 @@ class SourceConnectionService:
         connection: SourceConnection,
         old: GitObjectId | None,
         head: GitObjectId | None,
-        *,
-        origin: RefOrigin,
     ) -> SourceConnection:
         """The branch moved to `head`. `automatic`: a request. `on_demand`: just note it.
-        The service's own reconcile events change nothing a person did not already cause."""
-        if head is None or head == connection.last_imported or origin is RefOrigin.RECONCILE:
+        A movement recorded late (`reconcile`, after a stop) is a movement like any other:
+        ignoring it would lose an update (SC-29)."""
+        if head is None or head == connection.last_imported:
             return connection
         if connection.policy is UpdatePolicy.AUTOMATIC:
             return _with_request(connection, head, connection.last_imported or old)
@@ -320,11 +297,11 @@ class SourceConnectionService:
     async def _head(self, source_id: CollectionId, branch: str) -> GitObjectId | None:
         return (await self._host.references(source_id)).get(str(branch_reference(branch)))
 
-    async def _load(self, source_id: CollectionId) -> _File:
-        return await asyncio.to_thread(_read, self._host.directory_of(source_id))
+    async def _load(self, source_id: CollectionId) -> ConnectionsFile:
+        return await asyncio.to_thread(read_connections, self._host.directory_of(source_id))
 
-    async def _store(self, source_id: CollectionId, data: _File) -> None:
-        await asyncio.to_thread(_write, self._host.directory_of(source_id), data)
+    async def _store(self, source_id: CollectionId, data: ConnectionsFile) -> None:
+        await asyncio.to_thread(write_connections, self._host.directory_of(source_id), data)
 
 
 def _with_request(
@@ -345,13 +322,16 @@ _ORDER: Final = {
 
 
 def _forward(current: UpdateRequestState, new: UpdateRequestState) -> bool:
-    """Pending to started to proposed or failed; a failed request may be asked again."""
-    return _ORDER[new] > _ORDER[current] or (
-        current is UpdateRequestState.FAILED and new is UpdateRequestState.PENDING
+    """Pending to started to proposed or failed; a failed request may be asked again, and a
+    started one may say more about why it waits."""
+    return (
+        _ORDER[new] > _ORDER[current]
+        or (current is UpdateRequestState.FAILED and new is UpdateRequestState.PENDING)
+        or current is new is UpdateRequestState.STARTED
     )
 
 
-def _find(data: _File, connection_id: str) -> SourceConnection:
+def _find(data: ConnectionsFile, connection_id: str) -> SourceConnection:
     for connection in data.connections:
         if connection.connection_id == connection_id:
             return connection
@@ -362,7 +342,7 @@ def _find(data: _File, connection_id: str) -> SourceConnection:
     )
 
 
-def _replace(data: _File, connection: SourceConnection) -> _File:
+def _replace(data: ConnectionsFile, connection: SourceConnection) -> ConnectionsFile:
     return replace(
         data,
         connections=tuple(
@@ -374,87 +354,9 @@ def _replace(data: _File, connection: SourceConnection) -> _File:
 
 class _Reason(StrEnum):
     OWN_PROJECT = "A corpus follows a source of its own project."
-    CONVERTER = "A converter is a tool version, '<item id>@<blob id>'."
+    WORKFLOW = "A connection runs a Workflow version, '<item id>@<blob id>'."
     NO_COMMIT = "The source branch has no commit to import."
 
 
 def _invalid(reason: _Reason) -> DmwError:
     return DmwError(ErrorCode.INVALID_VALUE, reason.value, details={"field": "connection"})
-
-
-def _commit(text: str | None) -> GitObjectId | None:
-    return None if text is None else GitObjectId(text)
-
-
-def _read(directory: Path) -> _File:
-    path = directory / CONNECTIONS_FILE_NAME
-    if not path.exists():
-        return _File(0, ())
-    try:
-        document = json.loads(path.read_text(encoding="utf-8"))
-        return _File(
-            document["cursor"],
-            tuple(
-                SourceConnection(
-                    connection_id=item["connection_id"],
-                    source_id=CollectionId.parse(item["source_id"]),
-                    corpus_id=CollectionId.parse(item["corpus_id"]),
-                    branch=item["branch"],
-                    converter_tool=item["converter_tool"],
-                    policy=UpdatePolicy(item["policy"]),
-                    last_imported=_commit(item["last_imported"]),
-                    available=_commit(item["available"]),
-                    requests=tuple(
-                        UpdateRequest(
-                            new_commit=GitObjectId(r["new_commit"]),
-                            old_commit=_commit(r["old_commit"]),
-                            state=UpdateRequestState(r["state"]),
-                            thread=r["thread"],
-                            detail=r["detail"],
-                        )
-                        for r in item["requests"]
-                    ),
-                )
-                for item in document["connections"]
-            ),
-        )
-    except (ValueError, KeyError, TypeError) as error:
-        raise DmwError(
-            ErrorCode.STORED_CONTENT_INVALID, "A source's connections are damaged.", cause=error
-        ) from error
-
-
-def _write(directory: Path, data: _File) -> None:
-    def text(commit: GitObjectId | None) -> str | None:
-        return None if commit is None else str(commit)
-
-    document = {
-        "cursor": data.cursor,
-        "connections": [
-            {
-                "connection_id": c.connection_id,
-                "source_id": str(c.source_id),
-                "corpus_id": str(c.corpus_id),
-                "branch": c.branch,
-                "converter_tool": c.converter_tool,
-                "policy": c.policy.value,
-                "last_imported": text(c.last_imported),
-                "available": text(c.available),
-                "requests": [
-                    {
-                        "new_commit": str(r.new_commit),
-                        "old_commit": text(r.old_commit),
-                        "state": r.state.value,
-                        "thread": r.thread,
-                        "detail": r.detail,
-                    }
-                    for r in c.requests
-                ],
-            }
-            for c in data.connections
-        ],
-    }
-    path = directory / CONNECTIONS_FILE_NAME
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8", newline="\n")
-    temporary.replace(path)

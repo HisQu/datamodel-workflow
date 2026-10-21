@@ -26,9 +26,14 @@ class _Body(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+class ImpactAcknowledgementBody(_Body):
+    note: str = Field(min_length=1, max_length=2000)
+
+
 class CorpusMergeBody(_Body):
     reviewed_head: str = Field(description="The head the curator reviewed.")
     reason: str = Field(min_length=1, max_length=2000)
+    impact_acknowledgement: ImpactAcknowledgementBody | None = None
 
 
 class ImportedSourceFileBody(_Body):

@@ -246,6 +246,14 @@ class ThreadStarts:
                 )
             if "#" in reference:
                 await content.corpora.open_segment(SegmentRef.parse(reference))
+        if bindings.source_version is not None:
+            source_version = CollectionVersionRef.parse(bindings.source_version)
+            source = await content.hosting.describe(source_version.collection_id)
+            if source.project_id != project_id or source.kind is not CollectionKind.SOURCE:
+                raise _invalid_binding(
+                    field="source_version", rule="is not a hosted source of this project"
+                )
+            await content.source_versions.tree(source_version, ())
 
         for reference in bindings.context_outputs:
             ref = ThreadEntryRef.parse(reference)

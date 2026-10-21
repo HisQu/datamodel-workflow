@@ -7,6 +7,7 @@ import {
   protocolMajorVersion,
   toolRunsFeature,
   sourceInputsFeature,
+  sourceVersionsFeature,
   workspacesFeature,
   webSocketSubprotocol,
   type ConnectorPayloadOfType,
@@ -169,7 +170,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, sourceInputsFeature, workspacesFeature],
+            features: [toolRunsFeature, sourceInputsFeature, sourceVersionsFeature, workspacesFeature],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;

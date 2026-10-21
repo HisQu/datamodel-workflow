@@ -21,6 +21,7 @@ export const webSocketSubprotocol = "dmw-connector.v1";
 /** The features this connector lists in `auth.response` (connector-protocol.md "Versioning and features"). */
 export const toolRunsFeature = "tool_runs/1";
 export const sourceInputsFeature = "source_inputs/1";
+export const sourceVersionsFeature = "source_versions/1";
 /** Hosted project workspaces and their source mounts (ADR-0022, M3-11). */
 export const workspacesFeature = "workspaces/1";
 

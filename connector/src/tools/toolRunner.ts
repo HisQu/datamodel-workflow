@@ -23,6 +23,7 @@ import type {
 import { stageWorkspaceFiles } from "./workspaceInputs.js";
 import { SourceInputCache } from "./sourceInputs/cache.js";
 import { stageSourceInputs } from "./sourceInputs/stage.js";
+import { stageSourceVersions } from "./sourceInputs/sourceVersions.js";
 import type { SourceInputReader } from "./sourceInputs/types.js";
 
 export interface ToolRunnerOptions {
@@ -92,12 +93,14 @@ export class ToolRunner {
         return { outcome: failed("input_unavailable", null, `Input '${staged.input}': ${staged.detail}`), runtime: prepared.identity, inputFiles: noInputFiles };
       }
       let sources: Readonly<Record<string, JsonValue>>;
+      let sourceVersions: Readonly<Record<string, JsonValue>>;
       try {
         sources = await stageSourceInputs(folder, specification.inputs, sourceReader, this.sourceCache, runSignal);
+        sourceVersions = await stageSourceVersions(folder, specification.inputs, sourceReader, this.sourceCache, runSignal, specification.maximumWorkspaceFileBytes);
       } catch (error) {
         return { outcome: runSignal.aborted ? { kind: stopSignal.aborted ? "stopped" : "timed_out" } : failed("input_unavailable", null, (error as Error).message), runtime: prepared.identity, inputFiles: staged.reports };
       }
-      writeRunRequest(folder, buildToolRequest(specification, this.localData, { ...staged.values, ...sources }, Object.keys(sources)));
+      writeRunRequest(folder, buildToolRequest(specification, this.localData, { ...staged.values, ...sources, ...sourceVersions }, Object.keys(sources)));
       const executed = await this.runProcess(specification, runtime, prepared, folder, runSignal);
       const outcome = runSignal.aborted && !stopSignal.aborted ? { kind: "timed_out" as const } : executed;
       const uploaded = outcome.kind === "completed" ? await this.upload(specification, folder, outcome.outputs, uploader, runSignal) : outcome;

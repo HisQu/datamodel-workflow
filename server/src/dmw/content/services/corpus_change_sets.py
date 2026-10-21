@@ -30,7 +30,7 @@ from dmw.content.corpus.segment_changes import (
     segment_text,
     text_replacement,
 )
-from dmw.content.model.change_sets import ChangeSetState
+from dmw.content.model.change_sets import CHANGE_SET_STATE_MACHINE, ChangeSetEvent, ChangeSetState
 from dmw.content.model.collections import CollectionKind
 from dmw.content.model.segmentation import check_segmentation_limits
 from dmw.content.services.context import in_worker_thread
@@ -49,11 +49,14 @@ from dmw.content.versioning.repository_layout import (
     change_set_branch_reference,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, ItemId
-from dmw.kernel.refs import CollectionVersionRef
+from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from dmw.content.corpus.import_planning import CorpusImportPlan, CorpusImportRequest
+    from dmw.content.impact.model import ImpactAcknowledgement
     from dmw.content.model.change_sets import ChangeSetOrigin, ChangeSetRecord
     from dmw.content.model.collections import CollectionRecord
     from dmw.content.model.corpus_imports import CorpusImportProvenance
@@ -61,8 +64,14 @@ if TYPE_CHECKING:
     from dmw.content.services.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore
-    from dmw.kernel.ids import CollectionId, ProjectId, UserId
-    from dmw.kernel.refs import GitObjectId, SegmentPath
+    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.refs import SegmentPath
+
+    type ImpactMergeCheck = Callable[
+        [ChangeSetId, GitObjectId, ImpactAcknowledgement | None, UserId], Awaitable[None]
+    ]
+
+    type SourceImportListener = Callable[[CollectionId, CollectionId, GitObjectId], Awaitable[None]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,12 +113,20 @@ def _check_head(head: GitObjectId, reviewed_head: GitObjectId | None) -> None:
 
 @final
 class CorpusChangeSetService:
-    __slots__ = ("_change_sets", "_context", "_review_indexes")
+    __slots__ = (
+        "_change_sets",
+        "_context",
+        "_impact_merge_check",
+        "_import_listeners",
+        "_review_indexes",
+    )
 
     def __init__(self, context: ContentContext, change_sets: ChangeSetService) -> None:
         self._review_indexes = CorpusReviewIndexes()
         self._context = context
         self._change_sets = change_sets
+        self._import_listeners: list[SourceImportListener] = []
+        self._impact_merge_check: ImpactMergeCheck | None = None
 
     async def propose_import(  # noqa: PLR0913 - the facts of one proposal, by keyword
         self,
@@ -277,10 +294,23 @@ class CorpusChangeSetService:
         newest_first = heapq.merge(*listed, key=lambda record: record.opened_at, reverse=True)
         return list(newest_first)[:page_size]
 
+    def check_impact_on_merge(self, check: ImpactMergeCheck) -> None:
+        """Wire the impact gate at composition without a service dependency cycle."""
+        self._impact_merge_check = check
+
     async def merge(
-        self, change_set_id: ChangeSetId, *, reviewed_head: GitObjectId, actor: UserId, reason: str
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        reviewed_head: GitObjectId,
+        actor: UserId,
+        reason: str,
+        impact_acknowledgement: ImpactAcknowledgement | None = None,
     ) -> CorpusChangeSetView:
-        """Merge exactly `reviewed_head` onto the version the import was planned on."""
+        """Merge exactly `reviewed_head` with acknowledgement of its impact.
+
+        The acknowledgement rule is built provisionally, awaiting acceptance.
+        """
         record, corpus = await self.corpus_change_set(change_set_id)
         if record.state is not ChangeSetState.MERGED:
             main_head = await in_worker_thread(lambda: self._main_head(corpus.collection_id))
@@ -295,10 +325,28 @@ class CorpusChangeSetService:
                         "current_version": str(main_head),
                     },
                 )
+        if record.state is not ChangeSetState.MERGED and self._impact_merge_check is not None:
+            CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.MERGE)
+            await self._impact_merge_check(
+                change_set_id, reviewed_head, impact_acknowledgement, actor
+            )
         await self._change_sets.merge_change_set(
             change_set_id, reviewed_head=reviewed_head, actor=actor, reason=reason
         )
+        provenance = record.corpus_import
+        if provenance is not None and provenance.source_version is not None:
+            for listener in self._import_listeners:
+                await listener(
+                    CollectionId.parse(provenance.source_version.source_id),
+                    corpus.collection_id,
+                    GitObjectId.parse(provenance.source_version.new),
+                )
         return await self.view(change_set_id)
+
+    def on_source_imported(self, listener: SourceImportListener) -> None:
+        """Call `listener(source, corpus, commit)` after a merged import of a source
+        version (the source connections mark it imported). Register at composition."""
+        self._import_listeners.append(listener)
 
     async def scrap(
         self, change_set_id: ChangeSetId, *, actor: UserId, reason: str

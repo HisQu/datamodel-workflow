@@ -422,3 +422,11 @@ classification.
 None. The v1 merge review (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/review/`:
 per-entity cards, an open-decisions counter, "next unresolved", blocking conflicts) is the
 design evidence for the review page (UX-25); no code is carried (Q-38 stays open).
+
+## As built: impact findings at a corpus merge (M3-3, 2026-10-21)
+
+Built provisionally, awaiting acceptance. A corpus change set's impact report
+([content.md](content.md#as-built-impact-acknowledgement-and-decisions-m3-3-module-b-2026-10-21))
+joins its review: changed or removed anchors at the reviewed head need an
+`impact_acknowledgement` with a note, recorded with the merge. After the merge, curators decide
+per finding, with one bulk decision for the unchanged and moved ones.

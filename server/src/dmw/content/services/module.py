@@ -12,6 +12,7 @@ from dmw.content.corpus.import_input import ImportLimits
 from dmw.content.hosting.connections import SourceConnectionService
 from dmw.content.hosting.host import GitRepositoryHost
 from dmw.content.hosting.ref_events import RefEventLogs
+from dmw.content.hosting.source_versions import SourceVersionReads
 from dmw.content.hosting.workspaces import WorkspaceService
 from dmw.content.model.segmentation import SegmentationLimits
 from dmw.content.process.definition_files import DefinitionLimits
@@ -112,6 +113,8 @@ class ContentModule:
     impact: ImpactReportService
     """What rests on the documents a corpus change set changes (M3-3, Q-115 (b))."""
     source_connections: SourceConnectionService
+    source_versions: SourceVersionReads
+    """Exact reads of a hosted source at one commit, for `source_version` tool inputs."""
     """Corpora following hosted sources, and the update requests (M3-1, provisional)."""
     workspaces: WorkspaceService
     """The project workspace and the sources mounted in it (M3-11, provisional)."""
@@ -260,7 +263,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     )
     corpus_change_sets = CorpusChangeSetService(context, change_sets)
     impact = ImpactReportService(context, corpus_change_sets)
-    impact.add_source(FewShotDependents(project_content))
+    impact.add_source(FewShotDependents(project_content, project_change_sets))
+    corpus_change_sets.check_impact_on_merge(impact.check_merge)
     hosting = GitRepositoryHost(
         provider=provider,
         records=records,
@@ -270,6 +274,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         now=now,
         allow_local_mirrors=settings.hosting.allow_local_mirrors,
     )
+    source_connections = SourceConnectionService(hosting)
+    corpus_change_sets.on_source_imported(source_connections.imported_into)
     return ContentModule(
         corpora=CorpusService(context),
         source_scopes=SourceScopeService(context),
@@ -305,7 +311,10 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         ),
         capability_vocabulary=context.item_files.capability_vocabulary,
         impact=impact,
-        source_connections=SourceConnectionService(hosting),
+        source_connections=source_connections,
+        source_versions=SourceVersionReads(
+            hosting, maximum_selected_bytes=settings.hosting.maximum_source_version_bytes
+        ),
         workspaces=WorkspaceService(hosting),
         hosting=hosting,
     )

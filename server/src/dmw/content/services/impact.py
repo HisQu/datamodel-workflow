@@ -6,20 +6,30 @@ Each module answers "what of mine rests on these document versions" through a
 (their lanes add their sources). This service takes every document the change set modifies
 or removes, asks the sources for the anchors on their old versions, and classifies each
 anchor against the proposed new version with the pure rule in `kernel/anchor_impact.py`.
-Reading changes nothing: the report is the same until the change set's head moves.
+Reading writes nothing: classifications compare an exact head and include recorded decisions.
 
-Not built here: the merge's acknowledgement (R-3), the bulk carry-forward decision, and the
-`withdrawn` state; they build on this report.
+Merge acknowledgements and post-merge decisions are immutable app records. Each module
+applies its own decisions through its dependent source.
 """
 
 from __future__ import annotations
 
-from collections import Counter
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, Protocol, final
+from dataclasses import replace
+from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.model.project_items import FewShotExampleVersion
-from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.impact.few_shot import FewShotDependents
+from dmw.content.impact.model import (
+    Dependent,
+    DependentSource,
+    ImpactAcknowledgement,
+    ImpactAcknowledgementRecord,
+    ImpactDecision,
+    ImpactDecisionKind,
+    ImpactDecisionRequest,
+    ImpactFinding,
+    ImpactReport,
+)
+from dmw.content.model.change_sets import ChangeSetState
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.corpus_change_set_reads import (
     DocumentChangeKind,
@@ -31,83 +41,48 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.content.model.documents import DocumentVersion
     from dmw.content.services.context import ContentContext
     from dmw.content.services.corpus_change_set_reads import CorpusDocumentChange
     from dmw.content.services.corpus_change_sets import CorpusChangeSetService
-    from dmw.content.services.project_content import ProjectContentService
-    from dmw.kernel.ids import ChangeSetId, ProjectId
+    from dmw.kernel.ids import ChangeSetId, UserId
     from dmw.kernel.refs import GitObjectId
+
+__all__ = [
+    "Dependent",
+    "DependentSource",
+    "FewShotDependents",
+    "ImpactFinding",
+    "ImpactReport",
+    "ImpactReportService",
+]
 
 _PAGE: Final = 500
 
 
-@dataclass(frozen=True, slots=True)
-class Dependent:
-    """Something that rests on text of an old document version."""
-
-    module: str
-    """`content`, `threads` or `data`."""
-    kind: str
-    """What it is, for people: `few_shot_example`, `thread_subject`, `result`."""
-    identifier: str
-    anchor: SegmentRef | VersionRef
-    """The old segment, or the whole old document."""
-    quote: str | None
-    """The anchored text, if the anchor names a span."""
-
-
-class DependentSource(Protocol):
-    async def dependents_of(
-        self, project_id: ProjectId, documents: frozenset[VersionRef]
-    ) -> list[Dependent]:
-        """Every dependent of the module whose anchor lies in one of these old document
-        versions."""
-        ...
-
-
-@dataclass(frozen=True, slots=True)
-class ImpactFinding:
-    dependent: Dependent
-    impact: AnchorImpact
-    new_span: tuple[int, int] | None
-
-
-@dataclass(frozen=True, slots=True)
-class ImpactReport:
-    change_set_id: ChangeSetId
-    head: GitObjectId
-    """The change set head the report was made for."""
-    documents_changed: int
-    findings: tuple[ImpactFinding, ...]
-
-    @property
-    def counts(self) -> dict[AnchorImpact, int]:
-        tally = Counter(finding.impact for finding in self.findings)
-        return {impact: tally[impact] for impact in AnchorImpact}
-
-    @property
-    def needs_review(self) -> tuple[ImpactFinding, ...]:
-        """Changed and removed anchors: re-review, re-run or withdraw."""
-        return tuple(f for f in self.findings if not f.impact.carries_forward)
-
-
 @final
 class ImpactReportService:
-    __slots__ = ("_change_sets", "_context", "_sources")
+    __slots__ = ("_change_sets", "_context", "_owners", "_sources")
 
     def __init__(self, context: ContentContext, change_sets: CorpusChangeSetService) -> None:
         self._context = context
         self._change_sets = change_sets
         self._sources: list[DependentSource] = []
+        self._owners: dict[str, DependentSource] = {}
 
     def add_source(self, source: DependentSource) -> None:
         """Register a module's dependents, at composition (before any report)."""
         self._sources.append(source)
 
-    async def report(self, change_set_id: ChangeSetId) -> ImpactReport:
+    async def report(
+        self, change_set_id: ChangeSetId, *, reviewed_head: GitObjectId | None = None
+    ) -> ImpactReport:
         record, corpus = await self._change_sets.corpus_change_set(change_set_id)
-        view = await self._change_sets.view(change_set_id, offset=0, limit=1)
+        view = await self._change_sets.view(
+            change_set_id, offset=0, limit=1, reviewed_head=reviewed_head
+        )
         head = view.head
 
         def changed_documents() -> list[CorpusDocumentChange]:
@@ -124,7 +99,10 @@ class ImpactReportService:
         old_versions = frozenset(d.old_reference for d in changed if d.old_reference is not None)
         dependents: list[Dependent] = []
         for source in self._sources:
-            dependents += await source.dependents_of(corpus.project_id, old_versions)
+            found = await source.dependents_of(corpus.project_id, old_versions)
+            for dependent in found:
+                self._owners[dependent.module] = source
+            dependents += found
 
         def classify() -> list[ImpactFinding]:
             store = self._context.open_store(record.collection_id)
@@ -143,7 +121,186 @@ class ImpactReportService:
             return findings
 
         findings = await in_worker_thread(classify)
+        decisions = {
+            (d.module, d.kind, d.identifier): d
+            for d in await self._context.records.impact_decisions.list_for(change_set_id)
+            if isinstance(d, ImpactDecision)
+        }
+        findings = [
+            replace(
+                f,
+                decision=decisions.get(
+                    (f.dependent.module, f.dependent.kind, f.dependent.identifier)
+                ),
+            )
+            for f in findings
+        ]
+        # A module may already have merged a carried revision. Keep its recorded finding.
+        present = {(f.dependent.module, f.dependent.kind, f.dependent.identifier) for f in findings}
+        for key, decision in decisions.items():
+            if key not in present:
+                anchor = _parse_anchor(decision.anchor)
+                findings.append(
+                    ImpactFinding(
+                        Dependent(
+                            decision.module, decision.kind, decision.identifier, anchor, None
+                        ),
+                        decision.impact,
+                        decision.new_span,
+                        decision,
+                    )
+                )
         return ImpactReport(change_set_id, head, len(changed), tuple(findings))
+
+    async def check_merge(
+        self,
+        change_set_id: ChangeSetId,
+        head: GitObjectId,
+        acknowledgement: ImpactAcknowledgement | None,
+        actor: UserId,
+    ) -> None:
+        """Require acknowledgement of changed/removed anchors at exactly this head.
+
+        This acknowledgement rule is built provisionally, awaiting acceptance.
+        """
+        report = await self.report(change_set_id, reviewed_head=head)
+        records = self._context.records.impact_decisions
+        if any(
+            isinstance(d, ImpactAcknowledgementRecord) and d.head == head
+            for d in await records.list_for(change_set_id)
+        ):
+            return
+        changed = report.counts[AnchorImpact.CHANGED]
+        removed = report.counts[AnchorImpact.REMOVED]
+        if acknowledgement is None:
+            if changed or removed:
+                raise DmwError(
+                    ErrorCode.REVIEW_ACKNOWLEDGEMENT_REQUIRED,
+                    "Acknowledge the changed and removed anchors before merging.",
+                    details={"changed": changed, "removed": removed},
+                )
+            return
+        await records.insert(
+            ImpactAcknowledgementRecord(
+                change_set_id=change_set_id,
+                head=head,
+                changed=changed,
+                removed=removed,
+                decided_by=actor,
+                decided_at=self._context.now(),
+                note=acknowledgement.note,
+            )
+        )
+
+    async def decide(
+        self, change_set_id: ChangeSetId, decisions: Sequence[ImpactDecisionRequest], actor: UserId
+    ) -> tuple[ImpactDecision, ...]:
+        """Record decisions on the merged head, then ask each owning module to apply them.
+
+        Curators decide through the API; built provisionally, awaiting acceptance.
+        """
+        report = await self._merged_report(change_set_id)
+        selected: list[tuple[ImpactFinding, ImpactDecisionRequest]] = []
+        seen: set[tuple[str, str, str]] = set()
+        for request in decisions:
+            matching = [f for f in report.findings if f.dependent.identifier == request.identifier]
+            if len(matching) != 1:
+                raise DmwError(ErrorCode.INVALID_VALUE, "A decision must name one impact finding.")
+            finding = matching[0]
+            dependent = finding.dependent
+            key = (dependent.module, dependent.kind, dependent.identifier)
+            if finding.decision is not None or key in seen:
+                raise DmwError(ErrorCode.RESOURCE_ALREADY_EXISTS, "This dependent has a decision.")
+            if (
+                request.decision is ImpactDecisionKind.CARRY_FORWARD
+                and not finding.impact.carries_forward
+            ):
+                raise DmwError(
+                    ErrorCode.INVALID_VALUE, "Only unchanged and moved anchors carry forward."
+                )
+            seen.add(key)
+            selected.append((finding, request))
+        return await self._record_decisions(report, selected, actor)
+
+    async def carry_forward_easy(
+        self, change_set_id: ChangeSetId, actor: UserId
+    ) -> tuple[ImpactDecision, ...]:
+        """The one bulk curator decision; built provisionally, awaiting acceptance."""
+        report = await self._merged_report(change_set_id)
+        return await self._record_decisions(
+            report,
+            [
+                (f, ImpactDecisionRequest(f.dependent.identifier, ImpactDecisionKind.CARRY_FORWARD))
+                for f in report.findings
+                if f.impact.carries_forward and f.decision is None
+            ],
+            actor,
+        )
+
+    async def _merged_report(self, change_set_id: ChangeSetId) -> ImpactReport:
+        record, _ = await self._change_sets.corpus_change_set(change_set_id)
+        if record.state is not ChangeSetState.MERGED or record.merge is None:
+            raise DmwError(ErrorCode.ILLEGAL_STATE_TRANSITION, "Impact decisions follow the merge.")
+        return await self.report(change_set_id, reviewed_head=record.merge.change_set_head)
+
+    async def _record_decisions(
+        self,
+        report: ImpactReport,
+        selected: Sequence[tuple[ImpactFinding, ImpactDecisionRequest]],
+        actor: UserId,
+    ) -> tuple[ImpactDecision, ...]:
+        record, _ = await self._change_sets.corpus_change_set(report.change_set_id)
+
+        def prepare() -> tuple[ImpactDecision, ...]:
+            store = self._context.open_store(record.collection_id)
+            recorded: list[ImpactDecision] = []
+            for finding, request in selected:
+                dependent = finding.dependent
+                new_anchor = None
+                if request.decision is ImpactDecisionKind.CARRY_FORWARD:
+                    _, new = document_pair(
+                        store,
+                        record.base_commit,
+                        report.head,
+                        _document_of(dependent.anchor).item_id,
+                    )
+                    if new is None:
+                        raise DmwError(
+                            ErrorCode.STORED_CONTENT_INVALID, "Carried document is missing."
+                        )
+                    new_anchor = str(
+                        SegmentRef(new.reference, dependent.anchor.segment_path)
+                        if isinstance(dependent.anchor, SegmentRef)
+                        else new.reference
+                    )
+                recorded.append(
+                    ImpactDecision(
+                        change_set_id=report.change_set_id,
+                        module=dependent.module,
+                        kind=dependent.kind,
+                        identifier=dependent.identifier,
+                        anchor=str(dependent.anchor),
+                        impact=finding.impact,
+                        decision=request.decision,
+                        new_anchor=new_anchor,
+                        new_span=finding.new_span if new_anchor is not None else None,
+                        decided_by=actor,
+                        decided_at=self._context.now(),
+                        note=request.note,
+                    )
+                )
+            return tuple(recorded)
+
+        recorded = await in_worker_thread(prepare)
+        for decision in recorded:
+            await self._context.records.impact_decisions.insert(decision)
+        for module in dict.fromkeys(d.module for d in recorded):
+            await self._owners[module].apply([d for d in recorded if d.module == module])
+        return recorded
+
+
+def _parse_anchor(anchor: str) -> SegmentRef | VersionRef:
+    return SegmentRef.parse(anchor) if "#" in anchor else VersionRef.parse(anchor)
 
 
 def _document_of(anchor: SegmentRef | VersionRef) -> VersionRef:
@@ -176,46 +333,3 @@ def _classify(
         new_segment_text=new_segment_text,
         new_document_text=new_document_text,
     )
-
-
-@final
-class FewShotDependents:
-    """Few-shot examples whose `source` names a segment or a document (reviews.md R-6):
-    module B's dependents. The example's input text is the quote."""
-
-    __slots__ = ("_project_content",)
-
-    def __init__(self, project_content: ProjectContentService) -> None:
-        self._project_content = project_content
-
-    async def dependents_of(
-        self, project_id: ProjectId, documents: frozenset[VersionRef]
-    ) -> list[Dependent]:
-        if await self._project_content.find_project_content(project_id) is None:
-            return []
-        version = await self._project_content.latest_version(project_id)
-        found: list[Dependent] = []
-        async for reference in self._project_content.iter_item_references(
-            version, ProjectItemKind.FEW_SHOT_EXAMPLE
-        ):
-            item = await self._project_content.open_item(reference)
-            if not isinstance(item, FewShotExampleVersion):
-                continue
-            anchor = _parse_source(item.content.source)
-            if anchor is None or _document_of(anchor) not in documents:
-                continue
-            found.append(
-                Dependent(
-                    "content", "few_shot_example", str(reference), anchor, item.content.input_text
-                )
-            )
-        return found
-
-
-def _parse_source(source: str | None) -> SegmentRef | VersionRef | None:
-    if source is None:
-        return None
-    try:
-        return SegmentRef.parse(source) if "#" in source else VersionRef.parse(source)
-    except DmwError:
-        return None

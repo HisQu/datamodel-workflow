@@ -25,7 +25,7 @@ from dmw.api.routes.content.dependencies import (
     Caller,
     ContentCaller,
 )
-from dmw.content import ChangeSetState
+from dmw.content import ChangeSetState, ImpactAcknowledgement
 from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId
 from dmw.kernel.refs import GitObjectId, SegmentPath
 
@@ -141,12 +141,18 @@ async def read_corpus_segment_diff(  # noqa: PLR0913 - HTTP path and page coordi
 async def merge_corpus_change_set(
     change_set_id: str, body: CorpusMergeBody, caller: Caller
 ) -> CorpusChangeSetBody:
+    """Curators merge with impact acknowledgement; built provisionally, awaiting acceptance."""
     change_set = await _reviewable(change_set_id, caller)
     await caller.content.corpus_change_sets.merge(
         change_set,
         reviewed_head=GitObjectId.parse(body.reviewed_head),
         actor=caller.principal.user_id,
         reason=body.reason,
+        impact_acknowledgement=(
+            ImpactAcknowledgement(body.impact_acknowledgement.note)
+            if body.impact_acknowledgement is not None
+            else None
+        ),
     )
     return await _body(change_set, caller)
 

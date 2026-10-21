@@ -75,6 +75,10 @@ class ToolVersionsUsed(ThreadsModel):
     subject: str | None
     inputs: tuple[ToolInputUse, ...]
     server_version: str
+    source_version: CollectionVersionRefText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """The Thread's bound source commit, when a tool input read it."""
 
 
 class ToolRunPlan(ThreadsModel):

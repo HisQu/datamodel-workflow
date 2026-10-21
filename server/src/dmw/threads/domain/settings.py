@@ -49,6 +49,11 @@ class ThreadBindings(ThreadsModel):
     corpus_version: CollectionVersionRefText | None
     subject: str | None
     """A document `VersionRef` or a `SegmentRef`, or none."""
+    source_version: CollectionVersionRefText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """A commit of a hosted source of the project, for `source_version` tool inputs
+    (processes.md P-6); a source update's Thread binds the new commit."""
     selection: tuple[str, ...] = Field(
         default=(), max_length=200, exclude_if=lambda value: not value
     )

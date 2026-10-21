@@ -1,7 +1,8 @@
 """Source connections: a corpus following a hosted source (M3-1, built provisionally,
 awaiting acceptance of ADR-0022).
 
-Connecting needs curator management in the project (`manage_curators`), reading needs
+Connecting needs curator management in the project (`manage_curators`); the person who
+connects hosts the update Threads (Q-124 (a), built provisionally). Reading needs
 `read_repository`, and asking for an update of an `on_demand` connection needs
 `propose_change`. No `from __future__ import annotations`: FastAPI reads route annotations
 at runtime.
@@ -33,8 +34,9 @@ class ConnectionCreationBody(_Body):
     corpus_id: str
     branch: str = Field(default="main", min_length=1, max_length=100)
     policy: UpdatePolicy = UpdatePolicy.AUTOMATIC
-    converter_tool: str | None = Field(
-        default=None, description="A reviewed tool version, '<item id>@<blob id>'."
+    workflow: str = Field(
+        description="The Workflow version each update runs, '<item id>@<blob id>' "
+        '(the library\'s "Update the source").'
     )
 
 
@@ -51,7 +53,8 @@ class ConnectionBody(_Body):
     corpus_id: str
     branch: str
     policy: UpdatePolicy
-    converter_tool: str | None
+    workflow: str
+    host: str = Field(description="Whose Threads run the updates.")
     upstream: str | None = Field(description="The source branch's head now.")
     imported: str | None = Field(description="The source commit of the last merged import.")
     state: ConnectionState
@@ -66,7 +69,8 @@ class ConnectionBody(_Body):
             corpus_id=str(connection.corpus_id),
             branch=connection.branch,
             policy=connection.policy,
-            converter_tool=connection.converter_tool,
+            workflow=connection.workflow,
+            host=str(connection.host),
             upstream=None if view.upstream is None else str(view.upstream),
             imported=None if connection.last_imported is None else str(connection.last_imported),
             state=view.state,
@@ -98,7 +102,8 @@ async def connect_source(
         corpus_id=CollectionId.parse(body.corpus_id),
         branch=body.branch,
         policy=body.policy,
-        converter_tool=body.converter_tool,
+        workflow=body.workflow,
+        host=caller.principal.user_id,
     )
     return ConnectionBody.of(view)
 

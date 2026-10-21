@@ -107,6 +107,7 @@ from dmw.content.hosting.model import (
     RefUpdated,
 )
 from dmw.content.hosting.smart_http import GitHttpAnswer, GitHttpRequest, GitSmartHttp
+from dmw.content.hosting.source_versions import SourceVersionReads, SourceVersionTree
 from dmw.content.hosting.workspaces import (
     MountedSource,
     MountPolicy,
@@ -116,6 +117,13 @@ from dmw.content.hosting.workspaces import (
     WorkspaceView,
     device_branch,
     user_branch,
+)
+from dmw.content.impact.model import (
+    ImpactAcknowledgement,
+    ImpactAcknowledgementRecord,
+    ImpactDecision,
+    ImpactDecisionKind,
+    ImpactDecisionRequest,
 )
 from dmw.content.model.canonical_json import canonical_json_bytes
 from dmw.content.model.change_sets import (
@@ -137,6 +145,7 @@ from dmw.content.model.corpus_imports import (
     CORPUS_CURATION_KIND,
     CorpusImportProvenance,
     ImportedSourceFile,
+    SourceVersionChange,
 )
 from dmw.content.model.documents import (
     CorpusDocument,
@@ -257,6 +266,7 @@ from dmw.content.process.selectors import (
     Selector,
     SelectorKind,
     SourceScopeSelector,
+    SourceVersionSelector,
     SubjectRendering,
     SubjectTextSelector,
     TaggedExamples,
@@ -631,6 +641,11 @@ __all__ = [
     "GitRepositoryHost",
     "GitSmartHttp",
     "HumanStepDefinition",
+    "ImpactAcknowledgement",
+    "ImpactAcknowledgementRecord",
+    "ImpactDecision",
+    "ImpactDecisionKind",
+    "ImpactDecisionRequest",
     "ImpactFinding",
     "ImpactReport",
     "ImpactReportService",
@@ -802,6 +817,10 @@ __all__ = [
     "SourceMoved",
     "SourceScope",
     "SourceScopeSelector",
+    "SourceVersionChange",
+    "SourceVersionReads",
+    "SourceVersionSelector",
+    "SourceVersionTree",
     "SplitRule",
     "StepCatalogue",
     "StepCatalogueListing",

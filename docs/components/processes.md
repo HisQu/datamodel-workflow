@@ -951,3 +951,29 @@ least `content.possible_duplicate_similarity` (default **0.85**, range 0–1) is
 Edits and unrelated items produce no duplicate finding. Each finding links the new
 item and the matching existing version in the review page. These findings use the
 existing severity counts, persistence, result limit and review rules.
+
+## As built: `source_version` inputs (M3-1, 2026-10-21)
+
+Built for [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md): a tool can
+read one exact commit of a hosted source without a checkout of the source on the PC.
+
+- **Value kind** `source_version` (destination: the Thread log) and **selector**
+  `source_version@1` with `paths` (plain relative paths; empty: the whole commit). The selector
+  renders the Thread's binding `source_version` (`<source id>@<commit>`, a new optional
+  binding beside `corpus_version`, checked at the start to be a hosted source of the project).
+  The tool turn's `versions_used.source_version` records it.
+- **Frozen input** `dmw-source-version/1`: the commit, its root tree, the commit object's body
+  (base64), the selection, the number of tree entries, the selected files and bytes, and the
+  digest of the listing (one RFC 8785 line `{path, mode, blob, size}` per entry). Freezing
+  refuses an unknown commit, a selection that names nothing or covers a link or submodule,
+  and more than `[content.hosting] maximum_source_version_bytes` (2 GiB).
+- **Delivery** reuses the turn's `source_read` access (feature `source_versions/1`):
+  `GET …/inputs/{name}/tree` pages every entry of the commit's tree (2,000 per page, all modes,
+  dotfiles included) and `GET …/inputs/{name}/blobs/{blob}` serves the bytes of a **selected**
+  file only. The connector rebuilds the root tree from the listing, hashes the commit object
+  to the commit ID, checks every fetched blob's ID, writes the selected files to
+  `inputs/<name>/files/<path>`, and gives the tool
+  `{"format": "dmw-local-source-version/1", "directory", "source", "commit", "paths", "file_count"}`.
+  Blobs are cached by ID, so an update fetches only changed files.
+- **Departure from the plan row**: the files come through the turn-scoped source-input path
+  (the one the ADR names), not a Git clone on the PC; no Git is needed for tool runs.

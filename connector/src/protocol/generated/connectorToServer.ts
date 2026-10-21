@@ -541,7 +541,8 @@ export type ValueKind =
   | "check_report"
   | "derived"
   | "workspace_file"
-  | "corpus_import";
+  | "corpus_import"
+  | "source_version";
 /**
  * `sha256:` of the RFC 8785 (JCS) form of `value`.
  */

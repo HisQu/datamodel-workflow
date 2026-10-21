@@ -55,6 +55,7 @@ from dmw.threads.service.reads import ThreadReads
 from dmw.threads.service.route_options import RouteOptions
 from dmw.threads.service.runner import Runner, RunnerParts
 from dmw.threads.service.sessions import SessionPolicy
+from dmw.threads.service.source_updates import SourceUpdates
 from dmw.threads.service.thread_starts import ThreadStarts
 from dmw.threads.service.tool_proposals import ToolProposals
 from dmw.threads.service.tool_support import ToolSupport
@@ -124,6 +125,8 @@ class ThreadsModule:
     batches: BatchRuns
     """One Workflow over many documents, one child Thread each (FR-WF-5)."""
     memories: ThreadMemories
+    source_updates: SourceUpdates
+    """Corpora that follow hosted sources are updated by Workflows (M3-1)."""
     """Notes and verbatim passages kept at hand (memory.md)."""
 
     async def ensure_storage_ready(self) -> None:
@@ -405,4 +408,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         knowledge_handoff=knowledge_handoff,
         batches=batches,
         memories=memories,
+        source_updates=SourceUpdates(
+            content=content, starts=starts, hosting=hosting, runner=runner, presence=presence
+        ),
     )

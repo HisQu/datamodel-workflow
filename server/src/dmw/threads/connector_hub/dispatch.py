@@ -29,6 +29,7 @@ from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.protocol.tool_turns import (
     SOURCE_INPUTS_FEATURE,
+    SOURCE_VERSIONS_FEATURE,
     TOOL_RUNS_FEATURE,
     ToolFile,
     ToolLibrary,
@@ -54,6 +55,7 @@ from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.events import ThreadStateChanged
 from dmw.threads.persistence.hosting import StoredAgentSession
+from dmw.threads.source_inputs.versions import SOURCE_VERSION_FORMAT
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -247,10 +249,24 @@ class TurnSender:
         reference = VersionRef.parse(request.run.tool)
         text = (await self._tool_files.tool_file(reference)).decode()
         run = request.run
-        has_scopes = any(
-            isinstance(value.value, dict) and value.value.get("format") == "dmw-source-scope/1"
+        formats = {
+            value.value.get("format")
             for value in run.inputs.values()
-        )
+            if isinstance(value.value, dict)
+        }
+        has_versions = SOURCE_VERSION_FORMAT in formats
+        has_scopes = "dmw-source-scope/1" in formats or has_versions
+        if has_versions and SOURCE_VERSIONS_FEATURE not in connection.features:
+            await self._results.fail(
+                turn,
+                DmwError(
+                    ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
+                    "Update the connector to one that supports source_versions/1 "
+                    "to read a source version.",
+                ),
+                provider_contact=ProviderContact.NONE,
+            )
+            return
         if has_scopes and SOURCE_INPUTS_FEATURE not in connection.features:
             await self._results.fail(
                 turn,

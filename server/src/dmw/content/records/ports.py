@@ -23,6 +23,7 @@ if TYPE_CHECKING:
         IssueId,
         IssueState,
     )
+    from dmw.content.impact.model import ImpactRecord
     from dmw.content.model.change_sets import ChangeSetRecord, ChangeSetState
     from dmw.content.model.collections import CollectionKind, CollectionRecord
     from dmw.content.model.project_items import CheckRun
@@ -104,6 +105,18 @@ class ReviewDecisionRecords(Protocol):
 
     async def list_for(self, change_set_id: ChangeSetId) -> list[ReviewDecision]:
         """The change set's decisions, oldest first."""
+        ...
+
+
+class ImpactDecisionRecords(Protocol):
+    """Append-only impact decisions and merge acknowledgements."""
+
+    async def insert(self, decision: ImpactRecord) -> None:
+        """Refuse a second decision for the same change set, module, kind and dependent."""
+        ...
+
+    async def list_for(self, change_set_id: ChangeSetId) -> list[ImpactRecord]:
+        """Decisions and acknowledgements, oldest first."""
         ...
 
 
@@ -217,6 +230,9 @@ class ContentRecords(Protocol):
 
     @property
     def review_decisions(self) -> ReviewDecisionRecords: ...
+
+    @property
+    def impact_decisions(self) -> ImpactDecisionRecords: ...
 
     @property
     def term_candidates(self) -> TermCandidateRecords: ...

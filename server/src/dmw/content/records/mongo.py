@@ -26,7 +26,11 @@ from dmw.content.model.change_sets import (
     ChangeSetState,
 )
 from dmw.content.model.collections import CollectionKind, CollectionRecord
-from dmw.content.model.corpus_imports import CorpusImportProvenance, ImportedSourceFile
+from dmw.content.model.corpus_imports import (
+    CorpusImportProvenance,
+    ImportedSourceFile,
+    SourceVersionChange,
+)
 from dmw.content.records.candidates_mongo import (
     TERM_CANDIDATES_COLLECTION_NAME,
     MongoTermCandidateRecords,
@@ -41,6 +45,10 @@ from dmw.content.records.discussions_mongo import (
     ISSUES_COLLECTION_NAME,
     MongoCommentRecords,
     MongoIssueRecords,
+)
+from dmw.content.records.impact_decisions_mongo import (
+    IMPACT_DECISIONS_COLLECTION_NAME,
+    MongoImpactDecisionRecords,
 )
 from dmw.content.records.item_locations_mongo import MongoItemLocations
 from dmw.content.records.record_support import require_inserted
@@ -100,6 +108,12 @@ class _ImportedSourceFileDocument(StoredDocument):
     size_bytes: int
 
 
+class _SourceVersionChangeDocument(StoredDocument):
+    source_id: str
+    old: str | None
+    new: str
+
+
 class _CorpusImportDocument(StoredDocument):
     tool: str
     runtime: str
@@ -107,6 +121,8 @@ class _CorpusImportDocument(StoredDocument):
     source_files: tuple[_ImportedSourceFileDocument, ...]
     import_sha256: str
     mode: ImportMode
+    source_version: _SourceVersionChangeDocument | None = None
+    """Imports before M3-1 have none."""
 
 
 class _ChangeSetDocument(StoredDocument):
@@ -255,6 +271,7 @@ class MongoContentRecords:
         "collections",
         "comments",
         "conflict_checks",
+        "impact_decisions",
         "issues",
         "item_locations",
         "review_decisions",
@@ -268,6 +285,9 @@ class MongoContentRecords:
         change_sets_collection = connection.document_collection(CHANGE_SETS_COLLECTION_NAME)
         check_runs_collection = connection.document_collection(CHECK_RUNS_COLLECTION_NAME)
         conflict_checks_collection = connection.document_collection(CONFLICT_CHECKS_COLLECTION_NAME)
+        impact_decisions_collection = connection.document_collection(
+            IMPACT_DECISIONS_COLLECTION_NAME
+        )
         decisions_collection = connection.document_collection(REVIEW_DECISIONS_COLLECTION_NAME)
         comments_collection = connection.document_collection(COMMENTS_COLLECTION_NAME)
         issues_collection = connection.document_collection(ISSUES_COLLECTION_NAME)
@@ -280,6 +300,7 @@ class MongoContentRecords:
             (check_runs_collection, MongoCheckRunRecords.INDEXES),
             (conflict_checks_collection, MongoConflictCheckRecords.INDEXES),
             (decisions_collection, MongoReviewDecisionRecords.INDEXES),
+            (impact_decisions_collection, MongoImpactDecisionRecords.INDEXES),
             (comments_collection, MongoCommentRecords.INDEXES),
             (issues_collection, MongoIssueRecords.INDEXES),
             (candidates_collection, MongoTermCandidateRecords.INDEXES),
@@ -293,6 +314,7 @@ class MongoContentRecords:
         self.change_sets: Final = MongoChangeSetRecords(change_sets_collection)
         self.check_runs: Final = MongoCheckRunRecords(check_runs_collection)
         self.conflict_checks: Final = MongoConflictCheckRecords(conflict_checks_collection)
+        self.impact_decisions: Final = MongoImpactDecisionRecords(impact_decisions_collection)
         self.review_decisions: Final = MongoReviewDecisionRecords(decisions_collection)
         self.comments: Final = MongoCommentRecords(comments_collection)
         self.issues: Final = MongoIssueRecords(issues_collection)
@@ -381,6 +403,13 @@ def _corpus_import_document(
         ),
         import_sha256=provenance.import_sha256,
         mode=provenance.mode,
+        source_version=None
+        if provenance.source_version is None
+        else _SourceVersionChangeDocument(
+            source_id=provenance.source_version.source_id,
+            old=provenance.source_version.old,
+            new=provenance.source_version.new,
+        ),
     )
 
 
@@ -404,6 +433,13 @@ def _corpus_import_provenance(
         ),
         import_sha256=stored.import_sha256,
         mode=stored.mode,
+        source_version=None
+        if stored.source_version is None
+        else SourceVersionChange(
+            source_id=stored.source_version.source_id,
+            old=stored.source_version.old,
+            new=stored.source_version.new,
+        ),
     )
 
 

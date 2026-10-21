@@ -69,6 +69,10 @@ class ValueKind(StrEnum):
     file never leaves the PC; the run records its SHA-256."""
     CORPUS_IMPORT = "corpus_import"
     """Documents for the Thread's corpus, as an uploaded JSON Lines file (content D-7)."""
+    SOURCE_VERSION = "source_version"
+    """One commit of a hosted source, `<collection id>@<commit>`, with the paths a tool
+    reads. The connector materialises exactly that commit's selected files and checks the
+    commit ID before the run (ADR-0022)."""
 
 
 class OutputDestination(StrEnum):
@@ -102,6 +106,7 @@ OUTPUT_DESTINATIONS: Final[Mapping[ValueKind, OutputDestination]] = MappingProxy
         ValueKind.DERIVED: OutputDestination.HOST_DERIVED_DATA,
         ValueKind.WORKSPACE_FILE: OutputDestination.THREAD_LOG,
         ValueKind.CORPUS_IMPORT: OutputDestination.CORPUS_CHANGE_SET,
+        ValueKind.SOURCE_VERSION: OutputDestination.THREAD_LOG,
     }
 )
 """For tool step outputs. An `item` output a step `propose`s goes to a change set instead

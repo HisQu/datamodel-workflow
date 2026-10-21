@@ -85,6 +85,7 @@
       "propose": "A proposed item version",
       "session": "Earlier turns",
       "source_scope": "A source scope",
+      "source_version": "Die gebundene Quellversion des Threads",
       "subject": "The Thread's subject"
     },
     "nothing": "Nothing.",

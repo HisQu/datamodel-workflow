@@ -35,7 +35,11 @@ from dmw.threads.connector_hub.protocol.server_messages import (
     ConnectionWelcome,
     TurnCancelReason,
 )
-from dmw.threads.connector_hub.protocol.tool_turns import SOURCE_INPUTS_FEATURE, TOOL_RUNS_FEATURE
+from dmw.threads.connector_hub.protocol.tool_turns import (
+    SOURCE_INPUTS_FEATURE,
+    SOURCE_VERSIONS_FEATURE,
+    TOOL_RUNS_FEATURE,
+)
 from dmw.threads.connector_hub.protocol.values import format_timestamp
 from dmw.threads.connector_hub.protocol.workspace_messages import WORKSPACES_FEATURE
 from dmw.threads.connector_hub.transport import (
@@ -66,7 +70,9 @@ if TYPE_CHECKING:
 
 _logger: Final = logging.getLogger(__name__)
 RECONNECT_AFTER_SHUTDOWN_SECONDS: Final = 5
-SERVER_FEATURES: Final = frozenset({TOOL_RUNS_FEATURE, SOURCE_INPUTS_FEATURE, WORKSPACES_FEATURE})
+SERVER_FEATURES: Final = frozenset(
+    {TOOL_RUNS_FEATURE, SOURCE_INPUTS_FEATURE, SOURCE_VERSIONS_FEATURE, WORKSPACES_FEATURE}
+)
 """Features this server speaks; a connection agrees to those both sides list."""
 
 

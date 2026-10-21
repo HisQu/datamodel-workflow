@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { appPaths } from "../../../app/appPaths";
+import i18n from "../../../i18n";
 import { parseDocumentAddress } from "../../../shared/references/contentReferences";
 import { formatDuration, PREVIEW_ITEMS, RANKED_PREVIEW_ITEMS, runDurationMilliseconds, valuePreview } from "./toolValues";
 
 describe("valuePreview", () => {
+  it("summarizes a frozen source version with its reference, short commit and selected size", async () => {
+    await i18n.changeLanguage("en");
+    const commit = "0123456789abcdef0123456789abcdef01234567";
+    const value = { format: "dmw-source-version/1", source: `source-1@${commit}`, commit, tree: "tree-1", commit_object: "", paths: ["rg_json/rg1.json"], entry_count: 10, selected_count: 2, selected_bytes: 1234, listing_digest: "digest-1" };
+    expect(valuePreview("source_version", value)).toEqual({ kind: "text", text: `source-1@${commit} · 01234567 · 2 files, 1234 bytes` });
+    expect(valuePreview("source_version", { source: value.source })).toEqual({ kind: "none" });
+  });
+
   it("lists the first text units with their references and counts the rest", () => {
     const units = Array.from({ length: PREVIEW_ITEMS + 2 }, (_, index) => ({ unit: `doc@v#s${String(index)}`, text: `Fictional text ${String(index)}`, source_map: [] }));
     const preview = valuePreview("text_units", units);

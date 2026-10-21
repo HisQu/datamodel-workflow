@@ -62,6 +62,10 @@ class ConnectorPresence:
     def online(self, connector_id: ConnectorId) -> OnlineConnector | None:
         return self._online.get(connector_id)
 
+    def online_of(self, user_id: UserId) -> list[OnlineConnector]:
+        """The user's online connectors, in the order they came online."""
+        return [connector for connector in self._online.values() if connector.user_id == user_id]
+
     def is_online(self, connector_id: ConnectorId) -> bool:
         return connector_id in self._online
 

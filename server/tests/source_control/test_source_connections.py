@@ -29,7 +29,8 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.asyncio
 
 PROJECT = ProjectId.generate()
-TOOL = "01a15e50-0000-7000-8000-000000000009@" + "a" * 40
+WORKFLOW = "01a15e50-0000-7000-8000-000000000009@" + "a" * 40
+HOST = UserId.generate()
 
 
 class _Fixture:
@@ -76,7 +77,8 @@ async def test_an_automatic_connection_requests_each_new_commit_once(fixture: _F
         corpus_id=fixture.corpus,
         branch="main",
         policy=UpdatePolicy.AUTOMATIC,
-        converter_tool=TOOL,
+        workflow=WORKFLOW,
+        host=HOST,
     )
     connection_id = view.connection.connection_id
     # The commit the branch held when it was connected needs its first import.
@@ -116,7 +118,8 @@ async def test_an_on_demand_connection_only_notes_news_until_asked(fixture: _Fix
         corpus_id=fixture.corpus,
         branch="main",
         policy=UpdatePolicy.ON_DEMAND,
-        converter_tool=None,
+        workflow=WORKFLOW,
+        host=HOST,
     )
     assert view.connection.requests == ()
     assert view.state is ConnectionState.UPDATE_AVAILABLE
@@ -137,7 +140,8 @@ async def test_progress_only_moves_forward_and_survives_a_restart(fixture: _Fixt
         corpus_id=fixture.corpus,
         branch="main",
         policy=UpdatePolicy.AUTOMATIC,
-        converter_tool=None,
+        workflow=WORKFLOW,
+        host=HOST,
     )
     (request,) = view.connection.requests
     connection_id = view.connection.connection_id
@@ -169,7 +173,8 @@ async def test_a_connection_needs_a_corpus_of_the_sources_project(fixture: _Fixt
             corpus_id=elsewhere,
             branch="main",
             policy=UpdatePolicy.AUTOMATIC,
-            converter_tool=None,
+            workflow=WORKFLOW,
+            host=HOST,
         )
     assert foreign.value.code is ErrorCode.INVALID_VALUE
     with pytest.raises(DmwError):
@@ -178,5 +183,6 @@ async def test_a_connection_needs_a_corpus_of_the_sources_project(fixture: _Fixt
             corpus_id=fixture.corpus,
             branch="main",
             policy=UpdatePolicy.AUTOMATIC,
-            converter_tool="not a tool reference",
+            workflow="not a workflow reference",
+            host=HOST,
         )

@@ -130,6 +130,28 @@ class StoredFile:
     blob: GitObjectId
 
 
+@dataclass(frozen=True, slots=True)
+class TreeEntry:
+    """One non-directory entry of a commit's tree as Git stores it, for an exact transfer
+    of a source version (processes.md P-6). `path` is any Git path, dotfiles included, so it
+    is plain text, not a `RepositoryPath`. `mode` is `100644`, `100755`, `120000` (link) or
+    `160000` (a submodule's commit, `size` 0)."""
+
+    path: str
+    mode: str
+    object_id: GitObjectId
+    size: int
+
+
+@dataclass(frozen=True, slots=True)
+class CommitObject:
+    """A commit as Git hashes it: its root tree and the object's body, so a receiver can
+    check the commit ID itself."""
+
+    tree: GitObjectId
+    body: bytes
+
+
 class FileChangeKind(StrEnum):
     ADDED = "added"
     MODIFIED = "modified"
@@ -204,6 +226,15 @@ class VersionStore(Protocol):
         self, commit: GitObjectId, directory: RepositoryPath | None
     ) -> Iterator[StoredFile]:
         """Walk files without materializing the tree's file-reference list."""
+        ...
+
+    def iter_tree_entries(self, commit: GitObjectId) -> Iterator[TreeEntry]:
+        """Every non-directory entry of the commit's tree with its mode and size, sorted by
+        the path's bytes."""
+        ...
+
+    def commit_object(self, commit: GitObjectId) -> CommitObject | None:
+        """The commit's tree and raw body; `None` if no commit has this ID."""
         ...
 
     def changed_files(

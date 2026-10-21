@@ -19,7 +19,7 @@ where its kind says (`OUTPUT_DESTINATIONS`):
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import PureWindowsPath
 from typing import TYPE_CHECKING, Final, final
 
@@ -42,6 +42,7 @@ from dmw.content import (
     ItemValue,
     ProjectItemKind,
     ReplaceItem,
+    SourceVersionChange,
     ValueKind,
     fitted_name,
 )
@@ -55,7 +56,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule, ItemEdit, ProposalTarget, ProposeOutput
-    from dmw.kernel.ids import ItemId, ProjectId, TurnId, UserId
+    from dmw.kernel.ids import CollectionId, ItemId, ProjectId, TurnId, UserId
     from dmw.kernel.refs import ThreadEntryRef
     from dmw.threads.domain.tool_turn_entries import (
         ToolInputFile,
@@ -175,7 +176,12 @@ class ToolProposals:
             title=_import_title(run.input_files, imported.document_count, propose.title),
             actor=run.host,
             origin=ChangeSetOrigin(thread_entries=(origin,)),
-            provenance=_import_provenance(run, imported, target),
+            provenance=replace(
+                _import_provenance(run, imported, target),
+                source_version=await self._source_version_change(
+                    run, CollectionVersionRef.parse(corpus_version).collection_id
+                ),
+            ),
         )
         if view is None:
             return None
@@ -184,6 +190,25 @@ class ToolProposals:
             change_set_id=str(view.record.change_set_id),
             head=str(view.head),
             collection="corpus",
+        )
+
+    async def _source_version_change(
+        self, run: ProposedRun, corpus_id: CollectionId
+    ) -> SourceVersionChange | None:
+        """The source commits behind an import, as the server knows them: the one the run
+        read, and the last one merged into this corpus from the same source (M3-1)."""
+        read = run.request.versions_used.source_version
+        if read is None:
+            return None
+        version = CollectionVersionRef.parse(read)
+        connection = await self._content.source_connections.connection_for(
+            version.collection_id, corpus_id
+        )
+        old = None if connection is None else connection.last_imported
+        return SourceVersionChange(
+            source_id=str(version.collection_id),
+            old=None if old is None else str(old),
+            new=str(version.commit),
         )
 
     async def _unchanged(
