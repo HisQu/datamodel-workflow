@@ -278,15 +278,26 @@ definitions mean the same is not checked by a rule: it is a human judgement (TA-
 ### TA-5 · Term candidates are a required input: PS-13
 
 The propose step's `candidates` input, fed by "Find term candidates", is required. The
-process check **PS-13** keeps it so for every step that can change the ontology:
+process check **PS-13** keeps it so for every step that proposes new terms:
 
 | ID | Rule | Severity |
 |---|---|---|
-| PS-13 | Every use of a step that proposes `dmwp:OntologyModule` feeds one of the step's required inputs from the output of a step that reads the role `reference_vocabularies`. | violation if the Workflow or step is touched; warning otherwise |
+| PS-13 | Every use of a step that proposes `dmwp:OntologyModule` and has a required input feeds one of its required inputs from the output of a step that reads the role `reference_vocabularies`. Left out: a use whose required inputs all come from tool steps that run no model (an import or repin of pinned upstream modules). | violation if the Workflow or step is touched; warning otherwise |
+
+The reference vocabularies are reference for proposing new terms only
+([Johannes, 2026-10-21](../sources/johannes-intent-2026-10-21.md), "On PS-13"). Importing or
+repinning pinned upstream modules proposes no new terms: "Import pinned ontology modules"
+reads the files with a tool that runs no model and proposes them unchanged, and their terms
+are left out of the alignment rules (TA-2). The rule is about what a Workflow feeds a step,
+so a step with no required input, such as "Talk to the process assistant", is left out too:
+it works from a conversation and searches the reference vocabularies itself
+(`search_reference_vocabularies`). New terms it proposes still pass the alignment rules (TA-4)
+and curator review. Built provisionally, awaiting acceptance.
 
 It runs on the process graph like PS-1 to PS-12. To follow a data link back to the step that
 produced it, the process graph states P-Plan's `p-plan:isOutputVarOf` from each output port
-to its step use.
+to its step use. The process graph does not record which MCP tools a step offers, so PS-13
+cannot check that a conversational step offers the reference-vocabulary search.
 
 ### TA-6 · Review shows each mapped pair side by side
 

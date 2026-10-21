@@ -211,14 +211,14 @@ lifecycle. No rule lives in both places.
 | PS-3 | Pins resolve and form no cycle. | definition check (code), listed here for completeness |
 | PS-4 | A library item binds data only by role, never by floating item ID; its prompt, skill and tool text names no IRI outside the W3C, SKOS, PROV and DMW vocabularies (`dmwp:mentionsIri`). | violation; warning for IRIs |
 | PS-5 | Naming: Workflow and step names are sentence-case verb phrases of at most 60 characters; Workflow keys and tool names are `snake_case`; skill names follow Agent Skills; no project, corpus or version words in library names (a list in the conventions artifact). | warning |
-| PS-6 | No orphans: an item no active Workflow, step, skill, cookbook or binding reaches, and that is not a top-level Workflow. | warning |
+| PS-6 | No orphans: an item no active Workflow, step, skill, cookbook or binding reaches, and that is not a top-level Workflow or an ended (deprecated, retired, withdrawn) item. | warning |
 | PS-7 | No new pins to a deprecated item (a touched item pins one); no pins at all to a retired one; an active item pins no draft. | violation (touched); warning (untouched, with the replacement) |
 | PS-8 | A deprecated item has a reason, and a replacement or an explicit "no replacement". | violation |
 | PS-9 | An executable item (tool) declares its runtime, has its dependencies pinned (PEP 723 with `exclude-newer`, or none for Node) and declares limits. Fixture tests (Q-82) are reported. | violation; info for tests |
 | PS-10 | Exact copies: two active items of one kind with the same `dmwp:contentDigest`. Near duplicates are the "possible duplicate" check's job (campaign Task 0), which runs beside the shapes and is not repeated here. | warning |
 | PS-11 | Dependency direction: a library item never pins or binds a project item; a project pins only its declared library versions. | violation |
 | PS-12 | Every process item kind in the project has at least one curator; a library has at least two tool curators (four eyes needs two). | warning |
-| PS-13 | Every use of a step that proposes `dmwp:OntologyModule` feeds a required input from a step that reads the role `reference_vocabularies` (term candidates; [checks.md TA-5](checks.md#ta-5--term-candidates-are-a-required-input-ps-13)). | violation (touched); warning (untouched) |
+| PS-13 | Every use of a step that proposes new terms (`dmwp:OntologyModule`, with a required input) feeds a required input from a step that reads the role `reference_vocabularies` (term candidates; [checks.md TA-5](checks.md#ta-5--term-candidates-are-a-required-input-ps-13)); imports of pinned upstream modules are left out. | violation (touched); warning (untouched) |
 
 **Shapes are reviewed items.** The base shapes item lives in the DMW library and changes
 through review there. A project adds its own `graph: process` shapes items (stricter
