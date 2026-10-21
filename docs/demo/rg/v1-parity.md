@@ -182,9 +182,13 @@ is merge order (they are named by model-version hash, and the loader replays the
 
 ## Evidence
 
-- **Gate** on a snapshot of `52c53dfa` with its own dependencies and test MongoDB
-  (`dmw-pc-test-mongo`): `just verify` gave 1065 passed, 4 skipped, 1 failed, the history
-  finding above, fixed in the next commit; rerun on the final snapshot: see the commit.
+- **Gate** on a snapshot of `HEAD` with its own dependencies and test MongoDB
+  (`dmw-pc-test-mongo`): `just verify` first failed only in
+  `tests/seeding/test_process_checks_gate.py` (the history finding above). With the fixed
+  history that test asserted one items-layer merge, which no longer happens since every
+  library item comes from history; it now asserts the history replayed. Then `just verify`
+  passed: server 1066 passed, 4 skipped; web 434; connector 253, 1 skipped; the tool
+  packages; one live Claude Code and one live Codex turn.
 - **Fresh `just seed-rg`** on an empty MongoDB (`dmw-pc-seed-mongo`) with the fixed history:
   exit 0 in 561 s; library 9 + 1 + 7 change sets from history, RG 28 + 4, the library pin,
   all eight saved runs.
@@ -205,6 +209,9 @@ is merge order (they are named by model-version hash, and the loader replays the
   out of an agent's reach outside the matcher's tool step; an agent cannot read an open
   change set (RGC-5, hits "Assess the result"); `few_shot_examples@1` caps the candidates at
   20 (RGC-31; the items scope and the new `embed_units` could lift it).
+- **Not saved runs:** the four authoring Threads (Codex) live only on the disposable stack;
+  the library seed has no saved-runs folder. Their change sets, with the curator's merge
+  reasons, are in the library history.
 - **Follow-ups:** the alignment rules stated once, in a reference `ontology-lookup` bundles,
   instead of in three prompts; a first live run of each new step on RG, recorded as saved
   runs; the stack-only capability overrides (Codex reports no context size) as a library

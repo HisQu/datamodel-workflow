@@ -35,7 +35,9 @@ def test_a_process_violation_is_an_open_finding_in_the_same_check_run(
     seeded = seed_processes(
         api, read_process_seed(LIBRARY_SEED), project_name="Fictional library", user=user
     )
-    assert len(seeded.merged_change_set_ids) == 1
+    # Every library item comes from its history; the items layer only fills what is missing.
+    assert seeded.project_created
+    assert sum(history.change_sets_replayed for history in seeded.history) > 0
     proposed = api.propose_change_set(
         seeded.project_id,
         "Add a prompt without a description",
