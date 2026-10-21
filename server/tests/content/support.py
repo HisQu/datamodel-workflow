@@ -68,6 +68,9 @@ class StoreWithBarrierBeforeMerges:
     def read_reference(self, name: ReferenceName) -> GitObjectId | None:
         return self._store.read_reference(name)
 
+    def list_references(self, prefix: str) -> dict[ReferenceName, GitObjectId]:
+        return self._store.list_references(prefix)
+
     def read_file(self, commit: GitObjectId, path: RepositoryPath) -> StoredFile | None:
         return self._store.read_file(commit, path)
 

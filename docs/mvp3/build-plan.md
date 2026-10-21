@@ -332,3 +332,46 @@ Rework cleanup removed the owned MongoDB (including anonymous volumes), the
 left. The rebuilt small wheel, dependency caches and the four images listed above
 remain for reuse; image sizes are unchanged. Rework logs remain alongside the earlier
 logs under `../.local/lane-r-rework-*.log`. No push or upstream submission was made.
+
+## As built: lane S, M3-10 DMW's Git host (2026-10-21)
+
+Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md)
+(accepted 2026-10-21 in principle; the push and maintainer rules below decide who may push
+or merge, so they wait for Johannes). The ADR wins where this plan's row predates its
+revision (Q-122 to Q-125). The full description is in
+[content.md](../components/content.md#as-built-dmws-git-host-m3-10-2026-10-21).
+
+**What works** (all with fictional data, the real `git` as client against a live server):
+clone, fetch, partial clone and push over smart HTTP at `/git/<collection id>.git`; a wrong
+token gets `401` and no bytes; a reader clones but cannot push; a removed member loses
+access; `main` of a corpus or project content is refused with Git's own `ng` report and a
+pushed branch becomes a proposal ref; a source's maintainers push `main` fast-forward only;
+a workspace member pushes only `users/<own id>/...`; an oversized push is refused and leaves
+no ref; one `ref_updated` per ref movement (push, mirror, merge), ordered per ref, replayable
+by cursor, and rebuilt from the refs if the server stopped between a move and its event; a
+pull mirror of a local "upstream" moves a source forward with one event per moved branch and
+refuses an upstream that rewrote history. The shared port-level conformance checks
+(`server/tests/source_control/contract.py`, eight checks) are the SC acceptance a future
+NRESE adapter runs with its own `HostHarness`.
+
+**Departures from the plan row.**
+
+- The quarantine is a Git namespace (`refs/namespaces/q/`) in the same repository, not a
+  second intake repository; B moves the refs after checking policy and objects.
+- A refused push is refused before Git receives a byte (the command list is read first), so
+  the client sees `ng <ref> <reason>`; a CAS race after Git accepted the pack is logged only.
+- A pushed branch becomes a proposal ref `refs/heads/proposals/<user>/<branch>` plus its
+  event; creating a change set record for it in the Reviews inbox is not built.
+- The "connector's device token" is a scoped token of kind `git_access` (project and user),
+  issued to a connector by the server (M3-11); personal tokens come from
+  `POST /api/projects/{id}/git-tokens`.
+- Events live in `<repository>/dmw-ref-events.jsonl`, not MongoDB.
+
+**Left, for Johannes or later:** private areas (owner-only storage), the GitHub backup
+mirror (nothing created, nothing configured), HTTP rate limits on failed authentication,
+SC-24 operational checkpoints, a size cap on a mirror fetch, forged-author tests (the pusher
+is the token's user, so commit text decides nothing).
+
+**Gate:** in a clean snapshot of HEAD plus these changes: ruff, format, mypy, import-linter and
+`pytest` with a disposable MongoDB (1352 passed, 4 opt-in skips), core boundary, distribution
+and the web check.

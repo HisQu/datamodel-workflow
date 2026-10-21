@@ -62,6 +62,7 @@ which connector belongs to whom, and whether a connector or scoped token authent
 | `read_project` | project | members; administrators |
 | `comment` | project | members |
 | `propose_change` | project | contributors, project administrators |
+| `read_repository`, `push_repository` | project | readers and up read (administrators too); contributors and up push. Built provisionally for DMW's Git host ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance). A Git token is a scoped token of kind `git_access`, bound to one user and one project. |
 | `manage_members`, `manage_curators` | project | project administrators; administrators |
 | `review_change` | item | members whose curation scopes cover the item |
 

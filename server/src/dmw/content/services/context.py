@@ -36,6 +36,8 @@ if TYPE_CHECKING:
 _RESOURCE_KIND_OF_COLLECTION_KIND: Final = {
     CollectionKind.CORPUS: "corpus",
     CollectionKind.PROJECT_CONTENT: "project_content",
+    CollectionKind.SOURCE: "source",
+    CollectionKind.WORKSPACE: "workspace",
 }
 
 

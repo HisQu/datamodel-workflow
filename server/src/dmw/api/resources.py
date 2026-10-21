@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from starlette.requests import HTTPConnection
 
     from dmw.accounts import AccountsModule
+    from dmw.api.git_access import AccountsGitAccess
     from dmw.api.threads_ports import AccountsSessionTokens
     from dmw.content import ContentModule
     from dmw.data import KnowledgeData
@@ -34,6 +35,8 @@ class ApplicationResources:
     session_tokens: AccountsSessionTokens
     server_keys: ServerKeys | None = None
     """Server keys and server hosts (ADR-0023); `None` where the application has none."""
+    git_access: AccountsGitAccess | None = None
+    """Git tokens and push rights for DMW's Git host (ADR-0022); `None` where there is none."""
 
 
 def application_resources(request: Request) -> ApplicationResources:
@@ -49,6 +52,13 @@ def resources_of(connection: HTTPConnection) -> ApplicationResources:
             "The server's application resources are missing; its startup did not complete.",
         )
     return resources
+
+
+def git_access_of(connection: HTTPConnection) -> AccountsGitAccess:
+    access = resources_of(connection).git_access
+    if access is None:
+        raise DmwError(ErrorCode.INTERNAL_ERROR, "This application has no Git host.")
+    return access
 
 
 def database_connection(request: Request) -> DatabaseConnection:

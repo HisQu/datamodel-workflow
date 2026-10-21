@@ -343,6 +343,26 @@ class CapabilitySetting(SettingsSection):
 CapabilityKeySetting = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,62}$")]
 
 
+class HostingSettings(SettingsSection):
+    """DMW's Git host (docs/components/content.md, ADR-0022). Built provisionally,
+    awaiting acceptance."""
+
+    git_executable: str = Field(min_length=1, max_length=500)
+    """The `git` that runs `git http-backend`; a name on the PATH or a full path."""
+    maximum_push_bytes: PositiveInt
+    """Largest push request; a bigger one is refused before Git sees it."""
+    maximum_command_bytes: PositiveInt
+    """Largest list of ref commands opening a push."""
+    request_timeout_seconds: PositiveInt
+    """Longest a clone, fetch or push may run."""
+    allow_local_mirrors: bool
+    """Whether a mirror's upstream may be a local path or file:// address. Tests only."""
+    mirror_check_interval_seconds: PositiveInt
+    """How often the server looks for mirrors whose interval has passed."""
+    token_lifetime_hours: PositiveInt
+    """How long a Git token for a connector or a person works."""
+
+
 class ContentSettings(SettingsSection):
     """Project content (module B). See docs/components/content.md and reviews.md,
     Configuration."""
@@ -377,6 +397,7 @@ class ContentSettings(SettingsSection):
     conflict_rules: ConflictRuleSettings
     reviews: ReviewSettings
     candidates: CandidateSettings
+    hosting: HostingSettings
     capability_vocabulary: dict[CapabilityKeySetting, CapabilitySetting]
     """The capability keys steps may require and overrides may assert (CAP-5)."""
 

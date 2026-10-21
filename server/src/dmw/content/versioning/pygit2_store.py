@@ -22,6 +22,7 @@ from dmw.content.versioning.ports import (
     FileChange,
     FileChangeKind,
     PlaceBlob,
+    ReferenceName,
     RemoveFile,
     RepositoryPath,
     StoredFile,
@@ -33,11 +34,11 @@ from dmw.kernel.ids import UserId
 from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping, Sequence
+    from collections.abc import Callable, Iterator, Mapping, Sequence
 
     from dmw.content.versioning.ports import (
         NewCommit,
-        ReferenceName,
+        ReferenceObserver,
         ReferenceUpdate,
         TreeChange,
     )
@@ -65,7 +66,13 @@ class CommitterIdentity:
 
 @final
 class Pygit2VersionStoreProvider:
-    __slots__ = ("_committer", "_durable", "_main_branch_name", "_root_directory")
+    __slots__ = (
+        "_committer",
+        "_durable",
+        "_main_branch_name",
+        "_observer_factory",
+        "_root_directory",
+    )
 
     def __init__(
         self,
@@ -74,7 +81,11 @@ class Pygit2VersionStoreProvider:
         main_branch_name: str,
         committer: CommitterIdentity,
         synchronise_writes_to_disk: bool,
+        observer_factory: Callable[[CollectionId, Path], ReferenceObserver] | None = None,
     ) -> None:
+        """`observer_factory` gives each repository the observer its stores tell about ref
+        moves (the host's event log)."""
+        self._observer_factory = observer_factory
         self._durable = synchronise_writes_to_disk
         self._root_directory = root_directory
         self._main_branch_name = main_branch_name
@@ -97,7 +108,7 @@ class Pygit2VersionStoreProvider:
                 bare=True,
                 initial_head=str(branch_reference(self._main_branch_name)),
             )
-        return Pygit2VersionStore(repository, self._committer, durable=self._durable)
+        return self._store(repository, collection_id, directory)
 
     def open(self, collection_id: CollectionId) -> Pygit2VersionStore:
         directory = repository_directory(self._root_directory, collection_id)
@@ -112,18 +123,36 @@ class Pygit2VersionStoreProvider:
             )
         with _git_errors("open repository"):
             repository = pygit2.Repository(str(directory))
-        return Pygit2VersionStore(repository, self._committer, durable=self._durable)
+        return self._store(repository, collection_id, directory)
+
+    def _store(
+        self, repository: pygit2.Repository, collection_id: CollectionId, directory: Path
+    ) -> Pygit2VersionStore:
+        observer = (
+            self._observer_factory(collection_id, directory)
+            if self._observer_factory is not None
+            else None
+        )
+        return Pygit2VersionStore(
+            repository, self._committer, durable=self._durable, observer=observer
+        )
 
 
 @final
 class Pygit2VersionStore:
     """`VersionStore` over one `pygit2.Repository`. Use from one thread only."""
 
-    __slots__ = ("_committer", "_durable", "_repository")
+    __slots__ = ("_committer", "_durable", "_observer", "_repository")
 
     def __init__(
-        self, repository: pygit2.Repository, committer: CommitterIdentity, *, durable: bool = True
+        self,
+        repository: pygit2.Repository,
+        committer: CommitterIdentity,
+        *,
+        durable: bool = True,
+        observer: ReferenceObserver | None = None,
     ) -> None:
+        self._observer = observer
         self._durable = durable
         self._repository = repository
         self._committer = committer
@@ -180,6 +209,16 @@ class Pygit2VersionStore:
                     transaction.set_target(
                         str(update.name), _oid(update.new), message=_REFERENCE_LOG_MESSAGE
                     )
+        if self._observer is not None:
+            self._observer.references_updated(ordered_updates)
+
+    def list_references(self, prefix: str) -> dict[ReferenceName, GitObjectId]:
+        with _git_errors("list references"):
+            return {
+                ReferenceName(reference.name): _object_id(reference.target)
+                for reference in self._repository.references.iterator()
+                if reference.name.startswith(prefix) and isinstance(reference.target, pygit2.Oid)
+            }
 
     def read_reference(self, name: ReferenceName) -> GitObjectId | None:
         with _git_errors("read reference"):

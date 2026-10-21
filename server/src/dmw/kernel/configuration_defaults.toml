@@ -197,6 +197,20 @@ unused_term_changed = "info"
 # every other item kind.
 executable_items_require_second_reviewer = "when_shared"
 
+# DMW's own Git host (ADR-0022, built provisionally, awaiting acceptance): clones, fetches and
+# pushes over smart HTTP at /git/<collection id>.git, run by Git's own `git http-backend`.
+[content.hosting]
+git_executable = "git"
+# 104857600 = 100 MiB.
+maximum_push_bytes = 104857600
+maximum_command_bytes = 65536
+request_timeout_seconds = 600
+# A mirror follows a public https:// address. Local paths are for tests.
+allow_local_mirrors = false
+mirror_check_interval_seconds = 30
+# A Git token (a person's, or the one a connector gets for its workspace) works this long.
+token_lifetime_hours = 168
+
 [content.candidates]
 # Possible duplicates of the terms a change set adds (docs/components/curation-ui.md CU-6).
 # The built-in lexical matcher proposes a term at proposal_threshold or above, at most

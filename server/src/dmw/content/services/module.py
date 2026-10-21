@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING
 from dmw.content.conflicts.conflict_checker import ConflictChecker
 from dmw.content.conflicts.model import ConflictLevel, ConflictRules, TermChangeKind
 from dmw.content.corpus.import_input import ImportLimits
+from dmw.content.hosting.host import GitRepositoryHost
+from dmw.content.hosting.ref_events import RefEventLogs
 from dmw.content.model.segmentation import SegmentationLimits
 from dmw.content.process.definition_files import DefinitionLimits
 from dmw.content.project.item_files import ItemFileCodec
@@ -101,6 +103,9 @@ class ContentModule:
     """Bulk decisions, only where safe (curation-ui.md CU-9)."""
     capability_vocabulary: CapabilityVocabulary
     """The capability keys steps may require and overrides may assert (CAP-5)."""
+    hosting: GitRepositoryHost
+    """DMW's Git host: sources, workspaces, pushes, mirrors and `ref_updated` events
+    (ADR-0022, built provisionally, awaiting acceptance)."""
 
 
 def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
@@ -117,15 +122,18 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     `step_catalogue` (module C's), both injected so B imports neither. `iri_base` is
     `data.identifiers.iri_base`, the base of the IRIs the process graph writes, and
     `project_curators` (module A's) the curators it names. Does no I/O."""
+    logs = RefEventLogs(durable=settings.synchronise_writes_to_disk)
     provider = Pygit2VersionStoreProvider(
         root_directory=settings.repositories_root_directory,
         main_branch_name=settings.main_branch_name,
         committer=CommitterIdentity(name=settings.committer_name, email=settings.committer_email),
         synchronise_writes_to_disk=settings.synchronise_writes_to_disk,
+        observer_factory=logs.log_for,
     )
     return build_content_module_from_parts(
         settings,
         provider=provider,
+        ref_event_logs=logs,
         records=MongoContentRecords(connection),
         check_engine=check_engine,
         step_catalogue=step_catalogue,
@@ -147,8 +155,11 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     iri_base: str,
     project_curators: ProjectCurators,
     now: Callable[[], datetime],
+    ref_event_logs: RefEventLogs | None = None,
 ) -> ContentModule:
-    """The module over any adapters, for tests and other compositions."""
+    """The module over any adapters, for tests and other compositions. `ref_event_logs`
+    are the ones the provider's stores write to; without them the host rebuilds events
+    from the refs."""
     context = ContentContext(
         provider=provider,
         records=records,
@@ -268,6 +279,15 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
             context, candidates=candidates, review_marks=review_marks
         ),
         capability_vocabulary=context.item_files.capability_vocabulary,
+        hosting=GitRepositoryHost(
+            provider=provider,
+            records=records,
+            logs=ref_event_logs or RefEventLogs(durable=settings.synchronise_writes_to_disk),
+            root_directory=settings.repositories_root_directory,
+            main_branch_name=settings.main_branch_name,
+            now=now,
+            allow_local_mirrors=settings.hosting.allow_local_mirrors,
+        ),
     )
 
 

@@ -78,6 +78,7 @@ class _CollectionDocument(StoredDocument):
     name: str
     created_by: uuid.UUID
     created_at: datetime
+    archived_at: datetime | None = None
 
 
 class _HistoryEntryDocument(StoredDocument):
@@ -147,6 +148,12 @@ class MongoCollectionRecords:
             unique=True,
             partial_filter={"kind": CollectionKind.PROJECT_CONTENT.value},
         ),
+        IndexDefinition(
+            name="one_workspace_per_project",
+            keys=(("project_id", SortDirection.ASCENDING),),
+            unique=True,
+            partial_filter={"kind": CollectionKind.WORKSPACE.value},
+        ),
     )
 
     def __init__(self, collection: DocumentCollection) -> None:
@@ -160,12 +167,18 @@ class MongoCollectionRecords:
             name=record.name,
             created_by=record.created_by.value,
             created_at=record.created_at,
+            archived_at=record.archived_at,
         )
         require_inserted(await self._collection.insert_one(stored.to_document()), "collection")
 
     async def find(self, collection_id: CollectionId) -> CollectionRecord | None:
         document = await self._collection.find_one({"_id": collection_id.value})
         return None if document is None else _collection_record(document)
+
+    async def archive(self, collection_id: CollectionId, at: datetime) -> bool:
+        return await self._collection.update_one(
+            {"_id": collection_id.value, "archived_at": None}, {"$set": {"archived_at": at}}
+        )
 
     async def list_for_project(
         self, project_id: ProjectId, kind: CollectionKind
@@ -309,6 +322,7 @@ def _collection_record(document: Document) -> CollectionRecord:
         name=stored.name,
         created_by=UserId(stored.created_by),
         created_at=stored.created_at,
+        archived_at=stored.archived_at,
     )
 
 

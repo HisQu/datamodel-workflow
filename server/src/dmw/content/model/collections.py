@@ -18,11 +18,18 @@ class CollectionKind(StrEnum):
 
     CORPUS = "corpus"
     PROJECT_CONTENT = "project_content"
+    SOURCE = "source"
+    """An upstream source DMW hosts, such as a register's data repository (ADR-0022)."""
+    WORKSPACE = "workspace"
+    """A project's one shared cloud workspace (ADR-0022, SC-2)."""
 
 
 @dataclass(frozen=True, slots=True)
 class CollectionRecord:
-    """A collection as recorded in the app database. Its content lives in Git."""
+    """A collection as recorded in the app database. Its content lives in Git.
+
+    An archived collection (`archived_at` set) keeps resolving every old read and refuses
+    writes (SC-1)."""
 
     collection_id: CollectionId
     project_id: ProjectId
@@ -30,6 +37,7 @@ class CollectionRecord:
     name: str
     created_by: UserId
     created_at: datetime
+    archived_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)

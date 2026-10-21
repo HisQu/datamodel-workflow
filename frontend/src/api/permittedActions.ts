@@ -17,6 +17,8 @@ const PERMITTED_ACTIONS = enumMembers<PermittedAction>({
   manage_members: true,
   manage_curators: true,
   review_change: true,
+  read_repository: true,
+  push_repository: true,
   manage_server_keys: true,
 });
 

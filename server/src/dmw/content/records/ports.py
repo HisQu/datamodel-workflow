@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from datetime import datetime
 
     from dmw.content.candidates.model import CandidateId, TermCandidate
     from dmw.content.conflicts.model import ConflictCheckRun
@@ -44,6 +45,10 @@ class CollectionRecords(Protocol):
         self, project_id: ProjectId, kind: CollectionKind
     ) -> list[CollectionRecord]:
         """The project's collections of `kind`, oldest first."""
+        ...
+
+    async def archive(self, collection_id: CollectionId, at: datetime) -> bool:
+        """Mark the collection archived; false if it is archived already or unknown."""
         ...
 
 

@@ -14,6 +14,7 @@ from fastapi import FastAPI
 
 from dmw.accounts import ItemKindName, SystemClock, build_accounts_module
 from dmw.api.content_ports import AccountsProjectCurators
+from dmw.api.git_access import AccountsGitAccess
 from dmw.api.health import health_router
 from dmw.api.mcp.endpoint import mcp_router
 from dmw.api.paths import API_PATH_PREFIX, IRI_RESOLVER_PATH, api_path
@@ -29,6 +30,7 @@ from dmw.api.routes.connectors.source_inputs import source_input_router
 from dmw.api.routes.connectors.tool_uploads import tool_upload_router
 from dmw.api.routes.content import CONTENT_ROUTERS
 from dmw.api.routes.data import DATA_ROUTERS, identifiers_router
+from dmw.api.routes.git import git_router
 from dmw.api.routes.process_authoring import PROCESS_AUTHORING_ROUTERS
 from dmw.api.routes.server_keys import SERVER_KEYS_ROUTERS
 from dmw.api.routes.threads import THREADS_ROUTERS
@@ -52,6 +54,7 @@ from dmw.threads import ServerKeys, ThreadsStepCatalogue, build_threads_module
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
+    from dmw.content import GitRepositoryHost
     from dmw.data import KnowledgeData
     from dmw.kernel.config import DmwSettings
     from dmw.threads import ThreadsModule
@@ -95,6 +98,20 @@ async def run_threads_in_background(
             _logger.exception("Threads background work failed unexpectedly; trying again")
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(stop.wait(), timeout=MAINTENANCE_INTERVAL_SECONDS)
+
+
+async def run_mirrors_in_background(
+    hosting: GitRepositoryHost, stop: asyncio.Event, *, interval_seconds: float
+) -> None:
+    """Fetch the pull mirrors whose interval has passed until `stop` is set. A failing
+    fetch is logged by the host and tried again at the next round."""
+    while not stop.is_set():
+        try:
+            await hosting.run_due_mirrors()
+        except Exception:
+            _logger.exception("Mirror fetching failed unexpectedly; trying again")
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(stop.wait(), timeout=interval_seconds)
 
 
 def create_app(settings: DmwSettings) -> FastAPI:
@@ -180,6 +197,10 @@ def create_app(settings: DmwSettings) -> FastAPI:
                         knowledge=data.knowledge,
                         session_tokens=session_tokens,
                         server_keys=server_keys,
+                        git_access=AccountsGitAccess(
+                            accounts,
+                            lifetime=timedelta(hours=settings.content.hosting.token_lifetime_hours),
+                        ),
                     )
                 }
             finally:
@@ -229,4 +250,6 @@ def create_app(settings: DmwSettings) -> FastAPI:
     # Configured in full too: module C hands the upload URL to connectors (P-7).
     application.include_router(tool_upload_router(settings.threads.tools.upload_path))
     application.include_router(source_input_router(settings.threads.tools.upload_path))
+    # DMW's Git host, at /git/<collection id>.git (ADR-0022); Git clients cannot use /api.
+    application.include_router(git_router(settings.content.hosting))
     return application

@@ -44,6 +44,11 @@ class Action(StrEnum):
     MANAGE_CURATORS = "manage_curators"
     REVIEW_CHANGE = "review_change"
     """Merge, send back or scrap a change to an item (FR-VERSION-3)."""
+    READ_REPOSITORY = "read_repository"
+    """Clone and fetch the project's repositories from DMW's Git host (ADR-0022, built
+    provisionally, awaiting acceptance)."""
+    PUSH_REPOSITORY = "push_repository"
+    """Push branches to them; the push policy of module B then decides which refs move."""
     MANAGE_SERVER_KEYS = "manage_server_keys"
     """Add and revoke server keys; grant, change, suspend and revoke key use (ADR-0023,
     built provisionally). Account administrators only."""
@@ -119,13 +124,15 @@ ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
         Action.PROPOSE_CHANGE: ResourceKind.PROJECT,
         Action.MANAGE_MEMBERS: ResourceKind.PROJECT,
         Action.MANAGE_CURATORS: ResourceKind.PROJECT,
+        Action.READ_REPOSITORY: ResourceKind.PROJECT,
+        Action.PUSH_REPOSITORY: ResourceKind.PROJECT,
         Action.REVIEW_CHANGE: ResourceKind.ITEM,
         Action.MANAGE_SERVER_KEYS: ResourceKind.INSTALLATION,
     }
 )
 
-_READER_ACTIONS: Final = frozenset({Action.READ_PROJECT, Action.COMMENT})
-_CONTRIBUTOR_ACTIONS: Final = _READER_ACTIONS | {Action.PROPOSE_CHANGE}
+_READER_ACTIONS: Final = frozenset({Action.READ_PROJECT, Action.COMMENT, Action.READ_REPOSITORY})
+_CONTRIBUTOR_ACTIONS: Final = _READER_ACTIONS | {Action.PROPOSE_CHANGE, Action.PUSH_REPOSITORY}
 PROJECT_ROLE_ACTIONS: Final[Mapping[ProjectRole, frozenset[Action]]] = MappingProxyType(
     {
         ProjectRole.READER: _READER_ACTIONS,
@@ -137,7 +144,7 @@ PROJECT_ROLE_ACTIONS: Final[Mapping[ProjectRole, frozenset[Action]]] = MappingPr
 """Project actions by project role. Reviewing is not a role: it needs a curation scope."""
 
 ADMINISTRATOR_PROJECT_ACTIONS: Final = frozenset(
-    {Action.READ_PROJECT, Action.MANAGE_MEMBERS, Action.MANAGE_CURATORS}
+    {Action.READ_PROJECT, Action.READ_REPOSITORY, Action.MANAGE_MEMBERS, Action.MANAGE_CURATORS}
 )
 """Project actions an account administrator may take in every project."""
 

@@ -580,7 +580,8 @@ the conflict branch of `item_merge.py`).
 
 | Port | Provider | Smallest interface |
 |---|---|---|
-| `VersionStore` | pygit2 adapter (here) | write blobs, trees and commits; read a file or blob; list files; diff two commits by file; merge base; first-parent log; atomic multi-ref compare-and-swap. |
+| `VersionStore` | pygit2 adapter (here) | write blobs, trees and commits; read a file or blob; list files and references; diff two commits by file; merge base; first-parent log; atomic multi-ref compare-and-swap. |
+| `RepositoryHost` | `GitRepositoryHost` (here, M3-10) | create, archive and list repositories of kind `source` and `workspace`; apply the push policy and publish refs; pull mirrors; replayable `ref_updated` events. |
 | `CollectionRecords`, `ItemLocations`, `ChangeSetRecords`, `CheckRunRecords` | MongoDB adapters (here, collections `content_collections`, `content_item_locations`, `content_change_sets`, `content_check_runs`) over the kernel's `DocumentCollection` port | insert, find, list, conditional replace on a revision number; indexes created once by `ensure_ready`. |
 | `RdfSyntax` | pyoxigraph adapter (here) | parse Turtle into DMW's term types with its prefixes; canonicalise one blank-node component (RDFC-1.0). |
 | `CheckEngine` | module D, through the kernel's check contract, injected at composition | run one `CheckRequest`, return one `CheckReport`. |
@@ -849,3 +850,60 @@ the exact `SegmentRef`, with no second translation during export. A turn bound t
 segment cannot submit annotations outside that subtree.
 Annotation artifacts also name the subject segment in `derived_from`, alongside the
 document and label-list versions.
+
+## As built: DMW's Git host (M3-10, 2026-10-21)
+
+Built provisionally, awaiting acceptance of [ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md)
+and of the push rules below. Code: `server/src/dmw/content/hosting/`, routes in
+`api/routes/git/` and `api/routes/content/hosting.py`, permissions in `accounts/domain`.
+
+- **Kinds.** `CollectionKind` gains `source` and `workspace` (same D-1 layout, same bare
+  repository per collection). A project has at most one workspace (unique index). A
+  collection record can be archived (`archived_at`): old reads work, writes are refused.
+- **Port.** `RepositoryHost` (`hosting/ports.py`) sits beside `VersionStore`: create,
+  describe, list, archive, `accept_push` (policy plus publication), `references`, mirror
+  configuration and fetch, `events_after`. `GitRepositoryHost` implements it. The shared
+  conformance checks are `server/tests/source_control/contract.py`; a second adapter runs
+  them with its own `HostHarness`.
+- **Smart HTTP** at `/git/<collection id>.git` (outside `/api`), run by Git's own
+  `git http-backend` (`hosting/cgi_backend.py`). HTTP Basic: any user, a Git token as
+  password. A wrong token is `401` with no bytes; a token for another project sees no such
+  repository; module A decides `read_repository` and `push_repository`. Internal refs are
+  hidden from fetch; partial-clone filters are allowed.
+- **B stays the only ref writer.** A push is read first (`pkt_line.py`): the push policy
+  (`push_policy.py`) decides each ref before Git receives a byte, and a refused push gets
+  Git's own `ng` report with the reason. Otherwise Git receives the pack into the
+  namespace `refs/namespaces/intake/` and `GitRepositoryHost.accept_push` moves the
+  allowed refs with the same compare-and-swap merges use. One push per repository at a
+  time. **Departure from the plan row:** the quarantine is a Git namespace in the same
+  repository, not a second intake repository; objects of a refused or lost push stay
+  unreferenced until Git collects them.
+- **Push policy (provisional).** Project content and corpora: `main` refused, other
+  branches become proposals at `refs/heads/proposals/<user id>/<branch>`. Source: the
+  maintainers (project administrators and curators) push `main`, fast-forward only, and
+  other branches as pushed; others get proposals. Workspace: members push only
+  `users/<own id>/...`; the shared state is merged by the server. `change-sets/` and
+  `proposals/` are reserved. Only a member's own workspace branches can be deleted.
+  A proposal is the protected ref plus its `ref_updated` event; linking it to a change set
+  record in the Reviews inbox is not built yet.
+- **Events (SC-28, SC-29).** `ref_updated` envelope in `hosting/model.py`, one JSON line
+  per movement in `<repository>/dmw-ref-events.jsonl`, written right after the refs move
+  (every `update_references`, through a `ReferenceObserver` of the store). Delivery is
+  at least once, ordered per ref with a per-ref sequence, replayable by cursor
+  (`GET /api/repositories/{id}/ref-events?after=`). If the server stops between a ref
+  moving and its line, `events_after` records the missing movement from the refs
+  (`origin: reconcile`).
+- **Pull mirror.** `PUT /api/sources/{id}/mirror` (remote, branches, interval), `POST
+  /api/sources/{id}/mirror/fetch` (the webhook path), and a background check every
+  `mirror_check_interval_seconds`. libgit2 fetches into `refs/dmw/mirror/<branch>`; the
+  host moves `refs/heads/<branch>` fast-forward only, as the service, one event with
+  origin `mirror` per branch that moved. An upstream that rewrote history is refused and
+  nothing moves. Public `https://` only; local paths only with `allow_local_mirrors`
+  (tests). Not built: a size cap on a mirror fetch (libgit2 has none), credentials.
+- **Configuration** `[content.hosting]`: `git_executable`, `maximum_push_bytes` (100 MiB),
+  `maximum_command_bytes`, `request_timeout_seconds`, `allow_local_mirrors`,
+  `mirror_check_interval_seconds`, `token_lifetime_hours` (168).
+- **Not built here.** Private areas (owner-only storage; shared-repo branches are not
+  ACLs), the GitHub backup mirror (configured off, no repository created), HTTP rate
+  limits on failed authentication, forged-author tests (SC-27: the pusher is the token's
+  user, never commit text), operational checkpoints (SC-24).

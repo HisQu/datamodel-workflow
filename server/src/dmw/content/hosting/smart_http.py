@@ -1,0 +1,274 @@
+"""Git smart HTTP for DMW's host: clone, fetch and push over `git http-backend`.
+
+Module A has already authenticated the caller and decided whether they may read and push;
+this module applies B's push policy and keeps B the only writer of refs:
+
+- **Fetch** streams Git's answer. Internal refs (`refs/namespaces`, `refs/dmw`) are hidden.
+  Partial clone filters are allowed, so a client can fetch only what it works on.
+- **Push** is checked before Git receives a byte: the list of ref commands is read first
+  and the push policy decides each ref. If any ref is refused, nothing is received and the
+  client gets Git's own `ng` report with the reason. Otherwise Git receives the pack into
+  an intake namespace, and `GitRepositoryHost.accept_push` moves the accepted refs (or
+  the proposal refs) through the same compare-and-swap merges use. One push per repository
+  at a time.
+
+Built provisionally, awaiting acceptance (ADR-0022).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.hosting.cgi_backend import BackendRequest, run_http_backend
+from dmw.content.hosting.host import INTAKE_NAMESPACE
+from dmw.content.hosting.model import PushVerdict, RefUpdateRequest
+from dmw.content.hosting.pkt_line import (
+    PushCommand,
+    PushCommands,
+    parse_push_commands,
+    refusal_report,
+)
+from dmw.content.hosting.push_policy import decide_push
+from dmw.content.versioning.ports import ReferenceName
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import GitObjectId
+from dmw.kernel.structured_logging import log_fields
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator, Sequence
+
+    from dmw.content.hosting.host import GitRepositoryHost
+    from dmw.content.hosting.model import Pusher
+    from dmw.content.model.collections import CollectionRecord
+    from dmw.kernel.config import HostingSettings
+    from dmw.kernel.ids import CollectionId
+
+UPLOAD_PACK: Final = "git-upload-pack"
+RECEIVE_PACK: Final = "git-receive-pack"
+RECEIVE_RESULT_TYPE: Final = "application/x-git-receive-pack-result"
+_HIDDEN_REFS: Final = ("refs/namespaces", "refs/dmw")
+
+_logger: Final = logging.getLogger(__name__)
+
+
+@dataclass(slots=True)
+class GitHttpAnswer:
+    status: int
+    headers: list[tuple[str, str]]
+    body: AsyncIterator[bytes]
+
+
+@dataclass(frozen=True, slots=True)
+class GitHttpRequest:
+    service_path: str
+    """After `/git/<id>.git/`: `info/refs`, `git-upload-pack` or `git-receive-pack`."""
+    method: str
+    query_string: str
+    content_type: str | None
+    content_encoding: str | None
+    content_length: int | None
+    user: str
+    """The DMW user's ID, passed to Git as `REMOTE_USER`."""
+    may_push: bool
+
+
+async def _bytes(*chunks: bytes) -> AsyncIterator[bytes]:
+    for chunk in chunks:
+        yield chunk
+
+
+class GitSmartHttp:
+    __slots__ = ("_host", "_settings")
+
+    def __init__(self, host: GitRepositoryHost, settings: HostingSettings) -> None:
+        self._host = host
+        self._settings = settings
+
+    async def handle(
+        self,
+        record: CollectionRecord,
+        pusher: Pusher,
+        request: GitHttpRequest,
+        body: AsyncIterator[bytes],
+    ) -> GitHttpAnswer:
+        service = _service_of(request)
+        if (
+            request.content_length is not None
+            and request.content_length > self._settings.maximum_push_bytes
+        ):
+            raise DmwError(
+                ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                "The request is larger than this host accepts.",
+                details={"limit_bytes": self._settings.maximum_push_bytes},
+            )
+        if service == RECEIVE_PACK:
+            if not request.may_push:
+                raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not push to this project.")
+            await self._host.writable(record.collection_id)
+            return await self._receive(record, pusher, request, body)
+        return await self._upload(record, request, body)
+
+    async def _upload(
+        self, record: CollectionRecord, request: GitHttpRequest, body: AsyncIterator[bytes]
+    ) -> GitHttpAnswer:
+        settings = [("uploadpack.hideRefs", name) for name in _HIDDEN_REFS]
+        settings += [
+            ("uploadpack.allowFilter", "true"),
+            ("uploadpack.allowAnySHA1InWant", "true"),
+        ]
+        backend = await run_http_backend(
+            self._backend_request(record, request, namespace=None, settings=settings),
+            b"",
+            body if request.method == "POST" else None,
+        )
+        return GitHttpAnswer(backend.status, backend.headers, backend.body)
+
+    async def _receive(
+        self,
+        record: CollectionRecord,
+        pusher: Pusher,
+        request: GitHttpRequest,
+        body: AsyncIterator[bytes],
+    ) -> GitHttpAnswer:
+        repository_id = record.collection_id
+        async with self._host.write_lock(repository_id):
+            if request.method == "GET":  # the ref advertisement
+                await asyncio.to_thread(self._host.reset_intake, repository_id)
+                return await self._collected(record, request, b"", None, settings=[])
+            prefix, commands = await self._read_commands(body)
+            rules = [
+                (command, decide_push(record.kind, self._host.main_branch_name, pusher, update))
+                for command in commands.commands
+                if (update := _update_of(command)) is not None
+            ]
+            unknown = [c for c in commands.commands if _update_of(c) is None]
+            reasons = {c.ref: "This reference name is not supported." for c in unknown}
+            reasons |= {
+                command.ref: rule.reason or "Refused."
+                for command, rule in rules
+                if rule.verdict is PushVerdict.REFUSED
+            }
+            if reasons or not commands.commands:
+                await _drain(body, self._settings.maximum_push_bytes)
+                report = refusal_report(commands.commands, reasons, commands.capabilities)
+                return GitHttpAnswer(
+                    200,
+                    [("Content-Type", RECEIVE_RESULT_TYPE), ("Cache-Control", "no-cache")],
+                    _bytes(report),
+                )
+            await asyncio.to_thread(self._host.reset_intake, repository_id)
+            try:
+                settings = [("receive.fsckObjects", "true")]
+                if any(rule.require_fast_forward for _, rule in rules):
+                    settings.append(("receive.denyNonFastForwards", "true"))
+                answer = await self._collected(record, request, prefix, body, settings=settings)
+                await self._publish(repository_id, pusher)
+            finally:
+                await asyncio.to_thread(self._host.clear_intake, repository_id)
+            return answer
+
+    async def _publish(self, repository_id: CollectionId, pusher: Pusher) -> None:
+        requests = await asyncio.to_thread(self._host.intake_requests, repository_id)
+        if not requests:
+            return
+        result = await self._host.accept_push(repository_id, pusher, requests)
+        for outcome in result.refused:
+            _logger.warning(
+                "A received push could not be published",
+                extra=log_fields(ref=str(outcome.request.ref), reason=outcome.reason),
+            )
+
+    async def _read_commands(self, body: AsyncIterator[bytes]) -> tuple[bytes, PushCommands]:
+        buffered = b""
+        async for chunk in body:
+            buffered += chunk
+            parsed = parse_push_commands(buffered)
+            if parsed is not None:
+                return buffered, parsed
+            if len(buffered) > self._settings.maximum_command_bytes:
+                break
+        raise DmwError(
+            ErrorCode.MALFORMED_REQUEST, "The push's command list is missing or too long."
+        )
+
+    async def _collected(
+        self,
+        record: CollectionRecord,
+        request: GitHttpRequest,
+        prefix: bytes,
+        body: AsyncIterator[bytes] | None,
+        *,
+        settings: Sequence[tuple[str, str]],
+    ) -> GitHttpAnswer:
+        backend = await run_http_backend(
+            self._backend_request(record, request, namespace=INTAKE_NAMESPACE, settings=settings),
+            prefix,
+            body,
+        )
+        content = b"".join([chunk async for chunk in backend.body])
+        return GitHttpAnswer(backend.status, backend.headers, _bytes(content))
+
+    def _backend_request(
+        self,
+        record: CollectionRecord,
+        request: GitHttpRequest,
+        *,
+        namespace: str | None,
+        settings: Sequence[tuple[str, str]],
+    ) -> BackendRequest:
+        return BackendRequest(
+            git_executable=self._settings.git_executable,
+            projects_root=self._host.directory_of(record.collection_id).parent,
+            path_info=f"/{record.collection_id}.git/{request.service_path}",
+            method=request.method,
+            query_string=request.query_string,
+            content_type=request.content_type,
+            content_encoding=request.content_encoding,
+            remote_user=request.user,
+            git_namespace=namespace,
+            git_settings=[
+                ("receive.maxInputSize", str(self._settings.maximum_push_bytes)),
+                *settings,
+            ],
+            maximum_body_bytes=self._settings.maximum_push_bytes,
+            timeout_seconds=float(self._settings.request_timeout_seconds),
+        )
+
+
+def _service_of(request: GitHttpRequest) -> str:
+    """Which Git service the request is for; only smart HTTP is served."""
+    if request.service_path == "info/refs" and request.method == "GET":
+        for part in request.query_string.split("&"):
+            name, _, value = part.partition("=")
+            if name == "service" and value in {UPLOAD_PACK, RECEIVE_PACK}:
+                return value
+    elif request.method == "POST" and request.service_path in {UPLOAD_PACK, RECEIVE_PACK}:
+        return request.service_path
+    raise DmwError(
+        ErrorCode.ROUTE_NOT_FOUND,
+        "DMW's Git host serves smart HTTP only: info/refs?service=..., git-upload-pack, "
+        "git-receive-pack.",
+    )
+
+
+def _update_of(command: PushCommand) -> RefUpdateRequest | None:
+    try:
+        return RefUpdateRequest(
+            ReferenceName(command.ref),
+            GitObjectId(command.old) if command.old else None,
+            GitObjectId(command.new) if command.new else None,
+        )
+    except DmwError:
+        return None
+
+
+async def _drain(body: AsyncIterator[bytes], limit: int) -> None:
+    """Read and drop the rest of a refused push, up to `limit` bytes."""
+    seen = 0
+    async for chunk in body:
+        seen += len(chunk)
+        if seen > limit:
+            break

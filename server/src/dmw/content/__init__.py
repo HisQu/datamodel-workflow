@@ -87,6 +87,16 @@ from dmw.content.discussions.model import (
     IssueState,
     SubjectKind,
 )
+from dmw.content.hosting.host import GitRepositoryHost
+from dmw.content.hosting.model import (
+    MirrorFetchResult,
+    MirrorIn,
+    MirrorStatus,
+    Pusher,
+    RefOrigin,
+    RefUpdated,
+)
+from dmw.content.hosting.smart_http import GitHttpAnswer, GitHttpRequest, GitSmartHttp
 from dmw.content.model.canonical_json import canonical_json_bytes
 from dmw.content.model.change_sets import (
     CHANGE_SET_STATE_MACHINE,
@@ -559,6 +569,10 @@ __all__ = [
     "FlatStep",
     "FlatWorkflow",
     "FloatingItemSelector",
+    "GitHttpAnswer",
+    "GitHttpRequest",
+    "GitRepositoryHost",
+    "GitSmartHttp",
     "HumanStepDefinition",
     "ImportMode",
     "ImportedSourceFile",
@@ -601,6 +615,9 @@ __all__ = [
     "MarkView",
     "MergeAcknowledgement",
     "MetadataScope",
+    "MirrorFetchResult",
+    "MirrorIn",
+    "MirrorStatus",
     "ModelLocation",
     "ModelUse",
     "ModuleKind",
@@ -642,10 +659,13 @@ __all__ = [
     "PromptTemplate",
     "ProposalTarget",
     "ProposeOutput",
+    "Pusher",
     "RankedExamples",
     "RankedItem",
     "RankedReference",
     "RdfItemVersion",
+    "RefOrigin",
+    "RefUpdated",
     "ReferenceConcept",
     "ReferenceConceptResult",
     "ReferenceSearch",

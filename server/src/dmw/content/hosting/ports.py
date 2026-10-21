@@ -1,0 +1,79 @@
+"""The `RepositoryHost` port: the hosting half of source control (ADR-0022, SC-33).
+
+It sits beside `VersionStore`. `VersionStore` reads and writes immutable versions; the host
+owns which repositories exist, who may move which ref, the events a movement causes, and
+mirrors. Module B implements it over Git (`GitRepositoryHost`); a future NRESE adapter
+implements it the same way and must pass the same conformance tests
+(`server/tests/source_control/`).
+
+Transport is not part of the port. A backend gets its objects in by its own transport (for
+Git, smart HTTP) and then asks the host to publish refs with `accept_push`.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content.hosting.model import (
+        MirrorFetchResult,
+        MirrorIn,
+        Pusher,
+        PushResult,
+        RefUpdated,
+        RefUpdateRequest,
+    )
+    from dmw.content.model.collections import CollectionKind, CollectionRecord
+    from dmw.kernel.ids import CollectionId, ProjectId, UserId
+    from dmw.kernel.refs import GitObjectId
+
+
+class RepositoryHost(Protocol):
+    async def create(
+        self, *, project_id: ProjectId, kind: CollectionKind, name: str, actor: UserId
+    ) -> CollectionRecord:
+        """A new repository of kind `source` or `workspace` (a project has one workspace:
+        `RESOURCE_ALREADY_EXISTS` for a second). IDs never change; names may."""
+        ...
+
+    async def describe(self, repository_id: CollectionId) -> CollectionRecord:
+        """`RESOURCE_NOT_FOUND` if there is none. Archived repositories still resolve."""
+        ...
+
+    async def list_repositories(
+        self, project_id: ProjectId, kind: CollectionKind
+    ) -> list[CollectionRecord]: ...
+
+    async def archive(self, repository_id: CollectionId) -> None:
+        """Further writes are refused; every old read keeps working (SC-1)."""
+        ...
+
+    async def accept_push(
+        self, repository_id: CollectionId, pusher: Pusher, updates: Sequence[RefUpdateRequest]
+    ) -> PushResult:
+        """Apply the push policy to refs whose objects already arrived: publish the allowed
+        ones atomically (or as proposals) and report what became of each. Never moves an
+        accepted head that policy reserves for reviewed merges."""
+        ...
+
+    async def references(self, repository_id: CollectionId) -> dict[str, GitObjectId]:
+        """The visible branches (`refs/heads/...`) and their heads."""
+        ...
+
+    async def configure_mirror(self, repository_id: CollectionId, mirror: MirrorIn | None) -> None:
+        """Set or clear the pull mirror of a `source` repository."""
+        ...
+
+    async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult:
+        """Fetch the upstream now and move the followed branches forward (one
+        `ref_updated`, origin `mirror`, per branch that moved)."""
+        ...
+
+    async def events_after(
+        self, repository_id: CollectionId, cursor: int, limit: int
+    ) -> list[RefUpdated]:
+        """`ref_updated` events after `cursor` (0 for all), oldest first. At least once,
+        ordered per ref, replayable after a restart."""
+        ...

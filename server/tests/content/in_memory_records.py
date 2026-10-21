@@ -6,6 +6,7 @@ the same expectations in `test_content_records_mongo.py`.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from dmw.content import CollectionKind
@@ -13,6 +14,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from datetime import datetime
 
     from dmw.content import (
         CandidateId,
@@ -41,13 +43,21 @@ class InMemoryCollectionRecords:
         self.records: dict[CollectionId, CollectionRecord] = {}
 
     async def insert(self, record: CollectionRecord) -> None:
-        second_project_content = record.kind is CollectionKind.PROJECT_CONTENT and any(
-            stored.kind is CollectionKind.PROJECT_CONTENT and stored.project_id == record.project_id
+        one_per_project = {CollectionKind.PROJECT_CONTENT, CollectionKind.WORKSPACE}
+        second_of_a_kind = record.kind in one_per_project and any(
+            stored.kind is record.kind and stored.project_id == record.project_id
             for stored in self.records.values()
         )
-        if record.collection_id in self.records or second_project_content:
+        if record.collection_id in self.records or second_of_a_kind:
             raise DmwError(ErrorCode.RESOURCE_ALREADY_EXISTS, "Taken.")
         self.records[record.collection_id] = record
+
+    async def archive(self, collection_id: CollectionId, at: datetime) -> bool:
+        record = self.records.get(collection_id)
+        if record is None or record.archived_at is not None:
+            return False
+        self.records[collection_id] = replace(record, archived_at=at)
+        return True
 
     async def find(self, collection_id: CollectionId) -> CollectionRecord | None:
         return self.records.get(collection_id)

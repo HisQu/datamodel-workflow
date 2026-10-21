@@ -186,6 +186,10 @@ class VersionStore(Protocol):
 
     def read_reference(self, name: ReferenceName) -> GitObjectId | None: ...
 
+    def list_references(self, prefix: str) -> dict[ReferenceName, GitObjectId]:
+        """Every direct ref whose name starts with `prefix`, such as `refs/heads/`."""
+        ...
+
     def read_file(self, commit: GitObjectId, path: RepositoryPath) -> StoredFile | None: ...
 
     def read_blob(self, blob: GitObjectId) -> bytes | None:
@@ -217,6 +221,13 @@ class VersionStore(Protocol):
     def first_parent_history(self, start: GitObjectId, limit: int) -> list[CommitSummary]:
         """`start` and its first-parent ancestors, newest first, at most `limit`."""
         ...
+
+
+class ReferenceObserver(Protocol):
+    """Told after a store's refs moved (the host's event log, SC-28). Called from the
+    writer's thread once the move is durable; a failure here never undoes it."""
+
+    def references_updated(self, updates: Sequence[ReferenceUpdate]) -> None: ...
 
 
 class VersionStoreProvider(Protocol):

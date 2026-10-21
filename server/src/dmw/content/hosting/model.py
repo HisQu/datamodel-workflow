@@ -1,0 +1,131 @@
+"""Values of DMW's Git host: who pushes, what a push asks for, what became of it, and the
+`ref_updated` event (ADR-0022, SC-25 to SC-30).
+
+Nothing here knows Git's wire protocol or pygit2, so a future NRESE host speaks the same
+values.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from dmw.content.versioning.ports import ReferenceName
+    from dmw.kernel.ids import CollectionId, UserId
+    from dmw.kernel.refs import GitObjectId
+
+
+@dataclass(frozen=True, slots=True)
+class Pusher:
+    """Who pushes, as module A decided it. Never taken from commit author text (SC-27).
+
+    `is_source_maintainer` is built provisionally, awaiting acceptance: a project
+    administrator or a curator of the project may move a source's `main`."""
+
+    user_id: UserId
+    is_source_maintainer: bool
+
+
+@dataclass(frozen=True, slots=True)
+class RefUpdateRequest:
+    """One ref a push wants to move. `expected` `None`: create. `new` `None`: delete."""
+
+    ref: ReferenceName
+    expected: GitObjectId | None
+    new: GitObjectId | None
+
+
+class PushVerdict(StrEnum):
+    ACCEPTED = "accepted"
+    """The ref moved as asked."""
+    PROPOSED = "proposed"
+    """The push became a proposal: the objects sit under a protected proposal ref and no
+    accepted head moved (ADR-0003)."""
+    REFUSED = "refused"
+
+
+@dataclass(frozen=True, slots=True)
+class PushRule:
+    """What the push policy decided for one ref, before any ref moves."""
+
+    verdict: PushVerdict
+    published_ref: ReferenceName | None
+    require_fast_forward: bool = False
+    reason: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RefOutcome:
+    request: RefUpdateRequest
+    verdict: PushVerdict
+    published_ref: ReferenceName | None
+    reason: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class PushResult:
+    outcomes: tuple[RefOutcome, ...]
+
+    @property
+    def refused(self) -> tuple[RefOutcome, ...]:
+        return tuple(outcome for outcome in self.outcomes if outcome.verdict is PushVerdict.REFUSED)
+
+
+class RefOrigin(StrEnum):
+    """Which path moved a ref. Consumers use it to avoid loops (SC-30)."""
+
+    API = "api"
+    PUSH = "push"
+    MIRROR = "mirror"
+    RECONCILE = "reconcile"
+    """Recorded later, from the refs themselves, because the server stopped between a ref
+    moving and its event being written."""
+
+
+@dataclass(frozen=True, slots=True)
+class RefUpdated:
+    """A durable ref movement (SC-28). Delivery is at least once, ordered per ref."""
+
+    event_id: str
+    repository_id: CollectionId
+    ref: str
+    old: GitObjectId | None
+    new: GitObjectId | None
+    actor: UserId | None
+    """`None`: the server itself or a service."""
+    at: datetime
+    sequence: int
+    """1 for a ref's first event, then one more for each; gaps mean a lost event."""
+    transaction_id: str
+    origin: RefOrigin
+    correlation_id: str | None
+    cursor: int
+    """The event's position in its repository's log; resume with `events_after(cursor)`."""
+
+
+class MirrorStatus(StrEnum):
+    UNCHANGED = "unchanged"
+    FETCHED = "fetched"
+
+
+@dataclass(frozen=True, slots=True)
+class MirrorIn:
+    """A pull mirror (SC-23): fetch `refs` of a public HTTPS `remote` into the repository.
+
+    `refs` maps a remote branch name to the branch it updates here. No credentials in
+    MVP 3. `interval_seconds` `None`: only when asked (the webhook path)."""
+
+    remote: str
+    branches: tuple[str, ...]
+    interval_seconds: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class MirrorFetchResult:
+    status: MirrorStatus
+    moved: tuple[tuple[str, GitObjectId | None, GitObjectId], ...]
+    """Each branch that moved: name, old head, new head."""

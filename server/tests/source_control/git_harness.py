@@ -1,0 +1,116 @@
+"""The Git adapter's `HostHarness` for the conformance checks, and fixtures other tests of
+DMW's Git host share. All data is fictional."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+
+from dmw.content.hosting.host import GitRepositoryHost
+from dmw.content.hosting.ref_events import RefEventLogs
+from dmw.content.model.collections import CollectionRecord
+from dmw.content.versioning.ports import (
+    CommitDescription,
+    NewCommit,
+    ReferenceName,
+    ReferenceUpdate,
+    RepositoryPath,
+    WriteFile,
+)
+from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
+from dmw.kernel.ids import CollectionId, UserId
+from tests.content.in_memory_records import InMemoryContentRecords
+from tests.content.support import MAIN_BRANCH_NAME, TEST_COMMITTER
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from dmw.content.model.collections import CollectionKind
+    from dmw.content.versioning.ports import VersionStore
+    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.refs import GitObjectId
+
+
+def commit_files(
+    store: VersionStore, parent: GitObjectId | None, files: dict[str, bytes]
+) -> GitObjectId:
+    """Write a commit with `files` on top of `parent`; no ref points at it."""
+    return store.write_commit(
+        NewCommit(
+            parents=(parent,) if parent is not None else (),
+            tree_base=parent,
+            changes=tuple(WriteFile(RepositoryPath(path), body) for path, body in files.items()),
+            description=CommitDescription(message="Fictional change", author=None),
+        )
+    )
+
+
+class GitUpstream:
+    """A local bare repository standing for a public upstream."""
+
+    def __init__(self, root: Path) -> None:
+        self._provider = _provider(root, None)
+        self._id = CollectionId.generate()
+        self._store = self._provider.create(self._id)
+        self.remote = str(root / f"{self._id}.git")
+
+    def commit(
+        self, branch: str, files: dict[str, bytes], *, replace_history: bool = False
+    ) -> GitObjectId:
+        name = ReferenceName(f"refs/heads/{branch}")
+        head = self._store.read_reference(name)
+        parent = None if replace_history else head
+        commit = commit_files(self._store, parent, files)
+        self._store.update_references([ReferenceUpdate(name, head, commit)])
+        return commit
+
+
+class GitHostHarness:
+    def __init__(self, tmp_path: Path) -> None:
+        self._root = tmp_path / "hosted"
+        self.records = InMemoryContentRecords()
+        self.logs = RefEventLogs(durable=False)
+        self.provider = _provider(self._root, self.logs)
+        self.host = GitRepositoryHost(
+            provider=self.provider,
+            records=self.records,
+            logs=self.logs,
+            root_directory=self._root,
+            main_branch_name=MAIN_BRANCH_NAME,
+            now=lambda: datetime.now(UTC),
+            allow_local_mirrors=True,
+        )
+        self._tmp_path = tmp_path
+
+    def deliver(
+        self, repository_id: CollectionId, parent: GitObjectId | None, files: dict[str, bytes]
+    ) -> GitObjectId:
+        return commit_files(self.provider.open(repository_id), parent, files)
+
+    async def adopt(self, project_id: ProjectId, kind: CollectionKind) -> CollectionId:
+        repository_id = CollectionId.generate()
+        self.provider.create(repository_id)
+        await self.records.collections.insert(
+            CollectionRecord(
+                collection_id=repository_id,
+                project_id=project_id,
+                kind=kind,
+                name="Adopted",
+                created_by=UserId.generate(),
+                created_at=datetime.now(UTC),
+            )
+        )
+        return repository_id
+
+    def upstream(self) -> GitUpstream:
+        return GitUpstream(self._tmp_path / "upstream")
+
+
+def _provider(root: Path, logs: RefEventLogs | None) -> Pygit2VersionStoreProvider:
+    return Pygit2VersionStoreProvider(
+        root_directory=root,
+        main_branch_name=MAIN_BRANCH_NAME,
+        committer=TEST_COMMITTER,
+        synchronise_writes_to_disk=False,
+        observer_factory=logs.log_for if logs is not None else None,
+    )
