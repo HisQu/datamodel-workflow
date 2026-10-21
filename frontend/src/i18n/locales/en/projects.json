@@ -8,7 +8,27 @@
   "emptyForAdministrator": "There are no projects yet. Create the first one below.",
   "emptyForMember": "You are not a member of any project yet. Ask a project administrator to add you.",
   "emptyForProjectCreator": "You are not a member of any project yet. Create one below, or ask a project administrator to add you.",
+  "invitation": {
+    "copyLink": "Copy the invitation link",
+    "email": "Email",
+    "issued": "Invitation for {{email}}, valid until {{expiresAt}}. Send this link to them yourself:",
+    "link": "Invitation link",
+    "noMail": "DMW sends no email yet: after inviting, you get a link to send on yourself.",
+    "shownOnce": "The link is shown only now. Whoever opens it can create the account, so send it only to the person invited.",
+    "submit": "Invite",
+    "title": "Invite someone new to this project",
+    "titleWithoutProject": "Invite someone to DMW"
+  },
   "manage": "Manage projects",
+  "members": {
+    "add": {
+      "email": "Email of their DMW account",
+      "submit": "Add member",
+      "title": "Add someone who has an account"
+    },
+    "role": "Role in the project",
+    "title": "Members of {{project}}"
+  },
   "picker": {
     "choose": "Choose a project…",
     "label": "Project"

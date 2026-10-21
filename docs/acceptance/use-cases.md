@@ -212,6 +212,17 @@ administrator and look for any way to invite a colleague. Expected: an invitatio
 for administrators, and member management per project. After accepting, the invitee is
 told to confirm their email; the MVP sends no mail (not further verified).
 
+**Status: partly fixed** (h24, 2026-10-21; built provisionally, awaiting acceptance: it
+decides who may invite, as the server's `manage_accounts` and `manage_members` allow).
+**Projects** now shows the chosen project's members to those who manage them, with *Add
+someone who has an account* and *Invite someone new to this project*; administrators also
+get *Invite someone to DMW* with the account role. DMW sends no mail, so the form shows
+the acceptance link once to copy (`/invitation#token=…`, which fills in the token).
+Walked on a disposable stack. Still open: an invitee who accepts stays
+`pending_verification` where no mail is delivered (the server requires the invitee's own
+email verification, `test_invitation_requires_own_signup_verification_and_installation_approval`);
+a question for Johannes. Tests: `frontend/src/api/invitationsApi.test.ts`.
+
 ### F-12
 
 **Dialogs are not marked as dialogs (low, accessibility).** `ui/overlays/ModalShell.tsx`

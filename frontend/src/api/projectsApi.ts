@@ -70,21 +70,34 @@ export interface ProjectMember {
   readonly role: ProjectRole;
 }
 
+export const PROJECT_ROLE_CHOICES: readonly ProjectRole[] = ["reader", "contributor", "project_administrator"];
+
 export function listProjectMembers(projectId: string, signal?: AbortSignal): Promise<readonly ProjectMember[]> {
   return requestJson({
     method: "GET",
-    path: `/projects/${encodeURIComponent(projectId)}/members`,
+    path: membersPath(projectId),
     signal,
-    decodeResponse: (body) =>
-      readArray(body, "members", (item) => {
-        const member = readObject(item, "member");
-        const user = readObject(member["user"], "member user");
-        return {
-          userId: readString(user, "id"),
-          displayName: readString(user, "display_name"),
-          email: readString(user, "email"),
-          role: readOneOf(member, "role", PROJECT_ROLES),
-        };
-      }),
+    decodeResponse: (body) => readArray(body, "members", decodeMember),
   });
+}
+
+/** Adds an existing account by its email (project administrators, F-11). */
+export function addProjectMember(projectId: string, email: string, role: ProjectRole): Promise<ProjectMember> {
+  const body = { email, role } satisfies ApiSchema<"MemberAdditionBody">;
+  return requestJson({ method: "POST", path: membersPath(projectId), body: jsonBody(body), decodeResponse: decodeMember });
+}
+
+function membersPath(projectId: string): `/${string}` {
+  return `/projects/${encodeURIComponent(projectId)}/members`;
+}
+
+function decodeMember(item: unknown): ProjectMember {
+  const member = readObject(item, "member");
+  const user = readObject(member["user"], "member user");
+  return {
+    userId: readString(user, "id"),
+    displayName: readString(user, "display_name"),
+    email: readString(user, "email"),
+    role: readOneOf(member, "role", PROJECT_ROLES),
+  };
 }

@@ -8,7 +8,27 @@
   "emptyForAdministrator": "Es gibt noch keine Projekte. Legen Sie unten das erste an.",
   "emptyForMember": "Sie sind noch in keinem Projekt Mitglied. Bitten Sie die Projektadministration, Sie aufzunehmen.",
   "emptyForProjectCreator": "Sie sind noch in keinem Projekt Mitglied. Legen Sie unten eines an, oder bitten Sie die Projektadministration, Sie aufzunehmen.",
+  "invitation": {
+    "copyLink": "Einladungslink kopieren",
+    "email": "E-Mail-Adresse",
+    "issued": "Einladung für {{email}}, gültig bis {{expiresAt}}. Senden Sie diesen Link selbst weiter:",
+    "link": "Einladungslink",
+    "noMail": "DMW verschickt noch keine E-Mails: Nach dem Einladen erhalten Sie einen Link, den Sie selbst weitergeben.",
+    "shownOnce": "Der Link wird nur jetzt angezeigt. Wer ihn öffnet, kann das Konto anlegen; geben Sie ihn nur der eingeladenen Person.",
+    "submit": "Einladen",
+    "title": "Neue Person in dieses Projekt einladen",
+    "titleWithoutProject": "Jemanden zu DMW einladen"
+  },
   "manage": "Projekte verwalten",
+  "members": {
+    "add": {
+      "email": "E-Mail-Adresse ihres DMW-Kontos",
+      "submit": "Mitglied hinzufügen",
+      "title": "Jemanden mit Konto hinzufügen"
+    },
+    "role": "Rolle im Projekt",
+    "title": "Mitglieder von {{project}}"
+  },
   "picker": {
     "choose": "Projekt wählen…",
     "label": "Projekt"

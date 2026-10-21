@@ -9,12 +9,15 @@ import AppButton from "../ui/buttons/AppButton";
 import LoadingIndicator from "../ui/feedback/LoadingIndicator";
 import { classNames } from "../ui/styles/classNames";
 import { FORM_CARD_TIGHT_CLASS, FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/styles/formStyles";
+import InvitationForm from "./members/InvitationForm";
+import ProjectMembersPanel from "./members/ProjectMembersPanel";
 import PermissionHistoryPanel from "./PermissionHistoryPanel";
 import { useProjects } from "./projectContext";
 
 /**
- * `/projects`: the projects the user can see, which one is chosen, the chosen one's permission
- * history (for those who manage its members), and a new project where the session permits
+ * `/projects`: the projects the user can see, which one is chosen, the chosen one's members
+ * and permission history (for those who manage its members), inviting someone to DMW
+ * (administrators, `manage_accounts`), and a new project where the session permits
  * `create_project` (administrators, and members unless the installation switched it off).
  */
 export default function ProjectsPage() {
@@ -23,6 +26,7 @@ export default function ProjectsPage() {
   const { projects, selectedProjectId, selectProject, reloadProjects } = useProjects();
   const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
   const mayCreateProjects = sessionPermits(session, "create_project");
+  const mayManageAccounts = sessionPermits(session, "manage_accounts");
 
   return (
     <div className="max-w-2xl space-y-6 p-4">
@@ -58,7 +62,9 @@ export default function ProjectsPage() {
           ))}
         </ul>
       ) : null}
+      {selectedProjectId !== null ? <ProjectMembersPanel key={`members-${selectedProjectId}`} projectId={selectedProjectId} /> : null}
       {selectedProjectId !== null ? <PermissionHistoryPanel key={selectedProjectId} projectId={selectedProjectId} /> : null}
+      {mayManageAccounts ? <InvitationForm projectId={null} /> : null}
       {mayCreateProjects ? <CreateProjectForm onCreated={(projectId) => { reloadProjects(); selectProject(projectId); }} /> : null}
     </div>
   );
