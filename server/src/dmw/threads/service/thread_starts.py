@@ -52,7 +52,9 @@ class ThreadStarts:
             route=None,
             step_routes={},
             permission_profile=DEFAULT_PERMISSION_PROFILE,
-            reply_tools=TurnTools(dmw=[], skill_servers=[], agent_skills=[]),
+            reply_tools=TurnTools(
+                dmw=list(policy.default_reply_tools), skill_servers=[], agent_skills=[]
+            ),
             reply_item_kinds=(),
             agent_instructions=None,
             history_preamble=policy.default_history_preamble,

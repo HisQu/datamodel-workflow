@@ -8,6 +8,9 @@ module that owns the data, and records the result like a connector's.
 `builtin:run_checks@1` checks the head of the change set its input names with module B's
 check run (SHACL shapes, competency questions, consistency and unsatisfiable classes,
 through D's check contract), and outputs the report as a `check_report`.
+
+The memory cleanup's four tools (`builtin:flag_unused_memories@1` and its siblings,
+memory.md MEM-6) run in the Thread's project through `MemoryCleanupTools`.
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ from dmw.threads.preparation.catalogue import (
     CHECKED_CHANGE_SET_INPUT,
     RUN_CHECKS,
 )
+from dmw.threads.service.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
 from dmw.threads.service.tool_turn_results import ToolRunOutcome
 from dmw.threads.service.turn_results import EMPTY_USAGE
 
@@ -50,7 +54,7 @@ _logger: Final = logging.getLogger(__name__)
 
 @final
 class BuiltinToolRunner:
-    __slots__ = ("_content", "_now", "_results", "_server_version", "_storage")
+    __slots__ = ("_content", "_memory_cleanup", "_now", "_results", "_server_version", "_storage")
 
     def __init__(
         self,
@@ -66,6 +70,11 @@ class BuiltinToolRunner:
         self._results = results
         self._server_version = server_version
         self._now = now
+        self._memory_cleanup: MemoryCleanupTools | None = None
+
+    def connect_memory_cleanup(self, tools: MemoryCleanupTools) -> None:
+        """Connected after the memories are built: they read Thread entries."""
+        self._memory_cleanup = tools
 
     async def run_queued(self, thread_id: ThreadId) -> bool:
         for turn in await self._storage.turns.list_of_thread(thread_id, [TurnState.QUEUED]):
@@ -87,7 +96,7 @@ class BuiltinToolRunner:
         started = self._now()
         try:
             request = await self._request(turn)
-            outputs = await self._outputs(request)
+            outputs = await self._outputs(turn, request)
         except DmwError as error:
             await self._results.fail(turn, error, provider_contact=ProviderContact.NONE)
             return
@@ -117,8 +126,15 @@ class BuiltinToolRunner:
             ),
         )
 
-    async def _outputs(self, request: ToolTurnRequestedPayload) -> dict[str, ToolValue]:
+    async def _outputs(
+        self, turn: TurnRecord, request: ToolTurnRequestedPayload
+    ) -> dict[str, ToolValue]:
         tool = BuiltinToolRef.parse(request.run.tool)
+        if is_cleanup_tool(tool) and self._memory_cleanup is not None:
+            thread = await self._storage.threads.find(turn.thread_id)
+            if thread is None:
+                raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A tool turn's Thread is missing.")
+            return await self._memory_cleanup.run(tool, thread.project_id, request.run.parameters)
         if tool != RUN_CHECKS:
             raise DmwError(
                 ErrorCode.TOOL_RUNTIME_UNAVAILABLE,

@@ -13,6 +13,10 @@ if TYPE_CHECKING:
 
 _NEVER: Final = datetime.min.replace(tzinfo=UTC)
 
+MEMORY_REPLY_TOOLS: Final = ("search_memories", "read_memories")
+"""The memory tools a new Thread's reply turns get by default. Saving stays a choice of the
+Thread's tools or of a step: a reply turn reads memories and never writes one unasked."""
+
 INDEX_HEADING: Final = (
     "DMW memories you may read (read one with read_memories before you rely on it; save "
     "what the project needs again with save_memory, never in your own memory):"

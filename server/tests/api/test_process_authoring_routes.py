@@ -86,9 +86,18 @@ def test_the_step_catalogue_lists_what_steps_may_name(client: TestClient) -> Non
     assert (
         tools["validate_definition"]["description"] == MCP_TOOLS["validate_definition"].description
     )
-    (run_checks,) = body["builtin_tools"]
-    assert run_checks["reference"] == "builtin:run_checks@1"
-    assert run_checks["interface"]["outputs"] == {"report": "check_report"}
+    builtin = {tool["reference"]: tool for tool in body["builtin_tools"]}
+    assert set(builtin) == {
+        "builtin:run_checks@1",
+        "builtin:flag_unused_memories@1",
+        "builtin:retire_stale_memories@1",
+        "builtin:expire_memory_proposals@1",
+        "builtin:purge_memories@1",
+    }
+    assert builtin["builtin:run_checks@1"]["interface"]["outputs"] == {"report": "check_report"}
+    flag_unused = builtin["builtin:flag_unused_memories@1"]["interface"]
+    assert flag_unused["outputs"] == {"report": "text"}
+    assert flag_unused["parameters"]["stale_after_days"]["default"] == 90
     methods = {
         (method["method"], method["version"]): method for method in body["compaction_methods"]
     }

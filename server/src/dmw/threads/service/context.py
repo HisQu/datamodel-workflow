@@ -47,6 +47,8 @@ class ThreadsPolicy:
     maximum_message_characters: int
     maximum_entries_per_page: int
     host_offer_lifetime: timedelta
+    default_reply_tools: tuple[str, ...]
+    """The DMW tools a new Thread's reply turns may call (memory.md MEM-3)."""
 
 
 @dataclass(slots=True, kw_only=True)

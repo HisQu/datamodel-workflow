@@ -29,6 +29,7 @@ from dmw.content import (
     ValueKind,
 )
 from dmw.threads.preparation.compaction import COMPACTION_CATALOGUE, compaction_parameter_problems
+from dmw.threads.preparation.memory_cleanup_catalogue import CLEANUP_TOOLS, cleanup_interface
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -172,16 +173,19 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
             outputs=MappingProxyType({CHECK_REPORT_OUTPUT: ValueKind.CHECK_REPORT}),
             model_use=ModelUse.NONE,
             limits=None,
-        )
+        ),
+        **{reference: cleanup_interface(tool) for reference, tool in CLEANUP_TOOLS.items()},
     }
 )
 """Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
-classes over a change-set head, through D's check contract."""
+classes over a change-set head, through D's check contract; and the four stateless steps of
+the memory cleanup (memory.md MEM-6)."""
 
 BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyType(
     {
         RUN_CHECKS: "Run the project's checks (shapes, competency questions, consistency and "
         "unsatisfiable classes) on a change set's head, and report the results.",
+        **{reference: tool.description for reference, tool in CLEANUP_TOOLS.items()},
     }
 )
 

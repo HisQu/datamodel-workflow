@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from dmw.threads.memories.domain.index import MEMORY_REPLY_TOOLS
 from dmw.threads.memories.domain.records import (
     AgentMemoryPolicy,
     Memory,
@@ -76,6 +77,7 @@ def build_thread_memories(  # noqa: PLR0913 - the parts, by keyword
 
 
 __all__ = [
+    "MEMORY_REPLY_TOOLS",
     "AgentMemoryPolicy",
     "CleanupReport",
     "Memories",

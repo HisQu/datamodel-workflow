@@ -32,7 +32,7 @@ from dmw.threads.events import (
 )
 from dmw.threads.knowledge_handoff.service import KnowledgeHandoff
 from dmw.threads.live.hub import LiveHub, LivePolicy
-from dmw.threads.memories import ThreadMemories, build_thread_memories
+from dmw.threads.memories import MEMORY_REPLY_TOOLS, ThreadMemories, build_thread_memories
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.selector_reads import SelectorReader
@@ -47,6 +47,7 @@ from dmw.threads.service.conversation import Conversation
 from dmw.threads.service.hosting import Hosting
 from dmw.threads.service.imports import ThreadImports
 from dmw.threads.service.log import ThreadLog
+from dmw.threads.service.memory_cleanup_tools import MemoryCleanupTools
 from dmw.threads.service.offers import Offers
 from dmw.threads.service.outlines import OutlineReader
 from dmw.threads.service.presence import ConnectorPresence
@@ -235,15 +236,14 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         maximum_output_bytes=settings.tools.maximum_inline_output_bytes,
     )
     results.connect_tool_failures(tool_results)
-    runner.connect_server_tools(
-        BuiltinToolRunner(
-            storage=storage,
-            content=content,
-            results=tool_results,
-            server_version=server_version,
-            now=now,
-        )
+    builtin_tools = BuiltinToolRunner(
+        storage=storage,
+        content=content,
+        results=tool_results,
+        server_version=server_version,
+        now=now,
     )
+    runner.connect_server_tools(builtin_tools)
     presence = ConnectorPresence(started_at=now())
     context = ServiceContext(
         storage=storage,
@@ -261,6 +261,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
             maximum_message_characters=settings.maximum_message_characters,
             maximum_entries_per_page=settings.maximum_entries_per_page,
             host_offer_lifetime=timedelta(hours=settings.host_offer_lifetime_hours),
+            default_reply_tools=MEMORY_REPLY_TOOLS if settings.memories.enabled else (),
         ),
         now=now,
     )
@@ -329,6 +330,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         now=now,
     )
     builder.connect_memories(memories.memories)
+    builtin_tools.connect_memory_cleanup(MemoryCleanupTools(memories.cleanup))
     live = LiveHub(
         reads,
         LivePolicy(
