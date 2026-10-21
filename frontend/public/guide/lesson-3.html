@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DMW guide, lesson 3: Workflows and your own processes</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the lesson</a>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="masthead-title" href="index.html">DMW guide</a>
+    <nav aria-label="Lessons">
+      <a href="index.html">Start</a>
+      <a href="lesson-1.html">1 · Your first Thread</a>
+      <a href="lesson-2.html">2 · Modelling and review</a>
+      <a href="lesson-3.html" aria-current="page">3 · Workflows</a>
+      <a href="glossary.html">Glossary</a>
+    </nav>
+    <button type="button" class="theme-toggle" hidden>Dark pages</button>
+  </div>
+</header>
+
+<main id="main">
+  <h1>Lesson 3: Workflows and your own processes</h1>
+  <p class="lede">In DMW the way a team works is itself data: Workflows are versioned and
+  reviewed like the model. You will read one, write competency questions with the agent,
+  change a process, fork a Thread onto the new version, run it on many documents, and
+  export the result.</p>
+
+  <section class="step" id="s3-1">
+    <div class="step-margin"><span class="step-number">3.1</span><span class="uc">UC-7</span></div>
+    <div class="step-body">
+      <h3>Read a Workflow</h3>
+      <p><span class="ui">Workflows</span> lists the project's Workflows. The tabs beside it
+      hold their parts: steps, prompts, tools, skills, artifacts and label lists. Open one,
+      here <span class="ui">Modelling mode: annotate and model</span>.</p>
+      <figure class="cutout">
+        <img src="img/l3-workflow-graph.png" alt="The Workflow 'Modelling mode: annotate and model' as a graph: inputs above (Prepare the entry, Annotation guideline, labels, competency questions), then the steps Annotate the entry, Review the annotations, Propose the model change, Run the checks." width="1088" height="415">
+        <figcaption>Steps run left to right; dashed lines bring in inputs.</figcaption>
+      </figure>
+      <p>Each box is a step, and its kind is written above its name: an <em>agent step</em>
+      gives the agent a task, a <em>person step</em> asks you, a <em>tool step</em> runs a
+      reviewed program. The boxes above are inputs: another Workflow, an artifact such as
+      the annotation guideline, the label list. <span class="ui">Expand all inputs</span>
+      opens them; <span class="ui">List</span> shows the same as text.
+      <span class="ui">Run this Workflow…</span> starts a Thread with it.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s3-2">
+    <div class="step-margin"><span class="step-number">3.2</span><span class="uc">UC-3</span></div>
+    <div class="step-body">
+      <h3>Write competency questions with the agent</h3>
+      <p>A <dfn><a href="glossary.html#cq">competency question</a></dfn> says what the
+      finished data must answer. Start <span class="ui ui-path">Threads → New Thread</span>
+      with <span class="ui">Draft competency questions</span>. The first step asks you,
+      in your own words, what you want to know.</p>
+      <figure class="cutout">
+        <img src="img/l3-describe-request.png" alt="The human step 'Describe the request' with the instruction and a required comment box containing the request about benefices and dioceses." width="896" height="306">
+        <figcaption>Say what you need; be specific.</figcaption>
+      </figure>
+      <p>Put the Thread live (lesson 1). The agent looks up the terms of the model, writes
+      each question with a query, and proposes them as one change set. It also says which
+      question the model cannot answer yet. Next, you decide:</p>
+      <figure class="cutout">
+        <img src="img/l3-decide-questions.png" alt="The human step 'Decide on the questions' with the link Open the review and the choice Keep them for review or Revise them first." width="896" height="439">
+        <figcaption>Keep them for review, or ask for a revision.</figcaption>
+      </figure>
+      <p>Then DMW runs the checks and reports them in the Thread. A question that finds no
+      answer shows a gap: the model or the data does not yet say what you asked.</p>
+      <figure class="cutout">
+        <img src="img/l3-cq-checks.png" alt="The step Run the checks: '2 failed, 7 passed', with two questions that expected at least one result and got none." width="896" height="183">
+        <figcaption>Checks in the Thread, the same as in the review.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="step" id="s3-3">
+    <div class="step-margin"><span class="step-number">3.3</span><span class="uc">UC-7</span></div>
+    <div class="step-body">
+      <h3>Change the process itself</h3>
+      <p>To change how your team works, start a Thread with
+      <span class="ui">Improve this process</span> and describe the change: a step to add,
+      a prompt to sharpen, a new Workflow built from existing steps. Here the request is an
+      extraction Workflow that reads the entry's own text.</p>
+      <figure class="cutout">
+        <img src="img/l3-improve-request.png" alt="The step 'Describe the request' with a request for a new Workflow 'Extraction from the entry text'." width="896" height="306">
+        <figcaption>Your process, described in your words.</figcaption>
+      </figure>
+      <p>The process assistant reads the Workflows and steps, checks its edits, and proposes
+      them as a change set. Review and merge it as in lesson 2. Threads that already run
+      keep the versions they started with; new Threads and forks use the new one.</p>
+      <figure class="cutout">
+        <img src="img/l3-improve-result.png" alt="The result 'Proposed a change set' with the link Open the review." width="896" height="82">
+        <figcaption>The process change waits for review like any other.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="step" id="s3-4">
+    <div class="step-margin"><span class="step-number">3.4</span><span class="uc">UC-6</span></div>
+    <div class="step-body">
+      <h3>Fork a Thread onto the newer version</h3>
+      <p>In lesson 2 the label list gained "place". To try it on the same letter, open the
+      Thread from lesson 1 and press <span class="ui">Fork</span>. Tick
+      <span class="ui">Run the fork on the newest versions of the model and this Workflow</span>
+      and press <span class="ui">Fork</span>.</p>
+      <figure class="cutout">
+        <img src="img/l3-fork-dialog.png" alt="The dialog 'Fork at entry #14': title, the option to run the fork on the newest versions, and the buttons Cancel and Fork." width="512" height="324">
+        <figcaption>A <dfn><a href="glossary.html#fork">fork</a></dfn> copies the history up to here.</figcaption>
+      </figure>
+      <p>Put the fork live and press <span class="ui">Run</span> next to the annotate step.
+      Nothing reruns by itself: you choose which steps run again. With the new label list,
+      the agent marks places too. The original Thread is unchanged.</p>
+      <figure class="cutout">
+        <img src="img/l3-fork-places.png" alt="The fork's result: eight annotations, four persons and four places (Orvieno, Valdoria, Saint Ilse market, Orvieno)." width="896" height="240">
+        <figcaption>Same letter, newer label list: persons and places.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="step" id="s3-5">
+    <div class="step-margin"><span class="step-number">3.5</span><span class="uc">UC-6</span></div>
+    <div class="step-body">
+      <h3>Save the better path as a Workflow</h3>
+      <p>When a Thread found a good way of working, keep it.
+      <span class="ui ui-path">More → Save as Workflow</span> lists the steps and replies of
+      the Thread. Name the Workflow, untick what should not be part of it, choose when each
+      step starts, and press <span class="ui">Propose Workflow</span>. It goes to review.</p>
+      <figure class="cutout">
+        <img src="img/l3-more-menu.png" alt="The More menu: Agent…, Go offline, Hand off…, Save as Workflow, Run on many documents, Close." width="255" height="212">
+        <figcaption>The Thread's menu.</figcaption>
+      </figure>
+      <figure class="cutout">
+        <img src="img/l3-save-as-workflow.png" alt="The dialog 'Save this path as a Workflow': name 'Annotate persons and places' and the steps #6 annotate, #11 review_annotations and #17 annotate, each with a start choice." width="672" height="376">
+        <figcaption>The steps you pick become a new Workflow.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="step" id="s3-6">
+    <div class="step-margin"><span class="step-number">3.6</span><span class="uc">UC-8</span></div>
+    <div class="step-body">
+      <h3>Run it on many documents</h3>
+      <p>Try a Workflow on one document first. When the result is right, open
+      <span class="ui ui-path">More → Run on many documents</span> in that Thread. Choose the
+      documents (the whole corpus, chosen keys, or a metadata value) and press
+      <span class="ui">Show what it runs on</span>. Set how many run <span class="ui">At once</span>,
+      what happens to <span class="ui">Steps that need a person</span>, and how results
+      are grouped into change sets. Press <span class="ui">Start the batch</span>.</p>
+      <figure class="cutout">
+        <img src="img/l3-batch-dialog.png" alt="The dialog 'Run this Workflow on many documents': which documents, Show what it runs on, title, at once, steps that need a person, proposals, route, and Start the batch." width="576" height="862">
+        <figcaption>One Thread per document, on your connector.</figcaption>
+      </figure>
+      <p>The batch page shows each document's state, the tokens used, and a link to its
+      Thread. If your PC goes offline, the batch pauses and resumes later without paying
+      for any call twice.</p>
+      <figure class="cutout">
+        <img src="img/l3-batch.png" alt="The batch page: 'Waiting for a person: 2 of 2 items', tokens used, and V12/0002 and V12/0003 with their state and tokens." width="1032" height="477">
+        <figcaption>Two documents processed, waiting for a person's check.</figcaption>
+      </figure>
+      <div class="callout"><p><strong>Known problem (21 October 2026):</strong> with
+      "Skip them: review at the end", items still wait for a person. Open each item's
+      Thread and answer its check there.</p></div>
+    </div>
+  </section>
+
+  <section class="step" id="s3-7">
+    <div class="step-margin"><span class="step-number">3.7</span><span class="uc">UC-9</span></div>
+    <div class="step-body">
+      <h3>Accept extracted data</h3>
+      <p>Extraction Workflows put their confirmed results under <span class="ui">Data</span>
+      as proposals. Open one. Each statement shows the exact span of text it rests on.
+      Pick a statement to see its <dfn><a href="glossary.html#provenance">provenance</a></dfn>:
+      the source segment, the step and its version, the Thread entry, who reviewed it.</p>
+      <figure class="cutout">
+        <img src="img/l3-provenance.png" alt="'Provenance of statement 1': source segment, characters 0–16, quote Ortwin Fabelmann, label person, ontology term, Thread entry, produced by, step, step version, reviewer." width="568" height="406">
+        <figcaption>Recorded by DMW when it happened, never written by the agent.</figcaption>
+      </figure>
+      <p>A curator presses <span class="ui">Accept into the knowledge data</span>, or
+      <span class="ui">Reject</span>.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s3-8">
+    <div class="step-margin"><span class="step-number">3.8</span><span class="uc">UC-9</span></div>
+    <div class="step-body">
+      <h3>Make a dataset and export it</h3>
+      <p>On <span class="ui">Data</span>, press <span class="ui">New dataset</span>. Give it a
+      title, a description, a licence (such as <code>CC-BY-4.0</code>) and keywords, then
+      <span class="ui">Create dataset</span>.</p>
+      <figure class="cutout">
+        <img src="img/l3-new-dataset.png" alt="The New dataset form: title, description, licence and keywords, and Create dataset." width="998" height="354">
+        <figcaption>Metadata that travels with the data.</figcaption>
+      </figure>
+      <p>On the dataset's page, <span class="ui">Create version 1</span> fixes the accepted
+      results as a version. <span class="ui">Export</span> downloads it, with every
+      statement's provenance, as N-Quads or TriG, or sends it to a target your
+      administrator configured.</p>
+      <figure class="cutout">
+        <img src="img/l3-export.png" alt="The dialog 'Export version 1': download as N-Quads or TriG, 293 quads with their digest, send to a target (none configured), earlier exports." width="576" height="360">
+        <figcaption>The same version downloads as the same bytes every time.</figcaption>
+      </figure>
+      <p>Where ResearchSpace is connected, <span class="ui">Open in ResearchSpace</span>
+      appears beside each version and result. It opens the record there, in a new tab.</p>
+      <figure class="cutout">
+        <img src="img/l3-researchspace.png" alt="Version 1 of the dataset with its digest, '1 result, by You', and the links Open in ResearchSpace and Export." width="998" height="58">
+        <figcaption>A version, with its ResearchSpace link.</figcaption>
+      </figure>
+      <div class="callout"><p><strong>Known problem (21 October 2026):</strong> after
+      <span class="ui">Create version</span>, the page may say "The server's answer could not
+      be read". The version was created: reload the page.</p></div>
+    </div>
+  </section>
+
+  <section class="step" id="s3-9">
+    <div class="step-margin"><span class="step-number">3.9</span><span class="uc">UC-4</span></div>
+    <div class="step-body">
+      <h3>Work with colleagues in one Thread</h3>
+      <p>Everyone in the project can read your Threads and write in them while you host.
+      The agent answers when someone addresses it. To pass the Thread on, choose
+      <span class="ui ui-path">More → Hand off…</span>, pick a colleague, and either pass
+      the host role (the agent then runs on their PC) or offer them a fork of their own.</p>
+      <figure class="cutout">
+        <img src="img/l3-hand-off.png" alt="The dialog 'Hand off': To Ben Contributor, the choices Pass the host role and Offer a fork at #11, and Offer." width="512" height="402">
+        <figcaption>Hand over the Thread, or give a copy.</figcaption>
+      </figure>
+      <p>When you go offline, the Thread is saved. Others can still read it and fork it.</p>
+    </div>
+  </section>
+
+  <h2>What you did</h2>
+  <ul>
+    <li>Read a Workflow and changed the process through review (UC-7).</li>
+    <li>Wrote competency questions and saw which ones the model cannot answer yet (UC-3).</li>
+    <li>Forked a Thread onto a newer version and saved the path as a Workflow (UC-6).</li>
+    <li>Ran a Workflow on several documents (UC-8), accepted data and exported it (UC-9).</li>
+  </ul>
+  <p>That is the whole loop: sources, the agent's proposals, your review, a better process,
+  and data you can publish. Your team's next step is its own corpus and its own questions.</p>
+
+  <div class="page-foot"><a href="lesson-2.html">Lesson 2</a><a href="glossary.html">Glossary</a></div>
+</main>
+</body>
+</html>

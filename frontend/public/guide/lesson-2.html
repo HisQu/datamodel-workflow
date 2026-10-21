@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DMW guide, lesson 2: modelling and review</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the lesson</a>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="masthead-title" href="index.html">DMW guide</a>
+    <nav aria-label="Lessons">
+      <a href="index.html">Start</a>
+      <a href="lesson-1.html">1 · Your first Thread</a>
+      <a href="lesson-2.html" aria-current="page">2 · Modelling and review</a>
+      <a href="lesson-3.html">3 · Workflows</a>
+      <a href="glossary.html">Glossary</a>
+    </nav>
+    <button type="button" class="theme-toggle" hidden>Dark pages</button>
+  </div>
+</header>
+
+<main id="main">
+  <h1>Lesson 2: Modelling and review</h1>
+  <p class="lede">Every change to the project, from one new label to a new part of the
+  model, arrives as a proposal. You will make one yourself, then review proposals as a
+  curator: read the checks, settle a possible duplicate, and merge.</p>
+
+  <section class="step" id="s2-1">
+    <div class="step-margin"><span class="step-number">2.1</span><span class="uc">UC-5</span></div>
+    <div class="step-body">
+      <h3>Why everything is a proposal</h3>
+      <p>Nothing an agent or a colleague does changes the project directly. Changes are
+      collected in a <dfn><a href="glossary.html#change-set">change set</a></dfn>. A
+      <dfn><a href="glossary.html#curator">curator</a></dfn> reviews it and merges it; only
+      then does it become a new <dfn><a href="glossary.html#version">version</a></dfn>.
+      Things that belong together, such as a new class and the label that points to it,
+      are merged together or not at all. In a new project, the person who created it
+      curates everything until an administrator names other curators.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s2-2">
+    <div class="step-margin"><span class="step-number">2.2</span><span class="uc">UC-5</span></div>
+    <div class="step-body">
+      <h3>Propose a change yourself</h3>
+      <p>In lesson 1 the agent could only mark persons. Add a label for places. Open
+      <span class="ui ui-path">Workflows → Label lists</span>, choose
+      <span class="ui">Corpus labels</span>, then <span class="ui">Edit</span>. Press
+      <span class="ui">Add label</span> and fill in its key, the name people see, a
+      description, and guidelines for annotators.</p>
+      <figure class="cutout">
+        <img src="img/l2-new-label.png" alt="The editor for Label 2: key 'place', display name 'Place', a description and the guidelines." width="725" height="604">
+        <figcaption>A new label with its guidelines. The agent reads them too.</figcaption>
+      </figure>
+      <p>As you type, the server checks the draft and says "No problems: the server would
+      accept this". Under <span class="ui">Change set</span>, keep
+      <span class="ui">New change set</span> and press <span class="ui">Add to change set</span>.
+      DMW confirms "Added to the change set" and links to its review.</p>
+      <figure class="cutout">
+        <img src="img/l2-add-to-change-set.png" alt="The panel 'Add to change set' with the choices New change set and Add to an open change set, and the note that nothing is written until curators merge." width="506" height="277">
+        <figcaption>Nothing is written to the project until a curator merges it.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="step" id="s2-3">
+    <div class="step-margin"><span class="step-number">2.3</span><span class="uc">UC-2, UC-5</span></div>
+    <div class="step-body">
+      <h3>Proposals from the agent</h3>
+      <p>Most change sets come from Threads. When an agent proposes model changes,
+      competency questions or a new Workflow, the Thread shows "Proposed a change set"
+      with <span class="ui">Open the review</span>. On any item page,
+      <span class="ui">Ask the agent</span> starts a Thread about that item. Lesson 3 shows
+      both.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s2-4">
+    <div class="step-margin"><span class="step-number">2.4</span><span class="uc">UC-5</span></div>
+    <div class="step-body">
+      <h3>Open your review inbox</h3>
+      <p><span class="ui">Reviews</span> lists the change sets of the project.
+      <span class="ui">Waiting for you</span> holds those where your decision is needed;
+      <span class="ui">Open</span> shows all open ones; <span class="ui">Recently merged</span>
+      the finished ones. Each line says who proposed it, when, and how many items it holds.</p>
+      <figure class="cutout">
+        <img src="img/l2-reviews-inbox.png" alt="The Reviews page with tabs Open, Waiting for you and Recently merged, and a list of change sets with their state and 'Your decision'." width="1120" height="900">
+        <figcaption>The reviews of the project, newest first.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="step" id="s2-5">
+    <div class="step-margin"><span class="step-number">2.5</span><span class="uc">UC-5</span></div>
+    <div class="step-body">
+      <h3>Find your way around a review</h3>
+      <p>At the top, a summary says what needs attention, followed by the decisions:
+      <span class="ui">Request changes</span>, <span class="ui">Approve</span>,
+      <span class="ui">Merge this version</span> and <span class="ui">Scrap</span>.</p>
+      <figure class="cutout">
+        <img src="img/l2-review-decide.png" alt="The decision bar: '2 findings need attention before merging. 1 item still needs a curator's approval', and the buttons Next open item, Request changes, Approve, Merge this version, Scrap." width="1054" height="48">
+        <figcaption>What is still open, and the four decisions.</figcaption>
+      </figure>
+      <p>Below are three columns. The <em>outline</em> on the left lists the units to
+      review: the conversation about the change set, then each changed item or term.
+      Filter it with <span class="ui">Needs me</span>, <span class="ui">Open</span> or
+      <span class="ui">Possible duplicates</span>. The middle shows the selected unit: what
+      changes, field by field, before and after. The <em>context</em> on the right says
+      who decides, who marked it, and holds the discussion. The outline and the context
+      fold away with the arrows at their top.</p>
+      <figure class="cutout">
+        <img src="img/l2-review-outline.png" alt="The outline: filters All, Needs me, Open, Possible duplicates, a filter box, the unit Conversation and the class Benefice marked new and possible duplicate." width="278" height="255">
+        <figcaption>The outline: every unit you can decide on.</figcaption>
+      </figure>
+      <div class="callout"><p><strong>See the source beside it.</strong> The button with
+      two columns in the top bar (<span class="ui">Page beside this one</span>) opens a
+      second page of DMW next to the review, such as the document or the ontology.</p></div>
+    </div>
+  </section>
+
+  <section class="step" id="s2-6">
+    <div class="step-margin"><span class="step-number">2.6</span><span class="uc">UC-5, UC-3</span></div>
+    <div class="step-body">
+      <h3>Read the checks and conflicts</h3>
+      <p>DMW checks every change set at once (the <dfn><a href="glossary.html#checks">checks</a></dfn>):
+      whether the data fits the <dfn><a href="glossary.html#shape">shapes</a></dfn>,
+      whether each <dfn><a href="glossary.html#cq">competency question</a></dfn> still gets
+      the answers it expects, whether the model contradicts itself, and whether a class can
+      have no members. <span class="ui">Conflicts</span> lists what other items rely on
+      that this change touches: <em>conflict</em> (review needed), <em>check</em> (look at
+      it) or <em>info</em> (no action).</p>
+      <figure class="cutout">
+        <img src="img/l2-checks.png" alt="Checks of this version: Shapes pass, four questions pass, two questions fail with 'Expected at least one result, got none', consistency and unsatisfiable classes pass." width="430" height="342">
+        <figcaption>Two new questions find no answer yet: the model has a gap.</figcaption>
+      </figure>
+      <p>A failing check does not block you. It tells you what to discuss before merging.
+      Here two new questions find nothing because no data says yet which benefices a
+      petitioner holds; that is useful to know, not an error.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s2-7">
+    <div class="step-margin"><span class="step-number">2.7</span><span class="uc">UC-5</span></div>
+    <div class="step-body">
+      <h3>Settle a possible duplicate: keep, merge into, drop</h3>
+      <p>When a change set adds a term that looks like one the model already has, DMW marks
+      it as a <dfn><a href="glossary.html#duplicate">possible duplicate</a></dfn>. Here a new
+      class is labelled "Benefice", exactly like the existing class. Select it in the
+      outline. DMW shows how alike they are, suggests a choice, and compares the two terms
+      field by field.</p>
+      <figure class="cutout">
+        <img src="img/l2-duplicate.png" alt="'2 possible duplicates': Benefice 100% with 'Suggested: merge', Church 88%, the field-by-field comparison with Add, Replace and Skip, and the choices Keep new, Merge into Benefice, Drop new, with Apply." width="442" height="318">
+        <figcaption>Three ways to settle a possible duplicate.</figcaption>
+      </figure>
+      <ul>
+        <li><span class="ui">1 · Keep new</span>: they are different things; keep the new term.</li>
+        <li><span class="ui">2 · Merge into Benefice</span>: they are the same; the change
+        set uses the existing term everywhere instead. For each field where they differ,
+        choose <span class="ui">Add</span>, <span class="ui">Replace</span> or
+        <span class="ui">Skip</span>.</li>
+        <li><span class="ui">3 · Drop new</span>: the new term is not needed.</li>
+      </ul>
+      <p>Press <span class="ui">Apply</span>. DMW makes the change as a new version of the
+      change set, so the original proposal stays readable. <span class="ui">Not a duplicate…</span>
+      records that the match was wrong.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s2-8">
+    <div class="step-margin"><span class="step-number">2.8</span><span class="uc">UC-5</span></div>
+    <div class="step-body">
+      <h3>Mark each unit and discuss</h3>
+      <p>Under each unit, mark it <span class="ui">OK</span> or
+      <span class="ui">Needs change</span>, or add a <span class="ui">Comment</span>.
+      <span class="ui">Next unresolved</span> jumps to the next unit nobody has settled.
+      Comments appear in the context column, and also on the item itself, so the reasoning
+      stays with the model. Tick <span class="ui">Open as an issue</span> to track a
+      comment as an issue.</p>
+      <figure class="cutout">
+        <img src="img/l2-unit-marks.png" alt="The buttons OK, Needs change, Comment and Next unresolved." width="424" height="52">
+        <figcaption>Marks for one unit.</figcaption>
+      </figure>
+      <p>As a curator you can also make a small fix yourself: <span class="ui">Edit Turtle</span>
+      in the context column opens the proposed version of the module.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s2-9">
+    <div class="step-margin"><span class="step-number">2.9</span><span class="uc">UC-5</span></div>
+    <div class="step-body">
+      <h3>Approve and merge</h3>
+      <p>Press <span class="ui">Approve</span>, then <span class="ui">Merge this version</span>.
+      A panel opens. If findings are still open, tick "I have seen the open findings above
+      and merge anyway" and say why: the reason is stored with the merge. Optionally add a
+      reason, a release note and a version label (major, minor, patch). Press
+      <span class="ui">Merge this version</span> in the panel.</p>
+      <figure class="cutout">
+        <img src="img/l2-merge-panel.png" alt="The merge panel: the checkbox 'I have seen the open findings above and merge anyway', a field for why, a reason, a release note, the version label 'No version label', and Cancel and Merge this version." width="1080" height="349">
+        <figcaption>Merging records who decided, when and why.</figcaption>
+      </figure>
+      <p>The merged change set becomes a fixed version. It never changes again; a later
+      change makes a newer version.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s2-10">
+    <div class="step-margin"><span class="step-number">2.10</span><span class="uc">UC-5</span></div>
+    <div class="step-body">
+      <h3>Send it back, or scrap it</h3>
+      <p>If the proposal needs work, press <span class="ui">Request changes</span> and say
+      what should change. The proposer sees your note and can resubmit. If it is not
+      needed, for example because it repeats something already merged,
+      <span class="ui">Scrap</span> closes it. Both are recorded with your reason.</p>
+      <figure class="cutout">
+        <img src="img/l2-request-changes.png" alt="The Request changes panel with the field 'What should change?' and the buttons Cancel and Request changes." width="1080" height="192">
+        <figcaption>Sending a change set back with a note.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="step" id="s2-11">
+    <div class="step-margin"><span class="step-number">2.11</span><span class="uc">UC-5</span></div>
+    <div class="step-body">
+      <h3>See the result</h3>
+      <p><span class="ui">Ontology</span> lists the versions of the project on the left,
+      one per merged change set, newest first. Choose one to browse the model as it was
+      then: its classes, relations and values, as a structured view or as Turtle text.</p>
+      <figure class="cutout">
+        <img src="img/l2-ontology-versions.png" alt="The Versions list on the Ontology page, each with the title of the merged change set and its age." width="240" height="900">
+        <figcaption>Every merge is a version you can go back to.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <h2>What you did</h2>
+  <ul>
+    <li>Proposed a new label as a change set.</li>
+    <li>Read a review: its outline, checks and conflicts (UC-5).</li>
+    <li>Settled a possible duplicate, marked units, and merged with a reason.</li>
+  </ul>
+
+  <div class="page-foot"><a href="lesson-1.html">Lesson 1</a><a href="lesson-3.html">Lesson 3: Workflows</a></div>
+</main>
+</body>
+</html>

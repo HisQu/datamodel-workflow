@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { appPaths, HOME_PATH } from "../../app/appPaths";
 import { useSession } from "../../session/sessionContext";
 import AppButton from "../../ui/buttons/AppButton";
+import { buttonClassName } from "../../ui/styles/buttonStyles";
+import GuideLink from "../guide/GuideLink";
 import AuthPageSwitcher from "./AuthPageSwitcher";
 import LanguageThemeControls from "../../ui/controls/LanguageThemeControls";
 import { navigateWithPageTransition } from "./pageTransition";
@@ -48,6 +50,7 @@ export default function LandingPage() {
             <p className="app-text-muted text-sm">{t("landing.header.subtitle")}</p>
           </div>
           <div className="flex items-center gap-2">
+            <GuideLink className={buttonClassName("secondary", "xs")} />
             <AuthPageSwitcher to={appPaths.login()} direction="right" label={t("app.toLogin")} compact={true} />
             <LanguageThemeControls
               className="w-auto"

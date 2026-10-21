@@ -1,0 +1,202 @@
+/* The DMW guide: three lessons for people new to DMW, served as static pages at /guide/.
+   Light follows the app's Retro theme (parchment and sage); dark is ink on slate-green.
+   No external fonts or scripts. guide.js only sets data-theme for the toggle. */
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f0ead6, #1b201a);
+  --sheet: light-dark(#f7f1df, #232a22);
+  --sheet-muted: light-dark(#ebe3cc, #2a3228);
+  --ink: light-dark(#3f382b, #e6e1d2);
+  --ink-muted: light-dark(#5c5548, #bdb7a6);
+  --rule: light-dark(#b8ad8e, #4a5443);
+  --accent: light-dark(#4f623a, #b3c995);
+  --accent-soft: light-dark(#e3ebd7, #313d2b);
+  --note: light-dark(#8f742f, #d9be76);
+  --note-soft: light-dark(#f1e9cf, #383223);
+  --control-bg: light-dark(#fbf7ea, #2f382d);
+  --control-border: light-dark(#9f9476, #6b7760);
+  --focus: light-dark(#4f623a, #c9dcae);
+
+  --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", Georgia, serif;
+  --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+  --measure: 40rem;
+  --margin: 7.5rem;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { background: var(--paper); }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+}
+
+a { color: var(--accent); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+
+.skip-link { position: absolute; left: -999px; top: 0.5rem; }
+.skip-link:focus { left: 0.5rem; background: var(--sheet); padding: 0.4rem 0.7rem; z-index: 2; }
+
+/* Masthead: the guide's name, the lessons, and the theme toggle. */
+.masthead {
+  border-bottom: 1px solid var(--rule);
+  background: var(--sheet);
+}
+.masthead-inner {
+  max-width: calc(var(--margin) + var(--measure) + 4rem);
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
+}
+.masthead-title { font-size: 1.15rem; font-weight: 700; color: var(--ink); text-decoration: none; }
+.masthead nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-family: var(--sans); font-size: 0.9rem; }
+.masthead nav a { color: var(--ink-muted); text-decoration: none; }
+.masthead nav a[aria-current="page"] { color: var(--accent); font-weight: 600; text-decoration: underline; }
+.theme-toggle {
+  margin-left: auto;
+  font: 0.85rem var(--sans);
+  color: var(--ink);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  padding: 0.2rem 0.6rem;
+  cursor: pointer;
+}
+.theme-toggle[hidden] { display: none; }
+
+/* The page: a text column with a margin on its left for step numbers and use-case IDs,
+   like the folio and marginal notes of a register. */
+main {
+  max-width: calc(var(--margin) + var(--measure) + 4rem);
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+.lede, main > h1, main > p, main > ul, main > ol, main > table, main > h2, main > figure.cutout, .callout, .page-foot {
+  margin-left: var(--margin);
+  max-width: var(--measure);
+}
+
+h1 { font-size: 2.1rem; line-height: 1.15; margin: 0.5rem 0 0.75rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; line-height: 1.25; margin: 2.75rem 0 0.5rem; }
+h3 { font-size: 1.15rem; line-height: 1.3; margin: 0 0 0.35rem; }
+p { margin: 0 0 0.9rem; }
+.lede { font-size: 1.2rem; color: var(--ink-muted); margin-bottom: 1.5rem; }
+
+/* One step of a lesson. */
+.step {
+  display: grid;
+  grid-template-columns: var(--margin) minmax(0, var(--measure));
+  margin: 2rem 0;
+}
+.step-margin {
+  padding-right: 1rem;
+  font-family: var(--sans);
+  text-align: right;
+}
+.step-number { display: block; font-size: 1.35rem; font-weight: 700; color: var(--accent); line-height: 1.2; }
+.uc { display: block; font-size: 0.75rem; color: var(--ink-muted); }
+.uc a { color: inherit; }
+.uc-tag { font: 0.8em var(--sans); color: var(--ink-muted); white-space: nowrap; }
+.step-body { border-left: 1px solid var(--rule); padding-left: 1.25rem; }
+.step-body > :last-child { margin-bottom: 0; }
+
+/* App controls named in the text look like the app's own buttons, so the reader can
+   match the words to the screen. */
+.ui {
+  display: inline-block;
+  font: 600 0.82em/1.3 var(--sans);
+  color: var(--ink);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  box-shadow: inset 0 -1px 0 var(--rule);
+  padding: 0.05em 0.45em 0.1em;
+  white-space: nowrap;
+}
+.ui-path { white-space: normal; }
+kbd { font: 0.85em var(--mono); background: var(--sheet-muted); border: 1px solid var(--rule); border-radius: 3px; padding: 0 0.3em; }
+code { font: 0.88em var(--mono); background: var(--sheet-muted); padding: 0.05em 0.25em; border-radius: 2px; }
+
+/* A term explained on first use, linked to the glossary. */
+dfn { font-style: normal; font-weight: 600; }
+dfn a { color: inherit; text-decoration-style: dotted; }
+
+/* Cut-outs of the screen: only the part the reader uses. */
+.cutout { margin: 1rem 0 1.25rem; }
+.cutout img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px dashed var(--control-border);
+  outline: 5px solid var(--sheet);
+  background: #fff;
+}
+.cutout figcaption { font: 0.85rem/1.4 var(--sans); color: var(--ink-muted); margin-top: 0.6rem; }
+
+/* Asides: what can go wrong, and what is not built yet. */
+.callout {
+  background: var(--note-soft);
+  border-left: 4px solid var(--note);
+  padding: 0.7rem 1rem;
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.97rem;
+}
+.step-body .callout { margin-left: 0; }
+.callout > :last-child { margin-bottom: 0; }
+.callout strong:first-child { font-family: var(--sans); font-size: 0.9rem; }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; margin: 0.5rem 0 1.5rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--rule); }
+th { font-family: var(--sans); font-size: 0.85rem; color: var(--ink-muted); font-weight: 600; }
+
+/* The lesson list on the start page. */
+.lessons { list-style: none; padding: 0; counter-reset: lesson; }
+.lessons li { counter-increment: lesson; display: grid; grid-template-columns: 2.5rem 1fr; margin: 0 0 1.25rem; }
+.lessons li::before { content: counter(lesson); font: 700 1.6rem/1 var(--sans); color: var(--accent); }
+.lessons a { font-size: 1.15rem; font-weight: 700; }
+.lessons p { margin: 0.2rem 0 0; color: var(--ink-muted); }
+
+.page-foot {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font: 0.9rem var(--sans);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+dl.glossary dt { font-weight: 700; margin-top: 1.1rem; }
+dl.glossary dd { margin: 0.15rem 0 0; }
+dl.glossary { margin-left: var(--margin); max-width: var(--measure); }
+
+@media (max-width: 52rem) {
+  :root { --margin: 0rem; }
+  main { padding-top: 1.25rem; }
+  .step { grid-template-columns: 1fr; margin: 1.5rem 0; }
+  .step-margin { text-align: left; display: flex; gap: 0.75rem; align-items: baseline; padding: 0 0 0.35rem; }
+  .uc { display: inline; }
+  .step-body { border-left: 0; padding-left: 0; }
+  h1 { font-size: 1.7rem; }
+}
+
+@media print {
+  .masthead, .theme-toggle, .skip-link { display: none; }
+  body { background: #fff; color: #000; }
+}

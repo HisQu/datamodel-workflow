@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DMW guide, lesson 1: your first Thread</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the lesson</a>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="masthead-title" href="index.html">DMW guide</a>
+    <nav aria-label="Lessons">
+      <a href="index.html">Start</a>
+      <a href="lesson-1.html" aria-current="page">1 · Your first Thread</a>
+      <a href="lesson-2.html">2 · Modelling and review</a>
+      <a href="lesson-3.html">3 · Workflows</a>
+      <a href="glossary.html">Glossary</a>
+    </nav>
+    <button type="button" class="theme-toggle" hidden>Dark pages</button>
+  </div>
+</header>
+
+<main id="main">
+  <h1>Lesson 1: Getting started and your first Thread</h1>
+  <p class="lede">You will sign in, bring three letters into a project, connect your PC,
+  and let the agent mark the people in a letter while you check its work.</p>
+
+  <section class="step" id="s1-1">
+    <div class="step-margin"><span class="step-number">1.1</span></div>
+    <div class="step-body">
+      <h3>Sign in</h3>
+      <p>Open DMW in your browser. On the start page, choose <span class="ui">Sign in</span>
+      and enter your email and password. If you have no account, choose
+      <span class="ui">Create one</span> (an administrator may need to approve you), or ask
+      your administrator for an invitation and use <span class="ui">Accept it</span>.</p>
+      <figure class="cutout">
+        <img src="img/l1-sign-in.png" alt="The sign-in form with fields for email and password and a Sign in button." width="420" height="385">
+        <figcaption>The sign-in form.</figcaption>
+      </figure>
+      <p>The guide opens from the start page and from your profile, in its own window. Put
+      it beside DMW so you can read and click at the same time.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s1-2">
+    <div class="step-margin"><span class="step-number">1.2</span><span class="uc">UC-1</span></div>
+    <div class="step-body">
+      <h3>Choose your project</h3>
+      <p>A <dfn><a href="glossary.html#project">project</a></dfn> holds a corpus, its
+      datamodel and the team's Workflows. Pick it in the <span class="ui">Project</span>
+      list at the top left. Every page then shows that project. The six sections are in
+      the top bar: <span class="ui">Threads</span>, <span class="ui">Workflows</span>,
+      <span class="ui">Sources</span>, <span class="ui">Ontology</span>,
+      <span class="ui">Reviews</span> and <span class="ui">Data</span>.</p>
+      <figure class="cutout">
+        <img src="img/l1-project-picker.png" alt="The top bar: the Project list showing 'texts', then the section names Threads, Workflows, Sources, Ontology, Reviews, Data." width="1120" height="64">
+        <figcaption>The project list and the six sections.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="step" id="s1-3">
+    <div class="step-margin"><span class="step-number">1.3</span><span class="uc">UC-1</span></div>
+    <div class="step-body">
+      <h3>Bring in your documents</h3>
+      <p>A <dfn><a href="glossary.html#corpus">corpus</a></dfn> is the stack of documents
+      you work on. Open <span class="ui ui-path">Sources → Import documents</span>. Under
+      <span class="ui">Corpus</span>, choose <span class="ui">New corpus…</span> and give
+      it a name, such as "Letters to the council of Valdoria".</p>
+      <p>Then say how each document is cut into <dfn><a href="glossary.html#segment">segments</a></dfn>,
+      the parts that annotations will point to. Two presets help:
+      <span class="ui">One segment per document</span> and
+      <span class="ui">Head and numbered parts</span> (for register entries numbered
+      "1.", "2." …). The lesson's letters have an address line and then paragraphs, so
+      the rule below cuts at every blank line: the first part is the
+      <code>address</code>, the rest are <code>paragraph</code>s.</p>
+      <figure class="cutout">
+        <img src="img/l1-new-corpus.png" alt="The import form: corpus 'New corpus…' with the name 'Letters to the council of Valdoria', the segmentation rules, the chosen file and the Import button." width="656" height="746">
+        <figcaption>A new corpus with its own segmentation rule, and the file to import.</figcaption>
+      </figure>
+      <p>Choose the file and press <span class="ui">Import</span>. The file is
+      <em>JSON Lines</em>: one document per line, each with a <code>key</code> (its name),
+      its <code>text</code> and optional <code>metadata</code> such as year and place. Your
+      technical colleague can produce it from any text files; DMW's
+      <code>text-corpus</code> converter does it for Word, PDF, HTML and Markdown.</p>
+      <figure class="cutout">
+        <img src="img/l1-import-done.png" alt="The message 'Import done: the corpus is now at version 9ed2b49. Added 3, changed 0, removed 0, unchanged 0', with a link 'Open the documents'." width="656" height="153">
+        <figcaption>Each import makes one new version of the corpus.</figcaption>
+      </figure>
+      <div class="callout"><p><strong>If the import is refused</strong> with "segments that
+      do not fit their text", you chose a corpus whose segments must come with the file.
+      Pick <span class="ui">New corpus…</span> with a rule, as above.</p></div>
+    </div>
+  </section>
+
+  <section class="step" id="s1-4">
+    <div class="step-margin"><span class="step-number">1.4</span><span class="uc">UC-1</span></div>
+    <div class="step-body">
+      <h3>Read a document</h3>
+      <p>In <span class="ui">Sources</span>, choose the corpus in the list on the left and
+      open a document, here <code>letter-001</code>. You see its text, its metadata and its
+      segments. The long code under the title is the document's
+      <dfn><a href="glossary.html#version">version</a></dfn>: anything you do with this text
+      refers to exactly this version, even if the letter is corrected later.</p>
+      <figure class="cutout">
+        <img src="img/l1-document.png" alt="The document page of letter-001: version, the button 'Start a Thread with this document', metadata place Orvieno and year 1462, and the text." width="752" height="455">
+        <figcaption>A document, with the button that starts work on it.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="step" id="s1-5">
+    <div class="step-margin"><span class="step-number">1.5</span><span class="uc">UC-2</span></div>
+    <div class="step-body">
+      <h3>Connect your PC, once</h3>
+      <p>The agent runs on your own PC, through DMW's
+      <dfn><a href="glossary.html#connector">connector</a></dfn>, with your own Claude Code or
+      Codex subscription. Your technical colleague installs it once. It shows a code; the
+      browser opens a page that shows the same code and asks you to approve.</p>
+      <figure class="cutout">
+        <img src="img/l1-pair.png" alt="The pairing page: 'This PC asks to be paired with your account', the code, PC name, key fingerprint, and the buttons Approve pairing and Deny." width="630" height="608">
+        <figcaption>Approve only a code you started yourself.</figcaption>
+      </figure>
+      <p>Your connectors are listed on your profile under <span class="ui">Connectors</span>.
+      You only do this once per PC.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s1-6">
+    <div class="step-margin"><span class="step-number">1.6</span><span class="uc">UC-2</span></div>
+    <div class="step-body">
+      <h3>Start a Thread on the letter</h3>
+      <p>A <dfn><a href="glossary.html#thread">Thread</a></dfn> is one piece of work, shown
+      as a chat that is saved as you go. On the document page, press
+      <span class="ui">Start a Thread with this document</span>. Pick a
+      <dfn><a href="glossary.html#workflow">Workflow</a></dfn>, a prepared sequence of steps;
+      here <span class="ui">Annotate a document</span>. Or pick
+      <span class="ui">No Workflow</span> for a free conversation. Give it a title and press
+      <span class="ui">Start</span>.</p>
+      <figure class="cutout">
+        <img src="img/l1-start-thread.png" alt="The dialog 'Start a Thread on letter-001': model version, Workflow choices No Workflow, Ingest text documents and Annotate a document, the title field and the Start button." width="576" height="690">
+        <figcaption>You are the host of the Threads you start.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="step" id="s1-7">
+    <div class="step-margin"><span class="step-number">1.7</span><span class="uc">UC-2, UC-4</span></div>
+    <div class="step-body">
+      <h3>Put the Thread live</h3>
+      <p>A new Thread is <em>saved</em>: people can read and write, but no agent runs.
+      Press <span class="ui">Go live…</span> at the top of the Thread. Choose your
+      connector, the agent (Claude Code or Codex), and keep the permission profile
+      <code>dmw_tools_only</code>: the agent may then use DMW's own tools and nothing else on
+      your PC. Press <span class="ui">Put live</span>. You are now the
+      <dfn><a href="glossary.html#host">host</a></dfn>: your connector runs the agent for
+      everyone in this Thread.</p>
+      <figure class="cutout">
+        <img src="img/l1-go-live.png" alt="The dialog 'Agent and connector': connector h4-course online, agent Codex, model, permission profile dmw_tools_only, and the Put live button." width="512" height="776">
+        <figcaption>Choose where the agent runs and what it may do.</figcaption>
+      </figure>
+      <div class="callout"><p><strong>If Put live stays grey</strong> with "context_tokens
+      unknown", DMW does not yet know how much text this agent can read at once, and it
+      does not guess. Press <span class="ui">Assert context_tokens for this project…</span>,
+      enter the number the vendor documents (for example 200,000) and a reason, then
+      <span class="ui">Add to change set</span>. A curator merges it (lesson 2). Start a new
+      Thread afterwards: a Thread keeps the versions it started with.</p></div>
+    </div>
+  </section>
+
+  <section class="step" id="s1-8">
+    <div class="step-margin"><span class="step-number">1.8</span><span class="uc">UC-2</span></div>
+    <div class="step-body">
+      <h3>Watch the agent annotate</h3>
+      <p>The first step starts by itself. The agent reads the letter and the
+      <dfn><a href="glossary.html#label-list">label list</a></dfn>, then marks every person.
+      Each tool it uses shows as a line, such as <code>Tool submit_annotations: ok</code>.
+      Its result lists the <dfn><a href="glossary.html#annotation">annotations</a></dfn>:
+      the label, the marked text, and the segment it is in. The agent also says what it
+      left out and why.</p>
+      <figure class="cutout">
+        <img src="img/l1-annotations.png" alt="The step result: four annotations, each labelled person: Mara Velt twice, Tomas Velt, Jon Ravik, with the segment each is in." width="896" height="160">
+        <figcaption>The agent's annotations, waiting for your check.</figcaption>
+      </figure>
+      <p>A turn takes from a few seconds to a few minutes. Below each answer,
+      <span class="ui">Details</span> shows the model, its usage and cost where the
+      provider reports them.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s1-9">
+    <div class="step-margin"><span class="step-number">1.9</span><span class="uc">UC-2</span></div>
+    <div class="step-body">
+      <h3>Check the agent's work</h3>
+      <p>Next comes a <dfn><a href="glossary.html#step">human step</a></dfn>: DMW asks a
+      person to check every mark against the text. Read them, add a comment if the team
+      should know something (for example "no label for places yet"), and press
+      <span class="ui">Confirm</span>.</p>
+      <figure class="cutout">
+        <img src="img/l1-human-step.png" alt="The human step 'Review the annotations': the instruction, the four annotations, an optional comment field and the Confirm button." width="896" height="456">
+        <figcaption>Nothing the agent proposes counts until a person checks it.</figcaption>
+      </figure>
+      <div class="callout"><p><strong>Not built yet:</strong> the step asks you to correct
+      wrong marks, but today it only offers <span class="ui">Confirm</span> with a comment.
+      To correct marks, say what is wrong in the comment, or run the step again with
+      <span class="ui">Run again</span>.</p></div>
+      <p>Your confirmed annotations become a <dfn><a href="glossary.html#change-set">change
+      set</a></dfn>, a proposal waiting under <span class="ui">Reviews</span>. Lesson 2 shows
+      how it is merged.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s1-10">
+    <div class="step-margin"><span class="step-number">1.10</span><span class="uc">UC-2, UC-4</span></div>
+    <div class="step-body">
+      <h3>Talk in the Thread</h3>
+      <p>Write in the <span class="ui">Message</span> box at the bottom. By default the
+      agent answers only when you address it: start with <code>@agent</code>. Without it,
+      only people read your message, which is useful for notes to colleagues. The switch
+      <span class="ui">Agent answers: when addressed / every message</span> changes this
+      for the Thread.</p>
+      <figure class="cutout">
+        <img src="img/l1-message.png" alt="The message box with the hint 'Only people read this' and the switch 'Agent answers when addressed / every message'." width="890" height="148">
+        <figcaption>Messages to people and to the agent share one box.</figcaption>
+      </figure>
+      <p>You never have to follow the Workflow: write freely, skip a step with
+      <span class="ui">Skip</span>, or run a step again.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s1-11">
+    <div class="step-margin"><span class="step-number">1.11</span><span class="uc">UC-10</span></div>
+    <div class="step-body">
+      <h3>Find it again later</h3>
+      <p><span class="ui">Threads</span> lists every Thread of the project with its state:
+      <em>Live</em>, <em>Saved</em>, <em>Waiting for you</em>. Type in
+      <span class="ui">Search Threads…</span> to search titles and entries. Every entry
+      has a number such as <code>#8</code>; <span class="ui">Copy reference</span> gives you
+      a link to it to paste into another Thread.</p>
+      <figure class="cutout">
+        <img src="img/l1-threads.png" alt="The Threads list with a search box and Threads with their states." width="240" height="900">
+        <figcaption>The project's Threads, newest first.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <h2>What you did</h2>
+  <ul>
+    <li>Brought in a corpus with your own segmentation rule (UC-1).</li>
+    <li>Started a Thread, put it live on your PC, and checked the agent's annotations (UC-2).</li>
+    <li>Learned that nothing counts until a person confirms and a curator merges it.</li>
+  </ul>
+
+  <div class="page-foot"><a href="index.html">Start</a><a href="lesson-2.html">Lesson 2: Modelling and review</a></div>
+</main>
+</body>
+</html>

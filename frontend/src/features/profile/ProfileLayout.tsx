@@ -3,6 +3,7 @@ import { NavLink, Outlet } from "react-router";
 import { appPaths } from "../../app/appPaths";
 import { useSession } from "../../session/sessionContext";
 import { classNames } from "../../ui/styles/classNames";
+import GuideLink from "../guide/GuideLink";
 
 const PROFILE_PAGES = [
   { path: appPaths.profile(), labelKey: "profile.pages.account", end: true, administratorsOnly: false },
@@ -34,6 +35,7 @@ export default function ProfileLayout() {
             {t(page.labelKey)}
           </NavLink>
         ))}
+        <GuideLink className="app-nav-item ml-auto px-3 py-1.5 text-sm font-semibold" />
       </nav>
       <Outlet />
     </div>
