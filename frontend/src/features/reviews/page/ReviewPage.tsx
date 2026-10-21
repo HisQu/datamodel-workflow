@@ -174,8 +174,11 @@ export default function ReviewPage() {
           dispatch({ type: "technicalToggled" });
         },
         filter: () => {
+          // A closed outline opens first; its filter can take focus once it shows.
           setOutlineOpen(true);
-          filterInput.current?.focus();
+          requestAnimationFrame(() => {
+            filterInput.current?.focus();
+          });
         },
         toggleOutline: () => {
           setOutlineOpen(!outlineOpen);
