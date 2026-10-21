@@ -1,0 +1,60 @@
+{
+  "actions": {
+    "resume": "Resume",
+    "revoke": "Revoke",
+    "suspend": "Suspend"
+  },
+  "addKey": "Add key",
+  "allRoutes": "Every route",
+  "allowTrials": "Trial grants may use this key (never for KISSKI)",
+  "api": {
+    "anthropic": "Anthropic",
+    "gemini": "Gemini (billed Cloud project only)",
+    "openai": "OpenAI",
+    "openai_compatible": "OpenAI-compatible (such as KISSKI)"
+  },
+  "apiKey": "API key",
+  "baseUrl": "Base URL",
+  "budgetCalls": "Calls",
+  "budgetHelp": "Budgets count per calendar month. Leave a field empty for no limit.",
+  "budgetTokens": "Tokens",
+  "chooseUser": "Choose a person",
+  "expires": "Expires",
+  "expiresAt": "expires {{time}}",
+  "geminiBilledOnly": "Use a key of a Cloud project with billing. Free-tier keys may not serve other people; they belong in a person's own connector.",
+  "grantsTitle": "Who may use them",
+  "hostOffline": "DMW server offline",
+  "hostOnline": "DMW server online",
+  "intro": "API keys the server uses for people without a connector. Keys are encrypted and never shown again. Only the people you grant may use them, within their budget.",
+  "issueGrant": "Grant key use",
+  "keyDetails": "…{{hint}} · {{models}} models · added {{time}}",
+  "keyHelp": "The server checks the key with the provider before storing it. Revoking a key here does not revoke it at the provider.",
+  "keysTitle": "Keys",
+  "kind": "Kind",
+  "kinds": {
+    "standard": "Standard",
+    "trial": "Trial"
+  },
+  "noGrants": "No one may use the server's keys yet.",
+  "noKeys": "No keys yet.",
+  "noLimit": "no limit",
+  "offBody": "Server keys are off: {{reason}}. An operator sets the key-encryption key file and the GTA command in the server's configuration.",
+  "offTitle": "Server keys are off",
+  "provider": "Provider",
+  "revokeGrantConfirm": "Revoke this grant? The person's DMW server goes offline at once.",
+  "revokeKey": "Revoke",
+  "revokeKeyConfirm": "Revoke this key? Its stored copy is deleted at once. Revoke it at the provider too.",
+  "revoked": "Revoked",
+  "routeName": "Route name",
+  "standardOnly": "Standard grants only",
+  "states": {
+    "active": "Active",
+    "revoked": "Revoked",
+    "suspended": "Suspended"
+  },
+  "title": "Server keys",
+  "trialAllowed": "Trials allowed",
+  "trialHelp": "A trial lasts 14 days with a small budget unless you set others, and reaches only keys that allow trials.",
+  "usage": "{{period}}: {{calls}} of {{callLimit}} calls, {{tokens}} of {{tokenLimit}} tokens",
+  "user": "Person"
+}

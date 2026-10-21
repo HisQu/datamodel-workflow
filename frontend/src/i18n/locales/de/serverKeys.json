@@ -1,0 +1,60 @@
+{
+  "actions": {
+    "resume": "Fortsetzen",
+    "revoke": "Widerrufen",
+    "suspend": "Aussetzen"
+  },
+  "addKey": "Schlüssel hinzufügen",
+  "allRoutes": "Alle Routen",
+  "allowTrials": "Testzugänge dürfen diesen Schlüssel nutzen (nie für KISSKI)",
+  "api": {
+    "anthropic": "Anthropic",
+    "gemini": "Gemini (nur abgerechnetes Cloud-Projekt)",
+    "openai": "OpenAI",
+    "openai_compatible": "OpenAI-kompatibel (etwa KISSKI)"
+  },
+  "apiKey": "API-Schlüssel",
+  "baseUrl": "Basis-URL",
+  "budgetCalls": "Aufrufe",
+  "budgetHelp": "Budgets zählen je Kalendermonat. Ein leeres Feld heißt: keine Grenze.",
+  "budgetTokens": "Tokens",
+  "chooseUser": "Person wählen",
+  "expires": "Läuft ab",
+  "expiresAt": "läuft ab {{time}}",
+  "geminiBilledOnly": "Nutze einen Schlüssel eines Cloud-Projekts mit Abrechnung. Kostenlose Schlüssel dürfen nicht anderen dienen; sie gehören in den eigenen Connector einer Person.",
+  "grantsTitle": "Wer sie nutzen darf",
+  "hostOffline": "DMW-Server offline",
+  "hostOnline": "DMW-Server online",
+  "intro": "API-Schlüssel, die der Server für Personen ohne Connector nutzt. Schlüssel werden verschlüsselt und nie wieder angezeigt. Nur Personen mit Freigabe dürfen sie nutzen, im Rahmen ihres Budgets.",
+  "issueGrant": "Nutzung freigeben",
+  "keyDetails": "…{{hint}} · {{models}} Modelle · hinzugefügt {{time}}",
+  "keyHelp": "Der Server prüft den Schlüssel beim Anbieter, bevor er ihn speichert. Ein Widerruf hier widerruft ihn nicht beim Anbieter.",
+  "keysTitle": "Schlüssel",
+  "kind": "Art",
+  "kinds": {
+    "standard": "Standard",
+    "trial": "Testzugang"
+  },
+  "noGrants": "Noch darf niemand die Schlüssel des Servers nutzen.",
+  "noKeys": "Noch keine Schlüssel.",
+  "noLimit": "keine Grenze",
+  "offBody": "Serverschlüssel sind aus: {{reason}}. Die Betreiber setzen die Datei des Schlüsselverschlüsselungsschlüssels und den GTA-Befehl in der Serverkonfiguration.",
+  "offTitle": "Serverschlüssel sind aus",
+  "provider": "Anbieter",
+  "revokeGrantConfirm": "Diese Freigabe widerrufen? Der DMW-Server der Person geht sofort offline.",
+  "revokeKey": "Widerrufen",
+  "revokeKeyConfirm": "Diesen Schlüssel widerrufen? Die gespeicherte Kopie wird sofort gelöscht. Widerrufe ihn auch beim Anbieter.",
+  "revoked": "Widerrufen",
+  "routeName": "Routenname",
+  "standardOnly": "Nur Standardfreigaben",
+  "states": {
+    "active": "Aktiv",
+    "revoked": "Widerrufen",
+    "suspended": "Ausgesetzt"
+  },
+  "title": "Serverschlüssel",
+  "trialAllowed": "Testzugänge erlaubt",
+  "trialHelp": "Ein Testzugang gilt 14 Tage mit kleinem Budget, sofern du nichts anderes setzt, und erreicht nur Schlüssel, die Testzugänge erlauben.",
+  "usage": "{{period}}: {{calls}} von {{callLimit}} Aufrufen, {{tokens}} von {{tokenLimit}} Tokens",
+  "user": "Person"
+}
