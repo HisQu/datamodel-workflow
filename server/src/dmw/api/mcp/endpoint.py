@@ -3,8 +3,9 @@
 `POST <path>` takes one JSON-RPC message per request; requests are answered with
 `application/json`, notifications and responses with 202. `GET` and `DELETE` are 405:
 there is no server-initiated stream and no MCP session; every request carries its
-Thread-scoped bearer token. Protocol problems are JSON-RPC errors; tool failures are
-results with `isError` and the problem, so the agent can correct itself in the same turn.
+Thread-scoped bearer token. Protocol problems are JSON-RPC errors; tool failures,
+including arguments that do not match the tool's input schema, are results with
+`isError` and the problem, so the agent can correct itself in the same turn.
 Each tool call is recorded in the Thread's log by module C.
 """
 
@@ -214,11 +215,26 @@ async def _call_tool(  # noqa: PLR0913 - the facts of one call
     try:
         tool.validate(arguments)
     except ValidationError as error:
-        problems: list[JsonValue] = [
-            {"location": ".".join(str(part) for part in item["loc"]), "problem": item["msg"]}
+        # A tool error, not a protocol error: the agent reads it and corrects the call
+        # (MCP 2025-11-25, tools: input validation errors).
+        found = [
+            (".".join(str(part) for part in item["loc"]) or "arguments", item["msg"])
             for item in error.errors(include_input=False, include_url=False, include_context=False)
         ]
-        return _rpc_error(request_id, INVALID_PARAMS, "Arguments do not match the tool.", problems)
+        problems: list[JsonValue] = [
+            {"location": location, "problem": problem} for location, problem in found
+        ]
+        readable = "; ".join(f"{location}: {problem}" for location, problem in found)
+        return _tool_error(
+            request_id,
+            DmwError(
+                ErrorCode.REQUEST_VALIDATION_FAILED,
+                f"The arguments do not match the input schema of {tool.name} ({readable}). "
+                "Correct them and call the tool again.",
+                details={"problems": problems},
+                cause=error,
+            ),
+        )
     threads = resources.threads
     await threads.ensure_storage_ready()
     started_at = datetime.now(UTC)

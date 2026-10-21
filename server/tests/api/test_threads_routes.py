@@ -84,6 +84,16 @@ def _problem_code(result: dict[str, JsonValue]) -> object:
     return at(result, "structuredContent", "problem", "code")
 
 
+def _assert_wrong_arguments_are_a_tool_error(world: ApiWorld, token: str) -> None:
+    """Wrong arguments are a result the agent can read and correct, not a protocol error."""
+    malformed = _tool(world, token, "read_source_text", {"include_segments": "yes"})
+    assert _problem_code(malformed) == "request_validation_failed"
+    detail = str(at(malformed, "structuredContent", "problem", "detail"))
+    assert "read_source_text" in detail
+    assert "reference" in detail
+    assert "Correct them" in detail
+
+
 def _started_turn(world: ApiWorld, connector: WebSocketTestSession) -> dict[str, JsonValue]:
     attached = world.client.post(
         f"/api/threads/{world.thread_id}/attach",
@@ -204,6 +214,7 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
         assert _problem_code(not_allowed) == "tool_not_allowed"
         unknown = _rpc(world, token, "tools/call", {"name": "delete_everything", "arguments": {}})
         assert at(unknown, "error", "code") == -32602
+        _assert_wrong_arguments_are_a_tool_error(world, token)
 
         read = _tool(
             world, token, "read_source_text", {"reference": "1/1", "include_segments": True}

@@ -277,13 +277,17 @@ by the connector in the turn result, not here.
 ## Errors
 
 - **JSON-RPC errors** are for the protocol only: -32700 parse error, -32600 invalid request
-  (including batches), -32601 unknown method, -32602 invalid params (an unknown tool, or
-  arguments that fail the input schema), -32603 internal error with the request ID in
-  `data`.
+  (including batches), -32601 unknown method, -32602 invalid params (an unknown tool),
+  -32603 internal error with the request ID in `data`.
 - **Tool errors** are results with `isError: true`, so the agent sees them and can
   correct itself (the spec's intent). `structuredContent` is `{problem: ProblemDetails}`
-  (architecture §7) and the text is the same JSON. Codes: `no_active_turn`,
+  (architecture §7) and the text is the same JSON. Arguments that fail the tool's input
+  schema are a tool error too, as MCP 2025-11-25 recommends for input validation:
+  `request_validation_failed`, whose `detail` names the tool and each wrong argument in
+  plain words ("`reference`: Field required") and says to correct them and call again;
+  `details.problems` lists `{location, problem}` for each. Codes: `no_active_turn`,
   `tool_not_allowed`, `tool_call_limit_exceeded`, `rate_limited`, `permission_denied`,
+  `request_validation_failed`,
   `resource_not_found`, `content_version_conflict`, `rdf_syntax_invalid`,
   `definition_invalid`, `output_invalid`, `content_limit_exceeded`, `internal_error`.
 - **HTTP errors** before JSON-RPC: 401 (token), 403 (origin), 400 (protocol version,
