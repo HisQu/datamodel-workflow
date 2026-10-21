@@ -281,6 +281,105 @@ The existing `dmw-nrese:q79-fcd5122` has the same draft-check and classification
 (identical files at that commit) but 119 fewer commits; it was not measured.
 The harness removes its containers (names `dmw-h27-nrese-*`) when each arm ends.
 
+## AB-8: Measurement host run
+
+**Lane:** h31. **Fleet job:** `dmw-nrese-ab-37263eb9-h31-b` (priority 650, exploratory),
+13:32 to 13:38 on 2026-10-21. Johannes asked for one short run on a measurement host instead of
+the shared Windows PC. GraphDB is not part of it (no licence yet).
+
+**Host.** `office-pc` (`sus-ai`): Ryzen 9 5950X, 32 threads, 31 GiB, Ubuntu 24.04.4, kernel
+7.0.0-38, Docker 29.6.1, governor `powersave` (amd-pstate-epp, the administrators' setting).
+`khaleesi-wsl` was busy (its owner present, eight jobs queued) and has no Docker, which the
+harness needs for NRESE.
+
+**Conditions, from the job's manifests.** Nobody at the host: no RETREAT file at the start
+or the end. Load average 0.36 at the start of the run and 1.05 at the end, CPU 99 % idle in
+both snapshots. No other fleet job ran on the host meanwhile. The job was shareable, not
+exclusive, and CPUs were not pinned, so the host's quiet-window timing rules did not apply. The
+harness ran 71 s with `--repeats 3` (the PC run: 5).
+
+**What was built.**
+
+- NRESE `37263eb9`: a `git archive` of the paths its `Dockerfile` copies. Built on the host
+  as that Dockerfile does (release profile, fat LTO, `-C target-cpu=x86-64-v3`), with
+  `NRESE_BUILD_REVISION=37263eb9`: 180 s, rustc 1.98.1, `nrese-server` sha256 `42d4271f…`.
+- The image `dmw-h31-nrese:37263eb9` (`sha256:16673826cc54…`) is that binary on `ubuntu:24.04`
+  (the host's glibc), committed from a container. It has no console (the API does not use it),
+  runs as root and leaves no build cache.
+- The gate's binary of the same commit on that host was not reused, because it was built
+  without the revision.
+- The harness does not record the build id it reads, so this run does not show that the id
+  names the revision (N-4).
+- DMW: `55eaf144`, Python 3.13.13 by uv 0.11.11, from `uv.lock`. Its check engine includes
+  h29's `scm-int` rule, so DMW's arm is not the code the PC run measured (`c48eda4c`).
+
+**Answers.** All 21 cases ran on every arm; no arm failed. The answers are the PC run's,
+with h29's fix:
+
+- DMW is right on 5 of the 8 unsatisfiable-class fixtures (the intersection case is now
+  found); NRESE draft and repository are right on 8 of 8.
+- Only the repository route finds the DL-only inconsistency.
+- NRESE rejects `rg-model-with-taxonomy` by `dt-not-type`.
+- The draft lists every class of an inconsistent graph as unsatisfiable.
+- The inferred counts differ by the closure content AB-2 explains.
+
+**Cost next to the PC run.** Medians; wall and CPU in seconds, peak in MiB. "+ conv." adds
+the client's Turtle-to-N-Triples conversion.
+
+| Case | Side | Office wall | Office CPU | Office peak | PC wall | PC CPU | PC peak |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `rg-model` | DMW engine | 0.087 | 0.087 | 82 | 0.112 | 0.125 | 75 |
+| | NRESE draft call (+ conv.) | 0.018 (0.061) | 0.190 | 80 | 0.035 (0.110) | 0.126 | 71 |
+| | NRESE repository | 0.020 | 0.150 | 82 | 0.031 | 0.090 | 70 |
+| `library-process-graph` | DMW engine | 0.119 | 0.119 | 111 | 0.145 | 0.141 | 100 |
+| | NRESE draft call (+ conv.) | 0.022 (0.077) | 0.207 | 121 | 0.038 (0.153) | 0.124 | 79 |
+| | NRESE repository | 0.023 | 0.190 | 91 | 0.047 | 0.090 | 69 |
+| `rg-model-with-taxonomy` | DMW engine | 0.386 | 0.386 | 113 | 0.530 | 0.500 | 107 |
+| | NRESE draft call (+ conv.) | 0.042 (0.221) | 0.257 | 145 | 0.067 (0.31) | 0.200 | 123 |
+| | NRESE repository | rejected at load | | | rejected at load | | |
+| `closure-chain-100` | DMW engine | 0.439 | 0.439 | 111 | 0.560 | 0.562 | 101 |
+| | NRESE draft call | 0.025 | 0.280 | 98 | 0.033 | 0.122 | 77 |
+| | NRESE repository | 0.134 | 0.580 | 144 | 0.077 | 0.280 | 138 |
+| `closure-chain-250` | DMW engine | 3.878 | 3.878 | 275 | 6.356 | 6.094 | 234 |
+| | NRESE draft call | 0.096 | 0.630 | 159 | 0.106 | 0.290 | 131 |
+| | NRESE repository | 0.501 | 3.320 | 854 | 0.774 | 4.290 | 835 |
+
+On `closure-chain-250` DMW's phases were 1.66 s for the closure and 1.74 s for the
+unsatisfiable-class rules (PC: 2.28 s and 3.58 s). The NRESE draft took 0.094 s for reasoning
+and classification.
+
+**What changed.**
+
+- **The ratios hold.** At RG size both sides take under 0.12 s. With the conversion counted,
+  the draft call is slightly faster than DMW's engine (0.061 against 0.087 s on `rg-model`).
+  At 132 thousand closure triples DMW's engine is about 40 times slower than the draft call
+  (PC: 60). The conclusions of AB-4 stand.
+- **DMW is about 20 to 40 % faster here,** most on the large chain. Some of that may be the host
+  (Linux, a quiet machine) and some h29's changed rule step. With one run each, the two
+  causes can't be told apart.
+- **NRESE uses more CPU for the same wall time.** The draft call's CPU is 1.3 to 2.3 times the
+  PC's. On 32 threads its parallel load and classification spread wider. On a shared
+  low-RAM server that is the cost AB-4 names.
+- **Memory is about the same.** The repository route's peak on `closure-chain-250` is 854 MiB
+  (PC: 835), against 159 MiB for the draft call. N-6 stands.
+- Peaks are not comparable to the MiB: DMW's is the process's maximum RSS on Linux and its
+  peak working set on Windows.
+
+**Fleet notes for whoever runs it next.**
+
+- The fleet checks out only a job's first git input. A second git input gets neither a
+  checkout nor a `FLEET_INPUT_*` variable, so NRESE went as a `local` input.
+- `submit` refuses `pin_reason` as an unknown field, yet warns when a pinned job lacks one.
+- The coordinator restarted once while the job was queued. The job survived.
+
+**Summary of the measurement host run.**
+
+1. One short fleet job on office-pc: nobody present, load under 1.1, no other fleet job; NRESE `37263eb9` built there with its revision; DMW `55eaf144`; 21 cases, 3 repeats, no arm failed.
+2. The answers are the PC run's with h29's `scm-int` fix: DMW 5 of 8 unsatisfiable classes, NRESE 8 of 8; only `/classification` finds the DL-only inconsistency; `dt-not-type` rejects the taxonomy case.
+3. At RG size both sides reason in under 0.12 s. Counting the client's conversion, the draft call is slightly faster than DMW's engine (0.061 against 0.087 s on `rg-model`).
+4. At 132 thousand closure triples DMW takes 3.9 s (PC: 6.4) and the draft call 0.10 s, about 40 times faster. The repository route's peak is still 854 MiB, against 159 MiB for the draft call.
+5. NRESE's CPU per call rose 1.3 to 2.3 times on 32 threads; DMW's absolute speed-up can't be split between the host and h29's change.
+
 ## Summary for the NRESE agent
 
 1. Same triples through DMW's engine and NRESE `37263eb9` (image built from that commit): 3 real inputs (RG model, RG model plus taxonomy, DMW library graph), 18 fictional fixtures with known RL/DL answers, 21 cases, no arm failed.
