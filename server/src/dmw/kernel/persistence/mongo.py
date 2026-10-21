@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING, Final, final
 
-from pymongo import AsyncMongoClient, IndexModel, ReturnDocument
+from pymongo import AsyncMongoClient, IndexModel, ReturnDocument, pool_shared
 from pymongo.errors import (
     BulkWriteError,
     ConfigurationError,
@@ -18,10 +19,12 @@ from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError, ErrorCode
 from dmw.kernel.persistence.documents import InsertOutcome, TextIndexDefinition
 
 if TYPE_CHECKING:
+    import socket
     from collections.abc import AsyncIterator, Iterator, Sequence
 
     from pymongo.asynchronous.collection import AsyncCollection
     from pymongo.asynchronous.database import AsyncDatabase
+    from pymongo.pool_options import PoolOptions
 
     from dmw.kernel.config import MongoSettings
     from dmw.kernel.persistence.documents import (
@@ -36,6 +39,35 @@ type MongoDocument = dict[str, object]
 
 APPLICATION_NAME: Final = "dmw-server"
 """Shown in MongoDB's server logs and `currentOp`, to tell DMW's connections apart."""
+
+# PyMongo 4.19 catches OSError but leaks a raw socket if a monitor connect is cancelled.
+# Drain the attempt (bounded by connectTimeoutMS), close its result, then propagate
+# cancellation. Otherwise GC reports the leak much later in unrelated schema building.
+_driver_connect = pool_shared._async_create_connection  # noqa: SLF001 - driver compatibility
+
+
+async def cancellation_safe_connect(
+    address: tuple[str, int | None], options: PoolOptions
+) -> socket.socket:
+    pending = asyncio.create_task(_driver_connect(address, options))
+    try:
+        return await asyncio.shield(pending)
+    except asyncio.CancelledError:
+        try:
+            connected = await pending
+        except OSError:
+            # The driver closed the failed socket itself.
+            pass
+        else:
+            connected.close()
+        raise
+
+
+def install_connection_cleanup() -> None:
+    pool_shared._async_create_connection = cancellation_safe_connect  # noqa: SLF001
+
+
+install_connection_cleanup()
 
 
 @final
