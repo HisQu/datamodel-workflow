@@ -27,6 +27,16 @@ The existing server image copies only `src/` and installs the server wheel. The 
 copies the built web assets. Neither image loads seed data. The library accompanies the
 source package for the HTTP loader; it does not need to be baked into either image.
 
+## Mail is an installation setting
+
+The platform sends no mail by default (`accounts.email.sender = "none"`). Resend is
+optional and belongs to the installation: it brings its own Resend account, a sender
+address on a domain verified there, and its own key. `just mail-setup` writes these into
+the installation's git-ignored local configuration (the key is read with hidden input and
+never printed); `just mail-test <address>` checks them. No sender address or domain is
+built into the platform. Without mail, an administrator approves accounts whose email
+cannot be verified (components/accounts.md).
+
 ## Bare source-package setup
 
 Install Python 3.13, uv, Node.js 24+, npm, just and MongoDB 8. Extract the zip, then run

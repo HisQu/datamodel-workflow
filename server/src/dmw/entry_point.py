@@ -17,6 +17,7 @@ import uvicorn
 from dmw.api.application import create_app
 from dmw.kernel.config import (
     LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE,
+    EmailSenderKind,
     LoggingSettings,
     LogLevel,
     load_settings,
@@ -48,6 +49,14 @@ def main() -> int:
         return EXIT_CODE_CONFIGURATION_INVALID
 
     configure_logging(settings.logging)
+    _logger.info(
+        "Email sender: %s (%s)",
+        settings.accounts.email.sender.value,
+        "mail leaves the server"
+        if settings.accounts.email.sender is EmailSenderKind.RESEND
+        else "no mail is sent; administrators approve accounts",
+        extra=log_fields(setting="accounts.email.sender"),
+    )
     if not settings.accounts.session_cookie.secure:
         _logger.warning(
             "Session cookies are not marked secure, so browsers send them over plain HTTP. "

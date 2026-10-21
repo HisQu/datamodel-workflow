@@ -55,6 +55,9 @@ CONNECTOR_CONFIGURATION_SCHEMA: Final = (
 GTA_REQUIREMENT_PLACEHOLDER: Final = "{gta_requirement}"
 WORKSPACE_PLACEHOLDER: Final = "{workspace_directory}"
 WHEELS_PLACEHOLDER: Final = "{wheels_directory}"
+EMAIL_TABLE_HEADER: Final = "[accounts.email]"
+EMAIL_ENVIRONMENT_PREFIX: Final = "DMW_ACCOUNTS__EMAIL__"
+"""What `just mail-setup` writes (scripts/mail_setup.py); `configure-local` keeps it."""
 
 DOCKER_WEB_PORT: Final = 8080
 DATABASE_NAME: Final = "dmw"
@@ -186,11 +189,16 @@ def configure_local(mode: RunMode, ports: LocalPorts, claude_config_dir: str | N
     setup_token = _existing_setup_token() or secrets.token_urlsafe(SETUP_TOKEN_BYTES)
     credentials = _existing_mongo_credentials() or MongoCredentials.generate()
     origin = _app_origin(mode, ports)
+    mail_table = split_email_table(_read_text(SERVER_CONFIGURATION_FILE))[1]
+    mail_lines = email_environment_lines(_read_text(COMPOSE_ENVIRONMENT_FILE))
     _write(
         SERVER_CONFIGURATION_FILE,
-        _server_configuration(ports, setup_token, _existing_credentialed_mongo_url()),
+        _server_configuration(ports, setup_token, _existing_credentialed_mongo_url()) + mail_table,
     )
-    _write(COMPOSE_ENVIRONMENT_FILE, _compose_environment(setup_token, origin, credentials))
+    _write(
+        COMPOSE_ENVIRONMENT_FILE,
+        _compose_environment(setup_token, origin, credentials) + "".join(mail_lines),
+    )
     _write(MONGO_ENVIRONMENT_FILE, _mongo_environment(credentials))
     if claude_config_dir is None and CONNECTOR_CONFIGURATION_FILE.is_file():
         existing = tomllib.loads(CONNECTOR_CONFIGURATION_FILE.read_text(encoding="utf-8"))
@@ -214,10 +222,38 @@ def configure_local(mode: RunMode, ports: LocalPorts, claude_config_dir: str | N
     ):
         _say(f"  {written.name}")
     _say("MongoDB passwords for Path B are in mongo.env and compose.env (not shown).")
+    _say(f"\nMail: {_mail_status(mail_table)}. Optional: `just mail-setup` sends mail through Resend.")
     _say(f"\nThe app's address: {origin}")
     _say("Setup token for the first administrator (`just setup-token` shows it again):")
     _say(f"  {setup_token}")
     return 0
+
+
+def _read_text(path: Path) -> str:
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def split_email_table(text: str) -> tuple[str, str]:
+    """The server configuration without its `[accounts.email]` table, and that table (with
+    its comments, ending in a newline; empty if there is none)."""
+    lines = text.splitlines(keepends=True)
+    start = next((i for i, line in enumerate(lines) if line.strip() == EMAIL_TABLE_HEADER), None)
+    if start is None:
+        return text, ""
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("[")), len(lines))
+    return "".join(lines[:start] + lines[end:]), "\n" + "".join(lines[start:end]).rstrip() + "\n"
+
+
+def email_environment_lines(text: str) -> list[str]:
+    """The `DMW_ACCOUNTS__EMAIL__*` lines of a compose environment file."""
+    return [
+        line + "\n" for line in text.splitlines() if line.startswith(EMAIL_ENVIRONMENT_PREFIX)
+    ]
+
+
+def _mail_status(mail_table: str) -> str:
+    sender = tomllib.loads(mail_table).get("accounts", {}).get("email", {}).get("sender", "none")
+    return f"sender {sender}"
 
 
 def _app_origin(mode: RunMode, ports: LocalPorts) -> str:

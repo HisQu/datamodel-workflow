@@ -91,8 +91,33 @@ just open
 Open `http://127.0.0.1:5199`. Choose **Set up the first administrator** (German:
 **Erste Administration einrichten**), paste the token, use
 `ada.curator@example.invalid`, a fictional name and a password of at least 12 characters
-twice. No mail is sent. Switch the language selector to EN for the names below.
-Keep server and web running; `UV_NO_SYNC=1` avoids replacing a running server's launchers.
+twice. Until you do the next step, no mail is sent. Switch the language selector to EN for
+the names below. Keep server and web running; `UV_NO_SYNC=1` avoids replacing a running
+server's launchers.
+
+## 4a. Mail through Resend, as in v1
+
+Invitations, email verification and password resets send mail. HisQu's Resend account
+sends it, as in v1 (the domain `hisqu.de` is verified there). Mail is a setting of this
+installation, not of the platform: the platform default sends none.
+
+```powershell
+# Window 3. The prompt hides what you type; or set RESEND_API_KEY (v1's variable) first.
+just mail-setup --from-address "DMW <noreply@hisqu.de>" --installation-name "DMW at HisQu"
+# Stop and start `just server` (window 1); its first log lines name the active sender.
+just mail-test you@example.org
+```
+
+`just mail-setup` stores the key owner-only in `.local/dmw/dmw.local.toml` (and
+`compose.env` for Path B), never in a tracked file, and never prints it. Run it again to
+replace the key; `just mail-setup --off` switches back to no mail. `just configure-local`
+keeps these settings. `just mail-test` sends one mail through the configured sender and
+prints Resend's answer, such as "HTTP 403: The domain is not verified". Without a sender
+address the prompt asks for one.
+
+Without Resend (the fallback), nobody can verify an email, so an administrator opens
+**Pending accounts** and approves invited or registered accounts as they are. With Resend
+set up, a person must verify the email first, then an administrator approves.
 
 ## 5. Seed RG
 

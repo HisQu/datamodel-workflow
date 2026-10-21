@@ -268,7 +268,7 @@ Section `[accounts]` in `kernel/configuration_defaults.toml`; all values from th
 | `sign_up.approval` | `required` | `required`, `none`; applies to public and invited sign-ups |
 | `sign_up.notify_administrators` | `false` | mail opted-in active installation administrators when approval is required |
 | `email_token_lifetime_minutes` | 30 (v1) | 5 to 1440 |
-| `email.sender` | `none` | `none`, `resend` |
+| `email.sender` | `none` | `none`, `resend`; an installation switches it on with `just mail-setup` and checks it with `just mail-test` (distribution.md, "Mail is an installation setting"); the server logs the active sender at startup |
 | `email.from_address` · `email.installation_name` | `""` · `DMW` | `resend` needs a from address on its verified domain |
 | `email.resend_api_key` | `""` | secret; set in the environment only |
 | `email.resend_api_url` · `email.request_timeout_seconds` | `https://api.resend.com` · 10 | |

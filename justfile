@@ -45,6 +45,14 @@ install:
 configure-local path="native" claude_config_dir="":
     {{setup}} configure-local --mode {{path}} --web-port {{web_port}} --server-port {{server_port}} --mongo-port {{mongo_port}} {{ if claude_config_dir == "" { "" } else { "--claude-config-dir=" + quote(claude_config_dir) } }}
 
+# Send mail through Resend (hidden prompt for the key, or RESEND_API_KEY); `just mail-setup --off` switches it off.
+mail-setup *options:
+    uv run --project server python scripts/mail_setup.py setup {{options}}
+
+# Send one test mail through the configured sender and report Resend's answer.
+mail-test recipient:
+    uv run --project server python scripts/mail_setup.py test {{quote(recipient)}}
+
 # Print the setup token for the first administrator again.
 setup-token:
     {{setup}} setup-token

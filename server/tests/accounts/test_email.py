@@ -43,6 +43,7 @@ class _ResendStandIn(HTTPServer):
     def __init__(self, status: HTTPStatus) -> None:
         super().__init__(("127.0.0.1", 0), _Handler)
         self.status = status
+        self.answer = b'{"id":"fictional-email-id"}'
         self.requests: list[tuple[str, str | None, dict[str, object]]] = []
 
 
@@ -56,7 +57,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
         self.server.requests.append((self.path, self.headers.get("Authorization"), body))
-        answer = b'{"id":"fictional-email-id"}'
+        answer = self.server.answer
         self.send_response(self.server.status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(answer)))
@@ -149,6 +150,21 @@ async def test_resend_refusal_is_dependency_unavailable_without_the_key(
     assert raised.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
     assert raised.value.details["status"] == HTTPStatus.UNPROCESSABLE_ENTITY
     assert FICTIONAL_KEY not in str(raised.value)
+    assert FICTIONAL_KEY not in json.dumps(dict(raised.value.details))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("resend_stand_in", [HTTPStatus.FORBIDDEN], indirect=True)
+async def test_resend_refusal_names_what_resend_says_but_never_the_key(
+    resend_stand_in: _ResendStandIn,
+) -> None:
+    resend_stand_in.answer = json.dumps(
+        {"statusCode": 403, "message": f"The domain is not verified ({FICTIONAL_KEY})"}
+    ).encode()
+    with pytest.raises(DmwError) as raised:
+        await _resend(resend_stand_in).send(_rendered())
+    assert "HTTP 403: The domain is not verified" in raised.value.message
+    assert FICTIONAL_KEY not in raised.value.message
     assert FICTIONAL_KEY not in json.dumps(dict(raised.value.details))
 
 

@@ -20,6 +20,8 @@ if TYPE_CHECKING:
     from dmw.kernel.config import EmailSettings
 
 _ACCEPTED_STATUSES: Final = frozenset({200, 201, 202})
+_ERROR_BODY_LIMIT: Final = 4096
+_PROVIDER_MESSAGE_LIMIT: Final = 200
 
 
 @final
@@ -55,6 +57,7 @@ class ResendEmailSender:
         request.add_unredirected_header(
             "Authorization", f"Bearer {self._settings.resend_api_key.get_secret_value()}"
         )
+        provider_message = ""
         try:
             with urllib.request.urlopen(  # noqa: S310 - see above
                 request, timeout=self._settings.request_timeout_seconds
@@ -62,16 +65,32 @@ class ResendEmailSender:
                 status = int(response.status)
         except urllib.error.HTTPError as error:
             status = error.code
+            provider_message = self._provider_message(error)
         except (urllib.error.URLError, TimeoutError, OSError) as error:
             raise _failed(status=None, reason=type(error).__name__) from None
         if status not in _ACCEPTED_STATUSES:
-            raise _failed(status=status, reason="refused")
+            raise _failed(status=status, reason="refused", provider_message=provider_message)
+
+    def _provider_message(self, error: urllib.error.HTTPError) -> str:
+        """What Resend says about a refusal ("The domain is not verified"), short and
+        without the key, for the operator who has to fix it."""
+        try:
+            body = json.loads(error.read(_ERROR_BODY_LIMIT))
+            message = body["message"]
+        except (ValueError, KeyError, TypeError, OSError):
+            return ""
+        if not isinstance(message, str):
+            return ""
+        key = self._settings.resend_api_key.get_secret_value()
+        printable = "".join(character for character in message if character.isprintable())
+        return printable.replace(key, "[key]")[:_PROVIDER_MESSAGE_LIMIT]
 
 
-def _failed(*, status: int | None, reason: str) -> DmwError:
+def _failed(*, status: int | None, reason: str, provider_message: str = "") -> DmwError:
+    explanation = f"HTTP {status}: {provider_message}" if provider_message else f"HTTP {status}"
     return DmwError(
         ErrorCode.DEPENDENCY_UNAVAILABLE,
         "The mail service did not take the email"
-        + (f" (HTTP {status})." if status is not None else f" ({reason})."),
+        + (f" ({explanation})." if status is not None else f" ({reason})."),
         details={"dependency": "resend", "status": status, "reason": reason},
     )
