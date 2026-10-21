@@ -1,0 +1,84 @@
+# Web app shell: side columns and split view
+
+Status: built provisionally, awaiting acceptance (2026-10-21) · Owner: web app
+(`frontend/src/layout/`, `frontend/src/ui/layout/`) · Satisfies FR-UI-2 ("views …
+combinable and linked to each other"), NFR-1
+
+Johannes, on the curation page
+([verbatim](../sources/johannes-intent-2026-10-21.md#verbatim)): "I would like the right
+column as well as the left column be collapsable just like the left column on all the
+other pages -> and we need to be able to split view on all pages to have two pages at once
+by our choice so we can see for example the source or the ontology side by side with the
+decisions".
+
+This section covers the shell only. The pages keep their own layouts; the Reviews page's
+three panes are [curation-ui.md CU-1](curation-ui.md#cu-1--one-page-three-panes-outline-focus-context).
+
+## WA-1 · One collapsible-column mechanism
+
+- One hook keeps a column's open state in local storage under a stable key
+  (`useStoredOpen`). The left sidebar uses it (`dmw.sidebarOpen`), and so does every
+  collapsible column of a page (`dmw.columns.<page>.<column>`). State is per page kind,
+  not per record: closing the Reviews context column closes it on every review.
+- One component draws a page column (`CollapsibleColumn`). Open, it shows the column with a
+  collapse button in its corner. Closed, it leaves a narrow rail with an expand button and
+  the column's name, so the column is never lost. Both buttons are real buttons with
+  `aria-expanded` and `aria-controls`; their labels are in English and German.
+- The Reviews page uses it for the outline (left) and the context (right). The keys `[`
+  and `]` toggle them, beside the other review keys (CU-8). The focus pane takes the room.
+- No other page has a side column today. The Thread page's "beside" pane (`?beside=`) is a
+  resizable split of its own and stays as it is.
+
+## WA-2 · Split view: a second page beside the first
+
+```
+┌ top bar: sections · project · [split view] [swap] ───────────────────────────────┐
+├ sidebar ┬──────── main page (the route) ─────────┬┬──── side page (a route) ──────┤
+│         │ e.g. /reviews/<change set>?unit=…       ││ sections · own sidebar          │
+│         │                                         ││ e.g. /sources/<document>        │
+└─────────┴─────────────────────────────────────────┴┴────────────────────────────────┘
+                                               divider: drag or arrow keys
+```
+
+- **Address.** The main page is the address as before. The side page is the query parameter
+  `split`, holding a path of the app (`/reviews/abc?unit=t1&split=%2Fsources%2Fdoc1`). So
+  a split layout can be linked, bookmarked and survives reload. Only same-app paths are
+  accepted (`/…`, never `//…` or a scheme); a `split` inside `split` is dropped.
+- **Two real routes.** The side page is the same app in a same-origin frame, opened on that
+  path. It has its own navigation (the sections and its own sidebar) and its own back
+  history; pages, their keys, dialogs and unsaved-draft guards behave exactly as in a tab
+  of their own. The frame has no project picker, language, theme or profile controls: it
+  follows the main page's project, language and theme.
+- **Keeping the address current.** The side page tells the main page its path with
+  `postMessage` (same origin only, checked on both ends); the main page writes it into
+  `split` without a new history entry. Pages that rewrite their own query (the Reviews
+  unit, for example) drop `split`; the shell puts it back.
+- **Controls.** The top bar's split button opens the side page (Sources; Ontology when the
+  main page is Sources) and closes it again. The side page's own sections choose what it
+  shows. Swap exchanges the two pages. The divider is the shared resizable divider: drag it
+  or use the arrow keys, Home and End; its position is kept in local storage.
+- **Narrow screens.** Below 1024 px only the main page shows, and the split controls hide.
+  The address keeps `split`, so a wider window shows the side page again.
+- **Framing.** The built app's headers allow framing by its own origin only
+  (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`); other sites still cannot frame
+  it. The API keeps `DENY`.
+
+**Why a frame and not a second router in the same page.** React Router has one router per
+page; a second needs its internal contexts reset, and fixed overlays, window-wide keys
+(the Reviews page listens on `window`) and full-height layouts would leak between the
+panes. A frame isolates all of that with standard browser behaviour. It costs a second
+copy of the app in memory and a second live connection while the split is open.
+
+## WA-3 · A tool that needs the PC owner's approval
+
+A tool version runs on a PC only after its owner approves it there (security review H-1).
+The connector then refuses the turn with `tool_consent_required`; the step's block in the
+Thread used to show only the generic "HTTP 403" text. Now it says:
+
+- which tool and version (the tool item and its version, from the step's request);
+- that the PC owner approves it once, on that PC, in a terminal;
+- the commands, as in [Morning approvals](../demo/rg/README.md#morning-approvals):
+  `just connector-approve-tool`, or `node connector/dist/cli/main.js tools approve --server
+  <origin> --config <config>`, with each copied by one click;
+- a **Retry step** button for whoever may run steps in a live Thread with no turn open.
+  It requests the step again; it never approves anything. Approval stays on the PC.
