@@ -29,6 +29,12 @@ May be empty.
 
 {review_comment}
 
+## Modelling plan
+
+If a plan was made, follow it unless the evidence says otherwise, and say where you depart from it; `(none)` means no plan was made.
+
+{plan}
+
 ## Similar examples
 
 Use these as modelling examples; their facts are not evidence about this entry.

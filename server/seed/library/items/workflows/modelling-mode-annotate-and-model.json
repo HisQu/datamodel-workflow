@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Develop the data model from one entry: annotate it, review the annotations, find term candidates, select similar examples, propose the model change, and run the checks.",
+  "description": "Develop the data model from one entry: annotate and review it, find term candidates and similar examples, optionally plan, propose the model change, run the checks, optionally assess.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28ba8305c95a",
@@ -65,6 +65,30 @@
         "review_comment": {
           "from_step": "review_annotations",
           "part": "comment"
+        }
+      },
+      "key": "plan",
+      "role": "main",
+      "start": "on_request",
+      "step": "01a15be0-160b-72ba-b0a9-ed5d8a1f13bd@c99c6157eaf49c5bf3989213b51f98d08c86e9d8"
+    },
+    {
+      "input_bindings": {
+        "annotations": {
+          "from_step": "review_annotations",
+          "part": "result"
+        },
+        "candidates": {
+          "from_step": "find_term_candidates",
+          "part": "candidates"
+        },
+        "plan": {
+          "from_step": "plan",
+          "part": "answer"
+        },
+        "review_comment": {
+          "from_step": "review_annotations",
+          "part": "comment"
         },
         "similar": {
           "from_step": "similar_examples",
@@ -74,7 +98,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@5318222c84d7db5876f12388fbeec99ae334b5e4"
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@65c536b22f917c078bc191228f1d00cebbd5265a"
     },
     {
       "input_bindings": {
@@ -87,6 +111,26 @@
       "role": "main",
       "start": "automatic",
       "step": "01a15806-d722-75c5-a78e-28b99d10f224@08ca54ad9ad2330ef8997e319741ea0c7bf64b72"
+    },
+    {
+      "input_bindings": {
+        "annotations": {
+          "from_step": "review_annotations",
+          "part": "result"
+        },
+        "change_set": {
+          "from_step": "propose",
+          "part": "result"
+        },
+        "report": {
+          "from_step": "check",
+          "part": "report"
+        }
+      },
+      "key": "assess",
+      "role": "main",
+      "start": "on_request",
+      "step": "01a15be0-160c-76ad-bcb2-a7ae9e7d5beb@622b4237bf760240c17f23ac4b581f437bdc44de"
     },
     {
       "input_bindings": {},

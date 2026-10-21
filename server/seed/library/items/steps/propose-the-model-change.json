@@ -25,6 +25,12 @@
       ],
       "required": true
     },
+    "plan": {
+      "accepts": [
+        "text"
+      ],
+      "required": false
+    },
     "review_comment": {
       "accepts": [
         "text"
@@ -96,6 +102,10 @@
       },
       "source": "selector"
     },
+    "plan": {
+      "input": "plan",
+      "source": "input"
+    },
     "questions": {
       "selector": {
         "include_sparql": false,
@@ -110,7 +120,7 @@
       "source": "input"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@1c4ac3b98a5613ff5d19a3d4518a9facc368ab3a",
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@fe52f67607df296b13c238fc5259a14fac91cab6",
   "requirements": [
     {
       "capability": "text",

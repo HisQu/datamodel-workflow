@@ -40,6 +40,39 @@ Checks pass; the only findings are two warnings that were there before (PS-6 on 
 version, PS-13 on the import Workflow). The candidates are the project's few-shot examples
 tagged `modelling`, through `few_shot_examples@1` (at most 20, RGC-31).
 
+## 2. Optional plan and assessment steps (v1 D7, D13)
+
+v1's OPA planned a model before writing it (the designer stage, modes STRICT and SUGGEST in
+`legacy/pipelines/OPA/src/opa/create_prompt.py`, `_section_mode_rules`), and the refactor had
+an AI review of the result (`ai_review.py`). Codex proposed two change sets in the library
+(Threads "v1 parity 2" and "2b"), merged after the curator's audit:
+
+- **"Plan the model change: STRICT prompt (v1 D7)":** the prompt "Plan the model change" in
+  STRICT mode (existing terms only; the closest term, justified, where none fits exactly).
+  It is a change set of its own because a seed keeps each change set's merged versions only,
+  and both versions must survive a fresh seed.
+- **"Optional plan and assessment steps in modelling mode (v1 D7, D13)":** the same prompt's
+  SUGGEST version, which stays current (new terms only where no existing term fits, in two
+  sections, additions this entry needs and foundational gaps, as v1); the agent step "Plan
+  the model change" (annotations, the reviewer's comment and the term candidates → a plan
+  as text, skill `ontology-lookup`, read tools only); the prompt and agent step "Assess the
+  result" (change set, check report, annotations → an assessment as text, the read tools
+  and `run_checks`); new versions of the propose prompt and step with an optional `plan`
+  input; and the modelling Workflow with `plan` (`on_request`) before `propose` and `assess`
+  (`on_request`) right after `check`.
+
+To run in STRICT mode, a curator proposes a version of the plan step that pins the prompt's
+earlier version (the step's description says so). The curator removed two repeated
+sentences and a "change set description" slip from the SUGGEST prompt and restored the
+Workflow's description to name every stage.
+
+**Limits.** "Assess the result" cannot read the open change set: every read tool shows the
+Thread's bound content version (RGC-5, `read_change_set` on the roadmap). It runs in the
+proposing step's Thread session, so it works from the proposal it made and the check report,
+and its prompt tells it to say what it could not see. The plan, assess and propose prompts
+each state the alignment rules; moving them into one bundled reference of `ontology-lookup`
+is a follow-up, so they cannot drift apart.
+
 ## 4. Trigger coverage over the bound corpus (v1 B5)
 
 v1 checked the guideline's trigger phrases against the corpus (`check_rg_local.py`). The
