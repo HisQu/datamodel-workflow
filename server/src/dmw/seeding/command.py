@@ -2,9 +2,9 @@
 
     uv run dmw-seed-processes --project demo --email ada@example.invalid
     uv run dmw-seed-processes --project reports --email ada@example.invalid \
-        --seed-directory seed/annual-reports [--with-prepared]
-    uv run dmw-seed-processes --project RG --email ada@example.invalid \
-        --seed-directory seed/rg --corpus-documents ../.local/rg-import/sample.jsonl
+        --seed-directory /path/to/project [--with-prepared]
+    uv run dmw-seed-processes --project texts --email ada@example.invalid \
+        --seed-directory seed/texts --corpus-documents ../.local/text-import/sample.jsonl
 
 The server must be running. The password is asked for, or read from standard input with
 `--password-stdin`; it is never taken from an argument or the environment.

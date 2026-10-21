@@ -105,7 +105,8 @@ def version_metadata_quads(release: DatasetRelease) -> list[Quad]:
     add(graph, DCTERMS["isPartOf"], iris.project(ProjectId.parse(release.project_id)))
     if release.number > 1:
         add(graph, PROV["wasRevisionOf"], iris.dataset_version(dataset_id, release.number - 1))
-    add(graph, DCTERMS["conformsTo"], Iri(release.mapping.core_ontology.version_iri))
+    if release.mapping.core_ontology is not None:
+        add(graph, DCTERMS["conformsTo"], Iri(release.mapping.core_ontology.version_iri))
     add(graph, iris.term("provenanceMapping"), Literal(release.mapping.mapping_version))
     for member in release.members:
         source = ThreadEntryRef.parse(member.extraction)

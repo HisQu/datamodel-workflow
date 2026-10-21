@@ -2,7 +2,7 @@
 `saved_runs` folder (saved_runs.py).
 
     uv run dmw-saved-run-export --thread <thread id> --email ada@example.invalid \
-        --to seed/rg/rg-derived/saved-runs/02-annotate-and-model.json \
+        --to seed/example/saved-runs/02-annotate-and-model.json \
         [--after-change-set <change set id> …]
 
 `--after-change-set` names change sets merged before the run that it needs, such as a

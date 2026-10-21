@@ -36,8 +36,8 @@ if TYPE_CHECKING:
 
 _OPEN_STATE: Final = "open"
 CORPUS_IMPORT_CHUNK_DOCUMENTS: Final = 2000
-"""About 50 s of server time each where Git objects are synced to disk (RG measurement,
-docs/demo/rg/README.md); the client waits 120 s."""
+"""A batch took about 50 s in a local rehearsal, syncing Git objects to disk.
+The client waits 120 s."""
 
 
 @dataclass(frozen=True, slots=True)

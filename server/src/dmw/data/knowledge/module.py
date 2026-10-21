@@ -65,6 +65,10 @@ def build_knowledge_data(
         records=records,
         store=store,
         mapping=mapping,
+        project_mappings={
+            project_id: load_provenance_mapping(str(file))
+            for project_id, file in knowledge.project_provenance_mapping_files.items()
+        },
         iris=iris,
         policy=KnowledgePolicy(
             maximum_listed_extractions=knowledge.maximum_listed_extractions,

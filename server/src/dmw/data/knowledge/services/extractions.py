@@ -59,7 +59,7 @@ class Extractions:
         record = ExtractionRecord(
             facts=facts,
             state=CurationState.PROPOSED,
-            digests=graphs.digests(context.mapping),
+            digests=graphs.digests(context.mapping_for(facts.project_id)),
             recorded_at=context.now(),
             decisions=(),
         )
@@ -144,7 +144,9 @@ class Extractions:
                 )
 
     def _graphs(self, facts: ExtractionFacts) -> ExtractionGraphs:
-        return extraction_graphs(facts, self._context.mapping, self._context.iris)
+        return extraction_graphs(
+            facts, self._context.mapping_for(facts.project_id), self._context.iris
+        )
 
     def _graph_quads(
         self, source: ThreadEntryRef, graphs: ExtractionGraphs

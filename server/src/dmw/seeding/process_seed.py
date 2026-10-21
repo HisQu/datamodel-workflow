@@ -1,4 +1,4 @@
-"""A seed on disk (`server/seed/processes`, `server/seed/annual-reports`): item files in
+"""A seed on disk (a project package outside platform source): item files in
 `items/`, one folder per item kind, an optional second layer in `prepared/` in the same
 layout, and an optional corpus with its segmentation (seed/processes/README.md, "Folder
 layout"; build plan M2-B4).
@@ -12,7 +12,7 @@ the seed, such as a corpus whose text may not be committed, are named at load ti
 An optional `seed.json` (`SeedManifest`) names the folders whose item files make up the
 `items/` layer, so a seed can keep files under separate terms in a folder of their own, and
 a folder of saved runs: finished example Threads, imported after the items (saved_runs.py):
-`{"items": ["items", "rg-derived/items"], "saved_runs": "rg-derived/saved-runs"}`. A saved
+`{"items": ["items", "project-data/items"], "saved_runs": "project-data/saved-runs"}`. A saved
 runs folder may also hold change set histories (curator change sets made outside a
 Thread), replayed in file-name order with the runs.
 
@@ -70,8 +70,8 @@ CORPUS_DIRECTORY: Final = "corpus"
 CORPUS_DOCUMENTS_FILE: Final = "documents.jsonl"
 CORPUS_SEGMENTATION_FILE: Final = "segmentation.json"
 CORPUS_DESCRIPTION_FILE: Final = "corpus.json"
-"""`{"name": …}`; without it the corpus has the MVP 1 seed's name."""
-CORPUS_NAME: Final = "Fictional register of Valdoria"
+"""`{"name": …}`; without it the corpus has a neutral name."""
+CORPUS_NAME: Final = "Corpus"
 SEED_MANIFEST_FILE: Final = "seed.json"
 HISTORY_DIRECTORY: Final = "history"
 """Where `dmw-seed-export --with-history` writes; `seed.json` names it as `history`."""

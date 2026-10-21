@@ -9,9 +9,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
+import pytest
 
 from dmw.data import ExtractionFacts, KnowledgeIris, load_provenance_mapping
-from dmw.data.knowledge.graphs.packages import extraction_graphs
+from dmw.data.knowledge.graphs.packages import extraction_graphs, package_quads
+from dmw.data.knowledge.model.datasets import DatasetMetadata, DatasetRelease
 from dmw.kernel.ids import UserId
 from dmw.kernel.rdf import Iri, Literal, canonical_n_quads
 from dmw.kernel.rdf_vocabularies import OA, PROV, RDF_TYPE, XSD_NON_NEGATIVE_INTEGER
@@ -106,10 +108,12 @@ def test_a_review_revises_the_reviewed_result_and_names_its_reviewer() -> None:
 def test_the_core_terms_come_from_the_mapping_file(tmp_path: Path) -> None:
     shipped = Path(__file__).parents[3] / "src/dmw/data/knowledge/graphs/provenance-mapping.toml"
     other = shipped.read_text(encoding="utf-8").replace(
-        "https://hisqu.de/fco#ExtractedContent", "https://example.invalid/other#Claim"
+        "http://www.w3.org/ns/prov#Entity", "https://example.invalid/other#Claim"
     )
     mapping_file = tmp_path / "mapping.toml"
-    mapping_file.write_text(other.replace("dmw-provenance@2", "fictional-mapping@1"), "utf-8")
+    mapping_file.write_text(
+        other.replace("dmw-standard-provenance@1", "fictional-mapping@1"), "utf-8"
+    )
     mapping = load_provenance_mapping(str(mapping_file))
 
     assertion = extraction_graphs(fictional.agent_facts(), mapping, IRIS).assertion
@@ -120,13 +124,25 @@ def test_the_core_terms_come_from_the_mapping_file(tmp_path: Path) -> None:
     assert mapping.digest != MAPPING.digest
 
 
-def test_the_shipped_mapping_annotates_with_fco_without_making_factoids() -> None:
+def test_the_shipped_mapping_has_no_project_ontology() -> None:
+    assert MAPPING.mapping_version == "dmw-standard-provenance@1"
+    assert MAPPING.core_ontology is None
+    assertion = extraction_graphs(fictional.agent_facts(), MAPPING, IRIS).assertion
+    assert PROV["Entity"] in {quad.object for quad in assertion if quad.predicate == RDF_TYPE}
+    assert b"hisqu.de" not in canonical_n_quads(assertion)
+
+
+def test_the_rg_project_mapping_annotates_with_fco_without_making_factoids() -> None:
     """dmw-provenance@2 (OMQ-2 (b)): fco:hasSource has domain fco:Factoid, so the
     annotations link their span with its parent prov:wasDerivedFrom instead."""
-    assertion = extraction_graphs(fictional.agent_facts(), MAPPING, IRIS).assertion
+    mapping = load_provenance_mapping(
+        str(Path(__file__).parents[3] / "seed/rg/provenance-mapping.toml")
+    )
+    assertion = extraction_graphs(fictional.agent_facts(), mapping, IRIS).assertion
 
-    assert MAPPING.mapping_version == "dmw-provenance@2"
-    assert MAPPING.core_ontology.version_iri == "https://hisqu.de/fco/0.7.0"
+    assert mapping.mapping_version == "dmw-provenance@2"
+    assert mapping.core_ontology is not None
+    assert mapping.core_ontology.version_iri == "https://hisqu.de/fco/0.7.0"
     types = {quad.object for quad in assertion if quad.predicate == RDF_TYPE}
     assert {Iri("https://hisqu.de/fco#ExtractedContent"), Iri("https://hisqu.de/fco#Fragment")} <= (
         types
@@ -149,3 +165,40 @@ def test_the_graphs_parse_as_rdf_with_no_blank_nodes() -> None:
         for quad in store
         for term in (quad.subject, quad.object)
     )
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_legacy_dataset_releases_keep_their_mapping_and_bytes(version: int) -> None:
+    mapping = load_provenance_mapping(
+        str(Path(__file__).parents[3] / "seed/rg/provenance-mapping.toml")
+    )
+    old = mapping.model_dump(mode="json")
+    if version == 1:
+        old["mapping_version"] = "dmw-provenance@1"
+        old["core_ontology"]["version_iri"] = "https://hisqu.de/ontology/0.1.0"
+        old["terms"] = {
+            "assertion_class": "https://hisqu.de/ontology#Assertion",
+            "source_property": "https://hisqu.de/ontology#hasSource",
+            "fragment_class": "https://hisqu.de/ontology#Fragment",
+        }
+    mapping = type(mapping).model_validate(old)
+    release = DatasetRelease(
+        dataset_id=fictional.PROJECT,
+        project_id=fictional.PROJECT,
+        number=1,
+        metadata=DatasetMetadata(
+            title="Fictional release", description="", licence="CC-BY-4.0", keywords=()
+        ),
+        members=(),
+        decisions=(),
+        mapping=mapping,
+        iri_base=IRIS.base.value,
+        created_by=fictional.HOST,
+        created_at=fictional.AT,
+    )
+    stored = DatasetRelease.model_validate_json(release.model_dump_json())
+    before = canonical_n_quads(package_quads(release, [fictional.agent_facts()]))
+    after = canonical_n_quads(package_quads(stored, [fictional.agent_facts()]))
+    assert before == after
+    assert stored.mapping.model_dump(mode="json") == old
+    assert stored.mapping.mapping_version != MAPPING.mapping_version

@@ -441,9 +441,10 @@ maximum_concurrent_runs = 1
 # The Oxigraph store of every extraction result's graphs; rebuilt from the records when
 # missing. Relative paths are relative to the server's working directory.
 store_directory = "data/knowledge-store"
-# The provenance mapping onto the core ontology (K-3). Empty: the mapping shipped with the
-# server (dmw-provenance@2: FCO 0.7.0, HisQu/Ontology-Development at d084bada).
+# Default provenance mapping (K-3). Empty: neutral Web Annotation and PROV-O.
 provenance_mapping_file = ""
+# Project ID -> project-owned mapping file. Paths are relative to the server directory.
+project_provenance_mapping_files = {}
 # Largest page of extraction results one request returns.
 maximum_listed_extractions = 500
 # Extraction results one dataset version may hold, and quads its package may have.

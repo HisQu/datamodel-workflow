@@ -6,8 +6,8 @@ vocabulary, the artifact that holds it, and the properties that hold its trigger
 
     {"description": "…",
      "vocabularies": [{"name": "Historians' taxonomy", "artifact": "<item id>",
-                       "path": "rg/taxonomy.ttl", "sha256": "<64 hex>",
-                       "trigger_properties": ["https://…#stringInRG"]}]}
+                       "path": "vocabulary/taxonomy.ttl", "sha256": "<64 hex>",
+                       "trigger_properties": ["https://…#sourceForm"]}]}
 
 `path` and `sha256` name the same file in a host's workspace, for tools that cannot take
 the artifact inline (campaign finding RGC-14). Checks read the artifact: a Markdown

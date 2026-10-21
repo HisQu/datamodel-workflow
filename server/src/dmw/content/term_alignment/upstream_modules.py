@@ -1,4 +1,4 @@
-"""Ontology modules pinned to an upstream file (checks.md TA-2; the RG ontology move's OM-P-2
+"""Ontology modules pinned to an upstream file (checks.md TA-2; upstream imports, OM-P-2
 and OMQ-8, built provisionally 2026-10-20, awaiting Johannes).
 
 A project that builds on another team's ontology adds each of its files as a module item,
@@ -7,7 +7,7 @@ unchanged, and records where it came from in an `artifact` of schema
 
     {"description": "…",
      "modules": [{"module": "<item id>", "repository": "https://github.com/…",
-                  "commit": "<40 hex>", "path": "src/ontology/fco.ttl",
+                  "commit": "<40 hex>", "path": "src/ontology/core.ttl",
                   "sha256": "<64 hex>", "licence": "CC BY 4.0"}]}
 
 `sha256` is the upstream file's, as UTF-8 with CRLF and CR normalised to LF, like a

@@ -4,6 +4,10 @@ This seed sets up a project on the **Repertorium Germanicum** (RG): the real cor
 real artifacts, the RG process campaign's results, and the DMW library pinned for every
 process item. The walkthrough is [docs/demo/rg/README.md](../../../docs/demo/rg/README.md).
 
+The project's FCO provenance mapping is `provenance-mapping.toml`. Bind it to this
+project's ID in the server configuration before recording new results; the platform
+default is neutral. See [project loading](../../../docs/distribution.md#load-rg-separately).
+
 **The project is its data and its bindings, nothing else** (ADR-0021,
 [process-governance.md](../../../docs/components/process-governance.md) PG-5). The
 Workflows, steps, prompts, tools and skills are the library's

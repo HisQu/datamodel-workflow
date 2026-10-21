@@ -1,7 +1,7 @@
 import type { PermissionProfileConfiguration } from "../../config/generated/connectorConfiguration.js";
 
 /**
- * Codex's own tools, held to the turn's permission profile (found in the RG campaign,
+ * Codex's own tools, held to the turn's permission profile (found in a process campaign,
  * 2026-10-20). Codex does not ask `session/request_permission` before a command that its
  * sandbox allows: in `read-only` mode it read the user's repository and ran Python while
  * the profile said `read`, `execute` = deny. With the user's profile it also brings its

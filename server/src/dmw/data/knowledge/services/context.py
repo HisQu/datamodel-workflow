@@ -72,6 +72,10 @@ class KnowledgeContext:
     store: KnowledgeGraphStore
     mapping: ProvenanceMapping
     """The mapping in force for new results and versions."""
+    project_mappings: dict[str, ProvenanceMapping]
     iris: KnowledgeIris
     policy: KnowledgePolicy
     now: Callable[[], datetime]
+
+    def mapping_for(self, project_id: str) -> ProvenanceMapping:
+        return self.project_mappings.get(project_id, self.mapping)

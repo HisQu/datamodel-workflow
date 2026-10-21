@@ -4,8 +4,8 @@
 An `artifact` of schema `dmw-term-properties/1` (`application/json`) maps a role to the
 annotation properties that play it, for example:
 
-    {"roles": {"trigger": ["https://hisqu.de/ontology#stringInRG",
-                           "https://hisqu.de/ontology#stringInRGX"],
+    {"roles": {"trigger": ["https://example.invalid/terms#sourceForm",
+                           "https://example.invalid/terms#alternateForm"],
                "example": ["http://www.w3.org/2004/02/skos/core#example"]}}
 
 Role names are the reading tool's or step's business; DMW only checks the shape. An

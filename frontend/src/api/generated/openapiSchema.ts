@@ -6965,7 +6965,7 @@ export interface components {
         ProvenanceMapping: {
             /** Mapping Version */
             mapping_version: string;
-            core_ontology: components["schemas"]["CoreOntology"];
+            core_ontology?: components["schemas"]["CoreOntology"] | null;
             terms: components["schemas"]["CoreTerms"];
         };
         /**

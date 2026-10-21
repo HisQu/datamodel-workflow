@@ -96,6 +96,11 @@ Keep server and web running; `UV_NO_SYNC=1` avoids replacing a running server's 
 
 ## 5. Seed RG
 
+The install itself is empty. This separate step loads the library first, then the RG
+project package. Before recording new results, bind the printed project ID to RG's
+provenance mapping and restart the server; see
+[project loading](../../distribution.md#load-rg-separately).
+
 ```powershell
 $env:UV_NO_SYNC = "1"
 just seed-rg ada.curator@example.invalid

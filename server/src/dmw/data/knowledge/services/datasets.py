@@ -117,7 +117,7 @@ class Datasets:
             metadata=dataset.metadata,
             members=tuple(_member(record) for record in records),
             decisions=tuple(_acceptance(record) for record in records),
-            mapping=context.mapping,
+            mapping=context.mapping_for(dataset.project_id),
             iri_base=context.iris.base.value,
             created_by=str(actor),
             created_at=context.now(),

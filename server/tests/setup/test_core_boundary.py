@@ -54,3 +54,23 @@ def test_a_named_library_model_or_import_is_refused(guard: ModuleType, tmp_path:
         ("connector/src/model.ts", 1),
     ]
     assert guard.main(["--root", str(tmp_path)]) == 1
+
+
+@pytest.mark.parametrize(
+    "name", ["FCO", "https://hisqu.de/ontology#Thing", "RG", "dmw-text-corpus", "annual-reports"]
+)
+def test_project_names_stay_in_project_packages(
+    guard: ModuleType, tmp_path: Path, name: str
+) -> None:
+    _write(tmp_path, "server/src/dmw/example.ttl", f"<{name}> a <urn:example:Term> .\n")
+    _write(tmp_path, "projects/example/items/data.ttl", name)
+    found = guard.violations(tmp_path, guard.Rules.read(guard.RULES_FILE))
+    assert len(found) == 1
+    assert found[0].path.as_posix() == "server/src/dmw/example.ttl"
+
+
+def test_project_folder_names_are_also_refused(guard: ModuleType, tmp_path: Path) -> None:
+    _write(tmp_path, "frontend/src/features/rg/example.ts", "export const x = 1;\n")
+    found = guard.violations(tmp_path, guard.Rules.read(guard.RULES_FILE))
+    assert len(found) == 1
+    assert found[0].found == "rg"

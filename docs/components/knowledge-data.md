@@ -102,13 +102,13 @@ blank nodes, so the serialisation is canonical without a blank-node algorithm.
 recorded order):
 
 ```turtle
-<…/annotations/k> a oa:Annotation, fco:ExtractedContent ;   # core: assertion_class
+<…/annotations/k> a oa:Annotation, prov:Entity ;   # core: assertion_class
     oa:motivatedBy oa:classifying ;
     oa:hasBody <label IRI>, <each linked ontology term> ;
     oa:hasTarget <…/annotations/k/target> ;
     prov:wasDerivedFrom <…/annotations/k/target> ;      # core: source_property
     rdfs:comment "note" .                               # only when not empty
-<…/annotations/k/target> a oa:SpecificResource, fco:Fragment ;  # core: fragment_class
+<…/annotations/k/target> a oa:SpecificResource, prov:Entity ;  # core: fragment_class
     oa:hasSource <segment version IRI> ;
     oa:hasSelector <…/target/position>, <…/target/quote> .
 <…/target/position> a oa:TextPositionSelector ; oa:start 12 ; oa:end 30 .
@@ -141,24 +141,36 @@ action, never approval inferred from generation",
 Curation decisions are recorded later and so live in the dataset version's graph (K-5),
 which keeps both extraction graphs immutable.
 
-**Mapping.** The core-ontology terms (`assertion_class`, `source_property`,
-`fragment_class`) and the core ontology's identity come from a versioned mapping file
-(`data.knowledge.provenance_mapping_file`; empty: `provenance-mapping.toml` shipped next to
-the code). The shipped mapping is `dmw-provenance@2` (2026-10-20): FCO 0.7.0 of Daniel
-Motz's stack, branch `rgo-0.5.0-rg-vi-02029` of `HisQu/Ontology-Development` at commit
-`d084badac5d580a3077d4bf033b3ecd6d304f35c` (version IRI `https://hisqu.de/fco/0.7.0`), the
-base of the RG path ([ontology-move.md](../demo/rg/ontology-move.md)). Its terms are
-`fco:ExtractedContent` (any interpretive artefact of a text, `rdfs:subClassOf prov:Entity`),
-`prov:wasDerivedFrom` and `fco:Fragment` (`rdfs:subClassOf prov:Entity, fabio:Excerpt`).
-Not `fco:Assertion` and `fco:hasSource`: `fco:hasSource` has domain `fco:Factoid`, so every
-annotation would become a factoid by inference (OMF-1). This is OMQ-2 (b), built
-provisionally, awaiting Johannes; once Daniel widens `fco:hasSource` to
-`fco:ExtractedContent`, `dmw-provenance@3` takes it (OMQ-2 (c)).
+**Mapping.** The terms (`assertion_class`, `source_property`, `fragment_class`)
+come from a versioned mapping file. The shipped `dmw-standard-provenance@1` uses
+`prov:Entity`, `prov:wasDerivedFrom` and `prov:Entity`, with no project core ontology.
+The optional `core_ontology` identifies a project's pinned ontology; without one, the
+export makes no `dcterms:conformsTo` claim about a research ontology.
 
-`dmw-provenance@1` pinned the old core (`core` at `d9cb1be6`, version IRI
-`https://hisqu.de/ontology/0.1.0`: `rg:Assertion`, `rg:hasSource`, `rg:Fragment`;
-assumption A-5). Dataset versions made under it keep it in their release record, so their
-packages never change; the RG project's bridge module (OM-CS-2) keeps those terms readable.
+`data.knowledge.provenance_mapping_file` remains an installation default override.
+`data.knowledge.project_provenance_mapping_files` maps project IDs to project-owned
+TOML files; a project override applies to new results and releases of that project only.
+Paths are relative to the server's working directory. Configure an override before
+recording results, then restart. This project setting is built provisionally, awaiting
+acceptance; a future project-content setting can replace the administrative file binding.
+See [distribution.md](../distribution.md) for the loading sequence.
+
+RG supplies `server/seed/rg/provenance-mapping.toml`: `dmw-provenance@2`, FCO 0.7.0
+from Daniel Motz's draft stack, branch `rgo-0.5.0-rg-vi-02029` of
+`HisQu/Ontology-Development`, commit `d084badac5d580a3077d4bf033b3ecd6d304f35c`.
+It uses `fco:ExtractedContent`, `prov:wasDerivedFrom` and `fco:Fragment`.
+It does not use `fco:hasSource`, whose domain would infer `fco:Factoid` for every
+annotation (OMF-1). These terms remain provisional OMQ-2 (b); a later mapping version
+can adopt Daniel's changed domain if accepted. This is RG project data, not a platform
+default. DMW's own extendable vocabularies (`dmwt:` and `dmwp:`) remain independent;
+projects extend them in their own namespaces.
+
+Dataset versions store the full mapping and IRI base, not a lookup of today's default.
+Both `dmw-provenance@1` (old core `d9cb1be6`, version IRI
+`https://hisqu.de/ontology/0.1.0`, terms `rg:Assertion`, `rg:hasSource`, `rg:Fragment`)
+and `dmw-provenance@2` remain readable. Their exports use the recorded mapping and keep
+their bytes and digests when the installation or project default changes. Existing
+release records need no migration. RG's bridge module keeps the old terms readable.
 Nothing names FactGrid (FR-DATA-6).
 
 ### K-4 · Identifiers (proposal for Q-34)
@@ -348,7 +360,7 @@ New error codes: `dataset_version_conflict` (409), `dataset_member_invalid` (422
 
 ## Configuration
 
-Section `[data.knowledge]`: `store_directory`, `provenance_mapping_file`,
+Section `[data.knowledge]`: `store_directory`, `provenance_mapping_file`, `project_provenance_mapping_files`,
 `maximum_listed_extractions`, `maximum_members_per_version`, `maximum_package_quads`,
 `maximum_query_solutions`. `[data.identifiers]`: `iri_base`. `[data.exports]`:
 `request_timeout_seconds`, and `targets` (empty by default; the file download is always

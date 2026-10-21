@@ -303,6 +303,16 @@ reviewed converter tool turns each PDF into chapters on your PC; the PDF never l
 
 What is in the example: [server/seed/annual-reports/README.md](server/seed/annual-reports/README.md).
 
+### Bare install and separate project packages
+
+Installation starts with no projects. The DMW standard library ships as loadable data;
+load it explicitly with `just seed-library ada.curator@example.invalid`, then load a
+project through its seed package and the HTTP loader. The optional examples above and RG
+below are project imports. The [distribution boundary](docs/distribution.md) lists the
+release contents, bare-package setup, loading commands and the proposed future DMW-data
+repository. `just package-platform` builds the platform source package without project
+seeds or tools; `just check-distribution` checks its manifest.
+
 ### Load the RG project [`just seed-rg`, `just seed-rg-full`]
 
 The Repertorium Germanicum with v1's real artifacts: MVP 1's processes bound to v1's label
@@ -315,7 +325,9 @@ list, guideline, abbreviations and ontology history, and eight recorded example 
    sampled entries including subjects needed by eight saved runs. Allow **9–10 minutes** on
    Khaleesi. `just seed-rg-full` loads all 72,696 entries and takes much longer.
    Add `--server <origin>` to set up another server.
-3. Walkthrough, times and costs: [docs/demo/rg/README.md](docs/demo/rg/README.md).
+3. Before recording new results, bind RG's project ID to its mapping file as shown in
+   [distribution.md](docs/distribution.md#load-rg-separately); restart the server.
+4. Walkthrough, times and costs: [docs/demo/rg/README.md](docs/demo/rg/README.md).
 
 ### 4. Pair and run the connector [`just connector-status`, `just connector-pair`, `just connector-run`]
 

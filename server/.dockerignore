@@ -5,6 +5,8 @@
 .ruff_cache/
 .import_linter_cache/
 tests/
+# Loadable data travels separately from the runtime image and its build context.
+seed/
 *.local.toml
 Dockerfile
 .dockerignore

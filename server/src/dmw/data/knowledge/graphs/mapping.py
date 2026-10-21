@@ -1,6 +1,6 @@
 """The provenance mapping: which core-ontology terms the graphs use, and which ontology
-version they conform to (K-3, assumption A-5). Configuration, never code: a project with
-another core ontology gives another file (`data.knowledge.provenance_mapping_file`)."""
+version they conform to (K-3, assumption A-5). Configuration, never code: a project gives
+its file through `data.knowledge.project_provenance_mapping_files`; the default is neutral."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ class ProvenanceMapping(KnowledgeModel):
     mapping_version: Annotated[
         str, StringConstraints(pattern=r"^[a-z][a-z0-9_.-]{0,62}@[1-9][0-9]{0,5}$")
     ]
-    core_ontology: CoreOntology
+    core_ontology: CoreOntology | None = None
     terms: CoreTerms
 
     @property

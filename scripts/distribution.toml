@@ -1,0 +1,19 @@
+# Source release: explicit inputs only. No tools/, project seed, demo, or local data.
+paths = [
+  "server/src", "server/pyproject.toml", "server/uv.lock", "server/Dockerfile",
+  "server/.dockerignore", "server/seed/library",
+  "frontend/src", "frontend/public", "frontend/package.json", "frontend/package-lock.json",
+  "frontend/Dockerfile", "frontend/.dockerignore", "frontend/index.html", "frontend/nginx.conf",
+  "frontend/postcss.config.js", "frontend/tailwind.config.ts", "frontend/vite.config.ts",
+  "frontend/tsconfig.json", "frontend/tsconfig.app.json", "frontend/tsconfig.node.json",
+  "frontend/scripts/generate-live-validators.mjs",
+  "connector/src", "connector/package.json", "connector/package-lock.json",
+  "connector/tsconfig.json", "connector/tsconfig.build.json", "schema/thread-live",
+  "docs/distribution.md",
+]
+
+# Recipes usable without any project package or development checkout.
+[[copies]]
+source = "scripts/distribution.just"
+target = "justfile"
+

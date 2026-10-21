@@ -42,6 +42,7 @@ from dmw.kernel.capability_vocabulary import (
     CapabilityVocabulary,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.reference_texts import ProjectIdText
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -568,6 +569,8 @@ class KnowledgeSettings(SettingsSection):
     store_directory: pathlib.Path
     provenance_mapping_file: str
     """A TOML file; empty means the mapping shipped with module D (K-3)."""
+    project_provenance_mapping_files: dict[ProjectIdText, pathlib.Path]
+    """Project IDs mapped to project-owned TOML files; other projects use the default."""
     maximum_listed_extractions: PositiveInt
     maximum_members_per_version: PositiveInt
     maximum_package_quads: PositiveInt

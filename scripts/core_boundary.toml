@@ -21,6 +21,22 @@ terms = [
   "paraphrase-multilingual",
   "eindeutigeAbk",
   "rapidfuzz",
+  "Valdoria",
 ]
 # Python modules no core file may import (`import x`, `from x import …`, `from x.y …`).
 python_imports = ["embedding"]
+
+# Whole words avoid matching ordinary identifiers such as target or argument.
+patterns = ['\bfco\b', 'hisqu\.de', '\brg\b', '\bannual-reports\b', '\btext-corpus\b', '\bresearchspace-config\b']
+
+# Security reservation retained until project wheel reservations are configuration.
+# Exact line only: this does not exempt any other code in the file.
+[[exceptions]]
+path = "connector/src/tools/python/localWheelSources.ts"
+line = 'const firstPartyNames = ["embedding", "dmw-annual-reports", "dmw-text-corpus"];'
+reason = "Follow-up: configurable local wheel reservations, preserving fail-closed installs."
+
+[[exceptions]]
+path = "server/src/dmw/content/term_alignment/vocabulary_index.py"
+line = "examples and notes. Both OWL taxonomies (the RG historians' taxonomy) and SKOS concept"
+reason = "Documentation example only; the vocabulary reader has no project-specific behavior."

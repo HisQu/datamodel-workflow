@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import urllib.request
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
@@ -41,7 +42,6 @@ from tests.support import unused_local_port
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator
-    from pathlib import Path
 
     from dmw.data import KnowledgeData
 
@@ -65,10 +65,13 @@ def stand_in() -> Iterator[GraphStoreStandIn]:
 
 @pytest_asyncio.fixture
 async def knowledge(tmp_path: Path, stand_in: GraphStoreStandIn) -> AsyncIterator[KnowledgeData]:
+    mapping_file = Path(__file__).parents[3] / "seed/rg/provenance-mapping.toml"
     settings = mongo_test_settings(
         tmp_path,
         database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
         extra_configuration=f"""
+        [data.knowledge.project_provenance_mapping_files]
+        "{fictional.PROJECT}" = "{mapping_file.as_posix()}"
         [data.exports]
         request_timeout_seconds = 5
         [[data.exports.targets]]
@@ -128,6 +131,13 @@ async def test_recording_is_idempotent_and_the_store_answers_with_provenance(
     assert (first.created, again.created) == (True, False)
     assert again.record == first.record
     assert first.record.state is CurationState.PROPOSED
+    assert first.record.digests.mapping_version == "dmw-provenance@2"
+    assert knowledge.mapping.mapping_version == "dmw-standard-provenance@1"
+    other_facts = facts.model_copy(update={"project_id": str(ProjectId.generate())})
+    # Use another source: an already recorded output cannot change its project.
+    other_facts = other_facts.model_copy(update={"output_entry": facts.output_entry + 1})
+    other_record = await knowledge.extractions.record(other_facts)
+    assert other_record.record.digests.mapping_version == "dmw-standard-provenance@1"
     assert other.value.code is ErrorCode.IDEMPOTENCY_KEY_CONFLICT
     table = await knowledge.queries.select(
         ProjectId.parse(fictional.PROJECT),

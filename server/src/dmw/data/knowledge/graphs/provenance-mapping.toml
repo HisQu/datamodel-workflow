@@ -1,29 +1,8 @@
-# The provenance mapping onto the project's core ontology (knowledge-data.md K-3).
-#
-# A new core-ontology release, or another choice of terms, is a new mapping_version.
-# Dataset versions keep the mapping they were created with, so their exports never change:
-# those made under dmw-provenance@1 (the old core, rg:Assertion, rg:hasSource, rg:Fragment)
-# keep it in their release record.
-mapping_version = "dmw-provenance@2"
-
-# The RG path builds on Daniel Motz's stack (roadmap-inputs.md §7): FCO 0.7.0 on branch
-# rgo-0.5.0-rg-vi-02029, pinned by commit and repinned when Daniel tags (OM-CS-8).
-# The terms are OMQ-2 (b) of docs/demo/rg/ontology-move.md, built provisionally
-# 2026-10-20, awaiting Johannes.
-[core_ontology]
-iri = "https://hisqu.de/fco"
-version_iri = "https://hisqu.de/fco/0.7.0"
-repository = "https://github.com/HisQu/Ontology-Development"
-branch = "rgo-0.5.0-rg-vi-02029"
-commit = "d084badac5d580a3077d4bf033b3ecd6d304f35c"
+# Neutral platform default: Web Annotation plus PROV-O, without a project ontology.
+# Project mappings have their own version and live with the project data (K-3).
+mapping_version = "dmw-standard-provenance@1"
 
 [terms]
-# fco:ExtractedContent, a subclass of prov:Entity: any interpretive artefact of a text, by
-# a person or a machine. Not fco:Assertion, because fco:hasSource (domain fco:Factoid)
-# would make every annotation a factoid (OMF-1).
-assertion_class = "https://hisqu.de/fco#ExtractedContent"
-# prov:wasDerivedFrom, the parent of fco:hasSource; becomes fco:hasSource once Daniel
-# widens its domain to fco:ExtractedContent (OMQ-2 (c)).
+assertion_class = "http://www.w3.org/ns/prov#Entity"
 source_property = "http://www.w3.org/ns/prov#wasDerivedFrom"
-# fco:Fragment, a subclass of prov:Entity and fabio:Excerpt: a citable part of a source.
-fragment_class = "https://hisqu.de/fco#Fragment"
+fragment_class = "http://www.w3.org/ns/prov#Entity"

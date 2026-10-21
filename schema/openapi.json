@@ -29201,7 +29201,14 @@
             "title": "Mapping Version"
           },
           "core_ontology": {
-            "$ref": "#/components/schemas/CoreOntology"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoreOntology"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "terms": {
             "$ref": "#/components/schemas/CoreTerms"
@@ -29211,7 +29218,6 @@
         "type": "object",
         "required": [
           "mapping_version",
-          "core_ontology",
           "terms"
         ],
         "title": "ProvenanceMapping"
