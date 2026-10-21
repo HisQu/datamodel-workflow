@@ -170,3 +170,29 @@ On what to start:
 > i llwait on that until the list has been cleared and all that has been resolved, before i set up anything. That way i save some work and i have plenty time till after noon
 
 > From my perspective you can decide best what to work on now and please go ahead and set it all into motion
+
+## Follow-up, same morning, verbatim
+
+On the old RG core `rg:` and the bridge:
+
+> Good yes, we are still in the early prototype stage its ok to throw everything away occasionally with looking forward though we ll build on the source control to handle such cases of upgrading core components and versioning should cover this rather than a bridge to explain things. All runs should stay fine then, as old data can then still be referenced from an older version. Does that make sense? That way we will have to work up the contradictions through the processes in the DMW itself rather than hotfixing it from outside, that makes also the research cycle and processes more complete and FAIR
+
+On a sandbox for tools:
+
+> Ok but the set up needs at least the toolign you would expect for those programmin jobs like rust python and lua possibly and maybe the ability to extend it, if necessary, is that hard to do?
+>
+> If we need containers then do that, i am not sure though, maybe you can check what solutiosn are the msot lightweight and fit for the job and give me a research tasks for it i can defer and give back to you before you make final decisions on it
+>
+> -> we want something that is industry standard enough and also swapable enough later that we don't have a bad feeling about it. Or we do it just like T3 code does it
+
+On approving tools at the connector terminal:
+
+> I am typing yes here, i am unsure why i need to do another y somewhere else?
+
+On collaborating on unfinished work across PCs:
+
+> How long until that is in?
+
+On the three revised ontology-move answers (OMQ-11 drop the bridge, OMQ-3 re-run the build-out Workflow instead of carrying classes over, OMQ-2 the FCO mapping as RG project data):
+
+> i approve your 3 suggestions yes! Make sure we clean up after ourselves in the spec so no poisones stains remain
