@@ -208,3 +208,37 @@ On ADR-0024 (ResearchSpace sign-in through Ory Hydra in front of DMW's own accou
 On an approval page served by the connector itself and approving a whole reviewed library version in one go:
 
 > Tools built should be approvable easily, maybe even autoapprovable but sure you can also do such a process i approved the ones we have so far
+
+## Server keys, batching, memory, profiles, source control, same morning, verbatim
+
+On moving the API tool loop into GTA:
+
+> If thats the best choice for non redundancy yes, we may do exactly that!
+>
+> Also we can assess if python is a bottlneck anywhere and if so bring that to my attention so we know if we need some replacement for thigns that are performance intense
+
+On batch size in the extraction Workflow:
+
+> Needs to be configurable as you suggested it depends really on the size of vitae, for some it might even be best to split the vitae across middle or in three parts where each gets the head appended fo the extraction and some reference material of the runs before it, it could be its own workflow process step to assess that actuallyfor the batching. That woudl make a lot of sense as it needs to be manageable by the agent who does the work and they vary very much in length and complexity
+
+On who creates memories:
+
+> I think both can be valid, how does T3 code or Claude or Codex handle this, find out whats state of the art, implement that!
+
+On extending the user's own agent setup:
+
+> Yes i already wrote that as spec so yes accepted
+
+On source control (ADR-0022 and the requirements):
+
+> NRESE is the OWL-RS Opus thread in the Harness project.
+
+> I find all of those acceptable, you can ofc also check for industry standard design patterns here where applicable
+
+On the effort for server-side keys (ADR-0023):
+
+> How can that be that much effort? I thought we had most of the groundwork layed out already, it should be a simple fix/change and routing thing, if its complicated find a smarter solution! Or popose somethign that just works out right, we had already models routed with API keys directly fro mthe server on the v1, not sure why its so difficult to replciate with all the groundwork we have. Or is that somethign else holding up?
+
+On the Gemini free tier and KISSKI:
+
+> Both agreed, we only have this for research purposes and the gemini free tier people can bring themselves with a little guidance. So we won't have to provide that for the website ourselves.

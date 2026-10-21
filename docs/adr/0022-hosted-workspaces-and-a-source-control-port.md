@@ -1,6 +1,6 @@
 # ADR-0022: Hosted project workspaces behind a source-control port DMW owns
 
-- Status: proposed, awaiting Johannes
+- Status: accepted by Johannes 2026-10-21 ([verbatim](../sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim)), including the four open points (transfer ceilings, daily backup batch, owner-only private areas, the squash mechanism); a check against industry design patterns is still to be done
 - Date: 2026-10-20; revised 2026-10-21 after Q-122 to Q-125
 - Deciders: Johannes
 - Requirements: FR-VERSION-1 to 8, FR-CORPUS-1, C-1 to 3, NFR-4, NFR-15;

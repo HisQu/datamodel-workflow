@@ -1,6 +1,6 @@
 # C-N2 · Agent profiles: the user's setup, extended by DMW
 
-Status: proposal for Johannes, 2026-10-21 · Owner: the connector (`connector/src/routes/acp/`)
+Status: accepted by Johannes 2026-10-21 ("extend" is the default; [verbatim](../sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim)) · Owner: the connector (`connector/src/routes/acp/`)
 and module C for the records · Extends [connector.md CN-3](connector.md#cn-3--local-configuration)
 and [onboarding.md OB-3a](onboarding.md#ob-3a--bring-the-users-own-login-and-tools-johannes-2026-10-20)
 

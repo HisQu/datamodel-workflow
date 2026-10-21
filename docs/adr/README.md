@@ -27,7 +27,7 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0019](0019-agent-runtime-port.md) | The connector runs agents behind one agent-runtime port; ACP stays the runtime, T3 Code is a later candidate behind it | accepted | 2026-10-19 |
 | [0020](0020-llm-api-access-through-gta.md) | LLM API calls go through GTA, run by the connector as a pinned sidecar; DMW's TypeScript API clients are removed | accepted | 2026-10-20 |
 | [0021](0021-the-process-library-is-a-governed-data-model.md) | The process library is a governed data model: one vocabulary, a derived process graph, reviewed shapes, library pins with role bindings, and a lifecycle | accepted | 2026-10-20 |
-| [0022](0022-hosted-workspaces-and-a-source-control-port.md) | Sources and workspaces live on DMW's own Git host, behind a source-control port DMW owns | proposed | 2026-10-20 |
+| [0022](0022-hosted-workspaces-and-a-source-control-port.md) | Sources and workspaces live on DMW's own Git host, behind a source-control port DMW owns | accepted | 2026-10-20 |
 | [0023](0023-server-side-api-key-routes.md) | The server may call providers through administrator-held API keys, for users an administrator approved, within budgets | proposed | 2026-10-21 |
 | [0024](0024-identity-for-companion-apps.md) | Companion apps such as ResearchSpace sign users in through an OpenID Connect provider backed by DMW accounts | accepted | 2026-10-21 |
 | [0025](0025-write-back-from-companion-apps.md) | Edits in companion apps enter DMW as attributable proposals against a published revision, reviewed in DMW | accepted | 2026-10-21 |

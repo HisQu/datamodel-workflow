@@ -1,6 +1,6 @@
 # C-C2 · Memories: verbatim Thread passages kept at hand
 
-Status: proposal for Johannes, 2026-10-21 · Owner: module C (`dmw.threads.memories`) ·
+Status: proposal for Johannes, 2026-10-21; revision in progress: Johannes wants both person-created and agent-created memories, following the state of the art ([verbatim](../sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim)) · Owner: module C (`dmw.threads.memories`) ·
 Container: DMW server · Language: Python 3.13
 
 Q-20 is revised ([status line](../open-questions.md#q-20--what-becomes-a-memory),
