@@ -80,7 +80,7 @@ The connector then refuses the turn with `tool_consent_required`; the step's blo
 Thread used to show only the generic "HTTP 403" text. Now it says:
 
 - which tool and version (the tool item and its version, from the step's request);
-- that the PC owner approves it once, on that PC, in a terminal;
+- that the PC owner approves it once, on that PC: on the connector's approval page (**Approve on this PC**) or in a terminal;
 - the commands, as in [Morning approvals](../demo/rg/README.md#morning-approvals):
   `just connector-approve-tool`, or `node connector/dist/cli/main.js tools approve --server
   <origin> --config <config>`, with each copied by one click;
