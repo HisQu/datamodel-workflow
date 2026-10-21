@@ -198,6 +198,15 @@ renders plain `div`s without `role="dialog"`, `aria-modal` or a label, so screen
 and keyboard users do not know a dialog opened (Start a Thread, Go live, Fork, Hand off,
 batch). Expected: a dialog role with its title as the label, and focus moved into it.
 
+### Build: live validators reported stale
+
+**Status: fixed** (h24, 2026-10-21). The production build (`npm run build`, part of
+`just check`) refused a snapshot of HEAD: "validators.mjs is stale". The committed file
+was current; the snapshot linked its `node_modules`, and esbuild named each bundled module
+by the link's real path. The generator now keeps linked paths as written
+(`preserveSymlinks`), and a stale file is reported with its first differing line and the
+command that fixes it (`npm --prefix frontend run live:validators`).
+
 ### Observations, not faults
 
 - The Ontology page's *Versions* list shows every project content version, including
