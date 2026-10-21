@@ -1,7 +1,7 @@
 # ADR-0023: The server calls providers only with administrator-held API keys, for approved users within budgets
 
-- Status: proposed
-- Date: 2026-10-21
+- Status: proposed (the lean slice below is built provisionally, awaiting acceptance)
+- Date: 2026-10-21 (revised the same day to the lean slice)
 - Deciders: Johannes
 - Requirements: FR-CONN-2, FR-CONN-3 and C-3 (both to be amended, below), FR-CONN-4,
   FR-CONN-6, FR-CONN-7, NFR-1, NFR-6, NFR-12, NFR-13, NFR-14, NFR-17, C-2. Amends
@@ -12,7 +12,8 @@
   Detail: [provider-routes.md](../components/provider-routes.md).
   Source: [Johannes, 2026-10-21](../sources/johannes-intent-2026-10-21.md#verbatim)
   ("On D-1", "On KISSKI", "On the server calling providers itself", "On the Gemini free
-  tier"); audit [D-1](../architecture-audit-2026-10-20.md) and
+  tier", "On moving the API tool loop into GTA", "On the effort for server-side keys");
+  audit [D-1](../architecture-audit-2026-10-20.md) and
   [AR-1, §9.1](../architecture-audit-2026-10-20.md#91-ar-1-consumer-subscriptions-team-use-and-quotas).
 
 ## Context
@@ -24,137 +25,144 @@ stays functional from the browser at demo stages or for first use." And: "the ke
 cloud should only be useable for elegable users that were signed off for key use
 permission by an admin, that way we can make sure the budgets don't get overrun
 immediately." The PC keychain stays. The supplied KISSKI key "was mandated for this use".
-He asks whether people who only want a quick demo can be approved for that.
+
+The first version of this ADR estimated 12.5 agent-days. Johannes asked why: v1 already
+routed models with API keys from the server. The answer: v1 ran one-shot completions
+inside its own process. In v2 every agent turn runs on a *host* (a connector) that holds
+the Thread live, gets a Thread-scoped MCP token, runs the tool loop, streams progress and
+reports one result. The first plan rebuilt that path a second time for the server (a new
+hosting kind, a new route kind, a runner, a ledger with three budget layers). This
+revision reuses the path instead.
 
 AR-1 found that consumer logins may not answer other people's prompts, while API keys and
 organisation contracts are the documented path for multi-user use. The terms fetched on
 2026-10-21 are in [provider-routes.md PR-9](../components/provider-routes.md#pr-9--provider-terms).
 
-The server has little memory and no Java (C-2). Once keys are stored and grants issued,
-the storage format, the permission model and the usage ledger are hard to change.
+The server has little memory and no Java (C-2).
 
 ## Options
 
-**A. Where server-side calls run**
+**A. Where server-side turns run**
 
-1. **A headless connector on the server** (the audit's D-1 proposal). Rejected by
-   Johannes: "not through a conenctor".
-2. **GTA in the server process,** as a Python library. No extra process, no start-up
-   delay. But provider SDKs enter the server's dependencies (NFR-12). Provider errors and
-   tracebacks are raised inside the process that writes logs and answers the browser.
-   And a hung provider call shares the event loop.
-3. **GTA as a sidecar of the server** (`gta serve --stdio`, the contract the connector
-   already uses), started on demand and stopped when idle. It costs one Python process
-   while in use and about 3 s to start. Keys, provider SDKs and crashes stay out of the
-   server process.
+1. **A headless connector program on the server** (the audit's D-1 proposal). Rejected by
+   Johannes: "not through a conenctor". A connector program could also run subscription
+   agents, which the terms rule out.
+2. **A new server hosting kind** beside connector hosting (this ADR's first version): a
+   `server_key` route kind, `host_kind: server`, its own runner and ledger. About 10 to
+   12.5 agent-days, and a second copy of dispatch, sessions and results.
+3. **The server as a host, in-process.** For each approved user the server keeps one
+   *server host*: a connector record of that user, served inside the server process. It
+   speaks the existing connector protocol over an in-process socket. It offers only
+   `api_key` routes backed by the administrator's keys and runs no agent program. Hosting,
+   route choice, dispatch, MCP tokens, results, usage records and the browser's views are
+   reused unchanged.
 
-**B. Keys at rest**
+**B. Where the API-key tool loop runs**
 
-1. **Plain values in the server's configuration or environment.** Simple. But keys end up
-   in compose files, process listings and backups, there is no rotation without a restart,
-   and they cannot be entered from the admin page.
-2. **The age format with a server identity** (as ADR-0010). One format in DMW. But age has
-   no associated data, so a ciphertext could be moved between records unnoticed.
-3. **Envelope encryption with AES-256-GCM** (`cryptography`, already a server dependency).
-   A versioned key-encryption key sits outside the database, and associated data binds
-   each ciphertext to its record. v1 did the same
-   (`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/runtime/connection_secrets.py:28-110`).
+1. **A second loop in Python** on the server, beside the connector's TypeScript loop.
+   Duplicated (NFR-17).
+2. **In GTA** (Johannes: "If thats the best choice for non redundancy yes"). A new
+   `completion.tool_loop` method takes the messages, the allowed tools and the Thread's
+   MCP endpoint and token, calls the model, calls DMW's MCP tools and repeats. The
+   connector and the server both call it.
 
-**C. Who may use the keys**
+**C. Keys at rest:** plain configuration values; the age format (ADR-0010); or
+AES-256-GCM envelope encryption under a key-encryption key (KEK) held outside MongoDB, as
+v1 did (`legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/runtime/connection_secrets.py:28-110`).
 
-1. **Every signed-in user.** Ruled out by Johannes.
-2. **A project role.** Project administrators would hand out the installation's budget.
-3. **A key-use grant per user, issued by an account administrator,** optionally limited to
-   projects and routes, with its own budget and expiry. A trial grant is the same record
-   with a smaller budget, a short expiry and only trial-enabled routes.
+**D. Who may use the keys:** every signed-in user (ruled out by Johannes); a project role;
+or a key-use grant per user, issued by an account administrator.
 
 ## Decision
 
-A3, B3, C3.
+A3, B2, C3 (AES-GCM), D3.
 
-- **Server routes.** A server route has a name, a provider API kind (`openai`,
-  `anthropic`, `gemini`, `openai_compatible` with a `base_url`) and a key. Only an account
-  administrator creates, rotates and revokes routes and keys. A server route only ever
-  calls a provider API with an API key. It never uses a subscription, a consumer login, an
-  agent CLI or ACP.
-- **One provider layer.** Server routes call GTA, as connector routes do (ADR-0020). GTA
-  runs as a sidecar of the server, started on the first server-route call and stopped
-  after an idle period. Server code never names a provider host or request field. The
-  connector's boundary check is extended to the server.
-- **Keys at rest.** Each key version is encrypted with AES-256-GCM under the active
-  key-encryption key (KEK). Associated data: `dmw-server-key/1|<route id>|<key version
-  id>`. The KEK is 32 random bytes in a file outside the database (a Docker secret). The
-  configuration names only the path. Several KEKs may be listed, by ID, so rotation needs
-  no downtime. Without a KEK file, server routes are off and everything else runs.
-- **Where a key is readable.** Plaintext exists only in the vault's decrypt call, for as
-  long as it takes to pass it to GTA in `initialize`, and inside GTA's memory. It never
-  enters a log, a Thread entry, an API response, the browser, an agent's context, MCP
-  traffic, an export or a backup in clear. The admin page is write-only. It shows the
-  route, the provider, a hint (the last four characters, as the providers' own consoles
-  show, so the administrator can find the key there to revoke it), the times and the
-  status.
-- **Key-use grants.** A new grant record in module A, with an explicit state machine
-  (`active`, `suspended`, `exhausted`, `expired`, `revoked`). Each grant names a user, the
-  routes (or all routes) and the projects (or all projects), a budget, an optional expiry,
-  and its kind (`standard` or `trial`). Grants are recorded in the permission history
-  (Q-67). A pure function decides admission.
-- **Trial grants: yes** (Johannes's demo question). An administrator approves a person for
-  a demo, typically through a trial invitation. The person gets a trial grant with a small
-  budget and an expiry, on routes the administrator marked `trial_allowed`. Self-service
-  trials without an administrator are ruled out.
-- **Budgets.** Limits count calls and tokens; cost counts only where the provider reports
-  it (Q-50; no price tables). Usage is reserved when a turn is admitted and settled from
-  GTA's usage afterwards. Unknown usage stays charged at the reservation, never 0. Three
-  layers apply: the route's quota (provider rate limits and an installation cap), the
-  user's grant, and an optional project cap per route. A project cap only narrows. At a
-  limit no call starts. An interactive turn is blocked with the reset time, and a batch
-  holds through the existing `RouteBudget` seam.
-- **Routing.** A route is chosen per Thread or step (FR-CONN-2), now from three kinds:
-  `agent` and `api_key` on the host's connector, and `server_key` on the server. A Thread
-  can be hosted by the server. Its agent turns then run on server routes with DMW's MCP
-  tools only. Item-tool steps and PC workspaces still need a connector (ADR-0015 stands).
-  The user charged for a turn is the user who caused it. That user must hold a grant, so
-  in a shared Thread each participant's server-route turns are charged to that
-  participant (consistent with Q-101).
+- **Server keys.** An account administrator adds a key with a name (its route ID), a
+  provider API kind (`openai`, `anthropic`, `gemini`, `openai_compatible` with a
+  `base_url`) and a `trial_allowed` flag. The server checks it through GTA's model listing
+  before storing it. A server key is only ever used as an API key: never a subscription,
+  consumer login, agent CLI or ACP.
+- **Server hosts.** Issuing a grant pairs a server host for the user (label "DMW server").
+  It is online while the grant is active and the vault is unlocked. It reports the routes
+  the grant covers, with the models GTA listed, and one permission profile without a
+  workspace (`server_dmw_tools`). The user attaches a Thread to it like to any connector.
+  Item-tool steps are refused by the existing check (it does not offer `tool_runs/1`),
+  so ADR-0015 stands.
+- **One provider layer.** The server runs the pinned GTA as `gta serve --stdio`, started
+  on the first call and stopped after an idle period. Turns call `completion.tool_loop`,
+  which calls DMW's MCP endpoint with the turn's Thread-scoped token, as the connector's
+  agents do. The key goes to GTA per call, never in a message or a tool call.
+- **Keys at rest.** AES-256-GCM, 96-bit random nonce, associated data
+  `dmw-server-key/1|<key id>` (and `dmw-server-host/1|<connector id>` for the server
+  host's device key). The KEK is 32 random bytes, base64, in a file outside the database
+  (a Docker secret). The configuration names only paths. Without a readable KEK, server
+  keys are off and everything else runs.
+- **Where a key is readable.** Only in the vault's decrypt call and in GTA's memory. Never
+  in a log, a Thread entry, an API response, the browser, an agent's context, MCP traffic
+  or an export. The admin page is write-only and shows a four-character hint.
+- **Key-use grants.** One grant per user, issued, changed, suspended and revoked only by
+  account administrators. States `active`, `suspended`, `revoked`; expiry is a date the
+  pure admission function checks. A grant names its routes (or all), an optional budget
+  (calls and tokens per month, or in total for a trial) and an optional expiry. A *trial
+  grant* is the same record with `kind: trial`: an expiry is required and only
+  `trial_allowed` keys count.
+- **Budgets.** At `turn.start` the server host reserves the turn's calls
+  (`maximum_tool_rounds + 1`) with a conditional update, so two turns cannot both take
+  the last budget. After the turn it settles the reported calls and tokens. Unknown token
+  counts are charged at a configured estimate, never 0. A refused turn is rejected before
+  any provider contact, with `server_key_not_granted` or `server_budget_exhausted`.
+- **Who pays.** The host's grant pays for every turn of the Thread, as a host's own
+  subscription does today.
 
 ```mermaid
 flowchart LR
-  B[Browser user] -->|message, step| TH[Threads runner]
-  TH --> RS{Route of the turn}
-  RS -->|agent / api_key| HUB[Connector hub] --> CON[Host's connector<br/>own subscription or own key]
-  RS -->|server_key| ADM[Admission:<br/>grant, budgets]
-  ADM -->|refused| BLK[blocked: reason, reset time]
-  ADM -->|reserved| SR[Server route runner<br/>session, tool loop]
-  SR -->|DMW MCP tools, Thread-scoped token| MCP[MCP endpoint]
-  SR -->|JSON-RPC stdio| GTA[GTA sidecar<br/>keys in memory only]
-  V[Key vault<br/>AES-GCM, KEK file] -->|initialize only| GTA
-  GTA --> P[Provider APIs<br/>Anthropic, OpenAI, Gemini, KISSKI]
-  SR -->|usage| L[Usage ledger<br/>reserve, settle]
-  A[Account administrator] -->|keys, grants, caps| V & ADM
+  B[Browser user] -->|attach Thread to<br/>'DMW server'| TH[Threads: hosting, dispatch,<br/>results unchanged]
+  TH -->|turn.start over<br/>in-process socket| SH[Server host<br/>admission, budget]
+  SH -->|refused| RJ[turn.rejected]
+  SH -->|completion.tool_loop<br/>key per call| GTA[GTA sidecar]
+  GTA -->|tools/list, tools/call<br/>Thread-scoped token| MCP[DMW MCP endpoint]
+  GTA --> P[Provider APIs]
+  V[Key vault<br/>AES-GCM, KEK file] --> SH
+  A[Account administrator] -->|keys, grants| V
+  SH -->|turn.finished, usage| TH
 ```
 
 ## Consequences
 
-- DMW works from the browser for approved users: free chat, Workflow agent steps with
-  DMW's tools, built-in checks. Item-tool steps, local workspaces, subscription agents and
-  local derived data still need a connector.
-- The installation pays for server-route usage, so budgets and grants become
-  administrator work. The admin page shows each key's and grant's usage.
-- The server gains one optional process (GTA) while server routes are in use. Its memory
-  must be measured before sign-off (C-2, NFR-10). GTA's pin is shared by the connector and
-  the server, and both upgrade together (ADR-0020).
-- Losing the KEK file means entering the keys again. It is backed up separately from
-  MongoDB.
+- DMW works from the browser for approved users: free chat and Workflow agent steps with
+  DMW's tools. Item-tool steps, local workspaces, subscription agents and local derived
+  data still need the user's own connector.
+- The installation pays for server-key usage; grants and budgets become administrator
+  work. A user's connector list shows "DMW server" beside their PCs.
+- The server gains one optional process (GTA) while server keys are in use. Its memory is
+  measured in [provider-routes.md](../components/provider-routes.md#pr-1--where-turns-run-the-server-host).
+- GTA gains `completion.tool_loop` (contract 1.2.0). Until the connector moves onto it,
+  its TypeScript loop stays: one follow-up removes it.
+- Losing the KEK file means entering the keys again. It is backed up apart from MongoDB.
 - ADR-0020's sentence "in DMW, every model call goes through the connector's GTA sidecar"
   becomes "through a GTA sidecar: the connector's or the server's".
-- The connector's API-key session and tool loop (CN-6) is needed on the server too. To keep
-  one loop, the proposal is to move it into GTA's reserved `session.*` namespace, so both
-  callers use it (open point 3 in provider-routes.md).
-- Revoking a key in DMW does not revoke it at the provider. The admin page says so, and
-  links to the provider's console.
+- Revoking a key in DMW does not revoke it at the provider. The admin page says so.
 
-## Open points
+## Build plan (lean slice)
 
-Gemini's free tier against the terms for EEA users, KISSKI for trials, where the tool loop
-lives, and whether grants may be project-scoped by project administrators. See
-[provider-routes.md, Open points](../components/provider-routes.md#open-points).
+| # | Step | Agent-days |
+|---|---|---|
+| 1 | GTA: `completion.tool_loop` with an MCP client, contract 1.2.0, tests (local branch, PR by Johannes) | 0.5 |
+| 2 | Server: key vault, server keys and grants (records, state machine, pure admission, budget reserve and settle) | 0.5 |
+| 3 | Server: GTA client (stdio, idle stop), server host (in-process socket, signed authentication, report, turns) | 0.75 |
+| 4 | Admin API and admin page (keys, grants, usage) in their own folders | 0.5 |
+| 5 | Tests: canary-key leak, refusal, budget stop, end-to-end turn with real GTA and a fake provider | 0.5 |
+
+About 2.75 agent-days, against 12.5. After the slice, each about 0.25 to 0.5 days: the
+connector moves onto `completion.tool_loop`; the server's GTA in the Docker image; batches
+hold through `RouteBudget` at a grant's reset; grant events in the permission history
+(Q-67); trial invitations; per-key installation caps. Everything is "built provisionally,
+awaiting acceptance" until Johannes accepts this ADR.
+
+## Resolved open points (Johannes, 2026-10-21)
+
+- **Gemini:** server keys only on billed Cloud projects. People who want the free tier
+  bring their own key to their connector, with guidance.
+- **KISSKI:** for the research group only, never `trial_allowed`.
+- **Who grants:** account administrators only, for now.
+- **Trials:** yes, as trial grants.
