@@ -807,3 +807,77 @@ same loader, so the page shows everything the Thread shows.
 - **Open.** No route returns a project's bindings, so the view reads the project's
   artifacts until it finds them. Roles resolve at the latest content version, also in a
   Thread, where the run used its bound version.
+
+## As built: resources and context on the Workflow page (2026-10-21)
+
+Johannes ([intent 2026-10-21](../sources/johannes-intent-2026-10-21.md), "On tools and the
+sandbox"): the Workflow graph should show how tools access resources, with their
+properties, so he can judge whether context is managed efficiently. **Resources and
+context** beside the Graph/List tabs turns on a map of that, read-only.
+
+### Design
+
+- **Where.** The graph stays as it is; a panel beside the canvas lists every numbered step
+  in run order. Each step card gets one context line: an agent step's known tokens and
+  tool count, a tool step's model use and timeout. The panel has a legend.
+- **Per step.** *Reads* and *writes*, each with its resource, access mode, the placeholder
+  or input it comes through, its limits, and its size where known. For agent steps: known
+  tokens, the prompt's sections with the placeholders each holds and their own text in
+  tokens, compaction (budget, and which placeholder is reduced first), session mode,
+  required context window, step limits, and the MCP tools offered for reading on demand.
+  For tool steps: tool, sandbox runtime, model use (none or local embedding) and limits
+  (timeout, memory, output; the step's own limits override the tool's).
+- **Resources.** Corpus, workspace files, reference vocabularies, model (ontology modules,
+  competency questions), examples, label list, artifact, earlier step, Thread history,
+  skills, process items, change sets, step output.
+- **Access modes.** `whole` (rendered in full), `selection` (a selector within its limit,
+  such as `few_shot_examples` at most 3), `search` (an MCP tool called on demand; only its
+  results enter the context), `step_input` (an earlier step's output), `session` (earlier
+  turns kept by a `thread` session), `file` (a tool reads a workspace file itself; nothing
+  enters a model's context). Chips colour them: whole warns, search and file are calm.
+- **Sources, no new model.** Everything comes from what the server already serves: each
+  step's definition, its prompt, its tool item's manifest (`GET /content/items/…`), the
+  step catalogue, and the project's item listing (counts). Two additions: the catalogue's
+  DMW tools now say which resource each reads or writes (`resource`, `writes`; one source
+  for the step catalogue, the skill tools and this view), and
+  `GET /projects/{id}/content/reference-vocabularies` returns the vocabularies bound by
+  role with their term counts (the service `search_reference_vocabularies` reads,
+  mcp-endpoint.md).
+- **Estimates.** Tokens are characters ÷ 4, the default of
+  `threads.preparation.estimated_characters_per_token`. Known tokens count the prompt's own
+  text and whole reads of known size; inputs and selections are known only in a run.
+
+Code: `frontend/src/features/workflows/context/` (`stepContext.ts` and `resourceAccess.ts`
+pure, `loadContextSources.ts` the reads, `ContextPanel.tsx`). Screenshots on a fictional
+project: `.local/screens/2026-10-21-context/`.
+
+### Assessment: the RG modelling Workflow's context
+
+"Modelling mode: annotate and model" as the library defines it, with the RG's bindings.
+Sizes are the RG seed's.
+
+```mermaid
+flowchart LR
+  G[Guideline 29 KB] -- whole --> A[2 Annotate]
+  L[Label list with guidelines and examples 20 KB] -- whole --> A
+  T[(Taxonomy 624 KB)] -- file --> F[4 Find term candidates]
+  F -- candidates: whole definitions --> P[7 Plan] & M[8 Propose]
+  Q[All competency questions] -- whole --> M
+  P -- thread session --> M
+```
+
+| ID | Where | What loads more than it needs | Proposal |
+|---|---|---|---|
+| CTX-1 | 2 Annotate | The guideline (`annotation_guideline`, 29 KB ≈ 7,400 tokens) and the label list with `include_guidelines` and all matching examples (20 KB ≈ 4,900 tokens) are both whole. The guideline is rendered from that label list, so most of it is there twice. | Read one of the two whole. Keep the label list's labels and definitions; let the guideline's per-label examples come from a search tool or from `include_examples: matching_subject` only. |
+| CTX-2 | 4 → 7, 8 | `{candidates}` carries every candidate's whole definition, all trigger forms and named parents. The RG taxonomy's definitions run to 1,000 characters; twenty candidates for a few annotations is easily 10,000 tokens, in both Plan and Propose. | A shortlist (IRI, label, score, matched form) in context; whole definitions on demand through `read_reference_concept` and `read_term_cards`. The prompt already asks the agent to read strong candidates' definitions before mapping. |
+| CTX-3 | 7 Plan, 8 Propose | Both run in a `thread` session and both render the document, annotations, corpus description and candidates. Propose sees them twice when Plan ran. | Give Propose `isolated` with the plan as an input, or drop the repeated placeholders when the session already holds them. |
+| CTX-4 | 8 Propose | `{questions}` renders every competency question (`tags: []`), and `read_competency_questions` is offered too. | Filter by tag, or leave them to the tool. |
+| CTX-5 | 8 Propose | The prompt's own text is ≈ 1,300 tokens; "Term alignment" and "How to work" are ≈ 1,080 of them, the same every run. | Move them into the `ontology-lookup` skill, read on demand. |
+| CTX-6 | 7, 8, 10 | The taxonomy itself never enters a context: only the matcher reads it, as a workspace file. But no agent step offers `search_reference_vocabularies`, so an agent cannot check a candidate beyond what the matcher listed. | Offer `search_reference_vocabularies` and `read_reference_concept` to Plan and Propose, and name them in the `ontology-lookup` skill. |
+
+Well handled already: the taxonomy (file, never in context), few-shot examples (at most
+3, reduced first), the model (term cards on demand through `read_term_cards`,
+`read_ontology_slice` and `find_term_usage`), and the step budgets (`fit_to_budget` at
+60,000 tokens).
+
+These are proposals, awaiting Johannes; nothing in the library was changed.
