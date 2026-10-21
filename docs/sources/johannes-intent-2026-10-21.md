@@ -268,3 +268,9 @@ On whether parts would be more memory- and CPU-efficient elsewhere (preliminary 
 On pyoxigraph (RDF storage and SPARQL) and `reasonable` (OWL 2 RL), both Rust, in DMW's check engine:
 
 > Can also assess if this could be replaced with nrese to be more efficient
+
+## NRESE check-engine A/B harness, same day, verbatim
+
+On adding a bounded A/B test harness (DMW's check engine against NRESE over HTTP on approved RG exports, RL-parity and DL modes compared) once the SHACL engine work lands:
+
+> I approve
