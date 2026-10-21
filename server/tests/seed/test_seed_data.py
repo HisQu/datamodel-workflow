@@ -29,6 +29,7 @@ from dmw.kernel.checks import (
     RdfGraphSource,
     ShapesCheck,
 )
+from dmw.kernel.config import ShaclEngineName
 from tests.seed.seed_files import CORPUS_DIRECTORY, ONTOLOGY_MODULE_FILE, items_of, seed_file
 
 if TYPE_CHECKING:
@@ -97,7 +98,9 @@ def _question_checks() -> tuple[CompetencyQuestionCheck, ...]:
 
 
 async def _checks(data: tuple[RdfGraphSource, ...], *, questions: bool) -> dict[str, CheckStatus]:
-    engine = EmbeddedCheckEngine(CHECK_LIMITS, maximum_concurrent_runs=1)
+    engine = EmbeddedCheckEngine(
+        CHECK_LIMITS, shacl_engine=ShaclEngineName.PYSHACL_OXIGRAPH, maximum_concurrent_runs=1
+    )
     engine.start()
     try:
         report = await engine.run_checks(

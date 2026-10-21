@@ -607,8 +607,22 @@ class ThreadsSettings(SettingsSection):
         return self
 
 
+class ShaclEngineName(StrEnum):
+    """Which library runs SHACL shapes (checks.md, SHACL engines). Every choice gives the
+    same findings; the differential test holds them to that."""
+
+    PYSHACL_RDFLIB = "pyshacl_rdflib"
+    """pySHACL on rdflib graphs: pure Python, the reference."""
+    PYSHACL_OXIGRAPH = "pyshacl_oxigraph"
+    """pySHACL on an Oxigraph store: SPARQL runs natively."""
+    RUDOF = "rudof"
+    """rudof (Rust) for the shapes it runs faithfully, pySHACL on Oxigraph for the rest."""
+
+
 class CheckSettings(SettingsSection):
     """The embedded check engine's limits. See docs/components/checks.md."""
+
+    shacl_engine: ShaclEngineName
 
     maximum_input_triples: PositiveInt
     maximum_inferred_triples: PositiveInt

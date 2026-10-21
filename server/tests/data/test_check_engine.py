@@ -24,6 +24,7 @@ from dmw.kernel.checks import (
     RdfGraphSource,
     ShapesCheck,
 )
+from tests.data.shacl_engines import ENGINE_UNDER_TEST
 from tests.fictional_ontologies import (
     CLASS_LABEL_SHAPES_TURTLE,
     CONTRADICTING_EXAMPLES_TURTLE,
@@ -48,7 +49,7 @@ LIMITS: Final = CheckLimits(
     maximum_query_solutions=100,
     maximum_findings_per_check=10,
 )
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("every_shacl_engine")]
 
 CORE: Final = RdfGraphSource(name="core", turtle=CORE_TURTLE.encode())
 EXAMPLES: Final = RdfGraphSource(name="examples", turtle=EXAMPLES_TURTLE.encode())
@@ -64,9 +65,13 @@ async def _run(
     clock: Callable[[], float] | None = None,
 ) -> CheckReport:
     engine = (
-        EmbeddedCheckEngine(limits, maximum_concurrent_runs=1)
+        EmbeddedCheckEngine(
+            limits, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1
+        )
         if clock is None
-        else EmbeddedCheckEngine(limits, maximum_concurrent_runs=1, clock=clock)
+        else EmbeddedCheckEngine(
+            limits, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1, clock=clock
+        )
     )
     engine.start()
     try:
@@ -127,6 +132,52 @@ async def test_tbox_shapes_pass_on_the_model_as_written() -> None:
     )
 
     assert result.status is CheckStatus.PASSED
+
+
+async def test_a_string_value_names_the_asserted_literal_on_every_engine() -> None:
+    """Oxigraph writes `"a"^^xsd:string` where rdflib keeps `"a"`: findings name the latter."""
+    named = RdfGraphSource(
+        name="named",
+        turtle=f'@prefix ex: <{FICTIONAL_NAMESPACE}> .\nex:gerold ex:name "gerold" .'.encode(),
+    )
+    shapes = f"""@prefix ex: <{FICTIONAL_NAMESPACE}> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+ex:NameShape a sh:NodeShape ; sh:targetSubjectsOf ex:name ;
+    sh:property [ sh:path ex:name ; sh:pattern "^[A-Z]" ; sh:message "Capitalised." ] ;
+    sh:sparql [ a sh:SPARQLConstraint ; sh:message "Lower case: {{?value}}." ;
+        sh:select "SELECT $this ?value WHERE {{ $this ex:name ?value }}" ] .
+"""
+    result = _only(
+        await _run(
+            model=(CORE, EXAMPLES, named),
+            shapes=(_shapes("names", shapes, InferenceMode.NONE),),
+        )
+    )
+
+    by_rule = {finding.rule: finding for finding in result.findings}
+    (involved,) = by_rule["sh:PatternConstraintComponent"].involved_triples
+    assert (
+        involved.n_triples
+        == f'<{FICTIONAL_NAMESPACE}gerold> <{FICTIONAL_NAMESPACE}name> "gerold" .'
+    )
+    assert involved.asserted
+    assert by_rule["sh:SPARQLConstraintComponent"].message == "Lower case: gerold."
+
+
+async def test_a_sparql_constraint_that_names_service_cannot_run() -> None:
+    federated = f"""@prefix ex: <{FICTIONAL_NAMESPACE}> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+ex:Remote a sh:NodeShape ; sh:targetClass ex:Person ;
+    sh:sparql [ a sh:SPARQLConstraint ; sh:message "never runs" ;
+        sh:select '''SELECT $this WHERE {{
+            SERVICE <http://example.invalid/sparql> {{ $this ?p ?o }}
+        }}''' ] .
+"""
+    result = _only(await _run(shapes=(_shapes("remote", federated, InferenceMode.NONE),)))
+
+    assert result.status is CheckStatus.CANNOT_RUN
+    assert result.cannot_run_reason is CannotRunReason.INVALID_SHAPES
+    assert "SERVICE" in result.summary
 
 
 @pytest.mark.parametrize(

@@ -69,5 +69,6 @@ def build_check_engine(settings: CheckSettings) -> EmbeddedCheckEngine:
             maximum_query_solutions=settings.maximum_query_solutions,
             maximum_findings_per_check=settings.maximum_findings_per_check,
         ),
+        shacl_engine=settings.shacl_engine,
         maximum_concurrent_runs=settings.maximum_concurrent_runs,
     )

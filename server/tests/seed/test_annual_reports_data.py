@@ -35,6 +35,7 @@ from dmw.kernel.checks import (
     RdfGraphSource,
     ShapesCheck,
 )
+from dmw.kernel.config import ShaclEngineName
 from tests.seed.annual_reports_files import (
     FIXTURES_DIRECTORY,
     ONTOLOGY_MODULE_FILE,
@@ -174,7 +175,9 @@ def _question_checks() -> tuple[CompetencyQuestionCheck, ...]:
 
 
 async def _checks(data: tuple[RdfGraphSource, ...], *, questions: bool) -> dict[str, CheckResult]:
-    engine = EmbeddedCheckEngine(CHECK_LIMITS, maximum_concurrent_runs=1)
+    engine = EmbeddedCheckEngine(
+        CHECK_LIMITS, shacl_engine=ShaclEngineName.PYSHACL_OXIGRAPH, maximum_concurrent_runs=1
+    )
     engine.start()
     try:
         report = await engine.run_checks(

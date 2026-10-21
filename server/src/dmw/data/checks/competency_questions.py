@@ -8,13 +8,13 @@ never make the server call out. Solutions are read one by one, up to the limit.
 
 from __future__ import annotations
 
-import re
 from collections import Counter
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
 
+from dmw.data.checks.federation import federation_problem
 from dmw.data.checks.outcomes import CheckCannotRun, finished_result, plural
 from dmw.kernel.checks import (
     AtLeastOneSolution,
@@ -35,12 +35,6 @@ if TYPE_CHECKING:
 
 type _Row = tuple[str | None, ...]
 
-_QUOTED_PARTS: Final = re.compile(
-    r'"""(?:[^"\\]|\\.|"(?!""))*"""|\'\'\'(?:[^\'\\]|\\.|\'(?!\'\'))*\'\'\''
-    r'|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|<[^<>"{}|^`\\\s]*>|#[^\n]*'
-)
-_SERVICE_KEYWORD: Final = re.compile(r"(?<![\w:?$])service(?![\w:-])", re.IGNORECASE)
-_CODEPOINT_ESCAPE: Final = re.compile(r"\\[uU]")
 _PROBE_SUBJECT: Final = "<urn:dmw:check-run:probe>"
 
 
@@ -71,17 +65,9 @@ def run_competency_question_check(
 
 
 def _refuse_federated_query(query: str) -> None:
-    unquoted = _QUOTED_PARTS.sub(" ", query)
-    if _CODEPOINT_ESCAPE.search(unquoted) is not None:
-        raise CheckCannotRun(
-            CannotRunReason.INVALID_QUERY,
-            "The query uses \\u escapes outside strings and IRIs; write the characters instead.",
-        )
-    if _SERVICE_KEYWORD.search(unquoted) is not None:
-        raise CheckCannotRun(
-            CannotRunReason.INVALID_QUERY,
-            "Federated queries (SERVICE) are not allowed: checks never call other servers.",
-        )
+    problem = federation_problem(query, "The query")
+    if problem is not None:
+        raise CheckCannotRun(CannotRunReason.INVALID_QUERY, problem)
 
 
 def _bounded[ValueT](values: Iterable[ValueT], limits: CheckLimits) -> list[ValueT]:

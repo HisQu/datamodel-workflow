@@ -1,5 +1,6 @@
-"""The embedded check engine: the kernel's `CheckEngine` on rdflib, pySHACL, `reasonable`
-and pyoxigraph (docs/components/checks.md). No Java; native libraries only (Q-4, C-2).
+"""The embedded check engine: the kernel's `CheckEngine` on rdflib, pyoxigraph, `reasonable`
+and the configured SHACL engine (docs/components/checks.md). No Java; native libraries only
+(Q-4, C-2).
 
 A run executes on one of the engine's own threads, from start to end, because pyoxigraph and
 `reasonable` objects may not change threads (`native_threads.py`). The threads run between
@@ -24,6 +25,7 @@ from dmw.data.checks.check_graphs import CheckGraphs
 from dmw.data.checks.competency_questions import run_competency_question_check
 from dmw.data.checks.consistency import run_consistency_check, run_unsatisfiable_classes_check
 from dmw.data.checks.outcomes import CheckCannotRun, RunBudget, cannot_run_result
+from dmw.data.checks.shacl.validators import library_versions, shacl_validator
 from dmw.data.checks.shapes import run_shapes_check
 from dmw.data.native_threads import NativeThreads, forget_frame_locals
 from dmw.kernel.checks import (
@@ -39,8 +41,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from dmw.data.checks.outcomes import CheckLimits
+    from dmw.data.checks.shacl.validators import ShaclValidator
     from dmw.data.native_threads import NativeThreadsState
     from dmw.kernel.checks import CheckRequest, CheckResult
+    from dmw.kernel.config import ShaclEngineName
 
 ENGINE_FORMAT: Final = "dmw-embedded-checks/1"
 CHECK_ENGINE_COMPONENT: Final = "check-engine"
@@ -51,18 +55,38 @@ type _PlannedCheck = tuple[str, CheckKind, Callable[[CheckGraphs], CheckResult]]
 
 @final
 class EmbeddedCheckEngine:
-    __slots__ = ("_clock", "_limits", "_threads")
+    __slots__ = ("_clock", "_limits", "_threads", "_validator")
 
     def __init__(
         self,
         limits: CheckLimits,
         *,
+        shacl_engine: ShaclEngineName,
         maximum_concurrent_runs: int,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._limits = limits
+        self._validator = shacl_validator(shacl_engine)
         self._clock = clock
         self._threads = NativeThreads(maximum_concurrent_runs, component=CHECK_ENGINE_COMPONENT)
+
+    @property
+    def description(self) -> str:
+        """The engine, its SHACL engine and library versions: the report's `engine`."""
+        return engine_description(self._validator)
+
+    @property
+    def cache_identity(self) -> str:
+        """What a stored report depends on besides the request: the description and the
+        limits. Fixed for the engine's life."""
+        limits = self._limits
+        return (
+            f"{self.description}; limits input={limits.maximum_input_triples} "
+            f"inferred={limits.maximum_inferred_triples} "
+            f"seconds={limits.maximum_run_seconds:g} "
+            f"solutions={limits.maximum_query_solutions} "
+            f"findings={limits.maximum_findings_per_check}"
+        )
 
     @property
     def state(self) -> NativeThreadsState:
@@ -85,7 +109,7 @@ class EmbeddedCheckEngine:
             clock=self._clock,
             maximum_run_seconds=self._limits.maximum_run_seconds,
         )
-        planned = _planned_checks(request, self._limits)
+        planned = _planned_checks(request, self._limits, self._validator)
         try:
             graphs = CheckGraphs(
                 (*request.model, *request.data), self._limits, budget, request.context_graphs
@@ -95,27 +119,36 @@ class EmbeddedCheckEngine:
                 cannot_run_result(check_id, kind, failure.reason, failure.message)
                 for check_id, kind, _ in planned
             )
-            return CheckReport(engine_description(), 0, None, results)
+            return CheckReport(self.description, 0, None, results)
         with graphs:
             results = tuple(
                 _run_one(check_id, kind, run, graphs, budget) for check_id, kind, run in planned
             )
             return CheckReport(
-                engine=engine_description(),
+                engine=self.description,
                 asserted_triple_count=len(graphs.asserted),
                 inferred_triple_count=graphs.closure_triple_count,
                 results=results,
             )
 
 
-def engine_description() -> str:
-    libraries = ("pyshacl", "reasonable", "pyoxigraph", "rdflib")
-    return f"{ENGINE_FORMAT} ({', '.join(f'{name} {version(name)}' for name in libraries)})"
+def engine_description(validator: ShaclValidator) -> str:
+    versions = (
+        *library_versions(validator),
+        *(f"{name} {version(name)}" for name in ("reasonable", "pyoxigraph", "rdflib")),
+    )
+    return f"{ENGINE_FORMAT} (SHACL engine {validator.engine}; {', '.join(versions)})"
 
 
-def _planned_checks(request: CheckRequest, limits: CheckLimits) -> list[_PlannedCheck]:
+def _planned_checks(
+    request: CheckRequest, limits: CheckLimits, validator: ShaclValidator
+) -> list[_PlannedCheck]:
     planned: list[_PlannedCheck] = [
-        (check.check_id, CheckKind.SHAPES, partial(run_shapes_check, check, limits=limits))
+        (
+            check.check_id,
+            CheckKind.SHAPES,
+            partial(run_shapes_check, check, limits=limits, validator=validator),
+        )
         for check in request.shapes_checks
     ]
     planned.extend(

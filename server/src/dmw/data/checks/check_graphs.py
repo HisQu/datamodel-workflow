@@ -12,6 +12,9 @@
   never check. They are parsed apart from the asserted graph, so the closure leaves them
   out; shapes see them through a dataset whose default graph is the checked graph, and
   queries through the store, as named graphs.
+- **Oxigraph shapes graph** (`pyshacl_oxigraph`): the checked graph and the context graphs
+  in an Oxigraph store pySHACL validates (`shacl/oxigraph_dataset.py`); built once per
+  inference mode, released with the SPARQL store.
 
 Every pyoxigraph and `reasonable` object of a run is created here, on the run's engine
 thread, and released there: the store by `close` when the run ends, the reasoner when
@@ -29,6 +32,7 @@ import reasonable
 from rdflib import OWL, RDF, Dataset, Graph, URIRef
 
 from dmw.data.checks.outcomes import CheckCannotRun
+from dmw.data.checks.shacl.oxigraph_dataset import checked_oxigraph_dataset
 from dmw.kernel.checks import CannotRunReason, InferenceMode
 
 if TYPE_CHECKING:
@@ -135,6 +139,7 @@ class CheckGraphs:
                 triple_count += len(graph) - before
                 _require_within_input_limit(triple_count, limits)
         self._shapes_graphs: dict[InferenceMode, Graph] = {}
+        self._oxigraph_shapes_graphs: dict[InferenceMode, Graph] = {}
         self._closure: Graph | None = None
         # The reason and message only: a stored exception would keep its traceback's
         # frames, and with them this object, in a reference cycle.
@@ -154,10 +159,11 @@ class CheckGraphs:
         self.close()
 
     def close(self) -> None:
-        """Release the SPARQL store now, on this thread."""
+        """Release the SPARQL store and the Oxigraph shapes graphs now, on this thread."""
         self._store = None
         self._store_has_closure = False
         self._shapes_graphs.clear()
+        self._oxigraph_shapes_graphs.clear()
 
     @property
     def closure_triple_count(self) -> int | None:
@@ -177,6 +183,27 @@ class CheckGraphs:
             graph = _ContextDataset(checked, self.context)
             self._shapes_graphs[inference] = graph
         return graph
+
+    def oxigraph_shapes_graph_for(self, inference: InferenceMode) -> Graph:
+        """The checked graph as an Oxigraph store's default graph, the context graphs named,
+        for pySHACL's Oxigraph backend. Built once per inference mode."""
+        graph = self._oxigraph_shapes_graphs.get(inference)
+        if graph is None:
+            graph = checked_oxigraph_dataset(
+                self.graph_for(inference), self.context, self._shapes_graph_prefixes(inference)
+            )
+            self._oxigraph_shapes_graphs[inference] = graph
+        return graph
+
+    def _shapes_graph_prefixes(self, inference: InferenceMode) -> dict[str, str]:
+        """The prefixes rdflib resolves in the graph `shapes_graph_for` gives: the checked
+        graph's own, or a context dataset's (an empty one has the same)."""
+        source = (
+            _ContextDataset(Graph(bind_namespaces="none"), {})
+            if self.context
+            else self.graph_for(inference)
+        )
+        return {prefix: str(namespace) for prefix, namespace in source.namespaces()}
 
     def context_graph_nodes(self) -> list[pyoxigraph.NamedNode | pyoxigraph.BlankNode]:
         """The context graphs a query may name (they are in the store)."""

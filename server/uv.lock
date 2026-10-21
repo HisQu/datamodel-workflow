@@ -225,11 +225,17 @@ dependencies = [
     { name = "websockets" },
 ]
 
+[package.optional-dependencies]
+rudof = [
+    { name = "pyrudof" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "httpx2" },
     { name = "import-linter" },
     { name = "mypy" },
+    { name = "pyrudof" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "ruff" },
@@ -246,18 +252,21 @@ requires-dist = [
     { name = "pygit2", specifier = ">=1.18" },
     { name = "pymongo", specifier = ">=4.19,<5" },
     { name = "pyoxigraph", specifier = ">=0.5" },
-    { name = "pyshacl", specifier = ">=0.30" },
+    { name = "pyrudof", marker = "extra == 'rudof'", specifier = ">=0.3.29,<0.4" },
+    { name = "pyshacl", specifier = ">=0.40.1,<0.41" },
     { name = "rdflib", specifier = ">=7.1" },
     { name = "reasonable", specifier = ">=0.2" },
     { name = "uvicorn", specifier = ">=0.54,<0.55" },
     { name = "websockets", specifier = ">=15" },
 ]
+provides-extras = ["rudof"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "httpx2", specifier = ">=2.14,<3" },
     { name = "import-linter", specifier = ">=2.15,<3" },
     { name = "mypy", specifier = ">=2.4,<3" },
+    { name = "pyrudof", specifier = ">=0.3.29,<0.4" },
     { name = "pytest", specifier = ">=9.1,<10" },
     { name = "pytest-asyncio", specifier = ">=1.4,<2" },
     { name = "ruff", specifier = ">=0.17,<0.18" },
@@ -710,6 +719,19 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/e4/11/b213bebff182584360cb8d17c72c1677fec5c5c228de439e63bcf8ab1c8f/pyparsing-3.3.3.tar.gz", hash = "sha256:928ae7e20211f3b6f3915a72f06a0cfd29ab9d24279dd6346b6b1a7146397d36", size = 1050487, upload-time = "2026-09-20T20:59:05.609Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/38/bb/d215ee7c73b61497b28a5503f9f53523f294fcc936762b7caf90e0c1c2b5/pyparsing-3.3.3-py3-none-any.whl", hash = "sha256:ece8c00a69cf01b45d0b1dedabb469c90d8caf996d4fda40f147627a122849a4", size = 126420, upload-time = "2026-09-20T20:59:04.025Z" },
+]
+
+[[package]]
+name = "pyrudof"
+version = "0.3.29"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b6/c8/6825f8c8ed7d9581df14e872860f562e0d6e7f8e13899f3e71b49fb36777/pyrudof-0.3.29.tar.gz", hash = "sha256:ada398b26372723a8775d2550180879586ae67b0e8fe4a85e921f306705af545", size = 4902486, upload-time = "2026-10-20T16:23:01.984Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/af/f0/b32e41357eb9a9f10d2d089bba37296d8c7b45b192dded2ed623a97f5c7a/pyrudof-0.3.29-cp310-abi3-macosx_13_0_arm64.whl", hash = "sha256:c55cd875ef36f3cce8cb9ff09a06f1d02ebf602784cd40d04d250eb1745ed908", size = 16594478, upload-time = "2026-10-20T16:22:47.138Z" },
+    { url = "https://files.pythonhosted.org/packages/1e/94/9b442a989dddf2ca57c47a916aa80c437397c168a4b9e5411ba2438770b1/pyrudof-0.3.29-cp310-abi3-macosx_13_0_x86_64.whl", hash = "sha256:6e5bd4727c86bdc43620c1095baeb9f2b46a81eaae6337bc8333bd77f48acf1f", size = 17550836, upload-time = "2026-10-20T16:22:50.328Z" },
+    { url = "https://files.pythonhosted.org/packages/b5/59/1b0980bb2742d126eacfcabcf22fc337f1c6005e422299d0392bf676a659/pyrudof-0.3.29-cp310-abi3-manylinux_2_34_aarch64.whl", hash = "sha256:afa1b9b037156f73728de3085d519d9e43b01be5ac1e5ab38e8bd2ffba88d46a", size = 24388193, upload-time = "2026-10-20T16:22:53.37Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/9f/9a328545933322e5a5b3b499cda64eebff493960f1d48fafbc9c303c0a45/pyrudof-0.3.29-cp310-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:e85cb50979901b67e6a0f1f26ece8e558cba705a60df810d877b6a36e072dcb1", size = 24644450, upload-time = "2026-10-20T16:22:56.455Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/9c/6ea69a8b4c9758295813d3d29328b292f0cdbf3d0d223788ee27fa97fd88/pyrudof-0.3.29-cp310-abi3-win_amd64.whl", hash = "sha256:32fb3ec2abcb41e15428b80d931648cb1e209eb2f513884fe49e5960f036d3e1", size = 19139220, upload-time = "2026-10-20T16:22:59.463Z" },
 ]
 
 [[package]]

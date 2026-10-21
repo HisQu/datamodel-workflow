@@ -13,12 +13,16 @@ dependencies = [
     "pygit2>=1.18",
     "pymongo>=4.19,<5",
     "pyoxigraph>=0.5",
-    "pyshacl>=0.30",
+    "pyshacl>=0.40.1,<0.41",
     "rdflib>=7.1",
     "reasonable>=0.2",
     "uvicorn>=0.54,<0.55",
     "websockets>=15",
 ]
+
+[project.optional-dependencies]
+# rudof, the Rust SHACL engine `data.checks.shacl_engine = "rudof"` selects (checks.md).
+rudof = ["pyrudof>=0.3.29,<0.4"]
 
 [project.scripts]
 dmw-server = "dmw.entry_point:main"
@@ -33,6 +37,7 @@ dev = [
     "httpx2>=2.14,<3",
     "import-linter>=2.15,<3",
     "mypy>=2.4,<3",
+    "pyrudof>=0.3.29,<0.4",
     "pytest>=9.1,<10",
     "pytest-asyncio>=1.4,<2",
     "ruff>=0.17,<0.18",
@@ -304,19 +309,20 @@ forbidden_modules = ["pyoxigraph"]
 allow_indirect_imports = true
 ignore_imports = [
     "dmw.content.rdf.oxigraph_syntax -> pyoxigraph",
-    "dmw.data.checks.* -> pyoxigraph",
+    "dmw.data.checks.** -> pyoxigraph",
     "dmw.data.knowledge.store.oxigraph_store -> pyoxigraph",
 ]
 
 [[tool.importlinter.contracts]]
 id = "check-libraries-behind-check-engine"
-name = "rdflib, pySHACL and reasonable are used only by data's check engine"
+name = "rdflib, pySHACL, rudof and reasonable are used only by data's check engine"
 type = "forbidden"
 source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
-forbidden_modules = ["rdflib", "pyshacl", "reasonable"]
+forbidden_modules = ["rdflib", "pyshacl", "pyrudof", "reasonable"]
 allow_indirect_imports = true
 ignore_imports = [
-    "dmw.data.checks.* -> rdflib",
-    "dmw.data.checks.* -> pyshacl",
-    "dmw.data.checks.* -> reasonable",
+    "dmw.data.checks.** -> rdflib",
+    "dmw.data.checks.** -> pyshacl",
+    "dmw.data.checks.** -> pyrudof",
+    "dmw.data.checks.** -> reasonable",
 ]

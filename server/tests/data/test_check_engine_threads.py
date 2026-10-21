@@ -40,6 +40,7 @@ from dmw.kernel.checks import (
 from dmw.kernel.errors import ErrorCode
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.state_machine import IllegalStateTransitionError
+from tests.data.shacl_engines import ENGINE_UNDER_TEST
 from tests.fictional_ontologies import (
     CLASS_LABEL_SHAPES_TURTLE,
     CORE_TURTLE,
@@ -108,7 +109,9 @@ async def start_engine() -> AsyncIterator[Callable[[CheckLimits], EmbeddedCheckE
     engines: list[EmbeddedCheckEngine] = []
 
     def start(limits: CheckLimits) -> EmbeddedCheckEngine:
-        engine = EmbeddedCheckEngine(limits, maximum_concurrent_runs=1)
+        engine = EmbeddedCheckEngine(
+            limits, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1
+        )
         engine.start()
         engines.append(engine)
         return engine
@@ -247,7 +250,9 @@ async def test_every_run_executes_on_the_one_engine_thread(
 
 
 async def test_an_engine_that_is_not_running_refuses_work() -> None:
-    engine = EmbeddedCheckEngine(LIMITS, maximum_concurrent_runs=1)
+    engine = EmbeddedCheckEngine(
+        LIMITS, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1
+    )
     request = _request(PERSONS_QUERY)
 
     with pytest.raises(NativeComponentUnavailableError) as not_started:
@@ -263,7 +268,9 @@ async def test_an_engine_that_is_not_running_refuses_work() -> None:
 
 
 async def test_an_engine_starts_once() -> None:
-    engine = EmbeddedCheckEngine(LIMITS, maximum_concurrent_runs=1)
+    engine = EmbeddedCheckEngine(
+        LIMITS, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1
+    )
     engine.start()
     await engine.stop()
 
@@ -272,7 +279,9 @@ async def test_an_engine_starts_once() -> None:
 
 
 async def test_stopping_lets_the_accepted_runs_finish() -> None:
-    engine = EmbeddedCheckEngine(LIMITS, maximum_concurrent_runs=1)
+    engine = EmbeddedCheckEngine(
+        LIMITS, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1
+    )
     engine.start()
     accepted = asyncio.create_task(engine.run_checks(_request(PERSONS_QUERY)))
     await asyncio.sleep(0)  # the task submits its run and waits for it

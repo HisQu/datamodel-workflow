@@ -1,20 +1,18 @@
-"""SHACL checks with pySHACL (FR-MODEL-2).
+"""SHACL checks (FR-MODEL-2), on the configured SHACL engine (`shacl/validators.py`).
 
-pySHACL's own inference is off (the closure comes from `check_graphs.py`), SHACL-AF is off
-so no shape can add triples to the shared graph, and JavaScript is off. With all three
-off, pySHACL validates the graph in place without copying or changing it. Only
-`sh:Violation` fails a check; warnings and infos are listed as findings of a passing check.
+Only `sh:Violation` fails a check; warnings and infos are listed as findings of a passing
+check. Every engine reports in pySHACL's form, so findings read the same whichever ran.
+A SHACL-SPARQL query naming `SERVICE` is refused before any engine runs (`federation.py`).
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-import pyshacl
-from pyshacl.errors import ConstraintLoadError, ReportableRuntimeError, ShapeLoadError
 from rdflib import RDF, SH, Graph, URIRef
 
 from dmw.data.checks.check_graphs import parse_turtle_graph
+from dmw.data.checks.federation import federation_problem
 from dmw.data.checks.outcomes import CheckCannotRun, finished_result, plural
 from dmw.kernel.checks import (
     CannotRunReason,
@@ -25,10 +23,13 @@ from dmw.kernel.checks import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from rdflib.term import Node
 
     from dmw.data.checks.check_graphs import CheckGraphs
     from dmw.data.checks.outcomes import CheckLimits
+    from dmw.data.checks.shacl.validators import ShaclValidator
     from dmw.kernel.checks import CheckResult, ShapesCheck
 
 _SEVERITIES: Final = {
@@ -39,42 +40,10 @@ _SEVERITIES: Final = {
 _SEVERITY_ORDER: Final = (FindingSeverity.VIOLATION, FindingSeverity.WARNING, FindingSeverity.INFO)
 
 
-def run_shapes_check(check: ShapesCheck, graphs: CheckGraphs, limits: CheckLimits) -> CheckResult:
-    try:
-        shapes = parse_turtle_graph(check.shapes)
-    except CheckCannotRun as failure:
-        raise CheckCannotRun(CannotRunReason.INVALID_SHAPES, failure.message) from failure
-    data = graphs.shapes_graph_for(check.inference)
-    try:
-        _conforms, results_graph, _text = pyshacl.validate(
-            data,
-            shacl_graph=shapes,
-            inference="none",
-            advanced=False,
-            js=False,
-            meta_shacl=False,
-            abort_on_first=False,
-            allow_infos=True,
-            allow_warnings=True,
-            debug=False,
-        )
-    except (ShapeLoadError, ConstraintLoadError, ReportableRuntimeError) as error:
-        raise CheckCannotRun(
-            CannotRunReason.INVALID_SHAPES, f"The shapes cannot be used: {error}"
-        ) from error
-    if not isinstance(results_graph, Graph):
-        raise CheckCannotRun(CannotRunReason.ENGINE_FAILED, "pySHACL returned no report graph.")
-    findings = sorted(
-        (
-            _finding(results_graph, result, graphs)
-            for result in results_graph.subjects(RDF.type, SH.ValidationResult)
-        ),
-        key=lambda finding: (
-            _SEVERITY_ORDER.index(finding.severity),
-            finding.focus or "",
-            finding.message,
-        ),
-    )
+def run_shapes_check(
+    check: ShapesCheck, graphs: CheckGraphs, limits: CheckLimits, validator: ShaclValidator
+) -> CheckResult:
+    findings, note = shapes_findings(check, graphs, validator)
     violations = sum(finding.severity is FindingSeverity.VIOLATION for finding in findings)
     others = len(findings) - violations
     summary = (
@@ -87,9 +56,55 @@ def run_shapes_check(check: ShapesCheck, graphs: CheckGraphs, limits: CheckLimit
     return finished_result(
         check.check_id,
         CheckKind.SHAPES,
-        summary=summary,
+        summary=summary + note,
         findings=findings,
         maximum_listed=limits.maximum_findings_per_check,
+    )
+
+
+def shapes_findings(
+    check: ShapesCheck, graphs: CheckGraphs, validator: ShaclValidator
+) -> tuple[list[CheckFinding], str]:
+    """Every finding in a stable order, and the validator's note on which engine ran what."""
+    try:
+        shapes = parse_turtle_graph(check.shapes)
+    except CheckCannotRun as failure:
+        raise CheckCannotRun(CannotRunReason.INVALID_SHAPES, failure.message) from failure
+    _refuse_federated_queries(shapes)
+    validation = validator.validate(shapes, graphs, check.inference)
+    return findings_of(validation.results, graphs), validation.note
+
+
+def _refuse_federated_queries(shapes: Graph) -> None:
+    """SHACL-SPARQL runs in Oxigraph or rdflib, and both would follow `SERVICE`."""
+    for predicate in (SH.select, SH.ask, SH.construct):
+        for query in shapes.objects(None, predicate):
+            problem = federation_problem(str(query), "A SHACL-SPARQL query")
+            if problem is not None:
+                raise CheckCannotRun(CannotRunReason.INVALID_SHAPES, problem)
+
+
+def findings_of(results: Iterable[Graph], graphs: CheckGraphs) -> list[CheckFinding]:
+    """The findings of pySHACL-shaped results graphs, in a stable order."""
+    return sorted(
+        (
+            _finding(results_graph, result, graphs)
+            for results_graph in results
+            for result in results_graph.subjects(RDF.type, SH.ValidationResult)
+        ),
+        key=_finding_order,
+    )
+
+
+def _finding_order(finding: CheckFinding) -> tuple[int, str, str, str, str]:
+    """Severity, focus and message, then rule and involved triples, so findings that differ
+    only there still have one order whichever engine found them."""
+    return (
+        _SEVERITY_ORDER.index(finding.severity),
+        finding.focus or "",
+        finding.message,
+        finding.rule or "",
+        " ".join(triple.n_triples for triple in finding.involved_triples),
     )
 
 

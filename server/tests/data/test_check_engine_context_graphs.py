@@ -21,8 +21,9 @@ from dmw.kernel.checks import (
     RdfGraphSource,
     ShapesCheck,
 )
+from tests.data.shacl_engines import ENGINE_UNDER_TEST
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("every_shacl_engine")]
 
 LIMITS: Final = CheckLimits(
     maximum_input_triples=40,
@@ -98,7 +99,9 @@ async def _run(
     context: tuple[ContextGraph, ...] = (REFERENCE,),
     limits: CheckLimits = LIMITS,
 ) -> CheckReport:
-    engine = EmbeddedCheckEngine(limits, maximum_concurrent_runs=1)
+    engine = EmbeddedCheckEngine(
+        limits, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1
+    )
     engine.start()
     try:
         return await engine.run_checks(

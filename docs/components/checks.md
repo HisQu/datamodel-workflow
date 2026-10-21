@@ -88,10 +88,11 @@ libraries only (Q-4, C-2).
    everything and would trip shapes: `?x rdf:type owl:Thing`, and triples about the W3C
    vocabularies' own terms (`owl:Thing a owl:Class`). Over `maximum_inferred_triples`:
    checks that need inference are `cannot_run` (`inference_too_large`).
-3. **Shapes.** pySHACL validates the asserted or the inferred graph against each shapes
-   graph, with pySHACL's own inference off, SHACL-AF off (so no shape can add triples)
-   and SHACL-SPARQL constraints on. Only `sh:Violation` fails a check; warnings and infos
-   are listed as findings of a passing check.
+3. **Shapes.** The configured SHACL engine (`shacl_engine`, see
+   [SHACL engines](#shacl-engines-fr-data-7)) validates the asserted or the inferred graph
+   against each shapes graph, with SHACL-SPARQL constraints on and no inference, SHACL-AF
+   or JavaScript of its own (so no shape can add triples). Only `sh:Violation` fails a
+   check; warnings and infos are listed as findings of a passing check.
 4. **Competency questions.** The asserted or inferred graph is loaded into an in-memory
    Oxigraph store (read-only use) and the query runs there. `ASK` gives a boolean;
    `SELECT` gives solutions, read one by one up to `maximum_query_solutions` (more:
@@ -124,13 +125,14 @@ Section `[data.checks]` in `configuration_defaults.toml`:
 | `maximum_query_solutions` | 10000 | solutions (or triples) one query may return |
 | `maximum_findings_per_check` | 100 | findings listed per check |
 | `maximum_concurrent_runs` | 1 | runs at the same time; others wait their turn |
+| `shacl_engine` | `pyshacl_oxigraph` | which library runs shapes: `pyshacl_oxigraph`, `pyshacl_rdflib` or `rudof` ([SHACL engines](#shacl-engines-fr-data-7)) |
 
 - A run executes on an engine thread, so the server stays responsive. The engine owns
   `maximum_concurrent_runs` threads, so at most that many runs execute at once and memory
   is bounded by that many runs; the others wait their turn.
 - The time budget starts when the run starts. Before each step the engine checks it;
   checks not started in time are `cannot_run` (`time_limit_exceeded`). A step that has
-  started (one pySHACL validation, one query, the closure) cannot be interrupted inside
+  started (one shapes validation, one query, the closure) cannot be interrupted inside
   the process, so a run can overshoot by that step. The triple limits keep each step
   bounded in practice; a hard bound needs a separate worker process (Q-39).
 - Memory: rdflib holds roughly 1 KB per triple, so the defaults keep a run in the
@@ -156,13 +158,15 @@ place without changing the contract.
 
 - **NFR-5:** every outcome is a typed result; an unknown library error inside one check
   is `cannot_run` (`engine_failed`) with the cause logged, never a pass.
-- **NFR-12:** rdflib, pySHACL, `reasonable` and pyoxigraph are imported only under
+- **NFR-12:** rdflib, pySHACL, rudof, `reasonable` and pyoxigraph are imported only under
   `dmw.data.checks` (import-linter); the contract types name none of them.
 - **Security:** queries are read-only (`query`, never `update`) on an in-memory store
   built for the run. Oxigraph would follow `SERVICE` to other servers over HTTP, so a
   query naming `SERVICE` (outside strings, IRIs and comments), or using `\u` escapes that
   could hide it, is `cannot_run` (`invalid_query`) before it runs: a check never makes the
-  server call out. Shapes run without SHACL-AF and without JavaScript.
+  server call out. A SHACL-SPARQL query is read the same way before any engine runs
+  (`federation.py`), because rdflib and Oxigraph both follow `SERVICE`: such shapes are
+  `cannot_run` (`invalid_shapes`). Shapes run without SHACL-AF and without JavaScript.
 
 ## Testing
 
@@ -174,7 +178,144 @@ consistency violations (disjoint classes) and an unsatisfiable class; limits pro
 `cannot_run` for every affected check, never a partial pass. Every run executes on the one
 engine thread; repeated runs (passing, failing, over the closure limit, with a logged
 engine failure) leave no native object for the garbage collector on another thread; an
-engine that is not running refuses work.
+engine that is not running refuses work. The SHACL tests run on every SHACL engine, and
+the differential test holds the engines to identical results
+([SHACL engines](#shacl-engines-fr-data-7)).
+
+## SHACL engines (FR-DATA-7)
+
+Status: approved by Johannes 2026-10-21 ("Python performance",
+[verbatim](../sources/johannes-intent-2026-10-21.md)): move SHACL from pure Python to a Rust
+engine behind this contract, rudof now and NRESE later, without changing results. Measured
+first by [PERF-3](../research/2026-10-21-python-performance.md#perf-3-why-the-check-run-is-slow):
+SPARQL parsing and rdflib's evaluation of about 950 SHACL-SPARQL queries per RG run.
+
+### SE-1 · One setting, one interface, the same findings
+
+`data.checks.shacl_engine` picks the engine; `shacl/validators.py` hides it behind
+`ShaclValidator.validate(shapes, graphs, inference)`. Every engine returns pySHACL-shaped
+results graphs, so `shapes.py` builds findings one way. The report's `engine` names the
+choice and the library versions (`dmw-embedded-checks/1 (SHACL engine pyshacl_oxigraph;
+pyshacl 0.40.1, reasonable …)`); `EmbeddedCheckEngine.cache_identity` adds the limits, for
+callers that store reports.
+
+| Engine | What runs | When to choose it |
+|---|---|---|
+| `pyshacl_oxigraph` (default) | pySHACL with its Oxigraph data graph: SHACL-SPARQL runs natively in Oxigraph | always, unless a difference shows |
+| `pyshacl_rdflib` | pySHACL on rdflib graphs, pure Python | the reference the differential test compares with |
+| `rudof` | rudof (Rust, `pyrudof`, optional extra `dmw[rudof]`) for the shapes SE-3 routes to it; pySHACL on Oxigraph for the rest | for Core-heavy shapes; it gains nothing on DMW's shapes today |
+
+**Guards on `pyshacl_oxigraph`** (`shacl/oxigraph_dataset.py`): the checked graph is the
+store's default graph and the context graphs (TA-2) are named graphs; pySHACL's switch to
+the union default graph is ignored, so context nodes never become targets. A naive switch
+failed 3 of 24 engine tests for exactly that (PERF-3). Blank nodes keep their labels
+(`pyoxigraph.parse`, not `Store.load`, which renames them), so focus nodes and involved
+triples name the run's own blank nodes. N-Triples are read leniently: the historians'
+taxonomy holds an IRI rdflib accepts and Oxigraph's strict parser refuses. A SPARQL
+constraint resolves the prefixes rdflib would: its `sh:prefixes`, else those of the graph
+the rdflib path queries (a shape that leans on the data's prefixes runs, or fails, alike).
+String literals in native results take rdflib's form (`shacl/literal_forms.py`): Oxigraph
+and rudof write `"a"^^xsd:string` where rdflib keeps `"a"`, which would name another term
+and mark an asserted triple as inferred.
+
+### SE-2 · What DMW's shapes use
+
+Shapes sets in the repo: the library's process shapes (14 node shapes, PS-1 to PS-13), the
+term alignment shapes (AL-1 to AL-5), the petitions and intangibles shapes (4 and 5), and
+"RG core shapes" in the RG history (13 node shapes, 30 property shapes; off `main` since
+the ontology move). Test shapes add nothing beyond these.
+
+| Feature | Used by | pySHACL (both) | rudof 0.3.29 | NRESE N11 |
+|---|---|---|---|---|
+| `sh:targetClass` through `rdfs:subClassOf` | all | yes | SPARQL mode only; native mode misses subclasses | yes |
+| `sh:targetSubjectsOf` | intangibles | yes | yes | yes |
+| `sh:minCount`, `sh:maxCount`, `sh:datatype`, `sh:in` | all Core sets | yes | yes, identical | yes |
+| `sh:class` | petitions, intangibles, RG core | yes | runs, but drops the shape's message | yes |
+| `sh:maxLength`, `sh:pattern`, `sh:nodeKind` | PS-1, PS-5, intangibles | yes | not routed: blank nodes reach rudof as IRIs (SE-3) | yes |
+| `sh:inversePath`, `sh:alternativePath` | RG core | yes | not routed (untested) | yes |
+| `sh:xone` with a node-shape message | intangibles | yes | ignores the node shape's message | yes |
+| `sh:sparql` `sh:select`, `$this` pre-binding | PS-1 to PS-13, AL, intangibles | yes | fails on a blank focus node (`VALUES _:b`) | yes (W3C 22 of 22) |
+| `sh:prefixes`, `sh:declare` | process shapes | yes | not tried | yes |
+| `GRAPH <iri>` over context graphs | AL-1 to AL-5 | yes (guarded) | no: named graphs merge into the default graph | one selected data graph; context graphs untested |
+| aggregates (`GROUP BY`, `GROUP_CONCAT`) | AL-5 | yes | yes | yes |
+| message templates `{$this}`, `{?var}` | PS, AL | yes | yes | yes |
+| `sh:severity` (violation, warning, info) | all | yes | yes | yes |
+| default messages (no `sh:message`) | intangibles | pySHACL's wording | its own wording | its own; reports compared without messages |
+| `sh:closed`, SPARQL targets, `sh:node`, `sh:and`/`or`/`not`, `sh:qualifiedValueShape`, `sh:deactivated` | none | | | |
+
+Findings rely on the focus node, `sh:resultPath` and `sh:value` (the involved triple),
+`sh:sourceConstraintComponent` (the rule), `sh:resultSeverity` and every `sh:resultMessage`.
+
+rudof 0.3.29 (PyPI `pyrudof`, MIT or Apache-2.0): abi3 wheels for Python 3.10 and later on
+Windows x64, Linux x64 and arm64 (glibc 2.34) and macOS x64 and arm64, so 3.13 is covered;
+about weekly releases (0.3.14 to 0.3.29 between 27 August and 20 October 2026); 19 to 25 MB
+per wheel, 44 MB installed, hence an optional extra.
+
+### SE-3 · rudof gets only what it runs faithfully
+
+`shacl/shape_routing.py` decides per shape, as a pure function of the shapes graph. rudof
+gets a node shape with class, subjects-of or objects-of targets whose property shapes each
+have one IRI path, exactly one `sh:message`, a standard severity and only `sh:minCount`,
+`sh:maxCount`, `sh:datatype`, `sh:in` or `sh:hasValue`. Any other shape stays with pySHACL,
+and the check's summary says how many shapes each engine ran and why, such as "rudof ran 4
+of 13 shapes; pySHACL ran 9 (a property path other than one IRI, sh:class in a property
+shape)". rudof runs in its SPARQL mode; blank nodes reach it as IRIs under a prefix unique
+to the call and are mapped back, and only the shape's own message is kept. A rudof error,
+or a result without the shape's message, makes pySHACL run every shape of that check, with
+a note and a log line: nothing is skipped silently.
+
+Today that gives rudof 1 of 14 process shapes, none of the AL or intangibles shapes, 1 of
+4 petitions shapes and 4 of 13 RG core shapes: DMW's shapes are mostly SHACL-SPARQL.
+
+### SE-4 · NRESE later
+
+NRESE's SHACL (OWL-RS `docs/design/shacl.md`, slices C1a to C3 done) covers SHACL Core and
+SHACL-SPARQL and passes the W3C suites. As a `ShaclValidator` behind this contract it
+would need: (1) the checked graph as the data graph and the context graphs readable by
+`GRAPH <iri>` in SPARQL constraints, never targeted; (2) the closure DMW computed, read as
+asserted (its own reasoner's closure could differ); (3) pySHACL's messages or a documented
+message mapping, since DMW shows them and NRESE leaves defaults free; (4) blank-node
+labels kept or mapped in the report; (5) a run's time budget and cancellation; (6) a
+validate-only call with a posted shapes graph (it has one: C1b). It runs as a server, so it
+fits the bounded worker of Q-39. The differential test decides, as for rudof.
+
+### As built (2026-10-21)
+
+- **Default `pyshacl_oxigraph`**, chosen by the differential test: identical findings on
+  every case, fastest and lowest in memory. rudof is kept behind the setting for later
+  versions; its gain on DMW's shapes is nil today. pySHACL is pinned to 0.40 because the
+  Oxigraph data graph is pySHACL's own adapter.
+- **Differential test** (`tests/data/test_shacl_engine_parity.py`, in `just check`): the
+  process shapes on the process graphs of the processes, annual-reports and RG seeds and
+  on a thinned RG graph; the AL shapes on the RG model with the historians' taxonomy and a
+  change context; the petitions and intangibles shapes on their ontologies and examples;
+  RG core shapes from the history on the old RG core and its examples, with and without
+  OWL 2 RL. Thinned copies drop every n-th triple so the shapes find something (7 to 115
+  findings per case). It compares severity, focus node, path (by structure), value,
+  component and messages, then the findings with their involved triples. It found two
+  differences, both fixed in the adapter, not excepted: `xsd:string` literal forms and
+  prefix resolution (SE-1). No difference remains; no exception is needed. `python -m pytest -p tests.data.shacl_parity_plugin` does the same for every
+  shapes check the whole suite runs.
+- **Security fix on the way:** a SHACL-SPARQL query naming `SERVICE` used to run (rdflib
+  follows it too); it is now `cannot_run` (`invalid_shapes`), as competency questions are.
+- **Not built:** PERF-3's prepared-query cache. It speeds up only rdflib's evaluator, and
+  `pyshacl_oxigraph` parses SPARQL natively.
+
+**Measured** on PERF-3's reconstructed RG model request (3,832 asserted, 5,710 inferred
+triples; two shapes checks, six competency questions, consistency; real reference and
+change-context graphs), each engine in its own process, three to five runs, Windows 11, Ryzen 7
+7800X3D, other agents active. Peak working set includes Python and the libraries
+(66 MiB before the run). The reports are identical apart from rudof's routing note.
+
+| Engine | Wall s | CPU s | Peak working set MiB |
+|---|---:|---:|---:|
+| `pyshacl_rdflib` (before) | 29.1–30.5 | 28.2–29.5 | 136–138 |
+| `pyshacl_oxigraph` (default) | 1.76–2.41 | 1.72–2.23 | 109 |
+| `rudof` | 1.83–1.96 | 1.83–1.95 | 119–120 |
+
+The model run is 12 to 17 times faster and its peak 27 MiB lower. PERF-2's 43–45 s
+API run spent 33.5–34.3 s in the model engine and 9.2–10.3 s in the process engine, both
+mostly SHACL-SPARQL; the end-to-end API figure after the change was not measured.
 
 ## Term alignment against reference vocabularies (TA)
 
@@ -364,7 +505,8 @@ Built after Johannes accepted the design (above). Departures and additions:
   show as new at the head.
 - **Shapes and context graphs.** pySHACL validates a dataset whose default graph is a copy
   of the checked graph; `default_union` stays off, so targets and plain patterns read the
-  checked graph only. Competency questions see the context graphs as named graphs of the
+  checked graph only. Since 2026-10-21 the default engine keeps the same split in an
+  Oxigraph store (SE-1). Competency questions see the context graphs as named graphs of the
   run's store.
 - **Read.** `GET /api/content/change-sets/{id}/term-alignments` lists every term the
   change set adds, with mappings, both cards, the reasons and the trigger evidence; the
