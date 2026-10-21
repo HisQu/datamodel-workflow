@@ -395,49 +395,61 @@ and classification.
 
 ## AB-9: GraphDB Free (internal)
 
-**Internal, not for publication.** Lane h33. One fleet job: `dmw-h33-graphdb-1151`,
-priority 650 (exploratory attribution). No results were published or pushed.
-The job pins DMW/harness `636b34de`; image `ontotext/graphdb:11.5.1`,
-`sha256:82926a89f52e6544604ba513f8dff03be57627746a882f2ada99d769ec0d1272`.
+**Internal, not for publication.** Lane h33. Initial functional job
+`dmw-h33-graphdb-1151` pins `636b34de`; its queued quiet-window timing was cancelled.
+Johannes then explicitly authorized daytime timing for this one comparison. Replacement
+`dmw-h33-graphdb-daytime-fair` pins DMW/harness `90818b43`, priority 650, and completed.
+Both use `ontotext/graphdb:11.5.1`, image id `sha256:82926a89f52e6544604ba513f8dff03be57627746a882f2ada99d769ec0d1272`.
 The read-only license mount follows OWL-RS `benches/competitors/scorecard.sh:283–297`:
 `/license/graphdb.license`, `GDB_JAVA_OPTS=-Dgraphdb.license.file=/license/graphdb.license`.
 The harness never reads, prints or copies license bytes.
 
-**Method and host.** `office-pc` (`sus-ai`), Linux as in AB-8. Functional setup began at
-14:06 CEST on 21 October. Initial load 0.06; available RAM 29,619 MiB; RETREAT absent.
-The functional steps are shareable: one core and 4 GiB reserved, below the colleague's
-half-host envelope. GraphDB is capped at one CPU, `ActiveProcessorCount=1`, 1536 MiB heap
-and 3 GiB container memory, inside the fleet slice. Calls are serial (Free allows two
-concurrent queries). One warm server, a fresh `owl2-rl` repository per case, consistency
-checking enabled. Load+reasoning means the N-Triples HTTP load through its commit gate;
-startup, repository creation, client conversion and deletion are excluded.
+**Method and host: daytime, shared host, indicative.** `office-pc` (`sus-ai`), Linux as
+in AB-8. Measured work ran 14:35:10–14:38:05 CEST on 21 October. Load average was 8.75
+at the start and 2.65 at the end; available RAM initially 29,542 MiB; RETREAT absent at
+both snapshots. The replacement is `owlrs.any`, shareable, one core and 4 GiB reserved,
+below the colleague's half-host envelope. No FREE-UNTIL or global host policy changed.
+GraphDB has one CPU, `ActiveProcessorCount=1`, 1536 MiB heap and a 3 GiB memory cap.
+NRESE containers also have one CPU and 3 GiB, with one Rayon thread; DMW inherits the
+one-thread environment. Arms run serially, inside the fleet slice, not beside each other.
+NRESE reuses the host's verified `37263eb9` gate binary read-only, sha256 `95c3dad22573…`;
+no rebuild or image was needed. Its build-id still lacks the revision (AB-8, N-4).
 
-**Correctness: 21 cases completed.** The same case builders supply both engines in this
-job: model 1,907 triples, model plus taxonomy 8,332, library process graph 2,836, and all
-18 fictional fixtures. The library has grown since AB-8's 2,660 triples; it is not the
-same frozen input for comparing costs with that earlier run.
+**Correctness: 21 cases, five arms, no failures.** The replacement runs DMW, GraphDB
+stock, GraphDB with DMW's extra rules, NRESE draft and NRESE repository on the same case
+builders: model 1,907 triples, model plus taxonomy 8,332, library process graph 2,836,
+and all 18 fictional fixtures. The library has grown since AB-8's 2,660 triples.
 
-- All 18 fixtures have the expected RL consistency answer in GraphDB's raw responses,
-  as in DMW and NRESE. Nine contradiction loads are rejected with rule ids and triples:
+- Both GraphDB variants reject all nine RL contradiction fixtures, as DMW does. The other
+  nine fixtures load. Rejections include rule ids and triples:
   `cax_dw_1/2`, `cls_nothing2_0`, `cls_com_2`, `prp_irp_0`, `prp_asyp_1`, `prp_pdw_2`,
   `eq_diff1_0`; the inferred clash is `cax_dw_1`.
 - GraphDB accepts all three real inputs. Like DMW, it misses the taxonomy's datatype
   contradiction that NRESE finds (AB-3 a). This is not full RL datatype parity.
-- The arm queries entailed `rdfs:subClassOf`/`owl:equivalentClass owl:Nothing`; it finds
-  no unsatisfiable classes. Against the eight DL-consistent fixtures: GraphDB 3/8,
-  DMW 5/8, NRESE 8/8. GraphDB misses both RL-visible cases (two disjoint superclasses
-  and intersection), as well as the three DL-only cases. The adapter does not silently
-  add DMW's schema-check rules. A DMW replacement would need those extra queries.
+- **Stock `owl2-rl` measures a default configuration, not GraphDB's ceiling.** DMW uses
+  extra unsatisfiable-class queries on top of `reasonable`; the initial stock comparison
+  did not give GraphDB those queries. The fair variant imports DMW's actual
+  `UNSATISFIABLE_CLASS_RULES` and submits the identical SPARQL strings against GraphDB's
+  materialised repository. No custom `.pie` ruleset: three original queries plus the
+  `subclass-of-disjoint-intersection` query added by `ff5f737d` (four queries today).
+  The output records each exact query. Both variants keep the stock RL materializer.
 - GraphDB and DMW accept the DL-only inconsistent instance; NRESE's repository rejects
-  it. This arm supplies RL materialization and validation, not a DL classifier.
+  it. The tested GraphDB variants do not add a DL classifier.
 
-**Adapter correction, with evidence retained.** The pinned runner initially recorded the
-nine consistency rejections as adapter failures: it expected “Consistency check failed”,
-but 11.5.1 returns `Consistency check cax_dw_1 failed:` (and analogous rule ids).
-The parser and regression test now recognize that exact structured wording. The answers
-above were recovered offline from the saved `*-load.txt` responses, without rerunning
-or changing the job. Original `graphdb.json` is unchanged; `graphdb-reviewed.json` records
-each correction. Rejected-load timings from this snapshot will be unavailable, not zero.
+| Arm | Two RL-visible empty classes | Three DL-only empty classes | Correct class sets, 8 DL-consistent fixtures |
+|---|---|---|---:|
+| DMW (`reasonable` + its extra rules) | `C` in both | none | 5/8 |
+| GraphDB stock `owl2-rl` + entailed-Nothing query | none | none | 3/8 |
+| GraphDB `owl2-rl` with DMW's extra rules | `C` in both | none | 5/8 |
+| NRESE draft | `C` in both | `C` in all three | 8/8 |
+| NRESE repository | `C` in both | `C` in all three | 8/8 |
+
+The remaining three fixtures in this subset are consistent controls with no empty class;
+all arms get those right. Inconsistent fixtures are excluded from this class-set score.
+
+**Initial adapter correction.** Snapshot `636b34de` misparsed nine rule errors as failures.
+Its answers were recovered offline from unchanged `*-load.txt` responses. The replacement
+uses the fixed parser for `Consistency check cax_dw_1 failed:` and needs no corrections.
 
 **Seed SHACL-SPARQL and dry run.** A separate SHACL-enabled repository uses the `empty`
 ruleset to match `dmw-process-shapes.ttl`'s `inference: none`. The complete seeded shape
@@ -461,23 +473,28 @@ GraphDB documents explicit data/shape graph mappings and an experimental union o
 read-only `GRAPH` lookup across excluded context was not verified here. Do not claim
 that GraphDB cannot handle named graphs at all.
 
-**Timing waits for the owner's window.** At 14:09 the first two steps had finished;
-step 3 is pending with `office-pc: outside the windows 16:00-06:00`. Earliest permitted
-start is 16:00 CEST, subject to RETREAT and the higher-priority job ahead of it. The timed
-step also refuses daytime execution if FREE-UNTIL opens the fleet window. Functional
-JSON deliberately omits costs. No daytime timing is used in this section.
+**Timings: daytime, shared host, indicative.** One pass per case, all columns from the
+same replacement job. Wall seconds; GraphDB includes load+RL commit and the class query;
+NRESE draft includes the client's measured Turtle-to-N-Triples conversion.
 
-| Case | DMW AB-8 wall (s) | NRESE draft AB-8 + conversion (s) | NRESE repository AB-8 (s) | GraphDB load+RL |
-|---|---:|---:|---:|---|
-| `rg-model` | 0.087 | 0.061 | 0.020 | waiting for step 3 |
-| `library-process-graph` | 0.119 | 0.077 | 0.023 | waiting; input grew |
-| `rg-model-with-taxonomy` | 0.386 | 0.221 | rejected | waiting for step 3 |
-| `closure-chain-100` | 0.439 | 0.025 | 0.134 | waiting for step 3 |
-| `closure-chain-250` | 3.878 | 0.096 | 0.501 | waiting for step 3 |
+| Case | DMW engine | GraphDB stock | GraphDB + DMW rules | NRESE draft + conversion | NRESE repository |
+|---|---:|---:|---:|---:|---:|
+| `rg-model` | 0.097 | 2.427 | 1.800 | 0.049 | 0.013 |
+| `library-process-graph` | 0.130 | 1.221 | 1.149 | 0.069 | 0.017 |
+| `rg-model-with-taxonomy` | 0.394 | 2.502 | 2.125 | 0.212 | rejected (0.037) |
+| `closure-chain-100` | 0.433 | 2.167 | 2.165 | 0.030 | 0.152 |
+| `closure-chain-250` | 3.908 | 15.519 | 15.760 | 0.118 | 1.573 |
 
-AB-8 figures are earlier three-repeat medians, not concurrent GraphDB measurements.
-The planned timed step runs each case once and records DMW again beside GraphDB.
-Functional repositories, container and anonymous volumes were removed. Only the intended
-timed step remains queued; its staged checkout is retained for that step, then fleet removes
-it. The image and host license are retained. Evidence is under `.local/h33/results/`.
-The fleet notice task remains active until the timed results and final cleanup are recorded.
+GraphDB's pure load+RL costs were 2.291/1.720 s on `rg-model` and 15.510/15.747 s on
+the large chain (stock/fair); extra queries account for the rest. GraphDB commits a file
+repository; NRESE uses an in-memory store and DMW is embedded. Startup, GraphDB repository
+creation, its client conversion and cleanup are excluded. GraphDB stays warm; stock runs
+before fair, each with a fresh repository. NRESE gets a fresh server per case/arm. Shared
+load varies across this fixed order; warmup explains why fair can appear faster. These
+single passes are service-work comparisons, not isolated reasoner speed or overhead claims.
+
+All h33 containers, repositories and anonymous volumes were removed (three remaining
+container counts: zero). The old queued timing was cancelled; no h33 job remains queued.
+Fleet removes ended staged checkouts; existing images, host binary cache and license remain.
+Evidence is under `.local/h33/results/`; 86,023 bytes of finished reference scratch were
+removed. The fleet webhook and notice task are retired after fetching the completed run.
