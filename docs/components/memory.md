@@ -339,8 +339,8 @@ purge leaves no record. Route tests for permissions. No tests for message wordin
   `persistence/` (`threads_memories`, `threads_memory_policies`), `service/` (memories,
   cleanup). Wired in `ThreadsModule.memories`.
 - MCP tools `search_memories`, `read_memories`, `save_memory` in
-  `server/src/dmw/api/mcp/tools/memories.py`. Registering them in the MCP registry and the
-  step catalogue waits for the lane editing those files.
+  `server/src/dmw/api/mcp/tools/memories.py`, registered in the MCP registry and declared in
+  the step catalogue under the Thread history resource.
 - Routes in `server/src/dmw/api/routes/threads/memories.py`.
 - Web: `frontend/src/features/memories/`.
 
