@@ -73,7 +73,7 @@
       "source": "input"
     }
   },
-  "prompt": "01a15bd9-bbeb-777e-87b8-07771a3d94b3@5db4b4283c17487b85bdfc31b7ad984f8244fc25",
+  "prompt": "01a15bd9-bbeb-777e-87b8-07771a3d94b3@3b8f80de4a5281e48971363f5788ec7aa010857c",
   "requirements": [
     {
       "capability": "text",
@@ -93,11 +93,11 @@
     }
   ],
   "session": {
-    "mode": "thread"
+    "mode": "isolated"
   },
   "skills": [
     {
-      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@8101e810a6530ae7e0634711dd571690817c893b",
+      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@31b69c3ad4369d2572b354bc26f44b019ce7b00e",
       "use": "requested"
     }
   ],

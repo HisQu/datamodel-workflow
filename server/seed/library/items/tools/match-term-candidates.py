@@ -2,7 +2,7 @@
 # format = "dmw-tool/1"
 # item_id = "01a158e4-8b47-72f1-84eb-f0010f55c401"
 # name = "match_term_candidates"
-# description = "Rank core and verified reference candidates with complete trigger forms, definitions and named parents for alignment review."
+# description = "Rank core and verified reference candidates for alignment review, in full or as a shortlist whose definitions, trigger forms and parents are read on demand."
 # runtime = "python"
 # model_use = "none"
 #
@@ -26,9 +26,14 @@
 # required = true
 # description = "Core classes and properties with trigger-role annotations."
 #
+# [parameters.shortlist]
+# type = "boolean"
+# default = false
+# description = "List IRI, label, matched form, score and reason only; definitions, trigger forms and parents are read on demand."
+#
 # [outputs.candidates]
 # kind = "text"
-# description = "Lexical candidates with all trigger forms, whole definitions, named parents and verified reference provenance."
+# description = "Lexical candidates with verified reference provenance; in full, every trigger form, whole definition and named parent too."
 #
 # [limits]
 # timeout_seconds = 120
@@ -269,7 +274,7 @@ def rank(quote, records):
                                           row[2], row[3].get("reference", "")))[:3]
 
 
-def render(value, core, references, provenance):
+def render(value, core, references, provenance, shortlist=False):
     if not isinstance(value, dict) or not isinstance(value.get("annotations"), list):
         fail("Expected a reviewed annotations object with an annotations list.")
     annotations = value["annotations"]
@@ -286,13 +291,19 @@ def render(value, core, references, provenance):
             quotes.append(quote)
     if len(quotes) > 40:
         fail("At most forty distinct quotes are supported; split the reviewed batch.")
+    details = (
+        ["A shortlist: read a candidate's whole definition, all trigger forms and named parents "
+         "on demand, read_term_cards for a core IRI and read_reference_concept for a reference IRI."]
+        if shortlist else
+        ["All trigger forms, definitions and named parents are displayed in full; oversized batches fail instead of truncating them."]
+    )
     lines = [
         "# Term candidates", "",
         "Lexical suggestions only; scores are not probabilities or semantic equivalence.",
         "NFKC, case folding and collapsed whitespace; triggers first (100), trigger prefixes (95), then RapidFuzz WRatio (0–100).",
         "Top three core and top three reference terms per distinct exact quote.",
         "Labels and configured trigger literals only; notes and examples are not matching forms.",
-        "All trigger forms, definitions and named parents are displayed in full; oversized batches fail instead of truncating them.",
+        *details,
         "Labels and matched forms are limited to 500 characters; IRIs and quotes to 2048 and 1024.", "",
         "## Verified reference files", "",
     ]
@@ -307,20 +318,25 @@ def render(value, core, references, provenance):
             ("Core terms", core),
             ("Reference terms — reference only, not in the model", references)
         ):
-            lines.extend([f"### {title}", "",
-                          "| IRI | Label | Matched form | All trigger forms | Score | Reason | Superclass / superproperty / broader | Whole definitions | Reference |",
-                          "|---|---|---|---|---:|---|---|---|---|"])
+            columns = (["IRI", "Label", "Matched form", "Score", "Reason", "Reference"] if shortlist
+                       else ["IRI", "Label", "Matched form", "All trigger forms", "Score", "Reason",
+                             "Superclass / superproperty / broader", "Whole definitions", "Reference"])
+            lines.extend([f"### {title}", "", "| " + " | ".join(columns) + " |",
+                          "|" + "|".join("---:" if name == "Score" else "---" for name in columns) + "|"])
             rows = rank(quote, records)
             for score, iri, form, record, reason in rows:
-                values = [cell(iri, 2048), cell(record["label"]), cell(form),
-                          cell("; ".join(record["triggers"]) or "—", None),
-                          f"{score:.2f}", reason,
-                          cell("; ".join(record["parents"]) or "—", None),
-                          cell(record["definition"] or "—", None),
-                          cell(record.get("reference", "core"))]
-                lines.append("| " + " | ".join(values) + " |")
+                values = {"IRI": cell(iri, 2048), "Label": cell(record["label"]),
+                          "Matched form": cell(form),
+                          "All trigger forms": cell("; ".join(record["triggers"]) or "—", None),
+                          "Score": f"{score:.2f}", "Reason": reason,
+                          "Superclass / superproperty / broader": cell("; ".join(record["parents"]) or "—", None),
+                          "Whole definitions": cell(record["definition"] or "—", None),
+                          "Reference": cell(record.get("reference", "core"))}
+                lines.append("| " + " | ".join(values[name] for name in columns) + " |")
             if not rows:
-                lines.append("| — | No labelled or triggered terms available | — | — | — | — | — | — | — |")
+                empty = ["—"] * len(columns)
+                empty[1] = "No labelled or triggered terms available"
+                lines.append("| " + " | ".join(empty) + " |")
     result = "\n".join(lines) + "\n"
     if len(result.encode("utf-8")) > 192 * 1024:
         fail("Candidate output exceeds 192 KiB; split the reviewed annotation batch.")
@@ -333,7 +349,8 @@ def main():
     core = core_records(request["inputs"]["terms"], roles)
     references, provenance = read_references(request, roles)
     write_result({"candidates": render(
-        request["inputs"]["annotations"], core, references, provenance)})
+        request["inputs"]["annotations"], core, references, provenance,
+        request["parameters"]["shortlist"])})
 
 
 if __name__ == "__main__":

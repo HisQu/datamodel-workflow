@@ -37,21 +37,7 @@ Reuse existing terms first. Suggest new classes or properties only where no exis
 
 ## Conventions and term alignment
 
-Use ontology-lookup and the project's ontology modelling conventions it bundles before writing the plan. Follow its two-entry evidence, trigger, recurring-class and meaningful-superproperty rules.
-
-Use the supplied candidates for lexical discovery. Read every strong candidate's whole definition, all trigger forms and named parents before proposing a mapping or choosing a superclass or superproperty. A score or matching form does not establish that two definitions mean the same. Curators judge semantic fit from the definitions and parents shown in review. Obtain missing candidate details before completing the plan; do not treat a truncated definition as complete.
-
-Candidates are lexical suggestions; reference terms are reference only, never imported. Reference concepts are consulted and mapped to, never imported or copied into the model. Explain rejected strong candidates in the plan. Describe how existing model terms will be used and justify every necessary addition.
-
-Use the bound conventions for the project's trigger properties and segment-reference format. Expanded readings, paraphrases and examples are not original-text attestations. Never invent attestations to clear a check. DMW checks structure, evidence and lexical coverage; curator review decides whether definitions agree.
-
-For each new class, object property or datatype property, record a mapping to each strong reference candidate that fits, using skos:exactMatch, skos:closeMatch, skos:broadMatch or skos:narrowMatch with the candidate's IRI. For a term with no reference counterpart, record dmwt:noReferenceMatch with a nonempty reason explaining why none of the candidates fits.
-
-For every trigger value, add an OWL axiom annotation with rdf:type owl:Axiom, owl:annotatedSource the term, owl:annotatedProperty the trigger property, and owl:annotatedTarget the exact trigger literal, preserving its language or datatype. On that axiom, record one dmwt:attestedIn segment reference per exact original-text occurrence. Expanded readings, paraphrases and examples are not original-text attestations.
-
-Compare each mapped reference concept's named parents with the proposed term's named superclass or superproperty and its mappings. Record dmwt:parentDifference with a nonempty explanation for a deliberate parent difference. For exact and close matches, inspect all reference trigger forms and explain any missing forms for review; include a form only with original-text evidence. Never invent attestations to clear a check.
-
-Here dmwt: is https://w3id.org/hisqu/dmw/terms#; skos:, owl:, rdfs: and rdf: use their standard namespaces. Resolve alignment findings through the reviewed change set. DMW checks structure, evidence and lexical coverage; curator review decides whether definitions agree.
+Use ontology-lookup and the project's ontology modelling conventions it bundles before writing the plan. Follow its two-entry evidence, trigger, recurring-class and meaningful-superproperty rules, and its Term alignment section. Candidates are lexical suggestions; reference terms are reference only, never imported. Explain rejected strong candidates in the plan.
 
 In this written plan, describe the required mappings, evidence and explanations in Markdown; do not write Turtle or submit a change set.
 

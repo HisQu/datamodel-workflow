@@ -18,6 +18,8 @@ All reads are at the content version this Thread is bound to. Every result names
 | `read_term_cards` | read the cards of terms you found: labels, definition, parents, domain and range, notes | up to 20 IRIs per call |
 | `read_ontology_slice` | see a term's neighbourhood: parents, children and the properties around it | `depth` 1, `format` `term_cards`; depth 2 only for one term at a time |
 | `find_term_usage` | see where a term is used: properties with it as domain or range, subclasses, shapes, competency questions, examples, label lists | before you reuse a property, and before you add a term |
+| `search_reference_vocabularies` | find concepts of the project's reference vocabularies by label, trigger form, local name or definition | `limit` 10; reference only, for mapping a new term, never imported |
+| `read_reference_concept` | read one reference concept in full: definition, trigger forms, parents, children and related terms | only concepts a search or the term candidates named |
 
 ## Steps
 
@@ -26,7 +28,22 @@ All reads are at the content version this Thread is bound to. Every result names
 3. **Read cards.** Read the cards of the best hits, all in one call where you can. Decide from the definition, not from the label alone.
 4. **Widen once.** For the classes you chose, read a slice of depth 1 to see their parents and the properties whose domain or range they are. This is where you find the relations.
 5. **Check usage.** Before you reuse a property, call `find_term_usage` on it: its domain, range and shapes tell you how it is meant. Before you suggest a new term, call it on the closest existing term, to be sure that term does not fit.
+   For a new term, also search the reference vocabularies and read the concepts that may match, to map the term to them.
 6. **Read the conventions** in `references/modelling-conventions.md` once, before you write any Turtle.
+
+## Term alignment
+
+These rules hold for every new class, object property or datatype property: a plan describes how it will meet them, a proposal meets them, an assessment checks them.
+
+Use the term candidates for lexical discovery. Read every strong candidate's whole definition, all trigger forms and named parents (read_term_cards for a core IRI, read_reference_concept for a reference IRI) before proposing a mapping or choosing a superclass or superproperty. A score or matching form does not establish that two definitions mean the same. Curators judge semantic fit from the definitions and parents shown in review. Do not treat a truncated definition as complete.
+
+For each new class, object property or datatype property, record a mapping to each strong reference candidate that fits, using skos:exactMatch, skos:closeMatch, skos:broadMatch or skos:narrowMatch with the candidate's IRI. Explain rejected strong candidates (in a plan, in the plan; in a proposal, in the change set description). For a term with no reference counterpart, record dmwt:noReferenceMatch with a nonempty reason explaining why none of the candidates fits. Reference concepts are consulted and mapped to, never imported or copied into the model.
+
+For every trigger value, add an OWL axiom annotation with rdf:type owl:Axiom, owl:annotatedSource the term, owl:annotatedProperty the trigger property, and owl:annotatedTarget the exact trigger literal, preserving its language or datatype. On that axiom, record one dmwt:attestedIn segment reference per exact original-text occurrence. Use the bound conventions for the project's trigger properties and segment-reference format. Expanded readings, paraphrases and examples are not original-text attestations.
+
+Compare each mapped reference concept's named parents with the proposed term's named superclass or superproperty and its mappings. Record dmwt:parentDifference with a nonempty explanation for a deliberate parent difference. For exact and close matches, inspect all reference trigger forms and explain any missing forms for review; include a form only with original-text evidence. Never invent attestations to clear a check.
+
+Here dmwt: is https://w3id.org/hisqu/dmw/terms#; skos:, owl:, rdfs: and rdf: use their standard namespaces. Resolve alignment findings through the reviewed change set. DMW checks structure, evidence and lexical coverage; curator review decides whether definitions agree.
 
 ## When to stop
 

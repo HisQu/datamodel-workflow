@@ -59,8 +59,10 @@
   "kind": "tool",
   "limits": null,
   "name": "Find term candidates",
-  "parameters": {},
+  "parameters": {
+    "shortlist": true
+  },
   "propose": null,
   "requirements": [],
-  "tool": "01a158e4-8b47-72f1-84eb-f0010f55c401@507f9a7bc13c4bd26b03bce962545fed672cc667"
+  "tool": "01a158e4-8b47-72f1-84eb-f0010f55c401@38c050fb51a0fe5abb67b18394f18c9ecd2fc0b8"
 }

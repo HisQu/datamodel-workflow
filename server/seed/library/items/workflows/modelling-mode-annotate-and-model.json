@@ -21,7 +21,7 @@
       "key": "annotate",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@fe4a9cabfac6becb4a308dcf88f907eac7330695"
+      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@c7c308134c2afd9c96698bdce349ef7f02cb03ce"
     },
     {
       "input_bindings": {
@@ -45,7 +45,7 @@
       "key": "find_term_candidates",
       "role": "main",
       "start": "automatic",
-      "step": "01a158e5-0777-7672-b51f-9bf8131510f3@020c2e65caabd2ba69b583991def80bc9fdf3bc0"
+      "step": "01a158e5-0777-7672-b51f-9bf8131510f3@4a581f939572b872e542eeaf0a2b74e6b5fa4903"
     },
     {
       "key": "equivalent_terms",
@@ -75,7 +75,7 @@
       "key": "plan",
       "role": "main",
       "start": "on_request",
-      "step": "01a15be0-160b-72ba-b0a9-ed5d8a1f13bd@b55f52f2c9dde626d8e2e49e47700f3ab02c8dac"
+      "step": "01a15be0-160b-72ba-b0a9-ed5d8a1f13bd@743975a3e245d202e1c7b0f16668f401b5406b0c"
     },
     {
       "input_bindings": {
@@ -107,7 +107,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@fb92a88d52c488bc01bf53cc9b0cbc457b4c89dc"
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@3edbe43d40b1ec8375eea57b0c10dfcefb66f12c"
     },
     {
       "input_bindings": {
@@ -139,14 +139,14 @@
       "key": "assess",
       "role": "main",
       "start": "on_request",
-      "step": "01a15be0-160c-76ad-bcb2-a7ae9e7d5beb@622b4237bf760240c17f23ac4b581f437bdc44de"
+      "step": "01a15be0-160c-76ad-bcb2-a7ae9e7d5beb@21975cc160fea803559df5020286474a32c03a8d"
     },
     {
       "input_bindings": {},
       "key": "assistant",
       "role": "main",
       "start": "on_request",
-      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@fd4a748c61c69963c7da581de8f1c743efecec84"
+      "step": "01a15806-d722-75c5-a78e-28afd277b3d7@581c1345d5fff95a709ee9dac2d9816523a2c3ae"
     }
   ],
   "structure": {

@@ -54,7 +54,7 @@
       "source": "input"
     }
   },
-  "prompt": "01a15bdf-b2ee-756f-9ae0-032de4c07662@53bb4015e2c7610ddf6f064566ac79608ea02266",
+  "prompt": "01a15bdf-b2ee-756f-9ae0-032de4c07662@f0493cc0955212bcad5cf426c3249102f29b3673",
   "requirements": [
     {
       "capability": "text",
@@ -78,7 +78,7 @@
   },
   "skills": [
     {
-      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@8101e810a6530ae7e0634711dd571690817c893b",
+      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@31b69c3ad4369d2572b354bc26f44b019ce7b00e",
       "use": "requested"
     }
   ],
@@ -91,7 +91,9 @@
       "read_competency_questions",
       "read_source_text",
       "search_corpus",
-      "run_checks"
+      "run_checks",
+      "search_reference_vocabularies",
+      "read_reference_concept"
     ],
     "item_tools": [],
     "skill_servers": []

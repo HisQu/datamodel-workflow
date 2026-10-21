@@ -4,8 +4,7 @@
     "parameters": {
       "maximum_input_tokens": 60000,
       "reduce_in_order": [
-        "examples",
-        "questions"
+        "examples"
       ]
     },
     "version": 1
@@ -116,21 +115,12 @@
       "input": "plan",
       "source": "input"
     },
-    "questions": {
-      "selector": {
-        "include_sparql": false,
-        "kind": "competency_questions",
-        "tags": [],
-        "version": 1
-      },
-      "source": "selector"
-    },
     "review_comment": {
       "input": "review_comment",
       "source": "input"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@bd6fade552ee2cc7f988e55cb83f694b85e92a75",
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@af993bd3f853c5a742cd28b844a5fe752aaabef6",
   "requirements": [
     {
       "capability": "text",
@@ -154,7 +144,7 @@
   },
   "skills": [
     {
-      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@8101e810a6530ae7e0634711dd571690817c893b",
+      "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@31b69c3ad4369d2572b354bc26f44b019ce7b00e",
       "use": "requested"
     },
     {
