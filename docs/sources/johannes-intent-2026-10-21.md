@@ -296,3 +296,13 @@ On who pays in a shared Thread (the Thread host's grant pays for every turn toda
 On pushing the GTA tool-loop branch:
 
 > The dev branch of GTA is all yours take it and use it you can merge there too
+
+## Tool approval and paid live runs, afternoon, verbatim
+
+On running the RG extraction live, which needed the PC owner's tool approval and a paid agent turn:
+
+> I approve the tools goddamnit!!!!
+> And paid as codex sol agents in the app should be fine no?
+> What's holding us up
+
+(Orchestrator's note: Johannes owns this PC. This is his explicit approval for the DMW library's reviewed tool versions to run on this PC's connector, and for live agent turns through the connector with Codex on his own login.)
