@@ -4808,6 +4808,42 @@ export interface components {
          * @enum {string}
          */
         ConnectionState: "up_to_date" | "update_available" | "update_pending" | "update_running";
+        /** ConnectionStatusBody */
+        ConnectionStatusBody: {
+            /** Connection Id */
+            connection_id: string;
+            /** Source Id */
+            source_id: string;
+            /** Corpus Id */
+            corpus_id: string;
+            /** Branch */
+            branch: string;
+            policy: components["schemas"]["UpdatePolicy"];
+            /** Workflow */
+            workflow: string;
+            /**
+             * Host
+             * @description Whose Threads run the updates.
+             */
+            host: string;
+            /**
+             * Upstream
+             * @description The source branch's head now.
+             */
+            upstream: string | null;
+            /**
+             * Imported
+             * @description The source commit of the last merged import.
+             */
+            imported: string | null;
+            state: components["schemas"]["ConnectionState"];
+            /** Requests */
+            requests: components["schemas"]["UpdateRequestBody"][];
+            /** Upstream At */
+            upstream_at: string | null;
+            /** Imported At */
+            imported_at: string | null;
+        };
         /** ConnectorBody */
         ConnectorBody: {
             /** Connector Id */
@@ -21928,7 +21964,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConnectionBody"][];
+                    "application/json": components["schemas"]["ConnectionStatusBody"][];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

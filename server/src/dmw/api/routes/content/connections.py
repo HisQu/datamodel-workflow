@@ -8,6 +8,7 @@ connects hosts the update Threads (Q-124 (a), built provisionally). Reading need
 at runtime.
 """
 
+from datetime import datetime
 from http import HTTPStatus
 from typing import Self
 
@@ -86,6 +87,11 @@ class ConnectionBody(_Body):
         )
 
 
+class ConnectionStatusBody(ConnectionBody):
+    upstream_at: datetime | None
+    imported_at: datetime | None
+
+
 @connections_router.post(
     "/sources/{source_id}/connections",
     summary="Let a corpus follow a branch of a hosted source",
@@ -113,11 +119,26 @@ async def connect_source(
     summary="The corpora following the source: upstream at B, imported A",
     responses=CONTENT_READ_RESPONSES,
 )
-async def list_connections(source_id: str, caller: Caller) -> list[ConnectionBody]:
+async def list_connections(source_id: str, caller: Caller) -> list[ConnectionStatusBody]:
     record = await caller.content.hosting.describe(CollectionId.parse(source_id))
     await caller.require(Action.READ_REPOSITORY, record.project_id)
     views = await caller.content.source_connections.views(record.collection_id)
-    return [ConnectionBody.of(view) for view in views]
+    dates: dict[str, datetime] = {}
+    for view in views:
+        for commit in (view.upstream, view.connection.last_imported):
+            if commit is not None and str(commit) not in dates:
+                version = await caller.content.collection_versions.resolve_version(
+                    record.collection_id, commit
+                )
+                dates[str(commit)] = version.committed_at
+    return [
+        ConnectionStatusBody(
+            **ConnectionBody.of(view).model_dump(),
+            upstream_at=dates.get(str(view.upstream)),
+            imported_at=dates.get(str(view.connection.last_imported)),
+        )
+        for view in views
+    ]
 
 
 @connections_router.post(

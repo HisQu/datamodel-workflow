@@ -4,6 +4,7 @@ import { appPaths } from "../../app/appPaths";
 import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { useCorpusSelection } from "./corpus/corpusSelectionContext";
+import SourceConnections from "./connections/SourceConnections";
 
 /** `/sources` with no document open: says what to do next (UX-3). */
 export default function SourcesIndexPage() {
@@ -37,6 +38,10 @@ export default function SourcesIndexPage() {
     <div className="max-w-2xl space-y-4 p-4">
       <h2 className="app-title text-xl font-bold">{t("sections.sources")}</h2>
       {nextStep}
+      {projects.selectedProjectId === null ? null : (
+        <SourceConnections key={projects.selectedProjectId} projectId={projects.selectedProjectId} mayUpdate={mayImport}
+          corpusNames={new Map(corpora?.status === "loaded" ? corpora.value.map((corpus) => [corpus.corpusId, corpus.name]) : [])} />
+      )}
     </div>
   );
 }

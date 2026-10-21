@@ -1,4 +1,29 @@
 {
+  "connections": {
+    "branch": "Branch",
+    "corpus": "Corpus: {{name}}",
+    "empty": "This project has no source connections.",
+    "host": "Host",
+    "loading": "Loading source connections…",
+    "none": "none yet",
+    "policies": {
+      "automatic": "Automatic",
+      "on_demand": "On demand"
+    },
+    "policy": "Policy",
+    "states": {
+      "failed": "Update failed",
+      "pending": "Update queued",
+      "proposed": "Update awaiting review",
+      "running": "Update Thread running",
+      "up_to_date": "Up to date",
+      "update_available": "Update available",
+      "waiting_for_host": "Waiting for the host's connector to come online"
+    },
+    "title": "Source connections",
+    "updateNow": "Update now",
+    "versions": "Upstream at {{upstream}}, imported {{imported}}"
+  },
   "corpus": {
     "label": "Corpus",
     "latest": "Latest version"

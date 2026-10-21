@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { connectionStatus, latestUpdateRequest } from "./connectionState";
+import type { SourceConnection } from "./sourceConnectionsApi";
+
+const connection: SourceConnection = {
+  connectionId: "connection", sourceId: "source", sourceName: "Fictional source", corpusId: "corpus",
+  branch: "main", host: "fictional-host", policy: "on_demand", upstream: "B", imported: "A",
+  upstreamAt: null, importedAt: null, requests: [],
+};
+
+describe("source connection state", () => {
+  it("shows a manual update only for an unrequested on-demand head", () => {
+    expect(connectionStatus(connection, null)).toBe("update_available");
+    expect(connectionStatus({ ...connection, policy: "automatic" }, null)).toBe("pending");
+  });
+  it("treats equal or absent upstream as up to date, even with old requests", () => {
+    const requests = [{ newCommit: "B", state: "failed", thread: "thread" }] as const;
+    expect(connectionStatus({ ...connection, upstream: "A", requests }, null)).toBe("up_to_date");
+    expect(connectionStatus({ ...connection, upstream: null, requests }, null)).toBe("up_to_date");
+  });
+  it("does not use an older running request for a newer upstream", () => {
+    const older = { ...connection, requests: [{ newCommit: "A", state: "started", thread: "old" }] } as const;
+    expect(latestUpdateRequest(older)).toBeNull();
+    expect(connectionStatus(older, { state: "saved", connectorOnline: false })).toBe("update_available");
+  });
+  it.each(["pending", "proposed", "failed"] as const)("preserves %s instead of claiming the Thread is running", (state) => {
+    expect(connectionStatus({ ...connection, requests: [{ newCommit: "B", state, thread: null }] }, null)).toBe(state);
+  });
+  it("shows waiting only for an offline saved update Thread", () => {
+    const running = { ...connection, requests: [{ newCommit: "B", state: "started", thread: "thread" }] } as const;
+    expect(connectionStatus(running, { state: "saved", connectorOnline: false })).toBe("waiting_for_host");
+    expect(connectionStatus(running, { state: "saved", connectorOnline: true })).toBe("pending");
+    expect(connectionStatus(running, { state: "live", connectorOnline: true })).toBe("running");
+    expect(connectionStatus(running, { state: "closed", connectorOnline: false })).toBe("failed");
+    expect(connectionStatus(running, null)).toBe("pending");
+  });
+  it("keeps the current Thread link when historical requests precede it", () => {
+    const current = { newCommit: "B", state: "started", thread: "current" } as const;
+    expect(latestUpdateRequest({ ...connection, requests: [{ ...current, newCommit: "A", thread: "old" }, current] })).toBe(current);
+  });
+});

@@ -1,4 +1,29 @@
 {
+  "connections": {
+    "branch": "Branch",
+    "corpus": "Korpus: {{name}}",
+    "empty": "Dieses Projekt hat keine Quellverbindungen.",
+    "host": "Host",
+    "loading": "Quellverbindungen werden geladen…",
+    "none": "noch keiner",
+    "policies": {
+      "automatic": "Automatisch",
+      "on_demand": "Auf Anfrage"
+    },
+    "policy": "Aktualisierung",
+    "states": {
+      "failed": "Aktualisierung fehlgeschlagen",
+      "pending": "Aktualisierung vorgemerkt",
+      "proposed": "Aktualisierung wartet auf Prüfung",
+      "running": "Aktualisierungs-Thread läuft",
+      "up_to_date": "Auf dem neuesten Stand",
+      "update_available": "Aktualisierung verfügbar",
+      "waiting_for_host": "Warten, bis der Connector des Hosts online ist"
+    },
+    "title": "Quellverbindungen",
+    "updateNow": "Jetzt aktualisieren",
+    "versions": "Quelle bei {{upstream}}, importiert {{imported}}"
+  },
   "corpus": {
     "label": "Korpus",
     "latest": "Latest version"

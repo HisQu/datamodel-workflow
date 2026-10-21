@@ -12370,7 +12370,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ConnectionBody"
+                    "$ref": "#/components/schemas/ConnectionStatusBody"
                   },
                   "title": "Response List Connections Api Sources  Source Id  Connections Get"
                 }
@@ -27273,6 +27273,114 @@
           "update_running"
         ],
         "title": "ConnectionState"
+      },
+      "ConnectionStatusBody": {
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "title": "Connection Id"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "corpus_id": {
+            "type": "string",
+            "title": "Corpus Id"
+          },
+          "branch": {
+            "type": "string",
+            "title": "Branch"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/UpdatePolicy"
+          },
+          "workflow": {
+            "type": "string",
+            "title": "Workflow"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host",
+            "description": "Whose Threads run the updates."
+          },
+          "upstream": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upstream",
+            "description": "The source branch's head now."
+          },
+          "imported": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imported",
+            "description": "The source commit of the last merged import."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ConnectionState"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/UpdateRequestBody"
+            },
+            "type": "array",
+            "title": "Requests"
+          },
+          "upstream_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upstream At"
+          },
+          "imported_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imported At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "connection_id",
+          "source_id",
+          "corpus_id",
+          "branch",
+          "policy",
+          "workflow",
+          "host",
+          "upstream",
+          "imported",
+          "state",
+          "requests",
+          "upstream_at",
+          "imported_at"
+        ],
+        "title": "ConnectionStatusBody"
       },
       "ConnectorBody": {
         "properties": {
