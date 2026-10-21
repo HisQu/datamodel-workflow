@@ -235,7 +235,7 @@ span and stores half-open code-point offsets into the document text, like segmen
 | `format`, `item_id`, `name`, `description` | | |
 | `structure` | `{"kind": "sequence"}` | the only structure in the MVP |
 | `steps` | list of `WorkflowStep` | in order |
-| `derived_from` | `ThreadEntryRef` or `null` | set by "save as Workflow" (W-12) |
+| `derived_from` | `ThreadEntryRef` or `null` in `/1` and `/2` | set by "save as Workflow" (W-12); Corrected 2026-10-21: planned ancestry in [P-16](processes.md#p-16--derived-workflows-share-definitions-and-expose-ancestry) |
 
 `WorkflowStep`:
 
@@ -414,6 +414,114 @@ participant who may write in the Thread (Q-42); the answer records its author.
   it was saved at. A free message can first become a prompt and a step ("save as step").
   Talk stays in the Thread (overview §3). As built:
   [reviews.md R-8](reviews.md#r-8--save-as-workflow-fr-wf-3-workflows-w-12).
+
+### W-13 · Build-out and its derived extraction Workflow
+
+**Corrected 2026-10-21.** Two Workflows were decided in Q-80 (h), then
+[restated by Johannes](../sources/johannes-intent-2026-10-21.md#verbatim).
+STRICT/SUGGEST prompt versions did not implement that decision. The design below
+supersedes that switch; the library correction is [planned separately](../demo/rg/v1-parity.md#corrective-library-plan-corrected-2026-10-21).
+
+- **Build-out** (`annotate_and_model`): experts select 1–N entries, regests or whole
+  petitioners' vitae through `source_scope@1`. Freeze the ordered, deduplicated references,
+  corpus/content versions and scope digest before running. Keep every entry's document
+  and segment identity throughout preparation and annotation; a multi-entry scope is not
+  one concatenated document or a changed corpus. The expert supplies what to model.
+- Shared preparation expands abbreviations, selects accepted dense examples (C2/D4),
+  renders conventions and ontology context, and annotates the selected entries. Build-out
+  adds human annotation review, an optional **SUGGEST-only** plan, proposals for missing
+  terms and a consolidated change set with the supporting ABox examples. Experts resolve
+  duplicate or conflicting suggestions in review before merge. Competency questions are
+  developed by the separate `draft_competency_questions` Workflow against the resulting
+  model and expert intent. There is no current STRICT plan version.
+- **Extraction** (`extract_instance_data`): derive a separate Workflow from the vetted
+  build-out version when the model is ready. Reuse exact shared step, sub-Workflow,
+  skill and prompt versions where their behaviour is the same. Replace term planning and
+  proposal with one or more instance-modelling steps. The new Workflow records
+  `derived_from` to that exact build-out version (P-16); this is provenance, not dynamic
+  inheritance. Updating the parent never changes an existing extraction version.
+- Extraction permits **no new classes, properties, shapes or other model terms**.
+  It creates individuals and ABox assertions using the pinned model. Gaps are reported
+  for a later build-out run, never filled with a nearest term or a new TBox declaration.
+  The step contract is `instance_data` and the submission tool is `submit_instance_data`
+  ([M3-4](../mvp3/build-plan.md#lane-x--ontology-base-extraction-and-release)). Model
+  edits and `propose_change_set` are absent from extraction agent permissions. Validation
+  rejects model declarations and predicates/types outside the bound model; quotes and
+  shapes are checked before recording. This replaces STRICT's old prompt rule.
+
+```mermaid
+flowchart TB
+  subgraph B[Build-out Workflow]
+    BS[Select 1-N entries and expert intent] --> BP[Prepare and expand]
+    BP --> BA[Annotate] --> BR[Expert review]
+    BR --> BL[Optional SUGGEST plan] --> BM[Propose and consolidate terms with ABox examples]
+    BR --> BM
+    BM --> BC[Checks and curator review]
+    BC -.-> CQ[Separate CQ Workflow]
+  end
+  subgraph E[Derived extraction Workflow]
+    ES[Frozen source scope] --> EG[Group entries by batch_size]
+    EG --> EP[Prepare and expand] --> EA[Annotate]
+    EA --> EM[Instance modelling steps: submit_instance_data]
+    EM --> EC[Evidence and shape checks] --> ER[Separate ABox batch review]
+  end
+  CT[Shared context: pinned model, conventions, accepted dense examples]
+  CT -.-> BL & BM & EM
+  BP -. same pinned definition .-> EP
+  BA -. same pinned definition .-> EA
+  ES -. derived_from: exact build-out version .-> BS
+```
+
+The two paths use the same runner and item references; they differ in editable outputs
+and review purpose. Single-subject W-8 remains the one-entry case. Selected-set inputs,
+multi-entry annotation/submission contracts and W-14 grouping need runtime support;
+the existing one-child-per-document batch runner below does not yet supply them.
+
+### W-14 · Batch extraction, cached context and resume
+
+**Corrected 2026-10-21; design, not a claim of implementation.** Vet extraction on a
+few runs, then orchestrate the fixed Workflow over the larger scope (UC-8).
+
+- **Step parameter:** `batch_size`, integer ≥ 1, default 1, on batch-capable extraction
+  steps. It is the maximum number of vitae in one model call, independent of concurrent
+  calls and `items_per_change_set`. Group the frozen scope deterministically; the final
+  group may be shorter. Steps in one multi-step group must agree on `batch_size` and
+  retain the same source membership; reject incompatible step settings before starting.
+  Record the step's parameter and any explicit run override in the frozen plan. Current
+  W-3 has no agent parameter map; this requires a versioned contract extension (P-17).
+- **Context bounds:** preview group sizes against the context budget before dispatch.
+  If a group does not fit, reduce its size and record the resulting partition before
+  its first call, or ask to revise the run if even one entry cannot fit. Do not silently
+  truncate vitae or repartition a group that already has completed steps.
+- **Shared cached prefix:** render pinned model context, conventions, guidelines and
+  vetted accepted examples first, then entry texts and changing step inputs. Freeze the
+  example set for each prefix group; per-entry retrieval, if requested, forms another
+  prefix group. Cache rendering by exact input/renderer digests. Keep prefix bytes
+  identical across compatible calls for provider caching; record cache hits/tokens where
+  the route reports them, otherwise unknown. A model, convention or example change makes
+  a different prefix. Record the requested/actual LLM identity too; cache reuse is only
+  across compatible model routes and tool definitions. Isolated sessions share the
+  prefix, not conversation state (W-3).
+- **Resume:** persist the scope, partition, Workflow/model bindings, prefix digest and
+  per-step output/turn IDs. Use `(run, group, step, attempt)` with the existing connector
+  journal. A resume reuses completed calls and submissions, including after a stop between
+  recording an output and proposing its review item. An uncertain paid call waits for
+  explicit resolution/retry, never automatic replay. An explicit retry is a new attempt.
+- **Modular output:** `submit_instance_data` records M3-4 instance data and evidence
+  with exact source references for every statement, including when one call contains
+  several vitae. The runner assembles one immutable ABox batch item per group (P-17),
+  referring to those results and the pinned model. Each has its own review in the
+  [ABox view](abox-view.md#what-daniels-issue-asks-for), following Daniel's #115: readable
+  statements, source passages, comments and questions; Turtle on request. Reviewing one
+  group does not require merging another or a model change. Accepted results may become
+  separately versioned, referenceable few-shot examples by an explicit reviewed promotion.
+- **Vetting evidence:** compare `batch_size = 1` and `> 1`; check statement-to-source
+  attribution and ABox-only enforcement; interrupt and resume without another completed
+  paid call; review two groups separately; find the derived Workflow from the library.
+
+The as-built batch runner below remains historical evidence: it schedules one subject per
+child Thread and groups annotation proposals. That is not multi-vitae model calls or
+independently reviewable ABox batches. These are explicit follow-ups, not seed-only fixes.
 
 ## Provided interface
 

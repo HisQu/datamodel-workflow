@@ -46,6 +46,7 @@ replacement.
 | **Artifact** | A curated, versioned file that is not ontology, prompt or step: an annotation guideline, an abbreviation table (P-7). Reviewed like any item. |
 | **Derived data** | Machine-made, rebuildable data such as an embedding index or an expanded text view. Content-addressed, kept on the PC, never reviewed (P-7, ADR-0018). |
 | **Sub-workflow** | A Workflow used as one step of another Workflow (P-13). |
+| **Derived Workflow** | A separate Workflow version made from another exact Workflow version; it shares pinned definitions and records ancestry through `derived_from` (P-16). |
 | **Input process** | A sub-workflow, or the Workflow that produced an artifact, that prepares an input of the main pipeline (P-13, P-14). |
 | **Tool run** | One execution of a tool step: a turn whose route is a tool runtime instead of an agent (P-6). |
 
@@ -519,6 +520,58 @@ ADR-0007 is accepted; these refine T-5 and CN-5 without changing stored formats.
 | E-8 | References, not bodies: the server sends refs and digests; the connector fetches what it lacks in one batch per run, with one read token per connection (issued in the hello, revoked on disconnect), not one per request. | ADR-0010 answer |
 | E-9 | Server-side memo: MCP token checks are cached for `auth_cache_seconds` and dropped on revocation events; selector renders and ontology reads are cached by version digest (D-15 already keeps parsed versions). | ADR-0010 answer |
 | E-10 | Local MCP facade (second wave): the agent's `dmw` MCP server is the connector; it answers immutable reads from the cache, runs `run_tool` locally, forwards the rest with the session token, and reports locally answered calls in the turn result so the log stays complete. | local-first |
+
+### P-16 · Derived Workflows share definitions and expose ancestry
+
+**Corrected 2026-10-21; proposed representation.** Johannes asked for linked, efficiently
+stored derived Workflows, not STRICT/SUGGEST prompt variants
+([verbatim](../sources/johannes-intent-2026-10-21.md#verbatim); workflows W-13).
+
+- Extend the Workflow format in a new version: `derived_from` is a list of exact
+  Workflow `VersionRef`s and/or `ThreadEntryRef`s. Read `/1` and `/2`'s scalar Thread
+  entry as a one-element list, and `null` as empty; preserve the original files and refs.
+  Saving a vetted extraction path can retain both its source Workflow and its Thread
+  entry. Reject duplicate, self, unresolved and non-Workflow item references.
+- Each derived Workflow stores its own complete sequence and wiring, reusing existing
+  pinned steps and input sub-Workflows. There is no copy of shared scripts or prompts,
+  no patch overlay resolved at runtime, and no automatic parent update. A changed shared
+  step makes a new version and explicit repins in one reviewed change set (W-5).
+- Add **`dmwp:derivedFrom`**, Workflow version → Workflow version, cardinality 0..n,
+  as a subproperty of `prov:wasDerivedFrom` in the process vocabulary (PG-1). Project
+  extensions use their own namespaces. Emit this edge and the PROV edge for Workflow
+  sources; keep Thread-entry provenance as `prov:wasDerivedFrom`. Use exact version IRIs,
+  with `dmwp:versionOf` linking them to the stable item. This refines PG-1's general
+  derivation relation; it does not replace `dmwp:runs` or make ancestry an execution pin.
+- The library and item view show **Derived from** and reverse **Derived Workflows**
+  links, the source version and shared steps. A process-graph query by
+  `?child a dmwp:Workflow; dmwp:derivedFrom <source-version>` finds extraction. An
+  all-versions search follows `dmwp:versionOf`; traversal can show later derivations.
+- This format, vocabulary export, reference validation and reverse lookup are engine
+  follow-ups, not currently implemented by changing library items. No seed or code is
+  changed by this correction. Preserve historical Workflow versions and saved runs.
+
+### P-17 · Selected entries and ABox batch items
+
+**Corrected 2026-10-21; proposed representation.** W-13/W-14 define the behaviour.
+Extend the step format for batch-capable agent steps with `parameters.batch_size`
+(integer ≥ 1, default 1). Selected entries enter through `source_scope@1` on a shared
+tool/input step, exported as frozen `text_units` to later steps. Extend their typed
+input/output contracts to retain each entry's reference and annotation/evidence anchors.
+The single Thread subject remains a navigation reference, not the membership of the set.
+
+Reuse the `artifact` item kind with schema **`dmw-abox-batch/1`**, provisionally: a
+manifest of run/group identity, exact source refs, model/Workflow versions and M3-4
+`instance_data` output refs (including producing step/turn and graph digest). Its
+`derived_from` names source and model versions. The authoritative ABox/evidence remains
+the immutable M3-4 output; the manifest neither copies that graph nor stores it as TBox.
+The runner proposes one manifest per group, idempotently by run/group origin, for its
+own review; the extraction agent submits only `instance_data`. The ABox view resolves
+the manifest's exact outputs. Review accepts or returns that group; corrections make
+new output and item versions. Accepted material can be promoted separately into
+`few_shot_example` items with exact source/result links and the explanation/evidence
+contract of [abox-view.md AB-8](abox-view.md#ab-8--how-the-abox-becomes-a-few-shot-example-in-a-change-set).
+This schema and acceptance linkage need implementation alongside M3-4; they are not an
+existing generic artifact renderer or automatic promotion of every extraction result.
 
 ## Provided interface
 

@@ -192,10 +192,16 @@ owner's consent. The saved runs are in
 ## Few-shot examples by similarity (2026-10-20, evening)
 
 Beyond-the-bar item 1, after RGC-11 was fixed (commit `e16d5348`): local embedding tools run,
-and `few_shot_examples@1` renders ranked examples. Johannes's choice: multilingual MPNet
-(`paraphrase-multilingual-mpnet-base-v2`, revision `4328cf26…`, 768 dimensions) on the raw
-text, fused with a lexical ranking by RRF `k = 60`
-([embedding evaluation, Phase 2](../../research/embedding-evaluation.md#phase-2)).
+and `few_shot_examples@1` renders ranked examples. **Corrected 2026-10-21:** this was
+an agent's choice, wrongly credited here to Johannes: multilingual MPNet
+(`paraphrase-multilingual-mpnet-base-v2`, revision `4328cf26…`, 768 dimensions) on raw
+text, fused with a lexical ranking by RRF `k = 60`, from an agent's
+[embedding evaluation proposal](../../research/embedding-evaluation.md#phase-2).
+Johannes had decided to reuse v1's dense Embedding flow, including expansion (Q-80 (a),
+(f)), and [challenged this deviation](../../sources/johannes-intent-2026-10-21.md#verbatim).
+It is being reverted through [DMW change sets](v1-parity.md#corrective-library-plan-corrected-2026-10-21).
+The authoring, timings and ranks below are historical evidence of the hybrid build,
+not a decision or retrieval-quality endorsement by Johannes.
 
 **Authoring (process engineer Codex `gpt-6.1-sol`, Thread "Few-shot examples by similarity:
 embed, rank, fuse", no non-DMW calls).** Two change sets:

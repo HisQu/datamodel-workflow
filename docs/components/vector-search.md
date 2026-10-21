@@ -46,6 +46,16 @@ Since the revision of 2026-10-20 the `embedding` package is used, not just cited
 
 ## Decisions
 
+**Corrected 2026-10-21 (C2/D4).** Johannes chose v1's embedding flow and the same
+model/package (Q-80 (a), (f)); he did not choose raw text plus BM25/RRF. The latter was
+an agent's adoption of a research proposal, being reverted through
+[library change sets](../demo/rg/v1-parity.md#corrective-library-plan-corrected-2026-10-21).
+The dated as-built notes below retain that history. The current few-shot contract is
+V-7 and [C2/D4](v1-workflow-as-processes.md#dense-retrieval-contract-c2d4-corrected-2026-10-21):
+Embedding 0.5.0, v1 MPNet, abbreviation expansion, dense ranking only, accepted eligibility,
+subject exclusion, recorded vector aggregation, top 3 and persistent package indexes.
+`lexical_match` and `merge_rankings` are for D10/V-8 equivalent terms only.
+
 ### V-1 · Source scopes are typed, composable and resolve to frozen units
 
 A **unit** is one thing that gets one vector: a document, a segment, an item or an
@@ -384,7 +394,7 @@ flowchart LR
   X[examples scope:<br/>accepted annotation sets<br/>or few_shot_example items] --> E2[expand_abbreviations]
   E1 --> Q[embed_units<br/>query]
   E2 --> V[embed_units<br/>candidates]
-  Q & V --> VQ[vector_query k=5] --> R[item_refs] --> A[agent step:<br/>few_shot_examples@1 placeholder]
+  Q & V --> VQ[vector_query k=3] --> R[item_refs] --> A[agent step:<br/>few_shot_examples@1 placeholder]
 ```
 
 - The sub-workflow `select_few_shot_examples` (role `input`) exports `examples`
@@ -392,13 +402,30 @@ flowchart LR
   `few_shot_examples@1`, whose source is either an input of kind `item_refs`, or tags, or
   pinned items. It renders input and output of each example, with a reduction ladder for
   compaction (drop notes, then examples from the end).
-- **Eligible examples** are those valid at the Thread's bound content version: accepted
-  annotation sets of the bound label list (for annotation) or `few_shot_example` items
-  (for modelling). v1's "closest guideline version" matching
+- **Eligible examples** are accepted results valid at the Thread's bound content version:
+  accepted annotation sets of the bound label list (annotation), or accepted
+  `few_shot_example` items with ontology output (modelling), passed as `--eligible`.
+  Tags may narrow this set; they do not rank it. Drafts are never eligible. v1's
+  "closest guideline version" matching
   (`legacy/pipelines/NER/src/ner/scripts/data_loading.py`) is replaced by exact versions
   (Q-43: examples are bound to the ontology version).
-- **Unit:** whole documents by default (v1's query-index chose whole-document vectors);
-  `segments` with `aggregate = mean` reproduces v1 NER's sub-entry averaging if wanted.
+- **Corrected 2026-10-21, vector construction:** NER used means of expanded sub-entry
+  vectors (`legacy/pipelines/NER/src/ner/scripts/example_retrieval.py:46–86`); OPA used
+  `search_lemma` with the package's `selection_logic` and `rag_top_k = 3`
+  (`legacy/pipelines/OPA/src/opa/nlp_ont_pipeline.py:489–505`). Preserve these dense
+  paths through the package. Whole-document vectors remain an explicit configuration;
+  record selection/aggregation in the index identity. First-128-token truncation without
+  averaging is not the whole-document or sub-entry-mean path.
+- Expand subject and candidates using the package table (`--expand-abbreviations`),
+  with its digest recorded. Exclude all subject source identities (`--exclude`), including
+  examples derived from those sources, even if their text/version differs. Use the full
+  accepted pool; `few_shot_examples@1`'s 20-example display cap is not a retrieval bound.
+  Return at most 3, or fewer if eligibility leaves fewer. Never backfill with the subject.
+- Update/reuse the package index in the connector's persistent derived work folder where
+  supported; immutable published revisions identify query inputs. A missing index or an
+  incompatible model/preprocessing identity can rebuild it; an unchanged query does not.
+  Item tools adapt package interfaces; any missing aggregation or eligibility support is
+  an explicit package/engine follow-up, not a silent replacement ranker.
 
 ### V-8 · Equivalence checks
 
@@ -408,9 +435,9 @@ flowchart LR
   equivalents with scores, as v1's merge review did with Jaro–Winkler alone. The report
   is an input of the proposing step or of the human review; a check kind in review comes
   later.
-- **Documents:** the same tools over `{documents}` or `{segments}` scopes find
-  near-duplicate regests across volumes; scope algebra limits the comparison to the
-  documents in question.
+- **Documents:** dense `vector_query` over document/segment scopes can find similar
+  regests across volumes. Corrected 2026-10-21: lexical fusion is specified for D10 term
+  equivalence only; it is not part of C2/D4 few-shot or document selection.
 
 ## As built: the framework (MVP, 2026-10-20)
 
@@ -468,12 +495,15 @@ written as seed files. This section is the framework they build on. The drafts i
 
 ## As built: local embedding tools and `few_shot_examples@1` (2026-10-20)
 
-Johannes (2026-10-20): the model is `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`,
-revision `4328cf26390c98c5e3c738b4460a05b95f4911f5` (768 dimensions), on the raw text
-(no abbreviation expansion), combined with lexical search by reciprocal rank fusion with
-`k = 60`, as the [embedding evaluation, Phase 2](../research/embedding-evaluation.md#phase-2)
-recommends. Local embedding tools may run; embeddings over an API stay refused until they
-go through GTA (ADR-0020). Both are built provisionally, awaiting acceptance of V-4 and V-7.
+**Corrected 2026-10-21.** The attribution to Johannes in this build record was wrong.
+The agent retained `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`, revision
+`4328cf26390c98c5e3c738b4460a05b95f4911f5` (768 dimensions), but chose raw text without
+expansion and lexical RRF (`k = 60`) from the agent-written
+[embedding evaluation, Phase 2](../research/embedding-evaluation.md#phase-2). That proposal
+did not override Q-80 (a)/(f). This hybrid is being reverted to the dense flow above;
+the build remains historical evidence, not accepted retrieval behaviour. Local embedding
+tools may run; API embeddings still require GTA (ADR-0020). Built provisionally, awaiting
+acceptance of V-4 and V-7.
 
 - **V-4, the gate.** An embedding tool names its model in its header's `[model]` table
   (`location = "local"`, `id`, `revision`, `dimension`). Turn preparation and the

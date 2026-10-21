@@ -5,6 +5,13 @@ modelling workflow and prioritised it. The design is
 [v1-workflow-as-processes.md](../../components/v1-workflow-as-processes.md); this page
 records what was built on top of MVP 1's slice, how, and what is left.
 
+**Corrected 2026-10-21.** Two built choices contradicted Q-80 (a), (f) and (h), as
+[Johannes restated](../../sources/johannes-intent-2026-10-21.md#verbatim). The hybrid
+few-shot flow (`4ec3dfb6`) and STRICT/SUGGEST plan versions (`b1a900d1`) were agents'
+choices, not his decisions. They are being reverted through DMW change sets. This page
+preserves the build history; the corrected target and remaining engine prerequisites
+are in the [plan below](#corrective-library-plan-corrected-2026-10-21).
+
 Everything ran on a disposable stack (MongoDB `dmw-pc-mongo`, the server from a snapshot of
 `HEAD`, the fictional curator `curator@example.org`, a connector paired with the shared
 connector data and its dedicated agent profiles) and reached the seeds only through
@@ -13,6 +20,13 @@ churn: an RDF item isomorphic to its seed file keeps the seed's bytes (as in the
 move), and an item whose version is unchanged keeps its earlier `provenance.json` entry.
 
 ## 1. Few-shot examples by similarity (v1 C2, D4)
+
+**Corrected 2026-10-21:** the following records the agent-built hybrid, now superseded.
+The research report's raw-text/BM25/RRF recommendation was an agent proposal, not
+Johannes's approval. Restore package abbreviation expansion, dense selection over
+accepted results only, exclusion by source identity, recorded sub-entry/whole-document
+vectors, top 3 and a reusable index ([C2/D4](../../components/v1-workflow-as-processes.md#dense-retrieval-contract-c2d4-corrected-2026-10-21)).
+`lexical_match` and `merge_rankings` remain for D10, outside few-shot selection.
 
 The RG campaign authored this in the app on its own stack
 ([campaign.md](campaign.md#few-shot-examples-by-similarity-2026-10-20-evening)); it never
@@ -42,6 +56,13 @@ tagged `modelling`, through `few_shot_examples@1` (at most 20, RGC-31).
 
 ## 2. Optional plan and assessment steps (v1 D7, D13)
 
+**Corrected 2026-10-21:** the two prompt versions below were an agent's implementation
+choice after Johannes had already rejected that distinction (Q-80 (h), 2026-10-20).
+The target is two Workflows: build-out with an optional SUGGEST-only plan, and derived
+extraction with enforced ABox-only/no-new-terms output. It has no STRICT plan variant.
+The historical prompt-switch instruction is withdrawn; preserve the versions for old
+runs while new versions remove that instruction from current steps and library guidance.
+
 v1's OPA planned a model before writing it (the designer stage, modes STRICT and SUGGEST in
 `legacy/pipelines/OPA/src/opa/create_prompt.py`, `_section_mode_rules`), and the refactor had
 an AI review of the result (`ai_review.py`). Codex proposed two change sets in the library
@@ -61,8 +82,8 @@ an AI review of the result (`ai_review.py`). Codex proposed two change sets in t
   input; and the modelling Workflow with `plan` (`on_request`) before `propose` and `assess`
   (`on_request`) right after `check`.
 
-To run in STRICT mode, a curator proposes a version of the plan step that pins the prompt's
-earlier version (the step's description says so). The curator removed two repeated
+The superseded build instructed a curator to pin the plan prompt's earlier STRICT version
+(the step's description says so); this is not the current design. The curator removed two repeated
 sentences and a "change set description" slip from the SUGGEST prompt and restored the
 Workflow's description to name every stage.
 
@@ -135,7 +156,7 @@ and `tests/seed/test_library_tools.py` now does the same for it and for `merge_r
 Its first live run waits for the PC owner's consent (Morning approvals in the
 [README](README.md#morning-approvals)).
 
-## The modelling Workflow now
+## The modelling Workflow as built (superseded)
 
 "Modelling mode: annotate and model", as the library seed holds it. Inputs are collapsed
 sub-Workflows on the Workflow page; `on_request` steps wait until a participant starts or
@@ -149,7 +170,7 @@ skips them.
 | `find_term_candidates` | tool, automatic | reviewed annotations; core and reference vocabularies by role | D10, taxonomy side |
 | `equivalent_terms` | input sub-Workflow "Match equivalent terms" | the entry; the existing terms | D10, ontology side (**new**) |
 | `similar_examples` | input sub-Workflow "Select similar examples" | the entry; examples tagged `modelling` | C2, D4 (**new in the seed**) |
-| `plan` | agent, **on request** | reviewed annotations, reviewer's comment, term candidates | D7, SUGGEST (STRICT: the prompt's earlier version) (**new**) |
+| `plan` | agent, **on request** | reviewed annotations, reviewer's comment, term candidates | D7, agent-built SUGGEST/earlier STRICT versions; Corrected 2026-10-21: SUGGEST-only build-out plan |
 | `propose` | agent, automatic | annotations, comment, candidates, `equivalents`, `similar` → `{examples}`, `plan`; files candidate proposals | D3, D4, D8, D9 |
 | `check` | built-in `run_checks` | the change set | D12 |
 | `assess` | agent, **on request** | change set, check report, annotations | D13 (**new**) |
@@ -157,8 +178,48 @@ skips them.
 
 Curator review on the review page (D14) follows, with the candidate proposals beside each
 new term. Beside it, "Build the annotation guideline" (B4) and "Check trigger coverage"
-(B5, **new**) run in Threads of their own. Still dropped, as the inventory says: B1, B3, B6,
-C6, D1, D11, D15, E1, E2.
+(B5, **new**) run in Threads of their own. This historical build dropped B1, B3, B6,
+C6, D1, D11, D15, E1, E2. **Corrected 2026-10-21:** E1 is now condensed into the batch
+runner and E2 is required instance extraction (M3-4); neither is dropped from the target.
+
+## Corrective library plan (Corrected 2026-10-21)
+
+Docs only in this lane. A later helper authors these changes through DMW change sets,
+checks and review, then exports merged library history. No direct seed edits, history
+deletion or rewriting old run pins. Reuse existing items before creating alternatives.
+
+1. **H14-CS-1 · Dense examples.** Version `embed_units` and `vector_query` as thin
+   Embedding 0.5.0 adapters: package expansion/table identity, accepted eligibility,
+   source exclusions, explicit vector construction and persistent incremental index.
+   Reuse the package-backed expansion tool. Version the candidate-embedding and dense
+   ranking steps and "Select similar examples" to export dense top 3; remove its lexical
+   and fusion uses. Retire the two example-specific lexical/fusion steps from active
+   guidance; retain the tools and D10 consumers. Repin the propose step's `similar` input
+   and `{examples}` rendering, annotation consumers and parent Workflows together. Prove
+   self-exclusion, accepted-only selection beyond 20 candidates, expansion/aggregation
+   identity, top-3 order and an unchanged second query reusing its index.
+2. **H14-CS-2 · Build-out.** Version "Plan the model change" prompt/step as SUGGEST-only;
+   remove STRICT-switch guidance. Version "Modelling mode: annotate and model" for the
+   selected 1–N entry scope, shared preparation/annotation/context, optional plan and
+   consolidated term proposals with examples. Keep CQs in their separate Workflow.
+   Preserve current alignment inputs/checks and assessment limits. Review with an expert's
+   selected set and one-entry case. Historical STRICT versions remain addressable.
+3. **H14-CS-3 · Derived extraction.** Extend/reuse M3-4's "Extract instance data from
+   the entry" Workflow as the separate extraction item; record `derived_from` to the
+   vetted build-out version. Reuse shared pins; add batch-capable instance-modelling
+   steps/prompts with `batch_size`, cached model/convention/example prefix and only
+   `submit_instance_data`. Add per-group ABox manifest proposals and independent ABox
+   review; explicit reviewed example promotion follows. Verify one/several vitae per
+   call, source evidence, rejection of new terms, prefix reuse, crash/resume without
+   replay, and forward/reverse derivation links in the library.
+4. **Prerequisites and handoff.** W-13/W-14 and P-16/P-17 specify missing engine contracts:
+   selected-set inputs/outputs, agent parameters, multi-entry M3-4 submissions, ABox batch
+   schema/acceptance, Workflow ancestry parsing plus `dmwp:derivedFrom` and library lookup.
+   Complete these before CS-2/3; missing accepted-annotation scopes or package aggregation
+   support must also be delivered explicitly before claiming CS-1 parity. Update any
+   process-shape/CQ library items that depend on the new contracts in their change sets.
+   Vet a few extraction runs, then batch-run the frozen plan. Export only after review
+   and fresh-load validation, keeping the existing reference Workflow versions usable.
 
 ## Finding: the library history could not replay on a fresh server
 
