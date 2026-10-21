@@ -11,8 +11,31 @@
   "cleanupReport": "Cleanup: {{flagged}} unused, {{retired}} retired, {{expired}} proposals expired, {{purged}} removed.",
   "empty": "No memories here.",
   "explanation": "Notes and exact Thread passages that people and agents kept, so agents need not search the Threads again. Unused memories are cleaned up.",
+  "keep": {
+    "explanation": "The memory quotes these passages from the Thread. It copies nothing out of it, so agents always read the exact words.",
+    "fromEntry": "Entry #{{number}}",
+    "note": "Note (optional)",
+    "noteHelp": "In your own words, if the passage alone does not say why it matters.",
+    "scope": "Who may use it",
+    "scopePersonal": "Only me and my agents",
+    "scopeProject": "Everyone in the project, and their agents",
+    "skipped_one": "{{count}} selected part cannot be quoted and is left out: it is not text of a message, answer or comment.",
+    "skipped_other": "{{count}} selected parts cannot be quoted and are left out: they are not text of a message, answer or comment.",
+    "title": "Title"
+  },
+  "keepAction": "Keep as memory",
+  "kept": {
+    "title": "Memory kept"
+  },
   "lastUsed": "used {{at}}",
+  "mine": {
+    "explanation": "Memories only you and your agents can read. Choose a project to see its personal memories.",
+    "explanationInProject": "Memories only you and your agents can read in {{project}}.",
+    "sharedLink": "Shared memories of the project",
+    "title": "My memories"
+  },
   "neverUsed": "never used",
+  "openCatalogue": "Open memories",
   "origin": {
     "agent": "saved by an agent",
     "person": "kept by a person"
@@ -28,6 +51,13 @@
   },
   "reason": "Why: {{reason}}",
   "runCleanup": "Run cleanup now",
+  "saved": {
+    "kept": "The agent kept a memory: {{title}}.",
+    "keptPersonal": "The agent kept a personal memory.",
+    "proposed": "The agent proposed a memory: {{title}}. It waits for a person to confirm it.",
+    "proposedPersonal": "The agent proposed a personal memory. It waits for you to confirm it.",
+    "review": "Review proposals"
+  },
   "scope": {
     "personal": "personal",
     "project": "project"

@@ -8,12 +8,12 @@ import DataSidebar from "../features/data/DataSidebar";
 import WorkflowsSidebar from "../features/workflows/library/WorkflowsSidebar";
 import IconButton from "../ui/buttons/IconButton";
 import { classNames } from "../ui/styles/classNames";
-import type { AppSectionId } from "./appSections";
+import type { SidebarSectionId } from "./appSections";
 import { SIDEBAR_WIDTH_CLASS } from "./sidebarLayout";
 
 interface SidebarProps {
   open: boolean;
-  section: AppSectionId;
+  section: SidebarSectionId;
   onClose: () => void;
 }
 

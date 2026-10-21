@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { Author, ThreadEntry } from "../../../api/threads/liveMessages";
 import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
+import { agentMemorySave } from "../../memories/agentSave";
+import MemorySavedBody from "../../memories/MemorySavedBody";
 import { useThreadContext } from "../page/threadPageContext";
 import EntryFrame from "./EntryFrame";
 import type { TurnStep } from "./logBlocks";
@@ -95,12 +97,18 @@ export default function ThreadEntryView({ entry, turnStep }: { entry: ThreadEntr
           <TurnRequestedBody payload={payload} />
         </EntryFrame>
       );
-    case "tool_call":
-      return (
+    case "tool_call": {
+      const savedMemory = agentMemorySave(payload);
+      return savedMemory === null ? (
         <EntryFrame entry={entry} authorLabel={author} layout="line">
           <ToolCallBody payload={payload} />
         </EntryFrame>
+      ) : (
+        <EntryFrame entry={entry} authorLabel={author} layout="card" tone="system">
+          <MemorySavedBody save={savedMemory} payload={payload} />
+        </EntryFrame>
       );
+    }
     case "thread_started":
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="line">

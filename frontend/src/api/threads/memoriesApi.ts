@@ -121,6 +121,26 @@ export function listMemories(projectId: string, state: MemoryState, scope: Memor
   });
 }
 
+/** One passage a person keeps: the exact text of an entry, and which appearance of it. */
+export interface MemorySourceDraft {
+  /** `<thread id>#<entry number>`. */
+  readonly entry: string;
+  readonly quote: string;
+  readonly occurrence: number;
+}
+
+export interface MemoryDraft {
+  readonly scope: MemoryScope;
+  readonly title: string;
+  readonly note: string | null;
+  readonly sources: readonly MemorySourceDraft[];
+}
+
+/** Keep a memory (memory.md MEM-2): active at once. */
+export function keepMemory(projectId: string, draft: MemoryDraft): Promise<Memory> {
+  return requestJson({ method: "POST", path: memoriesPath(projectId), body: jsonBody(draft), decodeResponse: decodeMemory });
+}
+
 export function changeMemory(projectId: string, memoryId: string, action: MemoryAction): Promise<Memory> {
   return requestJson({ method: "POST", path: memoriesPath(projectId, `/${encodeURIComponent(memoryId)}/${action}`), decodeResponse: decodeMemory });
 }

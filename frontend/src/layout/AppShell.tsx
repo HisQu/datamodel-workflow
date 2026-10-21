@@ -7,7 +7,7 @@ import ThreadLiveProvider from "../features/threads/live/ThreadLiveProvider";
 import ProjectProvider from "../projects/ProjectProvider";
 import ResizableSplitPane from "../ui/layout/ResizableSplitPane";
 import { classNames } from "../ui/styles/classNames";
-import { sectionOfPath } from "./appSections";
+import { sidebarSectionOfPath } from "./appSections";
 import Sidebar from "./Sidebar";
 import { SIDEBAR_WIDTH_CLASS, useSidebarOpen } from "./sidebarLayout";
 import { isSidePane } from "./splitView/sidePane";
@@ -46,8 +46,9 @@ function ShellLayout() {
   const [sidebarOpen, setSidebarOpen] = useSidebarOpen(IN_SIDE_PANE);
   const split = useSplitView();
   useSidePaneReporting(IN_SIDE_PANE);
-  const section = sectionOfPath(location.pathname);
-  // Pages outside the sections (projects, items, the profile) have nothing for a sidebar.
+  const section = sidebarSectionOfPath(location.pathname);
+  // Pages outside the sections (projects, items, the profile) and sections without a
+  // sidebar (memories) have nothing for it.
   const sidebarShown = sidebarOpen && section !== null;
   const splitControls = IN_SIDE_PANE || !split.wide ? null : split;
   const sideShown = splitControls !== null && split.frame !== null;

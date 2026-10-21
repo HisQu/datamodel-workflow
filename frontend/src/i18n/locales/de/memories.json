@@ -11,8 +11,31 @@
   "cleanupReport": "Bereinigung: {{flagged}} ungenutzt, {{retired}} zurückgezogen, {{expired}} Vorschläge abgelaufen, {{purged}} entfernt.",
   "empty": "Hier sind keine Erinnerungen.",
   "explanation": "Notizen und genaue Thread-Passagen, die Menschen und Agenten behalten haben, damit Agenten die Threads nicht erneut durchsuchen müssen. Ungenutzte Erinnerungen werden bereinigt.",
+  "keep": {
+    "explanation": "Die Erinnerung zitiert diese Passagen aus dem Thread. Sie kopiert nichts daraus, deshalb lesen Agenten immer den genauen Wortlaut.",
+    "fromEntry": "Eintrag #{{number}}",
+    "note": "Notiz (optional)",
+    "noteHelp": "In eigenen Worten, wenn die Passage allein nicht sagt, warum sie wichtig ist.",
+    "scope": "Wer sie nutzen darf",
+    "scopePersonal": "Nur ich und meine Agenten",
+    "scopeProject": "Alle im Projekt und ihre Agenten",
+    "skipped_one": "{{count}} markierter Teil lässt sich nicht zitieren und bleibt weg: Er ist kein Text einer Nachricht, Antwort oder eines Kommentars.",
+    "skipped_other": "{{count}} markierte Teile lassen sich nicht zitieren und bleiben weg: Sie sind kein Text einer Nachricht, Antwort oder eines Kommentars.",
+    "title": "Titel"
+  },
+  "keepAction": "Als Erinnerung behalten",
+  "kept": {
+    "title": "Erinnerung behalten"
+  },
   "lastUsed": "genutzt {{at}}",
+  "mine": {
+    "explanation": "Erinnerungen, die nur Sie und Ihre Agenten lesen können. Wählen Sie ein Projekt, um dessen persönliche Erinnerungen zu sehen.",
+    "explanationInProject": "Erinnerungen, die in {{project}} nur Sie und Ihre Agenten lesen können.",
+    "sharedLink": "Gemeinsame Erinnerungen des Projekts",
+    "title": "Meine Erinnerungen"
+  },
   "neverUsed": "nie genutzt",
+  "openCatalogue": "Erinnerungen öffnen",
   "origin": {
     "agent": "von einem Agenten gespeichert",
     "person": "von einer Person behalten"
@@ -28,6 +51,13 @@
   },
   "reason": "Warum: {{reason}}",
   "runCleanup": "Jetzt bereinigen",
+  "saved": {
+    "kept": "Der Agent hat eine Erinnerung behalten: {{title}}.",
+    "keptPersonal": "Der Agent hat eine persönliche Erinnerung behalten.",
+    "proposed": "Der Agent hat eine Erinnerung vorgeschlagen: {{title}}. Sie wartet auf die Bestätigung einer Person.",
+    "proposedPersonal": "Der Agent hat eine persönliche Erinnerung vorgeschlagen. Sie wartet auf Ihre Bestätigung.",
+    "review": "Vorschläge prüfen"
+  },
   "scope": {
     "personal": "persönlich",
     "project": "Projekt"

@@ -7,6 +7,7 @@ import { formatThreadEntryRef } from "../../../shared/references/threadReference
 import IconButton from "../../../ui/buttons/IconButton";
 import { classNames } from "../../../ui/styles/classNames";
 import { useThreadContext } from "../page/threadPageContext";
+import { ENTRY_BODY_ATTRIBUTE } from "../../memories/keep/selectionPassages";
 import { entryAnchor } from "./entryAnchors";
 
 export type EntryLayout = "card" | "line";
@@ -24,6 +25,7 @@ interface EntryFrameProps {
 /**
  * One entry of the log: its author, time and number, and what anyone can do with it: copy
  * its exact reference `<thread>#<n>` (FR-THREAD-8) and fork the Thread there (FR-THREAD-2).
+ * A card's content is marked so selected text can be kept as a memory (memory.md MEM-2).
  * The entry's own Thread is named, so an inherited entry of a fork cites its parent.
  */
 export default function EntryFrame({ entry, authorLabel, layout, tone = "system", children }: EntryFrameProps) {
@@ -52,7 +54,8 @@ export default function EntryFrame({ entry, authorLabel, layout, tone = "system"
         <span className="app-title min-w-0 flex-1 truncate text-sm font-semibold">{authorLabel}</span>
         <EntryTools entry={entry} />
       </div>
-      {children}
+      {/* The drawn text a person may select and keep as a memory. */}
+      <div {...{ [ENTRY_BODY_ATTRIBUTE]: entry.number }} className="space-y-2">{children}</div>
     </li>
   );
 }

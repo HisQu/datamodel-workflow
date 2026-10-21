@@ -6,6 +6,7 @@ import { chosenProjectPermits, useProjects } from "../../../projects/projectCont
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import type { ThreadPageBeside } from "../beside/besidePanes";
 import Composer from "../composer/Composer";
+import KeepAsMemory from "../../memories/keep/KeepAsMemory";
 import { useMemberNames } from "../data/useMemberNames";
 import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "../data/stepNames";
 import { useThreadOverview } from "../data/useThreadOverview";
@@ -121,6 +122,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, beside, ove
         <div className="flex-1">
           <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
         </div>
+        <KeepAsMemory projectId={overview.projectId} entries={entries} />
         <div className="sticky bottom-0 z-10 pb-2">
           <Composer
             facts={{

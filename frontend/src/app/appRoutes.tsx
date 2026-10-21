@@ -15,6 +15,8 @@ import ExtractionPage from "../features/data/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
 import AccountApprovalsPage from "../features/profile/AccountApprovalsPage";
 import ProfileLayout from "../features/profile/ProfileLayout";
+import MemoriesPage from "../features/memories/MemoriesPage";
+import MyMemoriesPage from "../features/memories/MyMemoriesPage";
 import ImportProposalPage from "../features/importProposals/ImportProposalPage";
 import ItemPage from "../features/items/ItemPage";
 import NewArtifactPage from "../features/processAuthoring/artifacts/NewArtifactPage";
@@ -69,6 +71,7 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.ontology, element: <OntologyPage /> },
               { path: ROUTE_PATTERNS.ontologyVersion, element: <OntologyPage /> },
               { path: ROUTE_PATTERNS.ontologyTerm, element: <OntologyPage /> },
+              { path: ROUTE_PATTERNS.memories, element: <MemoriesPage /> },
               { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage /> },
               { path: ROUTE_PATTERNS.thread, element: <ThreadPage /> },
               { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage /> },
@@ -93,6 +96,7 @@ export const APP_ROUTES: RouteObject[] = [
                 children: [
                   { path: ROUTE_PATTERNS.profile, element: <ProfilePage /> },
                   { path: ROUTE_PATTERNS.profileConnectors, element: <ConnectorsPage /> },
+                  { path: ROUTE_PATTERNS.profileMemories, element: <MyMemoriesPage /> },
                   { path: ROUTE_PATTERNS.profileAccounts, element: <AccountApprovalsPage /> },
                   { path: ROUTE_PATTERNS.profileServerKeys, element: <ServerKeysPage /> },
                 ],

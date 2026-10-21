@@ -4,6 +4,8 @@ import {
   VERSION_SEPARATOR,
   type DocumentAddress,
 } from "../shared/references/contentReferences";
+import type { MemoryState } from "../api/threads/memoriesApi";
+import { DEFAULT_MEMORY_VIEW, MEMORY_STATE_PARAMETER } from "../features/memories/memoryViews";
 import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../features/workflows/library/libraryTabs";
 import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../features/workflows/view/processDisplay";
 
@@ -37,6 +39,7 @@ export const ROUTE_PATTERNS = {
   profileConnectors: "/profile/connectors",
   profileAccounts: "/profile/accounts",
   profileServerKeys: "/profile/server-keys",
+  profileMemories: "/profile/memories",
   connectorPairing: "/connectors/pair",
   projects: "/projects",
   sources: "/sources",
@@ -45,6 +48,7 @@ export const ROUTE_PATTERNS = {
   ontology: "/ontology",
   ontologyVersion: "/ontology/:ontologyVersion",
   ontologyTerm: "/ontology/:ontologyVersion/terms/:termIri",
+  memories: "/memories",
   threads: "/threads",
   thread: "/threads/:threadId",
   threadHostOffer: "/threads/:threadId/host-offers/:offerId",
@@ -93,6 +97,8 @@ export const appPaths = {
   profileAccounts: () => ROUTE_PATTERNS.profileAccounts,
   /** Administrators: the API keys the server holds and who may use them (ADR-0023). */
   profileServerKeys: () => ROUTE_PATTERNS.profileServerKeys,
+  /** The signed-in user's personal memories (memory.md MEM-7). */
+  profileMemories: () => ROUTE_PATTERNS.profileMemories,
   /** The pairing page, with the code to look up if there is one. */
   connectorPairing: (userCode: string | null = null) =>
     userCode === null
@@ -113,6 +119,9 @@ export const appPaths = {
     const versionPath = `${ROUTE_PATTERNS.ontology}/${encodePathSegment(location.version)}`;
     return location.termIri ? `${versionPath}/terms/${encodePathSegment(location.termIri)}` : versionPath;
   },
+  /** The memory catalogue of the chosen project, on one of its state tabs (`?state=proposed`). */
+  memories: (state: MemoryState = DEFAULT_MEMORY_VIEW) =>
+    state === DEFAULT_MEMORY_VIEW ? ROUTE_PATTERNS.memories : `${ROUTE_PATTERNS.memories}?${new URLSearchParams({ [MEMORY_STATE_PARAMETER]: state }).toString()}`,
   threads: () => ROUTE_PATTERNS.threads,
   /** A Thread, and optionally one of its entries as the fragment (`#12`), as cited. */
   thread: (threadId: string, entryNumber: number | null = null) => {
