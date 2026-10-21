@@ -165,6 +165,11 @@ class KnowledgeIris(InstanceIris):
     def curation_decision(self, decision_id: CurationDecisionId) -> Iri:
         return self._base.child("curation-decisions", str(decision_id))
 
+    def blank_node(self, reference: VersionRef, label: str) -> Iri:
+        """The IRI that stands for a blank node of an item version's graph (RDF 1.1
+        skolemisation), named by its canonical label."""
+        return self.item_version(reference).child("blank-nodes", label)
+
     def label(self, label_list: VersionRef, key: str) -> Iri:
         return self.item_version(label_list).child("labels", key)
 
@@ -305,6 +310,8 @@ def _item_version(reference: VersionRef, rest: tuple[str, ...]) -> ItemVersionIr
             return ItemVersionIri(reference, None, None)
         case ("labels", key):
             return ItemVersionIri(reference, None, key)
+        case ("blank-nodes", _):
+            return ItemVersionIri(reference, None, None)
         case ("segments", *steps) if steps:
             path = SegmentPath.parse("/".join(steps))
             return ItemVersionIri(

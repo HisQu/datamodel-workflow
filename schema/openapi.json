@@ -26487,6 +26487,15 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "context": {
+            "$ref": "#/components/schemas/ReleaseContext",
+            "description": "Empty in releases made before model and source graphs (M3-5); they keep their bytes.",
+            "default": {
+              "model_versions": [],
+              "documents": [],
+              "graphs": []
+            }
           }
         },
         "additionalProperties": false,
@@ -29216,6 +29225,19 @@
             ],
             "title": "Status",
             "description": "The target's HTTP status; `None` for a file hand-off."
+          },
+          "read_back": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read Back",
+            "description": "Of what the target returned for the graph right after the write, compared by value\n(`graphs/comparison.py`): the export guard's reference. `None` if it could not be read."
           }
         },
         "additionalProperties": false,
@@ -34093,6 +34115,7 @@
               "dataset_version_conflict",
               "dataset_member_invalid",
               "export_target_failed",
+              "export_target_changed",
               "export_interrupted",
               "stored_data_invalid"
             ],
@@ -35697,6 +35720,41 @@
           "email_delivery"
         ],
         "title": "RegistrationStatusBody"
+      },
+      "ReleaseContext": {
+        "properties": {
+          "model_versions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Model Versions",
+            "description": "The project content versions whose ontology modules are model graphs.",
+            "default": []
+          },
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Documents",
+            "description": "The document versions that are source graphs.",
+            "default": []
+          },
+          "graphs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Graphs",
+            "description": "The names of those graphs, sorted: what the metadata graph lists as parts.",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReleaseContext",
+        "description": "What a release's model and source graphs are built from (K-10): exact versions in\nmodule B, which never change, so the graphs rebuild byte for byte."
       },
       "RemoveItemBody": {
         "properties": {

@@ -1,7 +1,8 @@
 """A local stand-in for a SPARQL 1.1 Graph Store and query endpoint (NRESE, QLever), on
 pyoxigraph, for tests and the end-to-end run. Neither NRESE nor QLever is needed.
 
-`PUT /store?graph=<IRI>` replaces a graph (N-Triples body), `POST /query` answers a SPARQL
+`PUT /store?graph=<IRI>` replaces a graph (N-Triples body), `GET` reads it, `POST /query`
+answers a SPARQL
 query as JSON results. With a token, both need `Authorization: Bearer <token>`. One server
 thread owns the store, since pyoxigraph objects may not change threads.
 
@@ -62,6 +63,19 @@ class _Handler(BaseHTTPRequestHandler):
         store.load(body, pyoxigraph.RdfFormat.N_TRIPLES, to_graph=name)
         self.server.puts.append(graph)
         self._answer(HTTPStatus.NO_CONTENT if existed else HTTPStatus.CREATED, b"", "text/plain")
+
+    def do_GET(self) -> None:
+        parts = urlsplit(self.path)
+        graph = parse_qs(parts.query).get("graph", [None])[0]
+        if not self._authorised() or parts.path != STORE_PATH or graph is None:
+            return
+        store = self.server.opened()
+        name = pyoxigraph.NamedNode(graph)
+        if not store.contains_named_graph(name):
+            self._answer(HTTPStatus.NOT_FOUND, b"", "text/plain")
+            return
+        body = store.dump(format=pyoxigraph.RdfFormat.N_TRIPLES, from_graph=name) or b""
+        self._answer(HTTPStatus.OK, body, "application/n-triples")
 
     def do_POST(self) -> None:
         if not self._authorised() or urlsplit(self.path).path != QUERY_PATH:

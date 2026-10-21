@@ -1,0 +1,92 @@
+"""Adapter from project content (module B) to the port knowledge data (module D) declares
+for a release's model and source graphs (knowledge-data.md K-10), so D imports nothing of B
+(architecture §4.3)."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, final
+
+from dmw.content import BlankNode, RdfLiteral, RdfTriple
+from dmw.data import ModelModule, SourceDocument, SourceSegment
+from dmw.kernel import rdf
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+    from dmw.content import ContentModule, Segment
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+_LANGUAGE_STRING = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString"
+_STRING = "http://www.w3.org/2001/XMLSchema#string"
+
+
+@final
+class ContentReleaseSources:
+    """`ReleaseSources` over the ontology and corpus services."""
+
+    __slots__ = ("_content",)
+
+    def __init__(self, content: ContentModule) -> None:
+        self._content = content
+
+    async def model_modules(
+        self,
+        content_version: CollectionVersionRef,
+        *,
+        blank_node: Callable[[VersionRef, str], rdf.Iri],
+    ) -> Sequence[ModelModule]:
+        model = await self._content.ontology.model_graph(content_version)
+        return [
+            ModelModule(
+                reference=module.reference,
+                triples=tuple(
+                    _triple(triple, module.reference, blank_node)
+                    for triple in module.graph.sorted_triples()
+                ),
+            )
+            for module in model.modules
+        ]
+
+    async def source_document(self, reference: VersionRef) -> SourceDocument:
+        opened = await self._content.corpora.open_document(reference)
+        document = opened.document
+        segments: list[SourceSegment] = []
+
+        def walk(segment: Segment, path: str) -> None:
+            segments.append(
+                SourceSegment(
+                    path=path,
+                    segment_type=segment.segment_type,
+                    ordinal=segment.ordinal,
+                    start=segment.start,
+                    end=segment.end,
+                )
+            )
+            for child in segment.children:
+                walk(child, f"{path}/{child.step}" if path else str(child.step))
+
+        walk(document.root_segment, "")
+        return SourceDocument(
+            reference=reference, key=document.key, text=document.text, segments=tuple(segments)
+        )
+
+
+def _triple(
+    triple: RdfTriple, reference: VersionRef, blank_node: Callable[[VersionRef, str], rdf.Iri]
+) -> tuple[rdf.Iri, rdf.Iri, rdf.Term]:
+    def named(term: object) -> rdf.Iri:
+        if isinstance(term, BlankNode):
+            return blank_node(reference, term.label)
+        return rdf.Iri(str(getattr(term, "value", "")))
+
+    value = triple.object
+    if isinstance(value, RdfLiteral):
+        if value.language is not None:
+            term: rdf.Term = rdf.Literal(value.lexical_form, None, value.language)
+        elif value.datatype.value == _STRING:
+            term = rdf.Literal(value.lexical_form)
+        else:
+            term = rdf.Literal(value.lexical_form, rdf.Iri(value.datatype.value))
+    else:
+        term = named(value)
+    return named(triple.subject), rdf.Iri(triple.predicate.value), term

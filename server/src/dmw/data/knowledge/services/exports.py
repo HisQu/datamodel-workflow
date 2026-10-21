@@ -12,9 +12,12 @@ from dmw.data.knowledge.model.exports import (
 )
 from dmw.data.knowledge.model.values import DatasetId, ExportId
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.rdf import Iri
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+
+    from pydantic import JsonValue
 
     from dmw.data.knowledge.exporters.ports import DatasetExporter
     from dmw.data.knowledge.model.datasets import DatasetVersion
@@ -44,10 +47,23 @@ class Exports:
     def targets(self) -> tuple[DatasetExporter, ...]:
         return tuple(self._exporters[target_id] for target_id in sorted(self._exporters))
 
-    async def push(self, version: DatasetVersion, *, target_id: str, actor: UserId) -> ExportRecord:
+    async def push(
+        self,
+        version: DatasetVersion,
+        *,
+        target_id: str,
+        actor: UserId,
+        captured: frozenset[str] = frozenset(),
+    ) -> ExportRecord:
         """Export the version to the target and return the record: `succeeded` with a
         receipt per graph, or `failed` with the problem. Exporting again overwrites the
-        same graphs there (PUT), so a failed export can simply be repeated."""
+        same graphs there (PUT), so a failed export can simply be repeated.
+
+        The export guard (K-7): a graph the last successful export to this target wrote and
+        that the target holds differently now was changed there. The push is refused as
+        `export_target_changed`, with nothing written, until the change is captured
+        (`captured` names such graphs, as the backward direction K-8 will once it has
+        recorded the change)."""
         exporter = self._exporters.get(target_id)
         if exporter is None:
             raise DmwError(
@@ -55,6 +71,8 @@ class Exports:
                 "No export target has this ID.",
                 details={"resource_kind": TARGET_RESOURCE_KIND, "target_id": target_id},
             )
+        package = await self._datasets.export_package(version)
+        await self._guard(version, exporter, package.graphs, captured)
         records = self._context.records.exports
         release = version.release
         requested = ExportRecord(
@@ -79,10 +97,53 @@ class Exports:
             requested.model_copy(update={"state": ExportState.RUNNING}),
         )
         try:
-            receipts = await exporter.export(await self._datasets.export_package(version))
+            receipts = await exporter.export(package)
         except DmwError as error:
             return await self._finish(running, ExportEvent.FAIL, (), problem=error)
         return await self._finish(running, ExportEvent.SUCCEED, receipts, problem=None)
+
+    async def _guard(
+        self,
+        version: DatasetVersion,
+        exporter: DatasetExporter,
+        graphs: Mapping[Iri, object],
+        captured: frozenset[str],
+    ) -> None:
+        release = version.release
+        previous = next(
+            (
+                record
+                for record in await self._context.records.exports.succeeded_of_dataset(
+                    DatasetId.parse(release.dataset_id)
+                )
+                if record.target_id == exporter.target_id
+            ),
+            None,
+        )
+        if previous is None:
+            return
+        wrote = {
+            receipt.graph: receipt.read_back
+            for receipt in previous.graphs
+            if receipt.read_back is not None and Iri(receipt.graph) in graphs
+        }
+        if not wrote:
+            return
+        held = await exporter.read_back([Iri(graph) for graph in sorted(wrote)])
+        changed = sorted(
+            graph
+            for graph, digest in wrote.items()
+            if held.get(graph) != digest and graph not in captured
+        )
+        if changed:
+            listed: list[JsonValue] = list(changed[:50])
+            raise DmwError(
+                ErrorCode.EXPORT_TARGET_CHANGED,
+                f"The export target '{exporter.target_id}' holds {len(changed)} graph(s) "
+                "differently from what DMW last wrote. Capture the change before exporting, "
+                "or it would be overwritten.",
+                details={"target_id": exporter.target_id, "graphs": listed},
+            )
 
     async def list_of(self, version: DatasetVersion) -> list[ExportRecord]:
         release = version.release

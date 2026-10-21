@@ -298,7 +298,7 @@ def test_a_dataset_version_exports_the_same_bytes_with_provenance_everywhere(
         201,
     )
     assert exported["state"] == "succeeded", exported
-    assert len(stand_in.puts) == 3
+    assert len(stand_in.puts) == 4  # two graphs, metadata and the source graph (K-10)
 
     answer = _ok(
         client.post(

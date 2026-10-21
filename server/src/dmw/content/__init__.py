@@ -332,6 +332,8 @@ from dmw.content.project.item_kinds import (
     ItemLocation,
     ProjectItemKind,
 )
+from dmw.content.rdf.terms import BlankNode, RdfTriple
+from dmw.content.rdf.terms import Literal as RdfLiteral
 from dmw.content.reviews.bulk import BulkRefusal
 from dmw.content.reviews.inbox import InboxEntry, ReviewInbox
 from dmw.content.reviews.marks import (
@@ -473,6 +475,7 @@ __all__ = [
     "ArtifactMediaType",
     "AtLeastOneSolutionExpectedResult",
     "AtLeastRequirement",
+    "BlankNode",
     "BooleanExpectedResult",
     "BoundVocabularies",
     "BoundVocabularySummary",
@@ -674,6 +677,8 @@ __all__ = [
     "RankedItem",
     "RankedReference",
     "RdfItemVersion",
+    "RdfLiteral",
+    "RdfTriple",
     "RefOrigin",
     "RefUpdated",
     "ReferenceConcept",

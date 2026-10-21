@@ -14,11 +14,14 @@ import urllib.request
 from typing import TYPE_CHECKING, Final, Literal, final
 from urllib.parse import quote
 
+from dmw.data.knowledge.graphs.comparison import comparison_digest
 from dmw.data.knowledge.model.exports import GraphReceipt
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import canonical_n_triples, sha256_digest
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.data.knowledge.exporters.ports import ExportPackage
     from dmw.kernel.config import GraphStoreTargetSettings
     from dmw.kernel.rdf import Iri, Quad
@@ -47,11 +50,32 @@ class GraphStoreExporter:
     def kind(self) -> Literal["graph_store"]:
         return "graph_store"
 
+    async def read_back(self, graphs: Sequence[Iri]) -> dict[str, str | None]:
+        return {graph.value: await asyncio.to_thread(self._digest_of, graph) for graph in graphs}
+
     async def export(self, package: ExportPackage) -> tuple[GraphReceipt, ...]:
         receipts: list[GraphReceipt] = []
         for graph, quads in sorted(package.graphs.items()):
-            receipts.append(await asyncio.to_thread(self._put, graph, quads))
+            receipt = await asyncio.to_thread(self._put, graph, quads)
+            held = await asyncio.to_thread(self._digest_of, graph)
+            receipts.append(receipt.model_copy(update={"read_back": held}))
         return tuple(receipts)
+
+    def _digest_of(self, graph: Iri) -> str | None:
+        """The graph as the target holds it, by value; `None` if it cannot be read."""
+        request = urllib.request.Request(  # noqa: S310 - the endpoint is configured http(s)
+            f"{self._settings.endpoint}?graph={quote(graph.value, safe='')}",
+            method="GET",
+            headers={"Accept": N_TRIPLES_MEDIA_TYPE},
+        )
+        token = self._settings.bearer_token.get_secret_value()
+        if token:
+            request.add_unredirected_header("Authorization", f"Bearer {token}")
+        try:
+            with urllib.request.urlopen(request, timeout=self._timeout_seconds) as response:  # noqa: S310
+                return comparison_digest(response.read())
+        except (urllib.error.URLError, TimeoutError, OSError):
+            return None
 
     def _put(self, graph: Iri, quads: tuple[Quad, ...]) -> GraphReceipt:
         body = canonical_n_triples(quads)

@@ -4967,6 +4967,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * @description Empty in releases made before model and source graphs (M3-5); they keep their bytes.
+             * @default {
+             *       "model_versions": [],
+             *       "documents": [],
+             *       "graphs": []
+             *     }
+             */
+            context: components["schemas"]["ReleaseContext"];
         };
         /** DatasetVersionBody */
         DatasetVersionBody: {
@@ -6019,6 +6028,12 @@ export interface components {
              * @description The target's HTTP status; `None` for a file hand-off.
              */
             status: number | null;
+            /**
+             * Read Back
+             * @description Of what the target returned for the graph right after the write, compared by value
+             *     (`graphs/comparison.py`): the export guard's reference. `None` if it could not be read.
+             */
+            read_back?: string | null;
         };
         /**
          * GtaComponent
@@ -7843,7 +7858,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "project_creation_not_allowed" | "project_limit_reached" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "export_target_failed" | "export_interrupted" | "stored_data_invalid";
+            code: "internal_error" | "configuration_invalid" | "dependency_unavailable" | "invalid_identifier" | "invalid_version_reference" | "illegal_state_transition" | "state_machine_definition_invalid" | "request_validation_failed" | "malformed_request" | "route_not_found" | "method_not_allowed" | "resource_not_found" | "resource_already_exists" | "invalid_value" | "authentication_required" | "invalid_credentials" | "account_disabled" | "permission_denied" | "csrf_token_invalid" | "last_project_administrator" | "first_administrator_setup_closed" | "account_pending" | "self_registration_closed" | "email_link_invalid" | "project_creation_not_allowed" | "project_limit_reached" | "content_version_conflict" | "change_set_merge_conflict" | "corpus_import_invalid" | "segmentation_configuration_invalid" | "rdf_syntax_invalid" | "content_limit_exceeded" | "stored_content_invalid" | "content_store_failed" | "review_decision_stale" | "review_approvals_missing" | "review_acknowledgement_required" | "merge_blocked_by_inconsistency" | "definition_invalid" | "connector_limit_reached" | "thread_log_conflict" | "idempotency_key_conflict" | "thread_not_live" | "thread_busy" | "invalid_fork_point" | "capability_mismatch" | "context_limit_exceeded" | "secret_detected" | "output_invalid" | "thread_log_invalid" | "protocol_message_invalid" | "message_type_unsupported" | "protocol_version_unsupported" | "connector_revoked" | "connector_offline" | "connector_lost" | "connector_busy" | "agent_unavailable" | "model_unavailable" | "permission_profile_unknown" | "skill_server_unavailable" | "agent_session_unavailable" | "turn_input_digest_mismatch" | "agent_failed" | "turn_interrupted" | "turn_timed_out" | "permission_answer_impossible" | "provider_authentication_failed" | "provider_rate_limited" | "provider_insufficient_credits" | "provider_request_failed" | "item_retired" | "item_withdrawn" | "tool_not_reviewed" | "tool_runtime_unavailable" | "tool_timed_out" | "tool_failed" | "tool_output_too_large" | "item_tools_denied" | "tool_consent_required" | "workspace_access_denied" | "tool_input_unavailable" | "tool_environment_failed" | "tool_output_upload_failed" | "no_active_turn" | "tool_not_allowed" | "tool_call_limit_exceeded" | "rate_limited" | "dataset_version_conflict" | "dataset_member_invalid" | "export_target_failed" | "export_target_changed" | "export_interrupted" | "stored_data_invalid";
             /** Request Id */
             request_id: string;
             /** Details */
@@ -8507,6 +8522,31 @@ export interface components {
              * @description False when the server sends no mail: an administrator then approves accounts whose email is not verified, and a forgotten password needs an administrator.
              */
             email_delivery: boolean;
+        };
+        /**
+         * ReleaseContext
+         * @description What a release's model and source graphs are built from (K-10): exact versions in
+         *     module B, which never change, so the graphs rebuild byte for byte.
+         */
+        ReleaseContext: {
+            /**
+             * Model Versions
+             * @description The project content versions whose ontology modules are model graphs.
+             * @default []
+             */
+            model_versions: string[];
+            /**
+             * Documents
+             * @description The document versions that are source graphs.
+             * @default []
+             */
+            documents: string[];
+            /**
+             * Graphs
+             * @description The names of those graphs, sorted: what the metadata graph lists as parts.
+             * @default []
+             */
+            graphs: string[];
         };
         /** RemoveItemBody */
         RemoveItemBody: {

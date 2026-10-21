@@ -1775,6 +1775,7 @@ export const connectorToServerSchema: object = {
             "dataset_version_conflict",
             "dataset_member_invalid",
             "export_target_failed",
+            "export_target_changed",
             "export_interrupted",
             "stored_data_invalid"
           ],

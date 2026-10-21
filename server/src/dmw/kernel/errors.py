@@ -339,6 +339,9 @@ class ErrorCode(Enum):
     EXPORT_TARGET_FAILED = ErrorCodeSpecification(
         "export_target_failed", HTTPStatus.BAD_GATEWAY, "Export target failed"
     )
+    EXPORT_TARGET_CHANGED = ErrorCodeSpecification(
+        "export_target_changed", HTTPStatus.CONFLICT, "Export target changed"
+    )
     EXPORT_INTERRUPTED = ErrorCodeSpecification(
         "export_interrupted", HTTPStatus.INTERNAL_SERVER_ERROR, "Export interrupted"
     )

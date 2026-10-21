@@ -15,7 +15,13 @@ from dmw.data.knowledge.model.values import (
     Digest,
     KnowledgeModel,
 )
-from dmw.kernel.reference_texts import ProjectIdText, ThreadEntryRefText, UserIdText
+from dmw.kernel.reference_texts import (
+    CollectionVersionRefText,
+    ProjectIdText,
+    ThreadEntryRefText,
+    UserIdText,
+    VersionRefText,
+)
 
 SPDX_LICENCE_BASE: Final = "https://spdx.org/licenses/"
 _LICENCE_PATTERN: Final = r"^(?:[A-Za-z0-9][A-Za-z0-9.+-]{0,63}|https?://[^\s<>\"{}|\\^`]{1,500})$"
@@ -58,6 +64,18 @@ class DatasetMember(KnowledgeModel):
     """The curation decision that accepted it."""
 
 
+class ReleaseContext(KnowledgeModel):
+    """What a release's model and source graphs are built from (K-10): exact versions in
+    module B, which never change, so the graphs rebuild byte for byte."""
+
+    model_versions: tuple[CollectionVersionRefText, ...] = ()
+    """The project content versions whose ontology modules are model graphs."""
+    documents: tuple[VersionRefText, ...] = ()
+    """The document versions that are source graphs."""
+    graphs: tuple[str, ...] = ()
+    """The names of those graphs, sorted: what the metadata graph lists as parts."""
+
+
 class DatasetRelease(KnowledgeModel):
     """What a dataset version holds: everything its package is built from."""
 
@@ -73,6 +91,8 @@ class DatasetRelease(KnowledgeModel):
     iri_base: str
     created_by: UserIdText
     created_at: datetime
+    context: ReleaseContext = ReleaseContext()
+    """Empty in releases made before model and source graphs (M3-5); they keep their bytes."""
 
 
 class DatasetVersion(KnowledgeModel):

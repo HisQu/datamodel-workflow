@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from dmw.data.knowledge.model.exports import ExportTargetKind, GraphReceipt
     from dmw.kernel.rdf import Iri, Quad
@@ -33,6 +33,11 @@ class DatasetExporter(Protocol):
 
     @property
     def kind(self) -> ExportTargetKind: ...
+
+    async def read_back(self, graphs: Sequence[Iri]) -> dict[str, str | None]:
+        """What the target holds of each graph now, as a by-value digest (`None` if absent or
+        unreadable); empty for a target that cannot be read, such as a file hand-off."""
+        ...
 
     async def export(self, package: ExportPackage) -> tuple[GraphReceipt, ...]:
         """Hand the package to the target; one receipt per graph. A target that refuses

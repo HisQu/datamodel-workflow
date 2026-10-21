@@ -33,6 +33,7 @@ from tests.content.mongo_support import (
 )
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.test_datasets_and_exports import CURATOR, METADATA, _accepted, _source
+from tests.data.knowledge.test_release_context_and_guard import FakeModuleB
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.exporters.ports import DatasetExporter, ExportPackage
@@ -117,6 +118,7 @@ async def release_package(tmp_path: Path) -> ExportPackage:
             ) as data,
         ):
             knowledge = data.knowledge
+            knowledge.release_sources.attach(FakeModuleB())
             member = await _accepted(knowledge, 7)
             dataset = await knowledge.datasets.create(
                 ProjectId.parse(fictional.PROJECT), METADATA, CURATOR
@@ -152,7 +154,19 @@ async def test_real_release_exchange(engine: str, tmp_path: Path) -> None:
     assert [(r.graph, r.digest, r.triples) for r in first] == [
         (r.graph, r.digest, r.triples) for r in again
     ]
-    assert len(first) == 3
+    # Two members' graphs, the metadata graph, a model graph and a source graph (K-10).
+    assert len(first) == 5
+    assert all(receipt.read_back is not None for receipt in first)
+    text_rows = query(
+        engine,
+        url,
+        "SELECT ?text WHERE { GRAPH ?g { ?s ?p ?text } "
+        "FILTER(STRENDS(STR(?p), 'terms#text') && CONTAINS(?text, 'Elsewhy')) }",
+    )
+    assert text_rows, "the source graph carries the document's text"
+    # The guard's reference: what the target returns equals what DMW wrote, by value.
+    held = await exporter.read_back([quads[0].graph for quads in package.graphs.values()])
+    assert held == {r.graph: r.read_back for r in first}
     # Explicit GRAPH joins work regardless of the target's default-graph policy.
     assertion_graph = next(
         q.graph

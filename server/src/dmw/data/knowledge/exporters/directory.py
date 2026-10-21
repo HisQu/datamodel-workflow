@@ -15,10 +15,12 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import canonical_n_triples, sha256_digest
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from dmw.data.knowledge.exporters.ports import ExportPackage
     from dmw.kernel.config import DirectoryTargetSettings
+    from dmw.kernel.rdf import Iri
 
 
 @final
@@ -39,6 +41,11 @@ class DirectoryExporter:
     @property
     def kind(self) -> Literal["directory"]:
         return "directory"
+
+    async def read_back(self, graphs: Sequence[Iri]) -> dict[str, str | None]:
+        """A file hand-off cannot be read back, so the guard has nothing to compare."""
+        del graphs
+        return {}
 
     async def export(self, package: ExportPackage) -> tuple[GraphReceipt, ...]:
         await asyncio.to_thread(self._write, package)

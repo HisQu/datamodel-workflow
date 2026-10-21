@@ -83,7 +83,9 @@ written. It is a pure function of recorded facts, mapping, vocabulary version an
 | Assertion graph of one extraction result | `{base}/extractions/{thread}/{entry}` | D (K-3) | once, when the result is recorded |
 | Its provenance graph | `…/provenance` | D (K-3) | with the assertion graph |
 | Metadata graph of one dataset version: members, curation decisions, licence | `{base}/datasets/{dataset}/versions/{n}` | D (K-5) | once, when the version is created |
-| An ontology module, as one item version | `{base}/items/{item}/versions/{blob}` | B | when module export is built; the name is fixed now |
+| An ontology module, as one item version (a model graph, K-10) | `{base}/items/{item}/versions/{blob}`; blank nodes below it as `…/blank-nodes/{label}` | B (read by D) | with every dataset version whose members used it (M3-5) |
+| A document, as one item version (a source graph, K-10): full text and parts | `{base}/items/{doc}/versions/{blob}`; segments `…/segments/{path}` | B (read by D) | with every dataset version whose members cite it (M3-5) |
+| An individual of instance data (K-9) | `{base}/extractions/{thread}/{entry}/entities/{local}`, under the lineage's first result; its statements `…/statements/{k}`, triples `…/statements/{k}/triples/{j}`, evidence `…/statements/{k}/targets/{n}` | D | in the assertion graph |
 | The process graph of one content version | none: derived, read per content version through the API (PG-2) | B | never stored |
 
 Curation decisions live only in the dataset version's graph, so extraction graphs stay

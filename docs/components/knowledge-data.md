@@ -323,6 +323,39 @@ the decision rights below, awaiting acceptance.
   what each says, the passage that says it, the triples on request. The fuller ABox view
   (abox-view.md) reuses this body.
 
+### K-10 · Releases for a viewer: model graphs, source graphs and the export guard (M3-5, Q-126)
+
+A dataset version holds, besides its members' graphs and its metadata graph, the graphs a
+viewer such as ResearchSpace needs to show the data in context. There is **no union copy**:
+QLever's default graph is the union of its named graphs (RS-2).
+
+- **Model graphs.** One per ontology module version of the project content versions the
+  members were written against (the instance data's model; for annotations the turn's content
+  version), named by the module's item-version IRI (ID-3). Blank nodes become IRIs
+  `…/versions/{blob}/blank-nodes/{label}` (RDF 1.1 skolemisation, canonical labels from
+  content D-9), so no blank-node algorithm is needed to serialise the package.
+- **Source graphs.** One per document version of the members, named by the document's
+  item-version IRI. It carries the **full text** of the document and, for every segment, its
+  type, ordinal, offsets and text, each segment `dcterms:isPartOf` its parent and the
+  parent `dcterms:hasPart` it (Q-126: the text is referenced directly in the graph; moving it
+  out later stays possible). Segment IRIs are those the statements' evidence names.
+- **Stable IRIs.** Individuals keep their IRIs along a lineage (K-9, Q-118). A revision's
+  assertion graph is `prov:wasRevisionOf` the graph it revises (K-3); a dataset version is
+  `prov:wasRevisionOf` the previous one (K-5).
+- **Rebuildable.** The release records `context`: the exact content versions and document
+  versions, and the sorted graph names. Module B's versions never change, so the graphs
+  rebuild byte for byte through the `ReleaseSources` port and the package digest covers them.
+  A release made before M3-5 has an empty `context` and keeps its bytes and digest. Without
+  the port (a test, no project content) a release has no such graphs.
+- **Export guard (K-7).** After each `PUT`, DMW reads the graph back and records a by-value
+  digest in the receipt (`read_back`; typed literals are compared by value, because targets
+  store numbers and times in their own lexical form, `graphs/comparison.py`). Before the next
+  push to the same target, the graphs the last successful export wrote are read again. If one
+  differs, the push is refused as `export_target_changed` (409) with nothing written, and the
+  error lists the graphs. `captured` names graphs whose change the backward direction (K-8,
+  M3-7) has captured, so they may be overwritten; nothing in the API passes it yet. A target
+  that cannot be read back (a directory) has no guard.
+
 ## States and lifecycle
 
 ```mermaid
@@ -473,6 +506,19 @@ only instance data uses. Departures from the plan: the evidence pattern is DMW's
 extraction to FCO's `Factoid`/source pattern is a later mapping version. Tests:
 `tests/content/test_instance_data_check.py`, `tests/data/knowledge/test_instance_data_graphs.py`,
 `tests/api/test_instance_data_routes.py` (MongoDB; Thread, MCP, record, route, IRI).
+
+## As built in M3-5 (2026-10-21)
+
+K-10. Server: `graphs/release_graphs.py` (the two builders, pure), `graphs/comparison.py` (by-value
+digest), `services/release_sources.py` (the port and its late attachment), `DatasetRelease.context`,
+`GraphReceipt.read_back`, `DatasetExporter.read_back`, the guard in `services/exports.py`, the
+error `export_target_changed`; `api/release_sources.py` is module B's adapter, attached in
+`api/application.py`. Tests: `tests/data/knowledge/test_release_graphs.py` (pure),
+`test_release_context_and_guard.py` (MongoDB, Graph Store stand-in with `GET`, fake module B),
+and the opt-in `test_real_exchange.py`, extended: five graphs, the document text found by SPARQL,
+read-back equal to the digest of what was sent. Departure: the HTTP export route does not take
+`captured` yet (the capture is M3-7). Releases built provisionally for who may export: unchanged
+(`propose_change`, Q-76).
 
 ## Carry-over
 

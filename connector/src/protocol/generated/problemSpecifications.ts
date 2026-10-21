@@ -367,6 +367,10 @@ export const problemCodeSpecifications = {
     "status": 502,
     "title": "Export target failed"
   },
+  "export_target_changed": {
+    "status": 409,
+    "title": "Export target changed"
+  },
   "export_interrupted": {
     "status": 500,
     "title": "Export interrupted"

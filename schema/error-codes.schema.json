@@ -551,6 +551,12 @@
         "title": "Export target failed"
       }
     },
+    "export_target_changed": {
+      "const": {
+        "status": 409,
+        "title": "Export target changed"
+      }
+    },
     "export_interrupted": {
       "const": {
         "status": 500,
@@ -656,6 +662,7 @@
     "dataset_version_conflict",
     "dataset_member_invalid",
     "export_target_failed",
+    "export_target_changed",
     "export_interrupted",
     "stored_data_invalid"
   ]

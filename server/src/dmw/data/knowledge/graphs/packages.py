@@ -108,6 +108,8 @@ def version_metadata_quads(release: DatasetRelease) -> list[Quad]:
     if release.mapping.core_ontology is not None:
         add(graph, DCTERMS["conformsTo"], Iri(release.mapping.core_ontology.version_iri))
     add(graph, iris.term("provenanceMapping"), Literal(release.mapping.mapping_version))
+    for name in release.context.graphs:
+        add(graph, DCTERMS["hasPart"], Iri(name))
     for member in release.members:
         source = ThreadEntryRef.parse(member.extraction)
         add(graph, DCTERMS["hasPart"], iris.extraction(source))
@@ -130,11 +132,17 @@ def version_metadata_quads(release: DatasetRelease) -> list[Quad]:
     return quads
 
 
-def package_quads(release: DatasetRelease, members: Sequence[ExtractionFacts]) -> list[Quad]:
+def package_quads(
+    release: DatasetRelease,
+    members: Sequence[ExtractionFacts],
+    context_quads: Sequence[Quad] = (),
+) -> list[Quad]:
     """Every quad of the version's package: each member's two graphs, built with the
-    version's mapping and IRI base, and the version's metadata graph."""
+    version's mapping and IRI base, the model and source graphs the release names (K-10),
+    and the version's metadata graph."""
     iris = KnowledgeIris(release.iri_base)
     quads = version_metadata_quads(release)
+    quads.extend(context_quads)
     for facts in members:
         graphs = extraction_graphs(facts, release.mapping, iris)
         quads.extend(graphs.assertion)

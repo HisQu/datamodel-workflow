@@ -18,8 +18,10 @@ from dmw.data.knowledge.model.datasets import (
     DatasetRecord,
     DatasetRelease,
     DatasetVersion,
+    ReleaseContext,
 )
 from dmw.data.knowledge.model.values import DatasetId
+from dmw.data.knowledge.services.release_sources import build_context, context_of
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Iri, canonical_n_quads, sha256_digest
 from dmw.kernel.refs import ThreadEntryRef
@@ -110,6 +112,13 @@ class Datasets:
         if latest != expected_latest_version:
             raise _version_conflict(latest)
         records = await self._members(dataset, members)
+        sources = context.release_sources.attached
+        release_context = ReleaseContext()
+        context_quads: list[Quad] = []
+        if sources is not None:
+            context_quads, release_context = await build_context(
+                sources, context_of([record.facts for record in records]), context.iris
+            )
         release = DatasetRelease(
             dataset_id=dataset.dataset_id,
             number=latest + 1,
@@ -121,8 +130,9 @@ class Datasets:
             iri_base=context.iris.base.value,
             created_by=str(actor),
             created_at=context.now(),
+            context=release_context,
         )
-        quads = package_quads(release, [record.facts for record in records])
+        quads = package_quads(release, [record.facts for record in records], context_quads)
         unique = len(set(quads))
         if unique > context.policy.maximum_package_quads:
             raise DmwError(
@@ -186,10 +196,25 @@ class Datasets:
         if missing:
             raise _stored_invalid(version, "a member's extraction result is missing")
         quads = package_quads(
-            release, [by_source[member.extraction].facts for member in release.members]
+            release,
+            [by_source[member.extraction].facts for member in release.members],
+            await self._context_quads(version),
         )
         if sha256_digest(canonical_n_quads(quads)) != version.package_digest:
             raise _stored_invalid(version, "the package no longer has its digest")
+        return quads
+
+    async def _context_quads(self, version: DatasetVersion) -> list[Quad]:
+        """The release's model and source graphs, rebuilt from the exact versions it names."""
+        release = version.release
+        if not release.context.graphs:
+            return []
+        sources = self._context.release_sources.attached
+        if sources is None:
+            raise _stored_invalid(version, "module B's model and source graphs are not available")
+        quads, rebuilt = await build_context(sources, release.context, self._context.iris)
+        if rebuilt.graphs != release.context.graphs:
+            raise _stored_invalid(version, "the model and source graphs no longer match")
         return quads
 
     async def _members(

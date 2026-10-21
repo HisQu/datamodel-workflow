@@ -34,6 +34,7 @@ from dmw.data.knowledge.graphs.identifiers import (
 from dmw.data.knowledge.graphs.instance_assertions import named_triples
 from dmw.data.knowledge.graphs.mapping import ProvenanceMapping, load_provenance_mapping
 from dmw.data.knowledge.graphs.packages import PackageFormat
+from dmw.data.knowledge.graphs.release_graphs import ModelModule, SourceDocument, SourceSegment
 from dmw.data.knowledge.model.curation import (
     CurationDecision,
     CurationDecisionKind,
@@ -103,6 +104,7 @@ __all__ = [
     "KnowledgeData",
     "KnowledgeIris",
     "LabelFacts",
+    "ModelModule",
     "NativeComponentUnavailableError",
     "NativeThreadsState",
     "PackageFormat",
@@ -116,6 +118,8 @@ __all__ = [
     "RecordedStatement",
     "ResolvedIri",
     "SolutionTable",
+    "SourceDocument",
+    "SourceSegment",
     "TermsIri",
     "ThreadIri",
     "build_check_engine",

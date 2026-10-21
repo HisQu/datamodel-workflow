@@ -24,6 +24,7 @@ if TYPE_CHECKING:
 
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
+    from dmw.data.knowledge.services.release_sources import LateReleaseSources
     from dmw.data.knowledge.store.ports import KnowledgeGraphStore
     from dmw.kernel.persistence.ports import DatabaseConnection
 
@@ -76,6 +77,8 @@ class KnowledgeContext:
     iris: KnowledgeIris
     policy: KnowledgePolicy
     now: Callable[[], datetime]
+    release_sources: LateReleaseSources
+    """Module B's model and source graphs for a release, attached once B exists (K-10)."""
 
     def mapping_for(self, project_id: str) -> ProvenanceMapping:
         return self.project_mappings.get(project_id, self.mapping)

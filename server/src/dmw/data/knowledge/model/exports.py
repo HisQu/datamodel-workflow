@@ -57,6 +57,9 @@ class GraphReceipt(KnowledgeModel):
     triples: Annotated[int, Field(ge=0)]
     status: int | None
     """The target's HTTP status; `None` for a file hand-off."""
+    read_back: Digest | None = None
+    """Of what the target returned for the graph right after the write, compared by value
+    (`graphs/comparison.py`): the export guard's reference. `None` if it could not be read."""
 
 
 class ExportProblem(KnowledgeModel):

@@ -14,6 +14,7 @@ from dmw.data.knowledge.services.datasets import Datasets
 from dmw.data.knowledge.services.exports import Exports
 from dmw.data.knowledge.services.extractions import Extractions
 from dmw.data.knowledge.services.queries import KnowledgeQueries
+from dmw.data.knowledge.services.release_sources import LateReleaseSources
 from dmw.data.knowledge.store.oxigraph_store import OxigraphKnowledgeStore
 from dmw.kernel.config import GraphStoreTargetSettings
 
@@ -41,6 +42,8 @@ class KnowledgeData:
     mapping: ProvenanceMapping
     store: OxigraphKnowledgeStore
     records: KnowledgeRecords
+    release_sources: LateReleaseSources
+    """Attach module B's `ReleaseSources` so releases carry model and source graphs."""
 
     async def recover(self) -> None:
         """Create the indexes, and fail the exports a stopped server left open."""
@@ -78,6 +81,7 @@ def build_knowledge_data(
             maximum_query_solutions=knowledge.maximum_query_solutions,
         ),
         now=lambda: _to_milliseconds(now()),
+        release_sources=LateReleaseSources(),
     )
     extractions = Extractions(context)
     datasets = Datasets(context)
@@ -90,6 +94,7 @@ def build_knowledge_data(
         mapping=mapping,
         store=store,
         records=records,
+        release_sources=context.release_sources,
     )
 
 

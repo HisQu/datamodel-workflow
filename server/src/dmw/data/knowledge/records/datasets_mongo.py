@@ -214,6 +214,15 @@ class MongoExportRecords:
         )
         return [_export(document) for document in documents]
 
+    async def succeeded_of_dataset(self, dataset_id: DatasetId) -> list[ExportRecord]:
+        """The dataset's successful exports to any target, newest first."""
+        documents = await self._collection.find_many(
+            {"dataset_id": dataset_id.value, "state": ExportState.SUCCEEDED.value},
+            sort=[("_id", SortDirection.DESCENDING)],
+            limit=None,
+        )
+        return [_export(document) for document in documents]
+
     async def list_in_state(self, state: ExportState) -> list[ExportRecord]:
         documents = await self._collection.find_many(
             {"state": state.value}, sort=[("_id", SortDirection.ASCENDING)], limit=None

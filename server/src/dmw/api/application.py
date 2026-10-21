@@ -22,6 +22,7 @@ from dmw.api.problem_responses import (
     problem_response_documentation,
     register_framework_error_handlers,
 )
+from dmw.api.release_sources import ContentReleaseSources
 from dmw.api.request_context import RequestContextMiddleware
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
@@ -149,6 +150,8 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 iri_base=settings.data.identifiers.iri_base,
                 project_curators=AccountsProjectCurators(accounts),
             )
+            # Releases carry the model and source graphs B holds (knowledge-data.md K-10).
+            data.knowledge.release_sources.attach(ContentReleaseSources(content))
             session_tokens = AccountsSessionTokens(
                 accounts,
                 lifetime=timedelta(minutes=settings.threads.mcp_endpoint.token_lifetime_minutes),
