@@ -128,12 +128,15 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
 /** A DMW tool the agent called, collapsed by default: its arguments and what it read. */
 export function ToolCallBody({ payload }: { payload: ToolCallPayload }) {
   const { t } = useTranslation();
+  const problem = payload.result_summary["problem"];
+  const detail = problem !== null && typeof problem === "object" && "detail" in problem ? problem.detail : null;
   return (
     <details>
       <summary className="cursor-pointer">
         {t("threads.toolCall.summary", { tool: payload.tool, outcome: payload.outcome, milliseconds: payload.duration_milliseconds })}
       </summary>
       <div className="mt-1 space-y-1">
+        {typeof detail === "string" ? <p role="alert" className="app-status-text-error text-xs">{detail}</p> : null}
         <pre className="app-code-panel max-h-48 overflow-auto whitespace-pre-wrap p-2 text-[11px]">{JSON.stringify(payload.arguments, null, 2)}</pre>
         {payload.references_read.length === 0 ? null : (
           <p className="break-all font-mono text-[11px]">{t("threads.toolCall.read", { references: payload.references_read.join(", ") })}</p>

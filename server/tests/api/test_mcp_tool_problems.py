@@ -1,0 +1,170 @@
+"""LRG-4: RDF tool failures retain a safe diagnostic in the durable Thread log."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.content import PromptContent
+from dmw.kernel.config import load_settings
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.screening import SecretScreening
+from dmw.threads.service.tool_problems import tool_problem_summary
+from tests.api.test_threads_routes import _problem_code, _started_turn, _tool, api_world
+from tests.api.threads_setup import _new, connected_connector, message
+from tests.threads.fictional_threads import one_step_workflow
+from tests.threads.test_change_set_mcp_tools import _modelling_step
+
+if TYPE_CHECKING:
+    from tests.api.threads_setup import ApiWorld
+
+__all__ = ["api_world"]
+
+
+def _modelling_thread(world: ApiWorld) -> None:
+    proposal = world.client.post(
+        f"/api/projects/{world.project_id}/content/change-sets",
+        headers=world.headers,
+        json={
+            "title": "Model",
+            "edits": [
+                {
+                    "operation": "create",
+                    "content": PromptContent(
+                        kind="prompt", name="Model", text="Model the fictional places."
+                    ).model_dump(mode="json"),
+                },
+            ],
+        },
+    )
+    assert proposal.status_code == 201, proposal.text
+    view = proposal.json()
+    change_set_id = view["change_set"]["change_set_id"]
+    collection = world.client.get(
+        f"/api/projects/{world.project_id}/content", headers=world.headers
+    ).json()["collection_id"]
+    step = _modelling_step(_new(view, "prompt"))
+    response = world.client.post(
+        f"/api/content/change-sets/{change_set_id}/commits",
+        headers=world.headers,
+        json={
+            "expected_head": view["head"],
+            "edits": [{"operation": "create", "content": step.model_dump(mode="json")}],
+        },
+    )
+    assert response.status_code == 200, response.text
+    view = response.json()
+    response = world.client.post(
+        f"/api/content/change-sets/{change_set_id}/commits",
+        headers=world.headers,
+        json={
+            "expected_head": view["head"],
+            "edits": [
+                {
+                    "operation": "create",
+                    "content": one_step_workflow(_new(view, "step"), start="automatic").model_dump(
+                        mode="json"
+                    ),
+                },
+            ],
+        },
+    )
+    assert response.status_code == 200, response.text
+    view = response.json()
+    started = world.client.post(
+        f"/api/projects/{world.project_id}/threads",
+        headers=world.headers,
+        json={
+            "title": "Fictional modelling",
+            "workflow": _new(view, "workflow"),
+            "bindings": {
+                "content_version": f"{collection}@{view['head']}",
+                "corpus_version": None,
+                "subject": None,
+            },
+            "settings": world.thread_body["settings"],
+            "client_request_id": "model",
+        },
+    )
+    assert started.status_code == 201, started.text
+    world.thread_body = started.json()
+
+
+@pytest.mark.mongo_integration
+def test_rdf_parser_diagnostic_is_in_the_durable_tool_call(api_world: ApiWorld) -> None:
+    world = api_world
+    _modelling_thread(world)
+    with connected_connector(world) as connector:
+        start = _started_turn(world, connector)
+        mcp = start["mcp"]
+        assert isinstance(mcp, dict)
+        connector.send_text(
+            message(
+                "turn.accepted",
+                {
+                    "turn_id": start["turn_id"],
+                    "attempt": start["attempt"],
+                },
+            )
+        )
+        result = _tool(
+            world,
+            str(mcp["token"]),
+            "propose_change_set",
+            {
+                "title": "Malformed fictional model",
+                "edits": [
+                    {
+                        "operation": "create",
+                        "content": {
+                            "kind": "ontology_module",
+                            "name": "Broken",
+                            "turtle": "@prefix ex: <https://example.invalid/> .\nex:Person a .",
+                        },
+                    }
+                ],
+            },
+        )
+        assert _problem_code(result) == "rdf_syntax_invalid"
+    entries = world.client.get(
+        f"/api/threads/{world.thread_id}/entries", headers=world.headers
+    ).json()["entries"]
+    (call,) = [entry["payload"] for entry in entries if entry["payload"]["kind"] == "tool_call"]
+    problem = call["result_summary"]["problem"]
+    assert call["outcome"] == problem["code"] == "rdf_syntax_invalid"
+    assert "line 2 column" in problem["detail"]
+    assert "not a valid RDF object" in problem["detail"]
+    assert call["arguments"] == {}
+
+
+@pytest.mark.parametrize(
+    "sensitive",
+    [
+        "sk-" + "fictional" * 5,
+        "C:\\fictional\\private\\model.ttl",
+        "/home/fictional/private/model.ttl",
+        "file:///home/fictional/private/model.ttl",
+        "\\\\fictional-server\\private\\model.ttl",
+        "'arbitrary source content'",
+    ],
+)
+def test_parser_summary_omits_secrets_source_tokens_and_paths(sensitive: str) -> None:
+    error = DmwError(
+        ErrorCode.RDF_SYNTAX_INVALID,
+        f"Parser error at line 2 column 8: {sensitive} is not a valid RDF object",
+        details={"private": sensitive},
+    )
+    summary = tool_problem_summary(
+        error, SecretScreening(load_settings(local_configuration_file=None).threads.secret_patterns)
+    )
+    assert sensitive not in str(summary)
+    assert "line 2 column 8" in str(summary)
+    assert "not a valid RDF object" in str(summary)
+
+
+def test_unexpected_exception_details_are_not_recorded() -> None:
+    error = DmwError(ErrorCode.INTERNAL_ERROR, "private exception detail")
+    assert tool_problem_summary(error, SecretScreening(())) == {
+        "problem": {"code": "internal_error", "detail": ErrorCode.INTERNAL_ERROR.title},
+    }

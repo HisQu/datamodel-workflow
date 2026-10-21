@@ -277,6 +277,7 @@ async def _call_tool(  # noqa: PLR0913 - the facts of one call
             references_read=references,
             started_at=started_at.isoformat(timespec="milliseconds"),
             duration_milliseconds=round((time.perf_counter() - clock) * 1000),
+            problem=failure,
         ),
     )
     if failure is not None or output is None:

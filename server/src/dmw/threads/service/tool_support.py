@@ -40,6 +40,7 @@ from dmw.threads.service.instance_data_submission import (
 )
 from dmw.threads.service.log import EntryDraft
 from dmw.threads.service.span_anchoring import anchor_span
+from dmw.threads.service.tool_problems import tool_problem_summary
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -81,6 +82,7 @@ class ToolCallRecord:
     references_read: tuple[str, ...]
     started_at: str
     duration_milliseconds: int
+    problem: DmwError | None = None
 
 
 @final
@@ -164,7 +166,11 @@ class ToolSupport:
                 tool=record.tool,
                 arguments=record.arguments,
                 outcome=record.outcome,
-                result_summary=record.result_summary,
+                result_summary=(
+                    tool_problem_summary(record.problem, self._context.screening)
+                    if record.problem is not None
+                    else record.result_summary
+                ),
                 references_read=record.references_read,
                 started_at=record.started_at,
                 duration_milliseconds=record.duration_milliseconds,
