@@ -2,9 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { listProjects, readProject, type ProjectOverview } from "../api/projectsApi";
 import { useLoad } from "../shared/loading/useLoad";
 import { readStoredString, writeStoredString } from "../shared/storage/storedString";
-import { ProjectContext, type ProjectContextValue } from "./projectContext";
-
-const SELECTED_PROJECT_STORAGE_KEY = "dmw.selectedProject";
+import { ProjectContext, SELECTED_PROJECT_STORAGE_KEY, type ProjectContextValue } from "./projectContext";
 
 const noProject = (): Promise<null> => Promise.resolve(null);
 

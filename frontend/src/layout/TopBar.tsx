@@ -1,4 +1,4 @@
-import { Bars3Icon, Squares2X2Icon } from "@heroicons/react/24/outline";
+import { ArrowsRightLeftIcon, Bars3Icon, Squares2X2Icon, ViewColumnsIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
 import { appPaths } from "../app/appPaths";
@@ -10,15 +10,22 @@ import LanguageThemeControls from "../ui/controls/LanguageThemeControls";
 import { classNames } from "../ui/styles/classNames";
 import { APP_SECTIONS } from "./appSections";
 import { SIDEBAR_WIDTH_CLASS } from "./sidebarLayout";
+import type { SplitView } from "./splitView/useSplitView";
 
 interface TopBarProps {
+  /** The split view's side page has the sections only: it follows the main page's project, language and theme. */
+  variant: "main" | "side";
   sidebarOpen: boolean;
   /** `null` on pages without a sidebar. */
   onOpenSidebar: (() => void) | null;
+  /** The split view's controls; `null` in the side page and on narrow screens (web-app.md WA-2). */
+  split: SplitView | null;
 }
 
-export default function TopBar({ sidebarOpen, onOpenSidebar }: TopBarProps) {
+export default function TopBar({ variant, sidebarOpen, onOpenSidebar, split }: TopBarProps) {
   const { t } = useTranslation();
+  const main = variant === "main";
+  const splitOpen = split?.sidePath != null;
 
   return (
     <header
@@ -37,13 +44,20 @@ export default function TopBar({ sidebarOpen, onOpenSidebar }: TopBarProps) {
           <Bars3Icon className="h-6 w-6" />
         </button>
       )}
-      <h1 className="ml-4 text-xl font-semibold">{t("app.title")}</h1>
-      <ProjectPicker className="ml-4" />
-      <TopbarControl as="link" to={appPaths.projects()} className="ml-1 px-2" aria-label={t("projects.manage")} title={t("projects.manage")}>
-        <Squares2X2Icon className="h-4 w-4" aria-hidden="true" />
-      </TopbarControl>
+      {main ? (
+        <>
+          <h1 className="ml-4 text-xl font-semibold">{t("app.title")}</h1>
+          <ProjectPicker className="ml-4" />
+          <TopbarControl as="link" to={appPaths.projects()} className="ml-1 px-2" aria-label={t("projects.manage")} title={t("projects.manage")}>
+            <Squares2X2Icon className="h-4 w-4" aria-hidden="true" />
+          </TopbarControl>
+        </>
+      ) : null}
 
-      <nav className="ml-auto mr-4 flex items-center" aria-label={t("shell.sectionsNavigation")}>
+      <nav
+        className={classNames("flex min-w-0 items-center overflow-x-auto", main ? "ml-auto mr-4" : "mx-3")}
+        aria-label={t("shell.sectionsNavigation")}
+      >
         <div className="app-topbar-view-switch">
           {APP_SECTIONS.map((section) => (
             <NavLink
@@ -63,19 +77,41 @@ export default function TopBar({ sidebarOpen, onOpenSidebar }: TopBarProps) {
         </div>
       </nav>
 
-      <ConnectionIndicator className="mr-2" />
-      <LanguageThemeControls
-        className="mr-2"
-        compact={true}
-        showLabels={false}
-        showSymbols={true}
-        slim={true}
-        layout="inline"
-        variant="topbar"
-      />
-      <TopbarControl as="link" to={appPaths.profile()} className="mr-2">
-        {t("app.profile")}
-      </TopbarControl>
+      {split === null ? null : (
+        <div className="mr-2 flex items-center gap-1">
+          <TopbarControl
+            className={classNames("px-2", splitOpen && "app-topbar-nav-button-active")}
+            aria-pressed={splitOpen}
+            aria-label={t("shell.split.toggle")}
+            title={t(splitOpen ? "shell.split.close" : "shell.split.open")}
+            onClick={splitOpen ? split.close : split.open}
+          >
+            <ViewColumnsIcon className="h-4 w-4" aria-hidden="true" />
+          </TopbarControl>
+          {splitOpen ? (
+            <TopbarControl className="px-2" aria-label={t("shell.split.swap")} title={t("shell.split.swap")} onClick={split.swap}>
+              <ArrowsRightLeftIcon className="h-4 w-4" aria-hidden="true" />
+            </TopbarControl>
+          ) : null}
+        </div>
+      )}
+      {main ? (
+        <>
+          <ConnectionIndicator className="mr-2" />
+          <LanguageThemeControls
+            className="mr-2"
+            compact={true}
+            showLabels={false}
+            showSymbols={true}
+            slim={true}
+            layout="inline"
+            variant="topbar"
+          />
+          <TopbarControl as="link" to={appPaths.profile()} className="mr-2">
+            {t("app.profile")}
+          </TopbarControl>
+        </>
+      ) : null}
     </header>
   );
 }

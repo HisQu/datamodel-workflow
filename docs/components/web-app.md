@@ -57,6 +57,10 @@ three panes are [curation-ui.md CU-1](curation-ui.md#cu-1--one-page-three-panes-
   main page is Sources) and closes it again. The side page's own sections choose what it
   shows. Swap exchanges the two pages. The divider is the shared resizable divider: drag it
   or use the arrow keys, Home and End; its position is kept in local storage.
+- **Layout by pane width.** Each page's pane is a size container. A page that has columns
+  lays them out by the room its pane has (`pane-md:` from 640 px, `pane-lg:` from 960 px),
+  not by the window's width. The Reviews page does so; other pages still use the window's
+  width and can move over when they need it. The side page's sidebar starts closed.
 - **Narrow screens.** Below 1024 px only the main page shows, and the split controls hide.
   The address keeps `split`, so a wider window shows the side page again.
 - **Framing.** The built app's headers allow framing by its own origin only

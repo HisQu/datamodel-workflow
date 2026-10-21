@@ -6,5 +6,13 @@
   },
   "openSidebar": "Open sidebar",
   "sectionsNavigation": "Sections",
-  "sidebar": "Sidebar"
+  "sidebar": "Sidebar",
+  "split": {
+    "close": "Close the page beside this one",
+    "frameTitle": "Page beside the main page",
+    "open": "Open a second page beside this one",
+    "resize": "Resize the two pages",
+    "swap": "Swap the two pages",
+    "toggle": "Page beside this one"
+  }
 }

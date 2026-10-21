@@ -3,6 +3,9 @@ import type { PermittedAction } from "../api/permittedActions";
 import type { ProjectOverview, ProjectSummary } from "../api/projectsApi";
 import type { LoadState } from "../shared/loading/useLoad";
 
+/** Where the chosen project is kept in the browser. */
+export const SELECTED_PROJECT_STORAGE_KEY = "dmw.selectedProject";
+
 /**
  * The project the user works in. Corpora and all other content belong to one project. The
  * choice is kept in the browser, not in addresses (Q-37 is open).

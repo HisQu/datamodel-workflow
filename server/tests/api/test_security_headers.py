@@ -66,7 +66,9 @@ def test_the_web_container_sends_the_apps_headers_on_every_location() -> None:
     directives = dict(parts)
     assert directives["default-src"] == "'self'"
     assert directives["connect-src"] == "'self' ws://$http_host wss://$http_host", "own origin"
-    assert directives["frame-ancestors"] == "'none'"
+    # The app frames itself for the split view's side page (web-app.md WA-2); nobody else may.
+    assert directives["frame-ancestors"] == "'self'"
+    assert re.search(r'map \$uri \$app_frame_options \{[^}]*default "SAMEORIGIN";', NGINX)
     assert directives["object-src"] == "'none'"
     assert "https:" not in directives["script-src"], "scripts come from the app's origin only"
     for header in (

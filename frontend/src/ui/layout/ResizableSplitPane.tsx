@@ -4,6 +4,8 @@ import { classNames } from "../styles/classNames";
 interface ResizableSplitPaneProps {
   left: React.ReactNode;
   right: React.ReactNode;
+  /** `false` shows the left pane alone, in the same place, so it keeps its state. */
+  rightShown?: boolean;
   ariaLabel: string;
   storageKey: string;
   defaultLeftWidth?: number;
@@ -45,6 +47,7 @@ function readStoredWidth(
 export default function ResizableSplitPane({
   left,
   right,
+  rightShown = true,
   ariaLabel,
   storageKey,
   defaultLeftWidth = DEFAULT_LEFT_WIDTH,
@@ -61,6 +64,7 @@ export default function ResizableSplitPane({
     readStoredWidth(storageKey, defaultLeftWidth, minLeftWidth, maxLeftWidth)
   );
   const [isResizing, setIsResizing] = useState(false);
+  const single = !rightShown;
   const widthInputs = `${storageKey}|${defaultLeftWidth}|${minLeftWidth}|${maxLeftWidth}`;
   const [readWidthInputs, setReadWidthInputs] = useState(widthInputs);
   if (readWidthInputs !== widthInputs) {
@@ -128,7 +132,8 @@ export default function ResizableSplitPane({
     <div
       ref={containerRef}
       className={classNames(
-        "grid gap-4 lg:grid-cols-[minmax(var(--split-left-min),var(--split-left-width))_12px_minmax(0,1fr)] lg:gap-0",
+        "grid",
+        !single && "gap-4 lg:grid-cols-[minmax(var(--split-left-min),var(--split-left-width))_12px_minmax(0,1fr)] lg:gap-0",
         isResizing && "select-none",
         className
       )}
@@ -140,26 +145,32 @@ export default function ResizableSplitPane({
       }
     >
       <div className={classNames("min-w-0", leftPaneClassName)}>{left}</div>
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-valuemin={minLeftWidth}
-        aria-valuemax={maxLeftWidth}
-        aria-valuenow={Math.round(leftWidth)}
-        aria-label={ariaLabel}
-        tabIndex={0}
-        title={ariaLabel}
-        onPointerDown={(event) => {
-          event.preventDefault();
-          setIsResizing(true);
-        }}
-        onKeyDown={handleKeyDown}
-        className={classNames(
-          "app-resize-handle hidden w-1 cursor-col-resize select-none rounded-full focus:outline-none focus:ring-2 lg:block lg:justify-self-center",
-          isResizing && "bg-[var(--app-accent)]"
-        )}
-      />
-      <div className={classNames("min-w-0", rightPaneClassName)}>{right}</div>
+      {single ? null : (
+        <>
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-valuemin={minLeftWidth}
+            aria-valuemax={maxLeftWidth}
+            aria-valuenow={Math.round(leftWidth)}
+            aria-label={ariaLabel}
+            tabIndex={0}
+            title={ariaLabel}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              // Captured, the pointer's moves reach this page even over a frame in the other pane.
+              event.currentTarget.setPointerCapture(event.pointerId);
+              setIsResizing(true);
+            }}
+            onKeyDown={handleKeyDown}
+            className={classNames(
+              "app-resize-handle hidden w-1 cursor-col-resize select-none rounded-full focus:outline-none focus:ring-2 lg:block lg:justify-self-center",
+              isResizing && "bg-[var(--app-accent)]"
+            )}
+          />
+          <div className={classNames("min-w-0", rightPaneClassName)}>{right}</div>
+        </>
+      )}
     </div>
   );
 }

@@ -271,7 +271,7 @@ export default function ReviewPage() {
         <LoadingIndicator label={t("common.loading")} className="py-6" />
       ) : (
         <div
-          className="grid gap-4 min-[720px]:grid-cols-[var(--review-outline)_minmax(0,1fr)] min-[1100px]:grid-cols-[var(--review-outline)_minmax(0,1fr)_var(--review-context)]"
+          className="grid gap-4 pane-md:grid-cols-[var(--review-outline)_minmax(0,1fr)] pane-lg:grid-cols-[var(--review-outline)_minmax(0,1fr)_var(--review-context)]"
           style={{ "--review-outline": outlineOpen ? "17rem" : RAIL_WIDTH, "--review-context": contextOpen ? "20rem" : RAIL_WIDTH } as CSSProperties}
         >
           <CollapsibleColumn
@@ -279,10 +279,10 @@ export default function ReviewPage() {
             side="left"
             open={outlineOpen}
             onOpenChange={setOutlineOpen}
-            className="self-start min-[720px]:sticky min-[720px]:top-2"
-            contentClassName="app-card min-[720px]:max-h-[calc(100vh-1rem)] min-[720px]:overflow-y-auto p-2"
-            railClassName="min-[720px]:min-h-[12rem] min-[720px]:flex-col min-[720px]:px-0 min-[720px]:py-3"
-            railLabelClassName="min-[720px]:[writing-mode:vertical-rl]"
+            className="self-start pane-md:sticky pane-md:top-2"
+            contentClassName="app-card pane-md:max-h-[calc(100vh-1rem)] pane-md:overflow-y-auto p-2"
+            railClassName="pane-md:min-h-[12rem] pane-md:flex-col pane-md:px-0 pane-md:py-3"
+            railLabelClassName="pane-md:[writing-mode:vertical-rl]"
           >
             <OutlinePane
               groups={groups}
@@ -331,10 +331,10 @@ export default function ReviewPage() {
             side="right"
             open={contextOpen}
             onOpenChange={setContextOpen}
-            className="min-[720px]:col-span-2 min-[1100px]:col-span-1"
+            className="pane-md:col-span-2 pane-lg:col-span-1"
             contentClassName="app-card p-3"
-            railClassName="min-[1100px]:sticky min-[1100px]:top-2 min-[1100px]:min-h-[12rem] min-[1100px]:flex-col min-[1100px]:px-0 min-[1100px]:py-3"
-            railLabelClassName="min-[1100px]:[writing-mode:vertical-rl]"
+            railClassName="pane-lg:sticky pane-lg:top-2 pane-lg:min-h-[12rem] pane-lg:flex-col pane-lg:px-0 pane-lg:py-3"
+            railLabelClassName="pane-lg:[writing-mode:vertical-rl]"
           >
             <ContextPane
               unit={row.unit}

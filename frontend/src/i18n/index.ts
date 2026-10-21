@@ -6,6 +6,9 @@ import { ENGLISH, GERMAN } from "./localeResources";
 
 export const SUPPORTED_LANGUAGES = ["en", "de"] as const;
 
+/** Where the chosen language is kept in the browser. */
+export const LANGUAGE_STORAGE_KEY = "i18nextLng";
+
 // English is the fallback: a key missing in German then shows English text, never the raw
 // key (UX-23). Both locales hold the same keys; `locales.test.ts` checks that.
 void i18n
@@ -25,6 +28,7 @@ void i18n
     detection: {
       order: ["querystring", "localStorage", "navigator"],
       caches: ["localStorage"],
+      lookupLocalStorage: LANGUAGE_STORAGE_KEY,
     },
   });
 

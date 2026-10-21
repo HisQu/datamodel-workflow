@@ -188,3 +188,9 @@
   border-color: var(--app-accent);
   color: var(--app-text);
 }
+
+/* The split view's side page (web-app.md WA-2). */
+.app-side-page-pane {
+  border-color: var(--app-border-strong);
+  background: var(--app-bg);
+}

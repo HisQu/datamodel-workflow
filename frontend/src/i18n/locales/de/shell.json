@@ -6,5 +6,13 @@
   },
   "openSidebar": "Seitenleiste öffnen",
   "sectionsNavigation": "Bereiche",
-  "sidebar": "Seitenleiste"
+  "sidebar": "Seitenleiste",
+  "split": {
+    "close": "Die Seite daneben schließen",
+    "frameTitle": "Seite neben der Hauptseite",
+    "open": "Eine zweite Seite neben dieser öffnen",
+    "resize": "Breite der beiden Seiten ändern",
+    "swap": "Die beiden Seiten tauschen",
+    "toggle": "Seite daneben"
+  }
 }
