@@ -171,7 +171,7 @@ def _text_units(selector: SubjectTextSelector, subject: Subject | None) -> Rende
             details={"resource_kind": "subject"},
         )
     if isinstance(selector.scope, SegmentTypeScope):
-        found = _segments_of_type(subject.segment, subject.path, selector.scope.segment_type)
+        found = segments_of_type(subject.segment, subject.path, selector.scope.segment_type)
         units = [
             text_unit(
                 str(
@@ -186,7 +186,7 @@ def _text_units(selector: SubjectTextSelector, subject: Subject | None) -> Rende
     return RenderedValue(ValueKind.TEXT_UNITS, units, (subject.reference,))
 
 
-def _segments_of_type(
+def segments_of_type(
     segment: Segment, path: tuple[SegmentStep, ...], segment_type: str
 ) -> list[tuple[Segment, tuple[SegmentStep, ...]]]:
     found: list[tuple[Segment, tuple[SegmentStep, ...]]] = []
@@ -194,7 +194,7 @@ def _segments_of_type(
         found.append((segment, path))
     for child in segment.children:
         child_path = (*path, child.step)
-        found.extend(_segments_of_type(child, child_path, segment_type))
+        found.extend(segments_of_type(child, child_path, segment_type))
     return found
 
 

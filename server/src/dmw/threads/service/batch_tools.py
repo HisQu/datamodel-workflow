@@ -26,7 +26,7 @@ from dmw.threads.connector_hub.protocol.turns import TurnOutcome
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.turn_entries import InstanceDataSet, StepOutputPayload, TurnFinishedPayload
 from dmw.threads.preparation.batch_catalogue import PLAN_BATCHES
-from dmw.threads.preparation.selector_values import _segments_of_type
+from dmw.threads.preparation.selector_values import segments_of_type
 from dmw.threads.source_inputs.models import PAGE_UNITS, FrozenScope
 
 if TYPE_CHECKING:
@@ -92,7 +92,7 @@ class BatchTools:
                 (settings.head_segment_type, heads),
                 (settings.regest_segment_type, regests),
             ):
-                for segment, path in _segments_of_type(document.root_segment, (), segment_type):
+                for segment, path in segments_of_type(document.root_segment, (), segment_type):
                     ref = str(SegmentRef(document=opened.reference, segment_path=SegmentPath(path)))
                     target.append(PlanSegment(ref, (len(document.text_of(segment)) + 3) // 4))
             if len(heads) != 1:
