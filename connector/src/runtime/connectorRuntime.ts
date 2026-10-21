@@ -24,6 +24,7 @@ import { ApiTurnRoute } from "../routes/api/apiTurnRoute.js";
 import { CombinedSessionDirectory } from "../routes/sessionDirectory.js";
 import { LocalFirstApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import type { SecretStore } from "../secrets/secretStore.js";
+import { autoApprovalWarning } from "../tools/consent/autoApproval.js";
 import { ToolConsentStore, type ToolConsentRequest } from "../tools/consent/consentStore.js";
 import { toolConsentGate } from "../tools/consent/toolConsent.js";
 import { offeredToolRuntimes } from "../tools/offeredToolRuntimes.js";
@@ -76,6 +77,11 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     removeLeftoverSessionFolders(input.dataDirectory);
     removeLeftoverRunFolders(input.dataDirectory);
     logger.log("info", "connector_starting", { connector_version: connectorVersion, interrupted_turns: recovered.length });
+    const approvalWarning = autoApprovalWarning(configuration.tool_consent.auto_approve);
+    if (approvalWarning !== null) {
+      logger.log("warn", "tool_auto_approval_waits_for_signed_reviews", { rule_libraries: configuration.tool_consent.auto_approve.libraries.length });
+      input.say?.(approvalWarning);
+    }
 
     const apiKeys = new LocalFirstApiKeyResolver(input.apiKeyStore);
     // Started on first use of an API-key route, and stopped with the connector (ADR-0020).

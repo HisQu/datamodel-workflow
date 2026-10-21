@@ -1,6 +1,6 @@
 import type { ToolConsentConfiguration } from "../../config/generated/connectorConfiguration.js";
 import type { ToolTurnStart } from "../../protocol/messages.js";
-import { autoApprovalOf } from "./autoApproval.js";
+import { autoApprovalOf, reviewEvidenceIsVerifiable, type ReviewEvidenceCheck } from "./autoApproval.js";
 import type { LibraryLabel, ToolConsentAnswer, ToolConsentRequest, ToolConsentStore } from "./consentStore.js";
 import { libraryOfferOf } from "./libraryOffer.js";
 import { toolDetailsOfTurn } from "./toolDetails.js";
@@ -46,7 +46,8 @@ export interface ToolConsentEvents {
 
 /**
  * The gate: an earlier answer or the mode decides first. A version that would be asked is
- * approved by the owner's rule if it matches (recorded as `policy`); otherwise the request
+ * approved by the owner's rule if it matches and its reviews are verifiable (recorded as
+ * `policy`; today they never are, so nothing is); otherwise the request
  * is recorded, with its library version on offer, and the owner is asked.
  */
 export function toolConsentGate(
@@ -54,6 +55,7 @@ export function toolConsentGate(
   store: ToolConsentStore,
   events: ToolConsentEvents,
   now: () => Date = () => new Date(),
+  evidenceIsVerifiable: ReviewEvidenceCheck = reviewEvidenceIsVerifiable,
 ): ToolConsentGate {
   return {
     check(turn) {
@@ -62,7 +64,7 @@ export function toolConsentGate(
       const at = now();
       const offer = libraryOfferOf(turn, at);
       const request = consentRequestOf(turn, offer, at);
-      const verdict = autoApprovalOf(settings.auto_approve, request);
+      const verdict = autoApprovalOf(settings.auto_approve, request, evidenceIsVerifiable);
       if (verdict.kind === "approve") {
         store.answer(request.tool_ref, request.tool_name, "approved", at, "policy", verdict.rule);
         events.onAutoApproval?.(request, verdict.rule);

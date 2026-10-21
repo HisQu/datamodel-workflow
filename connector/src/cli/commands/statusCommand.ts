@@ -13,6 +13,7 @@ import { newMessageId } from "../../protocol/identifiers.js";
 import { connectorVersion } from "../../runtime/connectorVersion.js";
 import { ProcessLock } from "../../runtime/processLock.js";
 import { LocalFirstApiKeyResolver } from "../../secrets/apiKeyResolver.js";
+import { autoApprovalWarning } from "../../tools/consent/autoApproval.js";
 import { createCommandContext, withCommandGta, type CommandContext, type CommonFlags } from "../commandContext.js";
 import { printLine } from "../terminal.js";
 
@@ -74,6 +75,8 @@ export async function statusCommand(flags: CommonFlags): Promise<number> {
     printLine(`  ${name}: workspace ${profile.workspace === "" ? "(empty folder per session)" : profile.workspace}, ` +
       `read ${profile.read}, write ${profile.write}, execute ${profile.execute}, fetch ${profile.fetch}`);
   }
+  const approvalWarning = autoApprovalWarning(configuration.tool_consent.auto_approve);
+  if (approvalWarning !== null) printLine(`\nWarning: ${approvalWarning}`);
   printLine("\nWhat each model can do: dmw-connector capabilities list");
   return 0;
 }

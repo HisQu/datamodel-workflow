@@ -3,10 +3,11 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import type { ToolAutoApprovalConfiguration } from "../../src/config/generated/connectorConfiguration.js";
 import { applyPageAction, approvalPageView } from "../../src/approvalPage/pageView.js";
 import { describeRequest } from "../../src/cli/commands/toolsCommand.js";
 import type { ToolLibrary, ToolTurnStart } from "../../src/protocol/messages.js";
-import { autoApprovalOf } from "../../src/tools/consent/autoApproval.js";
+import { autoApprovalOf, autoApprovalWarning, describeRule, waitsForSignedReviews } from "../../src/tools/consent/autoApproval.js";
 import { ToolConsentStore, type ToolConsentRequest } from "../../src/tools/consent/consentStore.js";
 import { libraryOfferOf } from "../../src/tools/consent/libraryOffer.js";
 import { consentDecision, consentRequestOf, toolConsentGate } from "../../src/tools/consent/toolConsent.js";
@@ -158,30 +159,33 @@ describe("approving a reviewed library version in one go (connector.md TA-2)", (
 
 describe("automatic approval by the owner's rule (connector.md TA-3)", () => {
   const rule = { libraries: [library], minimum_reviewers: 2, runtimes: ["node" as const, "python" as const], model_use: ["none" as const] };
+  /** Signed reviews are not built (H-1 fix 4): the rule's matching is tested with evidence injected. */
+  const verifiable = (): boolean => true;
+  const matches = (candidate: ToolAutoApprovalConfiguration, request: ToolConsentRequest) => autoApprovalOf(candidate, request, verifiable);
 
   it("is off by default, and approves only what meets every condition", () => {
     expect(autoApprovalOf(ask.auto_approve, libraryRequest(libraryTurn()))).toEqual({ kind: "ask", reason: "automatic approval is off" });
-    expect(autoApprovalOf(rule, libraryRequest(libraryTurn()))).toMatchObject({ kind: "approve" });
-    expect(autoApprovalOf(rule, consentRequestOf(libraryTurn(), null, at))).toMatchObject({ kind: "ask", reason: "it does not come from a library version" });
-    expect(autoApprovalOf({ ...rule, libraries: [otherProject] }, libraryRequest(libraryTurn()))).toMatchObject({ kind: "ask" });
-    expect(autoApprovalOf(rule, libraryRequest(libraryTurn(["Fictional author", "Fictional curator"])))).toMatchObject({
+    expect(matches(rule, libraryRequest(libraryTurn()))).toMatchObject({ kind: "approve" });
+    expect(matches(rule, consentRequestOf(libraryTurn(), null, at))).toMatchObject({ kind: "ask", reason: "it does not come from a library version" });
+    expect(matches({ ...rule, libraries: [otherProject] }, libraryRequest(libraryTurn()))).toMatchObject({ kind: "ask" });
+    expect(matches(rule, libraryRequest(libraryTurn(["Fictional author", "Fictional curator"])))).toMatchObject({
       kind: "ask",
       reason: "1 reviewer(s) besides the author; the rule needs 2",
     });
-    expect(autoApprovalOf({ ...rule, runtimes: ["python"] }, libraryRequest(libraryTurn()))).toMatchObject({ kind: "ask", reason: "the runtime node is not in the rule" });
+    expect(matches({ ...rule, runtimes: ["python"] }, libraryRequest(libraryTurn()))).toMatchObject({ kind: "ask", reason: "the runtime node is not in the rule" });
     const embedding = { ...libraryRequest(libraryTurn()), model_use: "local_embedding" as const };
-    expect(autoApprovalOf(rule, embedding)).toMatchObject({ kind: "ask" });
-    expect(autoApprovalOf({ ...rule, model_use: ["none", "local_embedding"] }, embedding)).toMatchObject({ kind: "approve" });
+    expect(matches(rule, embedding)).toMatchObject({ kind: "ask" });
+    expect(matches({ ...rule, model_use: ["none", "local_embedding"] }, embedding)).toMatchObject({ kind: "approve" });
     // What one run reads is the profile's decision at every run, not the rule's: the answer is kept per version.
-    expect(autoApprovalOf(rule, { ...libraryRequest(libraryTurn()), workspace_files: ["taxonomy/terms.csv"] })).toMatchObject({ kind: "approve" });
-    expect(autoApprovalOf(rule, { ...libraryRequest(libraryTurn()), provenance_known: false })).toMatchObject({ kind: "ask" });
+    expect(matches(rule, { ...libraryRequest(libraryTurn()), workspace_files: ["taxonomy/terms.csv"] })).toMatchObject({ kind: "approve" });
+    expect(matches(rule, { ...libraryRequest(libraryTurn()), provenance_known: false })).toMatchObject({ kind: "ask" });
   });
 
   it("records each automatic approval, and a revoked one is never approved automatically again", () => {
     const store = new ToolConsentStore(temporaryDirectory("consent-rule"));
     const settings = consentSettings({ auto_approve: rule });
     const approved: string[] = [];
-    const gate = toolConsentGate(settings, store, { onRequest: () => undefined, onAutoApproval: (request) => approved.push(request.tool_ref) }, () => at);
+    const gate = toolConsentGate(settings, store, { onRequest: () => undefined, onAutoApproval: (request) => approved.push(request.tool_ref) }, () => at, verifiable);
     const turn = libraryTurn();
     expect(gate.check(turn)).toBe("run");
     expect(approved).toEqual([turn.tool.tool.ref]);
@@ -194,6 +198,35 @@ describe("automatic approval by the owner's rule (connector.md TA-3)", () => {
     expect(approved).toHaveLength(1);
     expect(applyPageAction(store, { kind: "forget", tool_ref: turn.tool.tool.ref }, at)).toBe(true);
     expect(gate.check(turn)).toBe("run");
+  });
+
+  it("approves nothing automatically while reviews cannot be verified, and says so", () => {
+    const request = libraryRequest(libraryTurn());
+    expect(matches(rule, request)).toMatchObject({ kind: "approve" });
+    expect(autoApprovalOf(rule, request)).toEqual({ kind: "ask", reason: waitsForSignedReviews });
+
+    const store = new ToolConsentStore(temporaryDirectory("consent-rule-unsigned"));
+    const asked: string[] = [];
+    const approved: string[] = [];
+    const gate = toolConsentGate(
+      consentSettings({ auto_approve: rule }),
+      store,
+      { onRequest: (waiting) => asked.push(waiting.tool_ref), onAutoApproval: (waiting) => approved.push(waiting.tool_ref) },
+      () => at,
+    );
+    const turn = libraryTurn();
+    expect(gate.check(turn)).toBe("ask");
+    expect(approved).toEqual([]);
+    expect(asked).toEqual([turn.tool.tool.ref]);
+    expect(store.answers()).toEqual([]);
+    expect(store.openRequests()).toHaveLength(1);
+
+    expect(autoApprovalWarning(rule)).toContain(waitsForSignedReviews);
+    expect(autoApprovalWarning(ask.auto_approve)).toBeNull();
+    expect(autoApprovalWarning(rule, verifiable)).toBeNull();
+    expect(describeRule(rule)).toContain(waitsForSignedReviews);
+    expect(approvalPageView(store, consentSettings({ auto_approve: rule })).rule.summary).toContain(waitsForSignedReviews);
+    expect(describeRule(rule, verifiable)).not.toContain(waitsForSignedReviews);
   });
 
   it("never lets the page answer a version this PC was not asked about", () => {

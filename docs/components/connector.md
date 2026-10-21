@@ -798,6 +798,19 @@ one by one.
 
 ### TA-3 · Automatic approval, opt-in
 
+**Not applied until reviews are signed** (Johannes, 2026-10-21,
+[verbatim](../sources/johannes-intent-2026-10-21.md), "Signed reviews before automatic
+approval"). Today the rule trusts the server's claims about who reviewed a tool and which
+library it belongs to. So the rule can be written, but it approves nothing until the
+reviews behind a version are verifiable on this PC (signed reviews, H-1 fix 4, not built).
+One function, `reviewEvidenceIsVerifiable`, decides that; it returns false today, and it
+is where the signatures will be checked. While a rule is written and the evidence is not
+verifiable, every version is asked as without a rule, the page's "Your rule" section says
+"Automatic approval waits for signed reviews; approve on this page meanwhile", `run` logs
+the same (`tool_auto_approval_waits_for_signed_reviews`) and prints it, and `status` warns.
+Until then the page's one click per version (TA-1, TA-2) is the way. The tests check the
+rule's matching with verifiable evidence injected, and that nothing is approved without it.
+
 The owner may write a rule in `connector.toml`; it is off by default:
 
 ```toml
@@ -812,16 +825,16 @@ The rule looks only at facts of the version (library, reviews, runtime, model us
 the answer is kept per version. What one run may read, such as a workspace file, stays the
 permission profile's decision (`item_tools_workspace`) at every run.
 
-A version that matches every condition is approved when it first arrives (`via:
+Once reviews are verifiable, a version that matches every condition is approved when it first arrives (`via:
 policy`, with the rule it matched), shown on the page, and can be revoked there; a revoked
 version is declined and never approved automatically again until the owner chooses **Ask
 again**. Everything else is asked as before. The rule is one function
 (`autoApprovalOf`), so the sandbox can tighten it later.
 
-**Honest limits.** Automatic approval trusts the review process and the server's account
-of it: who reviewed, and which library a tool belongs to, are what the server says. A
-compromised server could claim a review that did not happen (H-1 fix 4, signed reviews, is
-not built). What makes automatic approval safe is an operating-system sandbox that limits
+**Honest limits.** Automatic approval would trust the review process and the server's
+account of it: who reviewed, and which library a tool belongs to, are what the server says.
+A compromised server could claim a review that did not happen (H-1 fix 4, signed reviews,
+is not built), which is why the rule is not applied yet. What makes automatic approval safe is an operating-system sandbox that limits
 what an approved tool can reach (research task R6,
 [sandboxing](../research/tasks/2026-10-21-R6-sandboxing-local-tool-execution.md)); until
 then the runtimes' limits above are defence in depth, not a boundary.
