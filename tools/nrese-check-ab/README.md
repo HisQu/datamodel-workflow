@@ -37,6 +37,14 @@ and removes them when each arm ends; it never touches another container. Run it 
 machine is quiet: memory is the scarce resource and the times are only as good as the
 conditions listed in `results.md`.
 
+## Running it on the fleet
+
+Measurement runs go to a fleet host, not the shared Windows PC (docs/research/2026-10-21-nrese-check-ab.md,
+AB-8 and AB-9). Since 21 October the fleet refuses a Docker job unless every container its steps start
+is started in the step itself (`docker run …`, not inside a script) with `--memory` and `--cpus` equal to
+the job's `requires.ram_gb` and `requires.cores`, so containers stay inside the host's memory envelope.
+Write the arms' `docker run` lines into the job's steps accordingly.
+
 ## Checks
 
 The third engine has a separate entry point so it can reuse a licensed fleet host without
