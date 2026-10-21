@@ -260,6 +260,10 @@ check-tools:
     uv run --directory tools/text-corpus ruff format --check
     uv run --directory tools/text-corpus mypy
     uv run --directory tools/text-corpus pytest
+    uv run --directory tools/nrese-check-ab --project ../../server ruff check
+    uv run --directory tools/nrese-check-ab --project ../../server ruff format --check
+    uv run --directory tools/nrese-check-ab --project ../../server mypy
+    uv run --directory tools/nrese-check-ab --project ../../server pytest
 
 # Delete the local database and data; keeps configuration, images and caches.
 [confirm("Delete DMW's local database, content repositories and connector data? [y/N]")]
