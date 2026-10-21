@@ -71,8 +71,13 @@
   "extraction": {
     "copyIri": "Copy the result's IRI",
     "generatedWhen": "{{generation}}, {{time}}",
+    "instanceHint": "Jede Aussage zeigt die Stelle der Quelle, die sie belegt. Individuen behalten ihre IRI, wenn jemand das Ergebnis prüft und ändert.",
+    "instanceStatements_one": "{{count}} Aussage der Instanzdaten",
+    "instanceStatements_other": "{{count}} Aussagen der Instanzdaten",
     "openThread": "Im Thread öffnen",
     "pickStatement": "Wähle eine Aussage, um zu sehen, woher sie stammt.",
+    "saysTriples": "Was sie sagt",
+    "showTriples": "Technische Details: die Tripel",
     "statements_one": "{{count}} extrahierte Aussage",
     "statements_other": "{{count}} extrahierte Aussagen",
     "title": "Extraktionsergebnis"

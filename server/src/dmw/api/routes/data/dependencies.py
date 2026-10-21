@@ -35,6 +35,7 @@ from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads import ThreadsModule
 
 LABEL_LIST_ITEM_KIND: Final = ItemKindName("label_list")
+STEP_ITEM_KIND: Final = ItemKindName("step")
 
 DATA_READ_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
@@ -94,15 +95,23 @@ class DataCaller:
         return record
 
     async def curates(self, record: ExtractionRecord) -> bool:
-        """Whether the caller curates the result's label list, and so decides on it."""
-        label_list = VersionRef.parse(record.facts.label_list)
+        """Whether the caller curates what decides on the result: its label list, or for
+        instance data, which has none, the step that produced it. Built provisionally,
+        awaiting acceptance."""
+        version: str | None
+        if record.facts.label_list is not None:
+            kind, version = LABEL_LIST_ITEM_KIND, record.facts.label_list
+        else:
+            kind, version = STEP_ITEM_KIND, record.facts.generation.step
+        if version is None:
+            return False
         return await self.accounts.access.can(
             self.principal,
             Action.REVIEW_CHANGE,
             ItemResource(
                 project_id=ProjectId.parse(record.facts.project_id),
-                item_kind=LABEL_LIST_ITEM_KIND,
-                item_id=label_list.item_id,
+                item_kind=kind,
+                item_id=VersionRef.parse(version).item_id,
             ),
         )
 

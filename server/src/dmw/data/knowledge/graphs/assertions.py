@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dmw.data.knowledge.graphs.instance_assertions import instance_data_quads
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import OA, RDF_TYPE, RDFS, XSD_NON_NEGATIVE_INTEGER
 from dmw.kernel.refs import SegmentRef, VersionRef
@@ -25,9 +26,11 @@ if TYPE_CHECKING:
 def assertion_quads(
     facts: ExtractionFacts, mapping: ProvenanceMapping, iris: KnowledgeIris
 ) -> list[Quad]:
+    if facts.instance_data is not None:
+        return instance_data_quads(facts, mapping, iris)
     source = facts.source
     graph = iris.extraction(source)
-    label_list = VersionRef.parse(facts.label_list)
+    label_list = VersionRef.parse(facts.label_list or "")
     terms_by_label = {label.key: label.ontology_terms for label in facts.labels}
     assertion_class = Iri(mapping.terms.assertion_class)
     source_property = Iri(mapping.terms.source_property)

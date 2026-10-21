@@ -50,6 +50,7 @@ const body = {
       server_version: "0.1.0",
     },
   },
+  instance_statements: [],
   statements: [
     {
       number: 1,

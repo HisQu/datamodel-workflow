@@ -55,6 +55,34 @@ class RecordedAnnotation(KnowledgeModel):
         return self
 
 
+class RecordedEvidence(KnowledgeModel):
+    """The span that says a statement of instance data (K-9)."""
+
+    segment: SegmentRefText
+    start: Annotated[int, Field(ge=0)]
+    end: Annotated[int, Field(ge=1)]
+    quote: Annotated[str, StringConstraints(min_length=1, max_length=MAXIMUM_QUOTE)]
+
+
+class RecordedStatement(KnowledgeModel):
+    """One statement of instance data: canonical N-Triples lines whose individuals are
+    `urn:dmw:entity:<local name>`, the spans that say them, and a note."""
+
+    triples: Annotated[tuple[str, ...], Field(min_length=1)]
+    evidence: Annotated[tuple[RecordedEvidence, ...], Field(min_length=1)]
+    note: Annotated[str, StringConstraints(max_length=MAXIMUM_NOTE)]
+
+
+class InstanceDataFacts(KnowledgeModel):
+    """Instance data of one document version against one version of the project's model."""
+
+    model: CollectionVersionRefText
+    entity_root: ThreadEntryRefText | None = None
+    """The result whose lineage names the individuals (Q-118 (b)): the first result this one
+    revises, followed back; `None` when this result is its own lineage's first."""
+    statements: tuple[RecordedStatement, ...]
+
+
 class LabelFacts(KnowledgeModel):
     """A label of the label list version, with the ontology terms that version links."""
 
@@ -137,15 +165,28 @@ class ExtractionFacts(KnowledgeModel):
     recorded_at: datetime
     """The output entry's time."""
     document: VersionRefText
-    label_list: VersionRefText
-    annotations: tuple[RecordedAnnotation, ...]
-    labels: tuple[LabelFacts, ...]
+    label_list: VersionRefText | None = None
+    """The label list version of an annotation set; `None` for instance data."""
+    annotations: tuple[RecordedAnnotation, ...] = ()
+    labels: tuple[LabelFacts, ...] = ()
     """The labels the annotations use, sorted by key."""
     generation: Generation
+    instance_data: InstanceDataFacts | None = None
+    """Set instead of the label list and annotations for an ABox (K-9)."""
 
     @model_validator(mode="after")
     def _annotations_fit_their_sources(self) -> ExtractionFacts:
+        if (self.instance_data is None) == (self.label_list is None):
+            message = "a result is an annotation set with a label list, or instance data"
+            raise ValueError(message)
         document = VersionRef.parse(self.document)
+        if self.instance_data is not None:
+            for statement in self.instance_data.statements:
+                for evidence in statement.evidence:
+                    if SegmentRef.parse(evidence.segment).document != document:
+                        message = "every evidence span belongs to the facts' document version"
+                        raise ValueError(message)
+            return self
         known = {label.key for label in self.labels}
         for annotation in self.annotations:
             if SegmentRef.parse(annotation.segment).document != document:

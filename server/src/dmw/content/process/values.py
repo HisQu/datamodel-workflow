@@ -47,6 +47,9 @@ class ValueKind(StrEnum):
     TEXT = "text"
     CHOICE = "choice"
     ANNOTATIONS = "annotations"
+    INSTANCE_DATA = "instance_data"
+    """Instance data with its evidence (knowledge-data.md K-9): `{document, model,
+    statements}`."""
     CHANGE_SET = "change_set"
     TEXT_UNITS = "text_units"
     """Ordered text units, each with a map back to the text it was made from."""
@@ -89,6 +92,7 @@ OUTPUT_DESTINATIONS: Final[Mapping[ValueKind, OutputDestination]] = MappingProxy
         ValueKind.TEXT: OutputDestination.THREAD_LOG,
         ValueKind.CHOICE: OutputDestination.THREAD_LOG,
         ValueKind.ANNOTATIONS: OutputDestination.CONTENT_CHANGE_SET,
+        ValueKind.INSTANCE_DATA: OutputDestination.THREAD_LOG,
         ValueKind.CHANGE_SET: OutputDestination.CONTENT_CHANGE_SET,
         ValueKind.TEXT_UNITS: OutputDestination.THREAD_LOG,
         ValueKind.ITEM: OutputDestination.THREAD_LOG,
@@ -243,6 +247,7 @@ _VALUE_ADAPTERS: Final[Mapping[ValueKind, TypeAdapter[object]]] = MappingProxyTy
         ValueKind.TEXT: TypeAdapter(str),
         ValueKind.CHOICE: TypeAdapter(Annotated[str, StringConstraints(min_length=1)]),
         ValueKind.ANNOTATIONS: TypeAdapter(tuple[dict[str, JsonValue], ...]),
+        ValueKind.INSTANCE_DATA: TypeAdapter(dict[str, JsonValue]),
         ValueKind.TEXT_UNITS: TypeAdapter(tuple[TextUnit, ...]),
         ValueKind.ITEM: TypeAdapter(ItemValue),
         ValueKind.ITEM_REFS: TypeAdapter(tuple[RankedReference, ...]),

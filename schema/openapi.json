@@ -27546,26 +27546,6 @@
         ],
         "title": "EqualsRequirement"
       },
-      "EvidenceBody": {
-        "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/EvidenceKind"
-          },
-          "text": {
-            "type": "string",
-            "maxLength": 2000,
-            "minLength": 1,
-            "title": "Text"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "kind",
-          "text"
-        ],
-        "title": "EvidenceBody"
-      },
       "EvidenceKind": {
         "type": "string",
         "enum": [
@@ -27968,6 +27948,14 @@
             "type": "array",
             "title": "Statements"
           },
+          "instance_statements": {
+            "items": {
+              "$ref": "#/components/schemas/InstanceStatementBody"
+            },
+            "type": "array",
+            "title": "Instance Statements",
+            "description": "The statements of instance data; empty otherwise."
+          },
           "decisions": {
             "items": {
               "$ref": "#/components/schemas/CurationDecision"
@@ -28038,15 +28026,24 @@
             "title": "Document"
           },
           "label_list": {
-            "type": "string",
-            "title": "Label List"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label List",
+            "description": "The label list version of an annotation set; `None` for instance data."
           },
           "annotations": {
             "items": {
               "$ref": "#/components/schemas/RecordedAnnotation"
             },
             "type": "array",
-            "title": "Annotations"
+            "title": "Annotations",
+            "default": []
           },
           "labels": {
             "items": {
@@ -28054,10 +28051,22 @@
             },
             "type": "array",
             "title": "Labels",
-            "description": "The labels the annotations use, sorted by key."
+            "description": "The labels the annotations use, sorted by key.",
+            "default": []
           },
           "generation": {
             "$ref": "#/components/schemas/Generation"
+          },
+          "instance_data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstanceDataFacts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set instead of the label list and annotations for an ABox (K-9)."
           }
         },
         "additionalProperties": false,
@@ -28068,9 +28077,6 @@
           "output_entry",
           "recorded_at",
           "document",
-          "label_list",
-          "annotations",
-          "labels",
           "generation"
         ],
         "title": "ExtractionFacts",
@@ -28107,12 +28113,27 @@
           "state": {
             "$ref": "#/components/schemas/CurationState"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "annotations",
+              "instance_data"
+            ],
+            "title": "Kind"
+          },
           "document": {
             "type": "string",
             "title": "Document"
           },
           "label_list": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Label List"
           },
           "statements": {
@@ -28139,6 +28160,7 @@
           "source",
           "iri",
           "state",
+          "kind",
           "document",
           "label_list",
           "statements",
@@ -30283,6 +30305,206 @@
           "input"
         ],
         "title": "InputSource"
+      },
+      "InstanceDataFacts": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "entity_root": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Root",
+            "description": "The result whose lineage names the individuals (Q-118 (b)): the first result this one\nrevises, followed back; `None` when this result is its own lineage's first."
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/RecordedStatement"
+            },
+            "type": "array",
+            "title": "Statements"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model",
+          "statements"
+        ],
+        "title": "InstanceDataFacts",
+        "description": "Instance data of one document version against one version of the project's model."
+      },
+      "InstanceDataOutput": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "instance_data",
+            "title": "Kind"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "required"
+        ],
+        "title": "InstanceDataOutput",
+        "description": "Instance data submitted with `submit_instance_data` (knowledge-data.md K-9): an ABox\nabout the subject document, written against the Thread's pinned model. It goes to\nknowledge data; the step may not change the model."
+      },
+      "InstanceDataSet": {
+        "properties": {
+          "output_kind": {
+            "type": "string",
+            "const": "instance_data",
+            "title": "Output Kind"
+          },
+          "document": {
+            "type": "string",
+            "title": "Document"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/InstanceStatement"
+            },
+            "type": "array",
+            "title": "Statements"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "output_kind",
+          "document",
+          "model",
+          "statements"
+        ],
+        "title": "InstanceDataSet",
+        "description": "Instance data of one document version against one version of the project's model\n(K-9). The shapes of that version passed before it was recorded."
+      },
+      "InstanceEvidence": {
+        "properties": {
+          "segment": {
+            "type": "string",
+            "title": "Segment"
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "End"
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Quote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "segment",
+          "start",
+          "end",
+          "quote"
+        ],
+        "title": "InstanceEvidence",
+        "description": "The exact span that says a statement: half-open code-point offsets, as for annotations."
+      },
+      "InstanceStatement": {
+        "properties": {
+          "triples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Triples"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/InstanceEvidence"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Evidence"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "triples",
+          "evidence",
+          "note"
+        ],
+        "title": "InstanceStatement",
+        "description": "One statement of instance data: the triples the agent wrote (canonical N-Triples\nlines, individuals as `urn:dmw:entity:<local name>`), the spans that say them, and a\nnote. A statement without evidence cannot be recorded (K-9)."
+      },
+      "InstanceStatementBody": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "iri": {
+            "type": "string",
+            "title": "Iri"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "triples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Triples",
+            "description": "N-Triples lines with the individuals' stable IRIs."
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/dmw__api__routes__data__bodies__EvidenceBody"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "number",
+          "iri",
+          "note",
+          "triples",
+          "evidence"
+        ],
+        "title": "InstanceStatementBody",
+        "description": "One statement of instance data: what it says, and the spans that say it (K-9)."
       },
       "IntegerParameter": {
         "properties": {
@@ -32979,6 +33201,9 @@
             "$ref": "#/components/schemas/AnnotationsOutput"
           },
           {
+            "$ref": "#/components/schemas/InstanceDataOutput"
+          },
+          {
             "$ref": "#/components/schemas/ChangeSetOutput"
           }
         ],
@@ -32987,6 +33212,7 @@
           "mapping": {
             "annotations": "#/components/schemas/AnnotationsOutput",
             "change_set": "#/components/schemas/ChangeSetOutput",
+            "instance_data": "#/components/schemas/InstanceDataOutput",
             "text": "#/components/schemas/TextOutput"
           }
         }
@@ -32996,6 +33222,7 @@
         "enum": [
           "text",
           "annotations",
+          "instance_data",
           "change_set"
         ],
         "title": "OutputKind"
@@ -35010,6 +35237,40 @@
         ],
         "title": "RecordedEntry"
       },
+      "RecordedEvidence": {
+        "properties": {
+          "segment": {
+            "type": "string",
+            "title": "Segment"
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "End"
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Quote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "segment",
+          "start",
+          "end",
+          "quote"
+        ],
+        "title": "RecordedEvidence",
+        "description": "The span that says a statement of instance data (K-9)."
+      },
       "RecordedIdentifiers": {
         "properties": {
           "project_id": {
@@ -35139,6 +35400,40 @@
         ],
         "title": "RecordedRoute",
         "description": "How the host ran the turn: through an agent CLI or an API key on their PC."
+      },
+      "RecordedStatement": {
+        "properties": {
+          "triples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Triples"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/RecordedEvidence"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Evidence"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "triples",
+          "evidence",
+          "note"
+        ],
+        "title": "RecordedStatement",
+        "description": "One statement of instance data: canonical N-Triples lines whose individuals are\n`urn:dmw:entity:<local name>`, the spans that say them, and a note."
       },
       "RecordedThread": {
         "properties": {
@@ -38575,6 +38870,9 @@
             "$ref": "#/components/schemas/AnnotationSet"
           },
           {
+            "$ref": "#/components/schemas/InstanceDataSet"
+          },
+          {
             "$ref": "#/components/schemas/ChangeSetResult"
           },
           {
@@ -38586,6 +38884,7 @@
           "mapping": {
             "annotations": "#/components/schemas/AnnotationSet",
             "change_set": "#/components/schemas/ChangeSetResult",
+            "instance_data": "#/components/schemas/InstanceDataSet",
             "value": "#/components/schemas/ToolValueOutput"
           }
         }
@@ -38801,7 +39100,7 @@
           },
           "evidence": {
             "items": {
-              "$ref": "#/components/schemas/EvidenceBody"
+              "$ref": "#/components/schemas/dmw__api__routes__content__curation_bodies__EvidenceBody"
             },
             "type": "array",
             "title": "Evidence"
@@ -42861,6 +43160,7 @@
           "text",
           "choice",
           "annotations",
+          "instance_data",
           "change_set",
           "text_units",
           "item",
@@ -43418,6 +43718,60 @@
         ],
         "title": "WorkspaceFileResponse",
         "description": "The participant names one file in the host's workspace by its relative path (Q-81).\nThe part `result` is a `workspace_file` value; the file itself stays on the host's PC,\nwhere a tool step reads it."
+      },
+      "dmw__api__routes__content__curation_bodies__EvidenceBody": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/EvidenceKind"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "EvidenceBody"
+      },
+      "dmw__api__routes__data__bodies__EvidenceBody": {
+        "properties": {
+          "segment": {
+            "type": "string",
+            "title": "Segment"
+          },
+          "segment_iri": {
+            "type": "string",
+            "title": "Segment Iri"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "segment",
+          "segment_iri",
+          "start",
+          "end",
+          "quote"
+        ],
+        "title": "EvidenceBody"
       }
     }
   }

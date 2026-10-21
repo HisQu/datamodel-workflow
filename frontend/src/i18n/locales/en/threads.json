@@ -313,6 +313,8 @@
     "annotations_one": "{{count}} annotation of {{document}} with labels {{labels}}",
     "annotations_other": "{{count}} annotations of {{document}} with labels {{labels}}",
     "changeSetProposed": "Proposed a change set.",
+    "instanceData_one": "{{count}} statement of instance data about {{document}} against the model {{model}}",
+    "instanceData_other": "{{count}} statements of instance data about {{document}} against the model {{model}}",
     "openReview": "Open the review",
     "stepResult": "{{step}}: result",
     "title": "Step output"
@@ -466,6 +468,7 @@
       "choice": "Choice",
       "corpus_import": "Corpus import",
       "derived": "Derived data",
+      "instance_data": "Instance data",
       "item": "Item",
       "item_refs": "Item references",
       "term_cards": "Term cards",

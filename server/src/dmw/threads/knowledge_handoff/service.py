@@ -12,25 +12,30 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     EntryKind,
     ProblemConcern,
     ProblemPayload,
 )
-from dmw.threads.domain.turn_entries import RecordedProblem
+from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, RecordedProblem
 from dmw.threads.knowledge_handoff.facts import (
     AgentOutput,
+    HumanOutput,
     agent_facts,
     data_output_at,
     human_facts,
+    reviewed_output_of,
 )
 from dmw.threads.service.log import EntryDraft
 
 if TYPE_CHECKING:
-    from dmw.data import ExtractionFacts, RecordedExtraction
+    from collections.abc import Sequence
+
+    from dmw.data import ExtractionFacts, ExtractionRecord, RecordedExtraction
     from dmw.kernel.ids import ThreadId
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.service.context import ServiceContext
     from dmw.threads.service.reads import ThreadReads
@@ -44,6 +49,8 @@ class KnowledgeDataIntake(Protocol):
     """Module D's extraction results (`KnowledgeData.extractions`)."""
 
     async def record(self, facts: ExtractionFacts) -> RecordedExtraction: ...
+
+    async def view(self, source: ThreadEntryRef) -> ExtractionRecord: ...
 
 
 @final
@@ -79,14 +86,39 @@ class KnowledgeHandoff:
         output = data_output_at(loaded.path, number)
         if output is None:
             return None
-        label_list = await self._context.content.process_items.open_label_list(
-            VersionRef.parse(output.annotations.label_list)
+        label_list = (
+            await self._context.content.process_items.open_label_list(
+                VersionRef.parse(output.annotations.label_list)
+            )
+            if isinstance(output.annotations, AnnotationSet)
+            else None
         )
         project_id = str(loaded.thread.project_id)
         if isinstance(output, AgentOutput):
             provenance = await self._reads.turn_provenance(TurnId.parse(str(output.turn_id)))
             return agent_facts(output, provenance, project_id=project_id, label_list=label_list)
-        return human_facts(output, loaded.path, project_id=project_id, label_list=label_list)
+        return human_facts(
+            output,
+            loaded.path,
+            project_id=project_id,
+            label_list=label_list,
+            entity_root=await self._entity_root(output, loaded.path),
+        )
+
+    async def _entity_root(self, output: HumanOutput, path: Sequence[ThreadEntry]) -> str | None:
+        """Whose individuals a reviewed ABox keeps (Q-118 (b)): those of the lineage's first
+        result. Edits of a recorded result follow it back; of an unrecorded one, start there."""
+        if not isinstance(output.annotations, InstanceDataSet):
+            return None
+        reviewed = reviewed_output_of(output, path)
+        if reviewed is None:
+            return None
+        try:
+            record = await self._intake.view(ThreadEntryRef.parse(reviewed))
+        except DmwError:
+            return reviewed
+        instance = record.facts.instance_data
+        return instance.entity_root or str(record.facts.source) if instance else reviewed
 
     async def require_facts_at(self, thread_id: ThreadId, number: int) -> ExtractionFacts:
         facts = await self.facts_at(thread_id, number)

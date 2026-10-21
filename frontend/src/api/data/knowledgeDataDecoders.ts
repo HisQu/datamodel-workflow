@@ -30,6 +30,7 @@ export const PACKAGE_FORMATS = enumMembers<PackageFormat>({ nquads: true, trig: 
 const DECISION_KINDS = enumMembers<CurationDecisionKind>({ accept: true, reject: true });
 const GENERATION_KINDS: readonly GenerationKind[] = ["agent_turn", "human_review"];
 const TARGET_KINDS: readonly ExportTarget["kind"][] = ["graph_store", "directory"];
+const RESULT_KINDS: readonly ExtractionSummary["kind"][] = ["annotations", "instance_data"];
 const ROUTE_KINDS: readonly RecordedRoute["kind"][] = ["agent", "api_key"];
 
 export interface ExtractionSummary {
@@ -37,11 +38,31 @@ export interface ExtractionSummary {
   readonly source: string;
   readonly iri: string;
   readonly state: CurationState;
+  readonly kind: "annotations" | "instance_data";
   readonly document: string;
-  readonly labelList: string;
+  /** `null` for instance data, which is written against the project's model instead. */
+  readonly labelList: string | null;
   readonly statements: number;
   readonly generation: "agent_turn" | "human_review";
   readonly recordedAt: string;
+}
+
+/** One span of a source that says a statement of instance data. */
+export interface InstanceEvidence {
+  readonly segment: string;
+  readonly segmentIri: string;
+  readonly start: number;
+  readonly end: number;
+  readonly quote: string;
+}
+
+/** One statement of instance data: its triples (N-Triples with the individuals' stable IRIs) and evidence. */
+export interface InstanceStatement {
+  readonly number: number;
+  readonly iri: string;
+  readonly note: string;
+  readonly triples: readonly string[];
+  readonly evidence: readonly InstanceEvidence[];
 }
 
 export interface Statement {
@@ -115,9 +136,11 @@ export interface Extraction {
   readonly threadId: string;
   readonly outputEntry: number;
   readonly document: string;
-  readonly labelList: string;
+  readonly labelList: string | null;
   readonly generation: AgentGeneration | HumanGeneration;
   readonly statements: readonly Statement[];
+  /** Empty unless the result is instance data. */
+  readonly instanceStatements: readonly InstanceStatement[];
   readonly decisions: readonly CurationDecision[];
   readonly mappingVersion: string;
   readonly assertionDigest: string;
@@ -192,8 +215,9 @@ export function readExtractionSummary(value: unknown): ExtractionSummary {
     source: readString(body, "source"),
     iri: readString(body, "iri"),
     state: readOneOf(body, "state", CURATION_STATES),
+    kind: readOneOf(body, "kind", RESULT_KINDS),
     document: readString(body, "document"),
-    labelList: readString(body, "label_list"),
+    labelList: readNullableString(body, "label_list"),
     statements: readInteger(body, "statements"),
     generation: readOneOf(body, "generation", GENERATION_KINDS),
     recordedAt: readString(body, "recorded_at"),
@@ -213,14 +237,37 @@ export function readExtraction(value: unknown): Extraction {
     threadId: readString(facts, "thread_id"),
     outputEntry: readInteger(facts, "output_entry"),
     document: readString(facts, "document"),
-    labelList: readString(facts, "label_list"),
+    labelList: readNullableString(facts, "label_list"),
     generation: readGeneration(readObject(facts["generation"], "generation")),
     statements: readArray(body["statements"], "statements", readStatement),
+    instanceStatements: readArray(body["instance_statements"], "instance_statements", readInstanceStatement),
     decisions: readArray(body["decisions"], "decisions", readDecision),
     mappingVersion: readString(body, "mapping_version"),
     assertionDigest: readString(body, "assertion_digest"),
     provenanceDigest: readString(body, "provenance_digest"),
     canDecide: readBoolean(body, "can_decide"),
+  };
+}
+
+function readInstanceStatement(value: unknown): InstanceStatement {
+  const body = readObject(value, "instance statement");
+  return {
+    number: readInteger(body, "number"),
+    iri: readString(body, "iri"),
+    note: readString(body, "note"),
+    triples: readStringList(body, "triples"),
+    evidence: readArray(body["evidence"], "evidence", readEvidence),
+  };
+}
+
+function readEvidence(value: unknown): InstanceEvidence {
+  const body = readObject(value, "evidence");
+  return {
+    segment: readString(body, "segment"),
+    segmentIri: readString(body, "segment_iri"),
+    start: readInteger(body, "start"),
+    end: readInteger(body, "end"),
+    quote: readString(body, "quote"),
   };
 }
 

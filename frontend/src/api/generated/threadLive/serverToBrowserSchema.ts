@@ -1135,6 +1135,108 @@ export const serverToBrowserSchema: object = {
       "title": "InputPurpose",
       "type": "string"
     },
+    "InstanceDataSet": {
+      "additionalProperties": false,
+      "description": "Instance data of one document version against one version of the project's model\n(K-9). The shapes of that version passed before it was recorded.",
+      "properties": {
+        "output_kind": {
+          "const": "instance_data",
+          "title": "Output Kind",
+          "type": "string"
+        },
+        "document": {
+          "title": "Document",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "statements": {
+          "items": {
+            "$ref": "#/$defs/InstanceStatement"
+          },
+          "title": "Statements",
+          "type": "array"
+        }
+      },
+      "required": [
+        "output_kind",
+        "document",
+        "model",
+        "statements"
+      ],
+      "title": "InstanceDataSet",
+      "type": "object"
+    },
+    "InstanceEvidence": {
+      "additionalProperties": false,
+      "description": "The exact span that says a statement: half-open code-point offsets, as for annotations.",
+      "properties": {
+        "segment": {
+          "title": "Segment",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "minimum": 1,
+          "title": "End",
+          "type": "integer"
+        },
+        "quote": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "segment",
+        "start",
+        "end",
+        "quote"
+      ],
+      "title": "InstanceEvidence",
+      "type": "object"
+    },
+    "InstanceStatement": {
+      "additionalProperties": false,
+      "description": "One statement of instance data: the triples the agent wrote (canonical N-Triples\nlines, individuals as `urn:dmw:entity:<local name>`), the spans that say them, and a\nnote. A statement without evidence cannot be recorded (K-9).",
+      "properties": {
+        "triples": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Triples",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/InstanceEvidence"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "note": {
+          "maxLength": 2000,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "triples",
+        "evidence",
+        "note"
+      ],
+      "title": "InstanceStatement",
+      "type": "object"
+    },
     "JsonValue": {},
     "ListedOpenTurn": {
       "additionalProperties": false,
@@ -1373,6 +1475,7 @@ export const serverToBrowserSchema: object = {
       "enum": [
         "text",
         "annotations",
+        "instance_data",
         "change_set"
       ],
       "title": "OutputKind",
@@ -2157,6 +2260,9 @@ export const serverToBrowserSchema: object = {
       "oneOf": [
         {
           "$ref": "#/$defs/AnnotationSet"
+        },
+        {
+          "$ref": "#/$defs/InstanceDataSet"
         },
         {
           "$ref": "#/$defs/ChangeSetResult"
@@ -4550,6 +4656,7 @@ export const serverToBrowserSchema: object = {
         "text",
         "choice",
         "annotations",
+        "instance_data",
         "change_set",
         "text_units",
         "item",

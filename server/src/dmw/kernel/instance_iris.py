@@ -9,7 +9,8 @@ are fixed constants, never under the base.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import re
+from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError
 from dmw.kernel.rdf import Iri
@@ -18,6 +19,12 @@ from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 if TYPE_CHECKING:
     from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
     from dmw.kernel.refs import ThreadEntryRef
+
+LOCAL_ENTITY_NAMESPACE: Final = "urn:dmw:entity:"
+"""Where an extraction step names the individuals it creates (knowledge-data.md K-9): the
+agent writes `entity:fabelbach`, with `entity:` bound to this namespace. The graph builder
+replaces each local name by the stable IRI of the result's lineage (Q-118)."""
+LOCAL_ENTITY_NAME: Final = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._~-]{0,99}$")
 
 
 class InstanceIris:
@@ -59,6 +66,13 @@ class InstanceIris:
             return self.item_version(VersionRef.parse(text))
         except DmwError:
             return self.collection_version(CollectionVersionRef.parse(text))
+
+    def extracted_entity(self, thread_id: ThreadId, entry_number: int, local_name: str) -> Iri:
+        """An individual an extraction result created: `…/extractions/{thread}/{entry}/entities/
+        {local}` (Q-118 (b)); a revision of that result keeps the local names of its parent."""
+        return self._base.child(
+            "extractions", str(thread_id), str(entry_number), "entities", local_name
+        )
 
     def thread(self, thread_id: ThreadId) -> Iri:
         return self._base.child("threads", str(thread_id))

@@ -27,6 +27,7 @@ from dmw.content.services.context import ContentContext
 from dmw.content.services.corpora import CorpusService
 from dmw.content.services.corpus_change_sets import CorpusChangeSetService
 from dmw.content.services.discussions import DiscussionService
+from dmw.content.services.instance_data import InstanceDataService
 from dmw.content.services.item_usage import ItemUsageService
 from dmw.content.services.ontology import OntologyService
 from dmw.content.services.process_discovery import ProcessDiscoveryService
@@ -84,6 +85,8 @@ class ContentModule:
     """A project's bindings and the library versions it pins (PG-5)."""
     item_usage: ItemUsageService
     ontology: OntologyService
+    instance_data: InstanceDataService
+    """The gate of an extraction's instance data: model terms and shapes (K-9)."""
     term_alignments: TermAlignmentService
     reference_vocabularies: ReferenceVocabularyService
     """Search and concept reads of the vocabularies bound by role (checks.md TA-1)."""
@@ -261,6 +264,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_libraries=project_libraries,
         item_usage=ItemUsageService(context, project_content, process_items),
         ontology=ontology,
+        instance_data=InstanceDataService(context, ontology),
         term_alignments=TermAlignmentService(context, project_change_sets),
         reference_vocabularies=ReferenceVocabularyService(context),
         reviews=reviews,

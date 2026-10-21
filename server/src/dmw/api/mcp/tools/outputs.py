@@ -1,5 +1,6 @@
-"""`propose_change_set`, `run_checks` and `submit_annotations` (mcp-endpoint.md, Tools):
-the tools that change something, and so the structured outputs of steps (W-6)."""
+"""`propose_change_set`, `run_checks`, `submit_annotations` and `submit_instance_data`
+(mcp-endpoint.md, Tools): the tools that change something, and so the structured outputs of
+steps (W-6)."""
 
 from __future__ import annotations
 
@@ -21,7 +22,8 @@ from dmw.content import ListedTripleDiff
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import GitObjectId, VersionRef
-from dmw.threads import AnnotationDraft, AnnotationSet
+from dmw.threads import AnnotationDraft, AnnotationSet, InstanceDataSet
+from dmw.threads.service.instance_data_submission import EvidenceDraft, StatementDraft
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
@@ -293,4 +295,100 @@ class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
             },
             result_summary={"accepted": len(output.annotations), "output_entry": entry},
             references_read=(output.document, output.label_list),
+        )
+
+
+class EvidenceInput(ToolModel):
+    segment_path: Annotated[str, Field(min_length=1, max_length=500)]
+    quote: Annotated[str, Field(min_length=1, max_length=2000)]
+    occurrence: Annotated[int, Field(ge=1)] = 1
+    """Which occurrence of the quote inside the segment, counting from 1."""
+
+
+class StatementInput(ToolModel):
+    turtle: Annotated[str, Field(min_length=1, max_length=20_000)]
+    """Turtle for this statement only. `entity:` is bound: name each individual you create
+    `entity:<local name>`, never a blank node. Every subject is such an individual; every
+    predicate and class is a term of the project's model."""
+    evidence: Annotated[list[EvidenceInput], Field(min_length=1, max_length=10)]
+    """The spans of the entry that say it: at least one, found by quote."""
+    note: Annotated[str, Field(max_length=2000)] = ""
+
+
+class SubmitInstanceDataInput(ToolModel):
+    statements: Annotated[list[StatementInput], Field(min_length=1)]
+    prefixes: Annotated[str, Field(max_length=5000)] = ""
+    """`@prefix` lines the statements share."""
+    document: str | None = None
+    """A document version; the Thread's subject when omitted."""
+
+
+class SubmitInstanceDataOutput(ToolModel):
+    accepted: int
+    triples: int
+    instance_data: InstanceDataSet
+
+
+class SubmitInstanceData(TypedTool[SubmitInstanceDataInput]):
+    name: ClassVar[str] = "submit_instance_data"
+    description: ClassVar[str] = (
+        "Submit the step's instance data (an ABox), all at once: statements, each as Turtle "
+        "with the quoted passages of the entry that say it. Individuals are `entity:<name>`; "
+        "only terms of the project's model are used, and its shapes must pass. Invalid items "
+        "are listed by index; nothing is recorded until all are valid."
+    )
+    action: ClassVar[Action | None] = None
+
+    @property
+    @override
+    def input_model(self) -> type[SubmitInstanceDataInput]:
+        return SubmitInstanceDataInput
+
+    @property
+    @override
+    def output_model(self) -> type[ToolModel]:
+        return SubmitInstanceDataOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: SubmitInstanceDataInput) -> ToolResult:
+        document = VersionRef.parse(arguments.document) if arguments.document else None
+        if document is not None:
+            await context.content.collection_versions.require_in_project(
+                context.loaded.thread.project_id, document
+            )
+        output, entry = await context.threads.tool_support.submit_instance_data(
+            context.active,
+            [
+                StatementDraft(
+                    turtle=item.turtle,
+                    evidence=tuple(
+                        EvidenceDraft(
+                            segment_path=span.segment_path,
+                            quote=span.quote,
+                            occurrence=span.occurrence,
+                        )
+                        for span in item.evidence
+                    ),
+                    note=item.note,
+                )
+                for item in arguments.statements
+            ],
+            prefixes=arguments.prefixes,
+            document=document,
+        )
+        triples = sum(len(statement.triples) for statement in output.statements)
+        return ToolResult(
+            output=SubmitInstanceDataOutput(
+                accepted=len(output.statements), triples=triples, instance_data=output
+            ),
+            recorded_arguments={
+                "count": len(arguments.statements),
+                "document": arguments.document,
+            },
+            result_summary={
+                "accepted": len(output.statements),
+                "triples": triples,
+                "output_entry": entry,
+            },
+            references_read=(output.document, output.model),
         )

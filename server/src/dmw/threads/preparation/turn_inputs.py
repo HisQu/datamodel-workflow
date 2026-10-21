@@ -6,7 +6,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.content import AnnotationsOutput, ChangeSetOutput, LiteralText, ValueKind
+from dmw.content import (
+    AnnotationsOutput,
+    ChangeSetOutput,
+    InstanceDataOutput,
+    LiteralText,
+    ValueKind,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.threads.domain.entries import HumanInputPayload, MessagePayload
 from dmw.threads.domain.turn_entries import (
@@ -120,6 +126,15 @@ def expected_output(
             document=str(document) if document is not None else None,
             allowed_item_kinds=(),
             destination=step.output.destination,
+        )
+    if isinstance(step.output, InstanceDataOutput):
+        document = view.bindings.subject_document
+        return ExpectedOutput(
+            kind=OutputKind.INSTANCE_DATA,
+            required=step.output.required,
+            label_list=None,
+            document=str(document) if document is not None else None,
+            allowed_item_kinds=(),
         )
     if isinstance(step.output, ChangeSetOutput):
         return ExpectedOutput(

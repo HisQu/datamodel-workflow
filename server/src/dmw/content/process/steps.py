@@ -114,6 +114,15 @@ class AnnotationsOutput(DefinitionModel):
     """Required, no default: content and extraction annotations go to different places."""
 
 
+class InstanceDataOutput(DefinitionModel):
+    """Instance data submitted with `submit_instance_data` (knowledge-data.md K-9): an ABox
+    about the subject document, written against the Thread's pinned model. It goes to
+    knowledge data; the step may not change the model."""
+
+    kind: Literal["instance_data"]
+    required: bool
+
+
 class ChangeSetOutput(DefinitionModel):
     kind: Literal["change_set"]
     allowed_item_kinds: tuple[ProjectItemKind, ...] = Field(min_length=1)
@@ -121,7 +130,8 @@ class ChangeSetOutput(DefinitionModel):
 
 
 type OutputContract = Annotated[
-    TextOutput | AnnotationsOutput | ChangeSetOutput, Field(discriminator="kind")
+    TextOutput | AnnotationsOutput | InstanceDataOutput | ChangeSetOutput,
+    Field(discriminator="kind"),
 ]
 
 
@@ -215,6 +225,8 @@ class AgentStepDefinition(DefinitionModel):
         parts = {OutputPartName.ANSWER.value: frozenset({ValueKind.TEXT})}
         if isinstance(self.output, AnnotationsOutput):
             parts[OutputPartName.RESULT.value] = frozenset({ValueKind.ANNOTATIONS})
+        elif isinstance(self.output, InstanceDataOutput):
+            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.INSTANCE_DATA})
         elif isinstance(self.output, ChangeSetOutput):
             parts[OutputPartName.RESULT.value] = frozenset({ValueKind.CHANGE_SET})
         return MappingProxyType(parts)

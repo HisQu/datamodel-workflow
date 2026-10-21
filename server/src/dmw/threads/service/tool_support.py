@@ -18,20 +18,28 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content import AgentStepDefinition
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
-from dmw.kernel.refs import SegmentPath, SegmentRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 from dmw.threads.domain.entries import AgentAuthor
 from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.turn_entries import (
     Annotation,
     AnnotationSet,
     ChangeSetResult,
+    InstanceDataSet,
     OutputKind,
     StepOutputPayload,
     ToolCallPayload,
     TurnRequestedPayload,
 )
 from dmw.threads.preparation.catalogue import step_dmw_tools
+from dmw.threads.service.instance_data_submission import (
+    StatementDraft,
+    anchored_evidence,
+    model_problems,
+    recorded_statements,
+)
 from dmw.threads.service.log import EntryDraft
+from dmw.threads.service.span_anchoring import anchor_span
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -217,6 +225,67 @@ class ToolSupport:
         )
         return output, number
 
+    async def submit_instance_data(
+        self,
+        active: ActiveTurn,
+        drafts: Sequence[StatementDraft],
+        *,
+        prefixes: str,
+        document: VersionRef | None,
+    ) -> tuple[InstanceDataSet, int]:
+        """Check, anchor and record instance data (K-9): all or nothing, every problem listed."""
+        expected = active.request.expected_output
+        if expected.kind is not OutputKind.INSTANCE_DATA:
+            raise DmwError(
+                ErrorCode.TOOL_NOT_ALLOWED,
+                "This turn's step does not ask for instance data.",
+                details={"tool": "submit_instance_data"},
+            )
+        target = document or (
+            VersionRef.parse(expected.document) if expected.document is not None else None
+        )
+        if target is None:
+            raise _invalid([{"index": None, "reason": "The Thread binds no subject document."}])
+        subject = active.request.versions_used.subject
+        scope = SegmentRef.parse(subject) if subject is not None and "#" in subject else None
+        if scope is not None and target != scope.document:
+            raise _invalid(
+                [{"index": None, "reason": "The document differs from the subject segment."}]
+            )
+        if not drafts or len(drafts) > self._maximum_annotations:
+            raise _invalid(
+                [
+                    {
+                        "index": None,
+                        "reason": f"Between 1 and {self._maximum_annotations} statements.",
+                    }
+                ]
+            )
+        content = self._context.content
+        version = await content.corpora.open_document(target)
+        evidence, problems = anchored_evidence(version.document, target, drafts, scope=scope)
+        model = CollectionVersionRef.parse(active.request.versions_used.content_version)
+        checked = await content.instance_data.check(
+            model, prefixes=prefixes, statements=[draft.turtle for draft in drafts]
+        )
+        problems.extend(model_problems(checked))
+        if problems:
+            raise _invalid(problems)
+        output = InstanceDataSet(
+            output_kind="instance_data",
+            document=str(target),
+            model=str(model),
+            statements=recorded_statements(drafts, evidence, checked),
+        )
+        number = await self._append(
+            active,
+            StepOutputPayload(
+                kind="step_output", turn_id=str(active.turn.turn_id), part="result", output=output
+            ),
+            key=f"step-output:{active.turn.turn_id}:{uuid.uuid4()}",
+        )
+        return output, number
+
     async def change_set_opened_here(self, thread_id: ThreadId, change_set_id: str) -> bool:
         """Whether a `propose_change_set` call on this Thread's path opened it."""
         loaded = await self._context.runner.load(thread_id)
@@ -275,39 +344,30 @@ def _anchor(
     for index, draft in enumerate(drafts):
         reason = _problem_of(draft, labels)
         if reason is None:
-            try:
-                path = SegmentPath.parse(draft.segment_path)
-            except DmwError:
-                reason = "The segment path is not a valid path."
+            anchored = anchor_span(
+                document,
+                reference,
+                segment_path=draft.segment_path,
+                quote=draft.quote,
+                occurrence=draft.occurrence,
+                scope=scope,
+            )
+            if isinstance(anchored, str):
+                reason = anchored
+            elif (anchored.start, anchored.end, draft.label) in seen:
+                reason = "The same span already has this label."
             else:
-                segment = document.root_segment.descendant(path)
-                if scope is not None and (
-                    reference != scope.document
-                    or path.steps[: len(scope.segment_path.steps)] != scope.segment_path.steps
-                ):
-                    reason = "The annotation path is outside the subject segment."
-                elif segment is None:
-                    reason = "The document version has no segment at this path."
-                else:
-                    start = _nth(document.text_of(segment), draft.quote, draft.occurrence)
-                    if start is None:
-                        reason = "The quote does not occur that often in the segment."
-                    else:
-                        span = (segment.start + start, segment.start + start + len(draft.quote))
-                        if (*span, draft.label) in seen:
-                            reason = "The same span already has this label."
-                        else:
-                            seen.add((*span, draft.label))
-                            annotations.append(
-                                Annotation(
-                                    segment=str(SegmentRef(document=reference, segment_path=path)),
-                                    start=span[0],
-                                    end=span[1],
-                                    quote=draft.quote,
-                                    label=draft.label,
-                                    note=draft.note,
-                                )
-                            )
+                seen.add((anchored.start, anchored.end, draft.label))
+                annotations.append(
+                    Annotation(
+                        segment=anchored.segment,
+                        start=anchored.start,
+                        end=anchored.end,
+                        quote=draft.quote,
+                        label=draft.label,
+                        note=draft.note,
+                    )
+                )
         if reason is not None:
             problems.append({"index": index, "reason": reason})
     return annotations, problems
@@ -321,15 +381,6 @@ def _problem_of(draft: AnnotationDraft, labels: frozenset[str]) -> str | None:
     if draft.occurrence < 1:
         return "The occurrence counts from 1."
     return None
-
-
-def _nth(text: str, quote: str, occurrence: int) -> int | None:
-    position = -1
-    for _ in range(occurrence):
-        position = text.find(quote, position + 1)
-        if position < 0:
-            return None
-    return position
 
 
 def _invalid(problems: list[JsonValue]) -> DmwError:

@@ -59,6 +59,7 @@ from dmw.content.process.steps import (
     AgentStepDefinition,
     AnnotationsOutput,
     ChangeSetOutput,
+    InstanceDataOutput,
     StepContent,
 )
 from dmw.content.process.tool_step_checks import tool_step_problems
@@ -333,6 +334,8 @@ def _dmw_tool_problems(
     needed = (
         ValueKind.ANNOTATIONS
         if isinstance(output, AnnotationsOutput)
+        else ValueKind.INSTANCE_DATA
+        if isinstance(output, InstanceDataOutput)
         else ValueKind.CHANGE_SET
         if isinstance(output, ChangeSetOutput)
         else None

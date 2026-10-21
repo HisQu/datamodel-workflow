@@ -89,6 +89,7 @@ class RecordedProblem(ThreadsModel):
 class OutputKind(StrEnum):
     TEXT = "text"
     ANNOTATIONS = "annotations"
+    INSTANCE_DATA = "instance_data"
     CHANGE_SET = "change_set"
 
 
@@ -228,6 +229,35 @@ class AnnotationSet(ThreadsModel):
     annotations: tuple[Annotation, ...]
 
 
+class InstanceEvidence(ThreadsModel):
+    """The exact span that says a statement: half-open code-point offsets, as for annotations."""
+
+    segment: SegmentRefText
+    start: Annotated[int, Field(ge=0)]
+    end: Annotated[int, Field(ge=1)]
+    quote: Annotated[str, StringConstraints(min_length=1, max_length=MAXIMUM_QUOTE)]
+
+
+class InstanceStatement(ThreadsModel):
+    """One statement of instance data: the triples the agent wrote (canonical N-Triples
+    lines, individuals as `urn:dmw:entity:<local name>`), the spans that say them, and a
+    note. A statement without evidence cannot be recorded (K-9)."""
+
+    triples: Annotated[tuple[str, ...], Field(min_length=1)]
+    evidence: Annotated[tuple[InstanceEvidence, ...], Field(min_length=1)]
+    note: Annotated[str, StringConstraints(max_length=MAXIMUM_ANNOTATION_NOTE)]
+
+
+class InstanceDataSet(ThreadsModel):
+    """Instance data of one document version against one version of the project's model
+    (K-9). The shapes of that version passed before it was recorded."""
+
+    output_kind: Literal["instance_data"]
+    document: VersionRefText
+    model: CollectionVersionRefText
+    statements: tuple[InstanceStatement, ...]
+
+
 class ChangeSetResult(ThreadsModel):
     output_kind: Literal["change_set"]
     change_set_id: str
@@ -248,7 +278,8 @@ class ToolValueOutput(ThreadsModel):
 
 
 type StructuredOutput = Annotated[
-    AnnotationSet | ChangeSetResult | ToolValueOutput, Field(discriminator="output_kind")
+    AnnotationSet | InstanceDataSet | ChangeSetResult | ToolValueOutput,
+    Field(discriminator="output_kind"),
 ]
 
 

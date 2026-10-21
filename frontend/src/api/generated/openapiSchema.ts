@@ -5362,12 +5362,6 @@ export interface components {
             /** Equals */
             equals: boolean | number | string;
         };
-        /** EvidenceBody */
-        EvidenceBody: {
-            kind: components["schemas"]["EvidenceKind"];
-            /** Text */
-            text: string;
-        };
         /**
          * EvidenceKind
          * @enum {string}
@@ -5513,6 +5507,11 @@ export interface components {
             facts: components["schemas"]["ExtractionFacts"];
             /** Statements */
             statements: components["schemas"]["StatementBody"][];
+            /**
+             * Instance Statements
+             * @description The statements of instance data; empty otherwise.
+             */
+            instance_statements?: components["schemas"]["InstanceStatementBody"][];
             /** Decisions */
             decisions: components["schemas"]["CurationDecision"][];
             /** Mapping Version */
@@ -5549,16 +5548,25 @@ export interface components {
             recorded_at: string;
             /** Document */
             document: string;
-            /** Label List */
-            label_list: string;
-            /** Annotations */
+            /**
+             * Label List
+             * @description The label list version of an annotation set; `None` for instance data.
+             */
+            label_list?: string | null;
+            /**
+             * Annotations
+             * @default []
+             */
             annotations: components["schemas"]["RecordedAnnotation"][];
             /**
              * Labels
              * @description The labels the annotations use, sorted by key.
+             * @default []
              */
             labels: components["schemas"]["LabelFacts"][];
             generation: components["schemas"]["Generation"];
+            /** @description Set instead of the label list and annotations for an ABox (K-9). */
+            instance_data?: components["schemas"]["InstanceDataFacts"] | null;
         };
         /** ExtractionListBody */
         ExtractionListBody: {
@@ -5575,10 +5583,15 @@ export interface components {
             /** Iri */
             iri: string;
             state: components["schemas"]["CurationState"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "annotations" | "instance_data";
             /** Document */
             document: string;
             /** Label List */
-            label_list: string;
+            label_list: string | null;
             /** Statements */
             statements: number;
             /**
@@ -6427,6 +6440,102 @@ export interface components {
             source: "input";
             /** Input */
             input: string;
+        };
+        /**
+         * InstanceDataFacts
+         * @description Instance data of one document version against one version of the project's model.
+         */
+        InstanceDataFacts: {
+            /** Model */
+            model: string;
+            /**
+             * Entity Root
+             * @description The result whose lineage names the individuals (Q-118 (b)): the first result this one
+             *     revises, followed back; `None` when this result is its own lineage's first.
+             */
+            entity_root?: string | null;
+            /** Statements */
+            statements: components["schemas"]["RecordedStatement"][];
+        };
+        /**
+         * InstanceDataOutput
+         * @description Instance data submitted with `submit_instance_data` (knowledge-data.md K-9): an ABox
+         *     about the subject document, written against the Thread's pinned model. It goes to
+         *     knowledge data; the step may not change the model.
+         */
+        InstanceDataOutput: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "instance_data";
+            /** Required */
+            required: boolean;
+        };
+        /**
+         * InstanceDataSet
+         * @description Instance data of one document version against one version of the project's model
+         *     (K-9). The shapes of that version passed before it was recorded.
+         */
+        InstanceDataSet: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            output_kind: "instance_data";
+            /** Document */
+            document: string;
+            /** Model */
+            model: string;
+            /** Statements */
+            statements: components["schemas"]["InstanceStatement"][];
+        };
+        /**
+         * InstanceEvidence
+         * @description The exact span that says a statement: half-open code-point offsets, as for annotations.
+         */
+        InstanceEvidence: {
+            /** Segment */
+            segment: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Quote */
+            quote: string;
+        };
+        /**
+         * InstanceStatement
+         * @description One statement of instance data: the triples the agent wrote (canonical N-Triples
+         *     lines, individuals as `urn:dmw:entity:<local name>`), the spans that say them, and a
+         *     note. A statement without evidence cannot be recorded (K-9).
+         */
+        InstanceStatement: {
+            /** Triples */
+            triples: string[];
+            /** Evidence */
+            evidence: components["schemas"]["InstanceEvidence"][];
+            /** Note */
+            note: string;
+        };
+        /**
+         * InstanceStatementBody
+         * @description One statement of instance data: what it says, and the spans that say it (K-9).
+         */
+        InstanceStatementBody: {
+            /** Number */
+            number: number;
+            /** Iri */
+            iri: string;
+            /** Note */
+            note: string;
+            /**
+             * Triples
+             * @description N-Triples lines with the individuals' stable IRIs.
+             */
+            triples: string[];
+            /** Evidence */
+            evidence: components["schemas"]["dmw__api__routes__data__bodies__EvidenceBody"][];
         };
         /** IntegerParameter */
         IntegerParameter: {
@@ -7398,12 +7507,12 @@ export interface components {
          * @enum {string}
          */
         OriginKind: "person" | "agent";
-        OutputContract: components["schemas"]["TextOutput"] | components["schemas"]["AnnotationsOutput"] | components["schemas"]["ChangeSetOutput"];
+        OutputContract: components["schemas"]["TextOutput"] | components["schemas"]["AnnotationsOutput"] | components["schemas"]["InstanceDataOutput"] | components["schemas"]["ChangeSetOutput"];
         /**
          * OutputKind
          * @enum {string}
          */
-        OutputKind: "text" | "annotations" | "change_set";
+        OutputKind: "text" | "annotations" | "instance_data" | "change_set";
         /**
          * OverrideRouteKind
          * @enum {string}
@@ -8210,6 +8319,20 @@ export interface components {
             };
         };
         /**
+         * RecordedEvidence
+         * @description The span that says a statement of instance data (K-9).
+         */
+        RecordedEvidence: {
+            /** Segment */
+            segment: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Quote */
+            quote: string;
+        };
+        /**
          * RecordedIdentifiers
          * @description The recording server's own IDs that its entries hold.
          */
@@ -8267,6 +8390,19 @@ export interface components {
              * @description `None` keeps the agent's default model.
              */
             requested_model: string | null;
+        };
+        /**
+         * RecordedStatement
+         * @description One statement of instance data: canonical N-Triples lines whose individuals are
+         *     `urn:dmw:entity:<local name>`, the spans that say them, and a note.
+         */
+        RecordedStatement: {
+            /** Triples */
+            triples: string[];
+            /** Evidence */
+            evidence: components["schemas"]["RecordedEvidence"][];
+            /** Note */
+            note: string;
         };
         /**
          * RecordedThread
@@ -9541,7 +9677,7 @@ export interface components {
             /** Description */
             description?: string | null;
         };
-        StructuredOutput: components["schemas"]["AnnotationSet"] | components["schemas"]["ChangeSetResult"] | components["schemas"]["ToolValueOutput"];
+        StructuredOutput: components["schemas"]["AnnotationSet"] | components["schemas"]["InstanceDataSet"] | components["schemas"]["ChangeSetResult"] | components["schemas"]["ToolValueOutput"];
         /**
          * SubWorkflowUse
          * @description Runs every step of a pinned Workflow version, in its place. Its steps take their
@@ -9629,7 +9765,7 @@ export interface components {
             target: string;
             scores: components["schemas"]["ScoresBody"];
             /** Evidence */
-            evidence: components["schemas"]["EvidenceBody"][];
+            evidence: components["schemas"]["dmw__api__routes__content__curation_bodies__EvidenceBody"][];
             /** Sources */
             sources: components["schemas"]["SourceBody"][];
             state: components["schemas"]["CandidateState"];
@@ -11051,7 +11187,7 @@ export interface components {
          * ValueKind
          * @enum {string}
          */
-        ValueKind: "text" | "choice" | "annotations" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import";
+        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import";
         VariableName: string;
         /**
          * VersionBump
@@ -11235,6 +11371,25 @@ export interface components {
             kind: "workspace_file";
             /** Suffixes */
             suffixes: string[];
+        };
+        /** EvidenceBody */
+        dmw__api__routes__content__curation_bodies__EvidenceBody: {
+            kind: components["schemas"]["EvidenceKind"];
+            /** Text */
+            text: string;
+        };
+        /** EvidenceBody */
+        dmw__api__routes__data__bodies__EvidenceBody: {
+            /** Segment */
+            segment: string;
+            /** Segment Iri */
+            segment_iri: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Quote */
+            quote: string;
         };
     };
     responses: never;

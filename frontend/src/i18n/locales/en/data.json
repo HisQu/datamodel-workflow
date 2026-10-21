@@ -71,8 +71,13 @@
   "extraction": {
     "copyIri": "Copy the result's IRI",
     "generatedWhen": "{{generation}}, {{time}}",
+    "instanceHint": "Each statement shows the passage of the source that says it. Individuals keep their IRI when a reviewer edits the result.",
+    "instanceStatements_one": "{{count}} statement of instance data",
+    "instanceStatements_other": "{{count}} statements of instance data",
     "openThread": "Open in the Thread",
     "pickStatement": "Pick a statement to see where it comes from.",
+    "saysTriples": "What it says",
+    "showTriples": "Technical details: the triples",
     "statements_one": "{{count}} extracted statement",
     "statements_other": "{{count}} extracted statements",
     "title": "Extraction result"

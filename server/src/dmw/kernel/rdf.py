@@ -56,11 +56,12 @@ class Iri:
 
 @dataclass(frozen=True, slots=True, order=True)
 class Literal:
-    """A literal with its lexical form and datatype; `None` is `xsd:string`. Knowledge data
-    writes no language tags: it holds no text of its own about the world."""
+    """A literal with its lexical form and datatype; `None` is `xsd:string`. Only instance
+    data (K-9) carries a language tag: its datatype is then `rdf:langString`, left as `None`."""
 
     lexical: str
     datatype: Iri | None = None
+    language: str | None = None
 
 
 type Term = Iri | Literal
@@ -79,8 +80,10 @@ def term_text(term: Term) -> str:
     match term:
         case Iri(value=value):
             return f"<{value}>"
-        case Literal(lexical=lexical, datatype=datatype):
+        case Literal(lexical=lexical, datatype=datatype, language=language):
             quoted = f'"{_escaped(lexical)}"'
+            if language is not None:
+                return f"{quoted}@{language}"
             if datatype is None or datatype.value == XSD_STRING:
                 return quoted
             return f"{quoted}^^<{datatype.value}>"

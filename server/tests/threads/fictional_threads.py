@@ -220,6 +220,16 @@ def annotation_step(
     )
 
 
+def instance_data_step(prompt: str, label_list_item: str) -> StepContent:
+    """The extraction step: one invented entry, an ABox against the project's model (K-9)."""
+    step = annotation_step(prompt, label_list_item, required=False).model_dump(mode="json")
+    definition = step["definition"]
+    definition["tools"]["dmw"] = ["read_source_text", "submit_instance_data"]
+    definition["output"] = {"kind": "instance_data", "required": False}
+    definition["name"] = "Extract instance data from the entry"
+    return StepContent.model_validate(step)
+
+
 def one_step_workflow(step: str, *, start: str) -> WorkflowContent:
     return WorkflowContent.model_validate(
         {

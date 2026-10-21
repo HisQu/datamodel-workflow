@@ -14,6 +14,7 @@ import ResearchSpaceLink from "../ResearchSpaceLink";
 import ProvenancePanel from "../provenance/ProvenancePanel";
 import CurationActions from "./CurationActions";
 import CurationStateBadge from "./CurationStateBadge";
+import InstanceStatements from "./InstanceStatements";
 
 /**
  * `/data/extractions/<thread>/<entry>`: one extraction result. Its statements are listed
@@ -37,6 +38,15 @@ export default function ExtractionPage() {
   }
   const extraction = decided?.source === source ? decided : state.value;
   const statement = extraction.statements.find((candidate) => candidate.number === picked) ?? extraction.statements[0];
+  if (extraction.instanceStatements.length > 0) {
+    return (
+      <div className="mx-auto max-w-6xl space-y-4 py-4">
+        <ExtractionHeader extraction={extraction} />
+        <InstanceStatements statements={extraction.instanceStatements} />
+        <CurationActions extraction={extraction} onDecided={setDecided} />
+      </div>
+    );
+  }
   return (
     <div className="mx-auto max-w-6xl space-y-4 py-4">
       <ExtractionHeader extraction={extraction} />

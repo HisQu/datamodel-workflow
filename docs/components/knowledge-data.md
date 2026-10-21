@@ -284,6 +284,45 @@ Statements a target added outside DMW's graphs are listed, never merged. Nothing
 blocks this: results are keyed by origin, receipts keep per-graph digests, and the
 generation union has room for a third kind.
 
+### K-9 · Instance data: a second kind of extraction result (M3-4, Q-113, Q-118)
+
+An extraction step may ask for **instance data** instead of annotations: an ABox about the
+subject document, written against the model version the Thread is pinned to
+(`output.kind = instance_data`, tool `submit_instance_data`). It is built provisionally for
+the decision rights below, awaiting acceptance.
+
+- **Submission.** `statements`: each is a Turtle fragment and 1 to 10 evidence spans
+  (`segment_path`, `quote`, `occurrence`; the server finds the code-point span as for
+  annotations, W-6). Individuals are `entity:<local name>`, with `entity:` bound by the server
+  to `urn:dmw:entity:`; blank nodes are refused. Nothing is recorded unless **all** of it is
+  valid, and every problem is listed with its statement index (`output_invalid`).
+- **ABox only.** Every subject is an `entity:` individual; every predicate is a property of
+  the bound model (or `rdfs:label`, `rdfs:comment`); every `rdf:type` names a class of the
+  bound model. Declaring or changing a class, property, shape or W3C-vocabulary term is
+  refused, and so is a term the model lacks: gaps go to a later build-out run (W-5).
+- **Shapes gate.** When the terms pass, the shapes of the model version (and its pinned
+  libraries) run on the instance graph. A violation refuses the submission, so the agent
+  fixes it in the same paid turn. A result is therefore never recorded with a violation.
+- **Graph.** The assertion graph holds the ABox itself (`<individual> a <class> …`), so a
+  viewer needs no DMW vocabulary. Each statement *k* is an `oa:Annotation` and the
+  mapping's assertion class, with one target per evidence span (position and quote selectors
+  on the segment version, as in K-3) and one `rdf:Statement` per triple
+  (`…/statements/k/triples/j`, `dcterms:isPartOf` the statement). Every triple therefore
+  traces to an exact span (NFR-3) and no blank node is used. The provenance graph is that of
+  K-3, with the model version in the place of the label list.
+- **Stable IRIs, no matching (Q-118).** `entity:ada` becomes
+  `{base}/extractions/{thread}/{entry}/entities/ada`, under the **lineage root**: the first
+  result of a chain of revisions. A participant's edit of the result (a `review_output`
+  step) keeps the IRIs by recording `entity_root` in its facts. Nothing unifies individuals
+  across entries or vitae; interpretation is a later layer (Q-118).
+- **Who decides.** Annotation results are decided by curators of the label list. Instance
+  data has none; the curators of the **step item** that produced it decide (built
+  provisionally, awaiting acceptance; Q-75 stays open).
+- **Review.** `GET /knowledge-data/extractions/{t}/{n}` returns `instance_statements` (the
+  triples with the stable IRIs and the evidence). The web app's extraction page lists them:
+  what each says, the passage that says it, the triples on request. The fuller ABox view
+  (abox-view.md) reuses this body.
+
 ## States and lifecycle
 
 ```mermaid
@@ -421,6 +460,19 @@ against real QLever and NRESE).
   installed, Q-79) and written as files for a QLever index; the downloaded file, loaded
   into a fresh store, answered a SPARQL query joining each quote to its segment version,
   model, Thread entry and curator.
+
+## As built in M3-4 (2026-10-21)
+
+Instance data, K-9. Server: `content/services/instance_data.py` (the term and shapes gate,
+module B), `threads/service/instance_data_submission.py` and `span_anchoring.py` (evidence),
+the MCP tool `submit_instance_data`, `ValueKind.INSTANCE_DATA`, `InstanceDataOutput` in step
+definitions, `data/knowledge/graphs/instance_assertions.py` and `ntriples.py` (graph),
+`ExtractionFacts.instance_data`. The kernel `Literal` gained an optional language tag, which
+only instance data uses. Departures from the plan: the evidence pattern is DMW's own
+(Web Annotation targets, K-3), because M3-12 wrote no FCO factoid pattern down; mapping an
+extraction to FCO's `Factoid`/source pattern is a later mapping version. Tests:
+`tests/content/test_instance_data_check.py`, `tests/data/knowledge/test_instance_data_graphs.py`,
+`tests/api/test_instance_data_routes.py` (MongoDB; Thread, MCP, record, route, IRI).
 
 ## Carry-over
 

@@ -3315,6 +3315,7 @@ export const connectorToServerSchema: object = {
         "text",
         "choice",
         "annotations",
+        "instance_data",
         "change_set",
         "text_units",
         "item",

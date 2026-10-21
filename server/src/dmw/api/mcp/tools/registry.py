@@ -16,7 +16,12 @@ from dmw.api.mcp.tools.model import (
     ReadOntologySlice,
     SearchOntologyTerms,
 )
-from dmw.api.mcp.tools.outputs import ProposeChangeSet, RunChecks, SubmitAnnotations
+from dmw.api.mcp.tools.outputs import (
+    ProposeChangeSet,
+    RunChecks,
+    SubmitAnnotations,
+    SubmitInstanceData,
+)
 from dmw.api.mcp.tools.process_discovery import FindProcessItems, ItemUsages, ReadProcessGraph
 from dmw.api.mcp.tools.process_items import (
     ListProcessItems,
@@ -72,6 +77,7 @@ MCP_TOOLS: Final[Mapping[str, McpTool]] = MappingProxyType(
             ReadChangeSet(),
             ResubmitChangeSet(),
             SubmitAnnotations(),
+            SubmitInstanceData(),
             ProposeTermCandidates(),
         )
     }

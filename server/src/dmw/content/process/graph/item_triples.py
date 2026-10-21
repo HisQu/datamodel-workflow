@@ -36,6 +36,7 @@ from dmw.content.process.steps import (
     AnnotationsOutput,
     ChangeSetOutput,
     HumanStepDefinition,
+    InstanceDataOutput,
     StepContent,
 )
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
@@ -382,6 +383,8 @@ def _proposals(triples: _Triples, subject: Iri, output: OutputContract) -> None:
     if isinstance(output, ChangeSetOutput):
         for kind in output.allowed_item_kinds:
             triples.add(subject, DMWP.term("proposes"), KIND_CLASSES[kind])
+    elif isinstance(output, InstanceDataOutput):
+        triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
     elif isinstance(output, AnnotationsOutput):
         proposed = (
             KIND_CLASSES[ProjectItemKind.ARTIFACT]

@@ -14,7 +14,7 @@ from urllib.parse import quote, unquote
 from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
-from dmw.kernel.instance_iris import InstanceIris
+from dmw.kernel.instance_iris import LOCAL_ENTITY_NAME, InstanceIris
 from dmw.kernel.rdf import Iri
 from dmw.kernel.refs import (
     CollectionVersionRef,
@@ -27,7 +27,16 @@ from dmw.kernel.refs import (
 TERMS_PATH: Final = "terms"
 DEFAULT_MODEL_SEGMENT: Final = "default"
 type ExtractionPart = Literal[
-    "graph", "provenance", "review", "annotation", "target", "position", "quote"
+    "graph",
+    "provenance",
+    "review",
+    "annotation",
+    "target",
+    "position",
+    "quote",
+    "statement",
+    "statement_triple",
+    "entity",
 ]
 
 
@@ -41,7 +50,10 @@ class ExtractionIri:
     source: ThreadEntryRef
     part: ExtractionPart
     annotation: int | None
-    """Which annotation, counting from 1, for the parts inside the assertion graph."""
+    """Which annotation or statement, counting from 1, for the parts inside the assertion
+    graph."""
+    inner: str | None = None
+    """For a statement's parts: the evidence or triple number, or the entity's local name."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +144,16 @@ class KnowledgeIris(InstanceIris):
 
     def quote_selector(self, source: ThreadEntryRef, number: int) -> Iri:
         return self.target(source, number).child("quote")
+
+    def statement(self, source: ThreadEntryRef, number: int) -> Iri:
+        """A statement of instance data (K-9)."""
+        return self.extraction(source).child("statements", str(number))
+
+    def statement_target(self, source: ThreadEntryRef, number: int, evidence: int) -> Iri:
+        return self.statement(source, number).child("targets", str(evidence))
+
+    def statement_triple(self, source: ThreadEntryRef, number: int, index: int) -> Iri:
+        return self.statement(source, number).child("triples", str(index))
 
     def dataset(self, dataset_id: DatasetId) -> Iri:
         return self._base.child("datasets", str(dataset_id))
@@ -233,7 +255,9 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
             return None
 
 
-def _extraction(source: ThreadEntryRef, rest: tuple[str, ...]) -> ExtractionIri | None:
+def _extraction(  # noqa: PLR0911 - one return per IRI form
+    source: ThreadEntryRef, rest: tuple[str, ...]
+) -> ExtractionIri | None:
     match rest:
         case ():
             return ExtractionIri(source, "graph", None)
@@ -244,6 +268,25 @@ def _extraction(source: ThreadEntryRef, rest: tuple[str, ...]) -> ExtractionIri 
         case ("annotations", number, *inner) if number.isdecimal() and int(number) >= 1:
             part = _ANNOTATION_PARTS.get(tuple(inner))
             return ExtractionIri(source, part, int(number)) if part is not None else None
+        case ("statements", number, *inner) if number.isdecimal() and int(number) >= 1:
+            return _statement_part(source, int(number), tuple(inner))
+        case ("entities", local) if LOCAL_ENTITY_NAME.match(local):
+            return ExtractionIri(source, "entity", None, local)
+        case _:
+            return None
+
+
+def _statement_part(
+    source: ThreadEntryRef, number: int, rest: tuple[str, ...]
+) -> ExtractionIri | None:
+    match rest:
+        case ():
+            return ExtractionIri(source, "statement", number)
+        case ("triples", index) if index.isdecimal() and int(index) >= 1:
+            return ExtractionIri(source, "statement_triple", number, index)
+        case ("targets", index, *inner) if index.isdecimal() and int(index) >= 1:
+            part = _ANNOTATION_PARTS.get(("target", *inner))
+            return ExtractionIri(source, part, number, index) if part is not None else None
         case _:
             return None
 

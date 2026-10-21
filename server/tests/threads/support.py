@@ -40,7 +40,7 @@ from dmw.kernel.ids import (
     UserId,
     generate_uuid7,
 )
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads import (
     AgentRoute,
     AnsweringPolicy,
@@ -219,6 +219,16 @@ class FakeKnowledgeIntake:
                 decisions=(),
             ),
             created=True,
+        )
+
+    async def view(self, source: ThreadEntryRef) -> ExtractionRecord:
+        for facts in self.recorded:
+            if facts.source == source:
+                return (await self.record(facts)).record
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "No extraction result.",
+            details={"resource_kind": "extraction"},
         )
 
 

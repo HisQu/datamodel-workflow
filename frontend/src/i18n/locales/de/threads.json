@@ -313,6 +313,8 @@
     "annotations_one": "{{count}} Annotation von {{document}} mit Labels {{labels}}",
     "annotations_other": "{{count}} Annotationen von {{document}} mit Labels {{labels}}",
     "changeSetProposed": "Proposed a change set.",
+    "instanceData_one": "{{count}} Aussage der Instanzdaten zu {{document}} nach dem Modell {{model}}",
+    "instanceData_other": "{{count}} Aussagen der Instanzdaten zu {{document}} nach dem Modell {{model}}",
     "openReview": "Review öffnen",
     "stepResult": "{{step}}: result",
     "title": "Ergebnis des Schritts"
@@ -466,6 +468,7 @@
       "choice": "Auswahl",
       "corpus_import": "Korpusimport",
       "derived": "Abgeleitete Daten",
+      "instance_data": "Instanzdaten",
       "item": "Element",
       "item_refs": "Elementreferenzen",
       "term_cards": "Begriffskarten",

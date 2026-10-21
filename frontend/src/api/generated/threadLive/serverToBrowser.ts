@@ -240,7 +240,7 @@ export type AgentSessionMode = "continue" | "fresh" | "isolated";
 export type Key = string;
 export type TimeoutSeconds = number;
 export type MaximumToolRounds = number;
-export type OutputKind = "text" | "annotations" | "change_set";
+export type OutputKind = "text" | "annotations" | "instance_data" | "change_set";
 export type Required = boolean;
 /**
  * For annotations: the label list version the step's placeholder resolved to.
@@ -335,7 +335,7 @@ export type DurationMilliseconds = number;
 export type Kind13 = "step_output";
 export type TurnId3 = string;
 export type Part = string;
-export type StructuredOutput = AnnotationSet | ChangeSetResult | ToolValueOutput;
+export type StructuredOutput = AnnotationSet | InstanceDataSet | ChangeSetResult | ToolValueOutput;
 export type OutputKind1 = "annotations";
 export type Document1 = string;
 export type LabelList1 = string;
@@ -346,7 +346,24 @@ export type Quote = string;
 export type Label = string;
 export type Note = string;
 export type Annotations = Annotation[];
-export type OutputKind2 = "change_set";
+export type OutputKind2 = "instance_data";
+export type Document2 = string;
+export type Model = string;
+/**
+ * @minItems 1
+ */
+export type Triples = [string, ...string[]];
+/**
+ * @minItems 1
+ */
+export type Evidence1 = [InstanceEvidence, ...InstanceEvidence[]];
+export type Segment1 = string;
+export type Start1 = number;
+export type End1 = number;
+export type Quote1 = string;
+export type Note1 = string;
+export type Statements = InstanceStatement[];
+export type OutputKind3 = "change_set";
 export type ChangeSetId = string;
 export type Head = string;
 /**
@@ -354,7 +371,7 @@ export type Head = string;
  * corpus import, Q-30), which is reviewed on its own page.
  */
 export type Collection = "project_content" | "corpus";
-export type OutputKind3 = "value";
+export type OutputKind4 = "value";
 /**
  * This interface was referenced by `Outputs`'s JSON-Schema definition
  * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
@@ -363,6 +380,7 @@ export type ValueKind =
   | "text"
   | "choice"
   | "annotations"
+  | "instance_data"
   | "change_set"
   | "text_units"
   | "item"
@@ -1078,8 +1096,37 @@ export interface Annotation {
   label: Label;
   note: Note;
 }
-export interface ChangeSetResult {
+/**
+ * Instance data of one document version against one version of the project's model
+ * (K-9). The shapes of that version passed before it was recorded.
+ */
+export interface InstanceDataSet {
   output_kind: OutputKind2;
+  document: Document2;
+  model: Model;
+  statements: Statements;
+}
+/**
+ * One statement of instance data: the triples the agent wrote (canonical N-Triples
+ * lines, individuals as `urn:dmw:entity:<local name>`), the spans that say them, and a
+ * note. A statement without evidence cannot be recorded (K-9).
+ */
+export interface InstanceStatement {
+  triples: Triples;
+  evidence: Evidence1;
+  note: Note1;
+}
+/**
+ * The exact span that says a statement: half-open code-point offsets, as for annotations.
+ */
+export interface InstanceEvidence {
+  segment: Segment1;
+  start: Start1;
+  end: End1;
+  quote: Quote1;
+}
+export interface ChangeSetResult {
+  output_kind: OutputKind3;
   change_set_id: ChangeSetId;
   head: Head;
   collection?: Collection;
@@ -1088,7 +1135,7 @@ export interface ChangeSetResult {
  * One output of a tool run, inline (processes.md P-7).
  */
 export interface ToolValueOutput {
-  output_kind: OutputKind3;
+  output_kind: OutputKind4;
   value_kind: ValueKind;
   value: JsonValue;
   digest: Digest;

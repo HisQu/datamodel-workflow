@@ -31,6 +31,7 @@ from dmw.data.knowledge.graphs.identifiers import (
     TermsIri,
     ThreadIri,
 )
+from dmw.data.knowledge.graphs.instance_assertions import named_triples
 from dmw.data.knowledge.graphs.mapping import ProvenanceMapping, load_provenance_mapping
 from dmw.data.knowledge.graphs.packages import PackageFormat
 from dmw.data.knowledge.model.curation import (
@@ -52,10 +53,13 @@ from dmw.data.knowledge.model.facts import (
     AgentGeneration,
     ExtractionFacts,
     HumanGeneration,
+    InstanceDataFacts,
     LabelFacts,
     RecordedAgent,
     RecordedAnnotation,
+    RecordedEvidence,
     RecordedRoute,
+    RecordedStatement,
 )
 from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId, ExportId
 from dmw.data.knowledge.module import KnowledgeData
@@ -94,6 +98,7 @@ __all__ = [
     "GraphDigests",
     "GraphReceipt",
     "HumanGeneration",
+    "InstanceDataFacts",
     "ItemVersionIri",
     "KnowledgeData",
     "KnowledgeIris",
@@ -105,13 +110,16 @@ __all__ = [
     "ProvenanceMapping",
     "RecordedAgent",
     "RecordedAnnotation",
+    "RecordedEvidence",
     "RecordedExtraction",
     "RecordedRoute",
+    "RecordedStatement",
     "ResolvedIri",
     "SolutionTable",
     "TermsIri",
     "ThreadIri",
     "build_check_engine",
     "load_provenance_mapping",
+    "named_triples",
     "open_data_module",
 ]

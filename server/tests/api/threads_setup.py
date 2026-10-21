@@ -19,6 +19,7 @@ from tests.threads.fictional_threads import (
     LABELS,
     annotation_step,
     capability_report,
+    instance_data_step,
     one_step_workflow,
 )
 
@@ -29,6 +30,8 @@ if TYPE_CHECKING:
     from httpx2 import Response
     from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
+
+    from dmw.content import OntologyModuleContent, ShapesContent
 
 SERVER_ORIGIN: Final = "https://dmw.example.invalid"
 EMAIL: Final = "ada.fictional@example.invalid"
@@ -144,8 +147,12 @@ def receive_until(session: WebSocketTestSession, message_type: str) -> dict[str,
 
 
 def build_api_world(
-    client: TestClient, *, annotation_destination: str = "knowledge_data"
+    client: TestClient,
+    *,
+    annotation_destination: str = "knowledge_data",
+    model: tuple[OntologyModuleContent | ShapesContent, ...] | None = None,
 ) -> ApiWorld:
+    """`model` (ontology modules and shapes) makes the step an instance-data extraction."""
     _ok(
         client.post(
             "/api/accounts/first-administrator",
@@ -215,6 +222,10 @@ def build_api_world(
                 "edits": [
                     {"operation": "create", "content": ANNOTATION_PROMPT.model_dump(mode="json")},
                     {"operation": "create", "content": LABELS.model_dump(mode="json")},
+                    *(
+                        {"operation": "create", "content": item.model_dump(mode="json")}
+                        for item in model or ()
+                    ),
                 ],
             },
             headers=headers,
@@ -224,11 +235,15 @@ def build_api_world(
     change_set = view["change_set"]
     assert isinstance(change_set, dict)
     change_set_id = str(change_set["change_set_id"])
-    step = annotation_step(
-        _new(view, "prompt"),
-        _new(view, "label_list").split("@")[0],
-        required=False,
-        destination=annotation_destination,
+    step = (
+        annotation_step(
+            _new(view, "prompt"),
+            _new(view, "label_list").split("@")[0],
+            required=False,
+            destination=annotation_destination,
+        )
+        if model is None
+        else instance_data_step(_new(view, "prompt"), _new(view, "label_list").split("@")[0])
     )
     view = _ok(
         client.post(

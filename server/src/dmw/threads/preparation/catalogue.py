@@ -98,6 +98,12 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
                 writes=True,
             ),
             CatalogueTool(
+                "submit_instance_data",
+                submits=ValueKind.INSTANCE_DATA,
+                resource=ToolResource.STEP_OUTPUT,
+                writes=True,
+            ),
+            CatalogueTool(
                 "propose_term_candidates",
                 submits=None,
                 resource=ToolResource.CHANGE_SETS,

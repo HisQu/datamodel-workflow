@@ -29,6 +29,7 @@ export type {
   HostingChangedPayload,
   HumanInputPayload,
   HumanStepRequestedPayload,
+  InstanceDataSet,
   ListedOpenTurn,
   LiveErrorMessage,
   LocalToolCall,

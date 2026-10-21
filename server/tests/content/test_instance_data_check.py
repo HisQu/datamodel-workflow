@@ -1,0 +1,115 @@
+"""The gate of instance data (knowledge-data.md K-9): the statements use only the bound
+model's terms and name their individuals `entity:<local>`, and the model's shapes pass
+before anything is recorded. Fictional model only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content import CreateItem, OntologyModuleContent, ShapesContent
+from dmw.kernel.checks import InferenceMode
+from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.refs import CollectionVersionRef
+from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
+
+if TYPE_CHECKING:
+    from dmw.content import ContentModule
+
+EX: Final = FICTIONAL_NAMESPACE
+MODEL: Final = (
+    PREFIXES
+    + """
+ex:Person a owl:Class ; rdfs:label "Person"@en .
+ex:Monastery a owl:Class ; rdfs:label "Monastery"@en .
+ex:livesIn a owl:ObjectProperty ; rdfs:domain ex:Person ; rdfs:range ex:Monastery .
+ex:name a owl:DatatypeProperty ; rdfs:domain ex:Person .
+"""
+)
+SHAPES: Final = (
+    PREFIXES
+    + """
+ex:PersonShape a sh:NodeShape ;
+    sh:targetClass ex:Person ;
+    sh:property [ sh:path ex:name ; sh:minCount 1 ; sh:message "A person needs a name." ] .
+"""
+)
+PREFIX_LINES: Final = (
+    f"@prefix ex: <{EX}> .\n"
+    "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+    "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+)
+
+pytestmark = pytest.mark.asyncio
+
+
+async def _model(content_module: ContentModule) -> CollectionVersionRef:
+    view = await content_module.project_change_sets.propose_change_set(
+        project_id=ProjectId.generate(),
+        title="Add the fictional model",
+        edits=[
+            CreateItem(OntologyModuleContent(kind="ontology_module", name="Core", turtle=MODEL)),
+            CreateItem(
+                ShapesContent(
+                    kind="shapes",
+                    name="Persons have names",
+                    turtle=SHAPES,
+                    inference=InferenceMode.NONE,
+                )
+            ),
+        ],
+        actor=UserId.generate(),
+    )
+    return CollectionVersionRef(collection_id=view.record.collection_id, commit=view.diff.head)
+
+
+async def _check(
+    content_module: ContentModule, *statements: str
+) -> tuple[tuple[tuple[str, ...], ...], list[str]]:
+    version = await _model(content_module)
+    checked = await content_module.instance_data.check(
+        version, prefixes=PREFIX_LINES, statements=statements
+    )
+    return checked.statements, [problem.reason for problem in checked.problems]
+
+
+async def test_individuals_of_the_models_terms_pass_the_gate(
+    content_module: ContentModule,
+) -> None:
+    statements, problems = await _check(
+        content_module,
+        'entity:ada a ex:Person ; ex:name "Ada" .',
+        "entity:ada ex:livesIn entity:fictiabbey . entity:fictiabbey a ex:Monastery .",
+    )
+
+    assert problems == []
+    assert len(statements[0]) == 2  # canonical N-Triples lines, sorted
+    assert all(line.endswith(" .") for line in statements[1])
+    assert "<urn:dmw:entity:fictiabbey>" in "".join(statements[1])
+
+
+async def test_the_shapes_gate_a_person_without_a_name(content_module: ContentModule) -> None:
+    _, problems = await _check(content_module, "entity:nameless a ex:Person .")
+
+    assert any("A person needs a name." in problem for problem in problems)
+
+
+@pytest.mark.parametrize(
+    ("statement", "reason"),
+    [
+        ("_:b a ex:Person .", "Blank nodes are not allowed"),
+        ("ex:Person a ex:Monastery .", "not an individual of this extraction"),
+        ('entity:x ex:invented "y" .', "no property of the bound model"),
+        ("entity:x a ex:Invented .", "no class of the bound model"),
+        ("entity:x a owl:Class .", "no class of the bound model"),
+        ("entity:x ex:livesIn rdfs:Class .", "W3C vocabulary"),
+        ("entity:x a ex:Person", "The Turtle is invalid"),
+    ],
+)
+async def test_extraction_may_not_declare_or_invent_model_terms(
+    content_module: ContentModule, statement: str, reason: str
+) -> None:
+    _, problems = await _check(content_module, statement)
+
+    assert any(reason in problem for problem in problems), problems

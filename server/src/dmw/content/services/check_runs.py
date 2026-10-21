@@ -87,14 +87,14 @@ async def run_checks_at(
         model_request = check_request_for(
             store,
             commit,
-            library_checks=_library_checks(context, libraries, CheckedGraph.MODEL),
+            library_checks=library_checks(context, libraries, CheckedGraph.MODEL),
             context_graphs=model_context_graphs(
                 context, version, None if change is None else change.base
             ),
         )
         if change is None or not wants_process_checks:
             return model_request, None, pins
-        checks = checks_for(store, commit, CheckedGraph.PROCESS) + _library_checks(
+        checks = checks_for(store, commit, CheckedGraph.PROCESS) + library_checks(
             context, libraries, CheckedGraph.PROCESS
         )
         if not checks:
@@ -131,7 +131,7 @@ async def run_checks_at(
     return run
 
 
-def _library_checks(
+def library_checks(
     context: ContentContext, libraries: Sequence[LibraryVersion], graph: CheckedGraph
 ) -> GraphChecks:
     """Every pinned library's checks of `graph`, nearest library first (PG-5)."""

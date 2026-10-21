@@ -17,6 +17,7 @@ export const VALUE_KINDS = enumMembers<ValueKind>({
   text: true,
   choice: true,
   annotations: true,
+  instance_data: true,
   change_set: true,
   text_units: true,
   item: true,

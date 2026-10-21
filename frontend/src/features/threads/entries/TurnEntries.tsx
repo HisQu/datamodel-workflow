@@ -16,6 +16,7 @@ import { classNames } from "../../../ui/styles/classNames";
 import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
 import AnnotationOutput from "./AnnotationOutput";
+import InstanceDataOutput from "./InstanceDataOutput";
 import type { TurnStep } from "./logBlocks";
 import { recordedProblemError } from "./recordedProblems";
 import { ToolValueBody } from "./ToolTurnEntries";
@@ -158,6 +159,9 @@ export function StepOutputBody({ payload }: { payload: StepOutputPayload }) {
         <CopyReference value={`${output.change_set_id}@${output.head}`} />
       </p>
     );
+  }
+  if (output.output_kind === "instance_data") {
+    return <InstanceDataOutput output={output} />;
   }
   return <AnnotationOutput output={output} />;
 }

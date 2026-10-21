@@ -244,6 +244,7 @@ from dmw.content.process.steps import (
     ChoiceResponse,
     CompactionMethod,
     HumanStepDefinition,
+    InstanceDataOutput,
     OutputPartName,
     ReviewOutputResponse,
     SessionMode,
@@ -385,6 +386,11 @@ from dmw.content.services.corpus_change_sets import (
     CorpusSegmentPage,
 )
 from dmw.content.services.discussions import DiscussionService, review_subjects
+from dmw.content.services.instance_data import (
+    CheckedInstanceData,
+    InstanceDataService,
+    InstanceProblem,
+)
 from dmw.content.services.item_usage import ItemUsageReport, ItemUsageService, ItemVersionOrigin
 from dmw.content.services.item_usage_reads import ItemRead, ItemReader, ItemReadKind
 from dmw.content.services.module import (
@@ -503,6 +509,7 @@ __all__ = [
     "ChangeSetView",
     "CheckRun",
     "CheckRunId",
+    "CheckedInstanceData",
     "ChoiceResponse",
     "CollectionKind",
     "CollectionRecord",
@@ -581,6 +588,9 @@ __all__ = [
     "InputSegment",
     "InputSlot",
     "InputSource",
+    "InstanceDataOutput",
+    "InstanceDataService",
+    "InstanceProblem",
     "IntersectionScope",
     "Issue",
     "IssueEvent",

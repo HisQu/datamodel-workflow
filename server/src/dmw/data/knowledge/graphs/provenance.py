@@ -18,7 +18,7 @@ from dmw.data.knowledge.model.facts import AgentGeneration, HumanGeneration
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import DCTERMS, PROV, RDF_TYPE, date_time_literal
-from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
@@ -49,10 +49,17 @@ class _ProvenanceWriter:
         source = facts.source
         extraction = iris.extraction(source)
         document = self.entity(iris.item_version(VersionRef.parse(facts.document)))
-        label_list = self.entity(iris.item_version(VersionRef.parse(facts.label_list)))
+        # What the data is read against: the label list, or the project's model version.
+        basis = self.entity(
+            iris.item_version(VersionRef.parse(facts.label_list))
+            if facts.label_list is not None
+            else iris.collection_version(
+                CollectionVersionRef.parse(facts.instance_data.model)  # type: ignore[union-attr]
+            )
+        )
         self.add(extraction, RDF_TYPE, PROV["Entity"])
         self.add(extraction, PROV["wasDerivedFrom"], document)
-        self.add(extraction, PROV["wasDerivedFrom"], label_list)
+        self.add(extraction, PROV["wasDerivedFrom"], basis)
         self.add(extraction, PROV["generatedAtTime"], date_time_literal(facts.recorded_at))
         self.add(extraction, DCTERMS["source"], iris.thread_entry(source))
         self.add(extraction, DCTERMS["isPartOf"], iris.project(ProjectId.parse(facts.project_id)))
@@ -65,7 +72,7 @@ class _ProvenanceWriter:
         self.add(extraction, PROV["wasGeneratedBy"], activity)
         self.add(activity, PROV["generated"], extraction)
         self.add(activity, PROV["used"], document)
-        self.add(activity, PROV["used"], label_list)
+        self.add(activity, PROV["used"], basis)
 
     def agent_turn(self, facts: ExtractionFacts, generation: AgentGeneration) -> Iri:
         iris = self._iris

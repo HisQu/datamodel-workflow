@@ -14,10 +14,13 @@ from dmw.data import (
     AgentGeneration,
     ExtractionFacts,
     HumanGeneration,
+    InstanceDataFacts,
     LabelFacts,
     RecordedAgent,
     RecordedAnnotation,
+    RecordedEvidence,
     RecordedRoute,
+    RecordedStatement,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId
@@ -30,6 +33,7 @@ from dmw.threads.domain.entries import (
 )
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
+    InstanceDataSet,
     StepOutputPayload,
     TurnFinishedPayload,
     TurnRequestedPayload,
@@ -45,21 +49,21 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class AgentOutput:
-    """A completed agent turn's final annotation set."""
+    """A completed agent turn's final annotation set or instance data."""
 
     finished: ThreadEntry
     output: ThreadEntry
-    annotations: AnnotationSet
+    annotations: AnnotationSet | InstanceDataSet
     turn_id: TurnId
 
 
 @dataclass(frozen=True, slots=True)
 class HumanOutput:
-    """A participant's confirmed or edited annotation set (W-11)."""
+    """A participant's confirmed or edited annotation set or instance data (W-11)."""
 
     entry: ThreadEntry
     request: ThreadEntry
-    annotations: AnnotationSet
+    annotations: AnnotationSet | InstanceDataSet
 
 
 type DataOutput = AgentOutput | HumanOutput
@@ -90,7 +94,9 @@ def data_output_at(  # noqa: PLR0911 - one return per entry kind
             )
             # Only the turn's final submission is its output (W-6).
             return output if output is not None and output.output.number == number else None
-        case HumanInputPayload(result=AnnotationSet() as annotations, answers_entry=answers):
+        case HumanInputPayload(
+            result=AnnotationSet() | InstanceDataSet() as annotations, answers_entry=answers
+        ):
             request = by_number.get(answers)
             if request is None or not isinstance(request.payload, HumanStepRequestedPayload):
                 return None
@@ -137,7 +143,7 @@ def agent_facts(
     provenance: TurnProvenance,
     *,
     project_id: str,
-    label_list: LabelListContent,
+    label_list: LabelListContent | None,
 ) -> ExtractionFacts:
     request = provenance.request
     requested = request.payload
@@ -148,15 +154,17 @@ def agent_facts(
         raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A turn's request or result is missing.")
     versions = requested.versions_used
     route = requested.route
+    content = _content(output.annotations, label_list, entity_root=None)
     return ExtractionFacts(
         project_id=project_id,
         thread_id=output.output.thread_id,
         output_entry=output.output.number,
         recorded_at=output.output.at,
-        document=output.annotations.document,
-        label_list=output.annotations.label_list,
-        annotations=_annotations(output.annotations),
-        labels=_labels(output.annotations, label_list),
+        document=content.document,
+        label_list=content.label_list,
+        annotations=content.annotations,
+        labels=content.labels,
+        instance_data=content.instance_data,
         generation=AgentGeneration(
             kind="agent_turn",
             turn_id=str(output.turn_id),
@@ -205,7 +213,8 @@ def human_facts(
     path: Sequence[ThreadEntry],
     *,
     project_id: str,
-    label_list: LabelListContent,
+    label_list: LabelListContent | None,
+    entity_root: str | None = None,
 ) -> ExtractionFacts:
     request = output.request.payload
     author = output.entry.author
@@ -213,30 +222,24 @@ def human_facts(
         raise DmwError(
             ErrorCode.THREAD_LOG_INVALID, "A human input names no step request or no person."
         )
-    reviewed_slot = request.response.get("input")
-    reviewed_number = next(
-        (item.from_entry for item in request.inputs if item.slot == reviewed_slot),
-        None,
-    )
-    reviewed = next((entry for entry in path if entry.number == reviewed_number), None)
+    content = _content(output.annotations, label_list, entity_root=entity_root)
     return ExtractionFacts(
         project_id=project_id,
         thread_id=output.entry.thread_id,
         output_entry=output.entry.number,
         recorded_at=output.entry.at,
-        document=output.annotations.document,
-        label_list=output.annotations.label_list,
-        annotations=_annotations(output.annotations),
-        labels=_labels(output.annotations, label_list),
+        document=content.document,
+        label_list=content.label_list,
+        annotations=content.annotations,
+        labels=content.labels,
+        instance_data=content.instance_data,
         generation=HumanGeneration(
             kind="human_review",
             step_request_entry=output.request.number,
             step_key=request.step_key,
             step=request.step,
             reviewer=author.user_id,
-            reviewed_output=(
-                f"{reviewed.thread_id}#{reviewed.number}" if reviewed is not None else None
-            ),
+            reviewed_output=reviewed_output_of(output, path),
         ),
     )
 
@@ -252,13 +255,83 @@ def _agent_output(
     if output is None or not isinstance(output.payload, StepOutputPayload):
         return None
     annotations = output.payload.output
-    if not isinstance(annotations, AnnotationSet):
+    if not isinstance(annotations, AnnotationSet | InstanceDataSet):
         return None
     return AgentOutput(
         finished=entry,
         output=output,
         annotations=annotations,
         turn_id=TurnId.parse(finished.turn_id),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class _Content:
+    """What the output itself contributes to the facts, whichever kind it is."""
+
+    document: str
+    label_list: str | None
+    annotations: tuple[RecordedAnnotation, ...]
+    labels: tuple[LabelFacts, ...]
+    instance_data: InstanceDataFacts | None
+
+
+def reviewed_output_of(output: HumanOutput, path: Sequence[ThreadEntry]) -> str | None:
+    """The output entry a review step showed, as `<thread>#<n>`."""
+    request = output.request.payload
+    if not isinstance(request, HumanStepRequestedPayload):
+        return None
+    reviewed_slot = request.response.get("input")
+    reviewed_number = next(
+        (item.from_entry for item in request.inputs if item.slot == reviewed_slot), None
+    )
+    reviewed = next((entry for entry in path if entry.number == reviewed_number), None)
+    return f"{reviewed.thread_id}#{reviewed.number}" if reviewed is not None else None
+
+
+def _content(
+    data: AnnotationSet | InstanceDataSet,
+    label_list: LabelListContent | None,
+    *,
+    entity_root: str | None,
+) -> _Content:
+    """The fields of the facts that depend on what kind of output it is."""
+    if isinstance(data, InstanceDataSet):
+        return _Content(
+            document=data.document,
+            label_list=None,
+            annotations=(),
+            labels=(),
+            instance_data=InstanceDataFacts(
+                model=data.model,
+                entity_root=entity_root,
+                statements=tuple(
+                    RecordedStatement(
+                        triples=statement.triples,
+                        evidence=tuple(
+                            RecordedEvidence(
+                                segment=span.segment,
+                                start=span.start,
+                                end=span.end,
+                                quote=span.quote,
+                            )
+                            for span in statement.evidence
+                        ),
+                        note=statement.note,
+                    )
+                    for statement in data.statements
+                ),
+            ),
+        )
+    if label_list is None:
+        message = "an annotation set needs its label list"
+        raise DmwError(ErrorCode.THREAD_LOG_INVALID, message)
+    return _Content(
+        document=data.document,
+        label_list=data.label_list,
+        annotations=_annotations(data),
+        labels=_labels(data, label_list),
+        instance_data=None,
     )
 
 

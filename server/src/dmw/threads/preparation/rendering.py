@@ -27,7 +27,7 @@ from dmw.content import (
     ValueKind,
 )
 from dmw.kernel.refs import SegmentPath, SegmentStep
-from dmw.threads.domain.turn_entries import ChangeSetResult, ToolValueOutput
+from dmw.threads.domain.turn_entries import ChangeSetResult, InstanceDataSet, ToolValueOutput
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -243,6 +243,16 @@ def structured_output_text(output: StructuredOutput) -> str:
         if isinstance(output.value, str):
             return output.value
         return json.dumps(output.value, ensure_ascii=False, indent=2, sort_keys=True)
+    if isinstance(output, InstanceDataSet):
+        lines = [f"Instance data about document {output.document} against model {output.model}:"]
+        for number, statement in enumerate(output.statements, start=1):
+            lines.append(f"Statement {number}:")
+            lines.extend(f"  {triple}" for triple in statement.triples)
+            lines.extend(
+                f'  evidence [{span.segment.partition("#")[2]}] "{span.quote}"'
+                for span in statement.evidence
+            )
+        return "\n".join(lines)
     lines = [f"Annotations of document {output.document} with label list {output.label_list}:"]
     for annotation in output.annotations:
         path = annotation.segment.partition("#")[2]
