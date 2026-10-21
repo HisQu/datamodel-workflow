@@ -90,7 +90,7 @@ class SubjectTextSelector(DefinitionModel):
 
     kind: Literal["subject_text"]
     version: SelectorVersion
-    scope: Literal["document"] | SegmentTypeScope
+    scope: Literal["document", "selection"] | SegmentTypeScope
     render: SubjectRendering
 
 

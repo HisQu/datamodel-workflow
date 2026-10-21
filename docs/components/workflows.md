@@ -995,6 +995,15 @@ It reuses the Thread runner and the batch runner; it adds no second runner.
   lies in one of them; provenance derives from each, and a release's source graphs include
   each.
 
+**As built: S-1 to S-4 (2026-10-21).** Thread starts validate the ordered selection
+against the bound corpus. Forks retain it. `subject_text@1` renders `scope: "selection"`
+with each entry's own heading and segment paths. Both submission tools check every
+anchor against the selection and record all anchored documents. Knowledge provenance
+and release source graphs include those documents. Empty selections and single-document
+results omit the new fields from stored records. The frontend has type compatibility
+changes only; choosing entries remains a later task. Fictional integration tests cover
+rendering, forks, refused anchors, provenance and release graphs.
+
 **The plan executor (FR-DATA-8, W-14).**
 
 - **E-1 Source.** A batch is made from a scope (as today) or from a reviewed, frozen

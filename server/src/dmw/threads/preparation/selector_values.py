@@ -39,6 +39,7 @@ from dmw.kernel.refs import CollectionVersionRef, SegmentPath, SegmentRef
 from dmw.threads.preparation.catalogue import SELECTOR_VALUE_KINDS
 from dmw.threads.preparation.few_shot_examples import FewShotExampleReader, example_units
 from dmw.threads.preparation.rendering import filtered_terms, text_unit
+from dmw.threads.preparation.selector_reads import SelectorReader
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -66,7 +67,7 @@ class SelectorValueReader:
         self._examples = FewShotExampleReader(content)
         self._source_inputs = source_inputs
 
-    async def render(
+    async def render(  # noqa: PLR0911 - one return per selector kind
         self, selector: Selector, bindings: ThreadBindings, subject: Subject | None
     ) -> RenderedValue:
         kind = SELECTOR_VALUE_KINDS.get((SelectorKind(selector.kind), selector.version))
@@ -89,6 +90,13 @@ class SelectorValueReader:
                 )
                 return RenderedValue(kind, frozen.model_dump(mode="json"), references)
             case SubjectTextSelector():
+                if selector.scope == "selection" and subject is not None:
+                    entries = await SelectorReader(self._content).selection(bindings)
+                    return RenderedValue(
+                        ValueKind.TEXT_UNITS,
+                        [text_unit(entry.reference, entry.text) for entry in entries],
+                        tuple(entry.reference for entry in entries),
+                    )
                 return _text_units(selector, subject)
             case LabelListSelector():
                 item = await self._content.process_items.item_value(version, selector.label_list)

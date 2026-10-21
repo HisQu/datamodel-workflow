@@ -48,7 +48,10 @@ class _ProvenanceWriter:
         iris = self._iris
         source = facts.source
         extraction = iris.extraction(source)
-        document = self.entity(iris.item_version(VersionRef.parse(facts.document)))
+        documents = [
+            self.entity(iris.item_version(VersionRef.parse(value)))
+            for value in facts.documents or (facts.document,)
+        ]
         # What the data is read against: the label list, or the project's model version.
         basis = self.entity(
             iris.item_version(VersionRef.parse(facts.label_list))
@@ -58,7 +61,8 @@ class _ProvenanceWriter:
             )
         )
         self.add(extraction, RDF_TYPE, PROV["Entity"])
-        self.add(extraction, PROV["wasDerivedFrom"], document)
+        for document in documents:
+            self.add(extraction, PROV["wasDerivedFrom"], document)
         self.add(extraction, PROV["wasDerivedFrom"], basis)
         self.add(extraction, PROV["generatedAtTime"], date_time_literal(facts.recorded_at))
         self.add(extraction, DCTERMS["source"], iris.thread_entry(source))
@@ -71,7 +75,8 @@ class _ProvenanceWriter:
                 activity = self.human_review(facts, generation)
         self.add(extraction, PROV["wasGeneratedBy"], activity)
         self.add(activity, PROV["generated"], extraction)
-        self.add(activity, PROV["used"], document)
+        for document in documents:
+            self.add(activity, PROV["used"], document)
         self.add(activity, PROV["used"], basis)
 
     def agent_turn(self, facts: ExtractionFacts, generation: AgentGeneration) -> Iri:

@@ -19,16 +19,22 @@ from dmw.data import (
     DatasetId,
     DatasetMetadata,
     ExportState,
+    ExtractionFacts,
+    InstanceDataFacts,
     ModelModule,
     PackageFormat,
+    RecordedEvidence,
+    RecordedStatement,
     SourceDocument,
     SourceSegment,
     open_data_module,
 )
+from dmw.data.knowledge.graphs.provenance import provenance_quads
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId, UserId
+from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.rdf import Iri, Literal
+from dmw.kernel.rdf_vocabularies import PROV
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from tests.content.mongo_support import (
     KNOWLEDGE_TEST_DATABASE_PREFIX,
@@ -190,3 +196,61 @@ async def test_the_export_guard_blocks_a_changed_target_graph_and_passes_an_unch
         captured=frozenset({changed}),
     )
     assert captured.state is ExportState.SUCCEEDED
+
+
+async def test_a_multi_document_instance_result_derives_from_and_releases_every_source(
+    knowledge: KnowledgeData,
+) -> None:
+    first = fictional.DOCUMENT
+    second = str(VersionRef(ItemId.generate(), VersionRef.parse(first).version))
+    documents = tuple(sorted((first, second)))
+    base = fictional.agent_facts()
+    facts = ExtractionFacts.model_validate(
+        {
+            **base.model_dump(),
+            "documents": documents,
+            "label_list": None,
+            "annotations": (),
+            "labels": (),
+            "instance_data": InstanceDataFacts(
+                model=fictional.CONTENT_VERSION,
+                statements=(
+                    RecordedStatement(
+                        triples=(f'<urn:dmw:entity:ada> <{EX}label> "Ada" .',),
+                        evidence=tuple(
+                            RecordedEvidence(
+                                segment=f"{document}#head",
+                                start=0,
+                                end=14,
+                                quote="Ada of Elsewhy",
+                            )
+                            for document in documents
+                        ),
+                        note="",
+                    ),
+                ),
+            ),
+        }
+    )
+    provenance = provenance_quads(facts, knowledge.iris)
+    expected = {knowledge.iris.item_version(VersionRef.parse(document)) for document in documents}
+    derived = {quad.object for quad in provenance if quad.predicate == PROV["wasDerivedFrom"]}
+    assert expected <= derived
+    await knowledge.extractions.record(facts)
+    await knowledge.extractions.decide(
+        facts.source,
+        kind=CurationDecisionKind.ACCEPT,
+        comment="",
+        curator=CURATOR,
+    )
+    dataset = await knowledge.datasets.create(ProjectId.parse(fictional.PROJECT), METADATA, CURATOR)
+    version = await knowledge.datasets.create_version(
+        DatasetId.parse(dataset.dataset_id),
+        members=[facts.source],
+        expected_latest_version=0,
+        actor=CURATOR,
+    )
+    assert version.release.context.documents == documents
+    package = await knowledge.datasets.export_package(version)
+    assert {iri.value for iri in expected} <= set(version.release.context.graphs)
+    assert expected <= set(package.graphs)

@@ -39,6 +39,11 @@ from dmw.threads.service.instance_data_submission import (
     recorded_statements,
 )
 from dmw.threads.service.log import EntryDraft
+from dmw.threads.service.selection_anchoring import (
+    anchored_documents,
+    selection_anchors,
+    subject_scope,
+)
 from dmw.threads.service.span_anchoring import anchor_span
 from dmw.threads.service.tool_problems import tool_problem_summary
 
@@ -51,6 +56,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import AgentSessionKey, ThreadId
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.service.context import ServiceContext
+    from dmw.threads.service.selection_anchoring import SelectionAnchors
 
 TOOL_CALL_KIND: Final = "tool_call"
 STEP_OUTPUT_KIND: Final = "step_output"
@@ -71,6 +77,7 @@ class AnnotationDraft:
     occurrence: int
     label: str
     note: str
+    document: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -198,8 +205,7 @@ class ToolSupport:
         )
         if target is None:
             raise _invalid([{"index": None, "reason": "The Thread binds no subject document."}])
-        subject = active.request.versions_used.subject
-        scope = SegmentRef.parse(subject) if subject is not None and "#" in subject else None
+        scope = subject_scope(active.request.versions_used)
         if scope is not None and target != scope.document:
             raise _invalid(
                 [{"index": None, "reason": "The document differs from the subject segment."}]
@@ -209,16 +215,25 @@ class ToolSupport:
                 [{"index": None, "reason": f"At most {self._maximum_annotations} annotations."}]
             )
         content = self._context.content
-        version = await content.corpora.open_document(target)
+        sources = await selection_anchors(content, active.request.versions_used, target)
         labels = (
             await content.process_items.open_label_list(VersionRef.parse(expected.label_list))
         ).label_keys()
-        annotations, problems = _anchor(version.document, target, drafts, labels, scope=scope)
+        annotations, problems = _anchor(
+            next(iter(sources.documents.values())),
+            sources.default,
+            drafts,
+            labels,
+            scope=scope,
+            sources=sources,
+        )
         if problems:
             raise _invalid(problems)
+        navigation = (expected.document if sources.selection else None) or str(target)
         output = AnnotationSet(
             output_kind="annotations",
-            document=str(target),
+            document=navigation,
+            documents=anchored_documents([item.segment for item in annotations], navigation),
             label_list=expected.label_list,
             annotations=tuple(annotations),
         )
@@ -252,8 +267,7 @@ class ToolSupport:
         )
         if target is None:
             raise _invalid([{"index": None, "reason": "The Thread binds no subject document."}])
-        subject = active.request.versions_used.subject
-        scope = SegmentRef.parse(subject) if subject is not None and "#" in subject else None
+        scope = subject_scope(active.request.versions_used)
         if scope is not None and target != scope.document:
             raise _invalid(
                 [{"index": None, "reason": "The document differs from the subject segment."}]
@@ -268,8 +282,14 @@ class ToolSupport:
                 ]
             )
         content = self._context.content
-        version = await content.corpora.open_document(target)
-        evidence, problems = anchored_evidence(version.document, target, drafts, scope=scope)
+        sources = await selection_anchors(content, active.request.versions_used, target)
+        evidence, problems = anchored_evidence(
+            next(iter(sources.documents.values())),
+            sources.default,
+            drafts,
+            scope=scope,
+            sources=sources,
+        )
         model = CollectionVersionRef.parse(active.request.versions_used.content_version)
         checked = await content.instance_data.check(
             model, prefixes=prefixes, statements=[draft.turtle for draft in drafts]
@@ -277,9 +297,14 @@ class ToolSupport:
         problems.extend(model_problems(checked))
         if problems:
             raise _invalid(problems)
+        navigation = (expected.document if sources.selection else None) or str(target)
         output = InstanceDataSet(
             output_kind="instance_data",
-            document=str(target),
+            document=navigation,
+            documents=anchored_documents(
+                [span.segment for spans in evidence for span in spans],
+                navigation,
+            ),
             model=str(model),
             statements=recorded_statements(drafts, evidence, checked),
         )
@@ -336,34 +361,51 @@ class ToolSupport:
         return appended.entry.number
 
 
-def _anchor(
+def _anchor(  # noqa: PLR0913 - legacy helper with the selected-source resolver
     document: CorpusDocument,
     reference: VersionRef,
     drafts: Sequence[AnnotationDraft],
     labels: frozenset[str],
     *,
     scope: SegmentRef | None = None,
+    sources: SelectionAnchors | None = None,
 ) -> tuple[list[Annotation], list[JsonValue]]:
     annotations: list[Annotation] = []
     problems: list[JsonValue] = []
-    seen: set[tuple[int, int, str]] = set()
+    seen: set[tuple[str, int, int, str]] = set()
     for index, draft in enumerate(drafts):
         reason = _problem_of(draft, labels)
         if reason is None:
-            anchored = anchor_span(
-                document,
-                reference,
-                segment_path=draft.segment_path,
-                quote=draft.quote,
-                occurrence=draft.occurrence,
-                scope=scope,
+            anchored = (
+                sources.anchor(
+                    document=draft.document,
+                    segment_path=draft.segment_path,
+                    quote=draft.quote,
+                    occurrence=draft.occurrence,
+                )
+                if sources is not None
+                else anchor_span(
+                    document,
+                    reference,
+                    segment_path=draft.segment_path,
+                    quote=draft.quote,
+                    occurrence=draft.occurrence,
+                    scope=scope,
+                )
             )
             if isinstance(anchored, str):
                 reason = anchored
-            elif (anchored.start, anchored.end, draft.label) in seen:
+            elif (
+                anchored.segment.partition("#")[0],
+                anchored.start,
+                anchored.end,
+                draft.label,
+            ) in seen:
                 reason = "The same span already has this label."
             else:
-                seen.add((anchored.start, anchored.end, draft.label))
+                seen.add(
+                    (anchored.segment.partition("#")[0], anchored.start, anchored.end, draft.label)
+                )
                 annotations.append(
                     Annotation(
                         segment=anchored.segment,

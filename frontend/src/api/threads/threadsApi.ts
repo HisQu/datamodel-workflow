@@ -90,7 +90,7 @@ export function startThread(request: StartThreadRequest): Promise<ThreadOverview
   const body = {
     title: request.title,
     workflow: request.workflow,
-    bindings: request.bindings,
+    bindings: { ...request.bindings, selection: request.bindings.selection ?? [] },
     settings: null,
     client_request_id: request.clientRequestId,
   } satisfies ApiSchema<"StartThreadBody">;
@@ -116,7 +116,7 @@ export function forkThread(threadId: string, request: ForkRequest): Promise<Thre
     at_entry: request.atEntry,
     title: request.title,
     client_request_id: request.clientRequestId,
-    ...(request.onto === undefined ? {} : { bindings: request.onto.bindings, workflow: request.onto.workflow }),
+    ...(request.onto === undefined ? {} : { bindings: { ...request.onto.bindings, selection: request.onto.bindings.selection ?? [] }, workflow: request.onto.workflow }),
   } satisfies ApiSchema<"ForkBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/fork"), body: jsonBody(body), decodeResponse: decodeThreadOverview });
 }
@@ -212,7 +212,7 @@ export function changeSettings(
   const body = {
     expected_last_entry_number: expectedLastEntryNumber,
     settings: completeSettings(settings),
-    bindings,
+    bindings: { ...bindings, selection: bindings.selection ?? [] },
   } satisfies ApiSchema<"ChangeSettingsBody">;
   return requestJson({ method: "PATCH", path: threadPath(threadId, "/settings"), body: jsonBody(body), decodeResponse: readThreadEntry });
 }

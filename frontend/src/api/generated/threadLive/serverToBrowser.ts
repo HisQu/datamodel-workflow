@@ -54,6 +54,12 @@ export type CorpusVersion = string | null;
  * A document `VersionRef` or a `SegmentRef`, or none.
  */
 export type Subject = string | null;
+/**
+ * Ordered, non-overlapping entries of the bound corpus (W-15).
+ *
+ * @maxItems 200
+ */
+export type Selection = string[];
 export type Workflow = string | null;
 /**
  * When the agent answers (T-6).
@@ -209,6 +215,7 @@ export type Prompt = string | null;
 export type ContentVersion1 = string;
 export type CorpusVersion1 = string | null;
 export type Subject1 = string | null;
+export type Selection1 = string[];
 export type Placeholder = string;
 export type Source = "selector" | "input";
 export type SelectorKind = string | null;
@@ -338,6 +345,10 @@ export type Part = string;
 export type StructuredOutput = AnnotationSet | InstanceDataSet | ChangeSetResult | ToolValueOutput;
 export type OutputKind1 = "annotations";
 export type Document1 = string;
+/**
+ * Anchored documents; empty means the navigation document alone (W-15).
+ */
+export type Documents = string[];
 export type LabelList1 = string;
 export type Segment = string;
 export type Start = number;
@@ -348,6 +359,10 @@ export type Note = string;
 export type Annotations = Annotation[];
 export type OutputKind2 = "instance_data";
 export type Document2 = string;
+/**
+ * Anchored documents; empty means the navigation document alone (W-15).
+ */
+export type Documents1 = string[];
 export type Model = string;
 /**
  * @minItems 1
@@ -825,6 +840,7 @@ export interface ThreadBindings {
   content_version: ContentVersion;
   corpus_version: CorpusVersion;
   subject: Subject;
+  selection?: Selection;
 }
 /**
  * The host's settings of one Thread.
@@ -951,6 +967,7 @@ export interface VersionsUsed {
   content_version: ContentVersion1;
   corpus_version: CorpusVersion1;
   subject: Subject1;
+  selection?: Selection1;
   placeholders: Placeholders;
   input_entries: InputEntries;
   agent_instructions: AgentInstructions1;
@@ -1082,6 +1099,7 @@ export interface StepOutputPayload {
 export interface AnnotationSet {
   output_kind: OutputKind1;
   document: Document1;
+  documents?: Documents;
   label_list: LabelList1;
   annotations: Annotations;
 }
@@ -1103,6 +1121,7 @@ export interface Annotation {
 export interface InstanceDataSet {
   output_kind: OutputKind2;
   document: Document2;
+  documents?: Documents1;
   model: Model;
   statements: Statements;
 }

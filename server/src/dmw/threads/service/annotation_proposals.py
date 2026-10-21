@@ -102,7 +102,7 @@ async def annotation_set_edit(
             reference
             for reference in (
                 request.versions_used.content_version,
-                annotations.document,
+                *(annotations.documents or (annotations.document,)),
                 annotations.label_list,
                 request.versions_used.subject,
             )

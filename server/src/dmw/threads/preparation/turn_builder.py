@@ -241,6 +241,7 @@ class TurnBuilder:
                 content_version=view.bindings.content_version,
                 corpus_version=view.bindings.corpus_version,
                 subject=view.bindings.subject,
+                selection=view.bindings.selection,
                 placeholders=body.placeholder_uses,
                 input_entries=body.input_entries,
                 agent_instructions=settings.agent_instructions if fresh else None,

@@ -35,7 +35,7 @@ export default function SelectorFields({ selector, options, onChange, label }: {
         </div>
       );
     case "subject_text":
-      return <SubjectTextFields selector={selector} onChange={onChange} label={label} />;
+      return selector.scope === "selection" ? <RawSelector selector={selector} onChange={onChange} label={label} /> : <SubjectTextFields selector={selector} onChange={onChange} label={label} />;
     case "competency_questions":
     case "ontology_terms":
     case "few_shot_examples":
@@ -46,7 +46,7 @@ export default function SelectorFields({ selector, options, onChange, label }: {
 
 function SubjectTextFields({ selector, onChange, label }: { selector: ApiSchema<"SubjectTextSelector">; onChange: (next: Selector) => void; label: string }) {
   const { t } = useTranslation();
-  const segmentType = selector.scope === "document" ? null : selector.scope.segment_type;
+  const segmentType = typeof selector.scope === "string" ? null : selector.scope.segment_type;
   return (
     <div className={WIDE_CONTROL_ROW_CLASS}>
       <label className="flex items-center gap-2">

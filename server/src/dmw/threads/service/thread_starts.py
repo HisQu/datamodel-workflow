@@ -229,8 +229,12 @@ class ThreadStarts:
                 raise _invalid_binding(
                     field="corpus_version", rule="is not a corpus of this project"
                 )
-        document = bindings.subject_document
-        if document is not None:
+        for reference in bindings.selection or ((bindings.subject,) if bindings.subject else ()):
+            document = (
+                SegmentRef.parse(reference).document
+                if "#" in reference
+                else VersionRef.parse(reference)
+            )
             if bindings.corpus_version is None:
                 raise _invalid_binding(field="subject", rule="needs a corpus version")
             in_version = await content.corpora.open_document_in_version(
@@ -240,8 +244,8 @@ class ThreadStarts:
                 raise _invalid_binding(
                     field="subject", rule="is not the document's version in the corpus"
                 )
-            if bindings.subject is not None and "#" in bindings.subject:
-                await content.corpora.open_segment(SegmentRef.parse(bindings.subject))
+            if "#" in reference:
+                await content.corpora.open_segment(SegmentRef.parse(reference))
 
     async def _owner_of(self, thread: ThreadRecord, number: int) -> ThreadId:
         for segment in reversed(await self._context.log.path_segments(thread)):

@@ -116,7 +116,7 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
         answersEntry: entry.number,
         comment: comment.trim() === "" ? null : comment.trim(),
         choice: definition.kind === "choice" ? choice : null,
-        result: reviewed?.output_kind === "change_set" ? { ...reviewed, collection: reviewed.collection ?? "project_content" } : reviewed,
+        result: reviewed?.output_kind === "change_set" ? { ...reviewed, collection: reviewed.collection ?? "project_content" } : reviewed === null ? null : { ...reviewed, documents: reviewed.documents ?? [] },
         workspaceFile: definition.kind === "workspace_file" ? workspaceFile.trim() : null,
         clientRequestId,
       });

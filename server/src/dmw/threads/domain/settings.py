@@ -9,7 +9,7 @@ frozen at the start and change only through a `settings_changed` entry.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Final, Self
+from typing import TYPE_CHECKING, Annotated, Final, Self
 
 from pydantic import Field, StringConstraints, model_validator
 
@@ -23,6 +23,9 @@ from dmw.threads.domain.values import (
     ThreadsModel,
     VersionRefText,
 )
+
+if TYPE_CHECKING:
+    from dmw.kernel.refs import SegmentStep
 
 MAXIMUM_STEP_ROUTES: Final = 100
 MAXIMUM_FALLBACK_ROUTES: Final = 8
@@ -45,9 +48,29 @@ class ThreadBindings(ThreadsModel):
     corpus_version: CollectionVersionRefText | None
     subject: str | None
     """A document `VersionRef` or a `SegmentRef`, or none."""
+    selection: tuple[str, ...] = Field(
+        default=(), max_length=200, exclude_if=lambda value: not value
+    )
+    """Ordered, non-overlapping entries of the bound corpus (W-15)."""
 
     @model_validator(mode="after")
     def _subject_is_a_document_or_segment(self) -> Self:
+        if self.selection:
+            if self.subject != self.selection[0]:
+                message = "the subject is the first selected entry"
+                raise ValueError(message)
+            entries: list[tuple[VersionRef, tuple[SegmentStep, ...]]] = []
+            for reference in self.selection:
+                segment = SegmentRef.parse(reference) if "#" in reference else None
+                document = segment.document if segment else VersionRef.parse(reference)
+                path = segment.segment_path.steps if segment else ()
+                for prior_document, prior_path in entries:
+                    if document == prior_document and (
+                        path[: len(prior_path)] == prior_path or prior_path[: len(path)] == path
+                    ):
+                        message = "selected entries are distinct and do not contain each other"
+                        raise ValueError(message)
+                entries.append((document, path))
         if self.subject is None:
             return self
         if "#" in self.subject:

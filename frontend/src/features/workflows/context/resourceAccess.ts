@@ -82,7 +82,7 @@ function selectorAccess(via: string, selector: Selector, sources: ReadSources): 
     case "subject_text":
       return [
         access("corpus", "subject", "whole", [
-          { key: "scope", value: selector.scope === "document" ? "document" : selector.scope.segment_type },
+          { key: "scope", value: typeof selector.scope === "string" ? selector.scope : selector.scope.segment_type },
           { key: "render", value: selector.render },
         ], NO_SIZE),
       ];

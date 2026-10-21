@@ -165,6 +165,7 @@ class ExtractionFacts(KnowledgeModel):
     recorded_at: datetime
     """The output entry's time."""
     document: VersionRefText
+    documents: tuple[VersionRefText, ...] = Field(default=(), exclude_if=lambda value: not value)
     label_list: VersionRefText | None = None
     """The label list version of an annotation set; `None` for instance data."""
     annotations: tuple[RecordedAnnotation, ...] = ()
@@ -179,17 +180,20 @@ class ExtractionFacts(KnowledgeModel):
         if (self.instance_data is None) == (self.label_list is None):
             message = "a result is an annotation set with a label list, or instance data"
             raise ValueError(message)
-        document = VersionRef.parse(self.document)
+        documents = {VersionRef.parse(value) for value in self.documents or (self.document,)}
+        if self.documents and self.documents != tuple(sorted(set(self.documents))):
+            message = "documents are sorted and distinct"
+            raise ValueError(message)
         if self.instance_data is not None:
             for statement in self.instance_data.statements:
                 for evidence in statement.evidence:
-                    if SegmentRef.parse(evidence.segment).document != document:
+                    if SegmentRef.parse(evidence.segment).document not in documents:
                         message = "every evidence span belongs to the facts' document version"
                         raise ValueError(message)
             return self
         known = {label.key for label in self.labels}
         for annotation in self.annotations:
-            if SegmentRef.parse(annotation.segment).document != document:
+            if SegmentRef.parse(annotation.segment).document not in documents:
                 message = "every annotation's segment belongs to the facts' document version"
                 raise ValueError(message)
             if annotation.label not in known:

@@ -3523,6 +3523,12 @@ export interface components {
             output_kind: "annotations";
             /** Document */
             document: string;
+            /**
+             * Documents
+             * @description Anchored documents; empty means the navigation document alone (W-15).
+             * @default []
+             */
+            documents: string[];
             /** Label List */
             label_list: string;
             /** Annotations */
@@ -5768,6 +5774,11 @@ export interface components {
             /** Document */
             document: string;
             /**
+             * Documents
+             * @default []
+             */
+            documents: string[];
+            /**
              * Label List
              * @description The label list version of an annotation set; `None` for instance data.
              */
@@ -6744,6 +6755,12 @@ export interface components {
             output_kind: "instance_data";
             /** Document */
             document: string;
+            /**
+             * Documents
+             * @description Anchored documents; empty means the navigation document alone (W-15).
+             * @default []
+             */
+            documents: string[];
             /** Model */
             model: string;
             /** Statements */
@@ -10038,7 +10055,7 @@ export interface components {
             /** Version */
             version: number;
             /** Scope */
-            scope: "document" | components["schemas"]["SegmentTypeScope"];
+            scope: ("document" | "selection") | components["schemas"]["SegmentTypeScope"];
             render: components["schemas"]["SubjectRendering"];
         };
         /** SystemAuthor */
@@ -10356,6 +10373,12 @@ export interface components {
              * @description A document `VersionRef` or a `SegmentRef`, or none.
              */
             subject: string | null;
+            /**
+             * Selection
+             * @description Ordered, non-overlapping entries of the bound corpus (W-15).
+             * @default []
+             */
+            selection: string[];
         };
         /** ThreadBody */
         ThreadBody: {
@@ -11570,6 +11593,11 @@ export interface components {
             corpus_version: string | null;
             /** Subject */
             subject: string | null;
+            /**
+             * Selection
+             * @default []
+             */
+            selection: string[];
             /** Placeholders */
             placeholders: components["schemas"]["PlaceholderUse"][];
             /** Input Entries */

@@ -69,7 +69,7 @@ def context_of(facts: Sequence[ExtractionFacts]) -> ReleaseContext:
     models = {
         version for version in (_model_version(item) for item in facts) if version is not None
     }
-    documents = {item.document for item in facts}
+    documents = {document for item in facts for document in item.documents or (item.document,)}
     return ReleaseContext(
         model_versions=tuple(sorted(models)), documents=tuple(sorted(documents)), graphs=()
     )

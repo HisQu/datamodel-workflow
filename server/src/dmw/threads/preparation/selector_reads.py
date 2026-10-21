@@ -21,6 +21,7 @@ from dmw.content import (
     OntologyTermsSelector,
     ProjectItemKind,
     SourceScopeSelector,
+    SubjectRendering,
     SubjectTextSelector,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -112,7 +113,15 @@ class SelectorReader:
             path=(),
         )
 
-    async def render(
+    async def selection(self, bindings: ThreadBindings) -> tuple[Subject, ...]:
+        entries: list[Subject] = []
+        for reference in bindings.selection or ((bindings.subject,) if bindings.subject else ()):
+            entry = await self.subject(bindings.model_copy(update={"subject": reference}))
+            if entry is not None:
+                entries.append(entry)
+        return tuple(entries)
+
+    async def render(  # noqa: PLR0911 - one return per selector kind
         self,
         selector: Selector,
         bindings: ThreadBindings,
@@ -129,6 +138,19 @@ class SelectorReader:
                     "A source scope is a tool input; use a tool step to consume it.",
                 )
             case SubjectTextSelector():
+                if selector.scope == "selection" and subject is not None:
+                    entries = await self.selection(bindings)
+                    numbered = selector.model_copy(
+                        update={"render": SubjectRendering.NUMBERED_SEGMENTS}
+                    )
+                    blocks = [
+                        f"## Entry {index} · {entry.document.key} ({entry.reference})\n\n"
+                        + subject_text(entry.document, entry.segment, entry.path, numbered)
+                        for index, entry in enumerate(entries, start=1)
+                    ]
+                    return RenderedSelector(
+                        ("\n\n".join(blocks),), tuple(entry.reference for entry in entries), None
+                    )
                 if subject is None:
                     raise DmwError(
                         ErrorCode.RESOURCE_NOT_FOUND,

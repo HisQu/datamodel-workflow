@@ -228,6 +228,8 @@ class CheckRunOutput(ToolModel):
 
 
 class AnnotationInput(ToolModel):
+    document: str | None = None
+    """Source document version; omitted: the selection's only document, else the subject."""
     segment_path: Annotated[str, Field(min_length=1, max_length=500)]
     quote: Annotated[str, Field(min_length=1, max_length=2000)]
     occurrence: Annotated[int, Field(ge=1)] = 1
@@ -277,6 +279,7 @@ class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
             context.active,
             [
                 AnnotationDraft(
+                    document=item.document,
                     segment_path=item.segment_path,
                     quote=item.quote,
                     occurrence=item.occurrence,
@@ -294,11 +297,13 @@ class SubmitAnnotations(TypedTool[SubmitAnnotationsInput]):
                 "document": arguments.document,
             },
             result_summary={"accepted": len(output.annotations), "output_entry": entry},
-            references_read=(output.document, output.label_list),
+            references_read=(*(output.documents or (output.document,)), output.label_list),
         )
 
 
 class EvidenceInput(ToolModel):
+    document: str | None = None
+    """Source document version; omitted: the selection's only document, else the subject."""
     segment_path: Annotated[str, Field(min_length=1, max_length=500)]
     quote: Annotated[str, Field(min_length=1, max_length=2000)]
     occurrence: Annotated[int, Field(ge=1)] = 1
@@ -363,6 +368,7 @@ class SubmitInstanceData(TypedTool[SubmitInstanceDataInput]):
                     turtle=item.turtle,
                     evidence=tuple(
                         EvidenceDraft(
+                            document=span.document,
                             segment_path=span.segment_path,
                             quote=span.quote,
                             occurrence=span.occurrence,
@@ -390,5 +396,5 @@ class SubmitInstanceData(TypedTool[SubmitInstanceDataInput]):
                 "triples": triples,
                 "output_entry": entry,
             },
-            references_read=(output.document, output.model),
+            references_read=(*(output.documents or (output.document,)), output.model),
         )

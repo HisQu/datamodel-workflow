@@ -23452,6 +23452,15 @@
             "type": "string",
             "title": "Document"
           },
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Documents",
+            "description": "Anchored documents; empty means the navigation document alone (W-15).",
+            "default": []
+          },
           "label_list": {
             "type": "string",
             "title": "Label List"
@@ -29459,6 +29468,14 @@
             "type": "string",
             "title": "Document"
           },
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Documents",
+            "default": []
+          },
           "label_list": {
             "anyOf": [
               {
@@ -31937,6 +31954,15 @@
           "document": {
             "type": "string",
             "title": "Document"
+          },
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Documents",
+            "description": "Anchored documents; empty means the navigation document alone (W-15).",
+            "default": []
           },
           "model": {
             "type": "string",
@@ -40685,7 +40711,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "const": "document"
+                "enum": [
+                  "document",
+                  "selection"
+                ]
               },
               {
                 "$ref": "#/components/schemas/SegmentTypeScope"
@@ -41595,6 +41624,16 @@
             ],
             "title": "Subject",
             "description": "A document `VersionRef` or a `SegmentRef`, or none."
+          },
+          "selection": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Selection",
+            "description": "Ordered, non-overlapping entries of the bound corpus (W-15).",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -45069,6 +45108,14 @@
               }
             ],
             "title": "Subject"
+          },
+          "selection": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Selection",
+            "default": []
           },
           "placeholders": {
             "items": {

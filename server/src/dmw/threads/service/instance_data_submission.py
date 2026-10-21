@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
     from dmw.content import CheckedInstanceData, CorpusDocument
     from dmw.kernel.refs import SegmentRef, VersionRef
+    from dmw.threads.service.selection_anchoring import SelectionAnchors
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +27,7 @@ class EvidenceDraft:
     segment_path: str
     quote: str
     occurrence: int
+    document: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +45,7 @@ def anchored_evidence(
     drafts: Sequence[StatementDraft],
     *,
     scope: SegmentRef | None,
+    sources: SelectionAnchors | None = None,
 ) -> tuple[list[tuple[InstanceEvidence, ...]], list[JsonValue]]:
     """Each statement's anchored evidence, and the problems of those that have none or whose
     quote cannot be found."""
@@ -58,13 +61,22 @@ def anchored_evidence(
                     {"index": index, "reason": "A quote is needed; occurrences count from 1."}
                 )
                 continue
-            span = anchor_span(
-                document,
-                reference,
-                segment_path=item.segment_path,
-                quote=item.quote,
-                occurrence=item.occurrence,
-                scope=scope,
+            span = (
+                sources.anchor(
+                    document=item.document,
+                    segment_path=item.segment_path,
+                    quote=item.quote,
+                    occurrence=item.occurrence,
+                )
+                if sources is not None
+                else anchor_span(
+                    document,
+                    reference,
+                    segment_path=item.segment_path,
+                    quote=item.quote,
+                    occurrence=item.occurrence,
+                    scope=scope,
+                )
             )
             if isinstance(span, str):
                 problems.append({"index": index, "reason": f"Evidence: {span}"})

@@ -273,6 +273,15 @@ export const serverToBrowserSchema: object = {
           "title": "Document",
           "type": "string"
         },
+        "documents": {
+          "default": [],
+          "description": "Anchored documents; empty means the navigation document alone (W-15).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Documents",
+          "type": "array"
+        },
         "label_list": {
           "title": "Label List",
           "type": "string"
@@ -1147,6 +1156,15 @@ export const serverToBrowserSchema: object = {
         "document": {
           "title": "Document",
           "type": "string"
+        },
+        "documents": {
+          "default": [],
+          "description": "Anchored documents; empty means the navigation document alone (W-15).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Documents",
+          "type": "array"
         },
         "model": {
           "title": "Model",
@@ -2318,6 +2336,16 @@ export const serverToBrowserSchema: object = {
           ],
           "description": "A document `VersionRef` or a `SegmentRef`, or none.",
           "title": "Subject"
+        },
+        "selection": {
+          "default": [],
+          "description": "Ordered, non-overlapping entries of the bound corpus (W-15).",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "title": "Selection",
+          "type": "array"
         }
       },
       "required": [
@@ -4732,6 +4760,14 @@ export const serverToBrowserSchema: object = {
             }
           ],
           "title": "Subject"
+        },
+        "selection": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Selection",
+          "type": "array"
         },
         "placeholders": {
           "items": {

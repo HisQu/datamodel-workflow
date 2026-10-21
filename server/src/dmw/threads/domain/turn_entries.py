@@ -142,6 +142,7 @@ class VersionsUsed(ThreadsModel):
     content_version: CollectionVersionRefText
     corpus_version: CollectionVersionRefText | None
     subject: str | None
+    selection: tuple[str, ...] = Field(default=(), exclude_if=lambda value: not value)
     placeholders: tuple[PlaceholderUse, ...]
     input_entries: tuple[EntryNumber, ...]
     agent_instructions: VersionRefText | None
@@ -225,6 +226,8 @@ class AnnotationSet(ThreadsModel):
 
     output_kind: Literal["annotations"]
     document: VersionRefText
+    documents: tuple[VersionRefText, ...] = Field(default=(), exclude_if=lambda value: not value)
+    """Anchored documents; empty means the navigation document alone (W-15)."""
     label_list: VersionRefText
     annotations: tuple[Annotation, ...]
 
@@ -254,6 +257,8 @@ class InstanceDataSet(ThreadsModel):
 
     output_kind: Literal["instance_data"]
     document: VersionRefText
+    documents: tuple[VersionRefText, ...] = Field(default=(), exclude_if=lambda value: not value)
+    """Anchored documents; empty means the navigation document alone (W-15)."""
     model: CollectionVersionRefText
     statements: tuple[InstanceStatement, ...]
 
