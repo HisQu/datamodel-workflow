@@ -6,7 +6,7 @@ services:
     container_name: dmw-rs-platform
     image: researchspace/platform-ci@sha256:ebf5a6498014f37d89d16e3d358182661ba61f7a3c1bd7a3743e4c7e680d8448  # v4.1.0
     mem_limit: 2g
-    ports: ["127.0.0.1:10217:8080"]
+    # No published port: browsers reach ResearchSpace through rs-gateway (M3-7, CP-1).
     environment:
       PLATFORM_OPTS: >-
         -Dconfig.global.loadDefaultConfig=1
@@ -33,11 +33,33 @@ services:
     user: "0:0"
     image: adfreiburg/qlever@sha256:3ee963c632eca979f708e5e93aa8fc6ca3c7f3dfcc0078774c4f78f3ad620e56  # 8317448, as Q-79
     entrypoint: [python3, /opt/dmw/store.py]
+    environment:
+      DMW_PROTECTED_GRAPH_PREFIXES: "http://127.0.0.1:8000/id/"
     mem_limit: 2g
     ports: ["127.0.0.1:10216:7001"]
     volumes:
       - qlever-data:/data
       - ./tools/researchspace-config/stack/store.py:/opt/dmw/store.py:ro
+  # M3-7 (CP-1, CP-3): the only browser entry. Forwards everything to ResearchSpace except a
+  # form save, which becomes a capture at DMW. Reuses the pinned QLever image's python3.
+  rs-gateway:
+    container_name: dmw-rs-gateway
+    image: adfreiburg/qlever@sha256:3ee963c632eca979f708e5e93aa8fc6ca3c7f3dfcc0078774c4f78f3ad620e56  # 8317448, as Q-79
+    entrypoint: [python3, /opt/dmw/gateway.py]
+    mem_limit: 64m
+    ports: ["127.0.0.1:10217:8080"]
+    environment:
+      UPSTREAM: http://researchspace:8080
+      DMW_URL: ${DMW_SERVER_URL:-http://host.docker.internal:8086}
+      APP_ID: researchspace
+      ISSUER: http://host.docker.internal:10218
+      SERVICE_TOKEN_FILE: /run/dmw/service-token
+      PORT: "8080"
+    volumes:
+      - ./tools/researchspace-config/stack/gateway.py:/opt/dmw/gateway.py:ro
+      - ./.local/researchspace/config/service-token:/run/dmw/service-token:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [researchspace]
   # ADR-0024: Ory Hydra is the OIDC engine; DMW's accounts supply login and consent.
   # Fictional secrets, local only. The public port listens on every interface because the
   # issuer name (host.docker.internal) must reach it from the browser and from ResearchSpace.

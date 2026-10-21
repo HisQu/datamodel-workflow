@@ -29,6 +29,7 @@ select = ["E", "F", "I", "UP", "B", "S"]
 "tests/**" = ["S101"]
 # Fixed fictional credentials, image-owned binaries and internal container HTTP only.
 "stack/store.py" = ["S104", "S105", "S310", "S603", "S607"]
+"stack/gateway.py" = ["S104"]
 
 [tool.mypy]
 python_version = "3.13"

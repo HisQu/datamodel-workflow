@@ -8,6 +8,7 @@ other generated files, which are not committed.
 """
 
 import argparse
+import hashlib
 import json
 import secrets
 import time
@@ -109,6 +110,10 @@ def prepare_identity(
     secret_file = config / "client-secret"
     if not secret_file.exists():
         secret_file.write_text(secrets.token_urlsafe(32), encoding="utf-8")
+    # The gateway's credential at DMW (CP-2). DMW is configured with its SHA-256 only.
+    service_token = config / "service-token"
+    if not service_token.exists():
+        service_token.write_text(secrets.token_urlsafe(32), encoding="utf-8")
     (config / "shiro-sso-params.ini").write_text(
         SSO_PARAMETERS.format(
             discovery=f"{issuer.rstrip('/')}/.well-known/openid-configuration",
@@ -166,5 +171,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.action == "prepare":
         prepare_identity(args.output, platform_origin=args.platform_origin, issuer=args.issuer)
+        token = (args.output / "config/service-token").read_bytes().strip()
+        # Only the digest goes into DMW's configuration (service_token_sha256).
+        print(f'service_token_sha256 = "{hashlib.sha256(token).hexdigest()}"')
     else:
         register_client(args.output, admin_url=args.admin_url, platform_origin=args.platform_origin)
