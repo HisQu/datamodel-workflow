@@ -24,6 +24,7 @@ import NewCapabilityOverridesPage from "../features/processAuthoring/capabilitie
 import ItemEditPage from "../features/processAuthoring/ItemEditPage";
 import NewStepPage from "../features/processAuthoring/steps/NewStepPage";
 import ProfilePage from "../features/profile/ProfilePage";
+import ServerKeysPage from "../features/serverKeys/ServerKeysPage";
 import ReviewsIndexPage from "../features/reviews/list/ReviewsIndexPage";
 import ReviewPage from "../features/reviews/page/ReviewPage";
 import SourceDocumentPage from "../features/sources/document/SourceDocumentPage";
@@ -93,6 +94,7 @@ export const APP_ROUTES: RouteObject[] = [
                   { path: ROUTE_PATTERNS.profile, element: <ProfilePage /> },
                   { path: ROUTE_PATTERNS.profileConnectors, element: <ConnectorsPage /> },
                   { path: ROUTE_PATTERNS.profileAccounts, element: <AccountApprovalsPage /> },
+                  { path: ROUTE_PATTERNS.profileServerKeys, element: <ServerKeysPage /> },
                 ],
               },
               { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage /> },

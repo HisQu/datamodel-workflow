@@ -9,11 +9,12 @@ const PROFILE_PAGES = [
   { path: appPaths.profile(), labelKey: "profile.pages.account", end: true, administratorsOnly: false },
   { path: appPaths.profileConnectors(), labelKey: "profile.pages.connectors", end: false, administratorsOnly: false },
   { path: appPaths.profileAccounts(), labelKey: "profile.pages.accounts", end: false, administratorsOnly: true },
+  { path: appPaths.profileServerKeys(), labelKey: "profile.pages.serverKeys", end: false, administratorsOnly: true },
 ] as const;
 
 /**
  * The profile area (UX-29: one route each): the account, the user's connectors, and for
- * administrators the registrations waiting for approval.
+ * administrators the registrations waiting for approval and the server's API keys.
  */
 export default function ProfileLayout() {
   const { t } = useTranslation();

@@ -22,7 +22,8 @@
     "account": "Konto",
     "accounts": "Registrierungen",
     "connectors": "Connectors",
-    "label": "Profilseiten"
+    "label": "Profilseiten",
+    "serverKeys": "Server-Schlüssel"
   },
   "reportIssue": "Problem melden",
   "title": "Profil"

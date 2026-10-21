@@ -36,6 +36,7 @@ export const ROUTE_PATTERNS = {
   profile: "/profile",
   profileConnectors: "/profile/connectors",
   profileAccounts: "/profile/accounts",
+  profileServerKeys: "/profile/server-keys",
   connectorPairing: "/connectors/pair",
   projects: "/projects",
   sources: "/sources",
@@ -90,6 +91,8 @@ export const appPaths = {
   profileConnectors: () => ROUTE_PATTERNS.profileConnectors,
   /** Administrators: registrations waiting for approval. */
   profileAccounts: () => ROUTE_PATTERNS.profileAccounts,
+  /** Administrators: the API keys the server holds and who may use them (ADR-0023). */
+  profileServerKeys: () => ROUTE_PATTERNS.profileServerKeys,
   /** The pairing page, with the code to look up if there is one. */
   connectorPairing: (userCode: string | null = null) =>
     userCode === null
