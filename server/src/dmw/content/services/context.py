@@ -6,6 +6,7 @@ import asyncio
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, Protocol
 
+from dmw.content.corpus.import_indexes import CorpusImportIndexes
 from dmw.content.model.collections import CollectionKind
 from dmw.content.process.discovery.index import ProcessIndexes
 from dmw.content.process.graph.cache import ProcessGraphCache
@@ -76,6 +77,7 @@ class ContentContext:
     """IRIs of DMW's instances under `data.identifiers.iri_base` (ADR-0012)."""
     project_curators: ProjectCurators
     now: Callable[[], datetime]
+    corpus_import_indexes: CorpusImportIndexes = field(default_factory=CorpusImportIndexes)
     process_indexes: ProcessIndexes = field(default_factory=ProcessIndexes)
     process_graphs: ProcessGraphCache = field(default_factory=ProcessGraphCache)
 

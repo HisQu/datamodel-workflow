@@ -18,9 +18,9 @@ from dmw.content.corpus.corpus_repository import (
     iter_document_versions,
     list_documents,
     read_corpus_manifest,
-    read_corpus_state,
     read_document_in_version,
     read_document_version,
+    read_indexed_document,
 )
 from dmw.content.corpus.import_input import check_import_records, parse_json_lines
 from dmw.content.corpus.import_planning import plan_corpus_import
@@ -212,6 +212,15 @@ class CorpusService:
                     description=description,
                 )
             )
+            # The next chunk of a seed plans against this version without re-reading it.
+            await in_worker_thread(
+                lambda: self._context.corpus_import_indexes.advance(
+                    self._context.open_store(corpus_id),
+                    CollectionVersionRef(corpus_id, planned.expected_head),
+                    CollectionVersionRef(corpus_id, version),
+                    plan,
+                )
+            )
         return CorpusImportResult(
             version=CollectionVersionRef(collection_id=corpus_id, commit=version),
             created_version=plan.has_changes,
@@ -394,11 +403,12 @@ class CorpusService:
                 },
             )
         plan = plan_corpus_import(
-            read_corpus_state(store, head),
+            self._context.corpus_import_indexes.at(store, CollectionVersionRef(corpus_id, head)),
             request,
             blob_id_of=store.blob_id_of,
             new_item_id=ItemId.generate,
             maximum_segment_depth=self._context.segmentation_limits.maximum_segment_depth,
+            read_document=lambda entry: read_indexed_document(store, entry),
         )
         return _PlannedImport(expected_head=head, plan=plan)
 

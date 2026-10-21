@@ -6,7 +6,13 @@ from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING, Final, final
 
 from pymongo import AsyncMongoClient, IndexModel, ReturnDocument
-from pymongo.errors import ConfigurationError, ConnectionFailure, DuplicateKeyError, PyMongoError
+from pymongo.errors import (
+    BulkWriteError,
+    ConfigurationError,
+    ConnectionFailure,
+    DuplicateKeyError,
+    PyMongoError,
+)
 
 from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError, ErrorCode
 from dmw.kernel.persistence.documents import InsertOutcome, TextIndexDefinition
@@ -80,6 +86,21 @@ class MongoDocumentCollection:
             except DuplicateKeyError:
                 return InsertOutcome.DUPLICATE_KEY
         return InsertOutcome.INSERTED
+
+    async def insert_many(self, documents: Sequence[Document]) -> None:
+        if not documents:
+            return
+        with self._driver_errors_translated("insert_many"):
+            try:
+                await self._collection.insert_many(
+                    [dict(document) for document in documents], ordered=False
+                )
+            except BulkWriteError as error:
+                details = error.details or {}
+                if details.get("writeConcernErrors") or any(
+                    failure.get("code") != 11000 for failure in details.get("writeErrors", [])
+                ):
+                    raise
 
     async def find_one(self, query: Document) -> Document | None:
         with self._driver_errors_translated("find_one"):

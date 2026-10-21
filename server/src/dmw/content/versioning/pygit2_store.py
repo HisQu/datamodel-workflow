@@ -10,11 +10,13 @@ from collections import defaultdict
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import TYPE_CHECKING, Final, final
 
 import pygit2
 from pygit2.enums import DeltaStatus, FileMode, SortMode
 
+from dmw.content.versioning.blob_pack import write_blob_packs
 from dmw.content.versioning.ports import (
     CommitSummary,
     FileChange,
@@ -32,7 +34,6 @@ from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
-    from pathlib import Path
 
     from dmw.content.versioning.ports import (
         NewCommit,
@@ -43,6 +44,8 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import CollectionId
 
 _REFERENCE_LOG_MESSAGE: Final = "dmw: update"
+PACKED_WRITE_MINIMUM: Final = 512
+"""From this many new files on, a commit writes its blobs as packs, not loose objects."""
 _DELTA_KINDS: Final[Mapping[DeltaStatus, FileChangeKind]] = {
     DeltaStatus.ADDED: FileChangeKind.ADDED,
     DeltaStatus.MODIFIED: FileChangeKind.MODIFIED,
@@ -62,7 +65,7 @@ class CommitterIdentity:
 
 @final
 class Pygit2VersionStoreProvider:
-    __slots__ = ("_committer", "_main_branch_name", "_root_directory")
+    __slots__ = ("_committer", "_durable", "_main_branch_name", "_root_directory")
 
     def __init__(
         self,
@@ -72,6 +75,7 @@ class Pygit2VersionStoreProvider:
         committer: CommitterIdentity,
         synchronise_writes_to_disk: bool,
     ) -> None:
+        self._durable = synchronise_writes_to_disk
         self._root_directory = root_directory
         self._main_branch_name = main_branch_name
         self._committer = committer
@@ -93,7 +97,7 @@ class Pygit2VersionStoreProvider:
                 bare=True,
                 initial_head=str(branch_reference(self._main_branch_name)),
             )
-        return Pygit2VersionStore(repository, self._committer)
+        return Pygit2VersionStore(repository, self._committer, durable=self._durable)
 
     def open(self, collection_id: CollectionId) -> Pygit2VersionStore:
         directory = repository_directory(self._root_directory, collection_id)
@@ -108,16 +112,19 @@ class Pygit2VersionStoreProvider:
             )
         with _git_errors("open repository"):
             repository = pygit2.Repository(str(directory))
-        return Pygit2VersionStore(repository, self._committer)
+        return Pygit2VersionStore(repository, self._committer, durable=self._durable)
 
 
 @final
 class Pygit2VersionStore:
     """`VersionStore` over one `pygit2.Repository`. Use from one thread only."""
 
-    __slots__ = ("_committer", "_repository")
+    __slots__ = ("_committer", "_durable", "_repository")
 
-    def __init__(self, repository: pygit2.Repository, committer: CommitterIdentity) -> None:
+    def __init__(
+        self, repository: pygit2.Repository, committer: CommitterIdentity, *, durable: bool = True
+    ) -> None:
+        self._durable = durable
         self._repository = repository
         self._committer = committer
 
@@ -339,31 +346,49 @@ class Pygit2VersionStore:
         return builder.write()
 
     def _walk_files(self, tree: pygit2.Tree, prefix: _PathSegments) -> Iterator[StoredFile]:
-        for entry in tree:
-            entry_segments = (*prefix, str(entry.name))
-            if isinstance(entry, pygit2.Tree):
-                yield from self._walk_files(entry, entry_segments)
-            elif isinstance(entry, pygit2.Blob):
-                yield StoredFile(
-                    path=RepositoryPath("/".join(entry_segments)), blob=_object_id(entry.id)
-                )
+        # Iterating pygit2.Tree resolves every entry to a Blob/Tree object. Reading
+        # raw tree metadata avoids opening document blobs merely to list their IDs.
+        raw, offset = tree.read_raw(), 0
+        while offset < len(raw):
+            separator = raw.index(b" ", offset)
+            end = raw.index(b"\0", separator)
+            mode = raw[offset:separator]
+            name = raw[separator + 1 : end].decode("utf-8")
+            oid = pygit2.Oid(raw=raw[end + 1 : end + 21])
+            offset = end + 21
+            segments = (*prefix, name)
+            if mode == b"40000":
+                subtree = self._repository[oid]
+                if isinstance(subtree, pygit2.Tree):
+                    yield from self._walk_files(subtree, segments)
+            elif mode in {b"100644", b"100755", b"120000"}:
+                yield StoredFile(RepositoryPath("/".join(segments)), _object_id(oid))
 
     def _blobs_by_path(
         self, changes: Sequence[TreeChange]
     ) -> dict[_PathSegments, pygit2.Oid | None]:
         """Store the new blobs; map each changed path to its blob, or `None` to remove it."""
-        blobs: dict[_PathSegments, pygit2.Oid | None] = {}
+        seen: set[RepositoryPath] = set()
         for change in changes:
-            segments = change.path.segments
-            if segments in blobs:
+            if change.path in seen:
                 raise DmwError(
                     ErrorCode.INTERNAL_ERROR,
                     "A commit changes the same path twice.",
                     details={"repository_path": change.path.text},
                 )
+            seen.add(change.path)
+        contents = [change.content for change in changes if isinstance(change, WriteFile)]
+        packed = len(contents) >= PACKED_WRITE_MINIMUM
+        if packed:
+            write_blob_packs(Path(self._repository.path), contents, durable=self._durable)
+        blobs: dict[_PathSegments, pygit2.Oid | None] = {}
+        for change in changes:
+            segments = change.path.segments
             match change:
                 case WriteFile(content=content):
-                    blobs[segments] = self._repository.create_blob(content)
+                    blobs[segments] = (
+                        pygit2.hash(content) if packed else self._repository.create_blob(content)
+                    )
                 case PlaceBlob(blob=blob):
                     blobs[segments] = _oid(blob)
                 case RemoveFile():

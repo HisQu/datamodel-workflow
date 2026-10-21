@@ -14,6 +14,7 @@ version, as a new version of the same item, so steps that name the item read it 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from io import BytesIO
 from typing import TYPE_CHECKING, Final
 
 from dmw.content import (
@@ -29,6 +30,8 @@ from dmw.seeding.process_seed import ExistingItemPolicy, read_process_seed
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from pydantic import JsonValue
 
     from dmw.seeding.api_client import ChangeSetHead, DmwApiClient, SignedInUser
@@ -243,15 +246,16 @@ def _import_corpus(api: DmwApiClient, project_id: str, corpus: CorpusSeed) -> Co
     )
 
 
-def _document_chunks(documents_json_lines: bytes) -> list[bytes]:
-    """The documents in imports of at most `CORPUS_IMPORT_CHUNK_DOCUMENTS` each, so every
-    request ends well within the client's timeout; each is one corpus version, and an
-    unchanged chunk makes none."""
-    lines = documents_json_lines.splitlines(keepends=True)
-    return [
-        b"".join(lines[start : start + CORPUS_IMPORT_CHUNK_DOCUMENTS])
-        for start in range(0, len(lines), CORPUS_IMPORT_CHUNK_DOCUMENTS)
-    ]
+def _document_chunks(documents_json_lines: bytes) -> Iterator[bytes]:
+    """Yield one request batch without materializing all split lines and chunks."""
+    lines: list[bytes] = []
+    for line in BytesIO(documents_json_lines):
+        lines.append(line)
+        if len(lines) == CORPUS_IMPORT_CHUNK_DOCUMENTS:
+            yield b"".join(lines)
+            lines.clear()
+    if lines:
+        yield b"".join(lines)
 
 
 def _written_reference(item: SeedItem) -> str:

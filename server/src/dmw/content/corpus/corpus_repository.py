@@ -9,7 +9,11 @@ from __future__ import annotations
 from functools import partial
 from typing import TYPE_CHECKING
 
-from dmw.content.corpus.import_planning import CorpusState, StoredCorpusDocument
+from dmw.content.corpus.import_planning import (
+    CorpusState,
+    IndexedCorpusDocument,
+    StoredCorpusDocument,
+)
 from dmw.content.corpus.serialisation import (
     CorpusManifest,
     parse_document,
@@ -29,7 +33,7 @@ from dmw.content.model.documents import (
 )
 from dmw.content.search.ports import IndexedDocument
 from dmw.content.versioning.branch_operations import commit_on_branch
-from dmw.content.versioning.ports import WriteFile
+from dmw.content.versioning.ports import StoredFile, WriteFile
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
@@ -42,7 +46,6 @@ if TYPE_CHECKING:
     from dmw.content.versioning.ports import (
         CommitDescription,
         ReferenceName,
-        StoredFile,
         VersionStore,
         VersionStoreProvider,
     )
@@ -92,6 +95,10 @@ def read_corpus_state(store: VersionStore, commit: GitObjectId) -> CorpusState:
         for stored_file in store.list_files(commit, DOCUMENTS_DIRECTORY)
     )
     return CorpusState(manifest=manifest, documents=documents)
+
+
+def read_indexed_document(store: VersionStore, entry: IndexedCorpusDocument) -> CorpusDocument:
+    return _parse_document_file(store, StoredFile(document_path(entry.item_id), entry.blob))
 
 
 def commit_corpus_import(

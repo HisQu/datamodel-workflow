@@ -19,9 +19,10 @@ import heapq
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
-from dmw.content.corpus.corpus_repository import read_corpus_manifest, read_corpus_state
+from dmw.content.corpus.corpus_repository import read_corpus_manifest, read_indexed_document
 from dmw.content.corpus.import_input import check_import_records
 from dmw.content.corpus.import_planning import plan_corpus_import
+from dmw.content.corpus.review_indexes import CorpusReviewIndexes
 from dmw.content.corpus.segment_changes import (
     ChangeCounts,
     SegmentTextChange,
@@ -49,6 +50,7 @@ from dmw.content.versioning.repository_layout import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ItemId
+from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from dmw.content.corpus.import_planning import CorpusImportPlan, CorpusImportRequest
@@ -102,9 +104,10 @@ def _check_head(head: GitObjectId, reviewed_head: GitObjectId | None) -> None:
 
 @final
 class CorpusChangeSetService:
-    __slots__ = ("_change_sets", "_context")
+    __slots__ = ("_change_sets", "_context", "_review_indexes")
 
     def __init__(self, context: ContentContext, change_sets: ChangeSetService) -> None:
+        self._review_indexes = CorpusReviewIndexes()
         self._context = context
         self._change_sets = change_sets
 
@@ -319,11 +322,12 @@ class CorpusChangeSetService:
     ) -> CorpusImportPlan:
         store = self._context.open_store(corpus_id)
         return plan_corpus_import(
-            read_corpus_state(store, base),
+            self._context.corpus_import_indexes.at(store, CollectionVersionRef(corpus_id, base)),
             request,
             blob_id_of=store.blob_id_of,
             new_item_id=ItemId.generate,
             maximum_segment_depth=self._context.segmentation_limits.maximum_segment_depth,
+            read_document=lambda entry: read_indexed_document(store, entry),
         )
 
     def _view(
@@ -339,7 +343,10 @@ class CorpusChangeSetService:
         base = record.base_commit
         main_head = self._main_head(corpus.collection_id)
         _check_head(head, reviewed_head)
-        page = document_changes(store, base, head, offset=offset, limit=limit)
+        index = self._review_indexes.at(
+            store, CollectionVersionRef(corpus.collection_id, base), head
+        )
+        page = document_changes(store, base, head, offset=offset, limit=limit, index=index)
         return CorpusChangeSetView(
             record=record,
             corpus=corpus,

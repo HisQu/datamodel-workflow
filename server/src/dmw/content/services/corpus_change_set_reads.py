@@ -6,10 +6,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from dmw.content.corpus.segment_changes import ChangeCounts
+from dmw.content.corpus.review_indexes import comparison_index
 from dmw.content.corpus.serialisation import parse_document
 from dmw.content.corpus.tree_layout import (
-    DOCUMENTS_DIRECTORY,
     document_path,
     item_id_of_document_path,
 )
@@ -20,7 +19,8 @@ from dmw.kernel.refs import VersionRef
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from dmw.content.corpus.segment_changes import TextReplacement
+    from dmw.content.corpus.review_indexes import CorpusComparisonIndex
+    from dmw.content.corpus.segment_changes import ChangeCounts, TextReplacement
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import GitObjectId
@@ -54,27 +54,17 @@ class CorpusDocumentPage:
     next_offset: int | None
 
 
-def document_changes(
+def document_changes(  # noqa: PLR0913 - immutable pair, page and optional prebuilt index
     store: VersionStore,
     base: GitObjectId,
     head: GitObjectId,
     *,
     offset: int,
     limit: int,
+    index: CorpusComparisonIndex | None = None,
 ) -> CorpusDocumentPage:
-    changes = sorted(
-        (
-            change
-            for change in store.changed_files(base, head)
-            if change.path.text.startswith(f"{DOCUMENTS_DIRECTORY.text}/")
-        ),
-        key=lambda change: item_id_of_document_path(change.path).value,
-    )
-    counts = ChangeCounts.of(change.kind for change in changes)
-    old_count = len(store.list_files(base, DOCUMENTS_DIRECTORY))
-    counts = ChangeCounts(
-        counts.added, counts.modified, counts.removed, old_count - counts.modified - counts.removed
-    )
+    index = index or comparison_index(store, base, head)
+    changes, counts = index.changes, index.counts
     documents: list[CorpusDocumentChange] = []
     for change in changes[offset : offset + limit]:
         item_id = item_id_of_document_path(change.path)

@@ -42,6 +42,7 @@ from dmw.content.records.discussions_mongo import (
     MongoCommentRecords,
     MongoIssueRecords,
 )
+from dmw.content.records.item_locations_mongo import MongoItemLocations
 from dmw.content.records.record_support import require_inserted
 from dmw.content.records.review_decisions_mongo import (
     REVIEW_DECISIONS_COLLECTION_NAME,
@@ -56,22 +57,18 @@ from dmw.content.records.review_requests_mongo import (
     MongoReviewRequestRecords,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
+from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
     from dmw.kernel.persistence.documents import Document, DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 COLLECTIONS_COLLECTION_NAME: Final = "content_collections"
 ITEM_LOCATIONS_COLLECTION_NAME: Final = "content_item_locations"
 CHANGE_SETS_COLLECTION_NAME: Final = "content_change_sets"
-ITEM_LOCATION_WRITES_IN_FLIGHT: Final = 64
-"""How many item locations an import registers at once."""
 
 
 class _CollectionDocument(StoredDocument):
@@ -81,11 +78,6 @@ class _CollectionDocument(StoredDocument):
     name: str
     created_by: uuid.UUID
     created_at: datetime
-
-
-class _ItemLocationDocument(StoredDocument):
-    id: uuid.UUID = Field(alias="_id")
-    collection_id: uuid.UUID
 
 
 class _HistoryEntryDocument(StoredDocument):
@@ -184,33 +176,6 @@ class MongoCollectionRecords:
             limit=None,
         )
         return [_collection_record(document) for document in documents]
-
-
-@final
-class MongoItemLocations:
-    __slots__ = ("_collection",)
-
-    def __init__(self, collection: DocumentCollection) -> None:
-        self._collection = collection
-
-    async def register(self, collection_id: CollectionId, item_ids: Sequence[ItemId]) -> None:
-        writes_in_flight = asyncio.Semaphore(ITEM_LOCATION_WRITES_IN_FLIGHT)
-
-        async def register_one(item_id: ItemId) -> None:
-            stored = _ItemLocationDocument(id=item_id.value, collection_id=collection_id.value)
-            async with writes_in_flight:
-                # A duplicate is the same item registered before: registering is idempotent.
-                await self._collection.insert_one(stored.to_document())
-
-        async with asyncio.TaskGroup() as task_group:
-            for item_id in item_ids:
-                task_group.create_task(register_one(item_id))
-
-    async def collection_of(self, item_id: ItemId) -> CollectionId | None:
-        document = await self._collection.find_one({"_id": item_id.value})
-        if document is None:
-            return None
-        return CollectionId(_ItemLocationDocument.from_document(document).collection_id)
 
 
 @final

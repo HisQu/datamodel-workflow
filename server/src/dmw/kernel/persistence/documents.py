@@ -85,6 +85,12 @@ class DocumentCollection(Protocol):
 
     async def insert_one(self, document: Document) -> InsertOutcome: ...
 
+    async def insert_many(self, documents: Sequence[Document]) -> None:
+        """Insert a batch, ignoring duplicate keys. Other errors still fail the call.
+        Successful inserts survive a partial failure; retries are idempotent with IDs.
+        """
+        ...
+
     async def find_one(self, query: Document) -> Document | None: ...
 
     async def find_many(
