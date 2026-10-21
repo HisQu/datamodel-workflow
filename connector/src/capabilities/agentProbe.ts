@@ -7,6 +7,8 @@ import type { AgentConfiguration } from "../config/generated/connectorConfigurat
 import { AcpAgentConnection } from "../routes/acp/acpAgentConnection.js";
 import { isAuthenticationRequired } from "../routes/acp/acpSessionOpener.js";
 import { adapterEnvironment, adapterLaunch, resolveAdapter } from "../routes/acp/adapterLaunch.js";
+import type { Logger } from "../logging/logger.js";
+import { removeFolder, removeLeftoverFolders } from "../storage/folderRemoval.js";
 import { initializeFacts } from "./facts/acpFacts.js";
 import type { FoundFact } from "./facts/capabilityFacts.js";
 
@@ -34,52 +36,54 @@ export interface AgentProbeOptions {
   readonly dataDirectory: string;
   readonly connectorVersion: string;
   readonly initializeTimeoutMilliseconds: number;
+  /** Where a probe folder that could not be removed is noted; the next probe or start removes it. */
+  readonly logger?: Logger;
 }
 
 /** Starts the adapter, calls ACP `initialize` only, and stops it. */
 export async function probeAgent(agentId: string, agent: AgentConfiguration, options: AgentProbeOptions): Promise<AgentProbeResult> {
   const adapter = resolveAdapter(agent);
   if (adapter.kind === "not_installed") return { kind: "not_installed", detail: adapter.reason, adapter: null };
-  const folder = probeFolder(options.dataDirectory);
-  let connection: AcpAgentConnection | null = null;
-  try {
-    connection = await AcpAgentConnection.start(
-      adapterLaunch(adapter.launchCommand, folder, adapterEnvironment(agentId, agent, options.dataDirectory)),
-      options.initializeTimeoutMilliseconds,
-      options.connectorVersion,
-    );
-    const response = connection.initializeResponse;
-    const capabilities = response.agentCapabilities;
-    return {
-      kind: "initialized",
-      adapter: adapter.adapter,
-      agentInfo: response.agentInfo
-        ? { name: response.agentInfo.name, title: response.agentInfo.title ?? null, version: response.agentInfo.version }
-        : null,
-      acpProtocolVersion: response.protocolVersion,
-      promptCapabilities: {
-        image: capabilities?.promptCapabilities?.image === true,
-        audio: capabilities?.promptCapabilities?.audio === true,
-        embedded_context: capabilities?.promptCapabilities?.embeddedContext === true,
-      },
-      mcpTransports: {
-        http: capabilities?.mcpCapabilities?.http === true,
-        sse: capabilities?.mcpCapabilities?.sse === true,
-        // Every ACP agent supports stdio MCP servers.
-        stdio: true,
-      },
-      facts: initializeFacts(response),
-      probedAt: new Date().toISOString(),
-    };
-  } catch (error) {
-    const isSpawnFailure = (error as NodeJS.ErrnoException).code === "ENOENT";
-    return isSpawnFailure
-      ? { kind: "not_installed", detail: "the adapter command was not found", adapter: adapter.adapter }
-      : { kind: "failed", detail: "the adapter did not complete initialize", adapter: adapter.adapter };
-  } finally {
-    await connection?.terminate();
-    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
-  }
+  return await inProbeFolder<AgentProbeResult>(options, async (folder) => {
+    let connection: AcpAgentConnection | null = null;
+    try {
+      connection = await AcpAgentConnection.start(
+        adapterLaunch(adapter.launchCommand, folder, adapterEnvironment(agentId, agent, options.dataDirectory)),
+        options.initializeTimeoutMilliseconds,
+        options.connectorVersion,
+      );
+      const response = connection.initializeResponse;
+      const capabilities = response.agentCapabilities;
+      return {
+        kind: "initialized",
+        adapter: adapter.adapter,
+        agentInfo: response.agentInfo
+          ? { name: response.agentInfo.name, title: response.agentInfo.title ?? null, version: response.agentInfo.version }
+          : null,
+        acpProtocolVersion: response.protocolVersion,
+        promptCapabilities: {
+          image: capabilities?.promptCapabilities?.image === true,
+          audio: capabilities?.promptCapabilities?.audio === true,
+          embedded_context: capabilities?.promptCapabilities?.embeddedContext === true,
+        },
+        mcpTransports: {
+          http: capabilities?.mcpCapabilities?.http === true,
+          sse: capabilities?.mcpCapabilities?.sse === true,
+          // Every ACP agent supports stdio MCP servers.
+          stdio: true,
+        },
+        facts: initializeFacts(response),
+        probedAt: new Date().toISOString(),
+      };
+    } catch (error) {
+      const isSpawnFailure = (error as NodeJS.ErrnoException).code === "ENOENT";
+      return isSpawnFailure
+        ? { kind: "not_installed", detail: "the adapter command was not found", adapter: adapter.adapter }
+        : { kind: "failed", detail: "the adapter did not complete initialize", adapter: adapter.adapter };
+    } finally {
+      await connection?.terminate();
+    }
+  });
 }
 
 export type ModelRefreshResult =
@@ -94,28 +98,53 @@ export type ModelRefreshResult =
 export async function refreshAgentModels(agentId: string, agent: AgentConfiguration, options: AgentProbeOptions): Promise<ModelRefreshResult> {
   const adapter = resolveAdapter(agent);
   if (adapter.kind === "not_installed") return { kind: "failed", detail: adapter.reason };
-  const folder = probeFolder(options.dataDirectory);
-  let connection: AcpAgentConnection | null = null;
-  try {
-    connection = await AcpAgentConnection.start(
-      adapterLaunch(adapter.launchCommand, folder, adapterEnvironment(agentId, agent, options.dataDirectory)),
-      options.initializeTimeoutMilliseconds,
-      options.connectorVersion,
-    );
-    const session = await connection.newSession({ cwd: folder, mcpServers: [] });
-    await connection.closeSession(session.sessionId).catch(() => undefined);
-    return { kind: "observed", configOptions: session.configOptions ?? [] };
-  } catch (error) {
-    if (isAuthenticationRequired(error)) return { kind: "not_logged_in" };
-    return { kind: "failed", detail: "the probe session could not be opened" };
-  } finally {
-    await connection?.terminate();
-    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
-  }
+  return await inProbeFolder<ModelRefreshResult>(options, async (folder) => {
+    let connection: AcpAgentConnection | null = null;
+    try {
+      connection = await AcpAgentConnection.start(
+        adapterLaunch(adapter.launchCommand, folder, adapterEnvironment(agentId, agent, options.dataDirectory)),
+        options.initializeTimeoutMilliseconds,
+        options.connectorVersion,
+      );
+      const session = await connection.newSession({ cwd: folder, mcpServers: [] });
+      await connection.closeSession(session.sessionId).catch(() => undefined);
+      return { kind: "observed", configOptions: session.configOptions ?? [] };
+    } catch (error) {
+      if (isAuthenticationRequired(error)) return { kind: "not_logged_in" };
+      return { kind: "failed", detail: "the probe session could not be opened" };
+    } finally {
+      await connection?.terminate();
+    }
+  });
 }
 
-function probeFolder(dataDirectory: string): string {
-  const parent = path.join(dataDirectory, "probe-folders");
+/** Folders of probes still running, which a sweep for leftovers must not touch. */
+const probeFoldersInUse = new Set<string>();
+
+function probeFoldersDirectory(dataDirectory: string): string {
+  return path.join(dataDirectory, "probe-folders");
+}
+
+/** Removes probe folders an earlier probe or connector run could not remove (F-1). */
+export function removeLeftoverProbeFolders(dataDirectory: string): void {
+  removeLeftoverFolders(probeFoldersDirectory(dataDirectory), probeFoldersInUse);
+}
+
+/**
+ * Runs a probe in a fresh empty folder. The agent's process tree is ended inside `probe`;
+ * on Windows its last processes can still hold the folder for a moment. A folder that
+ * stays held is noted and left for the next probe or start: cleanup never fails a probe.
+ */
+async function inProbeFolder<T>(options: AgentProbeOptions, probe: (folder: string) => Promise<T>): Promise<T> {
+  removeLeftoverProbeFolders(options.dataDirectory);
+  const parent = probeFoldersDirectory(options.dataDirectory);
   fs.mkdirSync(parent, { recursive: true });
-  return fs.mkdtempSync(path.join(parent, "probe-"));
+  const folder = fs.mkdtempSync(path.join(parent, "probe-"));
+  probeFoldersInUse.add(folder);
+  try {
+    return await probe(folder);
+  } finally {
+    probeFoldersInUse.delete(folder);
+    if (!(await removeFolder(folder))) options.logger?.log("warn", "probe_folder_left", { removed_at: "next_probe_or_start" });
+  }
 }

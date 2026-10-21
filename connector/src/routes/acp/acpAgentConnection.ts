@@ -138,11 +138,15 @@ export class AcpAgentConnection {
     }
   }
 
-  /** Ends the adapter and every process it started. */
+  /**
+   * Ends the adapter and every process it started. The tree is killed before its input
+   * closes: an adapter that exits on end of input first would orphan its children, and
+   * `taskkill /T` no longer finds them (F-1).
+   */
   async terminate(): Promise<void> {
     this.connection.close();
-    this.child.stdin.end();
     await killProcessTree(this.child);
+    this.child.stdin.end();
   }
 
   /** Resolves when the adapter process has exited, for whatever reason. */

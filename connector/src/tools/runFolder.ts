@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { removeFolder, removeLeftoverFolders } from "../storage/folderRemoval.js";
 import type { ToolRequestDocument } from "./toolIoFormat.js";
 import type { RunFolderSupportFile } from "./toolRuntime.js";
 
@@ -75,13 +76,13 @@ export function writeRunRequest(folder: RunFolder, request: ToolRequestDocument)
 }
 
 /** Deleted once the outputs are taken (P-6); a failed delete is retried at the next start. */
-export function removeRunFolder(folder: RunFolder): void {
-  fs.rmSync(folder.path, { recursive: true, force: true, maxRetries: 3 });
+export async function removeRunFolder(folder: RunFolder): Promise<void> {
+  await removeFolder(folder.path);
 }
 
 /** Removes run folders left by a connector that stopped during a run. */
 export function removeLeftoverRunFolders(dataDirectory: string): void {
-  fs.rmSync(runFoldersDirectory(dataDirectory), { recursive: true, force: true, maxRetries: 3 });
+  removeLeftoverFolders(runFoldersDirectory(dataDirectory));
 }
 
 /** Bytes of every file under `directory`, counted without blocking the connector. */

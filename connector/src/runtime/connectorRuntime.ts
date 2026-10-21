@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { startApprovalPage, type RunningApprovalPage } from "../approvalPage/runningApprovalPage.js";
+import { removeLeftoverProbeFolders } from "../capabilities/agentProbe.js";
 import { CapabilityReporter } from "../capabilities/capabilityReporter.js";
 import { FactStore } from "../capabilities/facts/factStore.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
@@ -76,6 +77,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     journal.pruneDelivered(configuration.limits.journal_retention_days);
     removeLeftoverSessionFolders(input.dataDirectory);
     removeLeftoverRunFolders(input.dataDirectory);
+    removeLeftoverProbeFolders(input.dataDirectory);
     logger.log("info", "connector_starting", { connector_version: connectorVersion, interrupted_turns: recovered.length });
     const approvalWarning = autoApprovalWarning(configuration.tool_consent.auto_approve);
     if (approvalWarning !== null) {
@@ -98,6 +100,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
         dataDirectory: input.dataDirectory,
         connectorVersion,
         initializeTimeoutMilliseconds: configuration.limits.agent_initialize_timeout_seconds * 1000,
+        logger: logger.child({ component: "capabilities" }),
       },
       apiKeys,
       factStore,
@@ -106,8 +109,12 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     });
     // API routes are checked in the background: the first start installs GTA (ADR-0020).
     await reporter.discoverAgents();
-    void reporter.refreshApiRoutes();
-    void reporter.observeUnknownModels();
+    const inBackground = (task: Promise<void>, event: string): void => {
+      task.catch(() => { logger.log("error", event); });
+    };
+    inBackground(reporter.refreshApiRoutes(), "api_route_discovery_failed");
+    // A probe must never end the connector (F-1).
+    inBackground(reporter.observeUnknownModels(), "model_observation_failed");
 
     const hub = new HubClient({
       origin: input.origin,
@@ -208,7 +215,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
             void turnRunner.handleAgentSessionClose(message);
             return;
           case "capabilities.refresh":
-            void reporter.refreshModels(message.payload.agent_id);
+            inBackground(reporter.refreshModels(message.payload.agent_id), "model_refresh_failed");
             return;
           default:
             return;

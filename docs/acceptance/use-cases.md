@@ -69,6 +69,17 @@ still locked, `rmSync` throws `EPERM`, nothing catches it, and Node ends the pro
 Expected: the connector logs the leftover folder and keeps running. Starting Node with
 `--unhandled-rejections=warn` kept it alive for the rest of the walk.
 
+**Status: fixed** (h24, 2026-10-21). Cause: Node 24's `rmSync` throws `EPERM` at once on
+Windows and ignores `maxRetries`; Codex's children (`node_repl.exe`, `grep.exe`) hold the
+folder as their working folder for up to about a second after `taskkill`; and the throw
+came out of a background promise, which ends Node. Now the tree is killed before the
+adapter's input closes, folders are removed with the retrying `fs.promises.rm`, a folder
+still held is logged (`probe_folder_left`) and removed at the next probe or start, and a
+probe that throws reports the agent as failed. Proof on this PC with Codex: the old build
+threw in 2 of 15 rounds, the new one in 0 of 20 (two probes per round). Tests:
+`connector/test/storage/folderRemoval.test.ts`, `capabilityReporter.test.ts::leave the
+connector running when a probe throws`.
+
 ### F-2
 
 **An agent's failure reason is dropped (medium, NFR-5).** `acpTurnRoute.ts:179` catches

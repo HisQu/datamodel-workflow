@@ -79,7 +79,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
     };
   } catch (error) {
     await connection?.terminate();
-    releaseWorkingFolder(workingFolder);
+    await releaseWorkingFolder(workingFolder);
     throw error;
   }
 }

@@ -3,6 +3,7 @@ import path from "node:path";
 
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { PermissionProfileConfiguration } from "../config/generated/connectorConfiguration.js";
+import { removeFolder, removeLeftoverFolders } from "../storage/folderRemoval.js";
 
 /** The folder one agent session runs in, and whether the connector made it. */
 export interface WorkingFolder {
@@ -30,18 +31,16 @@ export function prepareWorkingFolder(
   return { path: fs.mkdtempSync(path.join(parent, "session-")), temporary: true };
 }
 
-export function releaseWorkingFolder(folder: WorkingFolder): void {
-  if (!folder.temporary) return;
-  try {
-    // On Windows an agent that has just exited can hold its folder a moment longer.
-    fs.rmSync(folder.path, { recursive: true, force: true, maxRetries: 3 });
-  } catch {
-    // Still held: closing the session must not fail for it, and the next start removes
-    // leftover session folders (removeLeftoverSessionFolders).
-  }
+/**
+ * Deletes a temporary folder; never rejects. On Windows an agent that has just exited can
+ * hold its folder a moment longer; one still held is removed at the next start
+ * (removeLeftoverSessionFolders), so closing the session does not fail for it.
+ */
+export async function releaseWorkingFolder(folder: WorkingFolder): Promise<void> {
+  if (folder.temporary) await removeFolder(folder.path);
 }
 
 /** Removes temporary folders left by a connector that stopped without cleaning up. */
 export function removeLeftoverSessionFolders(dataDirectory: string): void {
-  fs.rmSync(sessionFoldersDirectory(dataDirectory), { recursive: true, force: true });
+  removeLeftoverFolders(sessionFoldersDirectory(dataDirectory));
 }

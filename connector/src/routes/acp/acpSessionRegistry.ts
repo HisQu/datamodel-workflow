@@ -102,6 +102,6 @@ export class AcpSessionRegistry implements SessionDirectory {
 
   private forget(session: AcpLiveSession): void {
     this.sessions.delete(session.key);
-    releaseWorkingFolder(session.workingFolder);
+    void releaseWorkingFolder(session.workingFolder);
   }
 }

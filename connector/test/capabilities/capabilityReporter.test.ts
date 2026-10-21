@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import type { ApiCapabilitySource } from "../../src/capabilities/apiRouteReports.js";
@@ -32,7 +35,7 @@ function reporterFor(extraToml: string, discovery: GtaRouteCapabilities | JsonRp
     factStore,
     gta: fakeGta(discovery),
   });
-  return { reporter, factStore };
+  return { reporter, factStore, dataDirectory };
 }
 
 const listed: GtaRouteCapabilities = {
@@ -149,5 +152,19 @@ describe("the agents' models before the first turn (CN-4)", () => {
 
     const agent = reporter.buildReport("0192f0d0-0000-7000-8000-000000000006").agents[0];
     expect(agent?.models.length).toBeGreaterThan(0);
+  });
+
+  it("leave the connector running when a probe throws: the agent is reported failed (F-1)", async () => {
+    const { reporter, dataDirectory } = reporterFor("", listed, {});
+    await reporter.discoverAgents();
+    // A file where the probe folders go: making the probe's folder throws.
+    const probeFolders = path.join(dataDirectory, "probe-folders");
+    fs.rmSync(probeFolders, { recursive: true, force: true });
+    fs.writeFileSync(probeFolders, "", "utf8");
+
+    await expect(reporter.observeUnknownModels()).resolves.toBeUndefined();
+
+    const agent = reporter.buildReport("0192f0d0-0000-7000-8000-000000000007").agents[0];
+    expect(agent).toMatchObject({ status: "failed", problem: { detail: "the probe session failed unexpectedly" } });
   });
 });

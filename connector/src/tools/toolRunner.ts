@@ -103,7 +103,7 @@ export class ToolRunner {
       const uploaded = outcome.kind === "completed" ? await this.upload(specification, folder, outcome.outputs, uploader, runSignal) : outcome;
       return { outcome: uploaded, runtime: prepared.identity, inputFiles: staged.reports };
     } finally {
-      removeRunFolder(folder);
+      await removeRunFolder(folder);
     }
   }
 

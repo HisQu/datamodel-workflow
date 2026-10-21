@@ -8,7 +8,7 @@ import { protocolTimestamp } from "../protocol/identifiers.js";
 import { offeredModelsOf } from "../routes/acp/acpSessionOpener.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import type { AgentObservations } from "./agentObservations.js";
-import { probeAgent, refreshAgentModels, type AgentProbeOptions, type AgentProbeResult } from "./agentProbe.js";
+import { probeAgent, refreshAgentModels, type AgentProbeOptions, type AgentProbeResult, type ModelRefreshResult } from "./agentProbe.js";
 import type { GtaSidecar } from "../gta/gtaSidecar.js";
 import { ApiRouteReports, type ApiCapabilitySource } from "./apiRouteReports.js";
 import { sessionConfigFacts } from "./facts/acpFacts.js";
@@ -77,7 +77,9 @@ export class CapabilityReporter implements AgentObservations {
         if (agent === undefined) return;
         const previous = this.agents.get(agentId);
         this.agents.set(agentId, {
-          probe: await probeAgent(agentId, agent, this.dependencies.probeOptions),
+          probe: await probeAgent(agentId, agent, this.dependencies.probeOptions).catch(
+            (): AgentProbeResult => ({ kind: "failed", detail: "the probe failed unexpectedly", adapter: null }),
+          ),
           observedStatus: null,
           models: previous?.models ?? [],
           modelsObservedAt: previous?.modelsObservedAt ?? null,
@@ -109,7 +111,10 @@ export class CapabilityReporter implements AgentObservations {
   private async refreshAgent(id: string): Promise<void> {
     const agent = this.dependencies.configuration.agents[id];
     if (agent === undefined) return;
-    const refreshed = await refreshAgentModels(id, agent, this.dependencies.probeOptions);
+    // A probe never ends the connector (F-1): whatever it throws becomes the agent's status.
+    const refreshed = await refreshAgentModels(id, agent, this.dependencies.probeOptions).catch(
+      (): ModelRefreshResult => ({ kind: "failed", detail: "the probe session failed unexpectedly" }),
+    );
     if (refreshed.kind === "observed") {
       // A session opened, so an earlier login request or failure no longer holds.
       const state = this.agents.get(id);
