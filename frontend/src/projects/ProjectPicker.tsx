@@ -15,7 +15,7 @@ export default function ProjectPicker({ className }: { className?: string }) {
     <label className={`app-topbar-control ${className ?? ""}`}>
       <span className="sr-only">{t("projects.picker.label")}</span>
       <select
-        className="app-topbar-select max-w-[10rem]"
+        className="app-topbar-select max-w-[8.5rem]"
         value={selectedProjectId ?? NO_PROJECT}
         onChange={(event) => {
           if (event.target.value !== NO_PROJECT) {

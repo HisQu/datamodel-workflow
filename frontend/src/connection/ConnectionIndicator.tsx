@@ -36,7 +36,7 @@ export default function ConnectionIndicator({ className }: { className?: string 
         aria-label={t("connection.checkAgainAria", { status: label })}
       >
         <span className={classNames("app-connection-dot", DOT_CLASS[connection.status])} aria-hidden="true" />
-        <span className="hidden xl:inline">{label}</span>
+        <span className="hidden 2xl:inline">{label}</span>
       </button>
     </HoverTooltip>
   );

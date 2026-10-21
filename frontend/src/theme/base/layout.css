@@ -49,14 +49,20 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--app-topbar-control-height);
-  overflow: hidden;
+  max-width: 100%;
+  /* Seven sections fit from 1280 px with the sidebar open; below that the row scrolls
+     instead of hiding the last ones. */
+  overflow-x: auto;
+  scrollbar-width: none;
   border-radius: var(--app-radius-md);
   background: color-mix(in srgb, var(--app-text-inverse) 14%, transparent);
   padding: 2px;
 }
 
 .app-topbar-view-button {
+  flex: none;
   min-height: calc(var(--app-topbar-control-height) - 4px);
+  padding-inline: var(--app-space-1);
   border-radius: calc(var(--app-radius-md) - 2px);
   background: transparent;
   color: var(--app-text-inverse);

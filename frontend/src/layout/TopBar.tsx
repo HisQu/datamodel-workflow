@@ -47,8 +47,8 @@ export default function TopBar({ variant, sidebarOpen, onOpenSidebar, split }: T
       )}
       {main ? (
         <>
-          <h1 className="ml-4 text-xl font-semibold">{t("app.title")}</h1>
-          <ProjectPicker className="ml-4" />
+          <h1 className="ml-3 text-xl font-semibold">{t("app.title")}</h1>
+          <ProjectPicker className="ml-3" />
           <TopbarControl as="link" to={appPaths.projects()} className="ml-1 px-2" aria-label={t("projects.manage")} title={t("projects.manage")}>
             <Squares2X2Icon className="h-4 w-4" aria-hidden="true" />
           </TopbarControl>
@@ -56,7 +56,7 @@ export default function TopBar({ variant, sidebarOpen, onOpenSidebar, split }: T
       ) : null}
 
       <nav
-        className={classNames("flex min-w-0 items-center overflow-x-auto", main ? "ml-auto mr-4" : "mx-3")}
+        className={classNames("flex min-w-0 items-center overflow-x-auto", main ? "ml-auto mr-2" : "mx-3")}
         aria-label={t("shell.sectionsNavigation")}
       >
         <div className="app-topbar-view-switch">
@@ -80,7 +80,7 @@ export default function TopBar({ variant, sidebarOpen, onOpenSidebar, split }: T
       </nav>
 
       {split === null ? null : (
-        <div className="mr-2 flex items-center gap-1">
+        <div className="mr-1 flex items-center gap-1">
           <TopbarControl
             className={classNames("px-2", splitOpen && "app-topbar-nav-button-active")}
             aria-pressed={splitOpen}
@@ -99,9 +99,9 @@ export default function TopBar({ variant, sidebarOpen, onOpenSidebar, split }: T
       )}
       {main ? (
         <>
-          <ConnectionIndicator className="mr-2" />
+          <ConnectionIndicator className="mr-1" />
           <LanguageThemeControls
-            className="mr-2"
+            className="mr-1"
             compact={true}
             showLabels={false}
             showSymbols={true}
