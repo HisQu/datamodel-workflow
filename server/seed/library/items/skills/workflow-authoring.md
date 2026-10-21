@@ -1,0 +1,51 @@
+<!-- dmw-skill/1 -->
+<!-- item_id: 01a15d32-8daa-72ad-b0a3-c7717ff9573a -->
+<!-- name: workflow-authoring -->
+<!-- description: Create a Workflow or derive a variant of one that shares the unchanged steps, and propose it with all its pins as one change set. -->
+<!-- file: references/process-formats.md = artifact 01a15806-d722-75c5-a78e-28c59ae9f530@560f2f98ce914122b9a7f37325b9e8ea1dd73a8c -->
+<!-- file: references/process-modelling-conventions.md = artifact 01a158a5-a008-7435-93ec-bfd724a218dd@4b44d5cc032fc94e7cadfd45019a6978d0f060c4 -->
+
+# Workflow authoring
+
+Use this skill when someone wants a new Workflow, or a variant of an existing one: "the same as modelling, but propose no new terms", "a batch version of this", "split this into reusable parts". A variant shares what stays the same and differs only where it must, so a fix in a shared part reaches every variant and a reviewer sees the difference at a glance.
+
+Read the Workflow and Step sections of `references/process-formats.md` and the sections "Step, parameter or binding", "Sub-Workflow", "Granularity" and "Versions and lifecycle" of `references/process-modelling-conventions.md` first.
+
+## Tools
+
+| Tool | Use it to |
+|---|---|
+| `find_process_items` | find Workflows, sub-Workflows and steps by purpose (`kinds: ["workflow", "step"]`) |
+| `read_process_item` | read a Workflow and its steps exactly as stored |
+| `read_process_graph` | see a Workflow's steps, bindings and roles as triples (`about` its item ID) |
+| `item_usages` | list every Workflow that pins a step or sub-Workflow you change |
+| `validate_definition` | check every new and changed item before proposing |
+| `propose_change_set` | propose everything together; add commits to it on review |
+
+## Steps
+
+1. **State the purpose** of the Workflow and its result, one sentence each. For a variant, also name the Workflow it varies and the difference in one sentence. If either is unclear, ask one question and stop.
+2. **Search and read.** Find the closest Workflows and read the closest one whole, with its steps. Read the process graph about it to see which roles its steps read.
+3. **Choose the cheapest variation** that gives the difference:
+   1. other data only: no new Workflow; say which role to bind to which item, and stop;
+   2. a behaviour option of one step: a parameter, in a new version of that step;
+   3. one step differs: a new Workflow that pins every other step unchanged and the different step;
+   4. several steps in a row are shared by both: make them a sub-Workflow, pinned by a new version of the original and by the variant. Do this only when both use it now.
+4. **Map the steps.** List each step use of the original as same, changed, dropped or added, with a reason for each that is not "same". Same steps keep their exact pins and input bindings.
+5. **Write the Workflow:** step keys in `snake_case`; a sentence-case name of at most 60 characters; a one-sentence description of at most 200 characters; each input binding from an earlier step's part of a kind the slot accepts; `start: "on_request"` for agent steps unless the requester asked for automatic starts, because automatic steps may spend money unasked; the `exports` its result needs. For a variant, the description names the Workflow it derives from by name.
+6. **Follow the pins.** For every item you change, call `item_usages` on its bare ID and add new versions of the Workflows that pin it to the same change set, up to the top.
+7. **Validate** every new and changed item; fix the problems and validate again.
+8. **Propose one change set.** Give the change set a title that names the Workflow. Read the process check findings in the result and fix them in a commit to the same change set.
+9. **Answer**, as the change set's record, since this turn is its origin: the purpose, the original's name and item ID, the step map from step 4, what is reused and shared, what curators should check, and that the Workflow runs only after a merge, in a new Thread or a fork.
+
+## Limits today
+
+- A Workflow records its derivation from another Workflow only in its description and in the shared pins. Write the step map; it is the link reviewers and later agents read.
+- A Workflow cannot yet be typed with a term from the project's vocabulary. Say in the description which kind of Workflow it is, in the project's words.
+
+## Rules
+
+- Never copy a step to change it slightly. A changed step is a new version of it, or a parameter.
+- A variant that differs only in data is a binding, not a Workflow.
+- Keep unrelated keys, start modes, wording and interfaces as they are.
+- One step is one turn with one output a person could check.

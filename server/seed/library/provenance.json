@@ -1292,6 +1292,91 @@
       },
       "name": "Match equivalent terms",
       "reference": "01a15be9-5843-739a-a993-1f42b251e033@08137121792fdc054191826fb666bcb736109f57"
+    },
+    "01a15d32-8da8-7573-9e37-cc19761f4d74": {
+      "exported_from": {
+        "model_version": "b53bdf32b4f555d5affde827192a9ddd4d492732",
+        "project": "DMW library"
+      },
+      "file": "items/skills/skill-creator.md",
+      "introduced_in": "01a15d2e-82d8-727d-97ad-39009a735355@b53bdf32b4f555d5affde827192a9ddd4d492732",
+      "kind": "skill",
+      "made_by": {
+        "change_set_id": "01a15d32-8dca-724d-a03a-b75903b9ff26",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "skill-creator",
+      "reference": "01a15d32-8da8-7573-9e37-cc19761f4d74@2a722e20a64080f7fa6f443c3a478d5f1392b3de"
+    },
+    "01a15d32-8da9-7427-9015-c3e6025a6631": {
+      "exported_from": {
+        "model_version": "b53bdf32b4f555d5affde827192a9ddd4d492732",
+        "project": "DMW library"
+      },
+      "file": "items/skills/verification-creator.md",
+      "introduced_in": "01a15d2e-82d8-727d-97ad-39009a735355@b53bdf32b4f555d5affde827192a9ddd4d492732",
+      "kind": "skill",
+      "made_by": {
+        "change_set_id": "01a15d32-8dca-724d-a03a-b75903b9ff26",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "verification-creator",
+      "reference": "01a15d32-8da9-7427-9015-c3e6025a6631@23cea23bccbb754a1c143188b2ac1f7e3203d816"
+    },
+    "01a15d32-8da9-7427-9015-c3e747819458": {
+      "exported_from": {
+        "model_version": "b53bdf32b4f555d5affde827192a9ddd4d492732",
+        "project": "DMW library"
+      },
+      "file": "items/skills/vocabulary-extension.md",
+      "introduced_in": "01a15d2e-82d8-727d-97ad-39009a735355@b53bdf32b4f555d5affde827192a9ddd4d492732",
+      "kind": "skill",
+      "made_by": {
+        "change_set_id": "01a15d32-8dca-724d-a03a-b75903b9ff26",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "vocabulary-extension",
+      "reference": "01a15d32-8da9-7427-9015-c3e747819458@9824353530aab6176d46a15c5269a94d095df7a1"
+    },
+    "01a15d32-8daa-72ad-b0a3-c7717ff9573a": {
+      "exported_from": {
+        "model_version": "b53bdf32b4f555d5affde827192a9ddd4d492732",
+        "project": "DMW library"
+      },
+      "file": "items/skills/workflow-authoring.md",
+      "introduced_in": "01a15d2e-82d8-727d-97ad-39009a735355@b53bdf32b4f555d5affde827192a9ddd4d492732",
+      "kind": "skill",
+      "made_by": {
+        "change_set_id": "01a15d32-8dca-724d-a03a-b75903b9ff26",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "workflow-authoring",
+      "reference": "01a15d32-8daa-72ad-b0a3-c7717ff9573a@1a040f705d59d1c02b1961344d1d941e2325f2c2"
+    },
+    "01a15d32-8dab-76e8-9d7e-a89f2acbb14e": {
+      "exported_from": {
+        "model_version": "b53bdf32b4f555d5affde827192a9ddd4d492732",
+        "project": "DMW library"
+      },
+      "file": "items/skills/context-management.md",
+      "introduced_in": "01a15d2e-82d8-727d-97ad-39009a735355@b53bdf32b4f555d5affde827192a9ddd4d492732",
+      "kind": "skill",
+      "made_by": {
+        "change_set_id": "01a15d32-8dca-724d-a03a-b75903b9ff26",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "context-management",
+      "reference": "01a15d32-8dab-76e8-9d7e-a89f2acbb14e@1928572a51e1ef4aa97e0f1050750f14f9c2dd82"
     }
   }
 }
