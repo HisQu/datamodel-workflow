@@ -740,3 +740,91 @@ So before a tool **version** runs on a PC for the first time, the PC's owner is 
 Review on the server and this consent are the boundary; the runtimes' limits are defence
 in depth (Honest limits above). Not built: a reviewer signature pinned at pairing, so that
 a compromised server cannot claim a review that did not happen (H-1 fix 4).
+
+## Tool approval
+
+Status: built provisionally, awaiting acceptance (2026-10-21). Johannes
+([verbatim](../sources/johannes-intent-2026-10-21.md#tool-approval-same-morning-verbatim)):
+"Tools built should be approvable easily, maybe even autoapprovable". The terminal question
+above stays; this section adds an easier way to give the same answer, and an opt-in rule
+that gives it automatically.
+
+**The lock stays on the PC.** Only the PC owner approves. The connector never takes an
+approval from the DMW server, the web app or a web session: otherwise a compromised server
+or a stolen web login could make any paired PC run code. Every way below writes the same
+per-version answer to `tool-consent.json`, now with how it was given (`via`: `terminal`,
+`page`, `library` or `policy`).
+
+### TA-1 · A local approval page
+
+- **Where:** `run` serves the page itself on `127.0.0.1`, on a random port
+  (`[tool_consent.page] port` fixes one). It is never proxied through the server. `run`
+  prints the address at start and writes it, without any secret, to
+  `approval-page.json` in the server's data folder.
+- **Signing in:** the page needs a session. The connector makes a one-time link
+  (`#unlock=<token>`, valid 10 minutes, used once) and prints it, opens it in the default
+  browser itself when a tool first waits (`open_browser = "on_request"`, at most every 10
+  minutes), and on **Sign in from this PC** on the locked page or `dmw-connector tools
+  page` from another terminal. The token is in the fragment, so it reaches neither the
+  server's logs nor a `Referer`. The page trades it for a session secret, kept in the
+  page's own `localStorage` (its origin includes the port, so no other local site reads
+  it) and sent as a bearer header. Sessions end with `run` or after 12 hours.
+- **Against other web pages on the PC:** requests must name `Host: 127.0.0.1:<port>` (no
+  DNS rebinding), a present `Origin` must be the page's own, and `Sec-Fetch-Site` must not be
+  `cross-site`. There are no cookies, so a foreign page has no ambient credential to abuse
+  (the bearer header is the CSRF token), and no CORS headers, so a foreign page cannot
+  send that header or read an answer. Writes take JSON only. The page sends a strict
+  Content-Security-Policy (no inline script, no framing) and `Referrer-Policy: no-referrer`.
+  Asking for a sign-in link needs no session: its only effect is that the connector opens
+  the owner's browser, so the asker never sees the token. It is limited to once every 10
+  seconds.
+- **What it shows:** each waiting tool version with what the terminal shows (tool,
+  version, author, reviewers, runtime, dependencies) plus its limits, model use and what
+  it reads (its inputs' kinds, workspace files, project sources through the server), and
+  **Approve**, **Decline** and **Later** (Later leaves it waiting). It also lists the
+  answers given, with **Revoke** for an approval and **Ask again** for a decline.
+
+### TA-2 · A reviewed library version in one go
+
+A tool that comes from a library the project pins arrives with that library version
+(`turn.start` `library`: the library's project ID, name and version, and every tool file it
+holds with each one's provenance). The connector checks each file against its blob ID and
+reads each one's details from the file itself, as for the tool that runs. The page then
+offers **Approve all N tool versions of <library> <version>**, listing each with the same
+details. One decision records one answer per version (`via: library`), as before. A
+version the owner declined stays declined. A later library version is a new decision.
+
+### TA-3 · Automatic approval, opt-in
+
+The owner may write a rule in `connector.toml`; it is off by default:
+
+```toml
+[tool_consent.auto_approve]
+libraries = ["<library project ID>"]   # empty: off
+minimum_reviewers = 2                   # reviewers other than the author
+runtimes = ["python"]                   # Python refuses sockets; Node's network is not governed
+model_use = ["none", "local_embedding"]
+workspace_files = false                 # tools that read a workspace file still ask
+```
+
+A version that matches every condition is approved when it first arrives (`via:
+policy`, with the rule it matched), shown on the page, and can be revoked there; a revoked
+version is declined and never approved automatically again until the owner chooses **Ask
+again**. Everything else is asked as before. The rule is one function
+(`autoApprovalOf`), so the sandbox can tighten it later.
+
+**Honest limits.** Automatic approval trusts the review process and the server's account
+of it: who reviewed, and which library a tool belongs to, are what the server says. A
+compromised server could claim a review that did not happen (H-1 fix 4, signed reviews, is
+not built). What makes automatic approval safe is an operating-system sandbox that limits
+what an approved tool can reach (research task R6,
+[sandboxing](../research/tasks/2026-10-21-R6-sandboxing-local-tool-execution.md)); until
+then the runtimes' limits above are defence in depth, not a boundary.
+
+### TA-4 · The web app's link
+
+The capability report carries the page's address (`approval_page.url`, a
+`http://127.0.0.1:<port>/` address, never a token). Where a step failed with
+`tool_consent_required`, the web app offers **Approve on this PC**, which opens that
+address when the viewer's connector reports one. The browser then shows the locked page
+or the signed-in one; the server never takes part. **Retry step** stays separate.
