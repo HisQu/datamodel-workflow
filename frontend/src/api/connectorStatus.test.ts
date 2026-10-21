@@ -62,3 +62,23 @@ describe("a connector's permission profiles (CN-8, Q-81)", () => {
     ]);
   });
 });
+
+describe("a connector's tool approval page (connector.md TA-4)", () => {
+  const withPage = (approvalPage: unknown) =>
+    decodeConnectorStatus({
+      online: true,
+      last_seen_at: null,
+      report_received_at: null,
+      report: { agents: [], api_routes: [], permission_profiles: [], approval_page: approvalPage },
+    }).approvalPageUrl;
+
+  it("is a loopback address on the host's PC, and anything else is ignored", () => {
+    expect(withPage({ url: "http://127.0.0.1:52817/" })).toBe("http://127.0.0.1:52817/");
+    expect(withPage(null)).toBeNull();
+    expect(withPage(undefined)).toBeNull();
+    expect(withPage({ url: "https://attacker.example.invalid/" })).toBeNull();
+    expect(withPage({ url: "http://127.0.0.1:52817/#unlock=fictional" })).toBeNull();
+    expect(withPage("http://127.0.0.1:52817/")).toBeNull();
+    expect(withPage({})).toBeNull();
+  });
+});

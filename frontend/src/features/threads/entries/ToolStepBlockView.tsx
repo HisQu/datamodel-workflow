@@ -21,7 +21,7 @@ import { StepOutputBody } from "./TurnEntries";
  */
 export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
   const { t } = useTranslation();
-  const { highlightedEntry, stepName, retryFailedStep } = useThreadContext();
+  const { highlightedEntry, stepName, retryFailedStep, viewerIsHost, overview } = useThreadContext();
   const entries = entriesOfBlock(block);
   const cited = highlightedEntry !== null && entries.some((entry) => entry.number === highlightedEntry);
   const [detailsOpen, setDetailsOpen] = useState(cited);
@@ -53,7 +53,11 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
         <OutputSummary key={output.number} payload={output.payload} />
       ))}
       {approval !== null ? (
-        <ToolApprovalNotice approval={approval} onRetry={retryFailedStep(turnStep.stepKey)} />
+        <ToolApprovalNotice
+          approval={approval}
+          onRetry={retryFailedStep(turnStep.stepKey)}
+          hostConnectorId={viewerIsHost ? overview.attachedConnector : null}
+        />
       ) : finished?.problem == null ? null : (
         <ErrorNotice error={recordedProblemError(finished.problem)} />
       )}

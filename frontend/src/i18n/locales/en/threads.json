@@ -395,10 +395,12 @@
   },
   "toolApproval": {
     "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve (n declines, Enter decides later). Approving does not restart the step.",
+    "approveOnThisPc": "Approve on this PC",
     "copyCommand": "Copy the command",
     "copyVersion": "Copy the tool version",
     "inCheckout": "On that PC, in the DMW folder (v2):",
-    "message": "This step did not run. This version of the tool has not run on the Thread host's PC before, and only that PC's owner can allow it. They approve it once, in a terminal on that PC; nobody can approve it from the web app.",
+    "message": "This step did not run. This version of the tool has not run on the Thread host's PC before, and only that PC's owner can allow it. They approve it once on that PC: on the connector's approval page, or in a terminal. Nobody can approve it from the web app.",
+    "pageHint": "Opens your connector's approval page. It works in a browser on the PC where the connector runs; the page asks the connector for a sign-in link, and nothing is approved from here.",
     "retry": "Retry step",
     "retryByHost": "After the approval, whoever runs the Thread retries the step.",
     "title": "Approve {{tool}} on the host's PC",

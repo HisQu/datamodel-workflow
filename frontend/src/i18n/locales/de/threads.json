@@ -395,10 +395,12 @@
   },
   "toolApproval": {
     "answer": "Autor, Reviewer, Laufzeit und Abhängigkeiten prüfen, dann y eingeben, um freizugeben (n lehnt ab, Enter entscheidet später). Die Freigabe startet den Schritt nicht neu.",
+    "approveOnThisPc": "Auf diesem PC freigeben",
     "copyCommand": "Befehl kopieren",
     "copyVersion": "Werkzeugversion kopieren",
     "inCheckout": "Auf diesem PC, im DMW-Ordner (v2):",
-    "message": "Dieser Schritt lief nicht. Diese Version des Werkzeugs lief auf dem PC des Hosts noch nie, und nur die Person, der der PC gehört, kann sie erlauben. Sie gibt sie dort einmal in einem Terminal frei; aus der Web-App kann niemand sie freigeben.",
+    "message": "Dieser Schritt lief nicht. Diese Version des Werkzeugs lief auf dem PC des Hosts noch nie, und nur die Person, der der PC gehört, kann sie erlauben. Sie gibt sie dort einmal frei: auf der Freigabeseite des Connectors oder in einem Terminal. Aus der Web-App kann niemand sie freigeben.",
+    "pageHint": "Öffnet die Freigabeseite deines Connectors. Sie funktioniert in einem Browser auf dem PC, auf dem der Connector läuft; die Seite fordert beim Connector einen Anmeldelink an, und von hier wird nichts freigegeben.",
     "retry": "Schritt wiederholen",
     "retryByHost": "Nach der Freigabe wiederholt, wer den Thread ausführt, den Schritt.",
     "title": "{{tool}} auf dem PC des Hosts freigeben",

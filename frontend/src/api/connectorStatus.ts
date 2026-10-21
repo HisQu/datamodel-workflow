@@ -83,6 +83,11 @@ export interface ConnectorStatus {
   /** Fact sources per route, keyed `agent:<id>` or `api_key:<id>`. */
   readonly factSources: Readonly<Record<string, FactSourceCounts>>;
   readonly gta: ReportedGta | null;
+  /**
+   * The connector's own tool approval page on the host's PC (connector.md TA-4), only ever a
+   * `http://127.0.0.1:<port>/` address and never a token; `null` when it reports none.
+   */
+  readonly approvalPageUrl: string | null;
 }
 
 export function routeKey(routeKind: "agent" | "api_key", routeId: string): string {
@@ -105,7 +110,16 @@ export function decodeConnectorStatus(status: JsonObject): ConnectorStatus {
         : readArray(reported["permission_profiles"], "permission profiles", (item) => decodeProfile(readObject(item, "profile"))),
     factSources: reported === null ? {} : countFactSources(reported["facts"]),
     gta: reported === null ? null : decodeGta(reported["gta"]),
+    approvalPageUrl: reported === null ? null : decodeApprovalPage(reported["approval_page"]),
   };
+}
+
+/** The app links only to a loopback page: anything else the server relays is ignored. */
+const APPROVAL_PAGE_ADDRESS = /^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/$/;
+
+function decodeApprovalPage(page: unknown): string | null {
+  const url = typeof page === "object" && page !== null ? (page as Record<string, unknown>)["url"] : undefined;
+  return typeof url === "string" && APPROVAL_PAGE_ADDRESS.test(url) ? url : null;
 }
 
 function decodeProfile(profile: JsonObject): ReportedProfile {

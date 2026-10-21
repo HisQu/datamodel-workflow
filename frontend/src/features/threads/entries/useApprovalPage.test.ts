@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import type { ListedConnector } from "../../../api/connectorsApi";
+import { approvalPageOf } from "./useApprovalPage";
+
+const page = "http://127.0.0.1:52817/";
+
+function connector(connectorId: string, online: boolean, approvalPageUrl: string | null): ListedConnector {
+  return {
+    connectorId,
+    userId: "0192f0d0-1111-7000-8000-000000000001",
+    state: "active",
+    device: { label: "fictional-pc", platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
+    pairedAt: "2026-10-21T08:00:00.000Z",
+    revokedAt: null,
+    status: { online, lastSeenAt: null, reportReceivedAt: null, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl },
+  };
+}
+
+describe("the approval page a step's notice offers (connector.md TA-4)", () => {
+  it("is the Thread's connector's page, when that connector is the viewer's own and online", () => {
+    const own = [connector("host-pc", true, page), connector("other-pc", true, "http://127.0.0.1:40000/")];
+    expect(approvalPageOf(own, "host-pc")).toBe(page);
+  });
+
+  it("is offered to nobody else, and not while the connector is offline or reports no page", () => {
+    expect(approvalPageOf([connector("host-pc", true, page)], null)).toBeNull();
+    expect(approvalPageOf([connector("my-pc", true, page)], "host-pc")).toBeNull();
+    expect(approvalPageOf([connector("host-pc", false, page)], "host-pc")).toBeNull();
+    expect(approvalPageOf([connector("host-pc", true, null)], "host-pc")).toBeNull();
+  });
+});
