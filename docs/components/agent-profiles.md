@@ -1,0 +1,240 @@
+# C-N2 · Agent profiles: the user's setup, extended by DMW
+
+Status: proposal for Johannes, 2026-10-21 · Owner: the connector (`connector/src/routes/acp/`)
+and module C for the records · Extends [connector.md CN-3](connector.md#cn-3--local-configuration)
+and [onboarding.md OB-3a](onboarding.md#ob-3a--bring-the-users-own-login-and-tools-johannes-2026-10-20)
+
+Johannes, 2026-10-21: "don't we want our skills to extend the users choice, just like in
+T3 instead of replacing everything? Please check the implications and make a good
+recommendation" ([verbatim](../sources/johannes-intent-2026-10-21.md#verbatim)).
+
+Profiles are designed here, not in onboarding.md; onboarding keeps the setup step that
+uses them (OB-3a).
+
+## Two settings that are easy to confuse
+
+| Setting | Where | Decides | Today |
+|---|---|---|---|
+| **Agent profile** (`[agents.<name>] profile`) | connector.toml, per agent | whose configuration folder the agent starts with: instructions, skills, memory, MCP servers, plugins, hooks, login | `dedicated` (default) or `user` |
+| **Permission profile** (`[permission_profiles.<name>]`, default `dmw_tools_only` in [builtInProfiles.ts](../../connector/src/config/builtInProfiles.ts)) | connector.toml, picked per Thread | what the connector allows on the PC: workspace, read, write, execute, fetch, extra servers | unchanged by this proposal |
+
+This document changes the first and leaves the second alone. Today `user` passes the
+user's folder through with nothing added but DMW's MCP server
+([adapterLaunch.ts](../../connector/src/routes/acp/adapterLaunch.ts), `if (agent.profile
+=== "user") return environment`).
+
+## How T3 Code does it
+
+T3 Code starts the user's own agent with the user's own configuration folder and adds its
+layer on top: its MCP server (`t3-code`) and its orchestration instructions. The user's
+`CLAUDE.md`, auto memory, skills and MCP servers stay loaded. Each provider instance can
+point at another folder through `CLAUDE_CONFIG_DIR` or `CODEX_HOME`
+(`packages/provider-core/src/server/instanceEnvironment.ts:7-25`,
+[t3code-reuse.md §4](../research/t3code-reuse.md)). This document was itself written in
+such a session. T3 Code serves one person, though: whoever steers the agent owns it.
+
+## What `extend` means in each harness
+
+Claude Code's ACP adapter loads `settingSources: ["user", "project", "local"]`
+([AUD-18](../architecture-audit-2026-10-20.md)). With the user's folder that is the
+user's `CLAUDE.md`, skills, plugins, hooks, MCP servers, permission rules and auto
+memory. Instruction files are concatenated, broadest first, so a project file in the
+working folder comes after the user's ([Claude Code memory docs](https://code.claude.com/docs/en/memory#claude-md-files)).
+Codex reads `~/.codex/AGENTS.md` then project files, nearer ones later
+([industry practice S11](../research/2026-10-20-r1-r2/industry-practice.md)), plus
+`config.toml` with its `[mcp_servers]` and, if turned on, memories.
+
+## Implications of making `extend` the default
+
+| Concern | What happens with the user's folder | Severity | Handled by |
+|---|---|---|---|
+| **Personal content in project Threads** | The user's `CLAUDE.md`, auto memory and Codex memories enter the model's context. The answer can quote them, and answers are entries every Thread reader sees and saved runs keep. | medium | Opt-in once with a plain warning; the user owns this choice (AUD-18 decision). AP-3 records digests, never text. |
+| **Project content leaking out** | Claude Code's auto memory and Codex's memory generation *write* notes from the turn: other members' messages and project data land in the user's personal store, outside DMW's deletion and visibility rules. | **high** | AP-4: memory writing is always off in DMW turns. DMW's own [memory.md](memory.md) replaces it. |
+| **The user's tools acting in DMW turns** | User MCP servers and plugins (mail, GitHub, browser) are available to a model that reads other people's text. Tools the user pre-allowed run without asking; Codex runs MCP tools without asking (RGC-1). | **high** in shared Threads | AP-5: only servers the user ticked load; the rest are switched off where the harness allows. Q-101 (b) already means a person's agent answers only that person's turns. |
+| **Hooks** | The user's hooks run on DMW turns, as in their own sessions. | low | The user's own code on their own PC. Counted in AP-3. |
+| **Permission prompts** | Requests still come to the connector and are answered by the permission profile (CN-8). Pre-allowed tools never ask. | medium | Unchanged; the honest limit of CN-8 stays. |
+| **Reproducibility of saved runs** | A run depends on files DMW never sees: two hosts running the same step can get different results. | **high** for evaluation and batch runs | AP-3 records the personal layer by names and digests; AP-6 forces `dmw_only` for evaluation and batch steps. |
+| **Conflicting instructions** | A user file can tell the agent to delegate through another MCP server, commit, or use another workflow. | medium | DMW's instructions come later as a project file (AP-2); the record shows which files were there. |
+| **Name collisions** | A personal skill with a DMW skill's name: the harness picks one silently. | medium | AP-2: the connector reports personal skill names; SK-5 refuses the turn with `skill_name_collision`. |
+| **Terms of service** | The user's own login on their own PC for their own turns. | none | Q-101 (b), FR-CONN-3. |
+| **Support** | Failures caused by personal hooks, plugins or a large `CLAUDE.md`. | medium | AP-3's record makes them visible; **Try with DMW only** reruns a turn in `dmw_only`. |
+| **Secrets** | Unchanged: the environment allow-list (M-6) still strips keys from the shell. The user's MCP servers read their own configured tokens, as in their own sessions. | low | CN-3 unchanged. |
+
+## Recommendation
+
+**Make `extend` the default for a person's own turns, with four guard rails.** It follows
+Johannes's intent and T3's model, and the agent is better with its owner's setup (AUD-18:
+"without the connectors capabilities the models might be worse"). The guard rails close
+the two high risks (memory writes, unticked tools) and keep runs explainable.
+
+```mermaid
+flowchart TB
+  subgraph PC[User's PC]
+    subgraph U[Personal layer: the user's own folder]
+      UI[instructions<br/>CLAUDE.md / AGENTS.md]
+      US[personal skills]
+      UM[(auto memory)]
+      UT[MCP servers, plugins, hooks]
+    end
+    subgraph D[DMW layer: the session folder]
+      DI[DMW instructions file]
+      DS[Thread's skills, synced P-10]
+      DM[dmw MCP server, Thread token]
+    end
+    AG[Agent session]
+    CN[Connector]
+  end
+  UI --> AG
+  US --> AG
+  UM -. read: user's choice .-> AG
+  AG -. write: always off .-x UM
+  UT -->|ticked only| AG
+  DI --> AG
+  DS --> AG
+  DM --> AG
+  CN -->|starts with, records| AG
+  CN -->|agent_setup record| SRV[(DMW server: turn entry)]
+```
+
+## Decisions
+
+### AP-1 · Two agent setups
+
+| Setup | Config value | UI name | What loads |
+|---|---|---|---|
+| `extend` | `profile = "user"` | **Your setup + DMW** | the user's folder, then the DMW layer |
+| `dmw_only` | `profile = "dedicated"` | **DMW only** | DMW's own folder under `agent-profiles/<agent>`, then the DMW layer |
+
+- The config values stay, so existing `connector.toml` files keep working. `user` gains
+  the DMW layer and the guard rails; it no longer means "nothing added".
+- `just configure-local` and the onboarding default write `profile = "user"` for Claude
+  Code. For Codex, too, once AP-5's switch-off of unticked servers is checked live;
+  until then Codex stays `dedicated` by default (RGC-1).
+- The host can choose **DMW only** per Thread (Thread settings), and a step can require
+  it (AP-6). A connector with only `user` configured runs `dmw_only` turns with the
+  dedicated folder, which it creates on demand and asks to sign in once.
+
+### AP-2 · The DMW layer is project-level, in the session folder
+
+- **Skills:** W2-5's sync renders the session's effective skills into the session
+  folder's project skill directory (Claude Code `.claude/skills/`, Codex
+  `.agents/skills/`; configured per agent as `skills_directory`, P-10). Never into the
+  user's personal folder: that would change the user's own setup and leak project skills
+  into unrelated sessions.
+- **Instructions:** a short DMW file (`CLAUDE.md` or `AGENTS.md`) in the session folder:
+  use DMW's tools for project data, do not write to memory, the turn note is the task.
+  Both harnesses load it after the user's file. Its digest is recorded.
+- **Tools:** DMW's MCP server with the Thread token, unchanged (CN-7).
+- **Named workspaces:** when the permission profile's workspace is a user folder, the
+  connector writes nothing there. Skills then reach the agent through MCP only
+  (`read_skill`, P-10 route 2), and the record says `offered_by: mcp`.
+- **Collisions:** the capability report lists personal skill *names* per agent; SK-5
+  treats them like any other skill and refuses a turn on a name clash, naming both.
+
+### AP-3 · What the turn records
+
+`turn_finished` gains `agent_setup`, written by the connector, names and digests only:
+
+```text
+agent_setup {
+  setup: extend | dmw_only,
+  personal_layer: null | {
+    instruction_files: [{scope: user, sha256, bytes}],
+    skills: [{name, sha256}],
+    mcp_servers: [{name, loaded: bool}],
+    plugins: [{name, version}],
+    hooks: {<event>: count},
+    memory_read: on | off, memory_write: off
+  },
+  dmw_layer: {instructions_sha256, skills: [{name, version, sha256}]},
+  setup_digest: sha256 over both layers
+}
+```
+
+- **Never content.** No file text, paths, arguments or MCP configuration values leave the
+  PC (CN-3: profiles are reported by name only).
+- **Where the facts come from:** first what the agent reports (ACP
+  `available_commands_update`, MCP tool titles seen in the turn); otherwise the
+  connector's per-adapter `PersonalLayerInspector` reads names and computes digests from
+  the agent's own configuration files. The inspector extracts names only and discards
+  every other value in memory.
+- **Who sees it:** the Thread's readers see the setup, counts and `setup_digest`, and the
+  names (provenance must be readable where the output is, as for J-2). The host sees the
+  same plus a warning when an unticked server would have loaded.
+- **Comparisons:** "same setup?" between two runs is `setup_digest` equality. A run view
+  shows **Ran with your setup + DMW (3 skills, 2 MCP servers, 1 instruction file)**.
+
+### AP-4 · What the personal layer may not do
+
+- **Write memory:** off in every DMW turn. Codex: `memories.generate_memories = false` in
+  `CODEX_CONFIG` (nested table, as [codexSessionConfig.ts](../../connector/src/routes/acp/codexSessionConfig.ts)
+  already does for features). Claude Code cannot split reading from writing, so
+  `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` is set and reading is off too, unless the user
+  turns on **Use my Claude memory in DMW (it may also save notes)** per agent. Proposed
+  default: off.
+- **Read secrets from the shell:** unchanged allow-list (M-6).
+- **Run unticked servers:** AP-5.
+- **Codex apps, computer and browser use, sub-agents:** stay off (RGC-1's always-off
+  list). They act outside DMW's tools and the permission profile.
+
+### AP-5 · The user's MCP servers and plugins: a tick list
+
+OB-3a's tick list stays and changes meaning: it no longer copies servers into the
+dedicated folder; it says which of the user's servers and plugins may load in DMW turns.
+
+- **Default: none ticked.** Instructions and skills come along by default; tools that act
+  outside DMW need one tick each. This keeps "extend" safe in shared Threads without a
+  second switch.
+- **Switching off unticked servers:** Codex: `mcp_servers.<name>.enabled = false` in
+  `CODEX_CONFIG` for each unticked name (to check live: whether codex-acp's replacement
+  of `mcp_servers` keeps a nested `enabled` from `CODEX_CONFIG`). Claude Code: the
+  adapter's strict MCP configuration, if it passes the Agent SDK's option through (to
+  check); otherwise unticked tools that ask are denied by CN-8, and pre-allowed ones are
+  shown to the host as "loaded, not ticked" in AP-3.
+- **Shared Threads:** ticked servers follow J-2 (`use_personal_skills_in_shared_threads`,
+  default allowed), as OB-3a already says.
+
+### AP-6 · When a turn runs `dmw_only`
+
+- **Evaluation turns** (SK-7): always, so results compare across people and PCs.
+- **Steps that say so:** a step setting `agent_setup: dmw_only`. Proposed for the batch
+  extraction Workflow (Johannes's second Workflow, STRICT), whose runs must be comparable
+  and cacheable.
+- **The Thread setting** **DMW only**, chosen by the host.
+- **Try with DMW only:** a button on a failed turn that requests a new turn in `dmw_only`,
+  for support.
+
+A step that requires `dmw_only` on a connector whose agent has no dedicated login waits
+with "Sign in to DMW's own profile for this step" rather than running extended.
+
+## Code changes
+
+| File or area | Change | Effort |
+|---|---|---|
+| `connector/src/routes/acp/adapterLaunch.ts` | `user` adds the DMW layer; sets `CLAUDE_CODE_DISABLE_AUTO_MEMORY` unless opted in; a turn-level override to `dmw_only` | 0.5 d |
+| `connector/src/routes/acp/codexSessionConfig.ts` | `memories.generate_memories = false`; `enabled = false` for unticked servers | 0.5 d |
+| new `connector/src/routes/acp/personalLayer/` (`claudePersonalLayer.ts`, `codexPersonalLayer.ts`, `personalLayerInspector.ts`) | names and digests, AP-3 | 1.5 d |
+| new `connector/src/skills/sessionSkillFolder.ts` (W2-5) | render skills and the DMW instructions file into the session folder | 1.5 d (W2-5's estimate) |
+| `connector/schema/connector-config.schema.json`, `scripts/templates/connector.local.toml` | per-agent `personal_servers` (tick list), `use_personal_memory`; default `profile = "user"` for Claude Code | 0.5 d |
+| protocol (`schema/connector/`, `connector-protocol.md`) and module C | `turn_finished.agent_setup`; personal skill names in the capability report; Thread setting and step setting | 1 d |
+| module B `effective_skill_set` (SK-5) | personal skill names in the collision check | 0.5 d |
+| web: onboarding agents step, Thread settings, run view | reworded warning, tick list, setup chip, **Try with DMW only** (en, de) | 1.5 d |
+| | **Total** | **about 7.5 days**, of which W2-5 was planned anyway |
+
+[builtInProfiles.ts](../../connector/src/config/builtInProfiles.ts) does not change: it is
+the permission profile.
+
+## Testing
+
+Pure functions first: `codexSessionConfig` with ticked and unticked servers; the AP-3
+record from a fictional configuration folder (names and digests only, no value present in
+the output); the environment for each setup. One live check per harness with fictional
+data: an unticked server does not load; auto memory writes nothing; DMW's skill is found
+in the session folder.
+
+## Open points
+
+- **AP-Q1:** Default for reading the user's Claude memory in DMW turns: off (proposed),
+  because it cannot be separated from writing.
+- **AP-Q2:** May Thread readers see the *names* of the host's personal skills and
+  servers (proposed: yes, as provenance), or only counts and the digest?
