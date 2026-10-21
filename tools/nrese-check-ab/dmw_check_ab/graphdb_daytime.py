@@ -24,11 +24,8 @@ if TYPE_CHECKING:
     from dmw_check_ab.results import SideRun
 
 
-def nrese_arm(
-    binary: Path,
-    arm: str,
-    case: Case,
-) -> SideRun:
+def nrese_server(binary: Path, arm: str) -> NreseServer:
+    """The same one-core, 3 GiB cached-binary server for timing and memory probes."""
     arguments: tuple[str, ...] = (
         "--cpus",
         "1",
@@ -43,13 +40,17 @@ def nrese_arm(
     )
     if "FLEET_SLICE" in os.environ:
         arguments += ("--cgroup-parent", os.environ["FLEET_SLICE"])
-    with NreseServer(
+    return NreseServer(
         "ubuntu:24.04",
         f"{CONTAINER_PREFIX}-h33-day-{arm}",
         memory_limit="3g",
         docker_arguments=arguments,
         command=("-c", f"exec /nrese-bin/{binary.name}"),
-    ) as server:
+    )
+
+
+def nrese_arm(binary: Path, arm: str, case: Case) -> SideRun:
+    with nrese_server(binary, arm) as server:
         return run_draft(server, case, 1) if arm == "draft" else run_repository(server, case)
 
 

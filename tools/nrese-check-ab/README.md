@@ -72,6 +72,16 @@ owner's one-run daytime permission. It uses shareable placement, one CPU and 3 G
 container, reuses the verified host-cached NRESE binary read-only and labels the measurements
 **daytime, shared host, indicative**. It never opens a host-wide timing window.
 
+`graphdb_memory.py` measures the five larger cases with the same limits and NRESE cache.
+It uses a fresh GraphDB container per case and variant, recording cgroup `memory.current`
+after startup and repository creation, plus lifetime `memory.peak` before/after the check.
+Fresh containers avoid cumulative peaks and the cgroup reset's same-file-descriptor rule.
+The container's read-only reset probe and optional `jcmd 1 GC.heap_info` output are retained;
+no GC is forced or diagnostic package installed. Peaks include startup and probe overhead.
+`memory.json` preserves byte counts and memory.stat's anonymous/file/kernel split. GraphDB
+is a resident server: idle memory remains charged with no check running; heap cap 1536 MiB.
+NRESE's cgroup totals accompany the existing process-RSS peaks; these metrics are distinct.
+
 ```
 uv run --no-sync --project ../../server ruff check
 uv run --no-sync --project ../../server ruff format --check
