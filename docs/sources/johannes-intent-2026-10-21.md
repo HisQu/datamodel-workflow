@@ -242,3 +242,11 @@ On the effort for server-side keys (ADR-0023):
 On the Gemini free tier and KISSKI:
 
 > Both agreed, we only have this for research purposes and the gemini free tier people can bring themselves with a little guidance. So we won't have to provide that for the website ourselves.
+
+## "si neutri" and building on Daniel's versions, same morning, verbatim
+
+On keeping "si neutri" as its own provision form in the re-run until Daniel answers, and offering Daniel a single "provision form" list (simple, nova, si neutri, si nulli):
+
+> Yes i agree with your assessment but we should strictly build on 0.5.0 and 0.7.7 version for now and work on top of that afterwards, we can have the proposed changes though in the dmw itself for review ;)
+
+(Orchestrator's note: Daniel's pinned commit `d084bada` carries RGO 0.5.0 and FCO 0.7.0; no 0.7.7 exists in his repository, so this is read as FCO 0.7.0.)
