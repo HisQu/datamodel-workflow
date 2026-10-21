@@ -95,6 +95,15 @@ path maps an authentication error to `not_logged_in`; the turn path does not.
 Expected: "The agent is not logged in" with the step to fix it, as the probe already
 knows.
 
+**Status: fixed** (h24, 2026-10-21). The connector names the reason of a failed prompt
+(`not_logged_in`, `usage_limit`, `model_unavailable`, `context_too_long`, `network`,
+`exited`, `error`) in words with the step to take, adds the agent's own message with keys,
+tokens and local paths removed, and logs `acp_prompt_failed` with the reason and the
+agent's error code. A login request marks the agent not logged in, as the probe does, and
+the Thread now shows the connector's reason for *Agent not available* too. Tests:
+`connector/test/routes/agentFailure.test.ts`, `acpTurnRoute.test.ts::keeps a login request
+during the prompt…`, `::names the provider's refusal…`.
+
 ### F-3
 
 **Batch: "Skip them: review at the end" leaves items waiting (high for UC-8).**

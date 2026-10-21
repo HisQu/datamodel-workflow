@@ -210,6 +210,30 @@ describe("the ACP route against a scripted fake agent", () => {
   it("reports an adapter that dies during the prompt as agent_failed with possible contact", async () => {
     const test = setUp("crash");
     await test.run();
-    expect(test.result.build()).toMatchObject({ outcome: "failed", provider_contact: "possible", problem: { code: "agent_failed" } });
+    expect(test.result.build()).toMatchObject({
+      outcome: "failed",
+      provider_contact: "possible",
+      problem: { code: "agent_failed", detail: "The agent's program exited during the turn.", details: { reason: "exited" } },
+    });
+  });
+
+  it("keeps a login request during the prompt as its reason and marks the agent not logged in (F-2)", async () => {
+    const test = setUp("prompt_auth_required");
+    await test.run();
+    const problem = test.result.build().problem;
+    expect(problem).toMatchObject({ code: "agent_unavailable", details: { reason: "not_logged_in", agent_error_code: -32000 } });
+    expect(problem?.detail).toContain("not logged in");
+    expect(test.observations.statuses).toEqual(["not_logged_in"]);
+  });
+
+  it("names the provider's refusal and passes the agent's words on without the key or the path (F-2)", async () => {
+    const test = setUp("prompt_usage_limit");
+    await test.run();
+    const problem = test.result.build().problem;
+    expect(problem).toMatchObject({ code: "agent_failed", details: { reason: "usage_limit", agent_error_code: -32603 } });
+    const shown = JSON.stringify(problem);
+    expect(shown).toContain("usage limit");
+    expect(shown).not.toContain("sk-fictional");
+    expect(shown).not.toContain("someone");
   });
 });

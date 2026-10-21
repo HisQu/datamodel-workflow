@@ -5,7 +5,7 @@ import { defaultPermissionProfile } from "../../config/builtInProfiles.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
 import type { Logger } from "../../logging/logger.js";
 import type { AgentRoute, UsageRecord } from "../../protocol/messages.js";
-import { createProblem } from "../../protocol/problems.js";
+import { createProblem, type ProblemDetails } from "../../protocol/problems.js";
 import { stopReasonOf, type TurnExecution, type TurnRoute } from "../turnRoute.js";
 import { answerFor, decidePermission, isMcpToolApproval, type PermissionContext } from "./permissionAnswers.js";
 import {
@@ -17,6 +17,7 @@ import {
   type AcpSessionOpenerDependencies,
 } from "./acpSessionOpener.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
+import { describeAgentFailure } from "./agentFailure.js";
 import { applySessionUpdate, costDifference, newUpdateMappingState, toolCallObservation } from "./sessionUpdateMapping.js";
 
 export interface AcpTurnRouteDependencies extends AcpSessionOpenerDependencies {
@@ -177,9 +178,9 @@ export class AcpTurnRoute implements TurnRoute {
       const response = await connection.prompt(acpSessionId, turn.input.map((block) => ({ type: "text", text: block.text })));
       this.recordUsage(execution, session, response, mappingState.latestCumulativeCost);
       this.concludeFromStopReason(execution, response);
-    } catch {
+    } catch (error) {
       if (isAborted(stopSignal) || stopping.killedAfterGrace) this.concludeStopped(execution);
-      else this.fail(execution, "agent_failed", "The agent returned an error or exited.");
+      else this.failFromAgentError(execution, session, error);
       if (!connection.isAlive || stopping.killedAfterGrace) await this.dependencies.registry.discardLost(session.key);
     } finally {
       if (stopping.graceTimer !== null) clearTimeout(stopping.graceTimer);
@@ -227,7 +228,24 @@ export class AcpTurnRoute implements TurnRoute {
     execution.result.addUsageRecord(record);
   }
 
-  private fail(execution: TurnExecution, code: Parameters<typeof createProblem>[0], detail: string, details: Record<string, string> = {}): void {
+  /** Keeps the agent's reason (F-2): a login request also marks the agent as not logged in. */
+  private failFromAgentError(execution: TurnExecution, session: AcpLiveSession, error: unknown): void {
+    const failure = describeAgentFailure(error, !session.connection.isAlive);
+    this.dependencies.logger.log("warn", "acp_prompt_failed", {
+      turn_id: execution.turn.turn_id,
+      agent_id: session.agentId,
+      reason: failure.reason,
+      agent_error_code: failure.agentErrorCode,
+    });
+    if (failure.reason === "not_logged_in") {
+      this.dependencies.agentObservations.observeStatus(session.agentId, "not_logged_in", "The agent asks for a login.");
+      this.fail(execution, "agent_unavailable", failure.detail, failure.details);
+    } else {
+      this.fail(execution, "agent_failed", failure.detail, failure.details);
+    }
+  }
+
+  private fail(execution: TurnExecution, code: Parameters<typeof createProblem>[0], detail: string, details: ProblemDetails = {}): void {
     execution.result.conclude({ outcome: "failed", problem: createProblem(code, detail, execution.startMessageId, details) });
   }
 }

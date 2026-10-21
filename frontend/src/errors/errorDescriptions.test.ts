@@ -40,6 +40,11 @@ describe("describeUiError", () => {
     );
   });
 
+  it("shows the connector's reason when an agent is unavailable, such as a missing login (F-2)", () => {
+    const notLoggedIn = { ...problem("agent_unavailable", 503), detail: "The agent is not logged in on the host's PC." };
+    expect(describeUiError({ kind: "problem", problem: notLoggedIn }).technicalDetail).toBe("The agent is not logged in on the host's PC.");
+  });
+
   it("offers a retry when the server is unreachable, not when an address is wrong", () => {
     expect(describeUiError({ kind: "serverUnreachable" }).retryable).toBe(true);
     expect(describeUiError({ kind: "invalidAddress", address: "/x" }).retryable).toBe(false);
