@@ -45,16 +45,16 @@ export default function GrantForm({ accounts, routes, onIssued }: GrantFormProps
       onSubmit={(event) => {
         event.preventDefault();
         submit(async () => {
-          await issueGrant(userId, kind, termsOf({ calls, tokens, expires, chosen }));
+          await issueGrant(kind === "pool" ? null : userId, kind, termsOf({ calls, tokens, expires, chosen }));
           setUserId("");
           onIssued();
         });
       }}
     >
       <p className="text-sm font-semibold">{t("serverKeys.issueGrant")}</p>
-      <label className={FORM_LABEL_CLASS}>
+      <label className={FORM_LABEL_CLASS} hidden={kind === "pool"}>
         {t("serverKeys.user")}
-        <select className={FORM_SELECT_CLASS} required value={userId} onChange={(event) => { setUserId(event.target.value); }}>
+        <select className={FORM_SELECT_CLASS} required={kind !== "pool"} value={userId} onChange={(event) => { setUserId(event.target.value); }}>
           <option value="">{t("serverKeys.chooseUser")}</option>
           {accounts.map((account) => (
             <option key={account.userId} value={account.userId}>
@@ -101,9 +101,9 @@ export default function GrantForm({ accounts, routes, onIssued }: GrantFormProps
             ))
           : null}
       </fieldset>
-      <p className={FORM_HELP_TEXT_CLASS}>{t(kind === "trial" ? "serverKeys.trialHelp" : "serverKeys.budgetHelp")}</p>
+      <p className={FORM_HELP_TEXT_CLASS}>{t(`serverKeys.kindHelp.${kind}`)}</p>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-      <AppButton type="submit" size="sm" variant="primary" disabled={state.status === "submitting" || userId === ""}>
+      <AppButton type="submit" size="sm" variant="primary" disabled={state.status === "submitting" || (kind !== "pool" && userId === "")}>
         {t("serverKeys.issueGrant")}
       </AppButton>
     </form>

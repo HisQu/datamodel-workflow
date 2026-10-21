@@ -19,7 +19,7 @@ import {
 
 export const API_KINDS = ["openai", "anthropic", "gemini", "openai_compatible"] as const;
 export type ApiKind = (typeof API_KINDS)[number];
-export const GRANT_KINDS = ["standard", "trial"] as const;
+export const GRANT_KINDS = ["standard", "trial", "pool"] as const;
 export type GrantKind = (typeof GRANT_KINDS)[number];
 const GRANT_STATES = ["active", "suspended", "revoked"] as const;
 export type GrantState = (typeof GRANT_STATES)[number];
@@ -32,6 +32,8 @@ export interface ServerKey {
   readonly api: string;
   readonly baseUrl: string | null;
   readonly trialAllowed: boolean;
+  /** The provider's terms let a Thread's host pay for its participants on this key. */
+  readonly hostPaysAllowed: boolean;
   readonly models: readonly string[];
   readonly hint: string;
   readonly state: (typeof KEY_STATES)[number];
@@ -49,7 +51,8 @@ export interface GrantTerms {
 
 export interface Grant extends GrantTerms {
   readonly grantId: string;
-  readonly userId: string;
+  /** `null` for the pool. */
+  readonly userId: string | null;
   readonly userName: string | null;
   readonly kind: GrantKind;
   readonly state: GrantState;
@@ -69,6 +72,7 @@ export interface NewServerKey {
   readonly api: ApiKind;
   readonly baseUrl: string | null;
   readonly trialAllowed: boolean;
+  readonly hostPaysAllowed: boolean;
   readonly apiKey: string;
 }
 
@@ -91,8 +95,18 @@ export function addServerKey(key: NewServerKey): Promise<ServerKey> {
       api: key.api,
       base_url: key.baseUrl,
       trial_allowed: key.trialAllowed,
+      host_pays_allowed: key.hostPaysAllowed,
       api_key: key.apiKey,
     }),
+    decodeResponse: (body) => decodeKey(readObject(body, "server key")),
+  });
+}
+
+export function changeServerKey(keyId: string, flags: { trialAllowed: boolean; hostPaysAllowed: boolean }): Promise<ServerKey> {
+  return requestJson({
+    method: "PUT",
+    path: `/server-keys/keys/${encodeURIComponent(keyId)}`,
+    body: jsonBody({ trial_allowed: flags.trialAllowed, host_pays_allowed: flags.hostPaysAllowed }),
     decodeResponse: (body) => decodeKey(readObject(body, "server key")),
   });
 }
@@ -105,7 +119,8 @@ export function revokeServerKey(keyId: string): Promise<ServerKey> {
   });
 }
 
-export function issueGrant(userId: string, kind: GrantKind, terms: GrantTerms): Promise<Grant> {
+/** `userId` is `null` exactly for the pool. */
+export function issueGrant(userId: string | null, kind: GrantKind, terms: GrantTerms): Promise<Grant> {
   return requestJson({
     method: "POST",
     path: "/server-keys/grants",
@@ -165,6 +180,7 @@ function decodeKey(key: JsonObject): ServerKey {
     api: readString(key, "api"),
     baseUrl: readNullableString(key, "base_url"),
     trialAllowed: readBoolean(key, "trial_allowed"),
+    hostPaysAllowed: readBoolean(key, "host_pays_allowed"),
     models: readArray(key["models"], "models", (model) => String(model)),
     hint: readString(key, "hint"),
     state: readOneOf(key, "state", KEY_STATES),
@@ -177,7 +193,7 @@ function decodeGrant(grant: JsonObject): Grant {
   const routes = grant["routes"];
   return {
     grantId: readString(grant, "grant_id"),
-    userId: readString(grant, "user_id"),
+    userId: readNullableString(grant, "user_id"),
     userName: readNullableString(grant, "user_name"),
     kind: readOneOf(grant, "kind", GRANT_KINDS),
     state: readOneOf(grant, "state", GRANT_STATES),

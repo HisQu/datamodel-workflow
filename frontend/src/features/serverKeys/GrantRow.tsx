@@ -18,7 +18,7 @@ export default function GrantRow({ grant, onChanged }: { grant: Grant; onChanged
     <li className="space-y-2 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <p className="truncate text-sm font-semibold">{grant.userName ?? grant.userId}</p>
+          <p className="truncate text-sm font-semibold">{grant.userId === null ? t("serverKeys.pool") : (grant.userName ?? grant.userId)}</p>
           <p className="app-text-muted text-xs">
             {t("serverKeys.usage", {
               period: grant.usage.period,
@@ -35,7 +35,7 @@ export default function GrantRow({ grant, onChanged }: { grant: Grant; onChanged
           <div className="flex gap-2">
             <span className={CHIP_CLASS}>{t(`serverKeys.kinds.${grant.kind}`)}</span>
             <span className={CHIP_CLASS}>{t(`serverKeys.states.${grant.state}`)}</span>
-            {grant.state === "active" ? (
+            {grant.state === "active" && grant.userId !== null ? (
               <span className={CHIP_CLASS}>{grant.online ? t("serverKeys.hostOnline") : t("serverKeys.hostOffline")}</span>
             ) : null}
           </div>

@@ -24,6 +24,7 @@ export default function KeyForm({ onAdded }: { onAdded: () => void }) {
   const [api, setApi] = useState<ApiKind>("openai");
   const [baseUrl, setBaseUrl] = useState("");
   const [trialAllowed, setTrialAllowed] = useState(false);
+  const [hostPaysAllowed, setHostPaysAllowed] = useState(false);
   const [apiKey, setApiKey] = useState("");
   const compatible = api === "openai_compatible";
 
@@ -36,7 +37,7 @@ export default function KeyForm({ onAdded }: { onAdded: () => void }) {
         const sent = apiKey;
         setApiKey("");
         submit(async () => {
-          await addServerKey({ routeId, api, baseUrl: compatible ? baseUrl : null, trialAllowed, apiKey: sent });
+          await addServerKey({ routeId, api, baseUrl: compatible ? baseUrl : null, trialAllowed, hostPaysAllowed, apiKey: sent });
           setRouteId("");
           onAdded();
         });
@@ -72,6 +73,11 @@ export default function KeyForm({ onAdded }: { onAdded: () => void }) {
         <input type="checkbox" checked={trialAllowed} onChange={(event) => { setTrialAllowed(event.target.checked); }} />
         {t("serverKeys.allowTrials")}
       </label>
+      <label className={FORM_OPTION_ROW_CLASS}>
+        <input type="checkbox" checked={hostPaysAllowed} onChange={(event) => { setHostPaysAllowed(event.target.checked); }} />
+        {t("serverKeys.allowHostPays")}
+      </label>
+      {hostPaysAllowed ? <p className={FORM_HELP_TEXT_CLASS}>{t("serverKeys.hostPaysHelp")}</p> : null}
       <p className={FORM_HELP_TEXT_CLASS}>{t("serverKeys.keyHelp")}</p>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       <AppButton type="submit" size="sm" variant="primary" disabled={state.status === "submitting"}>

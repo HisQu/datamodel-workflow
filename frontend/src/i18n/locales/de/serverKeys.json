@@ -6,6 +6,7 @@
   },
   "addKey": "Schlüssel hinzufügen",
   "allRoutes": "Alle Routen",
+  "allowHostPays": "Der Host eines Threads darf auf diesem Schlüssel für die Teilnehmenden zahlen (nur wo die Bedingungen des Anbieters es erlauben)",
   "allowTrials": "Testzugänge dürfen diesen Schlüssel nutzen (nie für KISSKI)",
   "api": {
     "anthropic": "Anthropic",
@@ -16,7 +17,6 @@
   "apiKey": "API-Schlüssel",
   "baseUrl": "Basis-URL",
   "budgetCalls": "Aufrufe",
-  "budgetHelp": "Budgets zählen je Kalendermonat. Ein leeres Feld heißt: keine Grenze.",
   "budgetTokens": "Tokens",
   "chooseUser": "Person wählen",
   "expires": "Läuft ab",
@@ -25,13 +25,21 @@
   "grantsTitle": "Wer sie nutzen darf",
   "hostOffline": "DMW-Server offline",
   "hostOnline": "DMW-Server online",
+  "hostPaysAllowed": "Host darf für andere zahlen",
+  "hostPaysHelp": "Nur wenn du die Bedingungen des Anbieters geprüft hast: Wenn die Schlüsselnutzung einer Person die Anfragen einer anderen bezahlt, verstößt das bei vielen Anbietern gegen die Bedingungen und kann zur Sperre des Schlüssels führen. Der Host jedes Threads muss außerdem zustimmen.",
   "intro": "API-Schlüssel, die der Server für Personen ohne Connector nutzt. Schlüssel werden verschlüsselt und nie wieder angezeigt. Nur Personen mit Freigabe dürfen sie nutzen, im Rahmen ihres Budgets.",
   "issueGrant": "Nutzung freigeben",
   "keyDetails": "…{{hint}} · {{models}} Modelle · hinzugefügt {{time}}",
   "keyHelp": "Der Server prüft den Schlüssel beim Anbieter, bevor er ihn speichert. Ein Widerruf hier widerruft ihn nicht beim Anbieter.",
   "keysTitle": "Schlüssel",
   "kind": "Art",
+  "kindHelp": {
+    "pool": "Der Pool zahlt für alle in der Installation, deren eigene Freigabe einen Turn nicht abdeckt. Es gibt höchstens einen; er koppelt keinen DMW-Server.",
+    "standard": "Budgets zählen je Kalendermonat. Ein leeres Feld heißt: keine Grenze. Die Person zahlt für die Turns, die sie auslöst.",
+    "trial": "Ein Testzugang gilt 14 Tage mit kleinem Budget, sofern du nichts anderes setzt, und erreicht nur Schlüssel, die Testzugänge erlauben."
+  },
   "kinds": {
+    "pool": "Pool",
     "standard": "Standard",
     "trial": "Testzugang"
   },
@@ -40,6 +48,7 @@
   "noLimit": "keine Grenze",
   "offBody": "Serverschlüssel sind aus: {{reason}}. Die Betreiber setzen die Datei des Schlüsselverschlüsselungsschlüssels und den GTA-Befehl in der Serverkonfiguration.",
   "offTitle": "Serverschlüssel sind aus",
+  "pool": "Pool für alle",
   "provider": "Anbieter",
   "revokeGrantConfirm": "Diese Freigabe widerrufen? Der DMW-Server der Person geht sofort offline.",
   "revokeKey": "Widerrufen",
@@ -47,14 +56,15 @@
   "revoked": "Widerrufen",
   "routeName": "Routenname",
   "standardOnly": "Nur Standardfreigaben",
+  "startHostPays": "Hosts zahlen lassen",
   "states": {
     "active": "Aktiv",
     "revoked": "Widerrufen",
     "suspended": "Ausgesetzt"
   },
+  "stopHostPays": "Host-Zahlung beenden",
   "title": "Serverschlüssel",
   "trialAllowed": "Testzugänge erlaubt",
-  "trialHelp": "Ein Testzugang gilt 14 Tage mit kleinem Budget, sofern du nichts anderes setzt, und erreicht nur Schlüssel, die Testzugänge erlauben.",
   "usage": "{{period}}: {{calls}} von {{callLimit}} Aufrufen, {{tokens}} von {{tokenLimit}} Tokens",
   "user": "Person"
 }

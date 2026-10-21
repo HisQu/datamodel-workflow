@@ -12,6 +12,7 @@ const OVERVIEW = {
       api: "openai_compatible",
       base_url: "https://fictional.example.invalid/v1",
       trial_allowed: false,
+      host_pays_allowed: true,
       models: ["fictional-model"],
       hint: "0000",
       state: "active",
@@ -35,13 +36,29 @@ const OVERVIEW = {
       online: false,
       issued_at: "2026-10-21T08:00:00Z",
     },
+    {
+      grant_id: "g2",
+      user_id: null,
+      user_name: null,
+      kind: "pool",
+      state: "active",
+      routes: null,
+      budget_calls: null,
+      budget_tokens: 1000000,
+      expires_at: null,
+      usage: { period: "2026-10", used_calls: 0, used_tokens: 0, reserved_calls: 0 },
+      connector_id: null,
+      online: false,
+      issued_at: "2026-10-21T08:00:00Z",
+    },
   ],
 };
 
 describe("server keys", () => {
   it("decodes the overview, which carries a key only as its hint", () => {
     const overview = decodeOverview(OVERVIEW);
-    expect(overview.keys[0]).toMatchObject({ routeId: "fictional-route", hint: "0000", trialAllowed: false });
+    expect(overview.keys[0]).toMatchObject({ routeId: "fictional-route", hint: "0000", trialAllowed: false, hostPaysAllowed: true });
+    expect(overview.grants[1]).toMatchObject({ kind: "pool", userId: null, budgetTokens: 1000000 });
     expect(overview.grants[0]).toMatchObject({ kind: "trial", state: "suspended", routes: null, budgetCalls: 100, budgetTokens: null });
     expect(overview.grants[0]?.usage).toEqual({ period: "total", usedCalls: 3, usedTokens: 120 });
   });

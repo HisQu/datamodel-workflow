@@ -6,6 +6,7 @@
   },
   "addKey": "Add key",
   "allRoutes": "Every route",
+  "allowHostPays": "A Thread's host may pay for its participants on this key (only where the provider's terms allow it)",
   "allowTrials": "Trial grants may use this key (never for KISSKI)",
   "api": {
     "anthropic": "Anthropic",
@@ -16,7 +17,6 @@
   "apiKey": "API key",
   "baseUrl": "Base URL",
   "budgetCalls": "Calls",
-  "budgetHelp": "Budgets count per calendar month. Leave a field empty for no limit.",
   "budgetTokens": "Tokens",
   "chooseUser": "Choose a person",
   "expires": "Expires",
@@ -25,13 +25,21 @@
   "grantsTitle": "Who may use them",
   "hostOffline": "DMW server offline",
   "hostOnline": "DMW server online",
+  "hostPaysAllowed": "Host may pay for others",
+  "hostPaysHelp": "Only if you have checked the provider's terms: one person's key use paying for another's prompts is against many providers' terms and can get the key banned. Each Thread's host still has to opt in.",
   "intro": "API keys the server uses for people without a connector. Keys are encrypted and never shown again. Only the people you grant may use them, within their budget.",
   "issueGrant": "Grant key use",
   "keyDetails": "…{{hint}} · {{models}} models · added {{time}}",
   "keyHelp": "The server checks the key with the provider before storing it. Revoking a key here does not revoke it at the provider.",
   "keysTitle": "Keys",
   "kind": "Kind",
+  "kindHelp": {
+    "pool": "The pool pays for anyone in the installation whose own grant does not cover a turn. There is at most one; it pairs no DMW server.",
+    "standard": "Budgets count per calendar month. Leave a field empty for no limit. The person pays for the turns they cause.",
+    "trial": "A trial lasts 14 days with a small budget unless you set others, and reaches only keys that allow trials."
+  },
   "kinds": {
+    "pool": "Pool",
     "standard": "Standard",
     "trial": "Trial"
   },
@@ -40,6 +48,7 @@
   "noLimit": "no limit",
   "offBody": "Server keys are off: {{reason}}. An operator sets the key-encryption key file and the GTA command in the server's configuration.",
   "offTitle": "Server keys are off",
+  "pool": "Pool for everyone",
   "provider": "Provider",
   "revokeGrantConfirm": "Revoke this grant? The person's DMW server goes offline at once.",
   "revokeKey": "Revoke",
@@ -47,14 +56,15 @@
   "revoked": "Revoked",
   "routeName": "Route name",
   "standardOnly": "Standard grants only",
+  "startHostPays": "Let hosts pay",
   "states": {
     "active": "Active",
     "revoked": "Revoked",
     "suspended": "Suspended"
   },
+  "stopHostPays": "Stop host paying",
   "title": "Server keys",
   "trialAllowed": "Trials allowed",
-  "trialHelp": "A trial lasts 14 days with a small budget unless you set others, and reaches only keys that allow trials.",
   "usage": "{{period}}: {{calls}} of {{callLimit}} calls, {{tokens}} of {{tokenLimit}} tokens",
   "user": "Person"
 }

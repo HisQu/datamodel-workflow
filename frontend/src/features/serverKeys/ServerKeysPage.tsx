@@ -11,7 +11,7 @@ import { FORM_DIVIDED_LIST_CLASS, FORM_SECTION_HEADING_CLASS } from "../../ui/st
 import GrantForm from "./GrantForm";
 import GrantRow from "./GrantRow";
 import KeyForm from "./KeyForm";
-import { listActiveAccounts, readServerKeys, revokeServerKey, type ServerKey } from "./serverKeysApi";
+import { changeServerKey, listActiveAccounts, readServerKeys, revokeServerKey, type ServerKey } from "./serverKeysApi";
 
 /**
  * Server keys (account administrators; ADR-0023, built provisionally): the installation's
@@ -97,8 +97,24 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
           <span className="app-chip mt-1 inline-flex px-2 py-0.5 text-xs">
             {revoked ? t("serverKeys.revoked") : serverKey.trialAllowed ? t("serverKeys.trialAllowed") : t("serverKeys.standardOnly")}
           </span>
+          {!revoked && serverKey.hostPaysAllowed ? <span className="app-chip ml-1 mt-1 inline-flex px-2 py-0.5 text-xs">{t("serverKeys.hostPaysAllowed")}</span> : null}
         </div>
         {!revoked ? (
+          <div className="flex shrink-0 gap-2">
+          <AppButton
+            size="sm"
+            disabled={state.status === "submitting"}
+            onClick={() => {
+              const allow = !serverKey.hostPaysAllowed;
+              if (allow && !window.confirm(t("serverKeys.hostPaysHelp"))) return;
+              submit(async () => {
+                await changeServerKey(serverKey.keyId, { trialAllowed: serverKey.trialAllowed, hostPaysAllowed: allow });
+                onChanged();
+              });
+            }}
+          >
+            {serverKey.hostPaysAllowed ? t("serverKeys.stopHostPays") : t("serverKeys.startHostPays")}
+          </AppButton>
           <AppButton
             size="sm"
             variant="danger"
@@ -113,6 +129,7 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
           >
             {t("serverKeys.revokeKey")}
           </AppButton>
+          </div>
         ) : null}
       </div>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
