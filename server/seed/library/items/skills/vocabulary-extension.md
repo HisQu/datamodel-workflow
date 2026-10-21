@@ -19,6 +19,7 @@ Use this skill when a project needs a term that neither DMW's vocabularies nor i
 | `propose_change_set` | propose the terms as an ontology module, then add commits to fix findings |
 | `run_checks` | run the term alignment rules and the project's shapes on the change set |
 | `propose_term_candidates` | flag a new term that may duplicate an existing one you saw |
+| `search_reference_vocabularies`, `read_reference_concept` | find and read concepts of the project's reference vocabularies, to map a new term to |
 
 ## Steps
 
@@ -26,7 +27,7 @@ Use this skill when a project needs a term that neither DMW's vocabularies nor i
 2. **Search, and stop at the first fit.** For each term, look in this order:
    1. DMW's vocabulary: read the process graph about an item the term concerns and note the `dmwp:` terms it uses;
    2. the project's ontology and its pinned modules: search by the label, a synonym and the written-out abbreviation; read the cards of the best hits and decide by definition, not label;
-   3. the reference vocabularies, through the term candidates the step gives you, if it gives them.
+   3. the reference vocabularies: the term candidates the step gives you, if it gives them, and `search_reference_vocabularies` for the label, a synonym and the written-out abbreviation.
    A term that fits is reused. Write down why each remaining term is new.
 3. **Choose a parent.** Each new class is a subclass (`rdfs:subClassOf`) of a class you have read: a `dmwp:` class such as the class of Workflows or steps, or a class of the project. Each new property is a subproperty of one, with a domain and range you have read. Call `find_term_usage` on the parent first.
 4. **Choose the module.** Extend the project's existing vocabulary module if its terms already specialise DMW's (search for one first); otherwise create one. Follow the conventions' rules on extending a module or starting a new one.

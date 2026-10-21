@@ -7,7 +7,7 @@
     },
     "version": 1
   },
-  "description": "Plan the model change in text; STRICT is the prompt's earlier version, selected by a curator through a step version that pins it.",
+  "description": "Plan the model change in text, in SUGGEST mode: reuse existing terms and suggest new ones only where none fits; only the build-out Workflow runs it.",
   "format": "dmw-step/2",
   "inputs": {
     "annotations": {
@@ -109,7 +109,9 @@
       "find_term_usage",
       "read_competency_questions",
       "read_source_text",
-      "search_corpus"
+      "search_corpus",
+      "search_reference_vocabularies",
+      "read_reference_concept"
     ],
     "item_tools": [],
     "skill_servers": []

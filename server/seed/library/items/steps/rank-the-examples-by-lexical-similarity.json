@@ -30,6 +30,11 @@
   },
   "item_id": "01a159eb-8994-7769-a179-33f6e7b0825e",
   "kind": "tool",
+  "lifecycle": {
+    "reason": "Few-shot examples are chosen densely, as in v1 (Q-80 (f), C2/D4); lexical ranking stays for equivalent terms only (D10).",
+    "replaced_by": "01a159eb-8994-7769-a179-33f5440e22ef",
+    "state": "deprecated"
+  },
   "limits": null,
   "name": "Rank the examples by lexical similarity",
   "parameters": {

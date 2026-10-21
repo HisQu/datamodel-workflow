@@ -25,8 +25,11 @@
   "output": {
     "allowed_item_kinds": [
       "artifact",
+      "competency_question",
       "label_list",
+      "ontology_module",
       "prompt",
+      "shapes",
       "skill",
       "step",
       "tool",
@@ -71,6 +74,26 @@
     {
       "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@8101e810a6530ae7e0634711dd571690817c893b",
       "use": "offered"
+    },
+    {
+      "skill": "01a15d32-8da8-7573-9e37-cc19761f4d74@2a722e20a64080f7fa6f443c3a478d5f1392b3de",
+      "use": "offered"
+    },
+    {
+      "skill": "01a15d32-8daa-72ad-b0a3-c7717ff9573a@1a040f705d59d1c02b1961344d1d941e2325f2c2",
+      "use": "offered"
+    },
+    {
+      "skill": "01a15d32-8dab-76e8-9d7e-a89f2acbb14e@6c0b287677f1c81408fb8c19187f54e8578b67f6",
+      "use": "offered"
+    },
+    {
+      "skill": "01a15d32-8da9-7427-9015-c3e6025a6631@23cea23bccbb754a1c143188b2ac1f7e3203d816",
+      "use": "offered"
+    },
+    {
+      "skill": "01a15d32-8da9-7427-9015-c3e747819458@72f6a2d0471c84d44b2ec73b2d2367ae000771d5",
+      "use": "offered"
     }
   ],
   "tools": {
@@ -88,7 +111,12 @@
       "search_threads",
       "validate_definition",
       "find_process_items",
-      "item_usages"
+      "item_usages",
+      "read_process_graph",
+      "run_checks",
+      "search_reference_vocabularies",
+      "read_reference_concept",
+      "propose_term_candidates"
     ],
     "item_tools": [],
     "skill_servers": []

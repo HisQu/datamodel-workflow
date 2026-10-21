@@ -1,19 +1,21 @@
 {
-  "description": "Build an index of tagged raw example texts for similarity retrieval.",
+  "description": "Index every accepted few-shot example tagged modelling, abbreviations expanded with the Embedding package's table, in the persistent index.",
   "format": "dmw-step/2",
   "input_slots": {},
   "inputs": {
     "units": {
       "selector": {
-        "examples": {
-          "source": "tags",
-          "tags": [
-            "modelling"
-          ]
+        "kind": "source_scope",
+        "scope": {
+          "items": {
+            "filter": {
+              "tags": [
+                "modelling"
+              ]
+            },
+            "kind": "few_shot_example"
+          }
         },
-        "include_notes": false,
-        "kind": "few_shot_examples",
-        "maximum_examples": 20,
         "version": 1
       },
       "source": "selector"
@@ -23,8 +25,10 @@
   "kind": "tool",
   "limits": null,
   "name": "Embed the candidate examples",
-  "parameters": {},
+  "parameters": {
+    "expand_abbreviations": true
+  },
   "propose": null,
   "requirements": [],
-  "tool": "01a159ea-48b7-716d-9e8f-6f6cea96c77e@f430a1dd8d83cdcb1fa9517c235b8c27a9fc15e0"
+  "tool": "01a159ea-48b7-716d-9e8f-6f6cea96c77e@e897034634636154a5795c5bd7ceb8ccea2b3fde"
 }

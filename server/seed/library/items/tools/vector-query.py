@@ -2,7 +2,7 @@
 # format = "dmw-tool/1"
 # item_id = "01a159ea-48b7-716d-9e8f-6f6d38bc98d0"
 # name = "vector_query"
-# description = "Rank indexed raw texts by cosine similarity using the pinned local model; texts beyond 128 tokens are truncated, without chunk averaging."
+# description = "Rank the indexed units by cosine similarity with the pinned Embedding package and model, preprocessing the query as the index was built; every indexed unit is eligible."
 # runtime = "python"
 # model_use = "embedding"
 #
@@ -28,7 +28,7 @@
 #
 # [outputs.ranking]
 # kind = "item_refs"
-# description = "Best-first cosine hits, excluding exact raw-text matches before the depth limit."
+# description = "Best-first cosine hits, at most depth, never a unit whose raw text equals the query when exclude_exact is set."
 #
 # [model]
 # location = "local"
@@ -76,6 +76,8 @@ from dmw_tool_sdk import (
     read_request, write_result, model, model_folder, derived_data,
 )
 
+PREPROCESSINGS = {"expanded-whole-document/1", "raw-whole-document/1"}
+
 def main():
     request = read_request()
     value = request["inputs"]["index"]
@@ -84,7 +86,7 @@ def main():
             or manifest.get("format") != "embedding-index/1"
             or sha(canonical(manifest)) != value["digest"]
             or manifest["model"] != model()
-            or manifest["preprocessing"] != "raw/1"):
+            or manifest["preprocessing"] not in PREPROCESSINGS):
         raise ValueError("Index identity, digest, preprocessing or model mismatch.")
     folder = Path(derived_data(value["digest"])).resolve(strict=True)
     for entry in manifest["files"]:
@@ -99,34 +101,43 @@ def main():
     if len(candidates) != manifest["document_count"]:
         raise ValueError("Index candidate count mismatch.")
     query = query_text(request["inputs"]["query"])
-    excluded = {key for key, row in candidates.items()
-                if request["parameters"]["exclude_exact"]
-                and row["text_sha256"] == sha(query.encode("utf-8"))}
+    excluded = sorted(key for key, row in candidates.items()
+                      if request["parameters"]["exclude_exact"]
+                      and row["text_sha256"] == sha(query.encode("utf-8")))
     depth = request["parameters"]["depth"]
     if not candidates or not query.strip() or len(excluded) == len(candidates):
         write_result({"ranking": []})
         return
-    # Read every candidate so score ties and exact-match removal have stable cutoffs.
     with TemporaryDirectory() as scratch:
         scratch = Path(scratch)
         query_file, hits_file = scratch / "query.txt", scratch / "hits.json"
+        eligible_file = scratch / "eligible.jsonl"
         query_file.write_bytes(query.encode("utf-8"))
-        code = embedding_main([
-            "index", "query", "--index", str(folder / "units.faiss"),
+        # Exactly this snapshot's units, by the hash of the text the package embedded.
+        eligible_file.write_text("".join(
+            json.dumps({"document_key": key,
+                        "text_sha256": row["embedded_sha256"]}) + "\n"
+            for key, row in sorted(candidates.items())), encoding="utf-8")
+        arguments = [
+            "index", "query", "--index", str(folder / manifest["index"]),
             "--text-file", str(query_file), "--model-cache", str(model_folder()),
-            "--limit", str(len(candidates)), "--output", str(hits_file),
-        ])
-        if code not in (None, 0):
+            "--eligible", str(eligible_file), "--limit", str(depth),
+            "--output", str(hits_file),
+        ]
+        for key in excluded:
+            arguments += ["--exclude", key]
+        if embedding_main(arguments) not in (None, 0):
             raise RuntimeError("Embedding query failed.")
         hits = json.loads(hits_file.read_text(encoding="utf-8"))["hits"]
     scores = {}
     for hit in hits:
         key, score = hit["document_key"], hit["score"]
-        if key not in candidates or key in scores or not math.isfinite(score):
-            raise ValueError("Invalid or duplicate dense hit.")
+        if (key not in candidates or key in scores or key in excluded
+                or not math.isfinite(score)):
+            raise ValueError("Invalid, excluded or duplicate dense hit.")
         scores[key] = score
     ranking = [{"ref": candidates[key]["ref"], "score": score}
-               for key, score in scores.items() if key not in excluded]
+               for key, score in scores.items()]
     ranking.sort(key=lambda row: (-row["score"], row["ref"]))
     write_result({"ranking": ranking[:depth]})
 

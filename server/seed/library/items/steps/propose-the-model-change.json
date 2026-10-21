@@ -156,6 +156,10 @@
     {
       "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@8101e810a6530ae7e0634711dd571690817c893b",
       "use": "requested"
+    },
+    {
+      "skill": "01a15d32-8da9-7427-9015-c3e747819458@72f6a2d0471c84d44b2ec73b2d2367ae000771d5",
+      "use": "offered"
     }
   ],
   "tools": {
@@ -170,7 +174,10 @@
       "search_corpus",
       "read_source_text",
       "propose_term_candidates",
-      "read_thread_entries"
+      "read_thread_entries",
+      "read_process_graph",
+      "search_reference_vocabularies",
+      "read_reference_concept"
     ],
     "item_tools": [],
     "skill_servers": []

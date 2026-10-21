@@ -19,8 +19,10 @@ Use this skill at the start of any task that needs more than the request itself:
 | `read_process_item` | read one item exactly | only items a search or a pin named |
 | `read_process_graph` | see how items relate | always with `about` one item ID |
 | `read_competency_questions` | read the model's questions | by `tags` or `query`; `include_sparql` only when you will run or change one |
+| `search_reference_vocabularies` | find concepts of the project's reference vocabularies by label, trigger form or definition | `limit` 10; a `vocabularies` filter when you know which |
+| `read_reference_concept` | read one concept a search found, with its parents and neighbours | only concepts a search named |
 
-For ontology terms, follow the `ontology-lookup` skill if it is offered.
+For ontology terms, follow the `ontology-lookup` skill if it is offered. The reference vocabularies are reference for proposing new terms only: read them when a task may add a term, never to copy concepts into the model.
 
 ## Steps
 

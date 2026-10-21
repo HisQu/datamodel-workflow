@@ -275,9 +275,14 @@ async def test_ps5_names_are_sentence_case(settings: DmwSettings) -> None:
 async def test_ps6_finds_orphans(settings: DmwSettings) -> None:
     used = _prompt("Asks for entities.")
     orphan = _prompt("Asks for nothing anyone uses.")
-    report = await _report(settings, _graph([used, orphan, _step_pinning(used)]))
+    ended = _prompt(
+        "Asked for entities.",
+        ItemLifecycle(state=LifecycleState.DEPRECATED, reason="Fictional.", replaced_by="none"),
+    )
+    report = await _report(settings, _graph([used, orphan, ended, _step_pinning(used)]))
     assert _findings(report, "PS-6", orphan) == ["warning"]
     assert _findings(report, "PS-6", used) == []
+    assert _findings(report, "PS-6", ended) == []
 
 
 @pytest.mark.asyncio
@@ -442,3 +447,12 @@ async def test_ps13_an_ontology_proposal_takes_term_candidates(settings: DmwSett
     assert _findings(report, "PS-13", touched) == ["violation"]
     assert _findings(report, "PS-13", untouched) == ["warning"]
     assert _findings(report, "PS-13", modelling) == []
+    # Reference vocabularies are reference for new terms only (TA-5): importing pinned
+    # upstream modules, and the process assistant fed no required input, are left out.
+    for name in ("Import pinned ontology modules", "Improve this process"):
+        workflow = next(
+            version
+            for version in library
+            if isinstance(version.content, WorkflowContent) and version.content.name == name
+        )
+        assert _findings(report, "PS-13", workflow) == []

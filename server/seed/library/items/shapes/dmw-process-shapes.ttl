@@ -143,7 +143,7 @@ dmwps:PS-5 a sh:NodeShape ;
     ] .
 
 # PS-6 · No orphans: every item but a Workflow or the project's bindings is reached by an active or
-# draft item.
+# draft item. An item that has ended (deprecated, retired, withdrawn) is meant to lose its pins.
 dmwps:PS-6 a sh:NodeShape ;
     sh:targetClass dmwp:ItemVersion ;
     sh:severity sh:Warning ;
@@ -156,6 +156,10 @@ dmwps:PS-6 a sh:NodeShape ;
                 $this dmwp:versionOf ?item .
                 FILTER NOT EXISTS { $this a dmwp:Workflow }
                 FILTER NOT EXISTS { $this a dmwp:Bindings }
+                FILTER NOT EXISTS {
+                    ?item dmwp:lifecycle ?ended .
+                    FILTER(?ended IN (dmwp:Deprecated, dmwp:Retired, dmwp:Withdrawn))
+                }
                 FILTER NOT EXISTS {
                     ?pinner dmwp:runs|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill ?version .
                     ?version dmwp:versionOf ?item .
@@ -285,21 +289,29 @@ dmwps:PS-12 a sh:NodeShape ;
         sh:message "PS-12: nobody curates items of this kind in the project." ;
     ] .
 
-# PS-13 · A step that can change the ontology takes term candidates: one of its required inputs
-# is fed from a step that reads the role reference_vocabularies (checks.md TA-5). A violation
-# where the change set touches the Workflow or the step, a warning where it does not.
+# PS-13 · A step that proposes new terms takes term candidates: one of its required inputs is
+# fed from a step that reads the role reference_vocabularies (checks.md TA-5). The reference
+# vocabularies are reference for new terms only, so a step that imports or repins pinned
+# upstream modules is left out: every one of its required inputs is fed from a tool step that
+# runs no model, so what it proposes are files read unchanged. The rule is about what a Workflow
+# feeds a step, so it applies to steps with a required input; a step with none, such as the
+# process assistant, works from a conversation and searches the reference vocabularies itself
+# (search_reference_vocabularies). A violation where the change set touches the Workflow or the
+# step, a warning where it does not.
 dmwps:PS-13 a sh:NodeShape ;
     sh:targetClass dmwp:Workflow ;
     sh:sparql [
         a sh:SPARQLConstraint ;
-        sh:message "PS-13: step {?key} proposes ontology changes without term candidates; feed a required input from a step that reads the role reference_vocabularies." ;
+        sh:message "PS-13: step {?key} proposes new terms without term candidates; feed a required input from a step that reads the role reference_vocabularies." ;
         sh:prefixes dmwps:prefixes ;
         sh:select """
             SELECT DISTINCT $this ?key WHERE {
                 ?use p-plan:isStepOfPlan $this ;
                     dmwp:key ?key ;
                     dmwp:runs ?step .
-                ?step dmwp:proposes dmwp:OntologyModule .
+                ?step dmwp:proposes dmwp:OntologyModule ;
+                    p-plan:hasInputVar ?fedPort .
+                ?fedPort dmwp:required true .
                 FILTER(EXISTS { $this dmwp:touchedIn ?head } || EXISTS { ?step dmwp:touchedIn ?other })
                 FILTER NOT EXISTS {
                     ?use p-plan:hasInputVar ?sink .
@@ -311,6 +323,17 @@ dmwps:PS-13 a sh:NodeShape ;
                         wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:runs ?producer .
                     ?producer dmwp:binds/dmwp:bindsRole/dmwp:key "reference_vocabularies" .
                 }
+                FILTER EXISTS {
+                    ?step p-plan:hasInputVar ?requiredPort .
+                    ?requiredPort dmwp:required true ;
+                        dmwp:key ?required .
+                    FILTER NOT EXISTS {
+                        ?use p-plan:hasInputVar ?fed .
+                        ?fed dmwp:key ?required .
+                        ?feed wfdesc:hasSink ?fed ;
+                            wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:runs/dmwp:usesTool/dmwp:modelUse "none" .
+                    }
+                }
             }
         """ ;
     ] .
@@ -320,14 +343,16 @@ dmwps:PS-13-untouched a sh:NodeShape ;
     sh:severity sh:Warning ;
     sh:sparql [
         a sh:SPARQLConstraint ;
-        sh:message "PS-13: step {?key} proposes ontology changes without term candidates; feed a required input from a step that reads the role reference_vocabularies." ;
+        sh:message "PS-13: step {?key} proposes new terms without term candidates; feed a required input from a step that reads the role reference_vocabularies." ;
         sh:prefixes dmwps:prefixes ;
         sh:select """
             SELECT DISTINCT $this ?key WHERE {
                 ?use p-plan:isStepOfPlan $this ;
                     dmwp:key ?key ;
                     dmwp:runs ?step .
-                ?step dmwp:proposes dmwp:OntologyModule .
+                ?step dmwp:proposes dmwp:OntologyModule ;
+                    p-plan:hasInputVar ?fedPort .
+                ?fedPort dmwp:required true .
                 FILTER NOT EXISTS { $this dmwp:touchedIn ?head }
                 FILTER NOT EXISTS { ?step dmwp:touchedIn ?other }
                 FILTER NOT EXISTS {
@@ -339,6 +364,17 @@ dmwps:PS-13-untouched a sh:NodeShape ;
                     ?link wfdesc:hasSink ?sink ;
                         wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:runs ?producer .
                     ?producer dmwp:binds/dmwp:bindsRole/dmwp:key "reference_vocabularies" .
+                }
+                FILTER EXISTS {
+                    ?step p-plan:hasInputVar ?requiredPort .
+                    ?requiredPort dmwp:required true ;
+                        dmwp:key ?required .
+                    FILTER NOT EXISTS {
+                        ?use p-plan:hasInputVar ?fed .
+                        ?fed dmwp:key ?required .
+                        ?feed wfdesc:hasSink ?fed ;
+                            wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:runs/dmwp:usesTool/dmwp:modelUse "none" .
+                    }
                 }
             }
         """ ;

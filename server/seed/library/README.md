@@ -8,13 +8,13 @@ items. Nothing is copied.
 
 | Items | What they are |
 |---|---|
-| `workflows/`, `steps/`, `prompts/`, `tools/`, `skills/` | The generic processes the RG campaign authored in the app ([campaign](../../../docs/demo/rg/campaign.md)): modelling mode (annotate, review, term candidates, propose, check), few-shot examples by similarity ("Select similar examples": `embed_units`, `vector_query`, `lexical_match`, `merge_rankings`), extraction mode, draft competency questions, draft shapes, the annotation guideline, the corpus update from document records, improve this process; and "Import pinned ontology modules" (built provisionally 2026-10-20 for the RG ontology move, OM-P-3): another team's ontology files from a git clone in the workspace, unchanged and pinned by commit and SHA-256, for curator review, and every repin |
+| `workflows/`, `steps/`, `prompts/`, `tools/`, `skills/` | The generic processes the RG campaign authored in the app ([campaign](../../../docs/demo/rg/campaign.md)): modelling mode (annotate, review, term candidates, propose, check), few-shot examples by dense similarity as in v1 ("Select similar examples": `embed_units` and `vector_query` over the accepted examples tagged `modelling`, abbreviations expanded with the Embedding package's table, top 3, a persistent index; `lexical_match` and `merge_rankings` serve equivalent-term matching only), extraction mode, draft competency questions, draft shapes, the annotation guideline, the corpus update from document records, improve this process; and "Import pinned ontology modules" (built provisionally 2026-10-20 for the RG ontology move, OM-P-3): another team's ontology files from a git clone in the workspace, unchanged and pinned by commit and SHA-256, for curator review, and every repin |
 | `artifacts/process-item-formats.md`, `artifacts/process-modelling-conventions.md` | What `dmw-authoring` bundles: the formats, and the conventions for building process items |
 | `artifacts/library-bindings.json` | Declares this project a library (`"module": "library"`); it binds no roles |
-| `shapes/dmw-process-shapes.ttl` | PS-1 to PS-13: names and descriptions, what a Workflow gives, library bindings, naming, orphans, pins and the lifecycle, deprecation reasons, exact copies, dependency direction, curators, term candidates before an ontology proposal |
+| `shapes/dmw-process-shapes.ttl` | PS-1 to PS-13: names and descriptions, what a Workflow gives, library bindings, naming, orphans, pins and the lifecycle, deprecation reasons, exact copies, dependency direction, curators, term candidates before a proposal of new terms |
 | `shapes/dmw-term-alignment-shapes.ttl` | AL-1 to AL-5 ([checks.md TA-4](../../../docs/components/checks.md#ta-4--alignment-shapes-on-every-change-set)), model shapes that check every pinning project: each new class or property records a mapping to the bound reference vocabularies or why none fits, original-text evidence for each trigger, and a note where its parent differs; authored test-first by the RG campaign's process engineer |
 | `competency-questions/pcq-1-…` to `pcq-7-…`, `pcq-9-…` | Impact of a tool change, steps that change the ontology, items without a curator, pins of deprecated items, a project's unbound roles, readers of an artifact, tools that call a model, results of a withdrawn item for re-review (PCQ-8 is reserved for skills per model) |
-| `history/` | Every merged change set that made an earlier version of these items, restricted to them (`dmw-change-set-history/1`), replayed before `items/`, so saved runs that ran on earlier versions import |
+| `history/` | Every merged change set that made an earlier version of these items, restricted to them (`dmw-change-set-history/1`), replayed before `items/`, so saved runs that ran on earlier versions import. Files are named `NN-<model version>.json`, so file-name order is merge order |
 | `provenance.json` | Where each exported version came from |
 
 **Roles a project binds** for these items: `corpus_description`, `annotation_guideline`,
@@ -45,6 +45,10 @@ uv run --no-sync dmw-seed-export --project "DMW library" --email <curator> \
     --to seed/library --with-history
 uv run --no-sync python seed/library/repin.py --check
 ```
+
+The loader replays history files in file-name order, and an export names a new file by its
+model version. Rename it to the next `NN-` prefix, so it replays after the files it builds
+on.
 
 The history must build every version a change set is based on. Change sets made on a
 server whose library came partly from `items/` alone (files edited in the seed, not through
