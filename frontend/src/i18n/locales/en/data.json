@@ -15,8 +15,7 @@
     "comment": "Comment (needed to reject)",
     "kinds": {
       "accept": "Accepted",
-      "reject": "Rejected",
-      "supersede": "Superseded"
+      "reject": "Rejected"
     },
     "none": "No decision yet: this result is a proposal.",
     "notCurator": "A curator of this result's label list decides on it.",
@@ -152,19 +151,6 @@
   "states": {
     "accepted": "Accepted",
     "proposed": "Proposed",
-    "rejected": "Rejected",
-    "superseded": "Superseded"
-  },
-  "lineage": {
-    "workingState": "Working state of {{name}}",
-    "newer": "There is a newer proposal (by {{name}}, {{time}})",
-    "pending": "Pending proposal (by {{name}}, {{time}})",
-    "merge": "Merge into the project's knowledge data",
-    "confirm": "Merging this proposal will close {{count}} newer proposals. Continue?",
-    "closed": "Closed proposals:",
-    "skipped": "Already decided; skipped: {{sources}}",
-    "notCurator": "A curator of the project's knowledge data decides on it.",
-    "inbox": "Knowledge data",
-    "inboxEntry": "{{statements}} statements ? by {{name}}, {{time}} ? {{newer}} newer proposals"
+    "rejected": "Rejected"
   }
 }

@@ -12,7 +12,6 @@ import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { classNames } from "../../../ui/styles/classNames";
 import ResearchSpaceLink from "../ResearchSpaceLink";
 import ProvenancePanel from "../provenance/ProvenancePanel";
-import LineageNotice from "./LineageNotice";
 import CurationActions from "./CurationActions";
 import CurationStateBadge from "./CurationStateBadge";
 import ABoxView from "../abox/ABoxView";
@@ -43,7 +42,6 @@ export default function ExtractionPage() {
     return (
       <div className="mx-auto max-w-6xl space-y-4 py-4">
         <ExtractionHeader extraction={extraction} />
-        <LineageNotice extraction={extraction} />
         <ABoxView key={extraction.source} extraction={extraction} />
         <CurationActions extraction={extraction} onDecided={setDecided} />
       </div>

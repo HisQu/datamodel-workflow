@@ -15,8 +15,7 @@
     "comment": "Kommentar (zum Ablehnen nötig)",
     "kinds": {
       "accept": "Angenommen",
-      "reject": "Abgelehnt",
-      "supersede": "Abgel?st"
+      "reject": "Abgelehnt"
     },
     "none": "Noch keine Entscheidung: Dieses Ergebnis ist ein Vorschlag.",
     "notCurator": "Über dieses Ergebnis entscheidet eine Kuratorin oder ein Kurator seiner Labelliste.",
@@ -152,19 +151,6 @@
   "states": {
     "accepted": "Angenommen",
     "proposed": "Vorgeschlagen",
-    "rejected": "Abgelehnt",
-    "superseded": "Abgel?st"
-  },
-  "lineage": {
-    "workingState": "Arbeitsstand von {{name}}",
-    "newer": "Es gibt einen neueren Vorschlag (von {{name}}, {{time}})",
-    "pending": "Offener Vorschlag (von {{name}}, {{time}})",
-    "merge": "In die Wissensdaten des Projekts ?bernehmen",
-    "confirm": "Diese ?bernahme schlie?t {{count}} neuere Vorschl?ge. Fortfahren?",
-    "closed": "Geschlossene Vorschl?ge:",
-    "skipped": "Bereits entschieden; ?bersprungen: {{sources}}",
-    "notCurator": "Ein Kurator der Wissensdaten des Projekts entscheidet dar?ber.",
-    "inbox": "Wissensdaten",
-    "inboxEntry": "{{statements}} Aussagen ? von {{name}}, {{time}} ? {{newer}} neuere Vorschl?ge"
+    "rejected": "Abgelehnt"
   }
 }
