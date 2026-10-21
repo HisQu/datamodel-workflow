@@ -27,11 +27,13 @@ from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcom
 from dmw.threads.connector_hub.protocol.values import format_timestamp
 from dmw.threads.domain.lifecycles import TurnEvent, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolRuntimeUsed, ToolTurnRequestedPayload
+from dmw.threads.preparation.batch_catalogue import BATCH_TOOLS
 from dmw.threads.preparation.catalogue import (
     CHECK_REPORT_OUTPUT,
     CHECKED_CHANGE_SET_INPUT,
     RUN_CHECKS,
 )
+from dmw.threads.service.batch_tools import BatchTools
 from dmw.threads.service.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
 from dmw.threads.service.tool_turn_results import ToolRunOutcome
 from dmw.threads.service.turn_results import EMPTY_USAGE
@@ -48,23 +50,34 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.service.tool_turn_results import ToolTurnResults
+    from dmw.threads.source_inputs.service import SourceInputs
 
 _logger: Final = logging.getLogger(__name__)
 
 
 @final
 class BuiltinToolRunner:
-    __slots__ = ("_content", "_memory_cleanup", "_now", "_results", "_server_version", "_storage")
+    __slots__ = (
+        "_batch",
+        "_content",
+        "_memory_cleanup",
+        "_now",
+        "_results",
+        "_server_version",
+        "_storage",
+    )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - explicit runner dependencies
         self,
         *,
         storage: ThreadsStorage,
+        source_inputs: SourceInputs,
         content: ContentModule,
         results: ToolTurnResults,
         server_version: str,
         now: Callable[[], datetime],
     ) -> None:
+        self._batch = BatchTools(content, storage, source_inputs)
         self._storage = storage
         self._content = content
         self._results = results
@@ -130,6 +143,8 @@ class BuiltinToolRunner:
         self, turn: TurnRecord, request: ToolTurnRequestedPayload
     ) -> dict[str, ToolValue]:
         tool = BuiltinToolRef.parse(request.run.tool)
+        if tool in BATCH_TOOLS:
+            return await self._batch.run(tool, turn.thread_id, request)
         if is_cleanup_tool(tool) and self._memory_cleanup is not None:
             thread = await self._storage.threads.find(turn.thread_id)
             if thread is None:

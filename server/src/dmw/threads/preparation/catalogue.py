@@ -28,6 +28,7 @@ from dmw.content import (
     ToolResource,
     ValueKind,
 )
+from dmw.threads.preparation.batch_catalogue import BATCH_DESCRIPTIONS, BATCH_TOOLS
 from dmw.threads.preparation.compaction import COMPACTION_CATALOGUE, compaction_parameter_problems
 from dmw.threads.preparation.memory_cleanup_catalogue import CLEANUP_TOOLS, cleanup_interface
 
@@ -180,6 +181,7 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
             model_use=ModelUse.NONE,
             limits=None,
         ),
+        **BATCH_TOOLS,
         **{reference: cleanup_interface(tool) for reference, tool in CLEANUP_TOOLS.items()},
     }
 )
@@ -191,6 +193,7 @@ BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyTyp
     {
         RUN_CHECKS: "Run the project's checks (shapes, competency questions, consistency and "
         "unsatisfiable classes) on a change set's head, and report the results.",
+        **BATCH_DESCRIPTIONS,
         **{reference: tool.description for reference, tool in CLEANUP_TOOLS.items()},
     }
 )

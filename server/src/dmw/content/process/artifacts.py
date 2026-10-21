@@ -41,6 +41,12 @@ from pydantic import (
 
 from dmw.content.model.canonical_json import canonical_json_bytes
 from dmw.content.model.item_values import ItemName
+from dmw.content.process.batch_artifacts import (
+    ABOX_BATCH_SCHEMA,
+    BATCH_PLAN_SCHEMA,
+    AboxBatchContent,
+    BatchPlanContent,
+)
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ProjectBindings
 from dmw.content.process.definition_values import DefinitionModel, OptionalOneLineText
 from dmw.content.process.lifecycle import (
@@ -73,6 +79,8 @@ _SINGLE_KEYS: Final = ("item_id", "name", "description", "media_type", "schema")
 
 ARTIFACT_CONTENT_MODELS: Final[Mapping[str, type[DefinitionModel]]] = MappingProxyType(
     {
+        BATCH_PLAN_SCHEMA: BatchPlanContent,
+        ABOX_BATCH_SCHEMA: AboxBatchContent,
         TERM_PROPERTIES_SCHEMA: TermProperties,
         BINDINGS_SCHEMA: ProjectBindings,
         REFERENCE_VOCABULARIES_SCHEMA: ReferenceVocabularies,

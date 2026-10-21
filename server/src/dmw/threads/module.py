@@ -240,6 +240,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     results.connect_tool_failures(tool_results)
     builtin_tools = BuiltinToolRunner(
         storage=storage,
+        source_inputs=source_inputs,
         content=content,
         results=tool_results,
         server_version=server_version,

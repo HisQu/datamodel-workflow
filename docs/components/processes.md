@@ -552,6 +552,15 @@ stored derived Workflows, not STRICT/SUGGEST prompt variants
 
 ### P-17 · Selected entries and ABox batch items
 
+**As built (2026-10-21).** The library-independent server tools
+`builtin:plan_batches@1` and `builtin:assemble_vita_abox@1` produce validated
+`dmw-batch-plan/1` and `dmw-abox-batch/1` artifacts as `item` values. Plans retain
+exact document/segment references, context heads, scope digest, parameters, versions
+and digest. Assembly manifests retain final checked Thread output references and
+statement membership; incomplete vitae stay partial. Neither tool calls a model.
+See W-14's instance-data extraction notes for defaults and adapter limits. Plan
+review/freezing, the unit executor and dependency-aware resume remain engine work.
+
 **Corrected 2026-10-21; proposed representation.** W-13/W-14 define the behaviour.
 Extend the step format for batch-capable agent steps with `parameters.batch_size`
 (integer ≥ 1, default 1, a maximum count of distinct vitae per execution unit).
@@ -577,8 +586,8 @@ the existing artifact change-set path. Runtime identity is plan digest plus unit
 attempt (W-14). Pending predecessor slots are fixed in the plan; exact result refs and
 their rendered context digest are frozen when each dependent unit is prepared. This is
 an explicit dependency contract, not a floating read of the latest output. The planned
-unit executor, plan validation/review and dependency-aware resume are engine follow-ups;
-P-13's current static sub-Workflow flattening alone does not implement them.
+unit executor, dedicated plan review/freezing and dependency-aware resume are engine
+follow-ups; P-13's current static sub-Workflow flattening alone does not implement them.
 
 Reuse the `artifact` item kind with schema **`dmw-abox-batch/1`**, provisionally: a
 manifest of run/plan/unit identity, exact source refs, model/Workflow versions and M3-4

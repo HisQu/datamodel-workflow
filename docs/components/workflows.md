@@ -927,17 +927,30 @@ modelling Workflows just to run extraction.
   its "Prepare the entry" sub-Workflow and the process assistant. It runs one entry per Thread
   (the single-entry case of W-8). `types` is left out: the library has no project model class
   to type it with.
-- **Built, not wired.** `dmw.threads.batching`: `plan_batches` (W-14 "Plan the batches": whole
-  vita, several small vitae, or a vita split at regest boundaries with its head repeated and a
-  dependency on the earlier part; unplannable regests reported, never dropped; a canonical
-  plan with a digest) and `assemble_vita` (the deterministic union of the parts' outputs with
-  all evidence kept, the origin of each statement, no entity matching, partial until every
-  required part has an output). Both are pure and tested; nothing calls them from a Workflow yet.
-- **Not built (engine work).** The built-in tool steps that call the two functions; a value kind
-  and artifact for the plan (`dmw-batch-plan/1`) and its human review; the unit executor that
-  runs a frozen plan with dependency order and concurrency, resolves earlier-part results as
-  context at preparation and freezes them in the turn; resume per `(run, plan digest, unit,
-  step, attempt)`; multi-entry `source_scope` inputs for the submission tool (a call still
-  reads one document version); the per-unit and per-vita ABox batch items (`dmw-abox-batch/1`)
-  for the ABox view. The shared cached prefix is only as good as the existing render order
+- **Built and wired.** `builtin:plan_batches@1` reads frozen document `text_units`
+  from `source_scope@1` on the server. It estimates segment tokens with
+  `chars_div_4@1` and calls the unchanged pure `plan_batches` function. Its `plan`
+  output is an `item` artifact of schema `dmw-batch-plan/1`, with source references,
+  context heads, scope digest, model/Workflow references, parameters and plan digest.
+  Artifact validation checks regest coverage and earlier-unit dependencies.
+  `builtin:assemble_vita_abox@1` calls the unchanged pure assembler. Its `assembly`
+  output is a `dmw-abox-batch/1` item manifest, with required units, ordered output
+  references, completeness, statement membership and assembled digest. It copies no
+  graph and makes no model call. Both tools are library independent.
+- **Current adapter limits.** Planner inputs select whole document versions; each needs
+  exactly one head of the configured type. Defaults are context 32768, prefix 0,
+  output 4096, earlier context 1024, batch size 1 and complexity 1.0. Per-document
+  `complexity_overrides` is a JSON object encoded in a string because tool parameters
+  currently support scalar values only. Assembly takes `outputs` as `item_refs`:
+  each `ref` is a same-Thread entry and its `label` is the plan unit ID (`score` is
+  ignored). Only the completed turn's final checked `instance_data` output for the
+  requested vita and pinned model is accepted. Missing units keep it partial;
+  unplannable vitae cannot be assembled. A reviewed artifact can use the existing
+  human review and artifact change-set paths; dedicated plan review/freezing is pending.
+- **Not built (engine work).** The unit executor that runs a frozen plan with dependency
+  order and concurrency, freezes earlier-part context, and resumes per
+  `(run, plan digest, unit, step, attempt)`; multi-document Thread subjects and
+  submission (a call still reads one document version); per-unit ABox manifests and
+  the ABox view. Grouped plan units therefore await that executor/submission contract.
+  The shared cached prefix is only as good as the existing render order
   (model terms and guideline come before the entry text in the prompt).

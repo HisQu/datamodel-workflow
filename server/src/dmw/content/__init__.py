@@ -176,6 +176,12 @@ from dmw.content.process.artifacts import (
     ArtifactMediaType,
     artifact_content_as,
 )
+from dmw.content.process.batch_artifacts import (
+    AboxBatchContent,
+    BatchParameters,
+    BatchPlanContent,
+    BatchSource,
+)
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind, ProjectBindings
 from dmw.content.process.capability_overrides import (
     CapabilityOverrideEntry,
@@ -477,6 +483,7 @@ __all__ = [
     "SKILL_RENDERING",
     "TERM_PROPERTIES_SCHEMA",
     "UPLOADED_VALUE_KINDS",
+    "AboxBatchContent",
     "AcknowledgementRequest",
     "AgentStepDefinition",
     "AnnotationDestination",
@@ -485,6 +492,9 @@ __all__ = [
     "ArtifactMediaType",
     "AtLeastOneSolutionExpectedResult",
     "AtLeastRequirement",
+    "BatchParameters",
+    "BatchPlanContent",
+    "BatchSource",
     "BlankNode",
     "BooleanExpectedResult",
     "BoundVocabularies",
