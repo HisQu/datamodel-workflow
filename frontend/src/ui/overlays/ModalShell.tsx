@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useId, useRef } from "react";
 import DialogHeader from "./DialogHeader";
 
 type ModalSize = "md" | "lg" | "xl" | "2xl" | "4xl" | "5xl" | "6xl";
@@ -42,15 +42,33 @@ export default function ModalShell({
   footer,
   children,
 }: ModalShellProps) {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // Screen readers and keyboard users learn that a dialog opened: focus moves into it (F-12).
+  useEffect(() => {
+    dialogRef.current?.focus();
+  }, []);
   return (
     <div
       className={`fixed inset-0 ${zIndexClassName} flex items-center justify-center ${overlayClassName} p-4`}
     >
       <div
-        className={`app-modal-container relative max-h-[92vh] w-full ${SIZE_CLASS[size]} overflow-hidden flex flex-col ${containerClassName}`}
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && !closeDisabled) {
+            event.stopPropagation();
+            onClose();
+          }
+        }}
+        className={`app-modal-container relative max-h-[92vh] w-full ${SIZE_CLASS[size]} overflow-hidden flex flex-col outline-none ${containerClassName}`}
       >
         <DialogHeader
           title={title}
+          titleId={titleId}
           subtitle={subtitle}
           onClose={onClose}
           closeDisabled={closeDisabled}

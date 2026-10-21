@@ -5,6 +5,8 @@ import IconButton from "../buttons/IconButton";
 
 interface DialogHeaderProps {
   title: string;
+  /** The title's element ID, so a dialog can name itself by it (`aria-labelledby`). */
+  titleId?: string;
   subtitle?: string;
   onClose: () => void;
   closeDisabled?: boolean;
@@ -14,6 +16,7 @@ interface DialogHeaderProps {
 
 export default function DialogHeader({
   title,
+  titleId,
   subtitle,
   onClose,
   closeDisabled = false,
@@ -24,7 +27,7 @@ export default function DialogHeader({
   return (
     <div className={`app-modal-header flex items-center justify-between px-6 py-4 ${className}`}>
       <div>
-        <h2 className="app-modal-title text-xl font-semibold">{title}</h2>
+        <h2 id={titleId} className="app-modal-title text-xl font-semibold">{title}</h2>
         {subtitle ? <p className="app-modal-subtitle text-sm">{subtitle}</p> : null}
       </div>
       <div className="ml-4 flex items-center gap-2">

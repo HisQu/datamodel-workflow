@@ -76,7 +76,9 @@ came out of a background promise, which ends Node. Now the tree is killed before
 adapter's input closes, folders are removed with the retrying `fs.promises.rm`, a folder
 still held is logged (`probe_folder_left`) and removed at the next probe or start, and a
 probe that throws reports the agent as failed. Proof on this PC with Codex: the old build
-threw in 2 of 15 rounds, the new one in 0 of 20 (two probes per round). Tests:
+threw in 2 of 15 rounds, the new one in 0 of 20 (two probes per round); and
+`dmw-connector run` with Codex, paired with a disposable stack, stayed up in 8 of 8 starts
+of 35 seconds, leaving no probe folder. Tests:
 `connector/test/storage/folderRemoval.test.ts`, `capabilityReporter.test.ts::leave the
 connector running when a probe throws`.
 
@@ -229,6 +231,11 @@ a question for Johannes. Tests: `frontend/src/api/invitationsApi.test.ts`.
 renders plain `div`s without `role="dialog"`, `aria-modal` or a label, so screen readers
 and keyboard users do not know a dialog opened (Start a Thread, Go live, Fork, Hand off,
 batch). Expected: a dialog role with its title as the label, and focus moved into it.
+
+**Status: fixed** (h24, 2026-10-21). `ModalShell` renders `role="dialog"`,
+`aria-modal="true"`, `aria-labelledby` its title, moves focus into the dialog when it opens,
+and closes on Escape unless closing is disabled. Checked in the app on *Start a Thread*. No
+unit test: the web app's tests run without a DOM.
 
 ### Build: live validators reported stale
 
