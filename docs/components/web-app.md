@@ -86,3 +86,35 @@ Thread used to show only the generic "HTTP 403" text. Now it says:
   <origin> --config <config>`, with each copied by one click;
 - a **Retry step** button for whoever may run steps in a live Thread with no turn open.
   It requests the step again; it never approves anything. Approval stays on the PC.
+
+## WA-4 · Tool calls, condensed per agent turn
+
+Status: built provisionally, awaiting acceptance (2026-10-21).
+
+Johannes: tool calls and the data passed through should be condensed and accessible in the
+Thread view, "similar to how T3 Code does it … more condensed options, maybe a setting for
+the user if they don't want to see any tool calls, like the usual". A modelling turn used
+to show 20 to 40 rows of "Tool search_corpus: ok, 63 ms".
+
+- **One block per turn.** Consecutive `tool_call` entries of one turn fold into one block:
+  "Worked 2 min · 23 tool calls", with "· 2 failed" when some failed. It is collapsed by
+  default. The agent's answer, step outputs and tool steps stay outside it, as before. Log
+  order holds ([threads.md T-1](threads.md#t-1--one-append-only-gap-free-log-per-thread)):
+  anything between two calls ends the block. An agent's saved memory stays its own card.
+- **One line per call.** Opened, the block lists each call as one plain line, what it did
+  and what came back: "Searched the corpus for "vac." → 12 passages". A failure shows in
+  the danger colour with its reason (the recorded problem detail, LRG-4). Opening a line
+  shows the recorded input and result summary, the references read as chips, and links for
+  the change set, output entry or memory a call names.
+- **The tool owns its line.** Each MCP tool declares its line next to its name, in English
+  and German (`call_line`, [mcp-endpoint.md](mcp-endpoint.md#what-is-recorded)). The
+  endpoint stores it on the `tool_call` entry as `summary`. Failed calls and entries without
+  one show a generic line ("Called search_corpus"). The web app has no per-tool cases. A
+  saved run recorded before tools had lines gets them when it is imported.
+- **Setting.** Profile → Thread view → Tool calls: **Hidden** (only messages and step
+  results; a small "23 tool calls" note stays clickable), **Condensed** (default),
+  **Detailed** (every block and line open). There are no server-side user preferences
+  yet, so it is kept in local storage per browser, like the theme. The Thread header has a
+  quick override for that Thread only, not kept.
+- **Not covered:** built-in tool steps already show as one block each (P-1); their own
+  line is a follow-up. The live progress card keeps its short list of running calls.

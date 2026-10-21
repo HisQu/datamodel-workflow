@@ -292,6 +292,7 @@ Each call is one `tool_call` entry ([threads.md T-2](threads.md#t-2--entry-kinds
 | `outcome` | `ok`, or the problem code |
 | `result_summary` | counts, sizes, `truncated`, the change set ID and head |
 | `references_read` | every `VersionRef`, `SegmentRef`, `CollectionVersionRef` and `ThreadEntryRef` the result came from |
+| `summary` | for a call that succeeded, the tool's own one-line account in English and German (`en`, `de`): what it did and what came back, filled from the recorded arguments and result summary ([web-app.md WA-4](web-app.md#wa-4--tool-calls-condensed-per-agent-turn)) |
 
 These are the facts provenance needs about what the agent read ([threads.md T-14](threads.md#t-14--facts-for-provenance-fr-data-3)).
 Result bodies are not stored: given the exact versions and the tool's version, they can be
