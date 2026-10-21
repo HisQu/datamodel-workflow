@@ -68,6 +68,16 @@ ex:MonasteryMonk a owl:Class ; rdfs:subClassOf ex:Monk , ex:Monastery .
 """
 )
 
+INTERSECTION_CLASS_TURTLE: Final = (
+    PREFIXES
+    + """
+ex:MonasteryPerson a owl:Class ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( ex:Person ex:Monastery ) ] .
+"""
+)
+"""A class equivalent to the intersection of two disjoint classes (OWL 2 RL scm-int);
+the same case as the check A/B harness's `rl-unsat-intersection` fixture."""
+
 PERSON_NAME_SHAPES_TURTLE: Final = (
     PREFIXES
     + """

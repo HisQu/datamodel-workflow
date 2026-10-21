@@ -32,6 +32,7 @@ from tests.fictional_ontologies import (
     EXAMPLES_TURTLE,
     FICTIONAL_NAMESPACE,
     GEROLD,
+    INTERSECTION_CLASS_TURTLE,
     PERSON_NAME_SHAPES_TURTLE,
     PERSONS_QUERY,
     UNSATISFIABLE_CLASS_TURTLE,
@@ -277,6 +278,22 @@ async def test_class_under_two_disjoint_classes_is_unsatisfiable() -> None:
     assert unsatisfiable.status is CheckStatus.FAILED
     assert {finding.focus for finding in unsatisfiable.findings} == {
         f"<{FICTIONAL_NAMESPACE}MonasteryMonk>"
+    }
+
+
+async def test_class_equivalent_to_an_intersection_of_disjoint_classes_is_unsatisfiable() -> None:
+    intersection = RdfGraphSource("intersection", INTERSECTION_CLASS_TURTLE.encode())
+
+    report = await _run(model=(CORE, intersection), consistency=True)
+    consistency, unsatisfiable = report.results
+
+    assert consistency.status is CheckStatus.PASSED
+    assert unsatisfiable.status is CheckStatus.FAILED
+    assert {finding.focus for finding in unsatisfiable.findings} == {
+        f"<{FICTIONAL_NAMESPACE}MonasteryPerson>"
+    }
+    assert {finding.rule for finding in unsatisfiable.findings} == {
+        "subclass-of-disjoint-intersection"
     }
 
 

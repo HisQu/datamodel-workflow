@@ -243,6 +243,15 @@ On DMW's side (not NRESE's): `reasonable` lacks `scm-int` and `dt-not-type`, and
 unsatisfiable-class rules dominate DMW's time on large closures. Both are findings for the
 checks owner; neither is changed here.
 
+**After the measurement (2026-10-21, lane h29).** The `scm-int` gap is closed in DMW's own
+SPARQL rule step: the unsatisfiable-class rule `subclass-of-disjoint-intersection`
+(`server/src/dmw/data/checks/consistency.py`) finds a class below an intersection of
+disjoint classes without needing `reasonable` to derive `D ⊑ A`, `D ⊑ B`. DMW's arm on the
+harness fixtures now finds `C` in `rl-unsat-intersection`, so it is right on 5 of the 8
+fixtures of AB-2's table instead of 4; the other answers are unchanged, and the harness's
+`RL_GAPS` exception is gone. The measured tables above are not rerun; they describe
+`c48eda4c`. `dt-not-type` is still open.
+
 ## AB-6: What this does not cover
 
 - **SHACL, competency questions, context graphs, shapes-only triples.** The assessment's other

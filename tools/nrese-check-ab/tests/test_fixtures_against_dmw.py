@@ -9,9 +9,6 @@ from dmw_check_ab.dmw_runner import run
 from dmw_check_ab.fixtures import FIXTURES, Fixture
 
 SMALL = tuple(fixture for fixture in FIXTURES if not fixture.fixture_id.startswith("closure-"))
-RL_GAPS = {"rl-unsat-intersection": "reasonable 0.4.4 derives no scm-int (D subClassOf A, B)"}
-"""RL-visible findings DMW's engine does not make, and why. If one starts to be found, the
-test fails: update the note and the research note."""
 
 
 @pytest.mark.parametrize("fixture", SMALL, ids=lambda fixture: fixture.fixture_id)
@@ -21,8 +18,7 @@ def test_dmw_finds_what_owl_2_rl_shows(fixture: Fixture) -> None:
     assert verdict.complete
     assert verdict.consistent is fixture.rl_consistent
     if fixture.rl_consistent:
-        expected = frozenset() if fixture.fixture_id in RL_GAPS else fixture.rl_unsatisfiable
-        assert set(verdict.unsatisfiable_classes) == expected
+        assert set(verdict.unsatisfiable_classes) == fixture.rl_unsatisfiable
 
 
 def test_the_fixtures_name_the_dl_only_findings_dmw_cannot_make() -> None:

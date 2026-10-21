@@ -150,6 +150,23 @@ UNSATISFIABLE_CLASS_RULES: Final = (
         message="{c} can have no instances: it is disjoint with its own superclass {c2}.",
         involved=(("?c", _DISJOINT, "?c2"), ("?c", _SUBCLASS, "?c2")),
     ),
+    _FalseRule(
+        # OWL 2 RL's scm-int: a class below an intersection is below each of its parts.
+        # `reasonable` 0.4.4 derives `C ⊑ D` from `C ≡ D` but never `D ⊑ A`, `D ⊑ B` for
+        # `D = A ⊓ B`, so the rule follows the intersection's list itself.
+        name="subclass-of-disjoint-intersection",
+        where="?c rdfs:subClassOf ?d . ?d owl:intersectionOf ?list . "
+        "?list rdf:rest*/rdf:first ?c1 . ?list rdf:rest*/rdf:first ?c2 . "
+        "?c1 owl:disjointWith ?c2 . FILTER(isIRI(?c))",
+        focus="c",
+        message="{c} can have no instances: it lies within the intersection of {c1} and {c2}, "
+        "which are disjoint.",
+        involved=(
+            ("?c", _SUBCLASS, "?d"),
+            ("?d", f"{_OWL}intersectionOf", "?list"),
+            ("?c1", _DISJOINT, "?c2"),
+        ),
+    ),
 )
 
 
