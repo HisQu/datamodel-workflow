@@ -25,7 +25,8 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
   dmw-connector status                                pairings, agents, routes, journal
   dmw-connector keys set <name> | list | remove <name>
   dmw-connector agents login <agent>                  the agent's own login, dedicated profile
-  dmw-connector tools list | approve | forget <ref>   approve each tool version before it first runs here
+  dmw-connector tools list | approve | page | forget <ref>
+                                                      approve each tool version before it first runs here
   dmw-connector capabilities [list]                   what each route and model can do, with sources
   dmw-connector capabilities probe <route> [model]    test one route; an API model costs one small request
   dmw-connector forget [--server <url>]               delete this PC's key for a server

@@ -408,6 +408,16 @@ export type Author = string | null;
  * Who approved the merged head; empty when nobody did.
  */
 export type Reviewers = string[];
+/**
+ * The library's project: what the PC owner names in an automatic-approval rule.
+ */
+export type ProjectId2 = string;
+export type Name1 = string;
+export type Version = string;
+/**
+ * @maxItems 200
+ */
+export type Tools = ToolLibraryTool[];
 export type Protocol8 = "dmw-connector/1";
 /**
  * Unique per sender; logged; the `request_id` of problems about this message.
@@ -714,6 +724,11 @@ export interface ToolTurnStart {
    * as display names may change. `None` from a server that does not send it.
    */
   provenance?: ToolProvenance | null;
+  /**
+   * The pinned library version the tool version comes from; absent for a project's own
+   * tool. Outside `tool`, like `provenance`.
+   */
+  library?: ToolLibrary | null;
 }
 /**
  * Run an item tool in a runtime of the connector, not through an agent.
@@ -824,6 +839,24 @@ export interface ToolOutputUpload {
 export interface ToolProvenance {
   author: Author;
   reviewers: Reviewers;
+}
+/**
+ * The library version a tool version comes from, with every tool file it holds, so
+ * the PC owner can approve them in one decision (connector.md TA-2). The connector checks
+ * each file against its blob ID and reads each one's details from the file itself.
+ */
+export interface ToolLibrary {
+  project_id: ProjectId2;
+  name: Name1;
+  version: Version;
+  tools: Tools;
+}
+/**
+ * One tool file of a library version, with who wrote and reviewed it.
+ */
+export interface ToolLibraryTool {
+  tool: ToolFile;
+  provenance: ToolProvenance;
 }
 /**
  * Reliable: re-sent until `turn.cancel.ack`.

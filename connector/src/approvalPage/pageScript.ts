@@ -1,0 +1,182 @@
+/**
+ * The approval page's script (connector.md TA-1), served as a file. Text from the server
+ * (tool names, reviewers) is only ever set as `textContent`, never parsed as HTML. The
+ * session lives in this origin's `localStorage`; the sign-in token arrives in the fragment
+ * and is removed from the address bar before it is used.
+ */
+export const pageScript = `"use strict";
+const sessionKey = "dmw-approval-session";
+const root = document.getElementById("app");
+const setAside = new Set();
+let notice = null;
+let lastShown = null;
+const noticeMilliseconds = 15000;
+
+function el(tag, attributes, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes || {})) {
+    if (name === "onclick") node.addEventListener("click", value);
+    else if (value !== null && value !== undefined && value !== false) node.setAttribute(name, value === true ? "" : String(value));
+  }
+  for (const child of children.flat(Infinity)) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+/** Replaces the page's content; skips what is absent, as \`el\` does. */
+function show(...children) {
+  root.replaceChildren(el("div", {}, children));
+}
+
+async function call(method, path, body) {
+  const headers = { "Content-Type": "application/json" };
+  const session = localStorage.getItem(sessionKey);
+  if (session) headers.Authorization = "Bearer " + session;
+  const response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: "omit", cache: "no-store" });
+  const data = await response.json().catch(() => ({}));
+  return { status: response.status, data };
+}
+
+async function start() {
+  const match = /^#unlock=([A-Za-z0-9_-]+)$/.exec(location.hash);
+  if (match) {
+    history.replaceState(null, "", "/");
+    const { status, data } = await call("POST", "/api/session", { token: match[1] });
+    if (status === 200) localStorage.setItem(sessionKey, data.session);
+    else notice = { problem: true, text: data.problem || "That sign-in link no longer works.", until: Date.now() + noticeMilliseconds };
+  }
+  await refresh();
+  setInterval(() => { if (document.visibilityState === "visible" && localStorage.getItem(sessionKey)) refresh(); }, 5000);
+}
+
+/** Re-renders only when something changed, so open details and focus survive the polling. */
+async function refresh(force) {
+  if (!localStorage.getItem(sessionKey)) return renderLocked();
+  const { status, data } = await call("GET", "/api/view");
+  if (status === 401) { localStorage.removeItem(sessionKey); return renderLocked(); }
+  if (status !== 200) return renderLocked(data.problem);
+  const shown = JSON.stringify(data);
+  if (force || shown !== lastShown || (notice && Date.now() > notice.until)) render(data);
+}
+
+async function act(path, body, done) {
+  const { status, data } = await call("POST", path, body);
+  if (status === 401) { localStorage.removeItem(sessionKey); return renderLocked(); }
+  notice = status === 200 ? { text: done, until: Date.now() + noticeMilliseconds } : { problem: true, text: data.problem || "That did not work.", until: Date.now() + noticeMilliseconds };
+  if (status === 200) render(data); else refresh(true);
+}
+
+function renderLocked(problem) {
+  const message = el("p", { "aria-live": "polite" });
+  const button = el("button", { class: "approve", type: "button", onclick: async () => {
+    button.disabled = true;
+    const { status, data } = await call("POST", "/api/sign-in-link", {});
+    message.textContent = status === 202
+      ? "The connector opened a signed-in page in your browser. If none opened, use the link printed in the connector's window."
+      : (data.problem || "The connector could not send a link.");
+    setTimeout(() => { button.disabled = false; }, 10000);
+  } }, "Sign in from this PC");
+  show(
+    header(),
+    el("section", { class: "locked" },
+      el("h2", {}, "This page is locked"),
+      problem ? el("p", { class: "notice problem" }, problem) : null,
+      notice ? el("p", { class: "notice" + (notice.problem ? " problem" : "") }, notice.text) : null,
+      el("p", {}, "Only someone at this PC can open it. The connector sends a one-time sign-in link to this PC's browser; nobody else receives it."),
+      el("div", { class: "actions" }, button),
+      message,
+    ),
+  );
+  notice = null;
+}
+
+function header() {
+  return el("header", {},
+    el("h1", {}, "Tool approvals on this PC"),
+    el("p", { class: "lock" }, el("strong", {}, "Only you, at this PC, decide what runs here."), " The DMW server and the web app cannot approve a tool; they can only ask."),
+  );
+}
+
+function vouch(tool) {
+  return el("p", { class: "vouch" + (tool.vouch.thin ? " thin" : "") }, tool.vouch.text);
+}
+
+/** The rows the terminal shows too; versions are set as references. */
+function details(tool) {
+  return el("dl", {}, tool.rows.map(([term, value]) => [el("dt", {}, term), el("dd", term === "Version" ? { class: "ref" } : {}, value)]));
+}
+
+function waitingSlip(request) {
+  const ref = request.tool_ref;
+  return el("article", { class: "slip", "aria-label": request.tool_name },
+    el("h3", {}, request.tool_name),
+    vouch(request),
+    details(request),
+    el("div", { class: "actions" },
+      el("button", { class: "approve", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "approved" }, "Approved " + request.tool_name + ". Run the step again in the web app.") }, "Approve"),
+      el("button", { class: "decline", type: "button", onclick: () => act("/api/answer", { tool_ref: ref, answer: "denied" }, "Declined " + request.tool_name + ". Steps that use it fail on this PC.") }, "Decline"),
+      el("button", { class: "later", type: "button", onclick: () => { setAside.add(ref); refresh(true); } }, "Later"),
+    ),
+  );
+}
+
+function librarySlip(offer) {
+  const tools = offer.tools.map((tool) => el("details", {},
+    el("summary", {}, el("strong", {}, tool.tool_name), " ", el("span", { class: "state" }, tool.answer === null ? "waiting" : tool.answer === "approved" ? "already approved" : "declined; stays declined")),
+    vouch(tool),
+    details(tool),
+  ));
+  const versions = offer.unanswered + " tool version" + (offer.unanswered === 1 ? "" : "s");
+  return el("article", { class: "slip library", "aria-label": offer.name },
+    el("h3", {}, offer.name),
+    el("p", {}, "Library version ", el("span", { class: "ref" }, offer.version), ". One decision approves its " + versions + " still waiting; each is recorded on its own."),
+    el("p", { class: "ref" }, "Library ID " + offer.project_id),
+    tools,
+    el("div", { class: "actions" },
+      el("button", { class: "approve", type: "button", onclick: () => act("/api/library", { version: offer.version }, "Approved " + versions + " of " + offer.name + ". Run the step again in the web app.") }, "Approve all " + versions),
+    ),
+  );
+}
+
+const viaText = { terminal: "typed in the terminal", page: "on this page", library: "with its library version", policy: "automatically, by your rule" };
+
+function answerRow(record) {
+  const button = record.answer === "approved"
+    ? el("button", { class: "decline", type: "button", onclick: () => act("/api/answer", { tool_ref: record.tool_ref, answer: "denied" }, "Revoked " + record.tool_name + ". It does not run here until you ask again.") }, "Revoke")
+    : el("button", { type: "button", onclick: () => act("/api/forget", { tool_ref: record.tool_ref }, record.tool_name + " will be asked again next time.") }, "Ask again");
+  return el("tr", {},
+    el("td", {}, el("strong", {}, record.tool_name), el("div", { class: "ref" }, record.tool_ref)),
+    el("td", {}, el("span", { class: "answer-" + record.answer }, record.answer === "approved" ? "Approved" : "Declined"), el("div", { class: "note" }, viaText[record.via || "terminal"])),
+    el("td", { class: "note" }, new Date(record.answered_at).toLocaleString(), record.note ? el("div", {}, record.note) : null),
+    el("td", {}, button),
+  );
+}
+
+function ruleSection(view) {
+  return [el("h2", {}, "Your rule"), el("p", { class: "rule" }, view.rule.summary),
+    view.mode === "never" ? el("p", { class: "notice problem" }, "Consent is turned off on this PC (mode = \\"never\\"): every reviewed tool runs without asking.") : null];
+}
+
+function render(view) {
+  lastShown = JSON.stringify(view);
+  if (notice && Date.now() > notice.until) notice = null;
+  const waiting = view.waiting.filter((request) => !setAside.has(request.tool_ref));
+  const aside = view.waiting.length - waiting.length;
+  show(
+    header(),
+    notice ? el("p", { class: "notice" + (notice.problem ? " problem" : ""), role: "status" }, notice.text) : null,
+    el("h2", {}, view.waiting.length === 0 ? "Nothing waits for you" : view.waiting.length + " waiting"),
+    waiting.length === 0 && aside === 0 ? el("p", { class: "empty" }, "When a step needs a tool this PC has not run, it shows up here. The step fails until you answer; then run it again in the web app.") : null,
+    waiting.map(waitingSlip),
+    aside > 0 ? el("p", {}, aside + " set aside for later. ", el("button", { class: "later", type: "button", onclick: () => { setAside.clear(); refresh(true); } }, "Show them")) : null,
+    view.libraries.length > 0 ? [el("h2", {}, "Library versions"), view.libraries.map(librarySlip)] : null,
+    ruleSection(view),
+    el("h2", {}, "Your answers"),
+    view.answers.length === 0 ? el("p", { class: "empty" }, "No answers yet.") : el("table", { class: "answers" }, el("tbody", {}, view.answers.map(answerRow))),
+  );
+}
+
+start();
+`;

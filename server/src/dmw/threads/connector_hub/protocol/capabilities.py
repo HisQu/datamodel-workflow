@@ -235,6 +235,14 @@ class ProfileReport(ProtocolModel):
     """`none` from connectors that predate it."""
 
 
+class ApprovalPageReport(ProtocolModel):
+    """Where the PC owner approves tool versions on this PC (connector.md TA-1, TA-4): the
+    connector's own page on the loopback address. Never a token; the web app only links
+    to it."""
+
+    url: Annotated[str, StringConstraints(pattern=r"^http://127\.0\.0\.1:[1-9][0-9]{0,4}/$")]
+
+
 class CapabilityReport(ProtocolModel):
     connector_version: ShortText
     platform: Platform
@@ -247,6 +255,8 @@ class CapabilityReport(ProtocolModel):
     """Empty from connectors that predate capability facts."""
     gta: GtaComponent | None = None
     """The GTA sidecar of the API-key routes; `null` before it first started."""
+    approval_page: ApprovalPageReport | None = None
+    """The connector's local tool approval page; `null` when it serves none or predates it."""
 
     def api_route(self, route_id: str) -> ApiRouteReport | None:
         return next((route for route in self.api_routes if route.route_id == route_id), None)

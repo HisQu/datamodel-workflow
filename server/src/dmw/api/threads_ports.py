@@ -165,3 +165,6 @@ class AccountsParticipantDirectory:
     async def display_names(self, user_ids: Collection[UserId]) -> Mapping[str, str]:
         names = await self._accounts.users.display_names(user_ids)
         return {str(user_id): name for user_id, name in names.items()}
+
+    async def project_name(self, project_id: ProjectId) -> str | None:
+        return (await self._accounts.projects.names([project_id])).get(project_id)

@@ -19,6 +19,8 @@ from dmw.kernel.ids import ProjectId
 from dmw.kernel.persistence.documents import InsertOutcome
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.values import ItemKindName, ProjectName
     from dmw.accounts.persistence.storage import AccountsStorage
@@ -128,6 +130,12 @@ class ProjectService:
         return await self._storage.projects.list_by_ids(
             await self._storage.memberships.project_ids_of(principal.user_id)
         )
+
+    async def names(self, project_ids: Iterable[ProjectId]) -> dict[ProjectId, str]:
+        """Names of existing projects, for naming a library to a PC owner before its tools
+        run there (connector.md TA-2). The caller decides who sees them."""
+        projects = await self._storage.projects.list_by_ids(list(project_ids))
+        return {project.id: project.name.text for project in projects}
 
     async def get(self, principal: Principal, project_id: ProjectId) -> ProjectOverview:
         resource = ProjectResource(project_id)

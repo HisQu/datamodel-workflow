@@ -2945,6 +2945,16 @@ export interface components {
          * @enum {string}
          */
         ApiRouteStatus: "ready" | "failed";
+        /**
+         * ApprovalPageReport
+         * @description Where the PC owner approves tool versions on this PC (connector.md TA-1, TA-4): the
+         *     connector's own page on the loopback address. Never a token; the web app only links
+         *     to it.
+         */
+        ApprovalPageReport: {
+            /** Url */
+            url: string;
+        };
         /** ArtifactContent */
         ArtifactContent: {
             /**
@@ -3326,6 +3336,8 @@ export interface components {
             facts?: components["schemas"]["CapabilityFact"][];
             /** @description The GTA sidecar of the API-key routes; `null` before it first started. */
             gta?: components["schemas"]["GtaComponent"] | null;
+            /** @description The connector's local tool approval page; `null` when it serves none or predates it. */
+            approval_page?: components["schemas"]["ApprovalPageReport"] | null;
         };
         CapabilityRequirement: components["schemas"]["EqualsRequirement"] | components["schemas"]["AtLeastRequirement"];
         /**

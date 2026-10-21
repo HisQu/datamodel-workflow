@@ -213,6 +213,40 @@ class ToolProvenance(ProtocolModel):
     """Who approved the merged head; empty when nobody did."""
 
 
+MAXIMUM_LIBRARY_TOOLS: Final = 200
+"""The most tool files one `ToolLibrary` lists."""
+
+CollectionVersionReference = Annotated[
+    str,
+    StringConstraints(
+        pattern=(
+            r"^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
+            r"@([0-9a-f]{40}|[0-9a-f]{64})$"
+        )
+    ),
+]
+"""`<collection id>@<commit id>`: one exact library version."""
+
+
+class ToolLibraryTool(ProtocolModel):
+    """One tool file of a library version, with who wrote and reviewed it."""
+
+    tool: ToolFile
+    provenance: ToolProvenance
+
+
+class ToolLibrary(ProtocolModel):
+    """The library version a tool version comes from, with every tool file it holds, so
+    the PC owner can approve them in one decision (connector.md TA-2). The connector checks
+    each file against its blob ID and reads each one's details from the file itself."""
+
+    project_id: UuidV7
+    """The library's project: what the PC owner names in an automatic-approval rule."""
+    name: ShortText
+    version: CollectionVersionReference
+    tools: Annotated[list[ToolLibraryTool], Field(max_length=MAXIMUM_LIBRARY_TOOLS)]
+
+
 class ToolTurnStart(ProtocolModel):
     """The `turn.start` payload of a tool turn."""
 
@@ -241,6 +275,9 @@ class ToolTurnStart(ProtocolModel):
     provenance: ToolProvenance | None = None
     """Who wrote and reviewed the tool version, for the PC owner's consent; outside `tool`,
     as display names may change. `None` from a server that does not send it."""
+    library: ToolLibrary | None = Field(default=None, exclude_if=lambda value: value is None)
+    """The pinned library version the tool version comes from; absent for a project's own
+    tool. Outside `tool`, like `provenance`."""
 
 
 class ToolRuntimeIdentity(ProtocolModel):

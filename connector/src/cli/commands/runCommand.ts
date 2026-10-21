@@ -37,8 +37,12 @@ export async function runCommand(flags: CommonFlags): Promise<number> {
       logger: context.logger.child({ server: server.origin }),
       onToolConsentRequest: (request) => {
         printLine(`The tool ${request.tool_name} (${request.tool_ref}) asks to run on this PC for the first time; its step failed.`);
-        printLine("Approve it with `dmw-connector tools approve` in another terminal, then run the step again.");
+        printLine("Approve it on the approval page below, or with `dmw-connector tools approve` in another terminal; then run the step again.");
       },
+      onToolAutoApproval: (request, rule) => {
+        printLine(`Your rule approved the tool ${request.tool_name} (${request.tool_ref}): ${rule}. Revoke it on the approval page if you disagree.`);
+      },
+      say: printLine,
     },
     stop.signal,
   );

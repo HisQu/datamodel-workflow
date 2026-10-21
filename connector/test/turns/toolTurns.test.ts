@@ -6,23 +6,23 @@ import { describe, expect, it, vi } from "vitest";
 import { TurnJournal } from "../../src/journal/turnJournal.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
-import type { ToolConsentConfiguration } from "../../src/config/generated/connectorConfiguration.js";
 import type { ConnectorToServerMessage, ToolTurnFinished } from "../../src/protocol/messages.js";
 import { checkOutbound } from "../../src/protocol/validation.js";
 import { CombinedSessionDirectory } from "../../src/routes/sessionDirectory.js";
 import type { TurnRoute } from "../../src/routes/turnRoute.js";
-import { toolConsentGate, ToolConsentStore, type ToolConsentRequest } from "../../src/tools/consent/toolConsent.js";
+import { ToolConsentStore, type ToolConsentRequest } from "../../src/tools/consent/consentStore.js";
+import { toolConsentGate } from "../../src/tools/consent/toolConsent.js";
 import { localModelSnapshot, toolLocalData } from "../../src/tools/localData.js";
 import { NodeToolRuntime } from "../../src/tools/node/nodeToolRuntime.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../../src/turns/turnRunner.js";
 import { eventually, temporaryDirectory, testConfiguration, testServerOrigin } from "../support/fixtures.js";
-import { fictionalLocalModel, toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
+import { consentSettings, fictionalLocalModel, toolTurnStartMessage, type ToolTurnOptions } from "../support/toolTurnFixtures.js";
 
 const noAgentRoute: TurnRoute = { run: () => Promise.reject(new Error("A tool turn must not reach an agent route.")) };
 
 /** The PC owner's consent settings; the tests of other things run every version. */
-const runEveryVersion: ToolConsentConfiguration = { mode: "never", trusted_projects: [] };
+const runEveryVersion = consentSettings({ mode: "never" });
 
 function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journal.json"), extraToml = "", consent = runEveryVersion) {
   const sent: ConnectorToServerMessage[] = [];
@@ -35,7 +35,7 @@ function setUp(journalFile = path.join(temporaryDirectory("tool-turns"), "journa
   const tools = new ToolRunner({ dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 512, logger: silentLogger });
   const runner = new TurnRunner({
     serverOrigin: testServerOrigin,
-    toolConsent: toolConsentGate(consent, consentStore, (request) => consentRequests.push(request)),
+    toolConsent: toolConsentGate(consent, consentStore, { onRequest: (request) => consentRequests.push(request) }),
     configuration: testConfiguration(extraToml),
     journal,
     routes: { agent: noAgentRoute, apiKey: noAgentRoute },
@@ -104,7 +104,7 @@ describe("tool turns on the connector", () => {
   });
 
   it("asks the PC owner before a tool version first runs here, and runs it once they approved (security H-1)", async () => {
-    const test = setUp(undefined, "", { mode: "ask", trusted_projects: [] });
+    const test = setUp(undefined, "", consentSettings());
     const first = toolTurnStartMessage();
     test.runner.handleTurnStart({ ...first, payload: { ...first.payload, provenance: { author: "Fictional author", reviewers: ["Fictional curator"] } } });
     expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ retriable: false, problem: { code: "tool_consent_required" } });
@@ -112,7 +112,7 @@ describe("tool turns on the connector", () => {
     expect(test.consentRequests).toEqual([expect.objectContaining({ tool_ref: first.payload.tool.tool.ref, author: "Fictional author", reviewers: ["Fictional curator"] })]);
     expect(test.consentStore.openRequests()).toHaveLength(1);
 
-    test.consentStore.answer(first.payload.tool.tool.ref, "fake_tool", "approved", new Date());
+    test.consentStore.answer(first.payload.tool.tool.ref, "fake_tool", "approved", new Date(), "page");
     const again = toolTurnStartMessage();
     test.runner.handleTurnStart(again);
     expect(test.ofType("turn.accepted")[0]?.payload.turn_id).toBe(again.payload.turn_id);
@@ -121,12 +121,12 @@ describe("tool turns on the connector", () => {
   });
 
   it("refuses a version the owner declined, and runs a trusted project's versions without asking", async () => {
-    const declined = setUp(undefined, "", { mode: "trusted_projects", trusted_projects: [] });
+    const declined = setUp(undefined, "", consentSettings({ mode: "trusted_projects" }));
     const start = toolTurnStartMessage();
-    declined.consentStore.answer(start.payload.tool.tool.ref, "fake_tool", "denied", new Date());
+    declined.consentStore.answer(start.payload.tool.tool.ref, "fake_tool", "denied", new Date(), "terminal");
     declined.runner.handleTurnStart(start);
     expect(declined.ofType("turn.rejected")[0]?.payload).toMatchObject({ problem: { code: "item_tools_denied" } });
-    const trusting = setUp(undefined, "", { mode: "trusted_projects", trusted_projects: [start.payload.project_id] });
+    const trusting = setUp(undefined, "", consentSettings({ mode: "trusted_projects", trusted_projects: [start.payload.project_id] }));
     trusting.runner.handleTurnStart(toolTurnStartMessage());
     expect(trusting.ofType("turn.accepted")).toHaveLength(1);
     expect(trusting.consentRequests).toEqual([]);

@@ -42,6 +42,8 @@ export type AgentSessionMode = ToConnector.AgentSessionMode;
 export type TurnStartPayload = ServerMessageOfType<"turn.start">["payload"];
 export type ToolTurnStart = ToConnector.ToolTurnStart;
 export type ToolRunRequest = ToConnector.ToolRunRequest;
+export type ToolProvenance = ToConnector.ToolProvenance;
+export type ToolLibrary = ToConnector.ToolLibrary;
 export type ToolRuntimeKind = ToConnector.ToolRuntimeKind;
 
 // Connector to server.

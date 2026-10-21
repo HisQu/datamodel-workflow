@@ -1,0 +1,177 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+
+import type { ToolConsentConfiguration } from "../config/generated/connectorConfiguration.js";
+import type { Logger } from "../logging/logger.js";
+import type { ToolConsentStore } from "../tools/consent/consentStore.js";
+import { PageAccess, requestProblem, Throttle } from "./pageAccess.js";
+import { pageAssets } from "./pageAssets.js";
+import { applyPageAction, approvalPageView, pageActionOf } from "./pageView.js";
+
+const maximumBodyBytes = 16 * 1024;
+const signInLinkIntervalMilliseconds = 10 * 1000;
+
+/** No inline script, no framing, nothing loaded from elsewhere; the token never leaves in a Referer. */
+const securityHeaders: Readonly<Record<string, string>> = {
+  "Content-Security-Policy":
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Resource-Policy": "same-origin",
+  "Cache-Control": "no-store",
+};
+
+export interface ApprovalPageOptions {
+  readonly store: ToolConsentStore;
+  readonly settings: ToolConsentConfiguration;
+  readonly logger: Logger;
+  /** Someone asked for a sign-in link (the locked page, or `tools page`); show it to the owner. */
+  readonly onSignInLinkRequested: (link: string) => void;
+  readonly now?: () => Date;
+  readonly access?: PageAccess;
+}
+
+/**
+ * The PC owner's tool approval page (connector.md TA-1), served by `run` on 127.0.0.1 and
+ * never through the server. Every request must pass `requestProblem`; everything but the
+ * page's own files and the sign-in steps needs a session from a one-time link.
+ */
+export class ApprovalPageServer {
+  private readonly access: PageAccess;
+  private readonly signInThrottle = new Throttle(signInLinkIntervalMilliseconds);
+  private readonly now: () => Date;
+
+  private constructor(
+    private readonly server: http.Server,
+    private readonly options: ApprovalPageOptions,
+    readonly origin: string,
+  ) {
+    this.access = options.access ?? new PageAccess();
+    this.now = options.now ?? (() => new Date());
+  }
+
+  /** Listens on 127.0.0.1 at `port` (0: a free one). */
+  static async start(port: number, options: ApprovalPageOptions): Promise<ApprovalPageServer> {
+    const server = http.createServer();
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(port, "127.0.0.1", () => { server.off("error", reject); resolve(); });
+    });
+    const address = server.address() as AddressInfo;
+    const page = new ApprovalPageServer(server, options, `http://127.0.0.1:${String(address.port)}`);
+    server.on("request", (request, response) => {
+      // A failed request (an aborted upload, an unreadable answers file) must never stop `run`.
+      page.handle(request, response).catch((error: unknown) => {
+        options.logger.log("error", "approval_page_request_failed", { problem: error instanceof Error ? error.message : "unknown" });
+        if (!response.headersSent) page.send(response, 500, { problem: "The page could not do that; see the connector log." });
+        else response.destroy();
+      });
+    });
+    return page;
+  }
+
+  /** The address the web app may link to: no token, so it opens the locked page or a signed-in one. */
+  get url(): string {
+    return `${this.origin}/`;
+  }
+
+  /** A fresh one-time sign-in link; the token is in the fragment, so no server or log sees it. */
+  signInLink(): string {
+    return `${this.origin}/#unlock=${this.access.issueUnlockToken()}`;
+  }
+
+  async stop(): Promise<void> {
+    this.server.closeAllConnections();
+    await new Promise<void>((resolve) => { this.server.close(() => { resolve(); }); });
+  }
+
+  async handle(request: http.IncomingMessage, response: http.ServerResponse): Promise<void> {
+    const method = request.method ?? "GET";
+    const path = new URL(request.url ?? "/", this.origin).pathname;
+    const isWrite = method === "POST";
+    const problem = requestProblem(request.headers, this.origin, isWrite);
+    if (problem !== null) {
+      this.options.logger.log("warn", "approval_page_request_refused", { path, problem });
+      this.send(response, 403, { problem });
+      return;
+    }
+    if (method === "GET") {
+      const asset = pageAssets[path];
+      if (asset !== undefined) {
+        this.sendText(response, asset.contentType, asset.body);
+        return;
+      }
+      if (path === "/api/view" && this.access.authorizes(request.headers.authorization)) {
+        this.send(response, 200, approvalPageView(this.options.store, this.options.settings));
+        return;
+      }
+    }
+    if (!isWrite) {
+      this.send(response, path.startsWith("/api/") ? 401 : 404, { problem: "Not found, or not signed in." });
+      return;
+    }
+    const body = await readJsonBody(request);
+    if (body === undefined) {
+      this.send(response, 400, { problem: "The body is not JSON of at most 16 KB." });
+      return;
+    }
+    this.write(path, body, request.headers.authorization, response);
+  }
+
+  private write(path: string, body: unknown, authorization: string | undefined, response: http.ServerResponse): void {
+    if (path === "/api/session") {
+      const token = (body as { token?: unknown } | null)?.token;
+      const session = typeof token === "string" ? this.access.redeem(token) : null;
+      if (session === null) this.send(response, 401, { problem: "The sign-in link was used or has expired. Ask for a new one." });
+      else this.send(response, 200, { session });
+      return;
+    }
+    if (path === "/api/sign-in-link") {
+      if (!this.signInThrottle.tryNow()) {
+        this.send(response, 429, { problem: "A link was just sent. Wait a few seconds." });
+        return;
+      }
+      this.options.onSignInLinkRequested(this.signInLink());
+      this.send(response, 202, { sent: true });
+      return;
+    }
+    if (!this.access.authorizes(authorization)) {
+      this.send(response, 401, { problem: "Not signed in." });
+      return;
+    }
+    const action = pageActionOf(path, body);
+    if (action === null || !applyPageAction(this.options.store, action, this.now())) {
+      this.send(response, 400, { problem: "Nothing on this page matches that answer." });
+      return;
+    }
+    this.options.logger.log("info", "approval_page_answer", { action: action.kind, tool_ref: "tool_ref" in action ? action.tool_ref : null });
+    this.send(response, 200, approvalPageView(this.options.store, this.options.settings));
+  }
+
+  send(response: http.ServerResponse, status: number, body: unknown): void {
+    response.writeHead(status, { ...securityHeaders, "Content-Type": "application/json; charset=utf-8" });
+    response.end(JSON.stringify(body));
+  }
+
+  private sendText(response: http.ServerResponse, contentType: string, body: string): void {
+    response.writeHead(200, { ...securityHeaders, "Content-Type": contentType });
+    response.end(body);
+  }
+}
+
+async function readJsonBody(request: http.IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > maximumBodyBytes) return undefined;
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+  } catch {
+    return undefined;
+  }
+}

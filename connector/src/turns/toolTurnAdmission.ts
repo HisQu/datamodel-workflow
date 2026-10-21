@@ -109,7 +109,7 @@ export function admitToolTurn(turn: ToolTurnStart, context: ToolAdmissionContext
     case "ask":
       return reject(
         "tool_consent_required",
-        "This tool version has not run on the host's PC before. Its owner approves it there with `dmw-connector tools approve` (or `just connector-approve-tool`); then run the step again.",
+        "This tool version has not run on the host's PC before. Its owner approves it there, on the connector's approval page or with `dmw-connector tools approve` (or `just connector-approve-tool`); then run the step again.",
       );
   }
 }

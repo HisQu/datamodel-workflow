@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { startApprovalPage, type RunningApprovalPage } from "../approvalPage/runningApprovalPage.js";
 import { CapabilityReporter } from "../capabilities/capabilityReporter.js";
 import { FactStore } from "../capabilities/facts/factStore.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
@@ -23,7 +24,8 @@ import { ApiTurnRoute } from "../routes/api/apiTurnRoute.js";
 import { CombinedSessionDirectory } from "../routes/sessionDirectory.js";
 import { LocalFirstApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import type { SecretStore } from "../secrets/secretStore.js";
-import { toolConsentGate, ToolConsentStore, type ToolConsentRequest } from "../tools/consent/toolConsent.js";
+import { ToolConsentStore, type ToolConsentRequest } from "../tools/consent/consentStore.js";
+import { toolConsentGate } from "../tools/consent/toolConsent.js";
 import { offeredToolRuntimes } from "../tools/offeredToolRuntimes.js";
 import { removeLeftoverRunFolders } from "../tools/runFolder.js";
 import { ToolRunner } from "../tools/toolRunner.js";
@@ -43,6 +45,10 @@ export interface ConnectorRuntimeInput {
   readonly logger: Logger;
   /** Tells the person at the terminal that a tool version waits for their approval. */
   readonly onToolConsentRequest?: (request: ToolConsentRequest) => void;
+  /** Tells the person at the terminal that their rule approved a tool version. */
+  readonly onToolAutoApproval?: (request: ToolConsentRequest, rule: string) => void;
+  /** Lines for the person at the terminal: the approval page's address and sign-in links. */
+  readonly say?: (line: string) => void;
 }
 
 /** How often the running connector looks for facts another process recorded. */
@@ -62,6 +68,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
   const identity = DeviceIdentity.load(input.deviceKeyStore, input.origin);
   if (identity === null) throw new Error("This PC has no device key for that server; pair it again.");
   const lock = ProcessLock.acquire(input.serverDirectory);
+  let approvalPage: RunningApprovalPage | null = null;
   try {
     const journal = TurnJournal.open(path.join(input.serverDirectory, "journal.json"));
     const recovered = journal.recoverInterruptedTurns((record) => interruptedTurnResult(record));
@@ -75,6 +82,9 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     const gta = createConnectorGta(configuration, input.dataDirectory, apiKeys, logger);
     gta.onStateChange((state) => { logger.log("info", "gta_state", { state }); });
     const factStore = new FactStore(input.dataDirectory);
+    const consentStore = new ToolConsentStore(input.serverDirectory);
+    const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, logger, input.say ?? (() => undefined));
+    approvalPage = page;
     const reporter = new CapabilityReporter({
       configuration,
       connectorVersion,
@@ -86,6 +96,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       apiKeys,
       factStore,
       gta,
+      approvalPageUrl: page.url,
     });
     // API routes are checked in the background: the first start installs GTA (ADR-0020).
     await reporter.discoverAgents();
@@ -111,9 +122,16 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     runner = new TurnRunner({
       configuration,
       serverOrigin: input.origin,
-      toolConsent: toolConsentGate(configuration.tool_consent, new ToolConsentStore(input.serverDirectory), (request) => {
-        logger.log("warn", "tool_consent_requested", { tool_ref: request.tool_ref, project_id: request.project_id });
-        input.onToolConsentRequest?.(request);
+      toolConsent: toolConsentGate(configuration.tool_consent, consentStore, {
+        onRequest: (request) => {
+          logger.log("warn", "tool_consent_requested", { tool_ref: request.tool_ref, project_id: request.project_id });
+          input.onToolConsentRequest?.(request);
+          page.toolWaits();
+        },
+        onAutoApproval: (request, rule) => {
+          logger.log("info", "tool_consent_auto_approved", { tool_ref: request.tool_ref, project_id: request.project_id, rule });
+          input.onToolAutoApproval?.(request, rule);
+        },
       }),
       journal,
       sessions,
@@ -201,6 +219,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     await gta.stop();
     return reason;
   } finally {
+    await approvalPage?.stop();
     lock.release();
   }
 }

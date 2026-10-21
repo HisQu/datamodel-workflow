@@ -257,6 +257,7 @@ export type ContractVersion = string;
  * `sha256:` of the lock file: every package, its version and its hashes.
  */
 export type EnvironmentDigest = string;
+export type Url = string;
 export type TurnId = string;
 /**
  * A turn the connector holds and has not delivered (connector.md, States).
@@ -607,6 +608,10 @@ export interface CapabilityReport {
    * The GTA sidecar of the API-key routes; `null` before it first started.
    */
   gta?: GtaComponent | null;
+  /**
+   * The connector's local tool approval page; `null` when it serves none or predates it.
+   */
+  approval_page?: ApprovalPageReport | null;
 }
 /**
  * Operating system and architecture, as Node names them (`win32`, `x64`).
@@ -743,6 +748,14 @@ export interface GtaComponent {
   revision: Revision;
   contract_version: ContractVersion;
   environment_digest: EnvironmentDigest;
+}
+/**
+ * Where the PC owner approves tool versions on this PC (connector.md TA-1, TA-4): the
+ * connector's own page on the loopback address. Never a token; the web app only links
+ * to it.
+ */
+export interface ApprovalPageReport {
+  url: Url;
 }
 export interface RunningTurn {
   turn_id: TurnId;

@@ -193,6 +193,9 @@ class FakeParticipants:
     async def display_names(self, user_ids: Collection[UserId]) -> Mapping[str, str]:
         return {str(user_id): f"Fictional user {str(user_id)[-4:]}" for user_id in user_ids}
 
+    async def project_name(self, project_id: ProjectId) -> str | None:
+        return f"Fictional library {str(project_id)[-4:]}"
+
 
 @dataclass
 class FakeKnowledgeIntake:

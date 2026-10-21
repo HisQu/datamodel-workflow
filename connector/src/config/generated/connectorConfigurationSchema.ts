@@ -587,9 +587,11 @@ export const connectorConfigurationSchema: object = {
       "additionalProperties": false,
       "required": [
         "mode",
-        "trusted_projects"
+        "trusted_projects",
+        "auto_approve",
+        "page"
       ],
-      "description": "Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime and dependencies; the answer is kept per tool version.",
+      "description": "Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads; the answer is kept per tool version. The owner answers in the terminal or on the connector's local approval page (connector.md Tool approval).",
       "properties": {
         "mode": {
           "enum": [
@@ -609,6 +611,103 @@ export const connectorConfigurationSchema: object = {
           "uniqueItems": true,
           "default": [],
           "description": "Project IDs whose reviewed tool versions run without asking when mode is trusted_projects. `dmw-connector tools list` shows each request's project."
+        },
+        "auto_approve": {
+          "$ref": "#/$defs/ToolAutoApprovalConfiguration",
+          "default": {}
+        },
+        "page": {
+          "$ref": "#/$defs/ToolApprovalPageConfiguration",
+          "default": {}
+        }
+      }
+    },
+    "ToolAutoApprovalConfiguration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "libraries",
+        "minimum_reviewers",
+        "runtimes",
+        "model_use"
+      ],
+      "description": "The PC owner's rule for approving tool versions without being asked (connector.md TA-3). Off while `libraries` is empty. A version is approved automatically only if it comes from a listed library and meets every condition; whether a run may read the workspace stays the permission profile's decision (item_tools_workspace), at every run; each automatic approval is recorded and can be revoked on the approval page. It trusts the review process and the server's account of it; an OS sandbox (research task R6) is what makes it safe.",
+      "properties": {
+        "libraries": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "uniqueItems": true,
+          "default": [],
+          "description": "Library project IDs whose reviewed tool versions may be approved automatically. Empty: automatic approval is off. The approval page shows each library's ID."
+        },
+        "minimum_reviewers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "default": 2,
+          "description": "How many reviewers other than the author must have approved the version."
+        },
+        "runtimes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "node",
+              "python"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [
+            "python"
+          ],
+          "description": "Runtimes approved automatically. Python's launcher refuses sockets; Node's network is not governed."
+        },
+        "model_use": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "none",
+              "local_embedding"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [
+            "none"
+          ],
+          "description": "Model use approved automatically: none, or a local embedding model from the model folder."
+        }
+      }
+    },
+    "ToolApprovalPageConfiguration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "port",
+        "open_browser"
+      ],
+      "description": "The approval page `dmw-connector run` serves on 127.0.0.1 (connector.md TA-1).",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535,
+          "default": 0,
+          "description": "0: a free port chosen at each start."
+        },
+        "open_browser": {
+          "enum": [
+            "on_request",
+            "never"
+          ],
+          "default": "on_request",
+          "description": "on_request: open the page, signed in, when a tool first waits (at most every 10 minutes). never: only print the link."
         }
       }
     },

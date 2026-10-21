@@ -153,6 +153,8 @@ async def test_a_fake_connector_completes_a_tool_turn_and_each_output_is_recorde
             "author": f"Fictional user {str(world.host)[-4:]}",
             "reviewers": [],
         }
+        assert isinstance(start, dict)
+        assert "library" not in start, "the project's own tool comes from no library"
         assert at(start, "step_key") == "expand"
         assert at(start, "input_digest") == tool_input_digest(request)
         assert request.tool.ref == tool

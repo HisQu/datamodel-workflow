@@ -34,6 +34,8 @@ export interface CapabilityReporterDependencies {
   readonly factStore: FactStore;
   /** GTA's discovery and route status for the API-key routes (ADR-0020). */
   readonly gta: ApiCapabilitySource & Pick<GtaSidecar, "identity">;
+  /** The local tool approval page's address (connector.md TA-4); never a token. */
+  readonly approvalPageUrl?: string | null;
 }
 
 /**
@@ -193,6 +195,7 @@ export class CapabilityReporter implements AgentObservations {
       maximum_concurrent_turns: configuration.limits.maximum_concurrent_turns,
       facts: this.facts(),
       gta: this.dependencies.gta.identity,
+      approval_page: this.dependencies.approvalPageUrl == null ? null : { url: this.dependencies.approvalPageUrl },
     };
   }
 

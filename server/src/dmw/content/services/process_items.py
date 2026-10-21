@@ -47,6 +47,7 @@ from dmw.content.services.project_libraries import (
     ProjectLibraryService,
     read_bindings,
 )
+from dmw.content.services.tool_libraries import ToolLibraryVersion, tool_library_of
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
@@ -331,6 +332,13 @@ class ProcessItemService(ItemResolution):
             if decision.kind is ReviewDecisionKind.APPROVE and decision.reviewed_head == head
         )
         return ItemReview(author=merged.opened_by, reviewers=tuple(dict.fromkeys(approvers)))
+
+    async def tool_library(
+        self, content_version: CollectionVersionRef, reference: VersionRef
+    ) -> ToolLibraryVersion | None:
+        """The library version `content_version` pins that holds this tool version, with
+        every tool file it holds (connector.md TA-2); `None` for a project's own tool."""
+        return await tool_library_of(self._context, self._libraries, content_version, reference)
 
     async def list_workflows(
         self, version: CollectionVersionRef, *, text_filter: str | None

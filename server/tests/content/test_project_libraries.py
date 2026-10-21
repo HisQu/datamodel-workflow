@@ -18,6 +18,7 @@ from dmw.content import (
     StepContent,
 )
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind
+from dmw.content.process.tools import ToolContent, parse_tool
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -31,6 +32,8 @@ from tests.content.fictional_definitions import (
     proposal_step,
     workflow,
 )
+from tests.content.test_process_item_formats import TOOL_FILE, embedding_tool_file
+from tests.threads.process_support import guideline_tool
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -251,3 +254,33 @@ async def _bindings_item(content: ContentModule, project: ProjectId) -> ItemId:
     found = await content.project_libraries.bindings(latest)
     assert found is not None
     return found.reference.item_id
+
+
+@pytest.mark.asyncio
+async def test_a_library_tool_comes_with_every_tool_of_its_library_version(
+    content_module: ContentModule,
+) -> None:
+    """A PC owner may approve a library version's tools in one decision (connector.md TA-2):
+    a tool from a pinned library version is sent with that version's tool files; a
+    project's own tool is not."""
+    library = ProjectId.generate()
+    await _merged(content_module, library, [CreateItem(_bindings(ModuleKind.LIBRARY))])
+    expand = parse_tool(TOOL_FILE.encode()).content
+    guideline = guideline_tool()
+    assert isinstance(guideline, ToolContent)
+    view = await _merged(content_module, library, [CreateItem(expand), CreateItem(guideline)])
+    expand_ref = VersionRef.parse(new_reference(view, ProjectItemKind.TOOL, expand.name))
+    version = await content_module.project_content.latest_version(library)
+    project, _labels = await _project(content_module, library, version)
+    embed = parse_tool(embedding_tool_file("local").encode()).content
+    own = await _merged(content_module, project, [CreateItem(embed)])
+    own_ref = VersionRef.parse(new_reference(own, ProjectItemKind.TOOL, embed.name))
+    latest = await content_module.project_content.latest_version(project)
+
+    found = await content_module.process_items.tool_library(latest, expand_ref)
+    assert found is not None
+    assert (found.project_id, found.version) == (library, version)
+    assert sorted(tool.name for tool in found.tools) == sorted([expand.name, guideline.name])
+    listed = next(tool for tool in found.tools if tool.reference == expand_ref)
+    assert listed.text.encode() == await content_module.process_items.tool_file(expand_ref)
+    assert await content_module.process_items.tool_library(latest, own_ref) is None

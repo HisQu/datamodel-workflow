@@ -285,7 +285,7 @@ export interface PythonRuntimeConfiguration {
   uv_cache_directory: string;
 }
 /**
- * Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime and dependencies; the answer is kept per tool version.
+ * Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads; the answer is kept per tool version. The owner answers in the terminal or on the connector's local approval page (connector.md Tool approval).
  */
 export interface ToolConsentConfiguration {
   /**
@@ -296,6 +296,43 @@ export interface ToolConsentConfiguration {
    * Project IDs whose reviewed tool versions run without asking when mode is trusted_projects. `dmw-connector tools list` shows each request's project.
    */
   trusted_projects: string[];
+  auto_approve: ToolAutoApprovalConfiguration;
+  page: ToolApprovalPageConfiguration;
+}
+/**
+ * The PC owner's rule for approving tool versions without being asked (connector.md TA-3). Off while `libraries` is empty. A version is approved automatically only if it comes from a listed library and meets every condition; whether a run may read the workspace stays the permission profile's decision (item_tools_workspace), at every run; each automatic approval is recorded and can be revoked on the approval page. It trusts the review process and the server's account of it; an OS sandbox (research task R6) is what makes it safe.
+ */
+export interface ToolAutoApprovalConfiguration {
+  /**
+   * Library project IDs whose reviewed tool versions may be approved automatically. Empty: automatic approval is off. The approval page shows each library's ID.
+   */
+  libraries: string[];
+  /**
+   * How many reviewers other than the author must have approved the version.
+   */
+  minimum_reviewers: number;
+  /**
+   * Runtimes approved automatically. Python's launcher refuses sockets; Node's network is not governed.
+   */
+  runtimes: ("node" | "python")[];
+  /**
+   * Model use approved automatically: none, or a local embedding model from the model folder.
+   */
+  model_use: ("none" | "local_embedding")[];
+}
+/**
+ * The approval page `dmw-connector run` serves on 127.0.0.1 (connector.md TA-1).
+ */
+export interface ToolApprovalPageConfiguration {
+  enabled: boolean;
+  /**
+   * 0: a free port chosen at each start.
+   */
+  port: number;
+  /**
+   * on_request: open the page, signed in, when a tool first waits (at most every 10 minutes). never: only print the link.
+   */
+  open_browser: "on_request" | "never";
 }
 /**
  * The GTA sidecar that calls the providers of API-key routes (ADR-0020). It is installed with the Python tool runtime's uv settings.
@@ -423,7 +460,7 @@ export interface ToolRuntimesConfiguration1 {
   python: PythonRuntimeConfiguration;
 }
 /**
- * Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime and dependencies; the answer is kept per tool version.
+ * Whether the PC owner is asked before a tool version runs here for the first time (security review H-1, Q-81 c). The question shows the tool's name, version, author, reviewers, runtime, dependencies, limits, model use and what it reads; the answer is kept per tool version. The owner answers in the terminal or on the connector's local approval page (connector.md Tool approval).
  *
  * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
  * via the `definition` "ToolConsentConfiguration".
@@ -437,6 +474,49 @@ export interface ToolConsentConfiguration1 {
    * Project IDs whose reviewed tool versions run without asking when mode is trusted_projects. `dmw-connector tools list` shows each request's project.
    */
   trusted_projects: string[];
+  auto_approve: ToolAutoApprovalConfiguration;
+  page: ToolApprovalPageConfiguration;
+}
+/**
+ * The PC owner's rule for approving tool versions without being asked (connector.md TA-3). Off while `libraries` is empty. A version is approved automatically only if it comes from a listed library and meets every condition; whether a run may read the workspace stays the permission profile's decision (item_tools_workspace), at every run; each automatic approval is recorded and can be revoked on the approval page. It trusts the review process and the server's account of it; an OS sandbox (research task R6) is what makes it safe.
+ *
+ * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
+ * via the `definition` "ToolAutoApprovalConfiguration".
+ */
+export interface ToolAutoApprovalConfiguration1 {
+  /**
+   * Library project IDs whose reviewed tool versions may be approved automatically. Empty: automatic approval is off. The approval page shows each library's ID.
+   */
+  libraries: string[];
+  /**
+   * How many reviewers other than the author must have approved the version.
+   */
+  minimum_reviewers: number;
+  /**
+   * Runtimes approved automatically. Python's launcher refuses sockets; Node's network is not governed.
+   */
+  runtimes: ("node" | "python")[];
+  /**
+   * Model use approved automatically: none, or a local embedding model from the model folder.
+   */
+  model_use: ("none" | "local_embedding")[];
+}
+/**
+ * The approval page `dmw-connector run` serves on 127.0.0.1 (connector.md TA-1).
+ *
+ * This interface was referenced by `ConnectorConfiguration`'s JSON-Schema
+ * via the `definition` "ToolApprovalPageConfiguration".
+ */
+export interface ToolApprovalPageConfiguration1 {
+  enabled: boolean;
+  /**
+   * 0: a free port chosen at each start.
+   */
+  port: number;
+  /**
+   * on_request: open the page, signed in, when a tool first waits (at most every 10 minutes). never: only print the link.
+   */
+  open_browser: "on_request" | "never";
 }
 /**
  * The GTA sidecar that calls the providers of API-key routes (ADR-0020). It is installed with the Python tool runtime's uv settings.

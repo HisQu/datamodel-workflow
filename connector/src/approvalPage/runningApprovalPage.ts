@@ -1,0 +1,67 @@
+import type { ToolConsentConfiguration } from "../config/generated/connectorConfiguration.js";
+import type { Logger } from "../logging/logger.js";
+import type { ToolConsentStore } from "../tools/consent/consentStore.js";
+import { ApprovalPageServer } from "./approvalPageServer.js";
+import { Throttle } from "./pageAccess.js";
+import { openInBrowser, removePageAddress, writePageAddress } from "./pageAddress.js";
+
+/** Opening the browser unasked happens at most this often. */
+const unpromptedOpenIntervalMilliseconds = 10 * 60 * 1000;
+
+/** The approval page as `run` holds it: its address, and what to do when a tool waits. */
+export interface RunningApprovalPage {
+  /** `null` when the page is turned off or could not listen. */
+  readonly url: string | null;
+  /** A tool version waits: print a fresh sign-in link, and open it if the owner allowed that. */
+  toolWaits(): void;
+  stop(): Promise<void>;
+}
+
+const noPage: RunningApprovalPage = { url: null, toolWaits: () => undefined, stop: () => Promise.resolve() };
+
+/**
+ * Starts the page for `run` (connector.md TA-1). Sign-in links go to the owner's terminal
+ * (`say`) and browser only, never to the log or the server.
+ */
+export async function startApprovalPage(
+  settings: ToolConsentConfiguration,
+  store: ToolConsentStore,
+  serverDirectory: string,
+  logger: Logger,
+  say: (line: string) => void,
+  open: (url: string) => void = openInBrowser,
+): Promise<RunningApprovalPage> {
+  if (!settings.page.enabled) return noPage;
+  let page: ApprovalPageServer;
+  try {
+    page = await ApprovalPageServer.start(settings.page.port, {
+      store,
+      settings,
+      logger: logger.child({ component: "approval_page" }),
+      onSignInLinkRequested: (link) => {
+        say(`Sign-in link for the tool approval page (one use, 10 minutes): ${link}`);
+        open(link);
+      },
+    });
+  } catch (error) {
+    logger.log("warn", "approval_page_unavailable", { problem: error instanceof Error ? error.message : "unknown" });
+    say("The tool approval page could not start; approve tools with `dmw-connector tools approve`.");
+    return noPage;
+  }
+  writePageAddress(serverDirectory, page.url);
+  logger.log("info", "approval_page_listening", { url: page.url });
+  say(`Tool approvals on this PC: ${page.url} (sign in with the link printed when a tool waits, or \`dmw-connector tools page\`).`);
+  const unprompted = new Throttle(unpromptedOpenIntervalMilliseconds);
+  return {
+    url: page.url,
+    toolWaits() {
+      const link = page.signInLink();
+      say(`Approve it on this PC: ${link}`);
+      if (settings.page.open_browser === "on_request" && unprompted.tryNow()) open(link);
+    },
+    async stop() {
+      removePageAddress(serverDirectory);
+      await page.stop();
+    },
+  };
+}

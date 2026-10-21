@@ -486,6 +486,21 @@ export const connectorToServerSchema: object = {
       "title": "ApiRouteStatus",
       "type": "string"
     },
+    "ApprovalPageReport": {
+      "description": "Where the PC owner approves tool versions on this PC (connector.md TA-1, TA-4): the\nconnector's own page on the loopback address. Never a token; the web app only links\nto it.",
+      "properties": {
+        "url": {
+          "pattern": "^http://127\\.0\\.0\\.1:[1-9][0-9]{0,4}/$",
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "ApprovalPageReport",
+      "type": "object"
+    },
     "AuthResponse": {
       "properties": {
         "connector_id": {
@@ -772,6 +787,18 @@ export const connectorToServerSchema: object = {
           ],
           "default": null,
           "description": "The GTA sidecar of the API-key routes; `null` before it first started."
+        },
+        "approval_page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApprovalPageReport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The connector's local tool approval page; `null` when it serves none or predates it."
         }
       },
       "required": [

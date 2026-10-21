@@ -792,7 +792,9 @@ holds with each one's provenance). The connector checks each file against its bl
 reads each one's details from the file itself, as for the tool that runs. The page then
 offers **Approve all N tool versions of <library> <version>**, listing each with the same
 details. One decision records one answer per version (`via: library`), as before. A
-version the owner declined stays declined. A later library version is a new decision.
+version the owner declined stays declined. A later library version is a new decision. A
+library whose tool files exceed 512 KiB or 200 files is not offered; its tools are asked
+one by one.
 
 ### TA-3 · Automatic approval, opt-in
 
@@ -804,8 +806,11 @@ libraries = ["<library project ID>"]   # empty: off
 minimum_reviewers = 2                   # reviewers other than the author
 runtimes = ["python"]                   # Python refuses sockets; Node's network is not governed
 model_use = ["none", "local_embedding"]
-workspace_files = false                 # tools that read a workspace file still ask
 ```
+
+The rule looks only at facts of the version (library, reviews, runtime, model use), since
+the answer is kept per version. What one run may read, such as a workspace file, stays the
+permission profile's decision (`item_tools_workspace`) at every run.
 
 A version that matches every condition is approved when it first arrives (`via:
 policy`, with the rule it matched), shown on the page, and can be revoked there; a revoked

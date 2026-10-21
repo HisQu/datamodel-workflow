@@ -14,10 +14,15 @@ if TYPE_CHECKING:
 
 
 class ParticipantDirectory(Protocol):
-    """Display names of users, for the pending-messages block and preambles (T-6)."""
+    """Display names of users, for the pending-messages block and preambles (T-6), and of
+    projects, for naming a library to a PC owner (connector.md TA-2)."""
 
     async def display_names(self, user_ids: Collection[UserId]) -> Mapping[str, str]:
         """User ID text → display name, for the users that exist."""
+        ...
+
+    async def project_name(self, project_id: ProjectId) -> str | None:
+        """The project's name; `None` if it does not exist."""
         ...
 
 

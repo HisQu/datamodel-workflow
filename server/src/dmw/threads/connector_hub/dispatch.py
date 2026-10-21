@@ -10,23 +10,29 @@ A tool turn (processes.md P-6) goes out as a `ToolTurnStart` with the tool file 
 the content repository by its reference, only to a connector that agreed to `tool_runs/1`;
 to any other it fails at once with `tool_runtime_unavailable`. It names who wrote and who
 reviewed the tool version (`provenance`), which the connector shows its owner before the
-version first runs there (security review H-1). Built-in tool turns run on the server and
-are never sent.
+version first runs there (security review H-1), and, for a tool from a pinned library
+version, that version's tool files (`library`), which the owner may approve in one
+decision (connector.md TA-2). Built-in tool turns run on the server and are never sent.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, final
+import asyncio
+from typing import TYPE_CHECKING, Final, Protocol, final
+
+from pydantic import ValidationError
 
 from dmw.content import UPLOADED_VALUE_KINDS, ToolRuntime
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.connector_hub import outbound
 from dmw.threads.connector_hub.protocol.tool_turns import (
     SOURCE_INPUTS_FEATURE,
     TOOL_RUNS_FEATURE,
     ToolFile,
+    ToolLibrary,
+    ToolLibraryTool,
     ToolOutputDeclaration,
     ToolOutputUpload,
     ToolOutputUploadDeclaration,
@@ -50,18 +56,40 @@ from dmw.threads.events import ThreadStateChanged
 from dmw.threads.persistence.hosting import StoredAgentSession
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
     from datetime import datetime
 
     from dmw.content import ItemReview, ValueKind
     from dmw.kernel.events import EventBus
-    from dmw.kernel.ids import ThreadId, TurnId
+    from dmw.kernel.ids import ProjectId, ThreadId, TurnId
     from dmw.threads.connector_hub.connection import ConnectorConnection
     from dmw.threads.connector_hub.hub import ConnectorHub
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ParticipantDirectory, SessionTokens, ToolUploadTokens
     from dmw.threads.service.turn_results import TurnResults
+
+
+class LibraryToolFileView(Protocol):
+    @property
+    def reference(self) -> VersionRef: ...
+    @property
+    def name(self) -> str: ...
+    @property
+    def runtime(self) -> ToolRuntime: ...
+    @property
+    def text(self) -> str: ...
+
+
+class ToolLibraryView(Protocol):
+    """A pinned library version and its tool files."""
+
+    @property
+    def project_id(self) -> ProjectId: ...
+    @property
+    def version(self) -> CollectionVersionRef: ...
+    @property
+    def tools(self) -> Sequence[LibraryToolFileView]: ...
 
 
 class ToolFiles(Protocol):
@@ -71,12 +99,21 @@ class ToolFiles(Protocol):
 
     async def item_review(self, reference: VersionRef) -> ItemReview | None: ...
 
+    async def tool_library(
+        self, content_version: CollectionVersionRef, reference: VersionRef
+    ) -> ToolLibraryView | None: ...
+
+
+_KEPT_LIBRARY_OFFERS: Final = 64
+"""Library offers kept per content version and tool version, the most recent first out."""
+
 
 @final
 class TurnSender:
     __slots__ = (
         "_events",
         "_hub",
+        "_libraries",
         "_maximum_upload_bytes",
         "_not_before",
         "_now",
@@ -116,6 +153,7 @@ class TurnSender:
         self._results = results
         self._now = now
         self._not_before: dict[TurnId, datetime] = {}
+        self._libraries: dict[tuple[str, str], ToolLibrary | None] = {}
 
     def hold_back(self, turn_id: TurnId, until: datetime) -> None:
         """Do not send this turn again before `until` (the connector was busy)."""
@@ -248,6 +286,11 @@ class TurnSender:
             limits=run.limits,
             run_digest=run.run_digest,
         )
+        # Before the turn moves to dispatched, so nothing after the move can fail on them.
+        provenance = await self._provenance(reference)
+        library = await self._library(
+            CollectionVersionRef.parse(request.versions_used.content_version), reference
+        )
         if first:
             moved = await self._storage.turns.transition(
                 turn,
@@ -283,7 +326,8 @@ class TurnSender:
             source_read=ToolOutputUpload(url=f"{access.url}/inputs", token=access.token)
             if has_scopes and access is not None
             else None,
-            provenance=await self._provenance(reference),
+            provenance=provenance,
+            library=library,
         )
         await connection.send(outbound.turn_start(now, start))
         await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
@@ -297,6 +341,49 @@ class TurnSender:
             author=names.get(str(review.author), str(review.author)),
             reviewers=[names.get(str(user), str(user)) for user in review.reviewers],
         )
+
+    async def _library(
+        self, content_version: CollectionVersionRef, reference: VersionRef
+    ) -> ToolLibrary | None:
+        """The library version the tool comes from, kept per exact content version and tool
+        version (both immutable); `None` for a project's own tool, or a library the
+        protocol cannot carry, whose tools are then asked one by one."""
+        key = (str(content_version), str(reference))
+        if key in self._libraries:
+            return self._libraries[key]
+        found = await self._tool_files.tool_library(content_version, reference)
+        library = None if found is None else await self._library_of(found)
+        if len(self._libraries) >= _KEPT_LIBRARY_OFFERS:
+            del self._libraries[next(iter(self._libraries))]
+        self._libraries[key] = library
+        return library
+
+    async def _library_of(self, found: ToolLibraryView) -> ToolLibrary | None:
+        name = await self._participants.project_name(found.project_id)
+        provenances = await asyncio.gather(
+            *(self._provenance(tool.reference) for tool in found.tools)
+        )
+        try:
+            return ToolLibrary(
+                project_id=str(found.project_id),
+                name=name or str(found.project_id),
+                version=str(found.version),
+                tools=[
+                    ToolLibraryTool(
+                        tool=ToolFile(
+                            ref=str(tool.reference),
+                            blob_id=str(tool.reference.version),
+                            name=tool.name,
+                            file_name=f"{tool.name}{tool.runtime.file_suffix}",
+                            text=tool.text,
+                        ),
+                        provenance=provenance,
+                    )
+                    for tool, provenance in zip(found.tools, provenances, strict=True)
+                ],
+            )
+        except ValidationError:
+            return None
 
     def _upload_of(self, kind: ValueKind) -> ToolOutputUploadDeclaration | None:
         upload = UPLOADED_VALUE_KINDS.get(kind)

@@ -1197,6 +1197,61 @@
       "title": "ToolFile",
       "type": "object"
     },
+    "ToolLibrary": {
+      "description": "The library version a tool version comes from, with every tool file it holds, so\nthe PC owner can approve them in one decision (connector.md TA-2). The connector checks\neach file against its blob ID and reads each one's details from the file itself.",
+      "properties": {
+        "project_id": {
+          "description": "The library's project: what the PC owner names in an automatic-approval rule.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@([0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Version",
+          "type": "string"
+        },
+        "tools": {
+          "items": {
+            "$ref": "#/$defs/ToolLibraryTool"
+          },
+          "maxItems": 200,
+          "title": "Tools",
+          "type": "array"
+        }
+      },
+      "required": [
+        "project_id",
+        "name",
+        "version",
+        "tools"
+      ],
+      "title": "ToolLibrary",
+      "type": "object"
+    },
+    "ToolLibraryTool": {
+      "description": "One tool file of a library version, with who wrote and reviewed it.",
+      "properties": {
+        "tool": {
+          "$ref": "#/$defs/ToolFile"
+        },
+        "provenance": {
+          "$ref": "#/$defs/ToolProvenance"
+        }
+      },
+      "required": [
+        "tool",
+        "provenance"
+      ],
+      "title": "ToolLibraryTool",
+      "type": "object"
+    },
     "ToolModelIdentity": {
       "description": "The model an embedding tool uses, as its reviewed header names it (vector-search.md\nV-4). The connector hands it to the tool in `request.json`; the tool loads exactly\nthis checkpoint from `model_folder()`.",
       "properties": {
@@ -1583,6 +1638,18 @@
           ],
           "default": null,
           "description": "Who wrote and reviewed the tool version, for the PC owner's consent; outside `tool`,\nas display names may change. `None` from a server that does not send it."
+        },
+        "library": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolLibrary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The pinned library version the tool version comes from; absent for a project's own\ntool. Outside `tool`, like `provenance`."
         }
       },
       "required": [

@@ -18477,6 +18477,21 @@
         ],
         "title": "ApiRouteStatus"
       },
+      "ApprovalPageReport": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "^http://127\\.0\\.0\\.1:[1-9][0-9]{0,4}/$",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "ApprovalPageReport",
+        "description": "Where the PC owner approves tool versions on this PC (connector.md TA-1, TA-4): the\nconnector's own page on the loopback address. Never a token; the web app only links\nto it."
+      },
       "ArtifactContent": {
         "properties": {
           "kind": {
@@ -19689,6 +19704,17 @@
               }
             ],
             "description": "The GTA sidecar of the API-key routes; `null` before it first started."
+          },
+          "approval_page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalPageReport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The connector's local tool approval page; `null` when it serves none or predates it."
           }
         },
         "type": "object",

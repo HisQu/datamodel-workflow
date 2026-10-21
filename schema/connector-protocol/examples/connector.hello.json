@@ -206,6 +206,9 @@
         "revision": "f3c5aa3793fafdb9ac81e58d6cf31e4125ab3957",
         "contract_version": "1.0.0",
         "environment_digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      },
+      "approval_page": {
+        "url": "http://127.0.0.1:52817/"
       }
     },
     "running_turns": [],
