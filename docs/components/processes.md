@@ -554,49 +554,20 @@ stored derived Workflows, not STRICT/SUGGEST prompt variants
 
 **Corrected 2026-10-21; proposed representation.** W-13/W-14 define the behaviour.
 Extend the step format for batch-capable agent steps with `parameters.batch_size`
-(integer ≥ 1, default 1, a maximum count of distinct vitae per execution unit).
-Selected entries enter through `source_scope@1` on a shared
+(integer ≥ 1, default 1). Selected entries enter through `source_scope@1` on a shared
 tool/input step, exported as frozen `text_units` to later steps. Extend their typed
 input/output contracts to retain each entry's reference and annotation/evidence anchors.
 The single Thread subject remains a navigation reference, not the membership of the set.
 
-**Corrected 2026-10-21, batching follow-up; schema proposal.** The tool step **Plan
-the batches** emits an `item` with artifact schema **`dmw-batch-plan/1`**. Its content
-records exact source/model/Workflow refs, scope digest, planner/estimator versions and
-parameters; ordered units with stable local IDs, vita membership, original segment ranges,
-head refs and source-map recipe; size/complexity estimates, budgets and reasons; and
-predecessor-unit/output slots with the renderer and reserved context budget. A unit is
-a whole vita, several small vitae, or one part of a vita. For each vita it declares all
-required unit/part IDs, final checked output slots and assembly order. Selected body
-segments occur exactly once; repeated heads are explicitly marked as context.
-Dependencies must be acyclic.
-
-A human `review_output` step confirms or edits that typed plan; revalidation precedes
-freezing its bytes/digest and recording the reviewer/output entry. A published plan uses
-the existing artifact change-set path. Runtime identity is plan digest plus unit/step/
-attempt (W-14). Pending predecessor slots are fixed in the plan; exact result refs and
-their rendered context digest are frozen when each dependent unit is prepared. This is
-an explicit dependency contract, not a floating read of the latest output. The planned
-unit executor, plan validation/review and dependency-aware resume are engine follow-ups;
-P-13's current static sub-Workflow flattening alone does not implement them.
-
 Reuse the `artifact` item kind with schema **`dmw-abox-batch/1`**, provisionally: a
-manifest of run/plan/unit identity, exact source refs, model/Workflow versions and M3-4
+manifest of run/group identity, exact source refs, model/Workflow versions and M3-4
 `instance_data` output refs (including producing step/turn and graph digest). Its
 `derived_from` names source and model versions. The authoritative ABox/evidence remains
 the immutable M3-4 output; the manifest neither copies that graph nor stores it as TBox.
-The runner proposes one manifest per unit, idempotently by run/plan/unit origin, for its
+The runner proposes one manifest per group, idempotently by run/group origin, for its
 own review; the extraction agent submits only `instance_data`. The ABox view resolves
-the manifest's exact outputs. **Assemble the vita** produces another manifest of the
-same schema: vita identity, required final part/unit output refs, completeness, assertion
-membership, explicit IRI mappings, assembly-tool version and projected graph digest. The vita's graph
-is the deterministic union/projection of those part outputs, with evidence preserved
-and blank nodes scoped by result; this adds no entity matching (Q-118) or paid model call.
-The assembly manifest is separately reviewable and stays partial while a part is missing.
-Keep original source anchors and head source maps through both manifests (W-14).
-Review accepts or returns that unit or vita; corrections make new versions and flag
-dependent assemblies/units for explicit revision, retaining old outputs. Accepted complete
-material can be promoted separately into
+the manifest's exact outputs. Review accepts or returns that group; corrections make
+new output and item versions. Accepted material can be promoted separately into
 `few_shot_example` items with exact source/result links and the explanation/evidence
 contract of [abox-view.md AB-8](abox-view.md#ab-8--how-the-abox-becomes-a-few-shot-example-in-a-change-set).
 This schema and acceptance linkage need implementation alongside M3-4; they are not an

@@ -114,22 +114,38 @@ sequenceDiagram
 
 ## Tools
 
-The M3 list. Names are what the agent sees after its MCP prefix (`mcp__dmw__…` in Claude
-Code). Every input and output below is a Pydantic model; the exported schemas are in
-`schema/mcp-tools/` for tests and documentation.
+Every tool the endpoint serves, in the order of `server/src/dmw/api/mcp/tools/registry.py`;
+the step catalogue (`DMW_TOOLS`) names the same 24, and a test holds the two together. Names
+are what the agent sees after its MCP prefix (`mcp__dmw__…` in Claude Code). Every input and
+output below is a Pydantic model; `tools/list` serves the schemas. A `?` marks an optional
+input.
 
 | Tool | Input | Output | Action |
 |---|---|---|---|
-| `read_source_text` | `reference`: a `VersionRef`, a `SegmentRef`, or a document key resolved at the bound corpus version; `offset` (code points); `max_characters`; `include_segments` | `document` (`VersionRef`), `segment` (`SegmentRef` or null), `key`, `metadata`, `text`, `offset`, `total_characters`, `truncated`, optional `segments` tree with each segment's path, ref and span | `read_project` |
-| `search_corpus` | `query` (1–500 characters), optional `segment_type`, `limit` | `corpus_version`, `hits: [{segment, document_key, snippet, score}]` | `read_project` |
-| `search_ontology_terms` | `query` (label or IRI text), optional `term_kinds`, `limit` | `content_version`, `terms: [{iri, kind, labels, definition, module}]` | `read_project` |
-| `read_ontology_slice` | `iris` (1–50), `depth` 0–2, `format`: `turtle` or `term_cards` | `content_version`, `modules` read (`VersionRef`s), the slice, `truncated` | `read_project` |
-| `read_competency_questions` | optional `tags`, `query`, `include_sparql`, `limit` | `content_version`, `questions: [{question_ref, question, tags, sparql, example_answer}]` | `read_project` |
-| `search_threads` | `query`, `limit`, `include_this_thread` | `hits: [{entry, thread_title, author_label, at, snippet}]` in this project | `read_project` |
-| `read_thread_entries` | `entry` (`ThreadEntryRef`), `before`, `after` (0–20) | entries on that entry's path: kind, author label, time, text or summary | `read_project` |
-| `propose_change_set` | `title`, `description`, optional `change_set_id` with `expected_head` (to add a commit to a change set this Thread opened), `edits` | `change_set_id`, `head`, per item: kind, ID, new `VersionRef`, added and removed triple counts, touched terms; the check run summary | `propose_change` |
+| `read_source_text` | `reference`: a `VersionRef`, a `SegmentRef`, or a document key resolved at the bound corpus version; `offset?` (code points); `max_characters?`; `include_segments?` | `document` (`VersionRef`), `segment` (`SegmentRef` or null), `key`, `metadata`, `text`, `offset`, `total_characters`, `truncated`, optional `segments` tree with each segment's path, ref and span | `read_project` |
+| `search_corpus` | `query` (1–500 characters), `segment_type?`, `limit?` | `corpus_version`, `hits: [{segment, document_key, snippet, score}]` | `read_project` |
+| `search_ontology_terms` | `query` (label or IRI text), `term_kinds?`, `limit?` | `content_version`, `terms: [{iri, kind, labels, definition, module}]`; the model only | `read_project` |
+| `read_ontology_slice` | `iris` (1–50), `depth?` 0–2, `format?`: `turtle` or `term_cards` | `content_version`, `modules` read (`VersionRef`s), the slice, `missing_iris`, `truncated` | `read_project` |
+| `read_term_cards` | `iris` (1–50), `annotation_properties?` (≤ 20) | `content_version`, `modules`, `cards` (kind, labels, definition, parents, domain, range, module, the annotations asked for), `unknown_iris` | `read_project` |
+| `find_term_usage` | `iri` | `content_version`, `domain_of`, `range_of`, `subclasses`, `items` naming the term (shapes, questions, examples, label lists, process items) | `read_project` |
+| `read_competency_questions` | `tags?`, `query?`, `include_sparql?`, `limit?` | `content_version`, `questions: [{question_ref, question, tags, sparql, example_answer}]` | `read_project` |
+| `search_reference_vocabularies` | `query` (1–500), `vocabularies?` (names), `kinds?`, `offset?`, `limit?` (default 10), `token_budget?` (200–8000, default 1500) | `content_version`, `vocabularies: [{name, version, terms, problem}]`, `total_matches`, `cards`, `next_offset`, `cut_by_budget` ([Reference vocabularies](#reference-vocabularies)) | `read_project` |
+| `read_reference_concept` | `iri`, `vocabulary?` | `content_version`, `vocabularies`, `concept` in full with its neighbourhood, or null | `read_project` |
+| `search_threads` | `query`, `limit?`, `include_this_thread?` | `hits: [{entry, thread_title, author_label, at, snippet}]` in this project | `read_project` |
+| `read_thread_entries` | `entry` (`ThreadEntryRef`), `before?`, `after?` (0–20) | entries on that entry's path: kind, author label, time, text or summary | `read_project` |
+| `list_skills` | none | the step's `skills: [{name, description, use, skill}]` | `read_project`; only the turn's skills (processes.md P-10) |
+| `read_skill` | `name` | `skill` version, `digest`, `skill_md`, `files` | `read_project`; only the turn's skills |
+| `read_skill_file` | `name`, `path` | `text` of one bundled file | `read_project`; only the turn's skills |
+| `list_process_items` | `kinds?`, `text?` | `content_version`, `items` (prompts, label lists, steps, Workflows, tools, skills, artifacts) | `read_project` |
+| `find_process_items` | `query`, `kinds?`, `limit?` | `content_version`, ranked `items` with pinned versions, descriptions and interfaces | `read_project` |
+| `item_usages` | `ref` (item ID or `item@blob`) | `content_version`, `usages`: consuming item version, bound target version, field | `read_project` |
+| `read_process_graph` | `about?` (item ID) | `content_version`, `n_triples` in the DMW process vocabulary | `read_project` |
+| `read_process_item` | `item` (`VersionRef`) | `reference`, `kind`, `content`; an item over the result limit is refused (413) | `read_project` |
+| `validate_definition` | `content`, `item_id?` | `valid`, `problems` (format and cross-item rules); nothing is committed | `read_project` |
+| `propose_change_set` | `title`, `description?`, `change_set_id?` with `expected_head?` (to add a commit to a change set this Thread opened), `edits` | `change_set_id`, `head`, per item: kind, ID, new `VersionRef`, added and removed triple counts, touched terms; the check run summary | `propose_change` |
 | `run_checks` | `change_set_id` | the check run: overall status; per check its ID, kind, status, summary, finding count and the first findings | `propose_change` |
-| `submit_annotations` | `annotations: [{segment_path, quote, occurrence, label, note}]`, optional `document` (default: the Thread's subject) | `accepted`, each annotation anchored as `{segment, start, end}` | the turn's step must declare an `annotations` output |
+| `submit_annotations` | `annotations: [{segment_path, quote, occurrence, label, note}]`, `document?` (default: the Thread's subject) | `accepted`, each annotation anchored as `{segment, start, end}` | the turn's step must declare an `annotations` output |
+| `propose_term_candidates` | `change_set_id`, `head`, `candidates` (scores 0–1, evidence), `tool_run_entry?` | `proposed` candidate proposals for curators (curation-ui.md CU-6) | `propose_change` |
 
 Details that matter:
 
@@ -155,6 +171,43 @@ Details that matter:
 - **A change set as output:** when the step's output is `change_set`, the latest
   successful `propose_change_set` of the turn is its result.
 
+### Reference vocabularies
+
+A reference vocabulary is consulted, never imported (checks.md TA-1). The RG binds the
+historians' taxonomy (624 KB, 950 terms). Before these tools only the term matcher's tool
+step could read it, and `read_process_item` refuses the artifact
+([phase-2 report §5](../demo/rg/ontology-move-phase-2.md#5-findings)). The two tools let an
+agent find the concept a new term should map to, and see whether the term already exists,
+without the vocabulary in its context.
+
+- **Found by role.** The tools read the artifact the project binds to
+  `reference_vocabularies` at the Thread's content version, and each vocabulary it names.
+  A project that binds none gets empty results; a vocabulary that cannot be read is listed
+  with its `problem`. Names in `vocabularies` come from that listing.
+- **What matches.** Labels (`rdfs:label`, `skos:prefLabel`), alternative labels
+  (`skos:altLabel`, `skos:hiddenLabel`), trigger forms (the vocabulary's trigger
+  properties), the IRI's local name and definitions (`skos:definition`, IAO's definition,
+  `rdfs:comment`), in any language. Case, accents and spacing are ignored (`pfrunde` finds
+  `Pfründe`). Terms are OWL classes and properties, SKOS concepts and schemes, and
+  individuals.
+- **Ranking.** By field (label, alternative label, trigger form, local name, definition),
+  then by match (whole text, start, part, every word of the query), then by label.
+- **Cards** carry `iri`, `vocabulary`, `kind`, `labels` (`text@lang`), a definition
+  excerpt (240 characters), `parents` as `{iri, label}`, `matched` (the field, and its
+  text when the excerpt does not show it), up to five alternative labels and trigger forms
+  with their totals, and `schemes`. Cards are added until the next would pass
+  `token_budget` (estimated with `threads.preparation.estimated_characters_per_token`,
+  capped by `maximum_tool_result_characters`). The first card always comes; `next_offset`
+  pages on.
+- **A concept read** gives every label, trigger form, definition, example and note (each
+  at most 4000 characters), SKOS mappings, domain and range, and the neighbourhood:
+  parents, children, siblings, `skos:related` terms and the properties with the concept as
+  domain or range, each list at most 50 with its total.
+- **Pure.** No model and no embedding. The index is built from the parsed Turtle once per
+  artifact version (`content/term_alignment/vocabulary_index.py`, `vocabulary_search.py`)
+  and kept for the eight most recently read. On the RG taxonomy: 0.05 s to index, about
+  25 ms a search, 600 to 5000 characters a page instead of 617 000.
+
 ## What each tool needs from the modules
 
 | Tool | Function | New in M3 |
@@ -168,6 +221,8 @@ Details that matter:
 | `run_checks` | B `project_change_sets.run_checks` | no |
 | `submit_annotations` | B label list read; C `tool_support.record_step_output`, which validates and anchors | in C |
 | `propose_term_candidates` | B `dmw.content.candidates` (curation-ui.md CU-6): candidate proposals for a change set's head, `source: tool_run` or `agent_turn` | registered 2026-10-21 |
+| `search_reference_vocabularies`, `read_reference_concept` | B `reference_vocabularies.search` and `concept` over the vocabularies bound by role (`content/services/reference_vocabularies.py`) | registered 2026-10-21 |
+| `read_term_cards`, `find_term_usage`, skill and process-item tools | B `ontology`, `process_items`, `process_discovery`; C the turn's skills (processes.md P-6, P-10 to P-12) | after M3 |
 
 ## What is recorded
 

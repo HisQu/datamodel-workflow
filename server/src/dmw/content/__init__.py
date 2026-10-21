@@ -385,6 +385,13 @@ from dmw.content.services.process_lifecycles import RunScope
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
 from dmw.content.services.project_libraries import pinned_projects
+from dmw.content.services.reference_vocabularies import (
+    BoundVocabularies,
+    BoundVocabularySummary,
+    ReferenceConceptResult,
+    ReferenceSearchResult,
+    ReferenceVocabularyService,
+)
 from dmw.content.services.review_marks import (
     ReviewMarkService,
     UnitsAndMarks,
@@ -397,6 +404,8 @@ from dmw.content.term_alignment.alignments import (
     TermMapping,
     TriggerEvidence,
 )
+from dmw.content.term_alignment.vocabulary_index import ReferenceTermKind
+from dmw.content.term_alignment.vocabulary_search import ReferenceSearch, ReferenceSearchPage
 from dmw.content.versioning.ports import (
     CommitDescription,
     FileChangeKind,
@@ -429,6 +438,8 @@ __all__ = [
     "AtLeastOneSolutionExpectedResult",
     "AtLeastRequirement",
     "BooleanExpectedResult",
+    "BoundVocabularies",
+    "BoundVocabularySummary",
     "BuiltinToolRef",
     "BundledArtifact",
     "BundledTool",
@@ -611,6 +622,12 @@ __all__ = [
     "RankedReference",
     "RdfItemVersion",
     "ReferenceConcept",
+    "ReferenceConceptResult",
+    "ReferenceSearch",
+    "ReferenceSearchPage",
+    "ReferenceSearchResult",
+    "ReferenceTermKind",
+    "ReferenceVocabularyService",
     "ReleaseNote",
     "RemoveFile",
     "RemoveItem",

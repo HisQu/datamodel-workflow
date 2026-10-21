@@ -33,6 +33,7 @@ from dmw.content.services.process_lifecycles import ProcessLifecycleService
 from dmw.content.services.project_change_sets import ProjectChangeSetService
 from dmw.content.services.project_content import ProjectContentService
 from dmw.content.services.project_libraries import ProjectLibraryService
+from dmw.content.services.reference_vocabularies import ReferenceVocabularyService
 from dmw.content.services.review_marks import ReviewMarkService
 from dmw.content.services.reviews import ReviewService
 from dmw.content.services.source_scopes import SourceScopeService
@@ -78,6 +79,8 @@ class ContentModule:
     item_usage: ItemUsageService
     ontology: OntologyService
     term_alignments: TermAlignmentService
+    reference_vocabularies: ReferenceVocabularyService
+    """Search and concept reads of the vocabularies bound by role (checks.md TA-1)."""
     reviews: ReviewService
     discussions: DiscussionService
     candidates: CandidateService
@@ -219,6 +222,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         item_usage=ItemUsageService(context, project_content, process_items),
         ontology=ontology,
         term_alignments=TermAlignmentService(context, project_change_sets),
+        reference_vocabularies=ReferenceVocabularyService(context),
         reviews=ReviewService(
             context, change_sets=change_sets, project_change_sets=project_change_sets
         ),

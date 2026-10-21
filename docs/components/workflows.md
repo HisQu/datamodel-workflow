@@ -440,8 +440,6 @@ supersedes that switch; the library correction is [planned separately](../demo/r
   proposal with one or more instance-modelling steps. The new Workflow records
   `derived_from` to that exact build-out version (P-16); this is provenance, not dynamic
   inheritance. Updating the parent never changes an existing extraction version.
-  **Readiness remains open:** per-run selection of a pinned model and vetted Workflow,
-  with no project-wide "complete" flag, remains proposed, awaiting Johannes's answer.
 - Extraction permits **no new classes, properties, shapes or other model terms**.
   It creates individuals and ABox assertions using the pinned model. Gaps are reported
   for a later build-out run, never filled with a nearest term or a new TBox declaration.
@@ -462,15 +460,10 @@ flowchart TB
     BC -.-> CQ[Separate CQ Workflow]
   end
   subgraph E[Derived extraction Workflow]
-    ES[Frozen source scope] --> EG[Plan the batches: tool]
-    EG --> EV[Review and freeze unit plan before extraction calls]
-    EV --> EU[Materialise unit plus vita head] --> EP[Prepare and expand] --> EA[Annotate]
+    ES[Frozen source scope] --> EG[Group entries by batch_size]
+    EG --> EP[Prepare and expand] --> EA[Annotate]
     EA --> EM[Instance modelling steps: submit_instance_data]
-    EM --> EC[Evidence and shape checks]
-    EC -.-> UR[Separate unit ABox review]
-    EC -->|all vita parts complete| AS[Assemble the vita] --> ER[Vita ABox checks and review]
-    EC -. earlier-part output refs .-> RP[Context for the next part]
-    RP -.-> EU
+    EM --> EC[Evidence and shape checks] --> ER[Separate ABox batch review]
   end
   CT[Shared context: pinned model, conventions, accepted dense examples]
   CT -.-> BL & BM & EM
@@ -489,46 +482,17 @@ the existing one-child-per-document batch runner below does not yet supply them.
 **Corrected 2026-10-21; design, not a claim of implementation.** Vet extraction on a
 few runs, then orchestrate the fixed Workflow over the larger scope (UC-8).
 
-**Corrected 2026-10-21, batching follow-up.** Johannes requires configurable batching
-because vitae vary in size and complexity, including splitting a vita with its head
-repeated and context from earlier runs. His
-[batching answer](../sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim)
-supersedes the earlier assumption that every execution group contains only whole vitae.
-
-- **Plan the batches** (`plan_batches`): a tool step reads the frozen selected vitae's
-  document/segment structure, head refs, sizes and estimated token counts, plus optional
-  expert complexity hints, context budgets, conventions and examples. Provisional choice:
-  a deterministic tool, because these measurements and legal boundaries are reproducible
-  and need no paid planning call. Structural density and hints approximate complexity;
-  they are not a semantic judgement. An expert can revise the reviewable plan.
-- **Configurable limits:** `batch_size` remains an integer ≥ 1, default 1, the maximum
-  distinct vitae in one call, independent of concurrency and `items_per_change_set`.
-  Input/output budgets and complexity hints may require smaller units. The planner emits
-  one vita per unit, several small vitae together, or one vita in ordered parts (for
-  example two or three). Multi-step extraction retains that unit's membership throughout.
-  Pin parameter values, explicit run overrides, estimator/tool versions and reasons.
-- **Legal parts and coverage:** split only at existing regest/sub-entry boundaries;
-  retain original order and cover every selected non-head segment exactly once.
-  Append that vita's head to every part. Count the repeated head, stable prompt prefix,
-  earlier-result context allowance and output reserve in each unit's budget. Never split
-  arbitrary characters or discard text. If even one legal part plus its context cannot
-  fit, report it as unplannable for a revised budget or reviewed source segmentation;
-  make no extraction call for it.
-- **Review before extraction:** emit a batch-plan artifact (P-17) listing unit IDs,
-  vita/part membership, original segment refs, head refs, predecessor dependencies,
-  budgets and reasons. A human `review_output` step confirms or edits it; validate
-  coverage, boundaries, acyclic dependencies and budgets again, then freeze its bytes
-  and digest. Vet representative whole/grouped/split units before the large run
-  (FR-DATA-1). No paid extraction unit starts without its reviewed plan (FR-WF-6).
-  Plan revisions are explicit; running work is never silently repartitioned.
-- **Earlier-part context:** the plan fixes which predecessor units/step outputs a later
-  part reads and the versioned renderer/budget for their reference material. Parts of one
-  vita wait for these outputs; independent units can run concurrently. Future result
-  refs do not exist at planning: resolve the declared slots to exact completed output
-  refs and bounded reference material at unit preparation, then freeze them in the turn.
-  Pass existing individual IRIs and assertion/evidence refs explicitly. Prior model output
-  is reference context, never a new source quotation or permission to add terms. A result
-  that exceeds its context allowance needs explicit plan revision, not silent omission.
+- **Step parameter:** `batch_size`, integer ≥ 1, default 1, on batch-capable extraction
+  steps. It is the maximum number of vitae in one model call, independent of concurrent
+  calls and `items_per_change_set`. Group the frozen scope deterministically; the final
+  group may be shorter. Steps in one multi-step group must agree on `batch_size` and
+  retain the same source membership; reject incompatible step settings before starting.
+  Record the step's parameter and any explicit run override in the frozen plan. Current
+  W-3 has no agent parameter map; this requires a versioned contract extension (P-17).
+- **Context bounds:** preview group sizes against the context budget before dispatch.
+  If a group does not fit, reduce its size and record the resulting partition before
+  its first call, or ask to revise the run if even one entry cannot fit. Do not silently
+  truncate vitae or repartition a group that already has completed steps.
 - **Shared cached prefix:** render pinned model context, conventions, guidelines and
   vetted accepted examples first, then entry texts and changing step inputs. Freeze the
   example set for each prefix group; per-entry retrieval, if requested, forms another
@@ -538,41 +502,22 @@ supersedes the earlier assumption that every execution group contains only whole
   a different prefix. Record the requested/actual LLM identity too; cache reuse is only
   across compatible model routes and tool definitions. Isolated sessions share the
   prefix, not conversation state (W-3).
-- **Resume per unit:** persist the reviewed plan digest, Workflow/model bindings,
-  per-unit resolved context/prefix digests and per-step output/turn IDs. Use
-  `(run, plan digest, unit, step, attempt)` with the existing connector journal. Reuse
-  completed calls, submissions and assembly outputs, including after a stop before the
-  review manifest is proposed. An uncertain paid call waits for explicit resolution;
-  an explicit retry is a new attempt. Revising a predecessor result creates a recorded
-  new dependency version; downstream outputs become stale for that revision, not silently
-  re-run. Completed outputs remain available under the old plan.
+- **Resume:** persist the scope, partition, Workflow/model bindings, prefix digest and
+  per-step output/turn IDs. Use `(run, group, step, attempt)` with the existing connector
+  journal. A resume reuses completed calls and submissions, including after a stop between
+  recording an output and proposing its review item. An uncertain paid call waits for
+  explicit resolution/retry, never automatic replay. An explicit retry is a new attempt.
 - **Modular output:** `submit_instance_data` records M3-4 instance data and evidence
   with exact source references for every statement, including when one call contains
-  several vitae or a part. Each unit has an immutable ABox batch item (P-17) referring
-  to its results and the pinned model, separately reviewable in the
+  several vitae. The runner assembles one immutable ABox batch item per group (P-17),
+  referring to those results and the pinned model. Each has its own review in the
   [ABox view](abox-view.md#what-daniels-issue-asks-for), following Daniel's #115: readable
-  statements, source passages, comments and questions; Turtle on request.
-- **Assemble the vita** (`assemble_vita_abox`): a tool unions each part's final checked
-  output belonging to that vita, preserving assertion-to-source membership and provenance.
-  Intermediate drafts and replaced outputs stay in history, outside the assembled graph.
-  For a grouped unit, select assertions by recorded vita membership, not graph reachability.
-  Scope blank nodes by producing result before union; deduplicate identical triples,
-  retaining all supporting evidence. Reuse explicitly supplied earlier IRIs; never infer
-  that differently named individuals are identical (Q-118). Incompatible assertions go
-  to checks/review, not last-writer wins. Record the assembly digest and all part refs.
-  Until all required parts succeed the vita stays partial; its complete ABox is a separate
-  reviewable result/item, checked against the pinned model, without a TBox change.
-  Only an explicitly reviewed promotion makes it a referenceable few-shot example.
-- **Anchors:** head copies and expanded unit text keep source maps to the original
-  document version and segment paths, never offsets into concatenated prompts. Resolve
-  submitted quotes to those original spans. Every statement retains its exact source,
-  evidence and producing part through assembly. A repeated head points to the same span;
-  prior-part context carries its original evidence refs. It cannot masquerade as text in
-  the current part.
-- **Vetting evidence:** exercise single/grouped vitae and a two-/three-part vita, head
-  anchors, cross-part context and graph assembly; check ABox-only enforcement and missing
-  parts; interrupt/resume per unit without another completed paid call; review unit and
-  complete-vita outputs separately; find derivation links in the library.
+  statements, source passages, comments and questions; Turtle on request. Reviewing one
+  group does not require merging another or a model change. Accepted results may become
+  separately versioned, referenceable few-shot examples by an explicit reviewed promotion.
+- **Vetting evidence:** compare `batch_size = 1` and `> 1`; check statement-to-source
+  attribution and ABox-only enforcement; interrupt and resume without another completed
+  paid call; review two groups separately; find the derived Workflow from the library.
 
 The as-built batch runner below remains historical evidence: it schedules one subject per
 child Thread and groups annotation proposals. That is not multi-vitae model calls or
