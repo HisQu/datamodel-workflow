@@ -3399,6 +3399,8 @@ export interface components {
             project_id: string;
             /** Title */
             title: string;
+            /** Description */
+            description: string;
             state: components["schemas"]["ChangeSetState"];
             /** Revision */
             revision: number;
@@ -3452,6 +3454,12 @@ export interface components {
         ChangeSetProposalBody: {
             /** Title */
             title: string;
+            /**
+             * Description
+             * @description What the change set is for; Markdown.
+             * @default
+             */
+            description: string;
             /**
              * Edits
              * @description Item edits of the first commit; may be empty.

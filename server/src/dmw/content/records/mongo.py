@@ -124,6 +124,8 @@ class _ChangeSetDocument(StoredDocument):
     opened_at: datetime
     merge: _MergeDocument | None
     history: tuple[_HistoryEntryDocument, ...]
+    description: str = ""
+    """Records written before RGC-18 have none."""
     origin_thread_entries: tuple[str, ...] | None = None
     """Records written before M5 have no origin."""
     corpus_import: _CorpusImportDocument | None = None
@@ -342,6 +344,7 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
         id=record.change_set_id.value,
         collection_id=record.collection_id.value,
         title=record.title,
+        description=record.description,
         target_branch_name=record.target_branch_name,
         base_commit=str(record.base_commit),
         state=record.state,
@@ -423,6 +426,7 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
         change_set_id=ChangeSetId(stored.id),
         collection_id=CollectionId(stored.collection_id),
         title=stored.title,
+        description=stored.description,
         target_branch_name=stored.target_branch_name,
         base_commit=GitObjectId(stored.base_commit),
         state=stored.state,

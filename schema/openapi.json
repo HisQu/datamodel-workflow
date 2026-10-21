@@ -19872,6 +19872,10 @@
             "type": "string",
             "title": "Title"
           },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
           "state": {
             "$ref": "#/components/schemas/ChangeSetState"
           },
@@ -19924,6 +19928,7 @@
           "change_set_id",
           "project_id",
           "title",
+          "description",
           "state",
           "revision",
           "base_commit",
@@ -20023,6 +20028,13 @@
             "maxLength": 200,
             "minLength": 1,
             "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Description",
+            "description": "What the change set is for; Markdown.",
+            "default": ""
           },
           "edits": {
             "items": {

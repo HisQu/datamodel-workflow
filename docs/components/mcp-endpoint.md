@@ -323,8 +323,8 @@ methods, and a library would bring a session layer DMW does not use.
   state, so an agent sees them before the server has stored `turn.accepted`.
 - `propose_change_set` takes the HTTP API's edit shape (`operation`: `create`, `replace`,
   `patch_rdf`, `remove`, as in `POST /content/change-sets/{id}/commits`), so one concept
-  has one shape. `description` is recorded in the call only: change sets have no
-  description field yet.
+  has one shape. `description` is stored on the change set it opens and returned as
+  `change_set.description` by the HTTP API (RGC-18); adding a commit keeps it.
 - `read_source_text` resolves a document key by paging through the corpus version's
   listing: module B has no lookup by key yet.
 - A call is recorded only when the session has an open turn; a call refused with

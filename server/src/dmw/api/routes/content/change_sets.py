@@ -65,6 +65,7 @@ async def propose_change_set(
     view = await caller.content.project_change_sets.propose_change_set(
         project_id=project,
         title=body.title,
+        description=body.description,
         edits=edits,
         actor=caller.principal.user_id,
     )

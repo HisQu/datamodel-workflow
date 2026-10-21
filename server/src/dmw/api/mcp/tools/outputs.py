@@ -112,6 +112,7 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
             view = await change_sets.propose_change_set(
                 project_id=context.loaded.thread.project_id,
                 title=arguments.title,
+                description=arguments.description,
                 edits=edits,
                 actor=actor,
             )

@@ -43,7 +43,7 @@ export function proposeItemEdits(projectId: string, title: string, edits: readon
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/content/change-sets`,
-    body: jsonBody({ title, edits: [...edits] } satisfies ApiSchema<"ChangeSetProposalBody">),
+    body: jsonBody({ title, description: "", edits: [...edits] } satisfies ApiSchema<"ChangeSetProposalBody">),
     decodeResponse: readChangeSetId,
   });
 }

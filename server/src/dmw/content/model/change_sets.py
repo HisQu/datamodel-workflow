@@ -94,6 +94,8 @@ class ChangeSetRecord:
     opened_at: datetime
     merge: ChangeSetMergeFacts | None
     history: tuple[ChangeSetHistoryEntry, ...]
+    description: str = ""
+    """What the proposal is for, as its author wrote it; may be empty (RGC-18)."""
     origin: ChangeSetOrigin | None = None
     corpus_import: CorpusImportProvenance | None = None
     """Set on a corpus change set a tool step proposed: what its documents rest on."""

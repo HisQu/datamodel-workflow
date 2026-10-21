@@ -59,12 +59,13 @@ class ChangeSetService:
     def __init__(self, context: ContentContext) -> None:
         self._context = context
 
-    async def open_change_set(
+    async def open_change_set(  # noqa: PLR0913 - one change set, by keyword
         self,
         *,
         collection_id: CollectionId,
         title: str,
         actor: UserId,
+        description: str = "",
         origin: ChangeSetOrigin | None = None,
         corpus_import: CorpusImportProvenance | None = None,
     ) -> ChangeSetRecord:
@@ -90,6 +91,7 @@ class ChangeSetService:
             opened_at=self._context.now(),
             merge=None,
             history=(),
+            description=description,
             origin=origin,
             corpus_import=corpus_import,
         )

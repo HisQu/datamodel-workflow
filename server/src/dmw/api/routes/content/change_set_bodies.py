@@ -34,6 +34,9 @@ class _Body(BaseModel):
 
 class ChangeSetProposalBody(_Body):
     title: str = Field(min_length=1, max_length=200)
+    description: str = Field(
+        default="", max_length=20_000, description="What the change set is for; Markdown."
+    )
     edits: list[ItemEditBody] = Field(description="Item edits of the first commit; may be empty.")
 
 
@@ -62,6 +65,7 @@ class ChangeSetBody(_Body):
     change_set_id: str
     project_id: str
     title: str
+    description: str
     state: ChangeSetState
     revision: int
     base_commit: str
@@ -79,6 +83,7 @@ class ChangeSetBody(_Body):
             change_set_id=str(record.change_set_id),
             project_id=str(project_id),
             title=record.title,
+            description=record.description,
             state=record.state,
             revision=record.revision,
             base_commit=str(record.base_commit),

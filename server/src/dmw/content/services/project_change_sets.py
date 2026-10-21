@@ -112,13 +112,14 @@ class ProjectChangeSetService:
             export_date=export_date,
         )
 
-    async def propose_change_set(
+    async def propose_change_set(  # noqa: PLR0913 - one proposal, by keyword
         self,
         *,
         project_id: ProjectId,
         title: str,
         edits: Sequence[ItemEdit],
         actor: UserId,
+        description: str = "",
         origin: ChangeSetOrigin | None = None,
     ) -> ChangeSetView:
         """Open a change set on the latest model version with `edits`, and check it.
@@ -130,7 +131,11 @@ class ProjectChangeSetService:
         main_head = await self._project_content.latest_version(project_id)
         plan = await self._planned(collection.collection_id, main_head.commit, edits)
         record = await self._change_sets.open_change_set(
-            collection_id=collection.collection_id, title=title, actor=actor, origin=origin
+            collection_id=collection.collection_id,
+            title=title,
+            actor=actor,
+            description=description,
+            origin=origin,
         )
         if record.base_commit != main_head.commit:
             plan = await self._planned(collection.collection_id, record.base_commit, edits)

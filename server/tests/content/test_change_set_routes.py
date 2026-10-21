@@ -171,6 +171,7 @@ def test_proposed_change_is_diffed_checked_and_merged_by_curators_of_every_item(
     view = proposed.json()
     change_set = f"/api/content/change-sets/{view['change_set']['change_set_id']}"
     assert view["change_set"]["state"] == "open"
+    assert view["change_set"]["description"] == "", "a proposal may have no description"
     assert {item["kind"] for item in view["items"]} == {
         "ontology_module",
         "shapes",
@@ -232,10 +233,13 @@ def test_send_back_commit_resubmit_scrap_and_reopen_follow_the_state_machine(
     project_id, administrator, administrator_id, reader = _project_with_reader(client)
     for kind in ("ontology_module", "shapes", "competency_question"):
         _assign_curator(client, administrator, project_id, administrator_id, kind)
+    described = {**_proposal(), "description": "Adds the fictional core (RGC-18)."}
     view = client.post(
-        f"/api/projects/{project_id}/content/change-sets", json=_proposal(), headers=administrator
+        f"/api/projects/{project_id}/content/change-sets", json=described, headers=administrator
     ).json()
     change_set = f"/api/content/change-sets/{view['change_set']['change_set_id']}"
+    stored = client.get(change_set, headers=reader).json()["change_set"]
+    assert stored["description"] == "Adds the fictional core (RGC-18).", "stored and returned"
     core = next(item for item in view["items"] if item["kind"] == "ontology_module")
     feedback = {
         "kind": "request_changes",
