@@ -196,3 +196,9 @@ On collaborating on unfinished work across PCs:
 On the three revised ontology-move answers (OMQ-11 drop the bridge, OMQ-3 re-run the build-out Workflow instead of carrying classes over, OMQ-2 the FCO mapping as RG project data):
 
 > i approve your 3 suggestions yes! Make sure we clean up after ourselves in the spec so no poisones stains remain
+
+## ADR-0024 and ADR-0025, same morning, verbatim
+
+On ADR-0024 (ResearchSpace sign-in through Ory Hydra in front of DMW's own accounts) and ADR-0025 (each ResearchSpace edit becomes a reviewable proposal in DMW):
+
+> Approved :)

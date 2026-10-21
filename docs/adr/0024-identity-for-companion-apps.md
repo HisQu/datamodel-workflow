@@ -1,6 +1,6 @@
 # ADR-0024: DMW identity for companion applications through OIDC
 
-- Status: proposed
+- Status: accepted by Johannes 2026-10-21 ([verbatim](../sources/johannes-intent-2026-10-21.md#adr-0024-and-adr-0025-same-morning-verbatim))
 - Date: 2026-10-21
 - Decider: Johannes
 - Requirements: FR-ACCESS-1, FR-ACCESS-2, FR-ACCESS-3, FR-DATA-5; Q-117.

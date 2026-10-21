@@ -1,6 +1,6 @@
 # ADR-0025: Companion edits as proposals against published revisions
 
-- Status: proposed
+- Status: accepted by Johannes 2026-10-21 ([verbatim](../sources/johannes-intent-2026-10-21.md#adr-0024-and-adr-0025-same-morning-verbatim))
 - Date: 2026-10-21
 - Decider: Johannes
 - Requirements: FR-DATA-5, FR-VERSION-3 to FR-VERSION-6, NFR-3, NFR-16;
