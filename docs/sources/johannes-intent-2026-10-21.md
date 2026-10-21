@@ -274,3 +274,10 @@ On pyoxigraph (RDF storage and SPARQL) and `reasonable` (OWL 2 RL), both Rust, i
 On adding a bounded A/B test harness (DMW's check engine against NRESE over HTTP on approved RG exports, RL-parity and DL modes compared) once the SHACL engine work lands:
 
 > I approve
+
+## Signed reviews before automatic approval, same day, verbatim
+
+On whether signed reviews must come before anyone switches on automatic tool approval (until then, the local page, one click per version), the curation page's remaining parts, and the unverified "Approve on this PC" button:
+
+> Yes to all the recommendations
+> We move forward
