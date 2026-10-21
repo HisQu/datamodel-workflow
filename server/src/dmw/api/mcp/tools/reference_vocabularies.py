@@ -90,8 +90,11 @@ class SearchReferenceVocabularies(TypedTool[SearchReferenceInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en='Searched reference vocabularies for "{query}" → {matches} matches, {cards} cards',
-        de="Referenzvokabulare nach „{query}“ durchsucht → {matches} Treffer, {cards} Karten",
+        en=(
+            'Searched reference vocabularies for "{query}" → '
+            "{matches:match|matches}, {cards:card|cards}"
+        ),
+        de="Referenzvokabulare nach „{query}“ durchsucht → {matches} Treffer, {cards:Karte|Karten}",
     )
 
     @property

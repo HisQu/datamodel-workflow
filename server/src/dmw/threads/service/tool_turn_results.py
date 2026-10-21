@@ -37,6 +37,7 @@ from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
     ToolValueOutput,
 )
+from dmw.threads.service.builtin_call_lines import builtin_call_line
 from dmw.threads.service.log import EntryDraft
 from dmw.threads.service.tool_proposals import ProposedRun
 from dmw.threads.service.turn_results import EMPTY_USAGE, turn_finished_key
@@ -186,6 +187,11 @@ class ToolTurnResults:
             finished_at=run.finished_at,
             reported_by=run.reported_by,
             input_files=dict(run.input_files),
+            summary=(
+                builtin_call_line(request.run.tool, run.outputs)
+                if outcome is TurnOutcome.COMPLETED
+                else None
+            ),
         )
         appended = await self._log.append(
             thread,

@@ -64,8 +64,8 @@ class SearchOntologyTerms(TypedTool[SearchTermsInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en='Searched the ontology for "{query}" → {terms} terms',
-        de="Ontologie nach „{query}“ durchsucht → {terms} Begriffe",
+        en='Searched the ontology for "{query}" → {terms:term|terms}',
+        de="Ontologie nach „{query}“ durchsucht → {terms:Begriff|Begriffe}",
     )
 
     @property
@@ -122,8 +122,8 @@ class ReadOntologySlice(TypedTool[SliceInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Read part of the ontology → {triples} statements",
-        de="Teil der Ontologie gelesen → {triples} Aussagen",
+        en="Read part of the ontology → {triples:statement|statements}",
+        de="Teil der Ontologie gelesen → {triples:Aussage|Aussagen}",
     )
 
     @property
@@ -205,8 +205,8 @@ class ReadCompetencyQuestions(TypedTool[QuestionsInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Read competency questions → {questions} questions",
-        de="Kompetenzfragen gelesen → {questions} Fragen",
+        en="Read competency questions → {questions:question|questions}",
+        de="Kompetenzfragen gelesen → {questions:Frage|Fragen}",
     )
 
     @property

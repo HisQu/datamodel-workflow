@@ -56,8 +56,8 @@ class ReadSourceText(TypedTool[ReadSourceTextInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Read {reference} → {characters} characters",
-        de="{reference} gelesen → {characters} Zeichen",
+        en="Read {name} → {characters:character|characters}",
+        de="{name} gelesen → {characters} Zeichen",
     )
 
     @property
@@ -113,7 +113,13 @@ class ReadSourceText(TypedTool[ReadSourceTextInput]):
                 "offset": arguments.offset,
                 "max_characters": arguments.max_characters,
             },
-            result_summary={"characters": len(page), "truncated": truncated},
+            result_summary={
+                "name": document.metadata.get("title") or document.key,
+                "reference": read,
+                "kind": "document",
+                "characters": len(page),
+                "truncated": truncated,
+            },
             references_read=(read,),
         )
 
@@ -202,8 +208,8 @@ class SearchCorpus(TypedTool[SearchCorpusInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en='Searched the corpus for "{query}" → {hits} passages',
-        de="Korpus nach „{query}“ durchsucht → {hits} Passagen",
+        en='Searched the corpus for "{query}" → {hits:passage|passages}',
+        de="Korpus nach „{query}“ durchsucht → {hits:Passage|Passagen}",
     )
 
     @property

@@ -20,7 +20,7 @@ import { StepOutputBody } from "./TurnEntries";
  * is hidden more than one click away. A cited entry of the step opens Details.
  */
 export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { highlightedEntry, stepName, retryFailedStep, viewerIsHost, overview } = useThreadContext();
   const entries = entriesOfBlock(block);
   const cited = highlightedEntry !== null && entries.some((entry) => entry.number === highlightedEntry);
@@ -49,6 +49,9 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
         </span>
         <EntryTools entry={latest} />
       </div>
+      {finished?.summary == null ? null : (
+        <p className="text-sm">{i18n.resolvedLanguage?.startsWith("de") === true ? finished.summary.de : finished.summary.en}</p>
+      )}
       {block.outputs.map((output) => (
         <OutputSummary key={output.number} payload={output.payload} />
       ))}

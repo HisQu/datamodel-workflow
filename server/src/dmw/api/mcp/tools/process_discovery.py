@@ -9,7 +9,12 @@ from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
-from dmw.content import ProjectItemKind  # noqa: TC001 - Pydantic resolves tool schemas at runtime
+from dmw.api.mcp.tools.item_names import item_name
+from dmw.content import (
+    FloatingItemSelector,
+    PinnedItemSelector,
+    ProjectItemKind,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import CollectionVersionRef
@@ -66,8 +71,8 @@ class FindProcessItems(TypedTool[FindProcessItemsInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en='Searched process items for "{query}" → {items} items',
-        de="Prozesselemente nach „{query}“ durchsucht → {items} Elemente",
+        en='Searched process items for "{query}" → {items:item|items}',
+        de="Prozesselemente nach „{query}“ durchsucht → {items:Element|Elemente}",
     )
 
     @property
@@ -138,8 +143,8 @@ class ItemUsages(TypedTool[ItemUsagesInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Looked for uses of {ref} → {usages} uses",
-        de="Verwendungen von {ref} gesucht → {usages} Verwendungen",
+        en="Looked for uses of {name} → {usages:use|uses}",
+        de="Verwendungen von {name} gesucht → {usages:Verwendung|Verwendungen}",
     )
 
     @property
@@ -156,14 +161,29 @@ class ItemUsages(TypedTool[ItemUsagesInput]):
     async def run(self, context: ToolContext, arguments: ItemUsagesInput) -> ToolResult:
         version = CollectionVersionRef.parse(context.loaded.view.bindings.content_version)
         usages = await context.content.process_discovery.usages(version, arguments.ref)
+        selector = (
+            PinnedItemSelector(version=arguments.ref)
+            if "@" in arguments.ref
+            else FloatingItemSelector(item=arguments.ref)
+        )
+        item = await context.content.process_items.item_value(version, selector)
         return ToolResult(
             output=ItemUsagesOutput(
                 content_version=str(version),
                 usages=[ProcessUsageBody.of(use) for use in usages],
             ),
             recorded_arguments={"ref": arguments.ref},
-            result_summary={"usages": len(usages)},
-            references_read=(str(version), *(str(use.item.reference) for use in usages)),
+            result_summary={
+                "usages": len(usages),
+                "reference": item.ref,
+                "kind": item.kind.value,
+                "name": item_name(item.content),
+            },
+            references_read=(
+                str(item.ref),
+                str(version),
+                *(str(use.item.reference) for use in usages),
+            ),
         )
 
 
@@ -194,8 +214,8 @@ class ReadProcessGraph(TypedTool[ReadProcessGraphInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Read the process graph → {triples} statements",
-        de="Prozessgraph gelesen → {triples} Aussagen",
+        en="Read the process graph → {triples:statement|statements}",
+        de="Prozessgraph gelesen → {triples:Aussage|Aussagen}",
     )
 
     @property

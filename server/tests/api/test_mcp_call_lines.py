@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 import pytest
@@ -33,7 +34,7 @@ SEARCH_ARGUMENTS: dict[str, JsonValue] = {
 CALLS: dict[str, tuple[dict[str, JsonValue], dict[str, JsonValue]]] = {
     "read_source_text": (
         {"reference": "harbour-guide", "offset": 0, "max_characters": 1000},
-        {"characters": 850, "truncated": False},
+        {"name": "Harbour guide", "characters": 850, "truncated": False},
     ),
     "search_corpus": ({"query": "harbour", "segment_type": None}, {"hits": 2}),
     "search_ontology_terms": ({"query": "harbour"}, {"terms": 2}),
@@ -67,9 +68,9 @@ CALLS: dict[str, tuple[dict[str, JsonValue], dict[str, JsonValue]]] = {
     ),
     "list_process_items": ({"kinds": ["skill"], "text": None}, {"items": 2}),
     "find_process_items": ({"query": "harbour", "kinds": None, "limit": 10}, {"items": 2}),
-    "item_usages": ({"ref": REFERENCE}, {"usages": 2}),
+    "item_usages": ({"ref": REFERENCE}, {"name": "Harbour skill", "usages": 2}),
     "read_process_graph": ({"about": None}, {"triples": 12}),
-    "read_process_item": ({"item": REFERENCE}, {"kind": "skill"}),
+    "read_process_item": ({"item": REFERENCE}, {"name": "Harbour skill", "kind": "skill"}),
     "validate_definition": ({"kind": "skill"}, {"problems": 0}),
     "propose_change_set": (
         {
@@ -159,7 +160,7 @@ def test_personal_memory_title_never_appears(title: str | None) -> None:
     line = MCP_TOOLS["save_memory"].summarize({**arguments, "title": title}, summary)
     assert line is not None
     assert line.en == "Saved a memory → proposed"
-    assert line.de == "Erinnerung gespeichert → proposed"
+    assert line.de == "Erinnerung gespeichert → vorgeschlagen"
 
 
 def test_project_memory_uses_its_recorded_title() -> None:
@@ -168,7 +169,86 @@ def test_project_memory_uses_its_recorded_title() -> None:
     )
     assert line is not None
     assert line.en == 'Saved memory "Harbour rules" → active'
-    assert line.de == "Erinnerung „Harbour rules“ gespeichert → active"
+    assert line.de == "Erinnerung „Harbour rules“ gespeichert → aktiv"
+
+
+@pytest.mark.parametrize("count", [0, 1, 12])
+@pytest.mark.parametrize(
+    ("tool", "field", "en", "de"),
+    [
+        ("search_corpus", "hits", ("passage", "passages"), ("Passage", "Passagen")),
+        ("read_source_text", "characters", ("character", "characters"), ("Zeichen", "Zeichen")),
+        ("search_ontology_terms", "terms", ("term", "terms"), ("Begriff", "Begriffe")),
+        ("read_thread_entries", "entries", ("entry", "entries"), ("Eintrag", "Einträge")),
+        ("read_memories", "memories", ("memory", "memories"), ("Erinnerung", "Erinnerungen")),
+        ("read_skill", "files", ("file", "files"), ("Datei", "Dateien")),
+        (
+            "find_term_usage",
+            "properties",
+            ("property", "properties"),
+            ("Eigenschaft", "Eigenschaften"),
+        ),
+        (
+            "find_term_usage",
+            "subclasses",
+            ("subclass", "subclasses"),
+            ("Unterklasse", "Unterklassen"),
+        ),
+        (
+            "read_term_cards",
+            "unknown",
+            ("unknown term", "unknown terms"),
+            ("unbekannter Begriff", "unbekannte Begriffe"),
+        ),
+    ],
+)
+def test_counts_use_the_language_and_number(
+    tool: str, field: str, en: tuple[str, str], de: tuple[str, str], count: int
+) -> None:
+    arguments, summary = CALLS[tool]
+    line = MCP_TOOLS[tool].summarize(arguments, {**summary, field: count})
+    assert line is not None
+    form = 0 if count == 1 else 1
+    assert re.search(rf"{count} {re.escape(en[form])}\b", line.en)
+    assert re.search(rf"{count} {re.escape(de[form])}\b", line.de)
+
+
+@pytest.mark.parametrize(
+    ("tool", "field", "code", "translated"),
+    [
+        ("run_checks", "status", "pass", "bestanden"),
+        ("run_checks", "status", "fail", "fehlgeschlagen"),
+        ("run_checks", "status", "cannot_run", "nicht ausführbar"),
+        ("save_memory", "state", "active", "aktiv"),
+        ("save_memory", "state", "proposed", "vorgeschlagen"),
+        ("read_change_set", "state", "open", "offen"),
+        ("read_change_set", "state", "sent_back", "zurückgegeben"),
+        ("read_change_set", "state", "merged", "zusammengeführt"),
+        ("read_change_set", "state", "scrapped", "verworfen"),
+    ],
+)
+def test_german_status_words_preserve_the_recorded_code(
+    tool: str, field: str, code: str, translated: str
+) -> None:
+    arguments, summary = CALLS[tool]
+    recorded = {**summary, field: code}
+    line = MCP_TOOLS[tool].summarize(arguments, recorded)
+    assert line is not None
+    assert f"→ {code}" in line.en
+    assert f"→ {translated}" in line.de
+    assert recorded[field] == code
+
+
+@pytest.mark.parametrize("tool", ["read_source_text", "read_process_item", "item_usages"])
+def test_version_reads_show_the_recorded_name_instead_of_the_exact_id(tool: str) -> None:
+    arguments, summary = CALLS[tool]
+    exact = {key: REFERENCE for key in arguments if key in {"reference", "item", "ref"}}
+    line = MCP_TOOLS[tool].summarize({**arguments, **exact}, summary)
+    assert line is not None
+    assert str(summary["name"]) in line.en
+    assert str(summary["name"]) in line.de
+    assert ITEM not in line.en + line.de
+    assert HEAD not in line.en + line.de
 
 
 @pytest.mark.parametrize("name", CALLS)

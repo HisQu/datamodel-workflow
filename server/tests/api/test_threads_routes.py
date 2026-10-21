@@ -221,6 +221,7 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
         )
         assert read["isError"] is False
         assert "Ortwin Fabelmann" in str(at(read, "structuredContent", "text"))
+        exact_document = _read_exact_source(world, token, read)
 
         wrong = _tool(
             world,
@@ -265,8 +266,33 @@ def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorl
     ]
     assert "tool_not_allowed" in outcomes
     assert "output_invalid" in outcomes
+    _assert_named_source_read(entries, exact_document)
     thread = world.client.get(f"/api/threads/{world.thread_id}", headers=world.headers).json()
     assert thread["workflow_progress"] == {"annotate": "done"}
+
+
+def _read_exact_source(world: ApiWorld, token: str, read: dict[str, JsonValue]) -> str:
+    exact_document = str(at(read, "structuredContent", "document"))
+    pinned_read = _tool(world, token, "read_source_text", {"reference": exact_document})
+    assert pinned_read["isError"] is False
+    return exact_document
+
+
+def _assert_named_source_read(entries: list[dict[str, JsonValue]], exact_document: str) -> None:
+    calls = [
+        at(entry, "payload") for entry in entries if at(entry, "payload", "kind") == "tool_call"
+    ]
+    pinned = next(
+        call
+        for call in calls
+        if at(call, "arguments")
+        == {"reference": exact_document, "offset": 0, "max_characters": None}
+    )
+    assert at(pinned, "references_read") == [exact_document]
+    assert at(pinned, "result_summary", "reference") == exact_document
+    en, de = str(at(pinned, "summary", "en")), str(at(pinned, "summary", "de"))
+    assert str(at(pinned, "result_summary", "name")) in en
+    assert exact_document not in en + de
 
 
 def test_browser_socket_delivers_exactly_the_missed_entries(api_world: ApiWorld) -> None:

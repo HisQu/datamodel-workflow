@@ -77,10 +77,13 @@ class ProposeTermCandidates(TypedTool[ProposeTermCandidatesInput]):
     )
     action: ClassVar[Action | None] = Action.PROPOSE_CHANGE
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Proposed term candidates for change set {change_set_id} → {proposed} candidates",
+        en=(
+            "Proposed term candidates for change set {change_set_id} → "
+            "{proposed:candidate|candidates}"
+        ),
         de=(
             "Begriffskandidaten für Änderungssatz {change_set_id} vorgeschlagen → "
-            "{proposed} Kandidaten"
+            "{proposed:Kandidat|Kandidaten}"
         ),
     )
 

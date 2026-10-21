@@ -3460,6 +3460,18 @@ export const serverToBrowserSchema: object = {
           "title": "Reported By",
           "type": "string"
         },
+        "summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolCallLine"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The built-in tool's own line, in each UI language; old recordings may omit it."
+        },
         "input_files": {
           "description": "Per `workspace_file` input, the file the connector read for it.",
           "patternProperties": {

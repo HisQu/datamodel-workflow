@@ -1,0 +1,108 @@
+"""Tool-owned bilingual call templates, shared by MCP calls and built-in steps."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, override
+
+from dmw.threads.domain.turn_entries import ToolCallLine
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+
+@dataclass(frozen=True, slots=True)
+class CallLine:
+    """How a tool says in one line what a call did and what came back, in each UI language.
+    `{field}` names recorded metadata; `{count:singular|plural}` selects a noun.
+    `{state:status}` translates a status in German without changing recorded codes."""
+
+    en: str
+    de: str
+
+
+_MAXIMUM_VALUE: Final = 80
+_MAXIMUM_LINE: Final = 300
+
+
+def _shown(value: JsonValue) -> str:
+    """A recorded value as the line shows it: lists joined, long text cut."""
+    if isinstance(value, list):
+        text = ", ".join(_shown(part) for part in value)
+    elif value is None:
+        text = "\N{EN DASH}"
+    else:
+        text = str(value)
+    return text if len(text) <= _MAXIMUM_VALUE else f"{text[: _MAXIMUM_VALUE - 1]}…"
+
+
+_GERMAN_STATUSES: Final = {
+    "pass": "bestanden",
+    "passed": "bestanden",
+    "fail": "fehlgeschlagen",
+    "failed": "fehlgeschlagen",
+    "cannot_run": "nicht ausführbar",
+    "pending": "ausstehend",
+    "running": "läuft",
+    "completed": "abgeschlossen",
+    "incomplete": "unvollständig",
+    "active": "aktiv",
+    "proposed": "vorgeschlagen",
+    "stale": "veraltet",
+    "retired": "stillgelegt",
+    "discarded": "verworfen",
+    "open": "offen",
+    "sent_back": "zurückgegeben",
+    "merged": "zusammengeführt",
+    "scrapped": "verworfen",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class _LineValue:
+    value: JsonValue
+    language: str
+
+    @override
+    def __format__(self, spec: str) -> str:
+        if spec == "status":
+            text = _shown(self.value)
+            return _GERMAN_STATUSES.get(text, text) if self.language == "de" else text
+        if "|" in spec:
+            singular, plural = spec.split("|", 1)
+            return f"{_shown(self.value)} {singular if self.value == 1 else plural}"
+        return _shown(self.value)
+
+
+def fill_call_line(
+    line: CallLine, arguments: dict[str, JsonValue], result_summary: dict[str, JsonValue]
+) -> ToolCallLine | None:
+    """The line with the call's values, or `None` when it names a field the call lacks."""
+    values = {**arguments, **result_summary}
+    en_values = {name: _LineValue(value, "en") for name, value in values.items()}
+    de_values = {name: _LineValue(value, "de") for name, value in values.items()}
+    try:
+        en, de = line.en.format_map(en_values), line.de.format_map(de_values)
+    except (KeyError, IndexError, ValueError):
+        return None
+    return ToolCallLine(en=en[:_MAXIMUM_LINE], de=de[:_MAXIMUM_LINE])
+
+
+def found_call_line(
+    line: CallLine, arguments: dict[str, JsonValue], result_summary: dict[str, JsonValue]
+) -> ToolCallLine | None:
+    """A lookup's line, where `{outcome}` says whether the result summary's `found` holds."""
+    found = result_summary.get("found")
+    if not isinstance(found, bool):
+        return None
+    outcome = CallLine(
+        en="found" if found else "not found", de="gefunden" if found else "nicht gefunden"
+    )
+    return fill_call_line(
+        CallLine(
+            en=line.en.replace("{outcome}", outcome.en),
+            de=line.de.replace("{outcome}", outcome.de),
+        ),
+        arguments,
+        result_summary,
+    )

@@ -43320,6 +43320,17 @@
             ],
             "title": "Reported By"
           },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolCallLine"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The built-in tool's own line, in each UI language; old recordings may omit it."
+          },
           "input_files": {
             "patternProperties": {
               "^[a-z][a-z0-9_]{0,62}$": {

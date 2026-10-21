@@ -49,8 +49,11 @@ class ReadTermCards(TypedTool[TermCardsInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Read term cards → {cards} cards, {unknown} unknown terms",
-        de="Begriffskarten gelesen → {cards} Karten, {unknown} unbekannte Begriffe",
+        en="Read term cards → {cards:card|cards}, {unknown:unknown term|unknown terms}",
+        de=(
+            "Begriffskarten gelesen → {cards:Karte|Karten}, "
+            "{unknown:unbekannter Begriff|unbekannte Begriffe}"
+        ),
     )
 
     @property
@@ -120,12 +123,12 @@ class FindTermUsage(TypedTool[TermUsageInput]):
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
         en=(
-            "Looked for uses of {iri} → {properties} properties, "
-            "{subclasses} subclasses, {items} items"
+            "Looked for uses of {iri} → {properties:property|properties}, "
+            "{subclasses:subclass|subclasses}, {items:item|items}"
         ),
         de=(
-            "Verwendungen von {iri} gesucht → {properties} Eigenschaften, "
-            "{subclasses} Unterklassen, {items} Elemente"
+            "Verwendungen von {iri} gesucht → {properties:Eigenschaft|Eigenschaften}, "
+            "{subclasses:Unterklasse|Unterklassen}, {items:Element|Elemente}"
         ),
     )
 

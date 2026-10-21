@@ -270,6 +270,16 @@ async def test_process_items_are_listed_read_and_validated_without_a_commit(
     read = await ReadProcessItem().run(context, ReadProcessItemInput(item=skill))
     content = read.output.model_dump()["content"]
     assert content["name"] == "ontology-lookup"
+    assert read.recorded_arguments["item"] == skill
+    assert read.references_read == (skill,)
+    assert read.result_summary["name"] == "ontology-lookup"
+    line = ReadProcessItem().summarize(read.recorded_arguments, read.result_summary)
+    assert line is not None
+    assert skill not in line.en + line.de
+    assert "ontology-lookup" in line.en + line.de
+    step = next(item for item in listed.output.model_dump()["items"] if item["kind"] == "step")
+    step_read = await ReadProcessItem().run(context, ReadProcessItemInput(item=step["reference"]))
+    assert step_read.result_summary["name"] == "Model with the lookup skill"
 
     changed = {**content, "description": "Look terms up.\nTwice."}
     checked = await ValidateDefinition().run(context, ValidateDefinitionInput(content=changed))
@@ -300,6 +310,8 @@ async def test_discovery_and_reverse_usages_record_exact_bound_versions(world: W
     assert usage["path"] == "definition.skills[0].skill"
     assert usage["target"] == skill
     assert usage["reference"] in used.references_read
+    assert skill in used.references_read
+    assert used.result_summary["name"] == "ontology-lookup"
 
 
 async def test_validation_sees_the_change_set_a_thread_is_bound_to(world: World) -> None:

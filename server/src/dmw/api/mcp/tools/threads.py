@@ -50,7 +50,7 @@ class SearchThreads(TypedTool[SearchThreadsInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en='Searched Threads for "{query}" → {hits} matches',
+        en='Searched Threads for "{query}" → {hits:match|matches}',
         de="Threads nach „{query}“ durchsucht → {hits} Treffer",
     )
 
@@ -122,8 +122,8 @@ class ReadThreadEntries(TypedTool[ReadEntriesInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Read Thread around {entry} → {entries} entries",
-        de="Thread um {entry} gelesen → {entries} Einträge",
+        en="Read Thread around {entry} → {entries:entry|entries}",
+        de="Thread um {entry} gelesen → {entries:Eintrag|Einträge}",
     )
 
     @property

@@ -17,6 +17,7 @@ from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, ToolModel, ToolResult, TypedTool
+from dmw.api.mcp.tools.item_names import item_name
 from dmw.content import FloatingItemSelector, PinnedItemSelector, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -77,8 +78,8 @@ class ListSkills(TypedTool[ListSkillsInput]):
     description: ClassVar[str] = "List the skills this step offers you, each with one sentence."
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Listed available skills → {skills} skills",
-        de="Verfügbare Skills aufgelistet → {skills} Skills",
+        en="Listed available skills → {skills:skill|skills}",
+        de="Verfügbare Skills aufgelistet → {skills:Skill|Skills}",
     )
 
     @property
@@ -132,8 +133,8 @@ class ReadSkill(TypedTool[ReadSkillInput]):
     description: ClassVar[str] = "Read one of this step's skills: its SKILL.md and file list."
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en='Read skill "{name}" → {files} files',
-        de="Skill „{name}“ gelesen → {files} Dateien",
+        en='Read skill "{name}" → {files:file|files}',
+        de="Skill „{name}“ gelesen → {files:Datei|Dateien}",
     )
 
     @property
@@ -180,7 +181,7 @@ class ReadSkillFile(TypedTool[ReadSkillFileInput]):
     description: ClassVar[str] = "Read one file a skill bundles, by its path in the skill."
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en='Read "{path}" in skill "{name}" → {characters} characters',
+        en='Read "{path}" in skill "{name}" → {characters:character|characters}',
         de="„{path}“ im Skill „{name}“ gelesen → {characters} Zeichen",
     )
 
@@ -243,8 +244,8 @@ class ListProcessItems(TypedTool[ListProcessItemsInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Listed process items → {items} items",
-        de="Prozesselemente aufgelistet → {items} Elemente",
+        en="Listed process items → {items:item|items}",
+        de="Prozesselemente aufgelistet → {items:Element|Elemente}",
     )
 
     @property
@@ -311,8 +312,8 @@ class ReadProcessItem(TypedTool[ReadProcessItemInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Read process item {item} → {kind}",
-        de="Prozesselement {item} gelesen → {kind}",
+        en="Read process item {name} → {kind}",
+        de="Prozesselement {name} gelesen → {kind}",
     )
 
     @property
@@ -346,7 +347,11 @@ class ReadProcessItem(TypedTool[ReadProcessItemInput]):
                 reference=reference, kind=item.kind.value, content=item.content
             ),
             recorded_arguments={"item": arguments.item},
-            result_summary={"kind": item.kind.value},
+            result_summary={
+                "kind": item.kind.value,
+                "reference": reference,
+                "name": item_name(item.content),
+            },
             references_read=(reference,),
         )
 
@@ -376,8 +381,8 @@ class ValidateDefinition(TypedTool[ValidateDefinitionInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Checked a process definition → {problems} problems",
-        de="Prozessdefinition geprüft → {problems} Probleme",
+        en="Checked a process definition → {problems:problem|problems}",
+        de="Prozessdefinition geprüft → {problems:Problem|Probleme}",
     )
 
     @property

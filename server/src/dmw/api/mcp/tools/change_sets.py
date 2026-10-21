@@ -73,10 +73,13 @@ class ReadChangeSet(TypedTool[ReadChangeSetInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Read change set {change_set_id} → {state}, {units} of {total_units} review units",
+        en=(
+            "Read change set {change_set_id} → {state:status}, "
+            "{units} of {total_units:review unit|review units}"
+        ),
         de=(
-            "Änderungssatz {change_set_id} gelesen → {state}, {units} von "
-            "{total_units} Prüfeinheiten"
+            "Änderungssatz {change_set_id} gelesen → {state:status}, {units} von "
+            "{total_units:Prüfeinheit|Prüfeinheiten}"
         ),
     )
 
@@ -162,8 +165,8 @@ class ResubmitChangeSet(TypedTool[ResubmitInput]):
     )
     action: ClassVar[Action | None] = Action.PROPOSE_CHANGE
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Resubmitted change set {change_set_id} → {state}",
-        de="Änderungssatz {change_set_id} erneut eingereicht → {state}",
+        en="Resubmitted change set {change_set_id} → {state:status}",
+        de="Änderungssatz {change_set_id} erneut eingereicht → {state:status}",
     )
 
     @property

@@ -71,8 +71,8 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
     )
     action: ClassVar[Action | None] = Action.PROPOSE_CHANGE
     call_line: ClassVar[CallLine | None] = CallLine(
-        en='Proposed change set "{title}" → {items} items',
-        de="Änderungssatz „{title}“ vorgeschlagen → {items} Elemente",
+        en='Proposed change set "{title}" → {items:item|items}',
+        de="Änderungssatz „{title}“ vorgeschlagen → {items:Element|Elemente}",
     )
 
     @property
@@ -196,8 +196,8 @@ class RunChecks(TypedTool[RunChecksInput]):
     )
     action: ClassVar[Action | None] = Action.PROPOSE_CHANGE
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Ran the checks → {status}",
-        de="Prüfungen ausgeführt → {status}",
+        en="Ran the checks → {status:status}",
+        de="Prüfungen ausgeführt → {status:status}",
     )
 
     @property
@@ -356,8 +356,11 @@ class SubmitInstanceData(TypedTool[SubmitInstanceDataInput]):
     )
     action: ClassVar[Action | None] = None
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Submitted instance data → {accepted} statements accepted, {triples} triples",
-        de="Instanzdaten eingereicht → {accepted} Aussagen angenommen, {triples} Tripel",
+        en=(
+            "Submitted instance data → {accepted:statement|statements} accepted, "
+            "{triples:triple|triples}"
+        ),
+        de="Instanzdaten eingereicht → {accepted:Aussage|Aussagen} angenommen, {triples} Tripel",
     )
 
     @property

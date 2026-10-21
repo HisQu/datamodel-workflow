@@ -23,7 +23,7 @@ from dmw.threads.connector_hub.protocol.tool_turns import (
     ToolValue,
 )
 from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnOutcome, TurnUsage
-from dmw.threads.domain.turn_entries import RecordedProblem
+from dmw.threads.domain.turn_entries import RecordedProblem, ToolCallLine
 from dmw.threads.domain.values import (
     CollectionVersionRefText,
     ConnectorIdText,
@@ -153,5 +153,7 @@ class ToolTurnFinishedPayload(ThreadsModel):
     started_at: str | None
     finished_at: str | None
     reported_by: Literal["connector", "server"]
+    summary: ToolCallLine | None = None
+    """The built-in tool's own line, in each UI language; old recordings may omit it."""
     input_files: dict[KeyName, ToolInputFile] = Field(default_factory=dict)
     """Per `workspace_file` input, the file the connector read for it."""

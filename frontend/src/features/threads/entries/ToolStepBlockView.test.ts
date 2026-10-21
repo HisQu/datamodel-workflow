@@ -31,6 +31,16 @@ beforeEach(async () => {
 });
 
 describe("a tool step's block", () => {
+  it("shows a built-in tool's supplied line in the selected language", async () => {
+    const result = toolFinished(46, "t1", "completed", [45]);
+    const summary = { en: "Ran the checks → pass", de: "Prüfungen ausgeführt → bestanden" };
+    const finished = { ...result, payload: { ...result.payload, summary } };
+    const entries = [toolRequested(44, "t1"), checkOutput(45, "t1", ["pass"]), finished];
+    expect(text(render(entries))).toContain(summary.en);
+    await i18n.changeLanguage("de");
+    expect(text(render(entries))).toContain(summary.de);
+  });
+
   it("reads as the step's name, its checks' counts and the review link", () => {
     const markup = render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass", "pass", "pass"]), toolFinished(46, "t1", "completed", [45])]);
     expect(text(markup)).toContain("Run the checks");

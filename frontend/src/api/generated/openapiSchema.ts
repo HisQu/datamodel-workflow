@@ -11005,6 +11005,8 @@ export interface components {
              * @enum {string}
              */
             reported_by: "connector" | "server";
+            /** @description The built-in tool's own line, in each UI language; old recordings may omit it. */
+            summary?: components["schemas"]["ToolCallLine"] | null;
             /**
              * Input Files
              * @description Per `workspace_file` input, the file the connector read for it.

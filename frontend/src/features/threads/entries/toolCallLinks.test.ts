@@ -4,6 +4,17 @@ import { toolCall } from "./toolCallFixtures";
 import { toolCallLinks } from "./toolCallLinks";
 
 describe("generic recorded tool item links", () => {
+  it("links named item and document results without tool-name cases", () => {
+    const documentId = "11111111-1111-4111-8111-111111111111";
+    const version = "a".repeat(40);
+    const reference = `${documentId}@${version}`;
+    const { payload } = toolCall(1, { tool: "fictional-tool", result_summary: { name: "Harbour skill", reference, kind: "skill" } });
+    expect(toolCallLinks(payload, undefined)).toEqual([{ label: "Harbour skill", href: appPaths.item(reference) }]);
+    expect(toolCallLinks({ ...payload, result_summary: { name: "Harbour guide", reference: `${reference}#paragraph.1`, kind: "document" } }, undefined)).toEqual([
+      { label: "Harbour guide", href: appPaths.sourceDocument({ documentId, version }, "paragraph.1") },
+    ]);
+  });
+
   it("finds nested keys, deduplicates them and uses app routes", () => {
     const { payload } = toolCall(1, { arguments: { change_set_id: "fictional-change" }, result_summary: { nested: [{ change_set_id: "fictional-change", output_entry: 12, memory_id: "fictional-memory" }] } });
     expect(toolCallLinks(payload, "fictional-thread")).toEqual([

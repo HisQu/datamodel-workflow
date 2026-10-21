@@ -281,6 +281,14 @@ async def test_a_proposal_appears_in_reviews_and_the_check_step_reports_the_chec
         if isinstance(output, ToolValueOutput) and output.value_kind.value == "check_report"
     ]
     assert len(reports) == 1, "the built-in check step ran on the server"
+    check_results = [
+        entry.payload
+        for entry in await _entries(world, loaded)
+        if isinstance(entry.payload, ToolTurnFinishedPayload) and entry.payload.summary is not None
+    ]
+    assert len(check_results) == 1
+    _assert_check_line(check_results[0])
+
     report = reports[0].value
     assert isinstance(report, dict)
     assert report["change_set_id"] == change_sets[0].change_set_id
@@ -422,3 +430,9 @@ async def test_an_embedding_tool_over_an_api_is_refused_and_nothing_runs(world: 
     ]
     assert [problem.problem.code for problem in problems] == ["tool_runtime_unavailable"]
     assert problems[0].concerns.step_key == "embed"
+
+
+def _assert_check_line(payload: ToolTurnFinishedPayload) -> None:
+    assert payload.summary is not None
+    assert payload.summary.en.startswith("Ran the checks → ")
+    assert payload.summary.de.startswith("Prüfungen ausgeführt → ")

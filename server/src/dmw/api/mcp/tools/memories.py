@@ -58,7 +58,7 @@ class SearchMemories(TypedTool[SearchMemoriesInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en='Searched memories for "{query}" → {hits} matches',
+        en='Searched memories for "{query}" → {hits:match|matches}',
         de="Erinnerungen nach „{query}“ durchsucht → {hits} Treffer",
     )
 
@@ -127,8 +127,8 @@ class ReadMemories(TypedTool[ReadMemoriesInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Read memories → {memories} memories",
-        de="Erinnerungen gelesen → {memories} Erinnerungen",
+        en="Read memories → {memories:memory|memories}",
+        de="Erinnerungen gelesen → {memories:Erinnerung|Erinnerungen}",
     )
 
     @property
@@ -206,8 +206,8 @@ class SaveMemory(TypedTool[SaveMemoryInput]):
     )
     action: ClassVar[Action | None] = Action.COMMENT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en="Saved a memory → {state}",
-        de="Erinnerung gespeichert → {state}",
+        en="Saved a memory → {state:status}",
+        de="Erinnerung gespeichert → {state:status}",
     )
 
     @override
@@ -218,8 +218,8 @@ class SaveMemory(TypedTool[SaveMemoryInput]):
         if arguments.get("scope") == "project" and arguments.get("title"):
             return fill_call_line(
                 CallLine(
-                    en='Saved memory "{title}" → {state}',
-                    de="Erinnerung „{title}“ gespeichert → {state}",
+                    en='Saved memory "{title}" → {state:status}',
+                    de="Erinnerung „{title}“ gespeichert → {state:status}",
                 ),
                 arguments,
                 result_summary,

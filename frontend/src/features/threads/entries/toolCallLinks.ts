@@ -1,5 +1,6 @@
 import type { ToolCallPayload } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../app/appPaths";
+import { parseContentAddress } from "../../../shared/references/contentReferences";
 
 export interface ToolCallLink { readonly label: string; readonly href: string }
 
@@ -8,6 +9,11 @@ export function toolCallLinks(payload: ToolCallPayload, threadId: string | undef
   const links = new Map<string, ToolCallLink>();
   function visit(value: unknown): void {
     if (value === null || typeof value !== "object") return;
+    if ("reference" in value && typeof value.reference === "string" && "name" in value && typeof value.name === "string" && "kind" in value && typeof value.kind === "string") {
+      const address = value.kind === "document" ? parseContentAddress(value.reference) : null;
+      const href = address === null ? appPaths.item(value.reference) : appPaths.sourceDocument(address.document, address.segmentPath);
+      links.set(href + value.name, { label: value.name, href });
+    }
     for (const [key, child] of Object.entries(value)) {
       let link: ToolCallLink | null = null;
       if (key === "change_set_id" && typeof child === "string") link = { label: child, href: appPaths.review(child) };

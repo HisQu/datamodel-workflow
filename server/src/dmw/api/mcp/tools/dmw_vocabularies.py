@@ -81,8 +81,8 @@ class SearchDmwVocabulary(TypedTool[SearchDmwVocabularyInput]):
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
-        en='Searched DMW vocabularies for "{query}" → {matches} matches, {cards} cards',
-        de="DMW-Vokabulare nach „{query}“ durchsucht → {matches} Treffer, {cards} Karten",
+        en='Searched DMW vocabularies for "{query}" → {matches:match|matches}, {cards:card|cards}',
+        de="DMW-Vokabulare nach „{query}“ durchsucht → {matches} Treffer, {cards:Karte|Karten}",
     )
 
     @property

@@ -1484,6 +1484,10 @@ export interface ToolTurnFinishedPayload {
   started_at: StartedAt2;
   finished_at: FinishedAt1;
   reported_by: ReportedBy1;
+  /**
+   * The built-in tool's own line, in each UI language; old recordings may omit it.
+   */
+  summary?: ToolCallLine | null;
   input_files?: InputFiles;
 }
 export interface ToolRuntimeUsed {
