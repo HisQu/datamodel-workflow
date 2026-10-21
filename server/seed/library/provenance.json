@@ -71,20 +71,20 @@
     },
     "01a15806-d722-75c5-a78e-28aded45cfe9": {
       "exported_from": {
-        "model_version": "474e41b231b48811f6ca153d00ada5868e206645",
+        "model_version": "6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
         "project": "DMW library"
       },
       "file": "items/prompts/propose-the-model-change.md",
-      "introduced_in": "01a15b1f-245a-7012-9d72-49dfecaf48c7@1bf8ec98645b1fba0ab36cc390f7eb29bb028c72",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
       "kind": "prompt",
       "made_by": {
-        "change_set_id": "01a15b1f-589c-718d-9be7-870d43009579",
+        "change_set_id": "01a15bc6-b292-759a-81e2-ee87ba188313",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "Propose the model change",
-      "reference": "01a15806-d722-75c5-a78e-28aded45cfe9@817afea76956f738e056721794ab2e2d26778000"
+      "reference": "01a15806-d722-75c5-a78e-28aded45cfe9@1c4ac3b98a5613ff5d19a3d4518a9facc368ab3a"
     },
     "01a15806-d722-75c5-a78e-28aec30ac3ed": {
       "exported_from": {
@@ -207,20 +207,20 @@
     },
     "01a15806-d722-75c5-a78e-28b5c3d2a8e7": {
       "exported_from": {
-        "model_version": "474e41b231b48811f6ca153d00ada5868e206645",
+        "model_version": "6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
         "project": "DMW library"
       },
       "file": "items/steps/propose-the-model-change.json",
-      "introduced_in": "01a15b1f-245a-7012-9d72-49dfecaf48c7@1bf8ec98645b1fba0ab36cc390f7eb29bb028c72",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
       "kind": "step",
       "made_by": {
-        "change_set_id": "01a15b1f-589c-718d-9be7-870d43009579",
+        "change_set_id": "01a15bc6-b292-759a-81e2-ee87ba188313",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "Propose the model change",
-      "reference": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@cfbd587861c52ee99ec504021233146a4d40575d"
+      "reference": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@5318222c84d7db5876f12388fbeec99ae334b5e4"
     },
     "01a15806-d722-75c5-a78e-28b6426228b0": {
       "exported_from": {
@@ -292,20 +292,20 @@
     },
     "01a15806-d722-75c5-a78e-28ba8305c95a": {
       "exported_from": {
-        "model_version": "474e41b231b48811f6ca153d00ada5868e206645",
+        "model_version": "6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
         "project": "DMW library"
       },
       "file": "items/workflows/modelling-mode-annotate-and-model.json",
-      "introduced_in": "01a15b1f-245a-7012-9d72-49dfecaf48c7@1bf8ec98645b1fba0ab36cc390f7eb29bb028c72",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
       "kind": "workflow",
       "made_by": {
-        "change_set_id": "01a15b1f-589c-718d-9be7-870d43009579",
+        "change_set_id": "01a15bc6-b292-759a-81e2-ee87ba188313",
         "origin_entries": [],
         "thread": null,
         "workflow": null
       },
       "name": "Modelling mode: annotate and model",
-      "reference": "01a15806-d722-75c5-a78e-28ba8305c95a@928b486257c54ad63d3b49e053198ba7b3bb66cf"
+      "reference": "01a15806-d722-75c5-a78e-28ba8305c95a@6da9b3b806760dc530260ea4314bdbb75a0d8a76"
     },
     "01a15806-d722-75c5-a78e-28bb2699dcbe": {
       "exported_from": {
@@ -833,6 +833,159 @@
       },
       "name": "DMW library bindings",
       "reference": "01a159cd-064c-7528-8e57-b566652ff468@91aff8ea8fd8470d4691715855311124f357c14f"
+    },
+    "01a159ea-48b7-716d-9e8f-6f6cea96c77e": {
+      "exported_from": {
+        "model_version": "6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+        "project": "DMW library"
+      },
+      "file": "items/tools/embed-units.py",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+      "kind": "tool",
+      "made_by": {
+        "change_set_id": "01a15bc6-b292-759a-81e2-ee87ba188313",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "embed_units",
+      "reference": "01a159ea-48b7-716d-9e8f-6f6cea96c77e@f5512dc851587db00a54f223295fdceff121e5f5"
+    },
+    "01a159ea-48b7-716d-9e8f-6f6d38bc98d0": {
+      "exported_from": {
+        "model_version": "6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+        "project": "DMW library"
+      },
+      "file": "items/tools/vector-query.py",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+      "kind": "tool",
+      "made_by": {
+        "change_set_id": "01a15bc6-b292-759a-81e2-ee87ba188313",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "vector_query",
+      "reference": "01a159ea-48b7-716d-9e8f-6f6d38bc98d0@872e3e2878b6d3a2a1f76a0e330aece5d4efc795"
+    },
+    "01a159ea-48b7-716d-9e8f-6f6e2c5dd0fb": {
+      "exported_from": {
+        "model_version": "6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+        "project": "DMW library"
+      },
+      "file": "items/tools/lexical-match.py",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+      "kind": "tool",
+      "made_by": {
+        "change_set_id": "01a15bc6-b292-759a-81e2-ee87ba188313",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "lexical_match",
+      "reference": "01a159ea-48b7-716d-9e8f-6f6e2c5dd0fb@741314e57fb840c329c7649a51278b60b0af22e1"
+    },
+    "01a159ea-48b7-716d-9e8f-6f6fca061c6c": {
+      "exported_from": {
+        "model_version": "6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+        "project": "DMW library"
+      },
+      "file": "items/tools/merge-rankings.py",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+      "kind": "tool",
+      "made_by": {
+        "change_set_id": "01a15bc6-b292-759a-81e2-ee87ba188313",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "merge_rankings",
+      "reference": "01a159ea-48b7-716d-9e8f-6f6fca061c6c@098cb47bc15737a316c62355018fcac7e1ba54b9"
+    },
+    "01a159eb-8993-7613-8dc1-43f47b24ee72": {
+      "exported_from": {
+        "model_version": "6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+        "project": "DMW library"
+      },
+      "file": "items/steps/embed-the-candidate-examples.json",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a15bc6-b292-759a-81e2-ee87ba188313",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Embed the candidate examples",
+      "reference": "01a159eb-8993-7613-8dc1-43f47b24ee72@1846baf6142aa44a6ed05edbc36dac156120928e"
+    },
+    "01a159eb-8994-7769-a179-33f5440e22ef": {
+      "exported_from": {
+        "model_version": "6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+        "project": "DMW library"
+      },
+      "file": "items/steps/rank-the-examples-by-vector-similarity.json",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a15bc6-b292-759a-81e2-ee87ba188313",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Rank the examples by vector similarity",
+      "reference": "01a159eb-8994-7769-a179-33f5440e22ef@ae6e0ba24616ae7316c2619baa789278cf559ad0"
+    },
+    "01a159eb-8994-7769-a179-33f6e7b0825e": {
+      "exported_from": {
+        "model_version": "6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+        "project": "DMW library"
+      },
+      "file": "items/steps/rank-the-examples-by-lexical-similarity.json",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a15bc6-b292-759a-81e2-ee87ba188313",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Rank the examples by lexical similarity",
+      "reference": "01a159eb-8994-7769-a179-33f6e7b0825e@8b4809ab973e217088c82be4b4aa6486b6fec2ec"
+    },
+    "01a159eb-8994-7769-a179-33f728aa8704": {
+      "exported_from": {
+        "model_version": "6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+        "project": "DMW library"
+      },
+      "file": "items/steps/fuse-the-example-rankings.json",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+      "kind": "step",
+      "made_by": {
+        "change_set_id": "01a15bc6-b292-759a-81e2-ee87ba188313",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Fuse the example rankings",
+      "reference": "01a159eb-8994-7769-a179-33f728aa8704@e481ec46919ee3b36a9f69ddb9bc1538a4d7d6d2"
+    },
+    "01a159eb-e1b1-76d3-b59a-d054324eba18": {
+      "exported_from": {
+        "model_version": "6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+        "project": "DMW library"
+      },
+      "file": "items/workflows/select-similar-examples.json",
+      "introduced_in": "01a15bbb-f42d-7349-aaed-ed4190e03833@6afa612231a9aecfd43253fb06d6beda8f1d7d9e",
+      "kind": "workflow",
+      "made_by": {
+        "change_set_id": "01a15bc6-b292-759a-81e2-ee87ba188313",
+        "origin_entries": [],
+        "thread": null,
+        "workflow": null
+      },
+      "name": "Select similar examples",
+      "reference": "01a159eb-e1b1-76d3-b59a-d054324eba18@4bcdfbb080bbcf32afb506d89df8d0696a3eb10b"
     },
     "01a15a5d-dedb-72da-86b8-d01cdeab41f2": {
       "exported_from": {

@@ -29,6 +29,12 @@ May be empty.
 
 {review_comment}
 
+## Similar examples
+
+Use these as modelling examples; their facts are not evidence about this entry.
+
+{examples}
+
 ## Competency questions the model should answer
 
 {questions}

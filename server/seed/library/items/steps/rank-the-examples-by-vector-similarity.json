@@ -1,0 +1,38 @@
+{
+  "description": "Rank candidate raw texts against the raw subject and exclude exact matches.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "index": {
+      "accepts": [
+        "derived"
+      ],
+      "required": true
+    }
+  },
+  "inputs": {
+    "index": {
+      "input": "index",
+      "source": "input"
+    },
+    "query": {
+      "selector": {
+        "kind": "subject_text",
+        "render": "numbered_segments",
+        "scope": "document",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a159eb-8994-7769-a179-33f5440e22ef",
+  "kind": "tool",
+  "limits": null,
+  "name": "Rank the examples by vector similarity",
+  "parameters": {
+    "depth": 100,
+    "exclude_exact": true
+  },
+  "propose": null,
+  "requirements": [],
+  "tool": "01a159ea-48b7-716d-9e8f-6f6d38bc98d0@872e3e2878b6d3a2a1f76a0e330aece5d4efc795"
+}

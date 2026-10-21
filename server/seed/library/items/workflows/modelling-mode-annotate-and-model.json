@@ -1,6 +1,6 @@
 {
   "derived_from": null,
-  "description": "Develop the data model from one entry: annotate it, review the annotations, find term candidates, propose the model change, and run the checks.",
+  "description": "Develop the data model from one entry: annotate it, review the annotations, find term candidates, select similar examples, propose the model change, and run the checks.",
   "exports": {},
   "format": "dmw-workflow/2",
   "item_id": "01a15806-d722-75c5-a78e-28ba8305c95a",
@@ -48,6 +48,11 @@
       "step": "01a158e5-0777-7672-b51f-9bf8131510f3@0e4189176d9fef4329b544a9bf4801952b762aab"
     },
     {
+      "key": "similar_examples",
+      "role": "input",
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@4bcdfbb080bbcf32afb506d89df8d0696a3eb10b"
+    },
+    {
       "input_bindings": {
         "annotations": {
           "from_step": "review_annotations",
@@ -60,12 +65,16 @@
         "review_comment": {
           "from_step": "review_annotations",
           "part": "comment"
+        },
+        "similar": {
+          "from_step": "similar_examples",
+          "part": "examples"
         }
       },
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@cfbd587861c52ee99ec504021233146a4d40575d"
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@5318222c84d7db5876f12388fbeec99ae334b5e4"
     },
     {
       "input_bindings": {

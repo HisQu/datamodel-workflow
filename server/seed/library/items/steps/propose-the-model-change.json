@@ -4,6 +4,7 @@
     "parameters": {
       "maximum_input_tokens": 60000,
       "reduce_in_order": [
+        "examples",
         "questions"
       ]
     },
@@ -27,6 +28,12 @@
     "review_comment": {
       "accepts": [
         "text"
+      ],
+      "required": false
+    },
+    "similar": {
+      "accepts": [
+        "item_refs"
       ],
       "required": false
     }
@@ -76,6 +83,19 @@
       },
       "source": "selector"
     },
+    "examples": {
+      "selector": {
+        "examples": {
+          "input": "similar",
+          "source": "ranking"
+        },
+        "include_notes": true,
+        "kind": "few_shot_examples",
+        "maximum_examples": 3,
+        "version": 1
+      },
+      "source": "selector"
+    },
     "questions": {
       "selector": {
         "include_sparql": false,
@@ -90,7 +110,7 @@
       "source": "input"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@817afea76956f738e056721794ab2e2d26778000",
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@1c4ac3b98a5613ff5d19a3d4518a9facc368ab3a",
   "requirements": [
     {
       "capability": "text",

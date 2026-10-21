@@ -1,0 +1,30 @@
+{
+  "description": "Build an index of tagged raw example texts for similarity retrieval.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {
+    "units": {
+      "selector": {
+        "examples": {
+          "source": "tags",
+          "tags": [
+            "modelling"
+          ]
+        },
+        "include_notes": false,
+        "kind": "few_shot_examples",
+        "maximum_examples": 20,
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a159eb-8993-7613-8dc1-43f47b24ee72",
+  "kind": "tool",
+  "limits": null,
+  "name": "Embed the candidate examples",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a159ea-48b7-716d-9e8f-6f6cea96c77e@f5512dc851587db00a54f223295fdceff121e5f5"
+}

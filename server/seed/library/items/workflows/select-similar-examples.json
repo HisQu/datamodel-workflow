@@ -1,0 +1,60 @@
+{
+  "derived_from": null,
+  "description": "Rank tagged raw examples by dense and lexical similarity, exclude exact subject matches, and export fused references.",
+  "exports": {
+    "examples": {
+      "from_step": "fuse",
+      "part": "ranking"
+    }
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a159eb-e1b1-76d3-b59a-d054324eba18",
+  "name": "Select similar examples",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "embed",
+      "role": "input",
+      "start": "automatic",
+      "step": "01a159eb-8993-7613-8dc1-43f47b24ee72@1846baf6142aa44a6ed05edbc36dac156120928e"
+    },
+    {
+      "input_bindings": {
+        "index": {
+          "from_step": "embed",
+          "part": "index"
+        }
+      },
+      "key": "dense",
+      "role": "input",
+      "start": "automatic",
+      "step": "01a159eb-8994-7769-a179-33f5440e22ef@ae6e0ba24616ae7316c2619baa789278cf559ad0"
+    },
+    {
+      "input_bindings": {},
+      "key": "lexical",
+      "role": "input",
+      "start": "automatic",
+      "step": "01a159eb-8994-7769-a179-33f6e7b0825e@8b4809ab973e217088c82be4b4aa6486b6fec2ec"
+    },
+    {
+      "input_bindings": {
+        "dense": {
+          "from_step": "dense",
+          "part": "ranking"
+        },
+        "lexical": {
+          "from_step": "lexical",
+          "part": "ranking"
+        }
+      },
+      "key": "fuse",
+      "role": "input",
+      "start": "automatic",
+      "step": "01a159eb-8994-7769-a179-33f728aa8704@e481ec46919ee3b36a9f69ddb9bc1538a4d7d6d2"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

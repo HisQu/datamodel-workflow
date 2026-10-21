@@ -169,3 +169,12 @@ answer each with yes or no.
 | l | Run the demo on a small sample of real RG regests (public historical data) instead of fictional ones? | seed |
 
 Until answered, the build follows the verdicts above and uses fictional data (AGENTS.md).
+
+## As built (v1 parity, 2026-10-21)
+
+Built provisionally, awaiting acceptance, as reviewed library items
+([v1-parity.md](../demo/rg/v1-parity.md) has the details and the evidence).
+
+| Seeded process | State | Differs from the table above |
+|---|---|---|
+| `select_few_shot_examples` ("Select similar examples") | in the library, from the RG campaign | no abbreviation expansion (Johannes: raw text, multilingual MPNet, fused with BM25 by RRF `k = 60`); `embed`, `dense`, `lexical`, `fuse` |

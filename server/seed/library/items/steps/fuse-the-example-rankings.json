@@ -1,0 +1,40 @@
+{
+  "description": "Combine dense and lexical example rankings with equal-weight reciprocal rank fusion.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "dense": {
+      "accepts": [
+        "item_refs"
+      ],
+      "required": true
+    },
+    "lexical": {
+      "accepts": [
+        "item_refs"
+      ],
+      "required": true
+    }
+  },
+  "inputs": {
+    "first": {
+      "input": "dense",
+      "source": "input"
+    },
+    "second": {
+      "input": "lexical",
+      "source": "input"
+    }
+  },
+  "item_id": "01a159eb-8994-7769-a179-33f728aa8704",
+  "kind": "tool",
+  "limits": null,
+  "name": "Fuse the example rankings",
+  "parameters": {
+    "depth": 100,
+    "k": 60,
+    "maximum_results": 100
+  },
+  "propose": null,
+  "requirements": [],
+  "tool": "01a159ea-48b7-716d-9e8f-6f6fca061c6c@098cb47bc15737a316c62355018fcac7e1ba54b9"
+}
