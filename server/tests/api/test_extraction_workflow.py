@@ -126,7 +126,7 @@ def _prepare(socket: WebSocketTestSession, start: dict[str, JsonValue]) -> None:
     receive_until(socket, "turn.finished.ack")
 
 
-def _library_thread(world: ApiWorld, *, acknowledge_unused_roles: bool = True) -> None:
+def _library_thread(world: ApiWorld) -> None:
     client = world.client
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
@@ -195,6 +195,7 @@ def _library_thread(world: ApiWorld, *, acknowledge_unused_roles: bool = True) -
                     "module": "project",
                     "libraries": {str(library.project_id): str(library_version)},
                     "roles": roles,
+                    "workflows": [WORKFLOW],
                 },
             },
         }
@@ -209,35 +210,9 @@ def _library_thread(world: ApiWorld, *, acknowledge_unused_roles: bool = True) -
     )
     change_set_id = str(at(view, "change_set", "change_set_id"))
     review = api.review(change_set_id)
-    if not acknowledge_unused_roles:
-        assert not review.open_findings.needs_acknowledgement, review.open_findings
-        api.merge(change_set_id, review.review.head, "Reviewed fictional model and bindings.")
-    else:
-        checked = _ok(
-            client.get(f"/api/content/change-sets/{change_set_id}", headers=world.headers)
-        )
-        process_checks = each(checked, "checks", "process", "results")
-        (unbound,) = [check for check in process_checks if at(check, "status") == "fail"]
-        assert WORKFLOW not in str(each(unbound, "findings"))
-        # PCQ-5 also checks unused workflows from the pinned library. A minimal extraction
-        # project does not bind their roles. Acknowledge that known seed-check defect only.
-        (failed,) = review.open_findings.failing_check_ids
-        assert failed.startswith("01a158ff-b22d-7758-b3a3-0caf8b575066@")
-        assert not review.open_findings.not_runnable_check_ids
-        assert review.open_findings.conflict_finding_count == 0
-        review_body = _ok(
-            client.get(f"/api/content/change-sets/{change_set_id}/review", headers=world.headers)
-        )
-        api.merge(
-            change_set_id,
-            review.review.head,
-            "Reviewed fictional model and bindings.",
-            acknowledgement={
-                "check_run_id": str(at(review_body, "review", "checks", "check_run_id")),
-                "conflict_check_id": str(at(review_body, "conflict_check", "conflict_check_id")),
-                "note": "PCQ-5 checks unused library workflows; this project runs extraction only.",
-            },
-        )
+    # PCQ-5 checks only the project's own Workflows and those its bindings name.
+    assert not review.open_findings.needs_acknowledgement, review.open_findings
+    api.merge(change_set_id, review.review.head, "Reviewed fictional model and bindings.")
     content = _ok(client.get(f"/api/projects/{world.project_id}/content", headers=world.headers))
     bindings = world.thread_body["bindings"]
     assert isinstance(bindings, dict)
@@ -389,16 +364,3 @@ def test_library_extraction_records_a_review_with_stable_individuals(api_world: 
         assert at(finished, "workflow_progress", "review_extraction") == "done"
         assert at(finished, "workflow_progress", "assistant") == "due"
         assert finished["open_turn"] is None
-
-
-@pytest.mark.skip(
-    reason=(
-        "PCQ-5 requires roles of unused pinned library workflows. "
-        "The extraction run acknowledges that finding; "
-        "a clean minimal-project merge is unreachable."
-    )
-)
-def test_minimal_extraction_project_merges_without_unrelated_role_findings(
-    api_world: ApiWorld,
-) -> None:
-    _library_thread(api_world, acknowledge_unused_roles=False)

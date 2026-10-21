@@ -900,7 +900,7 @@ data through MCP. Human confirmation records a second proposed extraction. Its
 The extraction turn cannot call `propose_change_set` and refuses a model-term declaration.
 The assistant stays due until requested; this test does not run that assistant.
 
-**Defect: PCQ-5 checks unused library Workflows.** The library question
+**Defect: PCQ-5 checks unused library Workflows** (resolved 2026-10-21, provisional: bindings may name the library Workflows a project runs, `workflows`, written as `dmwp:runsWorkflow`; PCQ-5 checks only those and the project's own Workflows; the test below now merges cleanly). The library question
 `01a158ff-b22d-7758-b3a3-0caf8b575066` (`pcq-5-unbound-roles.json`) starts with any
 `dmwp:Project` and any `dmwp:Workflow` in the process graph. It never joins the Workflow
 to the project's selected roots. A project pinning the library therefore gets missing-role

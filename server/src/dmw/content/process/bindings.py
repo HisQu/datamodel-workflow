@@ -5,7 +5,8 @@ An `artifact` of schema `dmw-bindings/1` (`application/json`), at most one per p
 
     {"module": "project",
      "libraries": {"<library project id>": "<content collection id>@<commit>"},
-     "roles": {"corpus_description": "<item id>", "label_list": "<item id>"}}
+     "roles": {"corpus_description": "<item id>", "label_list": "<item id>"},
+     "workflows": ["<library Workflow item id>"]}
 
 - `module` says what the project is: a `project` runs library items with its own data; a
   `library` holds generic items that read data only by role (PS-4) and that other
@@ -14,6 +15,9 @@ An `artifact` of schema `dmw-bindings/1` (`application/json`), at most one per p
   version IRI. A library bump is a reviewed edit of this map.
 - `roles` floats: a `{"role": …}` selector resolves to the bound item's version at the
   Thread's content version, as `{"item": …}` would.
+- `workflows` names the library Workflows the project runs (optional). PCQ-5 checks the
+  roles of these and of the project's own Workflows, not of every library Workflow
+  (built provisionally 2026-10-21, awaiting acceptance).
 
 Pure: the model and the rules on its values. Whether a pin or a target exists is checked
 where the repository is read (`definition_checks.py`, `services/project_libraries.py`).
@@ -54,6 +58,8 @@ class ProjectBindings(DefinitionModel):
         default_factory=dict, max_length=MAXIMUM_LIBRARIES
     )
     roles: dict[RoleName, ItemIdText] = Field(default_factory=dict, max_length=MAXIMUM_ROLES)
+    workflows: tuple[ItemIdText, ...] = Field(default=(), max_length=MAXIMUM_ROLES)
+    """The library Workflows the project runs, whose roles it must bind (PCQ-5)."""
 
     @property
     def library_versions(self) -> Mapping[ProjectId, CollectionVersionRef]:

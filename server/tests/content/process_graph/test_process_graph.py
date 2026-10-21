@@ -173,7 +173,9 @@ def _seed_workflow(seed: list[ProcessItemVersion]) -> ProcessItemVersion:
     return next(version for version in seed if version.kind is ProjectItemKind.WORKFLOW)
 
 
-def _bindings(module: ModuleKind, *, roles: dict[str, str], pins: bool) -> ProcessItemVersion:
+def _bindings(
+    module: ModuleKind, *, roles: dict[str, str], pins: bool, workflows: tuple[str, ...] = ()
+) -> ProcessItemVersion:
     content = ArtifactContent.model_validate(
         {
             "kind": "artifact",
@@ -186,6 +188,7 @@ def _bindings(module: ModuleKind, *, roles: dict[str, str], pins: bool) -> Proce
                 "module": module.value,
                 "libraries": {str(LIBRARY): str(LIBRARY_VERSION)} if pins else {},
                 "roles": dict(roles),
+                "workflows": list(workflows),
             },
         }
     )
@@ -258,10 +261,21 @@ def _with_library() -> bytes:
     """The seed, fictional versions, and a project's bindings pinning a library."""
     seed = _seed_versions()
     guideline = next(version for version in seed if version.kind is ProjectItemKind.ARTIFACT)
+    workflow = next(version for version in seed if version.kind is ProjectItemKind.WORKFLOW)
     bindings = _bindings(
-        ModuleKind.PROJECT, roles={"guideline": str(guideline.reference.item_id)}, pins=True
+        ModuleKind.PROJECT,
+        roles={"guideline": str(guideline.reference.item_id)},
+        pins=True,
+        workflows=(str(workflow.reference.item_id),),
     )
     return _graph([*seed, *_fictional_versions(), bindings], (_library(),))
+
+
+def test_bindings_name_the_library_workflows_a_project_runs() -> None:
+    workflow = next(v for v in _seed_versions() if v.kind is ProjectItemKind.WORKFLOW)
+    text = _with_library().decode()
+    named = IRIS.item(workflow.reference.item_id).value
+    assert f"<{DMWP.term('runsWorkflow').value}> <{named}> ." in text
 
 
 def test_the_graph_of_the_seed_is_deterministic_and_has_no_blank_nodes() -> None:

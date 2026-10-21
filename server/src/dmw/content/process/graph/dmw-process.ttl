@@ -157,6 +157,10 @@ dmwp:bindsRole a owl:ObjectProperty ;
     rdfs:domain dmwp:Binding ;
     rdfs:range dmwp:Role .
 
+dmwp:runsWorkflow a owl:ObjectProperty ;
+    rdfs:domain dmwp:Bindings ;
+    rdfs:comment "A library Workflow (the item) a project's bindings say it runs; PCQ-5 checks that its roles are bound." .
+
 dmwp:selectorKind a owl:DatatypeProperty ; rdfs:domain dmwp:Binding ; rdfs:range xsd:string .
 dmwp:selectorVersion a owl:DatatypeProperty ; rdfs:domain dmwp:Binding ; rdfs:range xsd:integer .
 

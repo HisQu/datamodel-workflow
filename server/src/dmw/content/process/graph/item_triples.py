@@ -472,6 +472,8 @@ def _project_bindings(
         triples.add(binding, DMWP.term("selectorVersion"), Literal("1", XSD_INTEGER))
         triples.add(binding, DMWP.term("bindsRole"), _role(triples, name, iris))
         triples.add(binding, DMWP.term("bindsItem"), iris.item(ItemId.parse(target)))
+    for workflow in sorted(set(bindings.workflows)):
+        triples.add(subject, DMWP.term("runsWorkflow"), iris.item(ItemId.parse(workflow)))
 
 
 def _tool(triples: _Triples, subject: Iri, tool: ToolContent) -> None:
