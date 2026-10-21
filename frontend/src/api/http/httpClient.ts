@@ -1,5 +1,5 @@
 import { isProblemWithCode, UiErrorException } from "../../errors/uiError";
-import { apiUrl } from "./apiConfiguration";
+import { apiUrl, resolverUrl } from "./apiConfiguration";
 import { JsonContractError } from "./jsonDecoding";
 import { PROBLEM_JSON_MEDIA_TYPE } from "./problemDetails";
 import { uiErrorFromFailedResponse } from "./problemResponses";
@@ -14,6 +14,9 @@ export type RequestBody =
 
 export interface ApiRequest {
   readonly method: HttpMethod;
+  readonly accept?: string;
+  /** Resolver paths live beside the API on the same server. */
+  readonly resolver?: boolean;
   /** A path of the DMW API, such as `/health/ready`, with its query if any. */
   readonly path: `/${string}`;
   readonly body?: RequestBody;
@@ -90,13 +93,18 @@ export async function requestWithoutContent(request: ApiRequest): Promise<void> 
   await send(request);
 }
 
+/** Read a downloadable representation through the same session and error handling. */
+export async function requestBlob(request: ApiRequest): Promise<Blob> {
+  return (await send(request)).blob();
+}
+
 export function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
 }
 
 /** Send the request with the session's CSRF header; reject unless the answer is a success. */
 async function send(request: ApiRequest): Promise<Response> {
-  const headers = new Headers({ Accept: ACCEPTED_MEDIA_TYPES });
+  const headers = new Headers({ Accept: request.accept ?? ACCEPTED_MEDIA_TYPES });
   const csrfHeader = csrfHeaderForRequest(request.method);
   if (csrfHeader !== null) {
     headers.set(...csrfHeader);
@@ -112,7 +120,7 @@ async function send(request: ApiRequest): Promise<Response> {
 
   let response: Response;
   try {
-    response = await fetch(apiUrl(request.path), {
+    response = await fetch(request.resolver === true ? resolverUrl(request.path) : apiUrl(request.path), {
       method: request.method,
       headers,
       body,

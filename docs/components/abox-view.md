@@ -343,3 +343,12 @@ gets `few_shot_examples@2` next to its answer.
 
 None. Daniel's viewer and quote chips (issue #115) are design evidence; no code is
 carried. The core ontology's interpretation criteria are referenced, not copied.
+
+## As built (2026-10-21)
+
+One instance-data extraction has an overview grouped by individual, class badges,
+statement and individual counts, and a source tab. Selecting a statement opens its
+evidence in the pinned document. All evidence is highlighted; uncovered text stays
+unhighlighted. Technical details show the complete N-Triples and offer N-Quads from
+the existing extraction IRI resolver. No view-profile artifact is used yet.
+Per-vita review comes with W-15 E-6.

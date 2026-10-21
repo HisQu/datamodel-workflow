@@ -1,11 +1,22 @@
 {
+  "abox": {
+    "counts": "{{statements}} Aussagen · {{individuals}} Individuen",
+    "coverageHint": "Markierte Passagen belegen Aussagen. Für unmarkierten Text sind keine Belege erfasst.",
+    "download": "N-Quads herunterladen",
+    "overview": "Übersicht",
+    "source": "Quelle",
+    "sourceUnavailable": "Diese Dokumentreferenz ist nicht verfügbar.",
+    "technical": "Technische Details",
+    "title": "Instanzdaten"
+  },
   "curation": {
     "accept": "In die Wissensdaten übernehmen",
     "by": "von {{name}}, {{time}}",
     "comment": "Kommentar (zum Ablehnen nötig)",
     "kinds": {
       "accept": "Angenommen",
-      "reject": "Abgelehnt"
+      "reject": "Abgelehnt",
+      "supersede": "Abgel?st"
     },
     "none": "Noch keine Entscheidung: Dieses Ergebnis ist ein Vorschlag.",
     "notCurator": "Über dieses Ergebnis entscheidet eine Kuratorin oder ein Kurator seiner Labelliste.",
@@ -141,6 +152,19 @@
   "states": {
     "accepted": "Angenommen",
     "proposed": "Vorgeschlagen",
-    "rejected": "Abgelehnt"
+    "rejected": "Abgelehnt",
+    "superseded": "Abgel?st"
+  },
+  "lineage": {
+    "workingState": "Arbeitsstand von {{name}}",
+    "newer": "Es gibt einen neueren Vorschlag (von {{name}}, {{time}})",
+    "pending": "Offener Vorschlag (von {{name}}, {{time}})",
+    "merge": "In die Wissensdaten des Projekts ?bernehmen",
+    "confirm": "Diese ?bernahme schlie?t {{count}} neuere Vorschl?ge. Fortfahren?",
+    "closed": "Geschlossene Vorschl?ge:",
+    "skipped": "Bereits entschieden; ?bersprungen: {{sources}}",
+    "notCurator": "Ein Kurator der Wissensdaten des Projekts entscheidet dar?ber.",
+    "inbox": "Wissensdaten",
+    "inboxEntry": "{{statements}} Aussagen ? von {{name}}, {{time}} ? {{newer}} neuere Vorschl?ge"
   }
 }

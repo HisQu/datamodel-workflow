@@ -24,3 +24,8 @@ function withoutTrailingSlash(baseUrl: string): string {
   const trimmed = baseUrl.trim();
   return trimmed.endsWith("/") ? trimmed.slice(0, -1) : trimmed;
 }
+
+/** Resolver routes sit beside /api on the configured server (ADR-0012). */
+export function resolverUrl(path: `/${string}`): string {
+  return `${API_BASE_URL.replace(/\/api$/, "")}${path}`;
+}

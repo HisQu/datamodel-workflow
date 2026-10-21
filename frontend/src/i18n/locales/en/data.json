@@ -1,11 +1,22 @@
 {
+  "abox": {
+    "counts": "{{statements}} statements · {{individuals}} individuals",
+    "coverageHint": "Highlighted passages support statements. Unhighlighted text has no recorded evidence.",
+    "download": "Download N-Quads",
+    "overview": "Overview",
+    "source": "Source",
+    "sourceUnavailable": "This document reference is unavailable.",
+    "technical": "Technical details",
+    "title": "Instance data"
+  },
   "curation": {
     "accept": "Accept into the knowledge data",
     "by": "by {{name}}, {{time}}",
     "comment": "Comment (needed to reject)",
     "kinds": {
       "accept": "Accepted",
-      "reject": "Rejected"
+      "reject": "Rejected",
+      "supersede": "Superseded"
     },
     "none": "No decision yet: this result is a proposal.",
     "notCurator": "A curator of this result's label list decides on it.",
@@ -141,6 +152,19 @@
   "states": {
     "accepted": "Accepted",
     "proposed": "Proposed",
-    "rejected": "Rejected"
+    "rejected": "Rejected",
+    "superseded": "Superseded"
+  },
+  "lineage": {
+    "workingState": "Working state of {{name}}",
+    "newer": "There is a newer proposal (by {{name}}, {{time}})",
+    "pending": "Pending proposal (by {{name}}, {{time}})",
+    "merge": "Merge into the project's knowledge data",
+    "confirm": "Merging this proposal will close {{count}} newer proposals. Continue?",
+    "closed": "Closed proposals:",
+    "skipped": "Already decided; skipped: {{sources}}",
+    "notCurator": "A curator of the project's knowledge data decides on it.",
+    "inbox": "Knowledge data",
+    "inboxEntry": "{{statements}} statements ? by {{name}}, {{time}} ? {{newer}} newer proposals"
   }
 }
