@@ -732,7 +732,7 @@
         "requirement": {
           "type": "string",
           "minLength": 1,
-          "default": "gta[anthropic,kisski] @ git+ssh://git@github.com/HisQu/GTA.git@cb830b4af1964a86db01bd96f684dfca466ae1dc",
+          "default": "gta[anthropic,kisski] @ git+ssh://git@github.com/HisQu/GTA.git@8844849ed7807a2411b704af8674fcc0135e4a29",
           "description": "The pinned GTA: its Git commit and the extras the four providers need (ADR-0020). Installing it needs SSH access to HisQu/GTA."
         },
         "exclude_newer": {

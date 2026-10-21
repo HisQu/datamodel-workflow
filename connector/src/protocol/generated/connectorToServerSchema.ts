@@ -1278,6 +1278,16 @@ export const connectorToServerSchema: object = {
       "title": "OfferedModel",
       "type": "object"
     },
+    "PayerKind": {
+      "description": "Whose key-use grant paid for a turn on a server key (ADR-0023).",
+      "enum": [
+        "own",
+        "host",
+        "pool"
+      ],
+      "title": "PayerKind",
+      "type": "string"
+    },
     "PlanEntry": {
       "properties": {
         "content": {
@@ -2709,6 +2719,38 @@ export const connectorToServerSchema: object = {
       "title": "UsageCost",
       "type": "object"
     },
+    "UsagePayer": {
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/PayerKind"
+        },
+        "user_id": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The user whose grant paid; `null` for the pool.",
+          "title": "User Id"
+        },
+        "grant_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Grant Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "user_id",
+        "grant_id"
+      ],
+      "title": "UsagePayer",
+      "type": "object"
+    },
     "UsageRecord": {
       "description": "One provider exchange. Unknown values are `null`, never `0` (threads.md T-12).",
       "properties": {
@@ -2841,6 +2883,18 @@ export const connectorToServerSchema: object = {
           "default": null,
           "description": "Input tokens written to the provider's prompt cache; optional, added after the first\nconnectors.",
           "title": "Cache Write Input Tokens"
+        },
+        "payer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UsagePayer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Server keys: whose grant paid. Absent on a connector, where the PC's owner pays."
         }
       },
       "required": [

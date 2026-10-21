@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "gta-contract/1.1.0/ErrorData.schema.json",
+  "$id": "gta-contract/1.2.0/ErrorData.schema.json",
   "$defs": {
     "CompletionResponse": {
       "additionalProperties": false,
@@ -626,6 +626,21 @@
         }
       ],
       "default": null
+    },
+    "loop_usage": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/Usage"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Loop Usage"
     },
     "detail": {
       "$ref": "#/$defs/JsonValue",

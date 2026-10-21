@@ -45,6 +45,7 @@ export type ContextWindowTokens1 = number | null;
 export type PromptTokens1 = number | null;
 export type SafetyMarginTokens = number;
 export type Source1 = "configured" | "context_window" | "provider_overflow" | "none";
+export type LoopUsage = Usage[] | null;
 
 /**
  * ``error.data`` for GTA failures: a stable code and only non-secret facts.
@@ -58,6 +59,7 @@ export interface ErrorData {
   partial?: CompletionResponse | null;
   usage?: Usage | null;
   output_budget?: OutputBudget | null;
+  loop_usage?: LoopUsage;
   detail?: {
     [k: string]: unknown | undefined;
   };

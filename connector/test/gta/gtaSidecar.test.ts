@@ -44,7 +44,7 @@ describe.skipIf(!uvIsInstalled())("the real GTA sidecar", () => {
       expect(gta.state).toBe("stopped");
       const discovered = await gta.discover("local", true);
       expect(discovered.models.map((model) => model.model)).toEqual(["fake-model"]);
-      expect(gta.identity).toMatchObject({ version: expect.any(String) as string, contract_version: "1.1.0" });
+      expect(gta.identity).toMatchObject({ version: expect.any(String) as string, contract_version: "1.2.0" });
       expect((await gta.routesStatus())[0]).toMatchObject({ route_id: "local", state: "ok" });
 
       const processId = gta.processId;

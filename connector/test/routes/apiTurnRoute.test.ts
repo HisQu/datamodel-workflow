@@ -122,7 +122,7 @@ describe.skipIf(!uvIsInstalled())("the API-key route through GTA", () => {
     expect(test.toolCalls).toEqual(['read_source_text:{"reference":"doc-1"}']);
     expect(finished.usage.records).toHaveLength(2);
     expect(finished.usage.records[1]).toMatchObject({ route_kind: "api_key", provider: expect.stringMatching(/^127\.0\.0\.1:\d+$/) as string, input_tokens: 50, output_tokens: 10, cached_input_tokens: 5, cost: null, source: "provider_reported" });
-    expect(finished.agent).toMatchObject({ name: "local", model_id: "fake-model", gta: { contract_version: "1.1.0" } });
+    expect(finished.agent).toMatchObject({ name: "local", model_id: "fake-model", gta: { contract_version: "1.2.0" } });
     expect(finished.agent.gta?.revision).toMatch(/^[0-9a-f]{40}$/);
     expect(finished.agent.gta?.environment_digest).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(progress.some((event) => event.kind === "message_delta")).toBe(true);

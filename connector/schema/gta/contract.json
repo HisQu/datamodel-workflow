@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.1.0",
+  "contract_version": "1.2.0",
   "protocol": {
     "jsonrpc": "2.0",
     "framing": "newline-delimited JSON over stdio"
@@ -25,6 +25,10 @@
       "params": "CompletionStreamParams.params.schema.json",
       "result": "CompletionStreamResult.result.schema.json"
     },
+    "completion.tool_loop": {
+      "params": "ToolLoopParams.params.schema.json",
+      "result": "ToolLoopResult.result.schema.json"
+    },
     "completion.cancel": {
       "params": "CompletionCancelParams.params.schema.json",
       "result": "CompletionCancelResult.result.schema.json"
@@ -35,7 +39,8 @@
     }
   },
   "notifications": {
-    "completion.event": "CompletionEventParams.result.schema.json"
+    "completion.event": "CompletionEventParams.result.schema.json",
+    "completion.tool_result": "ToolResultParams.result.schema.json"
   },
   "events": "CompletionEvent.schema.json",
   "error_data": "ErrorData.schema.json",

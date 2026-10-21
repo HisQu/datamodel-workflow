@@ -422,6 +422,15 @@ export type UsageSource = "provider_reported" | "agent_reported";
  * connectors.
  */
 export type CacheWriteInputTokens = number | null;
+/**
+ * Whose key-use grant paid for a turn on a server key (ADR-0023).
+ */
+export type PayerKind = "own" | "host" | "pool";
+/**
+ * The user whose grant paid; `null` for the pool.
+ */
+export type UserId = string | null;
+export type GrantId = string;
 export type Records = UsageRecord[];
 export type InputTokens1 = number | null;
 export type OutputTokens1 = number | null;
@@ -912,10 +921,19 @@ export interface UsageRecord {
   cost: UsageCost | null;
   source: UsageSource;
   cache_write_input_tokens?: CacheWriteInputTokens;
+  /**
+   * Server keys: whose grant paid. Absent on a connector, where the PC's owner pays.
+   */
+  payer?: UsagePayer | null;
 }
 export interface UsageCost {
   amount: Amount;
   currency: Currency;
+}
+export interface UsagePayer {
+  kind: PayerKind;
+  user_id: UserId;
+  grant_id: GrantId;
 }
 export interface UsageTotals {
   input_tokens: InputTokens1;

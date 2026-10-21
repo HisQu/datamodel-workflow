@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gta-contract/1.2.0/ToolResultParams.result.schema.json",
+  "additionalProperties": false,
+  "description": "The ``completion.tool_result`` notification: a tool call of the loop finished.",
+  "properties": {
+    "request_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "title": "Request Id"
+    },
+    "tool_call_id": {
+      "title": "Tool Call Id",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "is_error": {
+      "title": "Is Error",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "request_id",
+    "tool_call_id",
+    "name",
+    "is_error"
+  ],
+  "title": "ToolResultParams.result",
+  "type": "object"
+}
