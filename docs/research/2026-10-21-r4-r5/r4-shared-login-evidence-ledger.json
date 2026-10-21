@@ -1,0 +1,3466 @@
+{
+  "question": "Shared login and attributable edits across a small Python research app and a third-party Java knowledge-graph app.",
+  "cutoff": "2026-10-21",
+  "report_language": "English",
+  "sources": [
+    {
+      "id": "S1",
+      "authors": "OpenID Foundation; Sakimura, N.; Bradley, J.; Jones, M.; de Medeiros, B.; Mortimore, C.",
+      "title": "OpenID Connect Core 1.0 incorporating errata set 2",
+      "site": "OpenID specifications",
+      "publication_date": "2023-12-15",
+      "url": "https://openid.net/specs/openid-connect-core-1_0.html",
+      "evidence_type": "Specification",
+      "locator": "§2, §5.7, §8",
+      "evidence": "Subject uniqueness, issuer-qualified identity, and public/pairwise subjects.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://openid.net/specs/openid-connect-core-1_0.html"
+      ],
+      "publication_status": "Specification",
+      "language": "English"
+    },
+    {
+      "id": "S2",
+      "authors": "Lodderstedt, T.; Bradley, J.; Labunets, A.; Fett, D.",
+      "title": "Best Current Practice for OAuth 2.0 Security (RFC 9700)",
+      "site": "IETF / RFC Editor",
+      "publication_date": "2025-01",
+      "url": "https://www.rfc-editor.org/rfc/rfc9700.html",
+      "evidence_type": "Specification",
+      "locator": "§2 and §4",
+      "evidence": "Redirect, PKCE, token and authorization-flow security requirements.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.rfc-editor.org/rfc/rfc9700.html"
+      ],
+      "publication_status": "Specification",
+      "language": "English"
+    },
+    {
+      "id": "S3",
+      "authors": "OpenID Foundation",
+      "title": "OpenID Certification",
+      "site": "OpenID Foundation",
+      "publication_date": "n.d.; live page",
+      "url": "https://openid.net/certification/",
+      "evidence_type": "Documentation",
+      "locator": "Certification and conformance-testing programme",
+      "evidence": "Self-certification using conformance profiles; test tools.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://openid.net/certification/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S4",
+      "authors": "OpenID Foundation",
+      "title": "Certified OpenID Providers—Profiles",
+      "site": "OpenID Foundation certification registry",
+      "publication_date": "n.d.; registry inspected 2026-10-21",
+      "url": "https://openid.net/certification/certified-openid-providers-profiles/",
+      "evidence_type": "Certification registry",
+      "locator": "Rows for the compared implementations; profile column headings",
+      "evidence": "Version-specific certification entries, not a certification of every current build.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://openid.net/certification/certified-openid-providers-profiles/"
+      ],
+      "publication_status": "Certification registry",
+      "language": "English"
+    },
+    {
+      "id": "S5",
+      "authors": "Jones, M.; de Medeiros, B.; Agarwal, N.; Sakimura, N.; Bradley, J.",
+      "title": "OpenID Connect RP-Initiated Logout 1.0",
+      "site": "OpenID specifications",
+      "publication_date": "2022-09-12",
+      "url": "https://openid.net/specs/openid-connect-rpinitiated-1_0.html",
+      "evidence_type": "Specification",
+      "locator": "§2–5",
+      "evidence": "RP logout request and relationship to other logout protocols.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://openid.net/specs/openid-connect-rpinitiated-1_0.html"
+      ],
+      "publication_status": "Specification",
+      "language": "English"
+    },
+    {
+      "id": "S6",
+      "authors": "Jones, M.; Bradley, J.",
+      "title": "OpenID Connect Back-Channel Logout 1.0 incorporating errata set 1",
+      "site": "OpenID specifications",
+      "publication_date": "2023-12-15",
+      "url": "https://openid.net/specs/openid-connect-backchannel-1_0.html",
+      "evidence_type": "Specification",
+      "locator": "§1, §2.4–2.7",
+      "evidence": "Server-to-server logout and RP session termination responsibilities.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://openid.net/specs/openid-connect-backchannel-1_0.html"
+      ],
+      "publication_status": "Specification",
+      "language": "English"
+    },
+    {
+      "id": "S7",
+      "authors": "Hunt, P.; Grizzle, K.; Wahlstroem, E.; Mortimore, C.",
+      "title": "System for Cross-domain Identity Management: Core Schema (RFC 7643)",
+      "site": "IETF / RFC Editor",
+      "publication_date": "2015-09",
+      "url": "https://www.rfc-editor.org/rfc/rfc7643.html",
+      "evidence_type": "Specification",
+      "locator": "§4.1 active attribute",
+      "evidence": "Administrative account status is distinct from authentication.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.rfc-editor.org/rfc/rfc7643.html"
+      ],
+      "publication_status": "Specification",
+      "language": "English"
+    },
+    {
+      "id": "S8",
+      "authors": "Hunt, P.; Grizzle, K.; Ansari, M.; Wahlstroem, E.; Mortimore, C.",
+      "title": "System for Cross-domain Identity Management: Protocol (RFC 7644)",
+      "site": "IETF / RFC Editor",
+      "publication_date": "2015-09",
+      "url": "https://www.rfc-editor.org/rfc/rfc7644.html",
+      "evidence_type": "Specification",
+      "locator": "§3 resource operations",
+      "evidence": "SCIM create, update and delete provisioning operations.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.rfc-editor.org/rfc/rfc7644.html"
+      ],
+      "publication_status": "Specification",
+      "language": "English"
+    },
+    {
+      "id": "S9",
+      "authors": "Keycloak contributors",
+      "title": "Keycloak source repository",
+      "site": "GitHub",
+      "publication_date": "n.d.; live repository",
+      "url": "https://github.com/keycloak/keycloak",
+      "evidence_type": "Repository documentation",
+      "locator": "README, language and licence metadata",
+      "evidence": "Java implementation; Apache-2.0 licence and IAM features.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/keycloak/keycloak"
+      ],
+      "publication_status": "Repository documentation",
+      "language": "English"
+    },
+    {
+      "id": "S10",
+      "authors": "Keycloak contributors",
+      "title": "Keycloak releases",
+      "site": "GitHub",
+      "publication_date": "2026-10-13 (26.8.1 entry)",
+      "url": "https://github.com/keycloak/keycloak/releases",
+      "evidence_type": "Release notes",
+      "locator": "26.8.1 stable entry; nightly excluded",
+      "evidence": "Observed stable release activity.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/keycloak/keycloak/releases"
+      ],
+      "publication_status": "Release notes",
+      "language": "English"
+    },
+    {
+      "id": "S11",
+      "authors": "Keycloak contributors",
+      "title": "Server Administration Guide",
+      "site": "keycloak.org",
+      "publication_date": "n.d.; latest documentation",
+      "url": "https://www.keycloak.org/docs/latest/server_admin/",
+      "evidence_type": "Documentation",
+      "locator": "Identity brokering; first login flow; client settings",
+      "evidence": "SAML/OIDC brokering and explicit warning against unsafe automatic account linking.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.keycloak.org/docs/latest/server_admin/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S12",
+      "authors": "Keycloak contributors",
+      "title": "Concepts for sizing CPU and memory resources",
+      "site": "keycloak.org",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://www.keycloak.org/high-availability/single-cluster/concepts-memory-and-cpu-sizing",
+      "evidence_type": "Documentation / sizing guidance",
+      "locator": "Memory sizing and example workload",
+      "evidence": "1250 MB base pod figure includes caches for 10,000 sessions; not a small-install idle benchmark.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.keycloak.org/high-availability/single-cluster/concepts-memory-and-cpu-sizing"
+      ],
+      "publication_status": "Documentation / sizing guidance",
+      "language": "English"
+    },
+    {
+      "id": "S13",
+      "authors": "Authentik Security Inc. and contributors",
+      "title": "authentik source repository",
+      "site": "GitHub",
+      "publication_date": "n.d.; live repository",
+      "url": "https://github.com/goauthentik/authentik",
+      "evidence_type": "Repository documentation",
+      "locator": "README; language and licence metadata",
+      "evidence": "Python/Go implementation and open-core licensing context.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/goauthentik/authentik"
+      ],
+      "publication_status": "Repository documentation",
+      "language": "English"
+    },
+    {
+      "id": "S14",
+      "authors": "Authentik Security Inc. and contributors",
+      "title": "authentik releases",
+      "site": "GitHub",
+      "publication_date": "2026-10-14 (2026.8.4 entry)",
+      "url": "https://github.com/goauthentik/authentik/releases",
+      "evidence_type": "Release notes",
+      "locator": "Release 2026.8.4",
+      "evidence": "Observed release activity.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/goauthentik/authentik/releases"
+      ],
+      "publication_status": "Release notes",
+      "language": "English"
+    },
+    {
+      "id": "S15",
+      "authors": "Authentik Security Inc.",
+      "title": "OAuth2 Provider",
+      "site": "authentik documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://docs.goauthentik.io/add-secure-apps/providers/oauth2/",
+      "evidence_type": "Documentation",
+      "locator": "Grant types and configuration",
+      "evidence": "OIDC/OAuth grants, PKCE and token configuration.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://docs.goauthentik.io/add-secure-apps/providers/oauth2/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S16",
+      "authors": "Authentik Security Inc.",
+      "title": "Docker Compose installation",
+      "site": "authentik documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://docs.goauthentik.io/install-config/install/docker-compose/",
+      "evidence_type": "Documentation / requirements",
+      "locator": "Requirements and compose components",
+      "evidence": "2 CPU cores and 2 GB RAM installation requirement; not measured usage.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://docs.goauthentik.io/install-config/install/docker-compose/"
+      ],
+      "publication_status": "Documentation / requirements",
+      "language": "English"
+    },
+    {
+      "id": "S17",
+      "authors": "Authentik Security Inc.",
+      "title": "Backup and restore your authentik instance",
+      "site": "authentik documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://docs.goauthentik.io/sys-mgmt/ops/backup-restore/",
+      "evidence_type": "Documentation",
+      "locator": "PostgreSQL and static directories",
+      "evidence": "Database-first backups and deployment-dependent file assets.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://docs.goauthentik.io/sys-mgmt/ops/backup-restore/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S18",
+      "authors": "Authentik Security Inc.",
+      "title": "Release 2025.10",
+      "site": "authentik documentation",
+      "publication_date": "2025-10 release series",
+      "url": "https://docs.goauthentik.io/releases/2025.10/",
+      "evidence_type": "Release notes",
+      "locator": "Removal of Redis",
+      "evidence": "Redis removed; PostgreSQL connections increase.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://docs.goauthentik.io/releases/2025.10/"
+      ],
+      "publication_status": "Release notes",
+      "language": "English"
+    },
+    {
+      "id": "S19",
+      "authors": "ZITADEL contributors",
+      "title": "ZITADEL source repository",
+      "site": "GitHub",
+      "publication_date": "n.d.; live repository",
+      "url": "https://github.com/zitadel/zitadel",
+      "evidence_type": "Repository documentation",
+      "locator": "README; licensing; database requirements",
+      "evidence": "Go/TypeScript; current AGPL-3.0 with directory-specific exceptions.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/zitadel/zitadel"
+      ],
+      "publication_status": "Repository documentation",
+      "language": "English"
+    },
+    {
+      "id": "S20",
+      "authors": "ZITADEL contributors",
+      "title": "ZITADEL releases",
+      "site": "GitHub",
+      "publication_date": "2026-10-15 (v4.19.5 entry)",
+      "url": "https://github.com/zitadel/zitadel/releases",
+      "evidence_type": "Release notes",
+      "locator": "v4.19.5",
+      "evidence": "Observed release activity.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/zitadel/zitadel/releases"
+      ],
+      "publication_status": "Release notes",
+      "language": "English"
+    },
+    {
+      "id": "S21",
+      "authors": "ZITADEL",
+      "title": "Deploy ZITADEL: overview",
+      "site": "ZITADEL documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://zitadel.com/docs/self-hosting/deploy/overview",
+      "evidence_type": "Documentation / requirements",
+      "locator": "Minimum resource requirements",
+      "evidence": "1 CPU and 512 MB test environment guidance; separate database requirements.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://zitadel.com/docs/self-hosting/deploy/overview"
+      ],
+      "publication_status": "Documentation / requirements",
+      "language": "English"
+    },
+    {
+      "id": "S22",
+      "authors": "ZITADEL",
+      "title": "Authenticate users with OpenID Connect",
+      "site": "ZITADEL documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://zitadel.com/docs/guides/integrate/login/oidc/login-users",
+      "evidence_type": "Documentation",
+      "locator": "Authorization code and PKCE",
+      "evidence": "OIDC login flow and refresh support.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://zitadel.com/docs/guides/integrate/login/oidc/login-users"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S23",
+      "authors": "Ory and contributors",
+      "title": "Ory Hydra source repository",
+      "site": "GitHub",
+      "publication_date": "n.d.; live repository",
+      "url": "https://github.com/ory/hydra",
+      "evidence_type": "Repository documentation",
+      "locator": "README; architecture; licence and support positioning",
+      "evidence": "Headless OAuth/OIDC server requiring login/consent integration; Apache-2.0.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/ory/hydra"
+      ],
+      "publication_status": "Repository documentation",
+      "language": "English"
+    },
+    {
+      "id": "S24",
+      "authors": "Ory and contributors",
+      "title": "Ory Hydra releases",
+      "site": "GitHub",
+      "publication_date": "2026-03-20 (v26.2.0 entry)",
+      "url": "https://github.com/ory/hydra/releases",
+      "evidence_type": "Release notes",
+      "locator": "v26.2.0",
+      "evidence": "Observed release activity and migration fixes.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/ory/hydra/releases"
+      ],
+      "publication_status": "Release notes",
+      "language": "English"
+    },
+    {
+      "id": "S25",
+      "authors": "Ory and contributors",
+      "title": "Ory Kratos source repository",
+      "site": "GitHub",
+      "publication_date": "n.d.; live repository",
+      "url": "https://github.com/ory/kratos",
+      "evidence_type": "Repository documentation",
+      "locator": "README and licence",
+      "evidence": "Identity/credential management distinct from Hydra's OP role.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/ory/kratos"
+      ],
+      "publication_status": "Repository documentation",
+      "language": "English"
+    },
+    {
+      "id": "S26",
+      "authors": "Ory and contributors",
+      "title": "Ory Kratos releases",
+      "site": "GitHub",
+      "publication_date": "2026-03-20 (v26.2.0 entry)",
+      "url": "https://github.com/ory/kratos/releases",
+      "evidence_type": "Release notes",
+      "locator": "v26.2.0",
+      "evidence": "Observed release activity.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/ory/kratos/releases"
+      ],
+      "publication_status": "Release notes",
+      "language": "English"
+    },
+    {
+      "id": "S27",
+      "authors": "Dex contributors",
+      "title": "Dex source repository",
+      "site": "GitHub",
+      "publication_date": "n.d.; live repository",
+      "url": "https://github.com/dexidp/dex",
+      "evidence_type": "Repository documentation",
+      "locator": "README connector table and licence",
+      "evidence": "Go/Apache-2.0; SAML connector warning remains in README.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/dexidp/dex"
+      ],
+      "publication_status": "Repository documentation",
+      "language": "English"
+    },
+    {
+      "id": "S28",
+      "authors": "Dex contributors",
+      "title": "Dex releases",
+      "site": "GitHub",
+      "publication_date": "2026-10-07 (v2.46.0 entry)",
+      "url": "https://github.com/dexidp/dex/releases",
+      "evidence_type": "Release notes",
+      "locator": "v2.46.0",
+      "evidence": "Client credentials and SAML refresh-token changes; conflicts with older connector guidance.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/dexidp/dex/releases"
+      ],
+      "publication_status": "Release notes",
+      "language": "English"
+    },
+    {
+      "id": "S29",
+      "authors": "Dex contributors",
+      "title": "Connectors",
+      "site": "Dex documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://dexidp.io/docs/connectors/",
+      "evidence_type": "Documentation",
+      "locator": "Connector capability table",
+      "evidence": "Connector-specific groups and refresh support; version ambiguity for SAML.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://dexidp.io/docs/connectors/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S30",
+      "authors": "Dex contributors",
+      "title": "OAuth2 configuration",
+      "site": "Dex documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://dexidp.io/docs/configuration/oauth2/",
+      "evidence_type": "Documentation",
+      "locator": "Supported flows and client credentials feature flag",
+      "evidence": "Code, implicit, hybrid, device, refresh and token exchange.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://dexidp.io/docs/configuration/oauth2/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S31",
+      "authors": "Dex contributors",
+      "title": "OpenID Connect Provider Certification",
+      "site": "Dex documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://dexidp.io/docs/development/oidc-certification/",
+      "evidence_type": "Documentation",
+      "locator": "Certification status statement",
+      "evidence": "Page says Basic profile not yet fully satisfied.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://dexidp.io/docs/development/oidc-certification/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S32",
+      "authors": "Authelia contributors",
+      "title": "Authelia source repository",
+      "site": "GitHub",
+      "publication_date": "n.d.; live repository",
+      "url": "https://github.com/authelia/authelia",
+      "evidence_type": "Repository documentation",
+      "locator": "README; licence and implementation",
+      "evidence": "Go; Apache-2.0; authentication and authorization server.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/authelia/authelia"
+      ],
+      "publication_status": "Repository documentation",
+      "language": "English"
+    },
+    {
+      "id": "S33",
+      "authors": "Authelia contributors",
+      "title": "Authelia releases",
+      "site": "GitHub",
+      "publication_date": "2026-09-17 (v4.39.28 entry)",
+      "url": "https://github.com/authelia/authelia/releases",
+      "evidence_type": "Release notes",
+      "locator": "v4.39.28 and dated assets",
+      "evidence": "Observed release activity.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/authelia/authelia/releases"
+      ],
+      "publication_status": "Release notes",
+      "language": "English"
+    },
+    {
+      "id": "S34",
+      "authors": "Authelia contributors",
+      "title": "Authelia",
+      "site": "authelia.com",
+      "publication_date": "n.d.; live homepage",
+      "url": "https://www.authelia.com/",
+      "evidence_type": "Project documentation / resource claim",
+      "locator": "Lightweight resource statement",
+      "evidence": "Under-30-MB claim without reproducible measurement conditions.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.authelia.com/"
+      ],
+      "publication_status": "Project documentation / resource claim",
+      "language": "English"
+    },
+    {
+      "id": "S35",
+      "authors": "Authelia contributors",
+      "title": "OpenID Connect 1.0",
+      "site": "Authelia documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://www.authelia.com/integration/openid-connect/introduction/",
+      "evidence_type": "Documentation",
+      "locator": "Flows, grant types and client authentication tables",
+      "evidence": "Code, implicit, hybrid, refresh, client credentials and device support; no password grant.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.authelia.com/integration/openid-connect/introduction/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S36",
+      "authors": "Authelia contributors",
+      "title": "Passwords",
+      "site": "Authelia documentation",
+      "publication_date": "2026-09-25 (last updated)",
+      "url": "https://www.authelia.com/reference/guides/passwords/",
+      "evidence_type": "Documentation",
+      "locator": "Cost and memory discussion",
+      "evidence": "Password hashing temporarily allocates memory; OS reclamation may lag.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.authelia.com/reference/guides/passwords/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S37",
+      "authors": "Authelia contributors",
+      "title": "Trusted Header SSO",
+      "site": "Authelia documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://www.authelia.com/integration/trusted-header-sso/introduction/",
+      "evidence_type": "Documentation",
+      "locator": "Introduction and trusted-proxy requirements",
+      "evidence": "Application support and exclusive trust in the authenticating proxy required.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.authelia.com/integration/trusted-header-sso/introduction/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S38",
+      "authors": "Kanidm contributors",
+      "title": "Kanidm source repository",
+      "site": "GitHub",
+      "publication_date": "n.d.; live repository",
+      "url": "https://github.com/kanidm/kanidm",
+      "evidence_type": "Repository documentation",
+      "locator": "README; licence and language",
+      "evidence": "Rust; MPL-2.0; identity directory and authentication functions.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/kanidm/kanidm"
+      ],
+      "publication_status": "Repository documentation",
+      "language": "English"
+    },
+    {
+      "id": "S39",
+      "authors": "Kanidm contributors",
+      "title": "Kanidm releases",
+      "site": "GitHub",
+      "publication_date": "2026-09-11 (v1.11.2 entry)",
+      "url": "https://github.com/kanidm/kanidm/releases",
+      "evidence_type": "Release notes / security fix",
+      "locator": "1.11.2 and 1.11.1",
+      "evidence": "LDAP session-state and resource-exhaustion fixes.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/kanidm/kanidm/releases"
+      ],
+      "publication_status": "Release notes / security fix",
+      "language": "English"
+    },
+    {
+      "id": "S40",
+      "authors": "Kanidm contributors",
+      "title": "Preparing for your deployment",
+      "site": "Kanidm Administration Book",
+      "publication_date": "n.d.; stable documentation",
+      "url": "https://kanidm.github.io/kanidm/stable/preparing_for_your_deployment.html",
+      "evidence_type": "Documentation / sizing guidance",
+      "locator": "Hardware and resource guidance",
+      "evidence": "Approximately 64 KB per database entry; not total process footprint.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://kanidm.github.io/kanidm/stable/preparing_for_your_deployment.html"
+      ],
+      "publication_status": "Documentation / sizing guidance",
+      "language": "English"
+    },
+    {
+      "id": "S41",
+      "authors": "Kanidm contributors",
+      "title": "OAuth2 and OpenID Connect",
+      "site": "Kanidm Administration Book",
+      "publication_date": "n.d.; stable documentation",
+      "url": "https://kanidm.github.io/kanidm/stable/integrations/oauth2.html",
+      "evidence_type": "Documentation",
+      "locator": "PKCE, signing and discovery URLs",
+      "evidence": "S256 PKCE; ES256 default and legacy RS256 configuration.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://kanidm.github.io/kanidm/stable/integrations/oauth2.html"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S42",
+      "authors": "Kanidm contributors",
+      "title": "Server updates",
+      "site": "Kanidm Administration Book",
+      "publication_date": "n.d.; stable documentation",
+      "url": "https://kanidm.github.io/kanidm/stable/server_updates.html",
+      "evidence_type": "Documentation",
+      "locator": "Upgrade path and upgrade-check",
+      "evidence": "Sequential minor upgrades required.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://kanidm.github.io/kanidm/stable/server_updates.html"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S43",
+      "authors": "Kanidm contributors",
+      "title": "Backup and restore",
+      "site": "Kanidm Administration Book",
+      "publication_date": "n.d.; stable documentation",
+      "url": "https://kanidm.github.io/kanidm/stable/backup_and_restore.html",
+      "evidence_type": "Documentation",
+      "locator": "Backup and restore procedures",
+      "evidence": "Online backups; restore with matching software version.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://kanidm.github.io/kanidm/stable/backup_and_restore.html"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S44",
+      "authors": "Casdoor contributors",
+      "title": "Casdoor source repository",
+      "site": "GitHub",
+      "publication_date": "n.d.; live repository",
+      "url": "https://github.com/casdoor/casdoor",
+      "evidence_type": "Repository documentation",
+      "locator": "README; licence; deployment and protocols",
+      "evidence": "Go/React; Apache-2.0; UI, protocols and database persistence caveat.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/casdoor/casdoor"
+      ],
+      "publication_status": "Repository documentation",
+      "language": "English"
+    },
+    {
+      "id": "S45",
+      "authors": "Casdoor contributors",
+      "title": "Casdoor releases",
+      "site": "GitHub",
+      "publication_date": "2026-10-19 (v4.22.0 entry)",
+      "url": "https://github.com/casdoor/casdoor/releases",
+      "evidence_type": "Release notes",
+      "locator": "v4.22.0",
+      "evidence": "Observed release activity; subject-claim mapping fix.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/casdoor/casdoor/releases"
+      ],
+      "publication_status": "Release notes",
+      "language": "English"
+    },
+    {
+      "id": "S46",
+      "authors": "Casdoor contributors",
+      "title": "OAuth 2.0 connection",
+      "site": "Casdoor documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://casdoor.ai/docs/how-to-connect/oauth/",
+      "evidence_type": "Documentation",
+      "locator": "Grant types and PKCE",
+      "evidence": "Code/PKCE, client credentials and refresh configuration.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://casdoor.ai/docs/how-to-connect/oauth/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S47",
+      "authors": "Rauthy contributors",
+      "title": "Rauthy source repository",
+      "site": "GitHub",
+      "publication_date": "n.d.; live repository",
+      "url": "https://github.com/sebadob/rauthy",
+      "evidence_type": "Repository documentation",
+      "locator": "README; implementation, licence, storage and backup",
+      "evidence": "Rust; Apache-2.0; embedded Hiqlite or PostgreSQL.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/sebadob/rauthy"
+      ],
+      "publication_status": "Repository documentation",
+      "language": "English"
+    },
+    {
+      "id": "S48",
+      "authors": "Rauthy contributors",
+      "title": "Rauthy releases",
+      "site": "GitHub",
+      "publication_date": "2026-10-19 (v0.37.2 entry)",
+      "url": "https://github.com/sebadob/rauthy/releases",
+      "evidence_type": "Release notes / security fix",
+      "locator": "v0.37.2",
+      "evidence": "Refresh/logout race fix and observed maintenance.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/sebadob/rauthy/releases"
+      ],
+      "publication_status": "Release notes / security fix",
+      "language": "English"
+    },
+    {
+      "id": "S49",
+      "authors": "Rauthy contributors",
+      "title": "Rauthy Book: Introduction",
+      "site": "Rauthy documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://sebadob.github.io/rauthy/",
+      "evidence_type": "Documentation / developer resource claim",
+      "locator": "Memory and deployment description",
+      "evidence": "~57 MB Hiqlite single, ~65 MB HA, ~35 MB PostgreSQL-based; incomplete measurement conditions.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://sebadob.github.io/rauthy/"
+      ],
+      "publication_status": "Documentation / developer resource claim",
+      "language": "English"
+    },
+    {
+      "id": "S50",
+      "authors": "Pocket ID contributors",
+      "title": "Pocket ID source repository",
+      "site": "GitHub",
+      "publication_date": "n.d.; live repository",
+      "url": "https://github.com/pocket-id/pocket-id",
+      "evidence_type": "Repository documentation",
+      "locator": "README; licence; implementation and login model",
+      "evidence": "Go/Svelte; BSD-2-Clause; passkey-focused OIDC.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/pocket-id/pocket-id"
+      ],
+      "publication_status": "Repository documentation",
+      "language": "English"
+    },
+    {
+      "id": "S51",
+      "authors": "Pocket ID contributors",
+      "title": "Pocket ID releases",
+      "site": "GitHub",
+      "publication_date": "2026-10-04 (v2.18.0 entry)",
+      "url": "https://github.com/pocket-id/pocket-id/releases",
+      "evidence_type": "Release notes",
+      "locator": "v2.18.0 and dated assets",
+      "evidence": "Observed release activity.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/pocket-id/pocket-id/releases"
+      ],
+      "publication_status": "Release notes",
+      "language": "English"
+    },
+    {
+      "id": "S52",
+      "authors": "Yaal Coop and Canaille contributors",
+      "title": "Getting started",
+      "site": "Canaille documentation",
+      "publication_date": "n.d.; latest documentation",
+      "url": "https://canaille.readthedocs.io/en/latest/tutorials/getting-started.html",
+      "evidence_type": "Documentation",
+      "locator": "Installation, backend configuration, version shown",
+      "evidence": "Python deployment; SQLite default and optional backends; docs version 0.3.6.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://canaille.readthedocs.io/en/latest/tutorials/getting-started.html"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S53",
+      "authors": "Yaal Coop and Canaille contributors",
+      "title": "Single Sign-On",
+      "site": "Canaille documentation",
+      "publication_date": "n.d.; latest documentation",
+      "url": "https://canaille.readthedocs.io/en/latest/howtos/sso.html",
+      "evidence_type": "Documentation",
+      "locator": "Client configuration and grants",
+      "evidence": "Code, implicit, hybrid, refresh, client credentials and JWT bearer.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://canaille.readthedocs.io/en/latest/howtos/sso.html"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S54",
+      "authors": "Yaal Coop; Éloi Rivard and Canaille contributors",
+      "title": "Canaille package and release history",
+      "site": "PyPI",
+      "publication_date": "2026-04-08 (0.2.4 retrieved snapshot)",
+      "url": "https://pypi.org/project/Canaille/",
+      "evidence_type": "Maintainer package metadata",
+      "locator": "Package version, release date and licence",
+      "evidence": "MIT, Python and observed release; retrieved snapshot predates docs version.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://pypi.org/project/Canaille/"
+      ],
+      "publication_status": "Maintainer package metadata",
+      "language": "English"
+    },
+    {
+      "id": "S55",
+      "authors": "Hsiaoming Ltd and Authlib contributors",
+      "title": "Flask OIDC Provider",
+      "site": "Authlib 1.9.1 documentation",
+      "publication_date": "n.d.; stable documentation",
+      "url": "https://docs.authlib.org/en/stable/oauth2/authorization-server/flask/openid-connect.html",
+      "evidence_type": "Documentation",
+      "locator": "Authorization-code provider implementation",
+      "evidence": "Application supplies signing configuration, subject claims, nonce and code persistence.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://docs.authlib.org/en/stable/oauth2/authorization-server/flask/openid-connect.html"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S56",
+      "authors": "Django OAuth Toolkit contributors",
+      "title": "OpenID Connect",
+      "site": "Django OAuth Toolkit documentation",
+      "publication_date": "n.d.; documentation version 3.4.1",
+      "url": "https://django-oauth-toolkit.readthedocs.io/en/latest/oidc.html",
+      "evidence_type": "Documentation",
+      "locator": "Enabling OIDC; signing keys; flows and logout",
+      "evidence": "OIDC disabled by default; provider integration and key rotation.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://django-oauth-toolkit.readthedocs.io/en/latest/oidc.html"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S57",
+      "authors": "IdentityPython contributors",
+      "title": "idpy-oidc",
+      "site": "GitHub",
+      "publication_date": "n.d.; live repository",
+      "url": "https://github.com/IdentityPython/idpy-oidc",
+      "evidence_type": "Repository documentation",
+      "locator": "README protocol features",
+      "evidence": "Python OP/RP building blocks and extensions.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/IdentityPython/idpy-oidc"
+      ],
+      "publication_status": "Repository documentation",
+      "language": "English"
+    },
+    {
+      "id": "S58",
+      "authors": "Filip Skokan and contributors",
+      "title": "node-oidc-provider",
+      "site": "GitHub",
+      "publication_date": "n.d.; live repository",
+      "url": "https://github.com/panva/node-oidc-provider",
+      "evidence_type": "Repository documentation",
+      "locator": "README",
+      "evidence": "Node.js provider library; not a Python drop-in.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/panva/node-oidc-provider"
+      ],
+      "publication_status": "Repository documentation",
+      "language": "English"
+    },
+    {
+      "id": "S59",
+      "authors": "OAuth2 Proxy contributors",
+      "title": "Configuration Overview",
+      "site": "OAuth2 Proxy documentation",
+      "publication_date": "n.d.; 7.15.x documentation",
+      "url": "https://oauth2-proxy.github.io/oauth2-proxy/configuration/overview/",
+      "evidence_type": "Documentation",
+      "locator": "Header, proxy and cookie flags",
+      "evidence": "Configured header sanitization, forwarded-header trust and session options.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://oauth2-proxy.github.io/oauth2-proxy/configuration/overview/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S60",
+      "authors": "OAuth2 Proxy contributors",
+      "title": "Endpoints",
+      "site": "OAuth2 Proxy documentation",
+      "publication_date": "n.d.; 7.15.x documentation",
+      "url": "https://oauth2-proxy.github.io/oauth2-proxy/features/endpoints/",
+      "evidence_type": "Documentation",
+      "locator": "Sign out",
+      "evidence": "sign_out removes proxy cookies, not the provider session.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://oauth2-proxy.github.io/oauth2-proxy/features/endpoints/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S61",
+      "authors": "OAuth2 Proxy maintainers",
+      "title": "Authentication Bypass via X-Forwarded-Uri Header Spoofing (GHSA-7x63-xv5r-3p2x; CVE-2026-40575)",
+      "site": "GitHub Security Advisories",
+      "publication_date": "2026-04-14",
+      "url": "https://github.com/oauth2-proxy/oauth2-proxy/security/advisories/GHSA-7x63-xv5r-3p2x",
+      "evidence_type": "Security advisory",
+      "locator": "Affected versions, conditions and remediation",
+      "evidence": "Reverse-proxy skip rules and spoofed forwarding-header bypass; trusted-proxy configuration.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/oauth2-proxy/oauth2-proxy/security/advisories/GHSA-7x63-xv5r-3p2x"
+      ],
+      "publication_status": "Security advisory",
+      "language": "English"
+    },
+    {
+      "id": "S62",
+      "authors": "OAuth2 Proxy contributors",
+      "title": "OAuth2 Proxy releases",
+      "site": "GitHub",
+      "publication_date": "2026-10-01 (v7.15.5 entry)",
+      "url": "https://github.com/oauth2-proxy/oauth2-proxy/releases",
+      "evidence_type": "Release notes / security fixes",
+      "locator": "v7.15.5 advisories",
+      "evidence": "Path-exemption and IP-spoofing fixes.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/oauth2-proxy/oauth2-proxy/releases"
+      ],
+      "publication_status": "Release notes / security fixes",
+      "language": "English"
+    },
+    {
+      "id": "S63",
+      "authors": "Pomerium",
+      "title": "Getting the user's identity",
+      "site": "Pomerium documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://www.pomerium.com/docs/capabilities/getting-users-identity",
+      "evidence_type": "Documentation",
+      "locator": "Signed identity assertion and verification",
+      "evidence": "X-Pomerium-Jwt-Assertion and upstream verification.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.pomerium.com/docs/capabilities/getting-users-identity"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S64",
+      "authors": "Traefik Labs",
+      "title": "ForwardAuth",
+      "site": "Traefik Proxy documentation",
+      "publication_date": "n.d.; current documentation",
+      "url": "https://doc.traefik.io/traefik/reference/routing-configuration/http/middlewares/forwardauth/",
+      "evidence_type": "Documentation",
+      "locator": "authResponseHeaders, trusted forwarded headers, TLS",
+      "evidence": "External authentication middleware and explicit trust boundaries.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://doc.traefik.io/traefik/reference/routing-configuration/http/middlewares/forwardauth/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S65",
+      "authors": "European Data Protection Board",
+      "title": "Guidelines 01/2025 on Pseudonymisation—version for public consultation",
+      "site": "EDPB",
+      "publication_date": "2025-01-16",
+      "url": "https://www.edpb.europa.eu/system/files/2025-01/edpb_guidelines_202501_pseudonymisation_en.pdf",
+      "evidence_type": "Regulatory guidance draft",
+      "locator": "Executive summary, §2–3",
+      "evidence": "Pseudonymisation, separate additional information, minimisation and GDPR obligations.",
+      "limitations": "Consultation version, not represented as final guidance or legislation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.edpb.europa.eu/system/files/2025-01/edpb_guidelines_202501_pseudonymisation_en.pdf"
+      ],
+      "publication_status": "Regulatory guidance draft",
+      "language": "English"
+    },
+    {
+      "id": "S66",
+      "authors": "European Data Protection Board",
+      "title": "Report on stakeholder event on anonymisation and pseudonymisation of 12 December 2025",
+      "site": "EDPB",
+      "publication_date": "2026-02 (hosting path; event 2025-12-12)",
+      "url": "https://www.edpb.europa.eu/system/files/2026-02/edpb-report-stakeholder-event-anonymisation-pseudonymisation_en.pdf",
+      "evidence_type": "Regulator-hosted stakeholder report",
+      "locator": "pp. 1–3",
+      "evidence": "Post-EDPS v SRB debate on recipient-relative identifiability.",
+      "limitations": "Reports participant views; explicitly does not bind the Board's future guidance.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.edpb.europa.eu/system/files/2026-02/edpb-report-stakeholder-event-anonymisation-pseudonymisation_en.pdf"
+      ],
+      "publication_status": "Regulator-hosted stakeholder report",
+      "language": "English"
+    },
+    {
+      "id": "S67",
+      "authors": "DFN-CERT / DFN-AAI documentation contributors",
+      "title": "OIDC-Proxy",
+      "site": "DFN Trust and Identity documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://doku.tid.dfn.de/de:shibidp:oidc-proxy",
+      "evidence_type": "Documentation (German)",
+      "locator": "SAML–OIDC proxy explanation",
+      "evidence": "Bridge for OIDC-only services and claim minimisation.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://doku.tid.dfn.de/de:shibidp:oidc-proxy"
+      ],
+      "publication_status": "Documentation (German)",
+      "language": "German"
+    },
+    {
+      "id": "S68",
+      "authors": "DFN-CERT / DFN-AAI documentation contributors",
+      "title": "Requirements for participation in the DFN-AAI",
+      "site": "DFN Trust and Identity documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://doku.tid.dfn.de/en:requirements",
+      "evidence_type": "Documentation",
+      "locator": "Protocol, participation and metadata requirements",
+      "evidence": "SAML federation requirements and OIDC future-status distinction.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://doku.tid.dfn.de/en:requirements"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S69",
+      "authors": "AARC community",
+      "title": "AARC Blueprint Architecture",
+      "site": "aarc-community.org",
+      "publication_date": "n.d.; live page",
+      "url": "https://aarc-community.org/Architecture/",
+      "evidence_type": "Architecture documentation",
+      "locator": "Blueprint architecture and version labels",
+      "evidence": "Community AAI proxy pattern; 2019 baseline and 2025-version status caveat.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://aarc-community.org/Architecture/"
+      ],
+      "publication_status": "Architecture documentation",
+      "language": "English"
+    },
+    {
+      "id": "S70",
+      "authors": "IAM4NFDI / Base4NFDI",
+      "title": "Architecture",
+      "site": "NFDI AAI documentation",
+      "publication_date": "2026-10-15 (last change)",
+      "url": "https://doc.nfdi-aai.de/architecture/",
+      "evidence_type": "Architecture documentation",
+      "locator": "Edu-ID proxy, community AAI and infrastructure proxy",
+      "evidence": "Community identity, account linking and persistent researcher-ID design; some elements prospective.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://doc.nfdi-aai.de/architecture/"
+      ],
+      "publication_status": "Architecture documentation",
+      "language": "English"
+    },
+    {
+      "id": "S71",
+      "authors": "IAM4NFDI / Base4NFDI",
+      "title": "Service Registration Procedure",
+      "site": "NFDI AAI documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://doc.nfdi-aai.de/service-registration/",
+      "evidence_type": "Documentation",
+      "locator": "OIDC registration procedures",
+      "evidence": "Community-AAI service onboarding varies by provider.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://doc.nfdi-aai.de/service-registration/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S72",
+      "authors": "VocBench / Semantic Turkey team, University of Rome Tor Vergata",
+      "title": "System Administration Manual",
+      "site": "VocBench documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://vocbench.uniroma2.it/doc/sys/",
+      "evidence_type": "Documentation",
+      "locator": "Single Sign-On configuration",
+      "evidence": "External SSO with local application accounts and email-based matching.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://vocbench.uniroma2.it/doc/sys/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S73",
+      "authors": "andmor; okosarko; CLARIN forum participants",
+      "title": "Introducing the CLARIN Single Sign-On proxy",
+      "site": "CLARIN Forum",
+      "publication_date": "2026-02-03 to 2026-04-07 (inspected discussion)",
+      "url": "https://forum.clarin.eu/t/introducing-the-clarin-single-sign-on-proxy/1216",
+      "evidence_type": "Primary practitioner report",
+      "locator": "Initial post and February–April replies",
+      "evidence": "Unity-based proxy, missing attributes, trust failure and email-derived legacy identifiers.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://forum.clarin.eu/t/introducing-the-clarin-single-sign-on-proxy/1216"
+      ],
+      "publication_status": "Primary practitioner report",
+      "language": "English"
+    },
+    {
+      "id": "S74",
+      "authors": "EUDAT",
+      "title": "B2DROP Integration",
+      "site": "EUDAT documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://docs.eudat.eu/b2drop/integration/",
+      "evidence_type": "Documentation",
+      "locator": "B2ACCESS and Nextcloud integration",
+      "evidence": "Nextcloud user_saml configuration and UID mapping; version-sensitive OIDC warning.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://docs.eudat.eu/b2drop/integration/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S75",
+      "authors": "EUDAT",
+      "title": "B2ACCESS",
+      "site": "EUDAT documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://docs.eudat.eu/b2access/",
+      "evidence_type": "Documentation",
+      "locator": "Service overview",
+      "evidence": "Shared authentication and identity-management service.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://docs.eudat.eu/b2access/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S76",
+      "authors": "FAIRDOM SEEK contributors",
+      "title": "Managing identities",
+      "site": "SEEK documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://docs.seek4science.org/help/user-guide/managing-identities",
+      "evidence_type": "Documentation",
+      "locator": "Add and unlink identities",
+      "evidence": "Logged-in user can explicitly link additional authentication identities.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://docs.seek4science.org/help/user-guide/managing-identities"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S77",
+      "authors": "DARIAH-DE",
+      "title": "DARIAH User Administration Documentation",
+      "site": "DARIAH-DE documentation",
+      "publication_date": "n.d.; retrieved documentation",
+      "url": "https://doc.de.dariah.eu/DARIAH-User-Administration-Documentation/",
+      "evidence_type": "Documentation",
+      "locator": "Account management and duplicate checking",
+      "evidence": "Administrative lifecycle and duplicate handling; no end-to-end deployment failure study.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://doc.de.dariah.eu/DARIAH-User-Administration-Documentation/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S78",
+      "authors": "Autumn-Roy; nitarocc",
+      "title": "The keycloak auth config is not work",
+      "site": "Invenio Community Forum",
+      "publication_date": "2023-06-15 to 2023-07-06",
+      "url": "https://invenio-talk.web.cern.ch/t/the-keycloak-auth-config-is-not-work/309",
+      "evidence_type": "Primary practitioner report",
+      "locator": "Error trace and follow-up replies",
+      "evidence": "InvenioRDM/Keycloak hostname and redirect-URI failures; no confirmed complete resolution.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://invenio-talk.web.cern.ch/t/the-keycloak-auth-config-is-not-work/309"
+      ],
+      "publication_status": "Primary practitioner report",
+      "language": "English"
+    },
+    {
+      "id": "S79",
+      "authors": "Australian Access Federation",
+      "title": "Connect with Keycloak—Overview",
+      "site": "AAF Tutorials",
+      "publication_date": "2025-11-05 (last updated)",
+      "url": "https://tutorials.aaf.edu.au/connect-with-keycloak/01-overview",
+      "evidence_type": "Documentation",
+      "locator": "Tutorial overview",
+      "evidence": "Research federation OIDC integration using Keycloak.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://tutorials.aaf.edu.au/connect-with-keycloak/01-overview"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S80",
+      "authors": "CILogon",
+      "title": "Frequently Asked Questions",
+      "site": "cilogon.org",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://www.cilogon.org/faq",
+      "evidence_type": "Documentation",
+      "locator": "Institutional identity and research-service questions",
+      "evidence": "Research-facing federation and OIDC service integration.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.cilogon.org/faq"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S81",
+      "authors": "Keycloak contributors",
+      "title": "Importing and exporting realms",
+      "site": "keycloak.org",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://www.keycloak.org/server/importExport",
+      "evidence_type": "Documentation",
+      "locator": "Opening limitations warning",
+      "evidence": "Realm export omits events, persisted sessions, workflow state and revoked tokens; not a complete backup.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.keycloak.org/server/importExport"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S82",
+      "authors": "Dex contributors",
+      "title": "Storage",
+      "site": "Dex documentation",
+      "publication_date": "n.d.; live documentation",
+      "url": "https://dexidp.io/docs/configuration/storage/",
+      "evidence_type": "Documentation",
+      "locator": "Storage purpose and supported backends",
+      "evidence": "Persistent keys, passwords, replay state and refresh tokens require protection.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://dexidp.io/docs/configuration/storage/"
+      ],
+      "publication_status": "Documentation",
+      "language": "English"
+    },
+    {
+      "id": "S83",
+      "authors": "cachho; stonith404",
+      "title": "Bug Report: ResponseMode is invalid, issue #1492",
+      "site": "GitHub Issues",
+      "publication_date": "2026-05-28 to 2026-05-29",
+      "url": "https://github.com/pocket-id/pocket-id/issues/1492",
+      "evidence_type": "Primary practitioner report",
+      "locator": "Reported environment and systemctl status",
+      "evidence": "systemctl reports 14.7M with 15.6M peak on an installation with a failing Planka login; later fixed by selecting query response mode. Not a benchmark.",
+      "limitations": "Project-controlled documentation or observed snapshot; not independent deployment validation.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/pocket-id/pocket-id/issues/1492"
+      ],
+      "publication_status": "Primary practitioner report",
+      "language": "English"
+    },
+    {
+      "id": "S84",
+      "authors": "Jens Langhammer and Authentik Security Inc.",
+      "title": "authentik LICENSE",
+      "site": "GitHub",
+      "publication_date": "n.d.; current repository file",
+      "url": "https://github.com/goauthentik/authentik/blob/main/LICENSE",
+      "evidence_type": "Primary licence text",
+      "locator": "Lines specifying MIT, website and enterprise exceptions",
+      "evidence": "MIT core, enterprise-directory-specific licence and CC BY-SA website content.",
+      "limitations": "Applies to the inspected source tree; third-party components retain their own licences.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://github.com/goauthentik/authentik/blob/main/LICENSE"
+      ],
+      "publication_status": "Primary licence text",
+      "language": "English"
+    },
+    {
+      "id": "P1",
+      "authors": "Daniel Fett; Ralf Küsters; Guido Schmitz",
+      "title": "The Web SSO Standard OpenID Connect: In-Depth Formal Security Analysis and Security Guidelines",
+      "site": "IEEE 30th Computer Security Foundations Symposium (CSF), pp. 189–202",
+      "publication_date": "2017",
+      "url": "https://publ.sec.uni-stuttgart.de/fettkuestersschmitz-csf-2017.pdf",
+      "doi": "10.1109/CSF.2017.20",
+      "evidence_type": "Peer-reviewed paper",
+      "locator": "Formal model, analysis and security guidelines",
+      "evidence": "Formal security properties depend on explicit assumptions and implementation guidance.",
+      "limitations": "Model-based proof, not an audit of the products compared.",
+      "authors_bib": "Fett, Daniel and K{\\\"u}sters, Ralf and Schmitz, Guido",
+      "bib_type": "inproceedings",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://publ.sec.uni-stuttgart.de/fettkuestersschmitz-csf-2017.pdf"
+      ],
+      "publication_status": "peer-reviewed",
+      "language": "English"
+    },
+    {
+      "id": "P2",
+      "authors": "A. Branco; M. Eskevich; F. Frontini; J. Hajič; E. Hinrichs; F. de Jong; P. Kamocki; A. König; K. Lindén; C. Navarretta; M. Piasecki; S. Piperidis; O. Pitkänen; K. Simov; I. Skadiņa; T. Trippel; A. Witt; C. Zinn",
+      "title": "The CLARIN infrastructure as an interoperable language technology platform for SSH and beyond",
+      "site": "Language Resources and Evaluation 59, pp. 4359–4390",
+      "publication_date": "2023-06-12 (online); 2025 (volume)",
+      "url": "https://link.springer.com/article/10.1007/s10579-023-09658-z",
+      "doi": "10.1007/s10579-023-09658-z",
+      "evidence_type": "Peer-reviewed paper",
+      "locator": "§2.3 federation and access; publication metadata",
+      "evidence": "Research-infrastructure federation and barriers involving attributes and unaffiliated users.",
+      "limitations": "Large infrastructure; no single-server memory benchmark.",
+      "bib_type": "article",
+      "authors_bib": "Branco, A. and Eskevich, M. and Frontini, F. and Hajič, J. and Hinrichs, E. and de Jong, F. and Kamocki, P. and König, A. and Lindén, K. and Navarretta, C. and Piasecki, M. and Piperidis, S. and Pitkänen, O. and Simov, K. and Skadiņa, I. and Trippel, T. and Witt, A. and Zinn, C.",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://link.springer.com/article/10.1007/s10579-023-09658-z"
+      ],
+      "publication_status": "peer-reviewed",
+      "language": "English"
+    },
+    {
+      "id": "P3",
+      "authors": "Avinash Sudhodanan; Andrew Paverd",
+      "title": "Pre-hijacked accounts: An Empirical Study of Security Failures in User Account Creation on the Web",
+      "site": "31st USENIX Security Symposium (USENIX Security 22)",
+      "publication_date": "2022-08",
+      "url": "https://www.usenix.org/conference/usenixsecurity22/presentation/sudhodanan",
+      "evidence_type": "Peer-reviewed paper",
+      "locator": "Abstract and paper: attack taxonomy; classic–federated merge attack",
+      "evidence": "Account-creation and linking vulnerabilities in 35 of 75 tested popular services.",
+      "limitations": "Web-service sample is not a prevalence estimate for research platforms.",
+      "bib_type": "inproceedings",
+      "authors_bib": "Sudhodanan, Avinash and Paverd, Andrew",
+      "access": "full_text",
+      "retrieved": "2026-10-21",
+      "url_checked": "2026-10-21",
+      "checked_urls": [
+        "https://www.usenix.org/conference/usenixsecurity22/presentation/sudhodanan"
+      ],
+      "publication_status": "peer-reviewed",
+      "language": "English"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "**Recommendation — synthesis, not a benchmark result.** Prefer a separate OpenID Connect provider trusted by both applications, ideally an existing university or research-community service. Use the Java application's native OIDC integration, map each external identity to a durable local user record, and verify the actor stored in its edit history. A federation broker can later add institutional login without making the Python application responsible for implementing the identity protocol. This follows the documented broker and research-AAI patterns, but the exact product integration remains to be verified. [S11] [S67] [S70] [S72] (documentation; author inference)",
+      "sources": [
+        "S11",
+        "S67",
+        "S70",
+        "S72"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C2",
+      "text": "- **A shared login does not itself establish an audit trail.** An application can authenticate through an external provider yet still require a separate local account and its own mapping rules; VocBench documents precisely this arrangement. Therefore, the acceptance criterion should be a correctly attributed edit, not merely a successful redirect back from login. [S72] (documentation; inference)\n- **“Attributable but containing no personal data” needs revision.** For the team retaining a person-to-ID mapping, replacing a name with an opaque identifier is pseudonymisation, not anonymisation. The useful engineering requirement is “no direct identifiers in the edit record, with a separately protected attribution mapping.” [S65] (regulatory guidance draft; application to the stated situation)",
+      "sources": [
+        "S72",
+        "S65"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C3",
+      "text": "Project documentation establishes intended behaviour; release notes establish observed maintenance activity; neither establishes independently measured reliability. Certification is version/profile-specific. Memory figures below preserve their different measurement boundaries instead of treating host requirements, container sizing and developer claims as interchangeable. [S3] [S4] [S12] [S16] [S49] (documentation; evidence interpretation)",
+      "sources": [
+        "S3",
+        "S4",
+        "S12",
+        "S16",
+        "S49"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C4",
+      "text": "| **(a) Python application is the OP** | Add OIDC authorization/token endpoints and account-to-subject mapping; the Java application becomes its client. Authlib and Django OAuth Toolkit document provider implementations. [S55] [S56] (documentation) | Reuses the existing account authority and login interface. (Inference from those integration models.) | The team owns protocol configuration, client registration, signing keys, sessions and application security. Shared deployment couples releases and failures. [S55] [S56] [P1] (documentation; peer-reviewed; inference) | Reasonable when identity infrastructure is a deliberate product responsibility; otherwise a substantial maintenance commitment. (Assessment.) |",
+      "sources": [
+        "S55",
+        "S56",
+        "P1"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C5",
+      "text": "| **(b) Separate IdP/OP** | Both applications are relying parties; each maps the authenticated identity to its local account. A provider can also broker upstream institutions. [S11] [S15] (documentation) | Central account/MFA policy and reusable integrations; application development can be separated from provider implementation. [S11] [S15] (documentation; inference) | Adds a service and persistent security state. Resource costs vary; the IdP becomes a common dependency. Local application roles and audit records still need integration. [S12] [S17] [S72] (documentation; inference) | **Default recommendation**, subject to measured resource headroom and the Java application's compatibility. |",
+      "sources": [
+        "S11",
+        "S15",
+        "S12",
+        "S17",
+        "S72"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C6",
+      "text": "| **(c) Authenticating proxy with trusted headers** | Proxy authenticates, then supplies identity to a backend that explicitly supports trusted-header authentication. [S37] [S63] (documentation) | Useful for applications designed for this integration; authentication policy can be centralized at ingress. [S37] [S64] (documentation; inference) | A login gate alone does not select a backend user. Direct backend access, spoofed headers, bypass rules and separate sessions require care. [S37] [S61] [S60] (documentation; advisory) | Use only if the third-party application documents this mode and records the propagated actor. Its stated OIDC support is the clearer starting point. (Assessment.) |",
+      "sources": [
+        "S37",
+        "S63",
+        "S64",
+        "S61",
+        "S60"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C7",
+      "text": "| **(d) Institutional federation behind a broker** | Home institution authenticates via SAML or OIDC; a community/broker service presents a consistent interface to the two applications. [S67] [S70] (documentation) | Reuses institutional identities; community identity and membership can be managed between institutions and services. [S70] (documentation) | Attribute release, assurance, metadata/trust registration, affiliation changes and identity linking remain operational problems. [P2] [S73] (peer-reviewed; practitioner report) | A layer over (a), (b), or a proxy's login provider—not a mutually exclusive fourth deployment. Prefer an existing community service where feasible. (Synthesis.) |",
+      "sources": [
+        "S67",
+        "S70",
+        "P2",
+        "S73"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C8",
+      "text": "**Scope of “every change” — proposed requirement.** Include browser edits, API writes, imports, any exposed SPARQL update endpoint, background jobs and administrative impersonation in the audit review. Require either a recorded human initiator or an explicitly identified service actor. A common client-credentials token identifies an application, so it cannot alone identify the requesting human. Audit completeness and tamper resistance require separate application tests. [S46] (documentation; inference and proposed tests)",
+      "sources": [
+        "S46"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C9",
+      "text": "**The protocol role matters more than process location.** A provider embedded in the Python application is an ordinary OP. Moving that code to a separate process changes deployment and ownership, not the need for protocol security. Formal OIDC analysis proves properties only under its model and implementation assumptions; it is not assurance that a custom server is secure. [P1] (peer-reviewed; inference)",
+      "sources": [
+        "P1"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C10",
+      "text": "**A useful intermediate design is Hydra plus the existing Python login.** Hydra supplies the OAuth/OIDC engine while the team's application implements the login and consent interaction. Kratos is an optional identity-management component, not a requirement when a suitable account system already exists. This separates protocol code from account ownership, but still leaves integration work with the team. [S23] [S25] (repository documentation; inference)",
+      "sources": [
+        "S23",
+        "S25"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C11",
+      "text": "**LDAP is a different integration layer.** A provider can authenticate against LDAP, but a shared LDAP directory is not by itself the browser-session broker described above. It can centralize credentials while each application still has independent login/session and local-account handling. [S27] [S11] (documentation; inference)",
+      "sources": [
+        "S27",
+        "S11"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C12",
+      "text": "**German federation path.** DFN's participation guidance describes SAML federation, while its OIDC-proxy guidance documents a bridge for OIDC services. These describe different layers and are not contradictory. NFDI documents OIDC service registration through community AAIs, with provider-specific onboarding. Thus, “the Java app supports OIDC” does not require making that app a native DFN SAML service. [S67] [S68] [S71] (documentation; synthesis)",
+      "sources": [
+        "S67",
+        "S68",
+        "S71"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C13",
+      "text": "AARC and NFDI are evidence for the broker pattern, not proof that every described component is already available to this team. The inspected NFDI architecture still marks parts of edu-ID/infrastructure-proxy work as prospective; its persistent-identity ambitions must not be mistaken for a guaranteed currently provisioned account service. [S69] [S70] (architecture documentation)",
+      "sources": [
+        "S69",
+        "S70"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C14",
+      "text": "| **Keycloak** | Java; Apache-2.0. [S9] | 26.8.1, 13 Oct 2026. [S10] | Registry lists **18.0.0**, Basic/Implicit/Hybrid and additional profiles. [S4] |",
+      "sources": [
+        "S9",
+        "S10",
+        "S4"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C15",
+      "text": "| **authentik** | Python/Go with Rust components in the current tree; MIT core, separate enterprise terms. [S13] [S84] | 2026.8.4, 14 Oct 2026. [S14] | **2026.8.0** listed. [S4] |",
+      "sources": [
+        "S13",
+        "S84",
+        "S14",
+        "S4"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C16",
+      "text": "| **ZITADEL** | Go/TypeScript; current repository **AGPL-3.0**, with specified directory exceptions. Do not assume an older Apache licence description applies to the current tree. [S19] | v4.19.5, 15 Oct 2026. [S20] | **1.53.1**, under CAOS, Basic profile. [S4] |",
+      "sources": [
+        "S19",
+        "S20",
+        "S4"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C17",
+      "text": "| **Ory Hydra / Kratos** | Go; Apache-2.0 for the inspected repositories. Hydra is the OP; Kratos manages identities. [S23] [S25] | Both show v26.2.0, 20 Mar 2026. [S24] [S26] | **Hydra 1.0.0** listed; this is not a Kratos OP certification. [S4] |",
+      "sources": [
+        "S23",
+        "S25",
+        "S24",
+        "S26",
+        "S4"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C18",
+      "text": "| **Dex** | Go; Apache-2.0. [S27] | v2.46.0, 7 Oct 2026. [S28] | No matching entry located; its own page says Basic conformance is incomplete. [S31] |",
+      "sources": [
+        "S27",
+        "S28",
+        "S31"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C19",
+      "text": "| **Authelia** | Go; Apache-2.0. [S32] | v4.39.28, 17 Sep 2026. [S33] | **4.39** listed. [S4] |",
+      "sources": [
+        "S32",
+        "S33",
+        "S4"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C20",
+      "text": "| **Kanidm** | Rust; MPL-2.0. [S38] | v1.11.2, 11 Sep 2026; security maintenance documented. [S39] | No entry located in the inspected registry. [S4] |",
+      "sources": [
+        "S38",
+        "S39",
+        "S4"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C21",
+      "text": "| **Casdoor** | Go with React frontend; Apache-2.0. [S44] | v4.22.0, 19 Oct 2026; frequent preceding releases. [S45] | No entry located. [S4] |",
+      "sources": [
+        "S44",
+        "S45",
+        "S4"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C22",
+      "text": "| **Rauthy** | Rust; Apache-2.0. [S47] | v0.37.2, 19 Oct 2026, including a security fix. [S48] | No entry located. [S4] |",
+      "sources": [
+        "S47",
+        "S48",
+        "S4"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C23",
+      "text": "| **Pocket ID** | Go with Svelte/TypeScript frontend; BSD-2-Clause. [S50] | v2.18.0, 4 Oct 2026. [S51] | **2.10.0** listed. [S4] |",
+      "sources": [
+        "S50",
+        "S51",
+        "S4"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C24",
+      "text": "| **Canaille** | Python; MIT. [S54] | Retrieved PyPI snapshot: 0.2.4, 8 Apr 2026; retrieved documentation identifies 0.3.6. Exact newest release/date unresolved. [S54] [S52] | **0.0.82** listed. [S4] |",
+      "sources": [
+        "S54",
+        "S52",
+        "S4"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C25",
+      "text": "Evidence types: implementation/licence = repository documentation or maintainer package metadata; activity = release notes; certification = OpenID Foundation registry, except Dex's explicit project status. “No entry located” is a search result, not a claim that certification has never existed. Old certified versions are not evidence that every current feature is uncertified or insecure. [S3] (documentation; interpretation)",
+      "sources": [
+        "S3"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C26",
+      "text": "This is a **selected verified capability table**, not a complete protocol-extension matrix. “Not established” means the inspected source did not settle the capability. Authorization Code with PKCE is the preferred integration target; a library or provider's support for implicit/password flows is not a recommendation to enable them. Client credentials represent a client, not the human editor whose edits must be attributed. [S2] [S46] (specification; documentation; inference)",
+      "sources": [
+        "S2",
+        "S46"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C27",
+      "text": "| **Keycloak** | Code, PKCE, refresh, client credentials; configurable additional grant modes. [S11] | Broad local/LDAP and OIDC/SAML brokering; useful when institutional integration and admin UI matter. Memory must be budgeted separately. [S11] [S12] |",
+      "sources": [
+        "S11",
+        "S12"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C28",
+      "text": "| **authentik** | Code/PKCE, implicit, hybrid, refresh, client credentials, device authorization and token exchange. [S15] | Flexible provider and authentication-flow configuration; more moving parts than a single small binary. [S15] [S16] |",
+      "sources": [
+        "S15",
+        "S16"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C29",
+      "text": "| **ZITADEL** | Code with PKCE and refresh verified; the complete grant/extension matrix was not established here. [S22] | Administrative platform with PostgreSQL dependency; evaluate the full selected login/deployment stack. [S19] [S21] |",
+      "sources": [
+        "S22",
+        "S19",
+        "S21"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C30",
+      "text": "| **Hydra / Kratos** | Hydra's code/implicit/hybrid profiles are established; Kratos supplies identity flows, not the downstream OP role. [S4] [S23] [S25] | Appropriate for custom identity UX and engineering ownership. Headless composition increases integration effort. |",
+      "sources": [
+        "S4",
+        "S23",
+        "S25"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C31",
+      "text": "| **Dex** | Code, implicit, hybrid, refresh, device and token exchange; client credentials added in 2.46 with a documented feature flag. [S30] | Best evaluated as a connector/broker. Upstream capabilities affect refresh and claims. SAML documentation conflict requires resolution before federation use. [S29] |",
+      "sources": [
+        "S30",
+        "S29"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C32",
+      "text": "| **Authelia** | Code, implicit/hybrid, refresh, client credentials, device; password grant unsupported; token exchange marked planned. [S35] | Attractive candidate for config-oriented operation and existing file/LDAP users; also provides proxy integration. Verify the actual client and account-management workflow. [S32] [S37] |",
+      "sources": [
+        "S35",
+        "S32",
+        "S37"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C33",
+      "text": "| **Kanidm** | OAuth/OIDC authorization-code integration with S256 PKCE; ES256 default, optional legacy RS256. [S41] | Identity-directory-oriented option. Check Java-client algorithm support and its client-specific discovery/issuer behaviour. Direct institutional SAML brokering was not established by this review. |",
+      "sources": [
+        "S41"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C34",
+      "text": "| **Casdoor** | Code/PKCE, client credentials and refresh verified. [S46] | Broad advertised OIDC/SAML/LDAP/SCIM integration and web console; validate the exact subject mapping and storage configuration. [S44] |",
+      "sources": [
+        "S46",
+        "S44"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C35",
+      "text": "| **Rauthy** | Code with S256 PKCE documented; broad OIDC implementation, but this review did not verify every extension. [S47] | Promising resource-focused candidate with admin UI; test signing-algorithm compatibility and the chosen database mode. [S49] |",
+      "sources": [
+        "S47",
+        "S49"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C36",
+      "text": "| **Pocket ID** | OIDC with passkey login established; complete grant matrix not established here. [S50] | A narrower option if passkeys and their recovery workflow meet the team's needs. Institutional brokering must be evaluated separately. (Assessment.) |",
+      "sources": [
+        "S50"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C37",
+      "text": "| **Canaille** | Code, implicit, hybrid, refresh, client credentials, JWT bearer documented. [S53] | Packaged Python alternative with account-management features and SQLite/other backends. Prefer this evaluation to assuming an embedded OP must be custom-built. [S52] [S54] |",
+      "sources": [
+        "S53",
+        "S52",
+        "S54"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C38",
+      "text": "**Dex has a material documentation conflict.** The repository labels its SAML connector stable while simultaneously warning that it is unmaintained and likely vulnerable to authentication bypass. The connector documentation says SAML cannot refresh, yet the 2.46 release notes announce SAML refresh-token support. This report does not resolve whether the warning is obsolete or whether the change addresses its security concerns. Do not select that connector for DFN/eduGAIN merely from the feature table. [S27] [S29] [S28] (repository documentation; release notes; unresolved conflict)",
+      "sources": [
+        "S27",
+        "S29",
+        "S28"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C39",
+      "text": "**Legacy-flow guidance needs interpretation.** Canaille's SSO page still describes implicit flow for browser applications and permits password flow for compatibility. RFC 9700 says the password grant must not be used and provides the modern code/PKCE security baseline. Capability documentation is not automatically a safe deployment recommendation. [S53] [S2] (documentation; specification; conflict in guidance)",
+      "sources": [
+        "S53",
+        "S2"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C40",
+      "text": "**Support models also matter.** Ory's current repository distinguishes community software from enterprise security/support offerings. Open-source licensing alone does not establish a guaranteed patch delivery schedule or SLA; a small team should decide which support model it can operate. [S23] (repository documentation; inference)",
+      "sources": [
+        "S23"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C41",
+      "text": "No reproducible, like-for-like study covering these providers at idle and under light load was located. **This report performed no runtime measurements.** A few hundred registered users do not define login concurrency, password-hashing peaks, token-refresh traffic or database/cache footprint. The cited sizing material uses materially different conditions. [S12] [S16] [S36] [S49] (documentation; synthesis)",
+      "sources": [
+        "S12",
+        "S16",
+        "S36",
+        "S49"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C42",
+      "text": "| **Keycloak** | No small-install idle measurement established. | No comparable small-install measurement established. | Official HA guidance gives **1,250 MB base pod memory**, including realm data and caches for **10,000 sessions**, and discusses roughly 300 MB non-heap memory. This is sizing guidance, not idle RSS for 200 accounts; external database costs are not a whole-stack measurement here. [S12] |",
+      "sources": [
+        "S12"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C43",
+      "text": "| **authentik** | Not established. | Not established. | Compose installation requires **2 CPU cores / 2 GB RAM** for the host. This is a requirement, not a claim of 2 GB actual use. Include server, worker and PostgreSQL. [S16] |",
+      "sources": [
+        "S16"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C44",
+      "text": "| **ZITADEL** | Not established. | Not established. | Official overview says **1 CPU / 512 MB** can suffice for a **test environment**. Database requirements are separate. Do not interpret it as production-stack usage. [S21] |",
+      "sources": [
+        "S21"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C45",
+      "text": "| **Hydra / Kratos** | Not established for a complete working deployment. | Not established. | Separate services plus login/consent UI and persistence make a Hydra-only figure an incomplete comparison. No admissible typical figure found in this search. [S23] [S25] |",
+      "sources": [
+        "S23",
+        "S25"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C46",
+      "text": "| **Dex** | Not established. | Not established. | No reliable measured typical figure located; storage and upstream identity service must be accounted for. [S82] |",
+      "sources": [
+        "S82"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C47",
+      "text": "| **Authelia** | Homepage claims **under 30 MB**; not a reproducible idle benchmark. | Not established. | Claim omits version, hardware, metric and workload. Password hashing adds temporary memory; Go/OS reclamation can affect observed residency. [S34] [S36] |",
+      "sources": [
+        "S34",
+        "S36"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C48",
+      "text": "| **Kanidm** | Not established. | Not established. | Guidance gives approximately **64 KB per database entry** depending on caching. An entry is not necessarily one person, and this is not total process memory. [S40] |",
+      "sources": [
+        "S40"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C49",
+      "text": "| **Casdoor** | Not established. | Not established. | No reliable typical measurement located. A single Go binary is an implementation fact, not a RAM measurement. [S44] |",
+      "sources": [
+        "S44"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C50",
+      "text": "| **Rauthy** | Developer claims approximately **57 MB** with single-node Hiqlite, **65 MB** with Hiqlite HA, **35 MB** PostgreSQL-based. | No controlled light-load result established. | Documentation describes small-user-count conditions and allocator configuration; version, hardware, concurrency and precise metric are insufficient for reproduction. The PostgreSQL figure is not a complete PostgreSQL-stack total. [S49] |",
+      "sources": [
+        "S49"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C51",
+      "text": "| **Pocket ID** | No representative figure established. | Not established. | One issue reports systemctl reports **14.7M**, peak **15.6M**, after roughly five minutes, v2.7.0/SQLite under a Proxmox community-script setup—but Planka login was failing; a later response-mode configuration change fixed it. Rejected as a healthy-load benchmark. [S83] |",
+      "sources": [
+        "S83"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C52",
+      "text": "| **Canaille** | Not established. | Not established. | “Lightweight” is a project description, not a measurement. Worker count, Python runtime and database configuration require measurement. [S54] [S52] |",
+      "sources": [
+        "S54",
+        "S52"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C53",
+      "text": "**Version correction:** authentik removed Redis in 2025.10 and documented increased PostgreSQL connection demand. Resource comparisons that still count Redis as a mandatory current component can be stale. This does not by itself establish the amount of RAM saved. [S18] (release notes; inference)",
+      "sources": [
+        "S18"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C54",
+      "text": "| **Keycloak** | Medium: extensive UI and policy surface, dedicated service and database. [S11] | Back up durable database/configuration and keys as an operational plan. Realm JSON export is explicitly incomplete: events, persisted sessions, workflow state and revoked tokens are omitted; consistent export also has shutdown constraints. Test database-version upgrades and rollback restoration. [S81] (documentation; recommendation) |",
+      "sources": [
+        "S11",
+        "S81"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C55",
+      "text": "| **authentik** | Medium–high: server/worker/database plus flows and optional outposts. [S16] | Official guide requires PostgreSQL backup and restoration; include applicable data, certificates and custom-template volumes. Rehearse upgrades that change dependencies, such as Redis removal. [S17] [S18] |",
+      "sources": [
+        "S16",
+        "S17",
+        "S18"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C56",
+      "text": "| **ZITADEL** | Medium: application plus PostgreSQL and chosen login deployment. [S19] [S21] | Proposed plan: preserve database, deployment configuration and encryption/signing secrets together; test schema migration and restoration. A current detailed backup procedure was not successfully retrieved, so this is not presented as vendor-verified recovery guidance. |",
+      "sources": [
+        "S19",
+        "S21"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C57",
+      "text": "| **Hydra / Kratos** | High integration effort for a team wanting turnkey IAM: protocol service, identities, UI and their interfaces. [S23] [S25] | Coordinate persistent stores and secrets across selected services; rehearse migrations. Release notes include migration-related fixes, underscoring version-specific review. [S24] [S26] (release notes; recommendation) |",
+      "sources": [
+        "S23",
+        "S25",
+        "S24",
+        "S26"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C58",
+      "text": "| **Dex** | Low–medium broker operation, with external account administration still elsewhere. [S27] | Its storage contains signing keys, password hashes and token/replay state. Protect and back up it and connector configuration; include the upstream directory in the recovery plan. [S82] (documentation; inference) |",
+      "sources": [
+        "S27",
+        "S82"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C59",
+      "text": "| **Authelia** | Low–medium for administrators comfortable with configuration and a file/LDAP user source. [S32] | Proposed plan: preserve configuration, account source, persistent authentication state and secrets; include external LDAP where used. Re-test proxy trust and client settings on upgrade. [S32] [S37] (inference/recommendation) |",
+      "sources": [
+        "S32",
+        "S37"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C60",
+      "text": "| **Kanidm** | Medium: integrated directory with explicit operational discipline. [S38] | Online backups are documented; restore using the same software version. Minor versions must be upgraded sequentially; use the documented upgrade check. [S43] [S42] |",
+      "sources": [
+        "S38",
+        "S43",
+        "S42"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C61",
+      "text": "| **Casdoor** | Low–medium initial UI setup; broad configuration still needs review. [S44] | The all-in-one demonstration's ephemeral data is unsuitable as a persistence plan. Preserve the production database/configuration and rehearse upgrades. Recent release notes include a subject-mapping correction. [S44] [S45] (documentation; recommendation) |",
+      "sources": [
+        "S44",
+        "S45"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C62",
+      "text": "| **Rauthy** | Low–medium initial deployment; database mode changes the operating model. [S47] | Built-in encrypted backup facilities are documented for Hiqlite; PostgreSQL requires its own plan. Retain recovery secrets separately. A recent refresh/logout race fix makes session-lifecycle regression checks worthwhile. [S47] [S48] (documentation; recommendation) |",
+      "sources": [
+        "S47",
+        "S48"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C63",
+      "text": "| **Pocket ID** | Low initial scope if passkeys fit; recovery and device transitions still need a process. [S50] | Proposed plan: preserve the identity/credential database, configuration and secrets; test passkey recovery and restoration before rollout. This review did not validate a version-specific complete backup procedure. [S50] [S83] |",
+      "sources": [
+        "S50",
+        "S83"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C64",
+      "text": "| **Canaille** | Low–medium for a Python-oriented team; backend choice affects operations. [S52] [S54] | Proposed plan: database or LDAP backup, configuration and signing secrets; pin the deployed version and test migrations. Retrieved package/docs versions disagree, so resolve the actual release before writing an upgrade runbook. [S52] [S54] |",
+      "sources": [
+        "S52",
+        "S54"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C65",
+      "text": "**Shortlist — author judgement.** First investigate an existing university/NFDI/community OP, because avoiding another locally operated identity service addresses the team's operational constraint directly. If local hosting is required, use Keycloak as the feature-rich federation baseline, and benchmark Authelia plus Rauthy or Canaille as resource-oriented alternatives. Pocket ID is worth testing if passkey-only login fits. Authentik and ZITADEL remain plausible, but their installation figures do not establish that they fit the spare RAM. Hydra/Kratos is strongest when custom identity engineering is intentional; Dex requires particular care about connector status. These are conditional evaluation paths, not an unsupported winner ranking. [S71] [S12] [S16] [S21] [S23] [S27] [S49] [S50] [S52] (documentation; synthesis)",
+      "sources": [
+        "S71",
+        "S12",
+        "S16",
+        "S21",
+        "S23",
+        "S27",
+        "S49",
+        "S50",
+        "S52"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C66",
+      "text": "| **Authlib provider integration** | Flask OP tutorial supplies grant classes and integration points; the application implements nonce checking, code storage, signing-key/client configuration and user claims. [S55] (documentation) | Persistent models, login/consent UX, client policy, key lifecycle and secure integration of the existing account system. (Inference.) |",
+      "sources": [
+        "S55"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C67",
+      "text": "| **Django OAuth Toolkit** | OIDC can be enabled in an existing Django application; documented code/implicit/hybrid flows, RSA/JWKS configuration, inactive keys for rotation and RP-initiated logout. OIDC is disabled by default. [S56] (documentation) | Correct configuration and permissions, secure login/session/account recovery, operational lifecycle and interoperability tests. (Inference.) |",
+      "sources": [
+        "S56"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C68",
+      "text": "| **IdentityPython idpy-oidc** | Python OP/RP building blocks and protocol extensions, including discovery/registration and logout-related functionality. [S57] (repository documentation) | Assembly into an operated service; claims, data, policy, UX and deployment. A current certification of the exact assembled service was not established. |",
+      "sources": [
+        "S57"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C69",
+      "text": "| **Node oidc-provider** | Provider library in **Node.js**, not Python. [S58] (repository documentation) | Running it as another service or changing runtime; application-specific persistence and account interaction. Not a direct Python replacement. (Inference.) |",
+      "sources": [
+        "S58"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C70",
+      "text": "| **Packaged Canaille** | A Python identity service with documented installation and SSO configuration. [S52] [S53] | Service administration and application integration; less custom OP assembly than writing a new provider. (Inference.) |",
+      "sources": [
+        "S52",
+        "S53"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C71",
+      "text": "1. **Protocol boundary.** Implement the intended authorization-code/PKCE flow, exact redirect handling, code replay protection, client authentication and robust token validation; avoid insecure legacy flow defaults. The OAuth security BCP is the baseline, not merely a successful happy-path login. [S2] (specification; recommendation)\n2. **Identity boundary.** Decide who can register, verify contact addresses, recover an account or add a login method. An unsafe local/federated merge can let an attacker retain access after the victim signs in. The USENIX study found pre-hijacking weaknesses in 35 of 75 sampled popular services; that is evidence of the failure class, not its prevalence in academic installations. [P3] (peer-reviewed)\n3. **Cryptographic and storage lifecycle.** Provide signing-key storage and rotation, protect client secrets, maintain persistent codes/nonces/session state and publish matching public keys. Library examples expose these integration responsibilities rather than completing an operational service for the team. [S55] [S56] (documentation; inference) Include signature/algorithm, issuer, audience, expiry, nonce and login-CSRF checks in the protocol review; these safeguards are part of implementing the analysed security model. [P1] (peer-reviewed; recommendation)\n4. **Operations and incident response.** Own dependency/security upgrades, administrative access, logs without leaked tokens, recoverable backups, configuration review, and tests of expiry, revocation and restore. These are recommended acceptance responsibilities for this deployment, not claims that a particular Python library omits all safeguards. [P1] [S56] [S81] (peer-reviewed; documentation; synthesis)",
+      "sources": [
+        "S2",
+        "P3",
+        "S55",
+        "S56",
+        "P1",
+        "S81"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C72",
+      "text": "**Conformance testing.** The OpenID Foundation supplies conformance tooling and a self-certification programme. Test the actual deployed OP against the relevant provider profile, then the optional discovery, response-mode, logout or other features actually offered. A dependency's badge does not certify custom handlers or configuration; conformance also is not a complete application-security audit. [S3] (programme documentation; inference)",
+      "sources": [
+        "S3"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C73",
+      "text": "**Recommendation:** choose one tested modern flow for these web applications before considering a large extension set. Do not implement an OP just because the current user table already exists. If retaining that table is essential, compare a packaged Python provider or Hydra's login/consent integration against the total cost of embedding Authlib/DOT. [S23] [S52] [S55] [S56] (documentation; synthesis)",
+      "sources": [
+        "S23",
+        "S52",
+        "S55",
+        "S56"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C74",
+      "text": "The trust decision is made at the **backend**, not by the mere presence of an HTTP header. A backend must explicitly accept identity only through the authenticating proxy's trusted path. If it has no supported header-authentication mode, placing a proxy in front may restrict access while leaving its own account selection unchanged. [S37] (documentation; inference)",
+      "sources": [
+        "S37"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C75",
+      "text": "| **Client supplies identity or forwarding headers** | Remove/overwrite the identity headers the backend consumes; trust forwarded metadata only from explicitly allowed upstream peers. Do not equate an attacker-controlled forwarded IP with a trusted socket peer. | oauth2-proxy exposes relevant sanitization/trust flags; its 2026 advisory demonstrates why defaults and multi-proxy paths matter. [S59] [S61] (documentation; advisory) |",
+      "sources": [
+        "S59",
+        "S61"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C76",
+      "text": "| **Bypassing the authenticating proxy** | Restrict backend listeners/firewall/container exposure; where a second proxy or sidecar is used, authenticate that hop. Test direct backend paths as an outsider. | Trusted-header security depends on a controlled proxy-to-application path. [S37] (documentation; operational recommendation) |",
+      "sources": [
+        "S37"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C77",
+      "text": "| **Unsigned headers traversing an untrusted hop** | Use a protected transport and explicit trust boundary. Where supported, validate a signed assertion's signature, issuer, audience and validity before mapping its subject. | Pomerium documents signed **X-Pomerium-Jwt-Assertion** verification. It still requires the application's actual integration. [S63] (documentation; inference) |",
+      "sources": [
+        "S63"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C78",
+      "text": "| **Auth exemptions disagree with backend routing** | Minimize exemptions and test encoded paths, slash normalization and rewrite behaviour. Keep the proxy patched. | oauth2-proxy 7.15.5 documents further path-exemption and IP-spoofing fixes. [S62] (release notes/advisories; recommendation) |",
+      "sources": [
+        "S62"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C79",
+      "text": "| **“Logout” clears only one session** | Define logout separately for app, proxy and provider; use supported OIDC logout integrations, and verify both applications actually terminate sessions. | Proxy sign_out clears its cookie only; RP-initiated and back-channel logout are separate specifications. [S60] [S5] [S6] (documentation; specifications) |",
+      "sources": [
+        "S60",
+        "S5",
+        "S6"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C80",
+      "text": "| **Disabled account remains active through cached sessions** | Set and test acceptable revalidation/expiry intervals, terminate server sessions when possible, and check remaining access/refresh/API tokens. | Proxy cookie/refresh settings and back-channel logout do not imply automatic termination in every backend. [S59] [S6] (documentation; specification; inference) |",
+      "sources": [
+        "S59",
+        "S6"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C81",
+      "text": "| **Forward-auth mistaken for a complete identity system** | Use a real authentication service; decide which response headers are passed and how the app consumes them. | Traefik ForwardAuth delegates to an auth service and permits the request on its success response; selected authResponseHeaders replace conflicts. [S64] (documentation) |",
+      "sources": [
+        "S64"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C82",
+      "text": "**oauth2-proxy's concrete failure evidence.** GHSA-7x63-xv5r-3p2x describes forwarding-header spoofing with reverse-proxy mode and skip-auth rules in affected versions from 7.5.0 before 7.15.2. The fix adds a trusted-proxy-IP setting, but leaving it unset preserves trust-all compatibility. Upgrading alone therefore does not establish a safe trust boundary. Subsequent 7.15.5 fixes show why the April patch is not the end of version review. [S61] [S62] (primary advisory; release notes)",
+      "sources": [
+        "S61",
+        "S62"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C83",
+      "text": "**Traefik nuance.** Current documentation recommends configuring trusted forwarded-header source IPs at the entry point, then using trustForwardHeader in ForwardAuth. A blanket rule to flip that Boolean without considering the entry-point trust configuration is incomplete. authResponseHeadersRegex can remove matching existing headers before copying selected authentication results. [S64] (documentation)",
+      "sources": [
+        "S64"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C84",
+      "text": "**Authelia's two roles should not be confused.** It can supply trusted-header authentication through a proxy, and it can serve native OIDC clients. The latter is the more direct candidate where the application already supports OIDC. [S37] [S35] (documentation; inference)",
+      "sources": [
+        "S37",
+        "S35"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C85",
+      "text": "**OIDC rule.** Use the pair **issuer plus subject**, not a bare subject or email address, as the external identity key. Core requires sub to be locally unique and never reassigned within its issuer. Email and preferred_username are not guaranteed stable unique identifiers. A public subject is shared across clients; a pairwise subject differs by sector. Clients intentionally in the same sector can share a pairwise identity, subject to the provider's sector configuration. [S1] (specification, §2, §5.7, §8)",
+      "sources": [
+        "S1"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C86",
+      "text": "**Design recommendation.** Allocate a random, durable internal person ID and retain explicit mappings to external identities and existing application accounts. Different applications need not receive identical sub strings to refer to the same person; the authorized identity registry can maintain that correspondence. Do not derive the durable person key from an email address, display name or mutable affiliation. This is a proposed design based on the subject rules and real account-linking needs. [S1] [S76] (specification; documentation; inference)",
+      "sources": [
+        "S1",
+        "S76"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C87",
+      "text": "The table is an author proposal. Enforce uniqueness of each external (issuer, subject) binding; preserve existing local actor keys where historical edits already refer to them. Do not reuse IDs after account deletion. Decide whether both apps belong in one correlation domain or should receive pairwise IDs with a restricted mapping service. Inspect APIs, exports and user-profile endpoints too: a pseudonymous edit column does not prevent other fields from exposing a name. These are integration and minimisation recommendations. [S1] [S65] [S72] (specification; guidance draft; documentation; synthesis)",
+      "sources": [
+        "S1",
+        "S65",
+        "S72"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C88",
+      "text": "**GDPR qualification.** The EDPB's January 2025 consultation guidelines explain that pseudonymisation entails protecting additional information needed for attribution, not just replacing a string. For this team, which deliberately retains attribution, audit identifiers remain personal data; purpose, minimisation, access, retention and a lawful processing basis still need to be addressed. The report does not prescribe a universal retention duration or legal basis for a German university. [S65] (regulatory guidance draft; situation-specific inference)",
+      "sources": [
+        "S65"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C89",
+      "text": "**Contradictory/evolving legal evidence.** The January document is a consultation version. A subsequent EDPB stakeholder report, following the September 2025 EDPS v SRB judgment, records disagreement about recipient-relative identifiability and controller/processor perspectives, and explicitly says participant views do not bind future Board guidance. Thus this report does not claim all pseudonymous data are personal data for every possible recipient. It also does not claim that a locally resolvable audit ID is anonymous. The full court judgment was not successfully verified in this retrieval, so no independent holding-by-holding legal interpretation is offered. [S66] (regulator-hosted stakeholder report; limitation)",
+      "sources": [
+        "S66"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C90",
+      "text": "**Linking is a security operation.** Keycloak warns that automatic linking of an existing local account to an external identity with the same email can be a security hole; its first-login flow provides controlled alternatives. SEEK documents a user-driven process for adding an identity while already logged in. These are useful patterns for introducing shared login without silently merging people. [S11] [S76] (documentation)",
+      "sources": [
+        "S11",
+        "S76"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C91",
+      "text": "These are proposed controls, not a claim that a particular migration tool implements them. Their security motivation is supported by the documented linking workflow and the empirical classic–federated merge/pre-hijacking failure class. [S76] [P3] (documentation; peer-reviewed; synthesis)",
+      "sources": [
+        "S76",
+        "P3"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C92",
+      "text": "**Provisioning and deprovisioning are separate from login.** SCIM defines identity-resource operations; its active attribute communicates administrative status, with service-specific meaning. Use SCIM only where the provider and both applications actually support the necessary operations and mappings. Otherwise implement explicit supported application-admin APIs or a small documented manual offboarding procedure; a few hundred users do not justify pretending unsupported automation exists. [S7] [S8] (specifications; recommendation)",
+      "sources": [
+        "S7",
+        "S8"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C93",
+      "text": "This is a proposed acceptance checklist. SCIM and logout specifications support some mechanisms but do not guarantee all these outcomes in an arbitrary pair of applications. [S7] [S8] [S6] (specifications; synthesis)",
+      "sources": [
+        "S7",
+        "S8",
+        "S6"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C94",
+      "text": "RP-initiated logout asks the OP to log out a user; back-channel logout communicates directly to participating RPs, which must implement their own session termination. A self-contained token already accepted by an application, an unconnected application session, and an institutional account's status are not automatically one transaction. Define the maximum tolerated revocation delay and test it. [S5] [S6] (specifications; inference)",
+      "sources": [
+        "S5",
+        "S6"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C95",
+      "text": "| **VocBench / Semantic Turkey**—knowledge-graph editing | External OAuth2/SAML identity management; Keycloak example; application-side users still required and matched by email. [S72] | This is a documented integration constraint, not a published breach: external login does not remove local-account mapping or guarantee opaque audit keys. | Primary product documentation. Closest application-domain analogue; not assumed to be the requester's product. |",
+      "sources": [
+        "S72"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C96",
+      "text": "| **CLARIN**—language resources/digital humanities | Research federation plus a 2026 Unity-based SSO-proxy rollout; missing attributes can be collected centrally. [S73] | Forum reports an issuer/trust error subsequently fixed; later discussion questions legacy email-derived ePPN and selection from multi-valued email. Operators describe compatibility reasons. [S73] | Primary practitioner report. Valuable operational evidence; not an independent incident investigation. |",
+      "sources": [
+        "S73"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C97",
+      "text": "| **CLARIN, scholarly account** | Federation enables cross-institutional access to language-resource services. [P2] | Attribute release/trust and access for unaffiliated users require additional mechanisms. | Peer-reviewed infrastructure account; no comparable small-server RAM data. |",
+      "sources": [
+        "P2"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C98",
+      "text": "| **EUDAT B2ACCESS / B2DROP**—research storage | Shared B2ACCESS authentication with Nextcloud B2DROP; integration documentation shows SAML user_saml and UID mapping. [S75] [S74] | The page warns that Nextcloud OIDC support may be incomplete. Its undated/version-sensitive warning is not evidence that today's Nextcloud universally lacks OIDC. [S74] | Primary integration documentation; concrete third-party application example. No postmortem found in the inspected pages. |",
+      "sources": [
+        "S75",
+        "S74"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C99",
+      "text": "| **FAIRDOM SEEK**—research data/project platform | Users can add another authentication identity to their logged-in account. [S76] | Unlinking needs care to avoid losing the remaining login method; no deployment-failure study established here. | Primary user documentation; directly useful account-linking pattern. |",
+      "sources": [
+        "S76"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C100",
+      "text": "| **DARIAH-DE**—digital humanities | Central user-administration procedures include duplicate handling and account lifecycle operations. [S77] | Manual identity administration remains part of the process; no source-supported catastrophic-failure story was found. | Primary operational documentation; lifecycle analogue rather than a controlled architectural comparison. |",
+      "sources": [
+        "S77"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C101",
+      "text": "| **InvenioRDM + Keycloak**—research repository | A community integration report describes successful provider authentication followed by application errors. [S78] | Trace shows name-resolution failure; changed redirect configuration produces redirect_uri rejection. Later reply says redirect error changed but user-information retrieval still failed. No complete confirmed resolution in the inspected thread. [S78] | Firsthand practitioner report on an official community forum; configuration-specific, not proof of a general Keycloak defect. |",
+      "sources": [
+        "S78"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C102",
+      "text": "| **NFDI AAI / AARC**—research-community integration | Broker/community-AAI architecture, institutional upstreams, service registration and persistent-identity/linking design. [S69] [S70] [S71] | Migration from a generic institutional service to a community AAI can change released attributes; some architecture text remains prospective. [S70] | Primary architecture/onboarding documentation; not a finished rollout claim for every component. |",
+      "sources": [
+        "S69",
+        "S70",
+        "S71"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C103",
+      "text": "| **AAF / CILogon**—Australia / United States | AAF documents Keycloak-based connection; CILogon documents research-facing institutional identity and service integration. [S79] [S80] | No relevant small-server failure postmortem or controlled resource comparison was established in the retrieved material. | Primary documentation; worldwide corroboration of the broker pattern, not proof of local German availability. |",
+      "sources": [
+        "S79",
+        "S80"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C104",
+      "text": "**What the cases support.** Shared login tends to move identity reconciliation to a broker and local-account mappings; it does not eliminate that task. Missing attributes, changed identifiers, registration/trust configuration and account recovery are consequential integration issues. This is a qualitative synthesis of the cited cases, not a measured frequency ranking. [S73] [S74] [S76] [S78] [P2] (practitioner evidence; documentation; peer-reviewed; synthesis)",
+      "sources": [
+        "S73",
+        "S74",
+        "S76",
+        "S78",
+        "P2"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    },
+    {
+      "id": "C105",
+      "text": "These are proposed acceptance tests, grounded in the integration, session, backup and pseudonymisation limitations documented above. [S41] [S6] [S43] [S65] [S71] [S72] (documentation; specification; guidance draft; synthesis)",
+      "sources": [
+        "S41",
+        "S6",
+        "S43",
+        "S65",
+        "S71",
+        "S72"
+      ],
+      "kind": "Source-linked claim group; evidence type and inference status stated in report.",
+      "limitations": "Interpret within the source-specific limitations and stated deployment scope."
+    }
+  ],
+  "searches": [
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.openid.net specs openid-connect-core-1_0 subject identifier pairwise public sub email",
+      "language": "English or mixed technical search",
+      "branch": "foundations",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.openid.net certification certified OpenID providers Keycloak Authentik Zitadel Hydra Dex Authelia Kanidm Casdoor",
+      "language": "English or mixed technical search",
+      "branch": "foundations",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.doku.tid.dfn.de OpenID Connect DFN AAI eduGAIN Shibboleth proxy",
+      "language": "English or mixed technical search",
+      "branch": "foundations",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.keycloak.org high availability concepts memory sizing 1250 MB 2025",
+      "language": "English or mixed technical search",
+      "branch": "resources1",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.goauthentik.io installation requirements memory 2 GB 2026",
+      "language": "English or mixed technical search",
+      "branch": "resources1",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.zitadel.com self hosting requirements memory AGPL license v3",
+      "language": "English or mixed technical search",
+      "branch": "resources1",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.semanticscholar.org OpenID Connect security analysis Fett Küsters Schmitz",
+      "language": "English or mixed technical search",
+      "branch": "academic",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "research infrastructure AAI Keycloak B2ACCESS DARIAH CLARIN account linking challenges",
+      "language": "English or mixed technical search",
+      "branch": "academic",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Keycloak concepts memory sizing 1250 MB 300 MB",
+      "language": "English or mixed technical search",
+      "branch": "memory_discovery",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Zitadel self hosted memory requirements license AGPL",
+      "language": "English or mixed technical search",
+      "branch": "memory_discovery",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Authelia Kanidm Dex memory usage requirements",
+      "language": "English or mixed technical search",
+      "branch": "memory_discovery",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Ory Hydra Kratos Casdoor memory requirements",
+      "language": "English or mixed technical search",
+      "branch": "memory_discovery",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.authelia.com OpenID Certified certification conformance 4.39",
+      "language": "English or mixed technical search",
+      "branch": "idp_doc_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.openid.net \"ZITADEL\" \"certified\"",
+      "language": "English or mixed technical search",
+      "branch": "idp_doc_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.openid.net \"Hydra\" certification",
+      "language": "English or mixed technical search",
+      "branch": "idp_doc_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.canaille.readthedocs.io memory requirements OpenID Connect",
+      "language": "English or mixed technical search",
+      "branch": "idp_doc_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.docs.authlib.org flask openid connect server grants",
+      "language": "English or mixed technical search",
+      "branch": "python_proxy",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.django-oauth-toolkit.readthedocs.io OpenID Connect provider certification",
+      "language": "English or mixed technical search",
+      "branch": "python_proxy",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.oauth2-proxy.github.io security headers session logout",
+      "language": "English or mixed technical search",
+      "branch": "python_proxy",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.pomerium.com docs identity header JWT assertion verify",
+      "language": "English or mixed technical search",
+      "branch": "python_proxy",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "pseudonymisation Guidelines 01/2025 EDPB personal data",
+      "language": "English or mixed technical search",
+      "branch": "privacy_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "OpenID Connect knowledge graph Semantic Turkey VocBench Keycloak users",
+      "language": "English or mixed technical search",
+      "branch": "privacy_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "CLARIN single sign-on proxy migration eppn mail 2026",
+      "language": "English or mixed technical search",
+      "branch": "privacy_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "research platform InvenioRDM Keycloak existing accounts linking",
+      "language": "English or mixed technical search",
+      "branch": "research_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "FAIRDOM SEEK Keycloak OpenID Connect user migration",
+      "language": "English or mixed technical search",
+      "branch": "research_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Wikibase Keycloak single sign on research platform",
+      "language": "English or mixed technical search",
+      "branch": "research_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "AARC blueprint proxy account linking persistent identifier research infrastructure",
+      "language": "English or mixed technical search",
+      "branch": "research_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.usenix.org conference usenixsecurity24 linker account linking authentication",
+      "language": "English or mixed technical search",
+      "branch": "papers_worldwide",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.sec.uni-stuttgart.de \"The Web SSO Standard\"",
+      "language": "English or mixed technical search",
+      "branch": "papers_worldwide",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "中国 科研 平台 统一身份认证 OpenID Connect Keycloak",
+      "language": "Chinese",
+      "branch": "papers_worldwide",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.hal.science infrastructure recherche authentification fédérée Keycloak",
+      "language": "French",
+      "branch": "papers_worldwide",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "South Africa research infrastructure ilifu Keycloak identity",
+      "language": "English or mixed technical search",
+      "branch": "worldwide_more",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Australia research data platform Keycloak AAF CILogon",
+      "language": "English or mixed technical search",
+      "branch": "worldwide_more",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Brazil RNP pesquisa Keycloak autenticação federada",
+      "language": "Portuguese",
+      "branch": "worldwide_more",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Japan research infrastructure GakuNin OpenID Connect proxy",
+      "language": "English or mixed technical search",
+      "branch": "worldwide_more",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "EDPS SRB C-413/23 P 4 September 2025 pseudonymised data recipient",
+      "language": "English or mixed technical search",
+      "branch": "legal_recent",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "\"Guidelines 01/2025\" \"final\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_recent",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "\"Guidelines 1/2026\" \"scientific research\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_recent",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.docs.goauthentik.io \"2025.10\" \"Redis\"",
+      "language": "English or mixed technical search",
+      "branch": "idp_operations_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.kanidm.github.io \"backup\" \"upgrade\"",
+      "language": "English or mixed technical search",
+      "branch": "idp_operations_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.dexidp.io \"SAML\" \"refresh\" \"SQLite\"",
+      "language": "English or mixed technical search",
+      "branch": "idp_operations_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.casdoor.org docs deployment memory backup OAuth PKCE",
+      "language": "English or mixed technical search",
+      "branch": "idp_operations_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.curia.europa.eu \"4 September 2025\" \"pseudonymised\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_authlib_gap",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.docs.authlib.org \"Flask OIDC Provider\" \"1.6\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_authlib_gap",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.authlib.org \"OpenID Connect\" \"server\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_authlib_gap",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.traefik.io \"forwardAuth\" \"trustForwardHeader\" \"authResponseHeaders\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_authlib_gap",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "\"EDPS\" \"SRB\" \"pseudonymised\" \"September\" \"2025\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_authoritative_gap",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "\"Regulation (EU) 2016/679\" \"Article 4\" \"pseudonymisation\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_authoritative_gap",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "oauth2-proxy header spoofing security advisory 2026",
+      "language": "English or mixed technical search",
+      "branch": "recent_security",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "Pomerium header identity security advisory 2026",
+      "language": "English or mixed technical search",
+      "branch": "recent_security",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "Authelia trusted headers security advisory 2026",
+      "language": "English or mixed technical search",
+      "branch": "recent_security",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Dex Casdoor Pocket ID \"memory\" \"MB\" benchmark",
+      "language": "English or mixed technical search",
+      "branch": "resource_gap_sweep",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.casdoor.org \"memory\"",
+      "language": "English or mixed technical search",
+      "branch": "resource_gap_sweep",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.dexidp.io \"memory\" \"resources\"",
+      "language": "English or mixed technical search",
+      "branch": "resource_gap_sweep",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.pocket-id.org \"memory\"",
+      "language": "English or mixed technical search",
+      "branch": "resource_gap_sweep",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.doc.nfdi-aai.de Keycloak community AAI service integration",
+      "language": "English or mixed technical search",
+      "branch": "federation_papers",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.cilogon.org account linking OpenID Connect JupyterHub",
+      "language": "English or mixed technical search",
+      "branch": "federation_papers",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.usenix.org \"Pre-hijacking\"",
+      "language": "English or mixed technical search",
+      "branch": "federation_papers",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.cnil.fr \"general data protection regulation\" \"pseudonymisation\"",
+      "language": "English or mixed technical search",
+      "branch": "federation_papers",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "\"C-413/23\" \"pseudonymised\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_regulator",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "\"General Data Protection Regulation\" \"Article 4\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_regulator",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.canaille.readthedocs.io 0.3.6 changelog 2026",
+      "language": "English or mixed technical search",
+      "branch": "final_gaps",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.keycloak.org/docs/latest/server_admin \"First Broker Login\" \"existing\"",
+      "language": "English or mixed technical search",
+      "branch": "final_gaps",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.oauth2-proxy.github.io \"sign_out\" \"cookie\"",
+      "language": "English or mixed technical search",
+      "branch": "final_gaps",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.cnil.fr \"Article 4\" \"pseudonymisation\" \"Regulation\"",
+      "language": "English or mixed technical search",
+      "branch": "final_gaps",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    }
+  ],
+  "coverage": [
+    {
+      "area": "Architectures and protocols",
+      "status": "covered",
+      "note": "Primary specifications and implementation documentation; exact application unknown."
+    },
+    {
+      "area": "Eleven providers",
+      "status": "covered with resource gaps",
+      "note": "Maintenance, language/licence, certification, flows and operational assessment; no common RAM benchmark."
+    },
+    {
+      "area": "Python providers and conformance",
+      "status": "covered",
+      "note": "Primary library docs and OIDF programme."
+    },
+    {
+      "area": "Proxy security",
+      "status": "covered",
+      "note": "Primary proxy documentation plus 2026 advisories."
+    },
+    {
+      "area": "Identifiers and GDPR guidance",
+      "status": "qualified coverage",
+      "note": "Core subject specification and EDPB draft plus later stakeholder report; full court ruling not verified."
+    },
+    {
+      "area": "Migration and lifecycle",
+      "status": "covered",
+      "note": "Primary linking, SCIM and logout sources; proposed implementation acceptance tests."
+    },
+    {
+      "area": "Worldwide infrastructure",
+      "status": "bounded coverage",
+      "note": "Europe, USA and Australia direct evidence; Chinese/French/Portuguese and other regional discovery, with explicit nulls."
+    },
+    {
+      "area": "Scholarly evidence",
+      "status": "three papers",
+      "note": "Formal security, CLARIN infrastructure and account-pre-hijacking; no exact-stack comparative study."
+    }
+  ],
+  "stopping_reason": "All requested questions covered by inspected evidence or explicit limits; remaining gaps need exact-product validation and runtime measurement after repeated gap and challenge sweeps."
+}

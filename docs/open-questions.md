@@ -491,7 +491,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   none of these. Memory is simply the Thread history: past Threads that can be
   searched, found and referenced by other models or agents through skills, or by
   mentions. There is no separate memory item.
-- **Status:** answered.
+- **Status:** answered 2026-10-19; **revised 2026-10-21** ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): memories are kept as well, for what must be available verbatim from a Thread, complementing the Thread history (which stays the main memory). Memories have a catalogue visible to their owner, a cleanup process that retires memories not used for a long time, and users can clean them up themselves at any time. Design: memory component spec (in progress).
 
 ### Q-21 · What one review covers
 
@@ -1494,7 +1494,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) DMW pull-mirrors the upstream (by webhook, or on an interval set per source); maintainers keep pushing to GitHub; every PC and Workflow fetches from DMW only. (b) DMW is primary: maintainers push to DMW, which push-mirrors to GitHub for publication. (c) (a) now; (b) per source once its maintainers agree.
 - **Input:** (a) changes nothing for the RG team and already removes the rate limit, since only the mirror talks to GitHub. (b) makes every push an event at once and lets DMW's checks run before publication, but it moves where the RG team works and needs the push mirror (FR-VERSION-8).
 - **Proposal:** (c).
-- **Status:** open.
+- **Status:** decided 2026-10-21 ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): DMW's own Git host is primary. GitHub is only a backup mirror, pushed once in a while (not on every change) so the data stays reachable from outside, probably one new `DMW-data` repository under HisQu with subfolders and branches per project and checkout. Designed so GitHub's compute and rate limits are never reached. Creating the GitHub repository needs Johannes's go-ahead.
 
 ### Q-123 · What a hosted workspace is, and who sees it
 
@@ -1502,7 +1502,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** scope: (a) one workspace per user and project; (b) one per user across projects; (c) also shared team workspaces per project. Visibility: (i) owner only, administrators have no read route (backups only); (ii) owner and project administrators.
 - **Input:** (a) matches permission profiles and Threads, which are per project, and keeps one project's sources out of another. (b) is simpler for someone in one project but mixes sources and rights. (c) duplicates what project content and review are for. Workspaces hold personal notes, so (ii) lets administrators read personal data.
 - **Proposal:** (a) with (i); deleted with the account; a configurable size limit. Shared material goes through project content and review.
-- **Status:** open.
+- **Status:** decided 2026-10-21 ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): one project is one cloud workspace, shared by everyone working on the project; a user can have several workspaces attached, and a workspace can also hold user-specific data. Merging and syncing between users go through the source-control mechanisms, and adopting each other's changes must be easy: collaboration is a key aspect of the platform.
 
 ### Q-124 · Whose connector runs an automatic source update
 
@@ -1510,7 +1510,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) the source connection names a host (the curator who set it up); the Thread waits until that connector is online, and another curator can take it over; (b) the first online connector of any curator who opted in takes it; (c) the converter runs on the server as a vetted built-in tool.
 - **Input:** (a) is predictable and fits shared-Thread hosting (Q-42); it waits while that person is away. (b) never waits but runs on someone's PC without them starting it. (c) contradicts ADR-0015 for item tools and puts conversion memory on the server (C-2).
 - **Proposal:** (a) with "take over"; (b) later as an opt-in pool.
-- **Status:** open.
+- **Status:** decided 2026-10-21 ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): curators do the final inspection and merge only. Incoming changes, a source update included, arrive prepared in the curator's inbox; users work on their pre-merged states and propose merges; the curator, as with pull requests, sends changes back with comments, accepts them, or makes small fixes, all recorded with provenance (who changed what). Merges can be squashed on the final commit so the ontology is not overloaded, in a standard way that keeps the information and can be expanded to the full change graph later.
 
 ### Q-125 · Where DMW's Git host runs for MVP 3
 
@@ -1518,7 +1518,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) local only for MVP 3: the local stack is the cloud, and two connector data folders stand for two PCs; the hosted server follows the server transition and the DHI's publication; (b) also on the hosted server, with fictional and non-RG sources only until publication.
 - **Input:** (a) proves the mechanism without moving RG text. (b) also proves the real network path (TLS, a real second PC), but competes with the server transition.
 - **Proposal:** (a).
-- **Status:** open.
+- **Status:** decided 2026-10-21 ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): on the server. The RG texts are published on RG Online and DMW works directly with the DHI, who give permission, so RG text may be on the hosted server. The server may pre-merge for user workspaces that need syncing. This replaces Q-119's "nothing with RG text leaves the PC".
 
 ### Q-126 · Segment text in exported source graphs
 
@@ -1526,7 +1526,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) keys, paths and versions only; pages link to DMW for the text; (b) each export target lists the corpora whose text it may receive, empty by default; the local stack lists RG for the demo; (c) text always.
 - **Input:** without text a ResearchSpace page shows the statements but not the regest they came from. (b) shows it locally and turns publication into one reviewed setting once the DHI publishes. (c) lets text reach any target.
 - **Proposal:** (b).
-- **Status:** open.
+- **Status:** decided 2026-10-21 ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): the source graph carries the full text of each petitioner's vita with its hierarchical parts, referenced directly in the graph; linking to a published source is the alternative. Moving text out of the graph later stays possible.
 
 ### Q-127 · Building the ResearchSpace side before R4 and R5 return
 
@@ -1534,7 +1534,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) wait: M3-7b and M3-8b start when the reports are back, and the round-trip test stops before ResearchSpace edits; (b) provisional stand-ins on fictional data and the local stack only, marked "built provisionally": a per-resource read that detects ResearchSpace edits about DMW-issued IRIs and opens a correction Thread in which a person confirms the change before it counts as anyone's answer, and ResearchSpace test accounts linked to fictional DMW users. R4 and R5 then replace them.
 - **Input:** (b) exercises the whole path and the export guard against ResearchSpace's real behaviour early; the risk is a stand-in hardening into the design. (a) is cleaner and leaves the ResearchSpace lane untested until late.
 - **Proposal:** (b), never shipped as the answer.
-- **Status:** open.
+- **Status:** resolved 2026-10-21 ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): R4 and R5 came back ([reports](research/2026-10-21-r4-r5/)), so the ResearchSpace side is built on their results, without stand-ins.
 
 ### Q-128 · The ResearchSpace write token: proxy or upstream fix
 
@@ -1542,7 +1542,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) the proxy in the local stack; (b) the proxy now, and a pull request with the fix to ResearchSpace; (c) a patched image DMW builds.
 - **Input:** (b) also helps the HisQu team's own QLever setup; a pull request is a public contribution, so Johannes decides whether and under whose name. (c) is an unofficial build to maintain.
 - **Proposal:** (b).
-- **Status:** open.
+- **Status:** decided 2026-10-21 ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): whatever fix is performant and least work; "just make it work". The proxy in the local stack works today and stays; no upstream pull request is needed for MVP 3.
 
 ### Q-129 · Which types people edit in ResearchSpace in MVP 3
 
@@ -1550,7 +1550,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) viewing only; corrections in DMW (M3-7a); (b) two or three types, for example a person, a petition and its date, named once M3-12 has mapped them; (c) every class of the instance data.
 - **Input:** (b) tests the loop MVP 3 is about at a bounded cost. (c) multiplies forms to check against FCO's patterns. (a) leaves ResearchSpace editing out of MVP 3.
 - **Proposal:** (b).
-- **Status:** open.
+- **Status:** answered in part 2026-10-21 ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): limiting the types is fine for now, but a generic approach that generates a form for every type by default is preferred if possible.
 
 ### Q-130 · Splitting a change set during review
 
@@ -1558,5 +1558,5 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) no split: the curator sends back with "split the abbey part out", and the proposer (or an agent in the Thread) makes two change sets; (b) "Move to a new change set" on selected units: one commit removes their statements and items from this change set, and a new change set on the same base adds them, with a link both ways and the discussion of those units moved along; (c) partial merge: merge the approved units only, and leave the rest open on a rebased head.
 - **Input:** (a) needs nothing new and keeps "merge all or nothing" simple; it costs a round trip. (b) keeps all or nothing and the review record per change set; it needs unit-level extraction (the same statement grouping the term units use) and fails where units depend on each other (a new class and the property whose range it is), which the conflict check would then report. (c) breaks FR-VERSION-4 and the rule that a decision names one exact head.
 - **Proposal:** (a) for the MVP; (b) next, refused with the list of dependent units where a selection is not closed.
-- **Status:** open.
+- **Status:** decided 2026-10-21 ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): (a) for the MVP, as proposed; (b) later, if (a) proves inadequate.
 

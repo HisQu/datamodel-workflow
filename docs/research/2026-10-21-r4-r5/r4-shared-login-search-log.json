@@ -1,0 +1,591 @@
+{
+  "cutoff": "2026-10-21",
+  "method": "Bounded structured review; exact query log, not an exhaustive systematic-search export.",
+  "searches": [
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.openid.net specs openid-connect-core-1_0 subject identifier pairwise public sub email",
+      "language": "English or mixed technical search",
+      "branch": "foundations",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.openid.net certification certified OpenID providers Keycloak Authentik Zitadel Hydra Dex Authelia Kanidm Casdoor",
+      "language": "English or mixed technical search",
+      "branch": "foundations",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.doku.tid.dfn.de OpenID Connect DFN AAI eduGAIN Shibboleth proxy",
+      "language": "English or mixed technical search",
+      "branch": "foundations",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.keycloak.org high availability concepts memory sizing 1250 MB 2025",
+      "language": "English or mixed technical search",
+      "branch": "resources1",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.goauthentik.io installation requirements memory 2 GB 2026",
+      "language": "English or mixed technical search",
+      "branch": "resources1",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.zitadel.com self hosting requirements memory AGPL license v3",
+      "language": "English or mixed technical search",
+      "branch": "resources1",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.semanticscholar.org OpenID Connect security analysis Fett Küsters Schmitz",
+      "language": "English or mixed technical search",
+      "branch": "academic",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "research infrastructure AAI Keycloak B2ACCESS DARIAH CLARIN account linking challenges",
+      "language": "English or mixed technical search",
+      "branch": "academic",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Keycloak concepts memory sizing 1250 MB 300 MB",
+      "language": "English or mixed technical search",
+      "branch": "memory_discovery",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Zitadel self hosted memory requirements license AGPL",
+      "language": "English or mixed technical search",
+      "branch": "memory_discovery",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Authelia Kanidm Dex memory usage requirements",
+      "language": "English or mixed technical search",
+      "branch": "memory_discovery",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Ory Hydra Kratos Casdoor memory requirements",
+      "language": "English or mixed technical search",
+      "branch": "memory_discovery",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.authelia.com OpenID Certified certification conformance 4.39",
+      "language": "English or mixed technical search",
+      "branch": "idp_doc_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.openid.net \"ZITADEL\" \"certified\"",
+      "language": "English or mixed technical search",
+      "branch": "idp_doc_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.openid.net \"Hydra\" certification",
+      "language": "English or mixed technical search",
+      "branch": "idp_doc_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.canaille.readthedocs.io memory requirements OpenID Connect",
+      "language": "English or mixed technical search",
+      "branch": "idp_doc_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.docs.authlib.org flask openid connect server grants",
+      "language": "English or mixed technical search",
+      "branch": "python_proxy",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.django-oauth-toolkit.readthedocs.io OpenID Connect provider certification",
+      "language": "English or mixed technical search",
+      "branch": "python_proxy",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.oauth2-proxy.github.io security headers session logout",
+      "language": "English or mixed technical search",
+      "branch": "python_proxy",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.pomerium.com docs identity header JWT assertion verify",
+      "language": "English or mixed technical search",
+      "branch": "python_proxy",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "pseudonymisation Guidelines 01/2025 EDPB personal data",
+      "language": "English or mixed technical search",
+      "branch": "privacy_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "OpenID Connect knowledge graph Semantic Turkey VocBench Keycloak users",
+      "language": "English or mixed technical search",
+      "branch": "privacy_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "CLARIN single sign-on proxy migration eppn mail 2026",
+      "language": "English or mixed technical search",
+      "branch": "privacy_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "research platform InvenioRDM Keycloak existing accounts linking",
+      "language": "English or mixed technical search",
+      "branch": "research_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "FAIRDOM SEEK Keycloak OpenID Connect user migration",
+      "language": "English or mixed technical search",
+      "branch": "research_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Wikibase Keycloak single sign on research platform",
+      "language": "English or mixed technical search",
+      "branch": "research_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "AARC blueprint proxy account linking persistent identifier research infrastructure",
+      "language": "English or mixed technical search",
+      "branch": "research_cases",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.usenix.org conference usenixsecurity24 linker account linking authentication",
+      "language": "English or mixed technical search",
+      "branch": "papers_worldwide",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.sec.uni-stuttgart.de \"The Web SSO Standard\"",
+      "language": "English or mixed technical search",
+      "branch": "papers_worldwide",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "中国 科研 平台 统一身份认证 OpenID Connect Keycloak",
+      "language": "Chinese",
+      "branch": "papers_worldwide",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.hal.science infrastructure recherche authentification fédérée Keycloak",
+      "language": "French",
+      "branch": "papers_worldwide",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "South Africa research infrastructure ilifu Keycloak identity",
+      "language": "English or mixed technical search",
+      "branch": "worldwide_more",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Australia research data platform Keycloak AAF CILogon",
+      "language": "English or mixed technical search",
+      "branch": "worldwide_more",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Brazil RNP pesquisa Keycloak autenticação federada",
+      "language": "Portuguese",
+      "branch": "worldwide_more",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Japan research infrastructure GakuNin OpenID Connect proxy",
+      "language": "English or mixed technical search",
+      "branch": "worldwide_more",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "EDPS SRB C-413/23 P 4 September 2025 pseudonymised data recipient",
+      "language": "English or mixed technical search",
+      "branch": "legal_recent",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "\"Guidelines 01/2025\" \"final\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_recent",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "\"Guidelines 1/2026\" \"scientific research\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_recent",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.docs.goauthentik.io \"2025.10\" \"Redis\"",
+      "language": "English or mixed technical search",
+      "branch": "idp_operations_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.kanidm.github.io \"backup\" \"upgrade\"",
+      "language": "English or mixed technical search",
+      "branch": "idp_operations_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.dexidp.io \"SAML\" \"refresh\" \"SQLite\"",
+      "language": "English or mixed technical search",
+      "branch": "idp_operations_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.casdoor.org docs deployment memory backup OAuth PKCE",
+      "language": "English or mixed technical search",
+      "branch": "idp_operations_discover",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.curia.europa.eu \"4 September 2025\" \"pseudonymised\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_authlib_gap",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.docs.authlib.org \"Flask OIDC Provider\" \"1.6\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_authlib_gap",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.authlib.org \"OpenID Connect\" \"server\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_authlib_gap",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.traefik.io \"forwardAuth\" \"trustForwardHeader\" \"authResponseHeaders\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_authlib_gap",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "\"EDPS\" \"SRB\" \"pseudonymised\" \"September\" \"2025\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_authoritative_gap",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "\"Regulation (EU) 2016/679\" \"Article 4\" \"pseudonymisation\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_authoritative_gap",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "oauth2-proxy header spoofing security advisory 2026",
+      "language": "English or mixed technical search",
+      "branch": "recent_security",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "Pomerium header identity security advisory 2026",
+      "language": "English or mixed technical search",
+      "branch": "recent_security",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "Authelia trusted headers security advisory 2026",
+      "language": "English or mixed technical search",
+      "branch": "recent_security",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "Dex Casdoor Pocket ID \"memory\" \"MB\" benchmark",
+      "language": "English or mixed technical search",
+      "branch": "resource_gap_sweep",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.casdoor.org \"memory\"",
+      "language": "English or mixed technical search",
+      "branch": "resource_gap_sweep",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.dexidp.io \"memory\" \"resources\"",
+      "language": "English or mixed technical search",
+      "branch": "resource_gap_sweep",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.pocket-id.org \"memory\"",
+      "language": "English or mixed technical search",
+      "branch": "resource_gap_sweep",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.doc.nfdi-aai.de Keycloak community AAI service integration",
+      "language": "English or mixed technical search",
+      "branch": "federation_papers",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.cilogon.org account linking OpenID Connect JupyterHub",
+      "language": "English or mixed technical search",
+      "branch": "federation_papers",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.usenix.org \"Pre-hijacking\"",
+      "language": "English or mixed technical search",
+      "branch": "federation_papers",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system2_search_query",
+      "query": "site.cnil.fr \"general data protection regulation\" \"pseudonymisation\"",
+      "language": "English or mixed technical search",
+      "branch": "federation_papers",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "\"C-413/23\" \"pseudonymised\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_regulator",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "\"General Data Protection Regulation\" \"Article 4\"",
+      "language": "English or mixed technical search",
+      "branch": "legal_regulator",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.canaille.readthedocs.io 0.3.6 changelog 2026",
+      "language": "English or mixed technical search",
+      "branch": "final_gaps",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.keycloak.org/docs/latest/server_admin \"First Broker Login\" \"existing\"",
+      "language": "English or mixed technical search",
+      "branch": "final_gaps",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.oauth2-proxy.github.io \"sign_out\" \"cookie\"",
+      "language": "English or mixed technical search",
+      "branch": "final_gaps",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    },
+    {
+      "date": "2026-10-21",
+      "route": "system1_search_query",
+      "query": "site.cnil.fr \"Article 4\" \"pseudonymisation\" \"Regulation\"",
+      "language": "English or mixed technical search",
+      "branch": "final_gaps",
+      "purpose": "Discovery, verification or gap/challenge sweep for the named branch.",
+      "outcome": "Returned results screened; included evidence is recorded in the source registry. Some queries returned irrelevant or inaccessible results; no claim of exhaustive result screening."
+    }
+  ]
+}
