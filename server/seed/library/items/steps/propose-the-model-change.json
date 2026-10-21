@@ -25,6 +25,12 @@
       ],
       "required": true
     },
+    "equivalents": {
+      "accepts": [
+        "item_refs"
+      ],
+      "required": false
+    },
     "plan": {
       "accepts": [
         "text"
@@ -89,6 +95,10 @@
       },
       "source": "selector"
     },
+    "equivalents": {
+      "input": "equivalents",
+      "source": "input"
+    },
     "examples": {
       "selector": {
         "examples": {
@@ -120,7 +130,7 @@
       "source": "input"
     }
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@fe52f67607df296b13c238fc5259a14fac91cab6",
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@bd6fade552ee2cc7f988e55cb83f694b85e92a75",
   "requirements": [
     {
       "capability": "text",
@@ -158,7 +168,9 @@
       "run_checks",
       "search_ontology_terms",
       "search_corpus",
-      "read_source_text"
+      "read_source_text",
+      "propose_term_candidates",
+      "read_thread_entries"
     ],
     "item_tools": [],
     "skill_servers": []

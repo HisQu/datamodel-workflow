@@ -23,6 +23,12 @@ A participant checked these. Every annotation must be represented in your model.
 
 {candidates}
 
+## Existing terms close to this entry
+
+A fused ranking of existing term IRIs, best first. Read a term's card with read_term_cards before relying on it.
+
+{equivalents}
+
 ## The reviewer's comment
 
 May be empty.
@@ -64,3 +70,4 @@ Here dmwt: is https://w3id.org/hisqu/dmw/terms#; skos:, owl:, rdfs: and rdf: use
 3. Propose only a few general new terms. Use search_corpus and read_source_text to verify at least two distinct corpus entries need each term. In the change set description give each entry's key and exact quote; name the closest core and reference candidates and explain why none is reused. Candidates are lexical suggestions; reference terms are reference only, never imported.
 4. Propose one change set: the entry's ABox as a few-shot example with its source text and tag modelling, necessary ontology module patches, and a competency question for any uncovered question. Recurring event and state kinds specialise core classes; trigger values are general register word forms, never entry phrases or dates. No shapes in this change set.
 5. Run run_checks, fix your errors in the same change set, and explain gaps caused by missing source information. Answer in plain words with the additions, evidence, check results and review priorities.
+6. After the change set is proposed, for each class or property it adds that may duplicate an existing term of the same kind (from this ranking, the term candidates, or your own search), call propose_term_candidates once with the change set's ID and its latest head, your total judgement, the evidence you have (semantic for a dense match, lexical for a lexical one, structural for a shared parent, quoting the labels or definitions) and a one-sentence rationale. Pass tool_run_entry (the Thread entry that holds the "Match equivalent terms" ranking, found with read_thread_entries) when the candidate came from that ranking. Never name a deprecated term or a term of another kind as target. If no added term may duplicate one, say so and do not call it.

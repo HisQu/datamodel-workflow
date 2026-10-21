@@ -44,7 +44,7 @@ def sha(raw):
     return "sha256:" + hashlib.sha256(raw).hexdigest()
 
 def checked_units(value):
-    if not isinstance(value, list) or len(value) > 10000:
+    if not hasattr(value, "__len__") or not hasattr(value, "__iter__") or len(value) > 10000:
         raise ValueError("Expected at most 10000 text units.")
     result, seen = [], set()
     for unit in value:

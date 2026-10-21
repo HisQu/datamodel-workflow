@@ -1,0 +1,32 @@
+{
+  "description": "Index the bound ontology term cards for similarity retrieval.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {
+    "units": {
+      "selector": {
+        "kind": "source_scope",
+        "scope": {
+          "terms": {
+            "modules": [],
+            "term_kinds": [
+              "class",
+              "object_property",
+              "datatype_property"
+            ]
+          }
+        },
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a15be9-0787-76f5-a010-5d78b6c124ce",
+  "kind": "tool",
+  "limits": null,
+  "name": "Embed the ontology terms",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a159ea-48b7-716d-9e8f-6f6cea96c77e@f430a1dd8d83cdcb1fa9517c235b8c27a9fc15e0"
+}

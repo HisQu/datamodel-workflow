@@ -1,0 +1,60 @@
+{
+  "derived_from": null,
+  "description": "Rank existing ontology terms by dense and lexical similarity to the entry and export fused candidates for duplicate review.",
+  "exports": {
+    "candidates": {
+      "from_step": "fuse",
+      "part": "ranking"
+    }
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a15be9-5843-739a-a993-1f42b251e033",
+  "name": "Match equivalent terms",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "embed",
+      "role": "input",
+      "start": "automatic",
+      "step": "01a15be9-0787-76f5-a010-5d78b6c124ce@3c40470983abdc333ec89296f11a7784f73dfcef"
+    },
+    {
+      "input_bindings": {
+        "index": {
+          "from_step": "embed",
+          "part": "index"
+        }
+      },
+      "key": "dense",
+      "role": "input",
+      "start": "automatic",
+      "step": "01a15be9-0787-76f5-a010-5d7929b51d8f@582061f88333ef5b1edbc7faed002c0a13c5dd1a"
+    },
+    {
+      "input_bindings": {},
+      "key": "lexical",
+      "role": "input",
+      "start": "automatic",
+      "step": "01a15be9-0787-76f5-a010-5d7a82f16f69@34d18b8cf3044a2c4f88a7395ad5e09d3dcd3ebd"
+    },
+    {
+      "input_bindings": {
+        "dense": {
+          "from_step": "dense",
+          "part": "ranking"
+        },
+        "lexical": {
+          "from_step": "lexical",
+          "part": "ranking"
+        }
+      },
+      "key": "fuse",
+      "role": "input",
+      "start": "automatic",
+      "step": "01a15be9-0787-76f5-a010-5d7bbffbc804@89e9996e5ec376df29c65ab199579de02acd889d"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

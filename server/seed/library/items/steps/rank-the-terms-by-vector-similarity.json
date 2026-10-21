@@ -1,0 +1,38 @@
+{
+  "description": "Rank ontology terms against the entry by vector similarity.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "index": {
+      "accepts": [
+        "derived"
+      ],
+      "required": true
+    }
+  },
+  "inputs": {
+    "index": {
+      "input": "index",
+      "source": "input"
+    },
+    "query": {
+      "selector": {
+        "kind": "subject_text",
+        "render": "plain",
+        "scope": "document",
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a15be9-0787-76f5-a010-5d7929b51d8f",
+  "kind": "tool",
+  "limits": null,
+  "name": "Rank the terms by vector similarity",
+  "parameters": {
+    "depth": 20,
+    "exclude_exact": false
+  },
+  "propose": null,
+  "requirements": [],
+  "tool": "01a159ea-48b7-716d-9e8f-6f6d38bc98d0@872e3e2878b6d3a2a1f76a0e330aece5d4efc795"
+}

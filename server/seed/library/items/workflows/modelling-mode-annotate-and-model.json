@@ -48,9 +48,14 @@
       "step": "01a158e5-0777-7672-b51f-9bf8131510f3@0e4189176d9fef4329b544a9bf4801952b762aab"
     },
     {
+      "key": "equivalent_terms",
+      "role": "input",
+      "workflow": "01a15be9-5843-739a-a993-1f42b251e033@08137121792fdc054191826fb666bcb736109f57"
+    },
+    {
       "key": "similar_examples",
       "role": "input",
-      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@4bcdfbb080bbcf32afb506d89df8d0696a3eb10b"
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@88191bc9494e181d33df29f4c8648bafb77c20dd"
     },
     {
       "input_bindings": {
@@ -82,6 +87,10 @@
           "from_step": "find_term_candidates",
           "part": "candidates"
         },
+        "equivalents": {
+          "from_step": "equivalent_terms",
+          "part": "candidates"
+        },
         "plan": {
           "from_step": "plan",
           "part": "answer"
@@ -98,7 +107,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@65c536b22f917c078bc191228f1d00cebbd5265a"
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@ea5c4e0381799422b29572895907f7db90560fd1"
     },
     {
       "input_bindings": {

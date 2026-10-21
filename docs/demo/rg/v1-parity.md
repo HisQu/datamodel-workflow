@@ -73,6 +73,43 @@ and its prompt tells it to say what it could not see. The plan, assess and propo
 each state the alignment rules; moving them into one bundled reference of `ontology-lookup`
 is a follow-up, so they cannot drift apart.
 
+## 3. Equivalent-term matching before proposing (v1 D10, V-8)
+
+v1 matched proposed terms against the existing ontology in its merge-review dialog
+(`legacy/dmw/datamodel-workflow/src/datamodel_workflow/ontology_merge_review.py`). Codex
+proposed "Equivalent-term matching before proposing (v1 D10)" (Thread "v1 parity 3"),
+merged after the curator's audit:
+
+- **`embed_units` and `lexical_match`, new versions:** `checked_units` accepts any sized
+  iterable, so the SDK's scoped units pass; nothing else changed.
+- **Four tool steps and the sub-Workflow "Match equivalent terms"** (`embed`, `dense`,
+  `lexical`, `fuse`, exporting `candidates`), shaped as "Select similar examples": the
+  existing ontology terms come from `source_scope@1` `{terms: {term_kinds: [class,
+  object_property, datatype_property], modules: []}}` (one unit per term, its IRI and card),
+  ranked against the entry (`subject_text@1`, plain) densely and by BM25 (depth 20, exact
+  matches kept) and fused by RRF (`k` 60, 20 results).
+- **Propose step and prompt, new versions:** an optional `equivalents` input
+  (`item_refs`) shown as "Existing terms close to this entry"; the tools
+  `propose_term_candidates` and `read_thread_entries`; a last instruction: after proposing,
+  file a candidate proposal for each added class or property that may duplicate an existing
+  term of the same kind, with scores, evidence and a rationale, naming the ranking's Thread
+  entry as `tool_run_entry` when the candidate came from it. The review page shows them
+  (CU-6).
+- **The modelling Workflow:** `equivalent_terms` right after `find_term_candidates`, bound
+  to `propose.equivalents`.
+
+A curator change set then repinned "Select similar examples" and its two steps onto the
+new tool versions (a seed keeps every pin current; the tools still take inline lists).
+`tests/seed/test_library_tools.py` runs `lexical_match` on a scoped, non-list input.
+
+**Limits.** The sub-Workflow takes no input from the Workflow, so it matches the terms
+against the entry, not against the reviewed annotations or the proposed terms; the agent
+connects the ranking to the terms it adds. The dense query is the whole entry, cut at 128
+tokens (as in the few-shot selection). The scope holds every module, so deprecated
+old-core terms are ranked too; the prompt forbids them as targets. Candidates come from an
+agent turn that names the ranking's entry, not from the tool run itself, because a tool
+step cannot call MCP tools and runs before the change set exists.
+
 ## 4. Trigger coverage over the bound corpus (v1 B5)
 
 v1 checked the guideline's trigger phrases against the corpus (`check_rg_local.py`). The
