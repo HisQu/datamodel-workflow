@@ -37,12 +37,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
-from dmw_tool_sdk import file_reference, output_folder, read_request, write_result
-
 from dmw_rg import CONVERTER_VERSION
 from dmw_rg.conversion import convert_corpus
 from dmw_rg.conversion_output import open_conversion
 from dmw_rg.source import SourceError
+from dmw_tool_sdk import file_reference, output_folder, read_request, write_result
 
 if TYPE_CHECKING:
     from dmw_rg.output import JsonValue

@@ -67,5 +67,3 @@ uv run dmw-seed-processes --project RG --email <curator> --server <origin> \
 ```
 
 The corpus is imported in chunks of 2,000 documents; running it again changes nothing.
-
-M3-1 adds RG-specific `convert_rg_source`, the step "Convert the source", and the Workflow "Update the source", authored and reviewed as one change set.
