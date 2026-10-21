@@ -306,3 +306,9 @@ On running the RG extraction live, which needed the PC owner's tool approval and
 > What's holding us up
 
 (Orchestrator's note: Johannes owns this PC. This is his explicit approval for the DMW library's reviewed tool versions to run on this PC's connector, and for live agent turns through the connector with Codex on his own login.)
+
+## Who accepts instance data, and deciding within a chain, afternoon, verbatim
+
+On the orchestrator's two proposals: (1) in their own Thread anyone running an extraction reviews and accepts their own result as their working state, and merging into the project's shared knowledge data needs a curator of that data (dataset or module), not the curators of the producing step; (2) a curator may accept any version of a result's chain, the page says when a newer proposal exists, and accepting an older one closes the newer pending ones with a reason in the same action:
+
+> Yes sonthe ux and this design needs to match, i accept the proposal
