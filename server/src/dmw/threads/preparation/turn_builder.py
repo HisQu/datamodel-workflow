@@ -93,12 +93,15 @@ class PreparationPolicy:
 
 
 READ_MEMORIES_TOOL: Final = "read_memories"
+SAVE_MEMORY_TOOL: Final = "save_memory"
 
 
 class MemoryIndex(Protocol):
     """The memory index of a turn (memory.md MEM-3), from `dmw.threads.memories`."""
 
-    async def index_for_turn(self, project_id: ProjectId, host: UserId) -> tuple[str, ...]: ...
+    async def index_for_turn(
+        self, project_id: ProjectId, host: UserId, *, can_save: bool
+    ) -> tuple[str, ...]: ...
 
 
 type SessionChooser = Callable[[bool, TurnRoute, tuple[str, ...]], Awaitable[AgentSessionRequest]]
@@ -250,7 +253,9 @@ class TurnBuilder:
         if self._memories is None or READ_MEMORIES_TOOL not in body.tools.dmw:
             return note
         index = await self._memories.index_for_turn(
-            ProjectId.parse(view.project_id), UserId.parse(view.host)
+            ProjectId.parse(view.project_id),
+            UserId.parse(view.host),
+            can_save=SAVE_MEMORY_TOOL in body.tools.dmw,
         )
         return "\n".join((note, *index))
 

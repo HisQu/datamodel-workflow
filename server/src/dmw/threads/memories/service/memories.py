@@ -309,8 +309,11 @@ class Memories:
         await self._storage.memories.record_use(list(found), self._now())
         return readings
 
-    async def index_for_turn(self, project_id: ProjectId, host: UserId) -> tuple[str, ...]:
-        """The memory index of a turn the host's agent runs; empty when memories are off."""
+    async def index_for_turn(
+        self, project_id: ProjectId, host: UserId, *, can_save: bool
+    ) -> tuple[str, ...]:
+        """The memory index of a turn the host's agent runs; empty when memories are off.
+        `can_save`: the turn is offered `save_memory`, which the heading then names."""
         if not self._settings.enabled:
             return ()
         memories = await self._storage.memories.list_visible(
@@ -318,6 +321,7 @@ class Memories:
         )
         return memory_index_lines(
             memories,
+            can_save=can_save,
             budget_tokens=self._settings.memory_index_budget_tokens,
             characters_per_token=self._characters_per_token,
         )

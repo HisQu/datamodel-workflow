@@ -11,7 +11,12 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import MemoryId, ProjectId, ThreadId, UserId
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.kernel.state_machine import IllegalStateTransitionError
-from dmw.threads.memories.domain.index import INDEX_HEADING, memory_index_lines
+from dmw.threads.memories.domain.index import (
+    READ_AND_SAVE_HEADING,
+    READ_ONLY_HEADING,
+    index_heading,
+    memory_index_lines,
+)
 from dmw.threads.memories.domain.records import (
     Memory,
     MemoryOrigin,
@@ -109,8 +114,10 @@ def test_the_index_puts_the_most_used_first_and_stops_at_its_budget() -> None:
         _memory("Used as often, more recently", uses=9, last_used=recent),
         _memory("Never used", uses=0, last_used=None),
     ]
-    everything = memory_index_lines(memories, budget_tokens=1000, characters_per_token=4)
-    assert everything[0] == INDEX_HEADING
+    everything = memory_index_lines(
+        memories, can_save=True, budget_tokens=1000, characters_per_token=4
+    )
+    assert everything[0] == READ_AND_SAVE_HEADING
     assert [line.rsplit(" · ", 2)[1] for line in everything[1:]] == [
         "Used as often, more recently",
         "Used most",
@@ -118,12 +125,24 @@ def test_the_index_puts_the_most_used_first_and_stops_at_its_budget() -> None:
         "Never used",
     ]
     line_length = len(everything[1]) + 1
-    budget_characters = len(INDEX_HEADING) + 1 + line_length + 5
-    cut = memory_index_lines(memories, budget_tokens=budget_characters, characters_per_token=1)
+    budget_characters = len(READ_AND_SAVE_HEADING) + 1 + line_length + 5
+    cut = memory_index_lines(
+        memories, can_save=True, budget_tokens=budget_characters, characters_per_token=1
+    )
     assert cut == everything[:2]
 
 
 def test_no_memory_that_fits_means_no_index() -> None:
     memory = _memory("A fictional memory", uses=1, last_used=None)
-    assert memory_index_lines([memory], budget_tokens=10, characters_per_token=1) == ()
-    assert memory_index_lines([], budget_tokens=1000, characters_per_token=4) == ()
+    assert (
+        memory_index_lines([memory], can_save=True, budget_tokens=10, characters_per_token=1) == ()
+    )
+    assert memory_index_lines([], can_save=False, budget_tokens=1000, characters_per_token=4) == ()
+
+
+def test_the_heading_names_saving_only_when_the_turn_is_offered_save_memory() -> None:
+    assert index_heading(can_save=True) == READ_AND_SAVE_HEADING
+    assert "save_memory" in READ_AND_SAVE_HEADING
+    assert index_heading(can_save=False) == READ_ONLY_HEADING
+    assert "save_memory" not in READ_ONLY_HEADING
+    assert "read_memories" in READ_ONLY_HEADING

@@ -190,7 +190,8 @@ sequenceDiagram
   the active memories the turn may read, `id · title · scope`, most used and most recently
   used first, cut at `memory_index_budget_tokens` (default 1200, the order of Claude
   Code's 200-line index). The note is part of the frozen input, so the turn's record names
-  exactly which memories it was offered (T-4, NFR-16).
+  exactly which memories it was offered (T-4, NFR-16). The heading names only what the turn
+  is offered: it mentions `save_memory` only when the turn's tools include it.
 - **Steps decide** by naming the tools, as for every DMW tool (W-12): a step without
   `read_memories` gets no index. Batch extraction steps (STRICT) leave them out, so their
   input stays small and comparable. Reply turns get them from the Thread's reply tools.

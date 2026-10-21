@@ -34,7 +34,7 @@ from dmw.threads import (
     SourceDraft,
     TurnTools,
 )
-from dmw.threads.memories.domain.index import INDEX_HEADING
+from dmw.threads.memories.domain.index import READ_AND_SAVE_HEADING, READ_ONLY_HEADING
 from tests.support import at, each
 from tests.threads.hub_support import connected
 
@@ -208,7 +208,7 @@ async def test_personal_memories_stay_their_owners_and_out_of_other_turns(world:
         world.project_id, colleague, states=[MemoryState.ACTIVE], scope=None
     )
     assert [reading.memory.memory_id for reading in seen] == [shared.memory_id]
-    index = await memories.index_for_turn(world.project_id, colleague)
+    index = await memories.index_for_turn(world.project_id, colleague, can_save=False)
     assert str(mine.memory_id) not in "\n".join(index)
     assert str(shared.memory_id) in "\n".join(index)
     with pytest.raises(DmwError) as hidden:
@@ -225,8 +225,17 @@ async def test_personal_memories_stay_their_owners_and_out_of_other_turns(world:
         await memories.visible(shared.memory_id, world.host)
 
 
-async def test_a_turn_that_may_read_memories_gets_the_index_in_its_note(world: World) -> None:
-    loaded = await _thread(world, tools=("read_memories",))
+@pytest.mark.parametrize(
+    ("tools", "heading"),
+    [
+        (("read_memories",), READ_ONLY_HEADING),
+        (("read_memories", "save_memory"), READ_AND_SAVE_HEADING),
+    ],
+)
+async def test_a_turn_that_may_read_memories_gets_the_index_in_its_note(
+    world: World, tools: tuple[str, ...], heading: str
+) -> None:
+    loaded = await _thread(world, tools=tools)
     entry = await _passage(world, loaded)
     kept = await world.threads.memories.memories.keep(
         world.project_id, _draft(entry, scope=MemoryScope.PROJECT), world.host
@@ -242,7 +251,8 @@ async def test_a_turn_that_may_read_memories_gets_the_index_in_its_note(world: W
         )
         await socket.wait_for("turn.start")
         note = str(each(at(socket.of_type("turn.start")[0], "payload"), "input")[-1])
-    assert INDEX_HEADING in note
+    assert heading in note
+    assert ("save_memory" in note) is ("save_memory" in tools)
     assert f"{kept.memory_id} · Petitioner is a role · project" in note
 
 
