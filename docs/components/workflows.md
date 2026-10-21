@@ -954,3 +954,17 @@ modelling Workflows just to run extraction.
   the ABox view. Grouped plan units therefore await that executor/submission contract.
   The shared cached prefix is only as good as the existing render order
   (model terms and guideline come before the entry text in the prompt).
+
+## As built: inputs bound to the fork point (W-11, M3-7; 2026-10-21)
+
+An input binding may name `@fork_point` instead of an earlier step (`FORK_POINT_STEP`):
+`{"from_step": "@fork_point", "part": "result"}`. In a Thread forked at an entry, it binds
+the structured result that entry holds: a human step's reviewed result at its
+`human_input` entry, or an agent step's result at its `step_output` or `turn_finished`
+entry. It does not depend on which step or Workflow made the result, so a correction of an
+already reviewed or corrected result reviews that result and not the latest output of some
+step key. A fork at an entry without a result binds nothing. Definitions accept it at any
+place (its kind is known only at the fork); the process graph draws no data link for it.
+The library Workflow "Correct knowledge data" uses it. A human `review_output` step whose
+reviewed input accepts only `instance_data` now `dmwp:proposes dmwp:ExtractionResult` in the
+process graph, because its confirmed result is knowledge data (K-1, K-9; PS-2 counts it).

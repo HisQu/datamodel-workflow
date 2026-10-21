@@ -37,11 +37,13 @@ from dmw.content.process.steps import (
     ChangeSetOutput,
     HumanStepDefinition,
     InstanceDataOutput,
+    ReviewOutputResponse,
     StepContent,
 )
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
 from dmw.content.process.tools import ToolContent
-from dmw.content.process.workflows import StepUse, WorkflowContent
+from dmw.content.process.values import ValueKind
+from dmw.content.process.workflows import FORK_POINT_STEP, StepUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
@@ -68,7 +70,6 @@ if TYPE_CHECKING:
     from dmw.content.process.selectors import Selector
     from dmw.content.process.step_inputs import InputSlot, PlaceholderSource
     from dmw.content.process.steps import OutputContract
-    from dmw.content.process.values import ValueKind
     from dmw.kernel.instance_iris import InstanceIris
 
 _TRUE: Final = Literal("true", XSD_BOOLEAN)
@@ -285,6 +286,8 @@ def _workflow(
             for slot, binding in sorted(use.input_bindings.items()):
                 sink = _port(triples, step_use.child("inputs", slot), slot)
                 triples.add(step_use, P_PLAN["hasInputVar"], sink)
+                if binding.from_step == FORK_POINT_STEP:
+                    continue  # bound to the fork point: no step of this Workflow produces it
                 producer = _step_use(subject, binding.from_step)
                 source = producer.child("outputs", binding.part)
                 _data_link(triples, sink.child("link"), source, sink, binding.part)
@@ -352,6 +355,15 @@ def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris
             _proposals(triples, subject, definition.output)
         case HumanStepDefinition():
             _outputs(triples, subject, definition.output_part_kinds())
+            response = definition.response
+            reviewed = (
+                definition.inputs.get(response.input)
+                if isinstance(response, ReviewOutputResponse)
+                else None
+            )
+            if reviewed is not None and set(reviewed.accepts) == {ValueKind.INSTANCE_DATA}:
+                # A reviewed ABox is knowledge data, as the agent's own would be (K-1, K-9).
+                triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
         case ToolStepDefinition():
             if isinstance(definition.tool_reference, VersionRef):
                 _pin(triples, subject, "usesTool", definition.tool, iris)

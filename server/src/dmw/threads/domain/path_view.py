@@ -17,8 +17,9 @@ from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from dmw.content import OutputPartName, ValueKind
+from dmw.content import FORK_POINT_STEP, OutputPartName, ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.connector_hub.protocol.turns import (
     ProviderContact,
     TurnKind,
@@ -94,6 +95,9 @@ class _Fold:
     uncovered: dict[int, UncoveredMessage] = field(default_factory=dict)
     covers_of_open_turn: tuple[UncoveredMessage, ...] = ()
     blocked: set[str] = field(default_factory=set)
+    results_by_entry: dict[int, PartOutput] = field(default_factory=dict)
+    """Each structured result by its output entry and, for an agent turn, by the turn's
+    result entry too: what a fork at that entry binds as `@fork_point` (W-11)."""
 
     @property
     def header(self) -> FoldHeader:
@@ -187,6 +191,11 @@ class _Fold:
         if header.open_turn is not None:
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A fork point lies inside an open turn.")
         same_workflow = payload.workflow == header.workflow
+        fork_point = self.results_by_entry.get(ThreadEntryRef.parse(payload.parent).entry_number)
+        if fork_point is not None:
+            self.outputs[(FORK_POINT_STEP, OutputPartName.RESULT)] = fork_point
+        else:
+            self.outputs.pop((FORK_POINT_STEP, OutputPartName.RESULT), None)
         self.uncovered.clear()
         self.blocked.clear()
         header.thread_id = entry.thread_id
@@ -331,10 +340,16 @@ class _Fold:
             )
         submitted = self.step_outputs.get(payload.turn_id, {}).get(OutputPartName.RESULT)
         if submitted is not None:
-            number, structured = submitted
-            self.outputs[(key, OutputPartName.RESULT)] = PartOutput(
-                entry=number, kind=output_value_kind(structured), text=None, structured=structured
+            output_number, structured = submitted
+            result = PartOutput(
+                entry=output_number,
+                kind=output_value_kind(structured),
+                text=None,
+                structured=structured,
             )
+            self.outputs[(key, OutputPartName.RESULT)] = result
+            self.results_by_entry[output_number] = result
+            self.results_by_entry[number] = result
 
     def _human_step_requested(self, entry: ThreadEntry, payload: HumanStepRequestedPayload) -> None:
         self.blocked.clear()
@@ -360,12 +375,14 @@ class _Fold:
                 entry=entry.number, kind=ValueKind.CHOICE, text=payload.choice, structured=None
             )
         if payload.result is not None:
-            self.outputs[(key, OutputPartName.RESULT)] = PartOutput(
+            result = PartOutput(
                 entry=entry.number,
                 kind=output_value_kind(payload.result),
                 text=None,
                 structured=payload.result,
             )
+            self.outputs[(key, OutputPartName.RESULT)] = result
+            self.results_by_entry[entry.number] = result
         header.open_human_step = None
         if key in self.progress:
             self._step_event(key, StepProgressEvent.OUTPUT_RECORDED)

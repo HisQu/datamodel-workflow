@@ -318,6 +318,16 @@ the decision rights below, awaiting acceptance.
 - **Who decides.** Annotation results are decided by curators of the label list. Instance
   data has none; the curators of the **step item** that produced it decide (built
   provisionally, awaiting acceptance; Q-75 stays open).
+- **Lineage and accepting a correction (CP-6, built 2026-10-21).** A lineage is the first
+  result and every revision whose `entity_root` names it (`model/lineages.py`); records
+  carry an indexed `lineage` key. Its accepted head is the result accepted last
+  (`extractions.lineage_head(source)`). Accepting an instance-data result needs: while the
+  lineage has an accepted head, the candidate revises exactly it (`reviewed_output`); and no
+  proposed result of the lineage has a later output entry time. Otherwise `409
+  correction_base_stale`, naming the base, the accepted head and the newest proposal.
+  Rejecting is always possible. Known limit: the check and the accepting write are two
+  operations, so two curators accepting in the same lineage at the same moment can both
+  pass; one curator per lineage is the MVP case.
 - **Review.** `GET /knowledge-data/extractions/{t}/{n}` returns `instance_statements` (the
   triples with the stable IRIs and the evidence). The web app's extraction page lists them:
   what each says, the passage that says it, the triples on request. The fuller ABox view

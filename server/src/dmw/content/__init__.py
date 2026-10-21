@@ -325,6 +325,7 @@ from dmw.content.process.values import (
     value_problems,
 )
 from dmw.content.process.workflows import (
+    FORK_POINT_STEP,
     InputBinding,
     SequenceStructure,
     StepStart,
@@ -489,6 +490,7 @@ __all__ = [
     "CHANGE_SET_STATE_MACHINE",
     "CORPUS_CURATION_KIND",
     "CURATABLE_ITEM_KINDS",
+    "FORK_POINT_STEP",
     "ITEM_KIND_LAYOUTS",
     "ITEM_NAME_MAXIMUM_LENGTH",
     "KEY_SEPARATOR",

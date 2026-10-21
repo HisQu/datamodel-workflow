@@ -18,6 +18,7 @@ from dmw.data.knowledge.model.curation import (
     CurationState,
     ExtractionRecord,
 )
+from dmw.data.knowledge.model.lineages import accepted_head, lineage_of, stale_correction
 from dmw.data.knowledge.model.values import CurationDecisionId
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -79,8 +80,27 @@ class Extractions:
         curator: UserId,
     ) -> ExtractionRecord:
         """Accept or reject a proposal. The caller has checked that `curator` curates the
-        result's label list (FR-ACCESS-3)."""
+        result's label list (FR-ACCESS-3). Accepting a result of an instance-data lineage
+        needs its base to be the lineage's accepted head and no newer proposal of it
+        (`correction_base_stale`, companion-proposals.md CP-6)."""
         record = await self.view(source)
+        lineage = lineage_of(record.facts)
+        if kind is CurationDecisionKind.ACCEPT and lineage is not None:
+            stale = stale_correction(
+                record, await self._context.records.extractions.list_of_lineage(lineage)
+            )
+            if stale is not None:
+                raise DmwError(
+                    ErrorCode.CORRECTION_BASE_STALE,
+                    stale.reason,
+                    details={
+                        "resource_kind": RESOURCE_KIND,
+                        "extraction": str(source),
+                        "base": stale.base,
+                        "accepted_head": stale.accepted_head,
+                        "newest_proposal": stale.newest_proposal,
+                    },
+                )
         try:
             decision = CurationDecision(
                 decision_id=str(CurationDecisionId.generate()),
@@ -107,6 +127,15 @@ class Extractions:
                 details={"resource_kind": RESOURCE_KIND, "extraction": str(source)},
             )
         return record
+
+    async def lineage_head(self, source: ThreadEntryRef) -> ExtractionRecord | None:
+        """The accepted head of the lineage `source` belongs to (K-9, CP-9): what a
+        correction of it must be made against. `None` for annotations or while nothing of
+        the lineage is accepted."""
+        lineage = lineage_of((await self.view(source)).facts)
+        if lineage is None:
+            return None
+        return accepted_head(await self._context.records.extractions.list_of_lineage(lineage))
 
     async def list_of_project(
         self, project_id: ProjectId, *, state: CurationState | None

@@ -21,6 +21,7 @@ from dmw.content.process.steps import StepContent
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import (
+    FORK_POINT_STEP,
     StepUse,
     SubWorkflowUse,
     WorkflowContent,
@@ -197,6 +198,8 @@ def _bound(
     part: str,
     produced: Mapping[str, dict[str, tuple[str, str]] | None],
 ) -> tuple[str, str]:
+    if from_step == FORK_POINT_STEP:
+        return (FORK_POINT_STEP, part)  # one fork point per Thread, inside sub-workflows too
     if from_step not in produced:
         msg = f"'{prefix}{from_step}' is not an earlier step."
         raise _invalid(msg)

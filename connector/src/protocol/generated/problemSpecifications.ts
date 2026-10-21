@@ -367,6 +367,10 @@ export const problemCodeSpecifications = {
     "status": 502,
     "title": "Export target failed"
   },
+  "correction_base_stale": {
+    "status": 409,
+    "title": "Correction base stale"
+  },
   "export_target_changed": {
     "status": 409,
     "title": "Export target changed"

@@ -22,6 +22,7 @@ from dmw.data.knowledge.model.curation import (
     GraphDigests,
 )
 from dmw.data.knowledge.model.facts import ExtractionFacts
+from dmw.data.knowledge.model.lineages import lineage_of
 from dmw.data.knowledge.records.stored_values import stored_value
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
@@ -45,6 +46,8 @@ class _ExtractionDocument(StoredDocument):
     facts: dict[str, JsonValue]
     digests: dict[str, JsonValue]
     decisions: list[dict[str, JsonValue]]
+    lineage: str | None = None
+    """The lineage key of an instance-data result (`model/lineages.py`); `None` otherwise."""
 
 
 @final
@@ -59,6 +62,10 @@ class MongoExtractionRecords:
                 ("state", SortDirection.ASCENDING),
                 ("recorded_at", SortDirection.DESCENDING),
             ),
+        ),
+        IndexDefinition(
+            name="lineage_recorded",
+            keys=(("lineage", SortDirection.ASCENDING), ("recorded_at", SortDirection.ASCENDING)),
         ),
         IndexDefinition(
             name="project_recorded",
@@ -105,6 +112,16 @@ class MongoExtractionRecords:
         )
         return [_record(document) for document in documents]
 
+    async def list_of_lineage(self, lineage: str) -> list[ExtractionRecord]:
+        """Every result of one lineage, oldest first: the first result is found by its
+        `_id`, which is the lineage key, the revisions by their `lineage` field."""
+        documents = await self._collection.find_many(
+            {"$or": [{"_id": lineage}, {"lineage": lineage}]},
+            sort=[("recorded_at", SortDirection.ASCENDING), ("_id", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [_record(document) for document in documents]
+
     async def decide(
         self, record: ExtractionRecord, decision: CurationDecision
     ) -> ExtractionRecord:
@@ -136,6 +153,7 @@ def _document(record: ExtractionRecord) -> _ExtractionDocument:
         facts=record.facts.model_dump(mode="json"),
         digests=record.digests.model_dump(mode="json"),
         decisions=[decision.model_dump(mode="json") for decision in record.decisions],
+        lineage=lineage_of(record.facts),
     )
 
 

@@ -1,0 +1,25 @@
+{
+  "derived_from": null,
+  "description": "A person corrects a published instance-data result in the Thread forked at it, and the corrected result waits for a curator as a new revision of the same individuals.",
+  "exports": {},
+  "format": "dmw-workflow/2",
+  "item_id": "01a15ec0-9928-7280-ba3b-cedf2aabee48",
+  "name": "Correct knowledge data",
+  "steps": [
+    {
+      "input_bindings": {
+        "instance_data": {
+          "from_step": "@fork_point",
+          "part": "result"
+        }
+      },
+      "key": "correct",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15e6f-347c-74c0-bd8c-5e894eb09811@48667d5699891a8389d46e6349a251f7dac570d3"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}

@@ -31723,8 +31723,16 @@
       "InputBinding": {
         "properties": {
           "from_step": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+              },
+              {
+                "type": "string",
+                "const": "@fork_point"
+              }
+            ],
             "title": "From Step"
           },
           "part": {
@@ -35784,6 +35792,7 @@
               "dataset_version_conflict",
               "dataset_member_invalid",
               "export_target_failed",
+              "correction_base_stale",
               "export_target_changed",
               "export_interrupted",
               "stored_data_invalid"

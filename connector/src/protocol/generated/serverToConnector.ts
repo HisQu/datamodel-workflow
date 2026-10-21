@@ -178,6 +178,7 @@ export type Code =
   | "dataset_version_conflict"
   | "dataset_member_invalid"
   | "export_target_failed"
+  | "correction_base_stale"
   | "export_target_changed"
   | "export_interrupted"
   | "stored_data_invalid";

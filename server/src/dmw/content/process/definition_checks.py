@@ -66,7 +66,12 @@ from dmw.content.process.tool_step_checks import tool_step_problems
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.values import ValueKind
 from dmw.content.process.vocabulary_type_checks import vocabulary_problems
-from dmw.content.process.workflows import StepUse, SubWorkflowUse, WorkflowContent
+from dmw.content.process.workflows import (
+    FORK_POINT_STEP,
+    StepUse,
+    SubWorkflowUse,
+    WorkflowContent,
+)
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -394,6 +399,8 @@ def _step_use_problems(
         if input_slot is None:
             problems.append(DefinitionProblem(slot_path, "The step has no such input."))
             continue
+        if binding.from_step == FORK_POINT_STEP:
+            continue  # what the fork point holds is known only when a Thread is forked
         source_parts = parts_by_key.get(binding.from_step)
         if source_parts is None:
             continue  # its own problem is reported where that step is pinned

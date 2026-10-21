@@ -34,6 +34,11 @@ from dmw.kernel.refs import ThreadEntryRef, VersionRef
 MAXIMUM_STEPS_OF_ANY_WORKFLOW: Final = 1000
 """A schema bound; `content.maximum_workflow_steps` is the configured one."""
 MAXIMUM_EXPORTS: Final = 50
+FORK_POINT_STEP: Final = "@fork_point"
+"""The source of an input bound to the output the Thread was forked at (W-11): the
+structured result of the fork's parent entry, whichever step and Workflow made it. A
+correction Workflow binds its review step to it, so a fork at an already reviewed or
+corrected result reviews that result, not an earlier one of the same step key."""
 
 
 class StepStart(StrEnum):
@@ -55,7 +60,8 @@ class SequenceStructure(DefinitionModel):
 
 
 class InputBinding(DefinitionModel):
-    from_step: KeyName
+    from_step: KeyName | Literal["@fork_point"]
+    """An earlier step's key, or `@fork_point` (`FORK_POINT_STEP`)."""
     part: KeyName
     """A part of that step (W-6, a tool output's name), or an export of that
     sub-workflow."""
@@ -112,7 +118,7 @@ class WorkflowContent(DefinitionModel):
                 raise ValueError(message)
             bindings = step.input_bindings if isinstance(step, StepUse) else {}
             for slot, binding in bindings.items():
-                if binding.from_step not in earlier:
+                if binding.from_step not in earlier and binding.from_step != FORK_POINT_STEP:
                     message = (
                         f"step '{step.key}' binds input '{slot}' to '{binding.from_step}', "
                         "which is not an earlier step"
