@@ -117,14 +117,24 @@ class MongoDocumentCollection:
                 cursor = cursor.limit(limit)
             return await cursor.to_list()
 
-    async def find_text(self, text: str, query: Document, *, limit: int) -> list[Document]:
+    async def find_text(
+        self,
+        text: str,
+        query: Document,
+        *,
+        limit: int,
+        offset: int = 0,
+        fields: Sequence[str] | None = None,
+    ) -> list[Document]:
         score = {"$meta": "textScore"}
+        projection: dict[str, object] = {_TEXT_SCORE_FIELD: score}
+        if fields is not None:
+            projection.update(dict.fromkeys(fields, 1))
         with self._driver_errors_translated("find_text"):
             cursor = (
-                self._collection.find(
-                    {**query, "$text": {"$search": text}}, {_TEXT_SCORE_FIELD: score}
-                )
-                .sort([(_TEXT_SCORE_FIELD, score)])
+                self._collection.find({**query, "$text": {"$search": text}}, projection)
+                .sort([(_TEXT_SCORE_FIELD, score), ("_id", 1)])
+                .skip(offset)
                 .limit(limit)
             )
             found = await cursor.to_list()

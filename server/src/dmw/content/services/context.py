@@ -10,6 +10,7 @@ from dmw.content.corpus.import_indexes import CorpusImportIndexes
 from dmw.content.model.collections import CollectionKind
 from dmw.content.process.discovery.index import ProcessIndexes
 from dmw.content.process.graph.cache import ProcessGraphCache
+from dmw.content.services.check_result_cache import CheckResultCache
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -77,6 +78,7 @@ class ContentContext:
     """IRIs of DMW's instances under `data.identifiers.iri_base` (ADR-0012)."""
     project_curators: ProjectCurators
     now: Callable[[], datetime]
+    check_results: CheckResultCache = field(default_factory=CheckResultCache)
     corpus_import_indexes: CorpusImportIndexes = field(default_factory=CorpusImportIndexes)
     process_indexes: ProcessIndexes = field(default_factory=ProcessIndexes)
     process_graphs: ProcessGraphCache = field(default_factory=ProcessGraphCache)

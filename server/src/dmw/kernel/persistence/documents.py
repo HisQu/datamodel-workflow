@@ -97,7 +97,15 @@ class DocumentCollection(Protocol):
         self, query: Document, *, sort: SortSpecification, limit: int | None
     ) -> list[Document]: ...
 
-    async def find_text(self, text: str, query: Document, *, limit: int) -> list[Document]:
+    async def find_text(
+        self,
+        text: str,
+        query: Document,
+        *,
+        limit: int,
+        offset: int = 0,
+        fields: Sequence[str] | None = None,
+    ) -> list[Document]:
         """Documents matching `query` whose text-indexed fields hold the words of `text`,
         best match first. Needs the collection's `TextIndexDefinition`."""
         ...

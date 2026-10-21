@@ -70,6 +70,12 @@ class SearchHit:
 
 
 @dataclass(frozen=True, slots=True)
+class ThreadSearchPage:
+    hits: tuple[SearchHit, ...]
+    next_offset: int | None
+
+
+@dataclass(frozen=True, slots=True)
 class TurnProvenance:
     """The recorded facts of one turn, for module D's PROV-O (FR-DATA-3). Never from model
     text: only entries, versions, route, agent, host and connector."""
@@ -169,20 +175,54 @@ class ThreadReads:
     async def search(
         self, project_ids: Sequence[ProjectId], query: str, *, limit: int
     ) -> list[SearchHit]:
-        """Entries and Thread titles matching `query`, in projects the caller may read.
-        Each entry is stored once, in the Thread that owns it, so shared history of forks
-        is found once."""
+        return list((await self.search_page(project_ids, query, limit=limit)).hits)
+
+    async def search_page(
+        self,
+        project_ids: Sequence[ProjectId],
+        query: str,
+        *,
+        limit: int,
+        offset: int = 0,
+        exclude_thread: ThreadId | None = None,
+    ) -> ThreadSearchPage:
+        """Titles, then owning entries, each once, with one bounded lookahead.
+
+        Text-score ties use the stored ID. New writes may change subsequent search pages;
+        exact entry reads always name immutable references.
+        """
         if not query.strip() or len(query) > SNIPPET_CHARACTERS * 3:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "A search query has 1 to 480 characters.",
                 details={"field": "query"},
             )
+        if offset < 0:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A search page starts at offset 0 or later.",
+                details={"field": "offset"},
+            )
         if not project_ids:
-            return []
+            return ThreadSearchPage((), None)
         bounded = min(max(limit, 1), SEARCH_LIMIT_MAXIMUM)
         storage = self._context.storage
-        titles = await storage.threads.search_titles(project_ids, query, limit=bounded)
+        title_count = await storage.threads.count_title_matches(
+            project_ids, query, exclude_thread=exclude_thread
+        )
+        titles = (
+            (
+                await storage.threads.search_titles(
+                    project_ids,
+                    query,
+                    limit=bounded + 1,
+                    offset=offset,
+                    exclude_thread=exclude_thread,
+                )
+            )
+            if offset < title_count
+            else []
+        )
         hits = [
             SearchHit(
                 entry=None,
@@ -194,26 +234,38 @@ class ThreadReads:
             )
             for thread in titles
         ]
-        titles_by_id: dict[ThreadId, str] = {thread.thread_id: thread.title for thread in titles}
-        for stored in await storage.entries.search(project_ids, query, limit=bounded):
+        titles_by_id = {thread.thread_id: thread.title for thread in titles}
+        remaining = bounded + 1 - len(hits)
+        matches = (
+            await storage.entries.search(
+                project_ids,
+                query,
+                limit=remaining,
+                offset=max(offset - title_count, 0),
+                exclude_thread=exclude_thread,
+            )
+            if remaining > 0
+            else []
+        )
+        for stored in matches:
             thread_id = ThreadId(stored.thread_id)
             if thread_id not in titles_by_id:
                 record = await storage.threads.find(thread_id)
                 titles_by_id[thread_id] = record.title if record is not None else ""
-            entry = stored.entry()
+            author = stored.author.get("user_id")
             hits.append(
                 SearchHit(
-                    entry=ThreadEntryRef(thread_id=thread_id, entry_number=entry.number),
+                    entry=ThreadEntryRef(thread_id=thread_id, entry_number=stored.number),
                     thread_id=thread_id,
                     thread_title=titles_by_id[thread_id],
-                    author_user_id=(
-                        entry.author.user_id if isinstance(entry.author, UserAuthor) else None
-                    ),
-                    at=entry.at.isoformat(),
+                    author_user_id=author if isinstance(author, str) else None,
+                    at=stored.at.isoformat(),
                     snippet=_snippet(stored.search_text or "", query),
                 )
             )
-        return hits[:bounded]
+        return ThreadSearchPage(
+            tuple(hits[:bounded]), offset + bounded if len(hits) > bounded else None
+        )
 
     async def turn_provenance(self, turn_id: TurnId) -> TurnProvenance:
         storage = self._context.storage
