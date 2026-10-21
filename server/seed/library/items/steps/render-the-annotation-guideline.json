@@ -36,7 +36,10 @@
         "modules": [],
         "render": "term_cards",
         "term_kinds": [
-          "class"
+          "class",
+          "individual",
+          "object_property",
+          "datatype_property"
         ],
         "version": 3
       },

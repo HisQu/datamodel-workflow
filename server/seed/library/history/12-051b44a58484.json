@@ -1,0 +1,32 @@
+{
+  "change_sets": [
+    {
+      "items": [
+        {
+          "file": "{\n  \"description\": \"Write the annotation guideline from the label list and the ontology's term cards, by code and with no prompt, and propose it for review.\",\n  \"format\": \"dmw-step/2\",\n  \"input_slots\": {},\n  \"inputs\": {\n    \"label_list\": {\n      \"selector\": {\n        \"include_examples\": \"all\",\n        \"include_guidelines\": true,\n        \"kind\": \"label_list\",\n        \"label_list\": {\n          \"role\": \"label_list\"\n        },\n        \"version\": 1\n      },\n      \"source\": \"selector\"\n    },\n    \"properties\": {\n      \"selector\": {\n        \"item\": {\n          \"role\": \"term_properties\"\n        },\n        \"kind\": \"item\",\n        \"version\": 1\n      },\n      \"source\": \"selector\"\n    },\n    \"terms\": {\n      \"selector\": {\n        \"annotation_properties\": [],\n        \"annotation_properties_from\": {\n          \"role\": \"term_properties\"\n        },\n        \"filter\": \"all\",\n        \"kind\": \"ontology_terms\",\n        \"modules\": [],\n        \"render\": \"term_cards\",\n        \"term_kinds\": [\n          \"class\",\n          \"individual\",\n          \"object_property\",\n          \"datatype_property\"\n        ],\n        \"version\": 3\n      },\n      \"source\": \"selector\"\n    }\n  },\n  \"item_id\": \"01a15806-d722-75c5-a78e-28b6426228b0\",\n  \"kind\": \"tool\",\n  \"limits\": null,\n  \"name\": \"Render the annotation guideline\",\n  \"parameters\": {},\n  \"propose\": {\n    \"as\": {\n      \"item\": {\n        \"role\": \"annotation_guideline\"\n      },\n      \"kind\": \"artifact\",\n      \"name\": \"Annotation guideline\"\n    },\n    \"output\": \"guideline\",\n    \"title\": \"Annotation guideline from the current label list and ontology\"\n  },\n  \"requirements\": [],\n  \"tool\": \"01a15806-d722-75c5-a78e-28c21211b044@d26b6c871a96ee3ee344db46cc093286249e1bea\"\n}\n",
+          "item_id": "01a15806-d722-75c5-a78e-28b6426228b0",
+          "kind": "step",
+          "operation": "replace"
+        },
+        {
+          "file": "{\n  \"derived_from\": null,\n  \"description\": \"Render the annotation guideline from the label list and the ontology, with no prompt, and propose it for review whenever either changes.\",\n  \"exports\": {},\n  \"format\": \"dmw-workflow/2\",\n  \"item_id\": \"01a15806-d722-75c5-a78e-28bb2699dcbe\",\n  \"name\": \"Build the annotation guideline\",\n  \"steps\": [\n    {\n      \"input_bindings\": {},\n      \"key\": \"render\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a15806-d722-75c5-a78e-28b6426228b0@98494544caa5cbf4669016fdd370319f3842d033\"\n    }\n  ],\n  \"structure\": {\n    \"kind\": \"sequence\"\n  }\n}\n",
+          "item_id": "01a15806-d722-75c5-a78e-28bb2699dcbe",
+          "kind": "workflow",
+          "operation": "replace"
+        }
+      ],
+      "merge_reason": "Render the annotation guideline: label targets may be individuals and properties (LRG-8)",
+      "merged": true,
+      "recorded_change_set_id": "01a15ef9-3950-7588-8257-de7c1eedc907",
+      "revisions": [],
+      "scrap_reason": null,
+      "scrapped": false,
+      "title": "Render the annotation guideline: label targets may be individuals and properties (LRG-8)"
+    }
+  ],
+  "exported_from": {
+    "model_version": "051b44a58484b25053ed4ab3bf2d1e47fce9fb3c",
+    "project": "DMW library"
+  },
+  "format": "dmw-change-set-history/1"
+}
