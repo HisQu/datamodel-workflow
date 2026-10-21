@@ -437,7 +437,8 @@ The ordinary `dmw_rg.upload` imports directly and does **not** exercise review.
 ## Morning approvals
 
 The v1-parity items ([v1-parity.md](v1-parity.md)) are merged and validated, but a tool
-version runs on a PC only after its owner approves it in a terminal. Existing Khaleesi
+version runs on a PC only after its owner approves it there, on the connector's approval
+page or in a terminal. Existing Khaleesi
 connector folders contain the model and wheel; **a fresh installation does not**.
 Before the embedding steps, prepare them (SSH access to `HisQu/Embedding` required;
 allow extra download time for Python 3.12, dependencies and the model):
@@ -452,9 +453,27 @@ pinned model into this checkout's connector data folder. Run modelling Threads u
 did, since the term matcher reads the taxonomy from it.
 
 First start the Thread and put it live. The first unapproved tool **does not run**:
-the connector records a consent request and the step fails/pauses. In another terminal,
-use the same config, server origin and `DMW_CONNECTOR_DATA_DIRECTORY` as the running
-connector. For the normal `just configure-local` setup:
+the connector records a consent request and the step fails. Approve it on the
+connector's own approval page ([connector.md, Tool approval](../../components/connector.md#tool-approval)):
+
+1. The connector's window prints `Approve it on this PC: http://127.0.0.1:<port>/#unlock=…`,
+   a one-time sign-in link, and opens it in this PC's browser unless
+   `[tool_consent.page] open_browser = "never"`. The failed step's notice in the app offers
+   **Approve on this PC**, which opens the same page; on the locked page choose **Sign in
+   from this PC**. `dmw-connector tools page` does the same from another terminal.
+2. Check author, reviewers, runtime, dependencies, limits, model use and what it reads,
+   then choose **Approve**, **Decline** or **Later**. A tool from a pinned library (in RG,
+   the DMW library's matching and embedding tools) arrives with its library version:
+   **Approve all** approves every tool version of that library version in one decision,
+   each recorded on its own.
+3. Retry the failed step in the app; approval alone does not resume it.
+
+Only the PC owner answers, on that PC; the app and the server cannot approve. Leave
+`[tool_consent.auto_approve]` off unless the PC owner chose a rule.
+
+**Fallback: the terminal.** In another terminal, use the same config, server origin and
+`DMW_CONNECTOR_DATA_DIRECTORY` as the running connector. For the normal
+`just configure-local` setup:
 
 ```powershell
 $env:DMW_CONNECTOR_DATA_DIRECTORY = Join-Path $PWD '.local/dmw/connector-data'

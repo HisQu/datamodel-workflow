@@ -189,7 +189,15 @@ choose **Modelling mode: annotate and model**, then **Go live…**, your connect
 Claude Code and permission profile **annual-reports**, then **Put live**.
 
 The first step expands abbreviations. A tool version without local consent pauses
-before execution. In a fourth PowerShell window in `v2`:
+before execution. Approve it on the connector's approval page: window 3 prints a one-time
+sign-in link (`Approve it on this PC: http://127.0.0.1:…`) and opens it in this PC's
+browser; the failed step's notice in the app also offers **Approve on this PC**. Check
+author, reviewers, runtime, dependencies, limits, model use and what it reads, then choose
+**Approve** (or **Decline**, or **Later**), and retry the step in the app. Library tools
+can be approved together with **Approve all** (see
+[Morning approvals](../rg/README.md#morning-approvals)).
+
+As a fallback, approve in a terminal. In a fourth PowerShell window in `v2`:
 
 ```powershell
 $env:DMW_CONNECTOR_DATA_DIRECTORY = Join-Path $PWD '.local/dmw/connector-data'
