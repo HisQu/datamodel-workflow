@@ -392,3 +392,92 @@ and classification.
 8. Time: at RG size (1.9 to 2.7 thousand triples) both reason in 0.03 to 0.15 s; counting rdflib's Turtle conversion, the draft call is about as fast as DMW's engine. At a 132-thousand-triple closure DMW takes 6.4 s (3.6 s in its own SPARQL rules) and the draft call 0.11 s.
 9. Memory: draft peak 131 MiB at that size, but the repository route's peak is 835 MiB (CPU 4.3 s) on the same input (N-6); please profile it before a shared-store design.
 10. Not covered: SHACL, CQs, context graphs, concurrency, cancellation, the server's `owl2-dl` mode; one run on a shared Windows machine.
+
+## AB-9: GraphDB Free (internal)
+
+**Internal, not for publication.** Lane h33. One fleet job: `dmw-h33-graphdb-1151`,
+priority 650 (exploratory attribution). No results were published or pushed.
+The job pins DMW/harness `636b34de`; image `ontotext/graphdb:11.5.1`,
+`sha256:82926a89f52e6544604ba513f8dff03be57627746a882f2ada99d769ec0d1272`.
+The read-only license mount follows OWL-RS `benches/competitors/scorecard.sh:283–297`:
+`/license/graphdb.license`, `GDB_JAVA_OPTS=-Dgraphdb.license.file=/license/graphdb.license`.
+The harness never reads, prints or copies license bytes.
+
+**Method and host.** `office-pc` (`sus-ai`), Linux as in AB-8. Functional setup began at
+14:06 CEST on 21 October. Initial load 0.06; available RAM 29,619 MiB; RETREAT absent.
+The functional steps are shareable: one core and 4 GiB reserved, below the colleague's
+half-host envelope. GraphDB is capped at one CPU, `ActiveProcessorCount=1`, 1536 MiB heap
+and 3 GiB container memory, inside the fleet slice. Calls are serial (Free allows two
+concurrent queries). One warm server, a fresh `owl2-rl` repository per case, consistency
+checking enabled. Load+reasoning means the N-Triples HTTP load through its commit gate;
+startup, repository creation, client conversion and deletion are excluded.
+
+**Correctness: 21 cases completed.** The same case builders supply both engines in this
+job: model 1,907 triples, model plus taxonomy 8,332, library process graph 2,836, and all
+18 fictional fixtures. The library has grown since AB-8's 2,660 triples; it is not the
+same frozen input for comparing costs with that earlier run.
+
+- All 18 fixtures have the expected RL consistency answer in GraphDB's raw responses,
+  as in DMW and NRESE. Nine contradiction loads are rejected with rule ids and triples:
+  `cax_dw_1/2`, `cls_nothing2_0`, `cls_com_2`, `prp_irp_0`, `prp_asyp_1`, `prp_pdw_2`,
+  `eq_diff1_0`; the inferred clash is `cax_dw_1`.
+- GraphDB accepts all three real inputs. Like DMW, it misses the taxonomy's datatype
+  contradiction that NRESE finds (AB-3 a). This is not full RL datatype parity.
+- The arm queries entailed `rdfs:subClassOf`/`owl:equivalentClass owl:Nothing`; it finds
+  no unsatisfiable classes. Against the eight DL-consistent fixtures: GraphDB 3/8,
+  DMW 5/8, NRESE 8/8. GraphDB misses both RL-visible cases (two disjoint superclasses
+  and intersection), as well as the three DL-only cases. The adapter does not silently
+  add DMW's schema-check rules. A DMW replacement would need those extra queries.
+- GraphDB and DMW accept the DL-only inconsistent instance; NRESE's repository rejects
+  it. This arm supplies RL materialization and validation, not a DL classifier.
+
+**Adapter correction, with evidence retained.** The pinned runner initially recorded the
+nine consistency rejections as adapter failures: it expected “Consistency check failed”,
+but 11.5.1 returns `Consistency check cax_dw_1 failed:` (and analogous rule ids).
+The parser and regression test now recognize that exact structured wording. The answers
+above were recovered offline from the saved `*-load.txt` responses, without rerunning
+or changing the job. Original `graphdb.json` is unchanged; `graphdb-reviewed.json` records
+each correction. Rejected-load timings from this snapshot will be unavailable, not zero.
+
+**Seed SHACL-SPARQL and dry run.** A separate SHACL-enabled repository uses the `empty`
+ruleset to match `dmw-process-shapes.ttl`'s `inference: none`. The complete seeded shape
+set loads (HTTP 204); matching library data passes in both engines with zero findings.
+GraphDB `ADD` then `PREPARE` returns 200; `DELETE` rolls back (204), with committed triple
+count zero before and after. No `COMMIT` request is sent.
+
+A small negative SPARQL control yields the same one violation and focus `urn:h33:x` in
+both engines. GraphDB's `PREPARE` returns 500 with an RDF `sh:ValidationReport`,
+`sh:conforms false`, `rdf4j:truncated false`; rollback returns 204 and the count remains
+zero. A valid control prepares successfully and also rolls back to zero. Thus a rejected
+prepare supplies a report without committing data; a successful prepare has an empty body.
+
+**Capabilities and limits.** The control's `sh:message "bad value {?value}"` becomes
+`bad value 7` in **both** engines. Interpolation works in the tested 11.5.1 build, contrary
+to the stated limitation in the [11.5 SHACL documentation](https://graphdb.ontotext.com/documentation/11.5/shacl-validation.html#sparql-capabilities-in-shacl-shapes).
+A target existing only in a named graph is also validated and rejected by the default
+GraphDB configuration (`context-prepare.txt`). DMW context nodes must never be targets
+(TA-2), so copying context into this default repository is not an equivalent adapter.
+GraphDB documents explicit data/shape graph mappings and an experimental union option;
+read-only `GRAPH` lookup across excluded context was not verified here. Do not claim
+that GraphDB cannot handle named graphs at all.
+
+**Timing waits for the owner's window.** At 14:09 the first two steps had finished;
+step 3 is pending with `office-pc: outside the windows 16:00-06:00`. Earliest permitted
+start is 16:00 CEST, subject to RETREAT and the higher-priority job ahead of it. The timed
+step also refuses daytime execution if FREE-UNTIL opens the fleet window. Functional
+JSON deliberately omits costs. No daytime timing is used in this section.
+
+| Case | DMW AB-8 wall (s) | NRESE draft AB-8 + conversion (s) | NRESE repository AB-8 (s) | GraphDB load+RL |
+|---|---:|---:|---:|---|
+| `rg-model` | 0.087 | 0.061 | 0.020 | waiting for step 3 |
+| `library-process-graph` | 0.119 | 0.077 | 0.023 | waiting; input grew |
+| `rg-model-with-taxonomy` | 0.386 | 0.221 | rejected | waiting for step 3 |
+| `closure-chain-100` | 0.439 | 0.025 | 0.134 | waiting for step 3 |
+| `closure-chain-250` | 3.878 | 0.096 | 0.501 | waiting for step 3 |
+
+AB-8 figures are earlier three-repeat medians, not concurrent GraphDB measurements.
+The planned timed step runs each case once and records DMW again beside GraphDB.
+Functional repositories, container and anonymous volumes were removed. Only the intended
+timed step remains queued; its staged checkout is retained for that step, then fleet removes
+it. The image and host license are retained. Evidence is under `.local/h33/results/`.
+The fleet notice task remains active until the timed results and final cleanup are recorded.

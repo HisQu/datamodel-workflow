@@ -60,11 +60,12 @@ def test_outage_is_not_reported_as_inconsistency(tmp_path: Path) -> None:
 
 
 def test_consistency_rejection_does_not_claim_classification(tmp_path: Path) -> None:
-    server = FakeServer(500, b"Consistency check failed: inconsistent")
+    server = FakeServer(500, b"Consistency check cax_dw_1 failed:\nurn:x urn:type urn:A\n")
     result = run_graphdb(server, "rl-cax-dw", tmp_path)
     assert result.verdict.consistent is False
     assert not result.verdict.complete
     assert result.verdict.unsatisfiable_classes == ()
+    assert result.verdict.contradiction_rules == ("cax_dw_1",)
 
 
 def test_prepare_failure_still_rolls_back_and_preserves_report(tmp_path: Path) -> None:

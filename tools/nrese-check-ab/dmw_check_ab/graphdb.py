@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import platform
+import re
 import sys
 import time
 from pathlib import Path
@@ -28,6 +29,16 @@ SELECT DISTINCT ?c WHERE {
 } ORDER BY ?c"""
 
 
+def consistency_rules(payload: bytes) -> tuple[str, ...]:
+    """Only the server's structured consistency-check wording is a logical rejection.
+
+    11.5.1 says `Consistency check cax_dw_1 failed:`, not `Consistency check failed`.
+    Keep the concrete rule ids, rather than classifying an arbitrary HTTP 500.
+    """
+    matches = re.findall(rb"(?m)^Consistency check ([A-Za-z0-9_]+) failed:", payload)
+    return tuple(sorted({rule.decode() for rule in matches}))
+
+
 def run_graphdb(server: GraphdbServer, case_id: str, out: Path) -> SideRun:
     case = build_case(case_id)
     text, triples = n_triples(case.sources)
@@ -43,10 +54,8 @@ def run_graphdb(server: GraphdbServer, case_id: str, out: Path) -> SideRun:
         rejection = payload.decode(errors="replace")
         if not 200 <= status < 300:
             # An arbitrary HTTP failure must never masquerade as a logical contradiction.
-            if not any(
-                marker in rejection.lower()
-                for marker in ("consistency check failed", "inconsistency", "inconsistent")
-            ):
+            rules = consistency_rules(payload)
+            if not rules:
                 message = f"Load HTTP {status}: {rejection[:2000]}"
                 raise RuntimeError(message)
             verdict = Verdict(
@@ -54,6 +63,7 @@ def run_graphdb(server: GraphdbServer, case_id: str, out: Path) -> SideRun:
                 unsatisfiable_classes=(),
                 asserted_triples=triples,
                 complete=False,
+                contradiction_rules=rules,
                 notes=("RL consistency gate rejected; classification unavailable",),
             )
             classification_seconds = 0.0
