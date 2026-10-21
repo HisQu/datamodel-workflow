@@ -341,3 +341,86 @@ Allocated filesystem blocks, container logs and physical Docker VHD shrinkage we
 measured. The shared Mongo image and shared dependency caches were retained; no Docker
 prune ran. All owned benchmark processes ended. Only this report is committed; nothing
 was pushed.
+
+## PERF-7: after the corpus, cache and Thread-read changes (2026-10-21)
+
+**Lane:** h21. Johannes approved fixing the heaviest paths by algorithm and batching
+([verbatim](../sources/johannes-intent-2026-10-21.md), "Python performance"). Same machine
+and the same kind of fictional corpus fixture as PERF-6 (fixed item IDs, RG's segmentation
+rules), run by `.local/h21/bench_corpus.py`. Git fsync is **off**, as in PERF-2, except
+where a row says otherwise.
+
+| Operation | Before wall s | Before CPU s | After wall s | After CPU s | After RSS MiB |
+|---|---:|---:|---:|---:|---:|
+| Write 72,070 new documents through the Git adapter | 669.353 ¹ | 114.844 | 3.477 | 2.109 | 209.1 |
+| Same, serialisation included | 450.660 ² | 113.969 | 5.434 | 4.063 | 209.1 |
+| Same write with Git fsync **on** | not measured | | 4.100 | 1.125 | |
+| Write 57,326 modified plus 626 added documents | 430.268 ¹ | 89.969 | 3.085 | 1.844 | 211.6 |
+| First review page, 500 changed rows | 1.928 ¹ | 1.406 | 1.100 | 1.094 | 155.1 |
+| All 116 review pages, 57,952 rows exactly once | 323.625 ¹ | 181.000 | 5.351 | 5.234 | 149.1 |
+| Read both versions and compare all 57,952 changed documents | 551.912 ¹ | 59.047 | 13.783 | 13.656 | 186.9 |
+| Corpus state for planning an import chunk, per chunk | 140.075 ¹ ³ | 29.703 | 0 (index kept) | 0 | |
+| Same, first chunk only (index built cold) | | | 8.584 | 8.328 | 193.4 |
+| Plan an unchanged 2,000-document upsert, state loaded | 0.100 ¹ | 0.094 | 0.075–0.083 | 0.078 | 189.1 |
+
+¹ PERF-2, h18's measurement on `8f42be74`. ² h21's own rerun of the old code
+(`5814bbb4`) with the same harness; its page and comparison stages were not rerun.
+³ Before, every import chunk read and decoded the whole stored corpus to find its keys.
+
+The Git trees are unchanged: the `documents` tree of both corpus versions has the same ID
+before and after (`32b0d6ea…` and `1e736f9b…`), and `git verify-pack` accepts the packs.
+
+### What changed
+
+- **Blob packs** (`content/versioning/blob_pack.py`). A commit with 512 or more new files
+  writes their blobs as one Git pack (v2, whole objects, no deltas) and its index, instead
+  of one loose file each. Blob IDs, trees and commits stay identical; trees and commits
+  are still written by libgit2. The index is written in Python, so the server needs no
+  Git binary (its image has none). Each file is synced before it is renamed into place,
+  the index last; a pack stays below 2 GiB. The 669 s were filesystem work per loose
+  object, not Python: 115 CPU s.
+- **Import index** (`content/corpus/import_indexes.py`). Planning an import needs each
+  stored document's key, item ID and blob ID, not its text. They are read once per corpus
+  version and kept for at most four versions and 200,000 documents in all; after a commit
+  the index advances from the plan. A seed's chunks therefore no longer re-read the whole
+  corpus. Document bodies are read only when a segmentation change must re-cut kept
+  documents. Keys name the collection and the immutable commit, so concurrent imports
+  still plan against their own head.
+- **Review index** (`content/corpus/review_indexes.py`). The sorted changed-file list and
+  counts of an immutable commit pair are computed once and reused by every page (at most
+  four pairs, 200,000 changes in all). Tree listings read raw tree entries instead of
+  opening every blob object.
+- **Batched record writes.** Item locations are inserted 1,000 at a time; repeats are
+  ignored, so a resumed seed stays idempotent, and other errors still fail.
+- **Seed chunks** are streamed rather than split into a list of all lines first.
+- **Check-result cache** (`content/services/check_result_cache.py`). A report is reused
+  only for the same engine identity (the engine instance; its description and limits once
+  the engine names them as `cache_identity`), the same scope (version,
+  base and library pins) and a request with the same bytes: model, data, shapes, questions,
+  expected answers and context graphs. Identical concurrent requests share one run, and a
+  cancelled caller does not cancel the others. Reports with `cannot_run` results are not
+  kept. At most 32 reports and 8 MiB. Every caller still records its own check run.
+- **Thread search pages.** `search_threads` takes an `offset` and returns `next_offset`;
+  titles come first, then entries, each hit on one page. The caller's own Thread is
+  excluded in the query, so it no longer shortens a page. Entry hits read only the search
+  fields, not whole payloads. `read_thread_entries` was already bounded (at most 41
+  entries of 2,000 characters) and is unchanged.
+
+### Verification
+
+On a snapshot of `dc897a04` plus these changes, with a disposable MongoDB: the server suite
+passed (1,197 tests), as did ruff, mypy, import contracts and the web app. Earlier, on
+`c17a06f4`, core boundary, distribution, connector and tools passed too. On `0b7e39d0`
+the static checks and the content, seeding and check tests were run again.
+
+**Seed acceptance** (snapshot of `c17a06f4`). On an empty database: `just seed-rg`'s two
+steps, 573 s, exit 0 (phase 3's last recorded run took 679 s on an earlier HEAD; not a
+controlled comparison).
+Exported again, every file equals the seed byte for byte; only `provenance.json` differs,
+naming the new server's change sets.
+
+### Not measured
+
+The check-result cache saves a whole run on a repeat (PERF-2: 43–45 s for RG) but no
+end-to-end figure was taken. Mongo time of the batched writes, a full-text RG import and
+the 37-minute `seed-rg-full` were not rerun.
