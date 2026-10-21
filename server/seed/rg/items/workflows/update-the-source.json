@@ -1,0 +1,29 @@
+{
+  "derived_from": null,
+  "description": "Convert a new commit of the hosted source and propose the corpus update, with its findings, for curator review.",
+  "exports": {
+    "findings": {
+      "from_step": "convert",
+      "part": "report"
+    },
+    "proposal": {
+      "from_step": "convert",
+      "part": "result"
+    }
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a15f71-83d3-7424-aef1-ababa09ee2cc",
+  "name": "Update the source",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "convert",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a15f71-83d3-7424-aef1-abaa15105f26@0837654a030c256efcc013b07e68ffbc951db7e0"
+    }
+  ],
+  "structure": {
+    "kind": "sequence"
+  }
+}
