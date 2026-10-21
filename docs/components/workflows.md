@@ -688,9 +688,10 @@ go through `/architect`'s two-candidate round and awaits Johannes's review.
 - **Human steps.** `queue`: the item waits as `waiting_for_human` in its child Thread and
   finishes once answered. `skip` ("review at the end"): the batch skips each waiting human
   step. To make this possible, a waiting human step that is `in_progress` may now be
-  skipped (FR-WF-4: `in_progress → skipped`, and the request is withdrawn). A step with an
-  open turn still cannot be skipped. If a later step is bound to the skipped step's
-  output, it fails, and its item with it.
+  skipped (FR-WF-4: `in_progress → skipped`, and the request is withdrawn). A due
+  `on_request` step waits for a person too, to start it; `skip` skips it as well (F-3,
+  provisional). A step with an open turn still cannot be skipped. If a later step is
+  bound to the skipped step's output, it fails, and its item with it.
 - **Change sets.** `per_item`: each child proposes its annotations as any Thread does
   (Q-43). `chunked` (`items_per_change_set`): the children propose none of their own
   (`ProposalGrouping`). Instead the batch proposes the same `dmw-annotation-set/1`

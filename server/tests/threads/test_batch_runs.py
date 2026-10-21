@@ -310,6 +310,41 @@ async def test_chunked_change_sets_group_the_annotations_of_finished_items(
     ]
 
 
+async def test_skipping_for_review_at_the_end_also_skips_an_optional_step_that_waits_to_be_started(
+    world: World,
+) -> None:
+    """F-3: after its human step, a Workflow like *Extraction from the entry text* ends in
+    an `on_request` step. Nobody starts it in a batch, so `skip` skips it and the item
+    finishes, instead of waiting for a person."""
+    corpus = await with_entries(world, 1)
+    workflow_version = await content_annotation_workflow(world, review=True, optional_step=True)
+    async with connected(world) as socket:
+        batch = await planned_batch(
+            world,
+            corpus,
+            scope={"documents": ["2/1"]},
+            workflow_version=workflow_version,
+            human_steps=HumanStepHandling.SKIP,
+        )
+        await world.threads.batches.controls.start(batch.batch_id, world.host)
+        await socket.wait_for("turn.start")
+        for start in started_turns(socket):
+            await annotate_and_finish(world, socket, start)
+        await settle()
+
+    assert await _state(world.threads, batch.batch_id) is BatchState.COMPLETED
+    (item,) = await world.threads.batches.storage.items.all_of(batch.batch_id)
+    assert item.state is BatchItemState.DONE
+    assert item.thread_id is not None
+    skipped = {
+        entry.payload.step_key
+        for entry in (await world.threads.runner.load(item.thread_id)).path
+        if isinstance(entry.payload, WorkflowEventPayload)
+        and entry.payload.event is WorkflowEventKind.SKIPPED
+    }
+    assert skipped == {"review", "annotate_more"}
+
+
 async def test_human_steps_wait_in_the_queue_or_are_skipped_for_review_at_the_end(
     world: World,
 ) -> None:

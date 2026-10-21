@@ -118,8 +118,9 @@ class StepTurn:
 @dataclass(frozen=True, slots=True)
 class ChildObservation:
     status: ChildStatus
-    open_human_step: str | None
-    """The step key of the human step waiting for an answer, if one is."""
+    waiting_step: str | None
+    """The step waiting for a person, if one is: a human step waiting for an answer, or a
+    due `on_request` step waiting to be started. A batch that skips human steps skips it."""
     problem: ItemProblem | None
     usage: UsageSum
     turns: tuple[StepTurn, ...]
@@ -131,11 +132,15 @@ def observe_child(  # noqa: PLR0911 - one return per status
 ) -> ChildObservation:
     """The item's status as its child Thread's log says it."""
     usage, turns, last_problem = _fold_turns(path)
-    open_human = view.open_human_step.step_key if view.open_human_step is not None else None
+    waiting = (
+        view.open_human_step.step_key
+        if view.open_human_step is not None
+        else _step_waiting_to_be_started(view, outline)
+    )
 
     def observed(status: ChildStatus, problem: ItemProblem | None = None) -> ChildObservation:
         return ChildObservation(
-            status=status, open_human_step=open_human, problem=problem, usage=usage, turns=turns
+            status=status, waiting_step=waiting, problem=problem, usage=usage, turns=turns
         )
 
     if view.workflow_completed:
@@ -153,7 +158,7 @@ def observe_child(  # noqa: PLR0911 - one return per status
     blocked = _blocked_problem(view, path)
     if blocked is not None:
         return observed(ChildStatus.FAILED, blocked)
-    if open_human is not None or _waits_for_a_request(view, outline):
+    if waiting is not None:
         return observed(ChildStatus.WAITING_FOR_HUMAN)
     return observed(ChildStatus.RUNNING)
 
@@ -222,16 +227,19 @@ def _blocked_problem(view: PathView, path: Sequence[ThreadEntry]) -> ItemProblem
     return None
 
 
-def _waits_for_a_request(view: PathView, outline: WorkflowOutline | None) -> bool:
-    """A due `on_request` step waits for a participant to start it."""
+def _step_waiting_to_be_started(view: PathView, outline: WorkflowOutline | None) -> str | None:
+    """The first due `on_request` step: it waits for a participant to start it."""
     if outline is None:
-        return False
-    return any(
-        step.start is StepStart.ON_REQUEST
-        and view.step_progress.get(step.key) is not None
-        and view.step_progress[step.key].state is StepProgressState.DUE
-        for step in outline.steps
-    )
+        return None
+    for step in outline.steps:
+        progress = view.step_progress.get(step.key)
+        if (
+            step.start is StepStart.ON_REQUEST
+            and progress is not None
+            and progress.state is StepProgressState.DUE
+        ):
+            return step.key
+    return None
 
 
 def _add(left: int | None, right: int | None) -> int | None:

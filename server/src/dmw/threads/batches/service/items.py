@@ -146,7 +146,7 @@ class BatchItems:
         loaded = await self._context.runner.load(thread_id)
         observed = observe_child(loaded.view, loaded.outline, loaded.path)
         if (
-            observed.open_human_step is not None
+            observed.waiting_step is not None
             and loaded.view.open_turn is None
             and batch.settings.human_steps is HumanStepHandling.SKIP
         ):
@@ -154,8 +154,8 @@ class BatchItems:
             # Thread's lock: the skip runs once that append has returned. It follows from
             # the log, so a round after a stop does it again if it was lost.
             self._later(
-                self._skip_human_step(
-                    batch, thread_id, observed.open_human_step, loaded.view.last_number
+                self._skip_waiting_step(
+                    batch, thread_id, observed.waiting_step, loaded.view.last_number
                 )
             )
             observed = replace(observed, status=ChildStatus.RUNNING)
@@ -252,7 +252,7 @@ class BatchItems:
             now=now,
         )
 
-    async def _skip_human_step(
+    async def _skip_waiting_step(
         self, batch: BatchRecord, thread_id: ThreadId, step_key: str, last_number: int
     ) -> None:
         try:
@@ -267,7 +267,7 @@ class BatchItems:
         except DmwError as error:
             if error.code is not ErrorCode.THREAD_LOG_CONFLICT:
                 _logger.warning(
-                    "A batch could not skip a human step; the next round tries again",
+                    "A batch could not skip a waiting step; the next round tries again",
                     extra=log_fields(thread_id=str(thread_id), error_code=error.code.identifier),
                 )
 

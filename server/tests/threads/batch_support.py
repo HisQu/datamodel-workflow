@@ -79,10 +79,12 @@ async def with_entries(world: World, count: int) -> CollectionVersionRef:
 
 
 async def content_annotation_workflow(
-    world: World, *, review: bool = False
+    world: World, *, review: bool = False, optional_step: bool = False
 ) -> tuple[VersionRef, CollectionVersionRef]:
     """A merged Workflow whose one agent step proposes its annotations to project content,
-    then (with `review`) a human step; the Workflow and the content version."""
+    then (with `review`) a human step, then (with `optional_step`) the same agent step
+    started on request, as the library's Workflows end with their assistant; the Workflow
+    and the content version."""
     proposal = Proposal(world)
     prompt = await proposal.add(ANNOTATION_PROMPT)
     labels = await proposal.add(LABELS)
@@ -94,6 +96,8 @@ async def content_annotation_workflow(
     steps = [use("annotate", step)]
     if review:
         steps.append(use("review", await proposal.add(REVIEW_STEP)))
+    if optional_step:
+        steps.append(use("annotate_more", step, start="on_request"))
     pipeline = await proposal.add(workflow(steps))
     version = await proposal.merge()
     return VersionRef.parse(pipeline), version

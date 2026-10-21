@@ -122,6 +122,14 @@ batch skips each waiting human step and the items finish. The unit test
 `threads/test_batch_runs.py::test_human_steps_wait_in_the_queue_or_are_skipped_for_review_at_the_end`
 covers the rule with fakes; the live path differs.
 
+**Status: fixed** (h24, 2026-10-21). The walked Workflow ends, like the library's
+extraction Workflow, in an optional `on_request` step (`assistant`). Once the review was
+skipped, that step was due and waited to be started; the batch counted it as waiting for
+a person but skipped only human steps waiting for an answer. `skip` now skips a due
+`on_request` step too (provisional; [workflows.md](../components/workflows.md), batch
+runs, "Human steps"). Test:
+`threads/test_batch_runs.py::test_skipping_for_review_at_the_end_also_skips_an_optional_step_that_waits_to_be_started`.
+
 ### F-4
 
 **Batch header names the corpus version "Workflow" (low).** On the batch page of F-3
