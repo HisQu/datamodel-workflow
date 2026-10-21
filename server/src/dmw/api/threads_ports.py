@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.accounts import SecretToken, TokenScope, TokenScopeFilter
+from dmw.accounts import Action, ProjectResource, SecretToken, TokenScope, TokenScopeFilter
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.threads import AuthenticatedConnectorIdentity, IssuedSessionToken, ToolUploadGrant
@@ -21,6 +21,22 @@ THREAD_AGENT_SESSION_SCOPE: Final = "thread_agent_session"
 """The scope kind of MCP tokens (mcp-endpoint.md, Tokens); module A stores it unread."""
 TOOL_OUTPUT_UPLOAD_SCOPE: Final = "tool_output_upload"
 """The scope kind of a tool turn's upload token (processes.md P-7)."""
+
+
+@final
+class AccountsMemoryCleanupPermission:
+    """The catalogue's `manage_members` rule, checked afresh for each cleanup tool."""
+
+    __slots__ = ("_accounts",)
+
+    def __init__(self, accounts: AccountsModule) -> None:
+        self._accounts = accounts
+
+    async def may_run_cleanup(self, project_id: ProjectId, actor: UserId) -> bool:
+        principal = await self._accounts.users.active_principal(actor)
+        return principal is not None and await self._accounts.access.can(
+            principal, Action.MANAGE_MEMBERS, ProjectResource(project_id)
+        )
 
 
 @final

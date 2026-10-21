@@ -26,8 +26,9 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.kernel.ids import ProjectId
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.threads.memories import MemoryCleanup
+    from dmw.threads.ports import MemoryCleanupPermission
 
 _REPORT_SENTENCES: Final[Mapping[BuiltinToolRef, str]] = {
     FLAG_UNUSED_MEMORIES.reference: "{count} unused memories flagged as stale.",
@@ -43,15 +44,30 @@ def is_cleanup_tool(reference: BuiltinToolRef) -> bool:
 
 @final
 class MemoryCleanupTools:
-    __slots__ = ("_cleanup",)
+    __slots__ = ("_cleanup", "_permission")
 
-    def __init__(self, cleanup: MemoryCleanup) -> None:
+    def __init__(self, cleanup: MemoryCleanup, permission: MemoryCleanupPermission | None) -> None:
         self._cleanup = cleanup
+        self._permission = permission
 
     async def run(
-        self, reference: BuiltinToolRef, project_id: ProjectId, parameters: Mapping[str, JsonValue]
+        self,
+        reference: BuiltinToolRef,
+        project_id: ProjectId,
+        parameters: Mapping[str, JsonValue],
+        *,
+        actor: UserId,
     ) -> dict[str, ToolValue]:
         """The `report` output of one cleanup step."""
+        if self._permission is None or not await self._permission.may_run_cleanup(
+            project_id, actor
+        ):
+            raise DmwError(
+                ErrorCode.PERMISSION_DENIED,
+                "Memory cleanup requires a project administrator (manage_members) "
+                "in the Thread's project.",
+                details={"action": "manage_members", "resource_kind": "project"},
+            )
         tool = CLEANUP_TOOLS[reference]
         days = parameters.get(tool.parameter)
         if not isinstance(days, int) or isinstance(days, bool):

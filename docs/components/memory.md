@@ -281,10 +281,10 @@ can copy and change it:
   | 4 · Expire proposals | `builtin:expire_memory_proposals@1` | `proposal_expiry_days` (14) |
   | 5 · Purge | `builtin:purge_memories@1` | `retention_days` (30) |
 
-  They run in the project of the Thread the Workflow runs in. **Built provisionally,
-  awaiting acceptance:** no check beyond who may start the Workflow; **Run cleanup now**
-  stays limited to project administrators (`manage_members`), the Workflow's start is the
-  library's to restrict.
+  **Built provisionally, awaiting acceptance:** each cleanup tool checks at execution
+  that the turn's acting user holds the same project administrator permission
+  (`manage_members`) in the Thread's project as **Run cleanup now** (including with
+  MEM-9's defaults), or fails with `permission_denied` before changing any memories.
 - **Trigger.** A generic scheduled start of a Workflow (`[workflows.schedules]
   memory-cleanup = "weekly"`); the schedule only starts the run.
 - Use resets staleness: a memory read while stale returns to `active`.

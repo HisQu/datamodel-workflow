@@ -75,6 +75,7 @@ if TYPE_CHECKING:
     from dmw.threads.knowledge_handoff.service import KnowledgeDataIntake
     from dmw.threads.ports import (
         ConnectorIdentity,
+        MemoryCleanupPermission,
         ParticipantDirectory,
         SessionTokens,
         ToolUploadTokens,
@@ -161,6 +162,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     knowledge: KnowledgeDataIntake,
     now: Callable[[], datetime],
     server_version: str,
+    memory_cleanup_permission: MemoryCleanupPermission | None = None,
 ) -> ThreadsModule:
     check_preamble_method(settings.default_history_preamble)
     hub_settings = settings.connector_hub
@@ -330,7 +332,9 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         now=now,
     )
     builder.connect_memories(memories.memories)
-    builtin_tools.connect_memory_cleanup(MemoryCleanupTools(memories.cleanup))
+    builtin_tools.connect_memory_cleanup(
+        MemoryCleanupTools(memories.cleanup, memory_cleanup_permission)
+    )
     live = LiveHub(
         reads,
         LivePolicy(

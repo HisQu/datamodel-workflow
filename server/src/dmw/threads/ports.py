@@ -13,6 +13,12 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
 
 
+class MemoryCleanupPermission(Protocol):
+    """Current project administrator rights for the cleanup turn's acting user."""
+
+    async def may_run_cleanup(self, project_id: ProjectId, actor: UserId) -> bool: ...
+
+
 class ParticipantDirectory(Protocol):
     """Display names of users, for the pending-messages block and preambles (T-6), and of
     projects, for naming a library to a PC owner (connector.md TA-2)."""

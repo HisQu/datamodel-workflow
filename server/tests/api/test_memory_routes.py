@@ -4,12 +4,15 @@ who may do what. Fictional people and texts only."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
+from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY
+from dmw.api.threads_ports import AccountsMemoryCleanupPermission
+from dmw.kernel.ids import ProjectId, UserId
 from tests.api.test_knowledge_data_routes import _member
 from tests.api.threads_setup import SERVER_ORIGIN, ApiWorld, build_api_world
 from tests.content.mongo_support import (
@@ -25,6 +28,8 @@ if TYPE_CHECKING:
 
     from httpx2 import Response
     from pydantic import JsonValue
+
+    from dmw.api.resources import ApplicationResources
 
 pytestmark = pytest.mark.mongo_integration
 
@@ -165,3 +170,44 @@ def test_administrators_set_the_agent_memory_policy_and_run_the_cleanup(
     report = _ok(world.client.post(cleanup_path, headers=world.headers))
     assert report == {"flagged": 0, "retired": 0, "expired": 0, "purged": 0}
     assert each(_catalogue(world, world.headers)) == []
+
+
+@pytest.mark.parametrize("role", ["reader", "contributor", "project_administrator", None])
+def test_cleanup_tools_use_the_catalogues_current_permission_rule(
+    api_world: ApiWorld, role: str | None
+) -> None:
+    world = api_world
+    headers, user_id = _member(
+        world,
+        "bo.cleanup@example.invalid",
+        {"project_id": world.project_id, "role": role} if role is not None else None,
+    )
+    resources = cast(
+        "ApplicationResources", world.client.app_state[APPLICATION_RESOURCES_STATE_KEY]
+    )
+    permission = AccountsMemoryCleanupPermission(resources.accounts)
+    assert world.client.portal is not None
+    allowed = world.client.portal.call(
+        permission.may_run_cleanup, ProjectId.parse(world.project_id), UserId.parse(user_id)
+    )
+    response = world.client.post(
+        f"/api/projects/{world.project_id}/memories/cleanup", headers=headers
+    )
+    assert allowed == (response.status_code == 200) == (role == "project_administrator")
+    assert not world.client.portal.call(
+        permission.may_run_cleanup, ProjectId.generate(), UserId.parse(user_id)
+    ), "administration of another project grants no rights here"
+    assert not world.client.portal.call(
+        permission.may_run_cleanup, ProjectId.parse(world.project_id), UserId.generate()
+    ), "missing accounts cannot run cleanup"
+    if role == "project_administrator":
+        _ok(
+            world.client.put(
+                f"/api/projects/{world.project_id}/members/{user_id}",
+                headers=world.headers,
+                json={"role": "contributor"},
+            )
+        )
+        assert not world.client.portal.call(
+            permission.may_run_cleanup, ProjectId.parse(world.project_id), UserId.parse(user_id)
+        ), "a permission granted earlier does not survive demotion"

@@ -134,7 +134,9 @@ class BuiltinToolRunner:
             thread = await self._storage.threads.find(turn.thread_id)
             if thread is None:
                 raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A tool turn's Thread is missing.")
-            return await self._memory_cleanup.run(tool, thread.project_id, request.run.parameters)
+            return await self._memory_cleanup.run(
+                tool, thread.project_id, request.run.parameters, actor=turn.host
+            )
         if tool != RUN_CHECKS:
             raise DmwError(
                 ErrorCode.TOOL_RUNTIME_UNAVAILABLE,

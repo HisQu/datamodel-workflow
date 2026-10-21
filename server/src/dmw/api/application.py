@@ -36,6 +36,7 @@ from dmw.api.security_headers import SecurityHeadersMiddleware
 from dmw.api.server_keys_ports import AccountsServerHostAccounts
 from dmw.api.threads_ports import (
     AccountsConnectorIdentity,
+    AccountsMemoryCleanupPermission,
     AccountsParticipantDirectory,
     AccountsSessionTokens,
     AccountsToolUploadTokens,
@@ -149,6 +150,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                     ),
                 ),
                 participants=AccountsParticipantDirectory(accounts),
+                memory_cleanup_permission=AccountsMemoryCleanupPermission(accounts),
                 # Module C hands Thread outputs that are data to D (K-2).
                 knowledge=data.knowledge.extractions,
                 now=clock.now,

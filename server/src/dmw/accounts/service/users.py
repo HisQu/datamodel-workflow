@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.accounts.domain.permissions import Action, InstallationResource
+from dmw.accounts.domain.permissions import Action, InstallationResource, Principal
 from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, AccountEvent, AccountState
 from dmw.accounts.email.messages import EmailTemplate
 from dmw.accounts.service.email_links import SIGN_IN_PAGE
@@ -16,7 +16,6 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.users import User
     from dmw.accounts.email.outbox import EmailOutbox
     from dmw.accounts.persistence.users import UserRepository
@@ -53,6 +52,13 @@ class UserAdministrationService:
         caller has checked that the asking user may read the context they appear in."""
         found = await self._users.find_by_ids(user_ids)
         return {user_id: user.display_name.text for user_id, user in found.items()}
+
+    async def active_principal(self, user_id: UserId) -> Principal | None:
+        """Current identity for server work acting on behalf of a stored user ID."""
+        user = await self._users.find_by_id(user_id)
+        if user is None or user.state is not AccountState.ACTIVE:
+            return None
+        return Principal(user_id=user.id, account_role=user.account_role)
 
     async def list_users(self, principal: Principal) -> list[User]:
         await self._require_administrator(principal)

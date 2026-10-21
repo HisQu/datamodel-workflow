@@ -29,8 +29,22 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import BuiltinToolRef
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.threads.preparation.memory_cleanup_catalogue import CleanupTool
     from tests.threads.support import World
+
+
+class CleanupPermission:
+    def __init__(self, world: World, *, allowed: bool = True) -> None:
+        self.world = world
+        self.allowed = allowed
+        self.calls = 0
+
+    async def may_run_cleanup(self, project_id: ProjectId, actor: UserId) -> bool:
+        assert project_id == self.world.project_id
+        assert actor == self.world.host
+        self.calls += 1
+        return self.allowed
 
 
 def test_the_four_cleanup_operations_are_catalogue_tools_with_a_period_each() -> None:
@@ -65,7 +79,8 @@ async def test_each_tool_moves_memories_in_the_threads_project_and_reports_a_sen
     world: World,
 ) -> None:
     memories = world.threads.memories.memories
-    tools = MemoryCleanupTools(world.threads.memories.cleanup)
+    permission = CleanupPermission(world)
+    tools = MemoryCleanupTools(world.threads.memories.cleanup, permission)
     entry = await _passage(world, await _thread(world))
     unused = await memories.keep(
         world.project_id, _draft(entry, scope=MemoryScope.PROJECT), world.host
@@ -73,7 +88,7 @@ async def test_each_tool_moves_memories_in_the_threads_project_and_reports_a_sen
     proposal = await _save(world, entry, MemoryScope.PROJECT)
 
     async def run(tool: BuiltinToolRef, period: str, days: int) -> object:
-        report = await tools.run(tool, world.project_id, {period: days})
+        report = await tools.run(tool, world.project_id, {period: days}, actor=world.host)
         return report[REPORT_OUTPUT].value
 
     world.clock.advance(timedelta(days=15))
@@ -104,14 +119,15 @@ async def test_each_tool_moves_memories_in_the_threads_project_and_reports_a_sen
     )
     with pytest.raises(DmwError):
         await memories.visible(unused.memory_id, world.host)
+    assert permission.calls == 6, "each step checks the acting user's current rights"
 
 
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
 async def test_a_cleanup_tool_without_its_period_is_refused(world: World) -> None:
-    tools = MemoryCleanupTools(world.threads.memories.cleanup)
+    tools = MemoryCleanupTools(world.threads.memories.cleanup, CleanupPermission(world))
     with pytest.raises(DmwError) as refused:
-        await tools.run(FLAG_UNUSED_MEMORIES.reference, world.project_id, {})
+        await tools.run(FLAG_UNUSED_MEMORIES.reference, world.project_id, {}, actor=world.host)
     assert refused.value.code is ErrorCode.INVALID_VALUE
 
 
