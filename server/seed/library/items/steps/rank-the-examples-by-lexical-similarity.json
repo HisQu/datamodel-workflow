@@ -7,7 +7,7 @@
       "selector": {
         "kind": "subject_text",
         "render": "numbered_segments",
-        "scope": "document",
+        "scope": "selection",
         "version": 1
       },
       "source": "selector"

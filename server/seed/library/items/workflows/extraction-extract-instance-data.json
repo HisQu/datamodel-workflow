@@ -1,6 +1,6 @@
 {
   "derived_from": [
-    "01a15806-d722-75c5-a78e-28ba8305c95a@39cab2366b58b79dab747e05c26b160e749ff442"
+    "01a15806-d722-75c5-a78e-28ba8305c95a@b390eb330f301c5e9ad0032f09a80ccd5db5346e"
   ],
   "description": "Apply the pinned model to one entry by writing individuals and evidenced statements, reviewing them and recording them as knowledge data, never changing the model.",
   "exports": {},
@@ -11,7 +11,7 @@
     {
       "key": "prepare_subject",
       "role": "input",
-      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@b265c030d4e8bfd5c270b26e1973608a775472d5"
+      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@290b1e379737cc44cf07cdd7a96e94a3a967cd76"
     },
     {
       "input_bindings": {
@@ -23,7 +23,7 @@
       "key": "extract",
       "role": "main",
       "start": "automatic",
-      "step": "01a15e6f-347c-74c0-bd8c-5e88ab740cb7@07c3608308794317649daba4e872654f73ed5ee2"
+      "step": "01a15e6f-347c-74c0-bd8c-5e88ab740cb7@65ed74e47379e50b63a85b22e74441c138cf95d8"
     },
     {
       "input_bindings": {

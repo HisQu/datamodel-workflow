@@ -1004,6 +1004,14 @@ results omit the new fields from stored records. The frontend has type compatibi
 changes only; choosing entries remains a later task. Fictional integration tests cover
 rendering, forks, refused anchors, provenance and release graphs.
 
+**As built: the library reads the selection (2026-10-21, history `13-`).** The steps
+that read the Thread's subject (annotate for modelling, plan, propose, extract instance
+data, expand abbreviations, and the four rankings) use `scope: "selection"`, so build-out
+and extraction work on every selected entry. The Workflows that pin them are repinned. A
+Thread without a selection renders its subject as one entry, under an "Entry 1" heading, so
+those runs get a new input digest. Choosing 1–N entries in the web app's Thread start is
+still open.
+
 **The plan executor (FR-DATA-8, W-14).**
 
 - **E-1 Source.** A batch is made from a scope (as today) or from a reviewed, frozen

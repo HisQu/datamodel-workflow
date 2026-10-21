@@ -17,7 +17,7 @@
       "selector": {
         "kind": "subject_text",
         "render": "plain",
-        "scope": "document",
+        "scope": "selection",
         "version": 1
       },
       "source": "selector"

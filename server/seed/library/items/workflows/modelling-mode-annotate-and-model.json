@@ -9,7 +9,7 @@
     {
       "key": "prepare_subject",
       "role": "input",
-      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@b265c030d4e8bfd5c270b26e1973608a775472d5"
+      "workflow": "01a15806-d722-75c5-a78e-28bfc594d292@290b1e379737cc44cf07cdd7a96e94a3a967cd76"
     },
     {
       "input_bindings": {
@@ -21,7 +21,7 @@
       "key": "annotate",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@c7c308134c2afd9c96698bdce349ef7f02cb03ce"
+      "step": "01a15806-d722-75c5-a78e-28aec30ac3ed@3daf5073f0dc3b247142637352ac4b5c5c80fc32"
     },
     {
       "input_bindings": {
@@ -50,12 +50,12 @@
     {
       "key": "equivalent_terms",
       "role": "input",
-      "workflow": "01a15be9-5843-739a-a993-1f42b251e033@b12f2205414525a4ff7a83c3d09b07776f7527ef"
+      "workflow": "01a15be9-5843-739a-a993-1f42b251e033@6bf1d1a16d004029ece4012e21b852266256a89f"
     },
     {
       "key": "similar_examples",
       "role": "input",
-      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@f026b0827dcc6ef9321f5e04312da8d35b5c9ad5"
+      "workflow": "01a159eb-e1b1-76d3-b59a-d054324eba18@c2f1bcd4a723bfb3eef0a8749cb9871d1fae8f02"
     },
     {
       "input_bindings": {
@@ -75,7 +75,7 @@
       "key": "plan",
       "role": "main",
       "start": "on_request",
-      "step": "01a15be0-160b-72ba-b0a9-ed5d8a1f13bd@743975a3e245d202e1c7b0f16668f401b5406b0c"
+      "step": "01a15be0-160b-72ba-b0a9-ed5d8a1f13bd@c123ce0805b9d309b5122789378bfba847c99f5f"
     },
     {
       "input_bindings": {
@@ -107,7 +107,7 @@
       "key": "propose",
       "role": "main",
       "start": "automatic",
-      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@3edbe43d40b1ec8375eea57b0c10dfcefb66f12c"
+      "step": "01a15806-d722-75c5-a78e-28b5c3d2a8e7@deafea9388e99ce2c0ed728130404bf5bc13ee96"
     },
     {
       "input_bindings": {
