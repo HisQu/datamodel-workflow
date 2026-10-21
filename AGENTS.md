@@ -34,6 +34,12 @@ as the functionality still works and the result is cleaner.
   Build a proposed ADR, or a default that decides who may merge, approve or run
   something, only as far as the MVP row needs, and call it "built provisionally, awaiting
   acceptance" in the commit message and the report.
+- **Owner and level first** (Johannes, 2026-10-21). Before every decision or fix, ask which
+  abstraction level it belongs to and who owns it: this change, another module or lane, a
+  shared component (connector, GTA, Embedding), an upstream project (ResearchSpace, Hydra,
+  NRESE, Daniel's ontologies) or Johannes. Fix it where it belongs (for an upstream defect: a
+  fork or pull request upstream, not a local override layer), or route it to its owner with
+  evidence and a proposal. This removes infrastructure and decisions rather than adding them.
 - **Writing:** plain English, short sentences, no filler. Stable IDs (`FR-…`, `NFR-…`,
   `C-…`, `ADR-…`, `Q-…`) so items can be discussed by ID. Diagrams in Mermaid.
 
