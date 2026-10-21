@@ -291,6 +291,9 @@ code was changed for this task.
 ## Walkthrough
 
 New to DMW? The three-lesson [guide](../../../frontend/public/guide/index.html) (in the app
+at `/guide/index.html`) explains Threads, reviews and Workflows on fictional letters first.
+
+New to DMW? The three-lesson [guide](../../../frontend/public/guide/index.html) (in the app
 at `/guide/`) explains Threads, reviews and Workflows on fictional letters first.
 
 | Step | What you do | Time | Cost |

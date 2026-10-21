@@ -11,6 +11,10 @@ times will differ on the day.
 
 Plan about 25 minutes. Agent turns take 15 to 90 seconds each; the demo needs five.
 
+For people new to DMW, the three-lesson [guide](../../../frontend/public/guide/index.html)
+explains the same pages step by step. The app serves it at `/guide/index.html`; the start page and
+the profile page link to it.
+
 ## 0. Before you start
 
 Signed in as Ada Curator, project **demo** chosen, connector running, language EN.
@@ -235,4 +239,4 @@ includes fictional author labels and links. No CQ Manager instance is needed.
    (C-7); DMW has no live connection to the CQ Manager.
 
 The native download omits SPARQL. Optional queries can be supplied in a `SPARQL`
-column; the mapping is tested separately. See [format and limits](../../../../tools/cq-manager/README.md).
+column; the mapping is tested separately. See [format and limits](../../../tools/cq-manager/README.md).

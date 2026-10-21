@@ -24,7 +24,7 @@ winget install --id Docker.DockerDesktop --exact
 
 Open a new PowerShell afterwards. Tested versions: Git 2.42.0.windows.2, uv 0.9.17,
 Python 3.13.3 (uv selects/downloads Python), Node 24.19.0, npm 11.17.0, just 1.43.0,
-Docker 28.5.1, MongoDB 8.0.34 (`mongo:8.0` image). GitHub access to HisQu/DMW and SSH access to RG_data
+Docker 28.5.1, MongoDB 8.0.34 (`mongo:8.0` image). GitHub access to HisQu/datamodel-workflow and SSH access to RG_data
 are needed. GTA access is optional for subscription agents; API-key routes need it.
 
 ## 2. Clone DMW and RG_data
@@ -126,9 +126,10 @@ open ontology-extension proposal.
 
 ## 6. Log in to the dedicated agent profiles
 
-Johannes performs both logins himself. `.local/dmw/connector.toml` now defaults to
-`profile = "dedicated"` for **both** `[agents.claude-code]` and `[agents.codex]`.
-These logins are separate from your normal CLI profiles. Keep login files private.
+You log in yourself, with your own subscriptions; nobody else can do it for you, and no
+agent should. `.local/dmw/connector.toml` defaults to `profile = "dedicated"` for **both**
+`[agents.claude-code]` and `[agents.codex]`. These logins are separate from your normal
+CLI profiles. Keep login files private. You need only the agent you plan to use.
 
 The dependencies already include Windows x64 executables. Define terminal shortcuts
 in window 3 (no global CLI install required):
@@ -201,9 +202,11 @@ As a fallback, approve in a terminal. In a fourth PowerShell window in `v2`:
 
 ```powershell
 $env:DMW_CONNECTOR_DATA_DIRECTORY = Join-Path $PWD '.local/dmw/connector-data'
-node connector/dist/cli/main.js tools list --server http://127.0.0.1:5199 --config .local/dmw/connector.toml
+node connector/dist/cli/main.js tools list --server http://127.0.0.1:<web-port> --config .local/dmw/connector.toml
 just connector-approve-tool
 ```
+
+Replace `<web-port>` with the web port you configured in step 3 (5199 above).
 
 Only the PC owner reviews author, reviewers, runtime and dependencies and types `y`
 (approve), `n` (decline), or Enter (decide later). It is **`y`, not a typed `yes`**.
@@ -211,7 +214,7 @@ After approving, retry the failed step in the app. A queued request does not res
 automatically. Never turn consent off to get through the demo. Follow the exact
 [Morning approvals order](../rg/README.md#morning-approvals); annotation and human
 review precede term matching and embedding approvals. This rehearsal stops at the
-first unapproved tool and leaves that decision to Johannes.
+first unapproved tool and leaves that decision to the PC's owner.
 
 For later matching and similarity steps on a fresh PC, also run the model preparation
 command in [Morning approvals](../rg/README.md#morning-approvals). It builds the pinned
@@ -220,7 +223,9 @@ additional to the seed timing; the pre-existing Khaleesi model cache is not in a
 
 ## 9. Build your own Workflows
 
-Start on **Workflows**. Open an existing Workflow to inspect its graph, steps, prompts
+The [guide](../../../frontend/public/guide/index.html) (in the app at `/guide/index.html`, linked
+from the start page and the profile page) walks through Threads, reviews and Workflows
+in three lessons. Start on **Workflows**. Open an existing Workflow to inspect its graph, steps, prompts
 and bindings, or choose **New Workflow with the agent…**. **Ask the agent** opens a Thread about the
 item/draft. Select **Improve this process**, describe your change, and put the Thread
 live on your connector. The process assistant reads the items, validates its edits

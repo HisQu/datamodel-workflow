@@ -8,7 +8,9 @@ same generic steps. No code is written for a new corpus (FR-CORPUS-1, FR-CORPUS-
 Formats: `.txt`, `.md`, `.html`, `.docx`, `.pdf` (with a text layer; scans need OCR first).
 
 Prerequisite: DMW set up and running as in the [runbook](RUNBOOK.md), steps 1 to 11
-(`just configure-local`, server, web app, paired connector).
+(`just configure-local`, server, web app, paired connector). Lesson 1 of the
+[guide](../../../frontend/public/guide/lesson-1.html) shows steps 5 to 8 in the browser,
+with a corpus imported through **Sources → Import documents**.
 
 ## Ten steps
 
