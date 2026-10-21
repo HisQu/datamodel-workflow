@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { getExtraction } from "../../../api/data/knowledgeDataApi";
 import type { Extraction } from "../../../api/data/knowledgeDataDecoders";
 import { appPaths } from "../../../app/appPaths";
@@ -25,7 +25,9 @@ import ABoxView from "../abox/ABoxView";
 export default function ExtractionPage() {
   const { t } = useTranslation();
   const { threadId = "", entry = "" } = useParams();
-  const source = `${threadId}#${entry}`;
+  const [search] = useSearchParams();
+  const revision = search.get("revision");
+  const source = `${threadId}#${entry}${revision === null ? "" : `/r${revision}`}`;
   const load = useCallback((signal: AbortSignal) => getExtraction(source, signal), [source]);
   const { state, reload } = useLoad(load);
   const [decided, setDecided] = useState<Extraction | null>(null);

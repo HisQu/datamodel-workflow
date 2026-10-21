@@ -101,6 +101,8 @@ async def _description(  # noqa: PLR0911 - one case per IRI form
         case ExtractionIri(source=source, part=part):
             record = await caller.extraction(source, Action.READ_PROJECT)
             path = f"/knowledge-data/extractions/{source.thread_id}/{source.entry_number}"
+            if record.facts.revision:
+                path += f"?revision={record.facts.revision}"
             return _described(
                 iri, f"extraction_{part}", str(source), record.facts.project_id, path, rdf=True
             )

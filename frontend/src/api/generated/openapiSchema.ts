@@ -4228,6 +4228,35 @@ export interface components {
             /** Capabilities */
             capabilities: components["schemas"]["CapabilityDefinitionBody"][];
         };
+        /**
+         * CarriedForwardGeneration
+         * @description A curator carried an accepted result across an exact source update (K-11).
+         */
+        CarriedForwardGeneration: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "carried_forward";
+            /** Revises */
+            revises: string;
+            /** Change Set Id */
+            change_set_id: string;
+            /**
+             * Impact
+             * @enum {string}
+             */
+            impact: "unchanged" | "moved";
+            /** Curator */
+            curator: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Note */
+            note: string;
+        };
         /** ChangeCountsBody */
         ChangeCountsBody: {
             /** Added */
@@ -5212,7 +5241,7 @@ export interface components {
             curator: string;
             /**
              * Comment
-             * @description Markdown; required to reject, so a rejection always says why.
+             * @description Markdown; required to reject or withdraw, so the decision always says why.
              */
             comment: string;
             /**
@@ -5227,7 +5256,7 @@ export interface components {
          * CurationDecisionKind
          * @enum {string}
          */
-        CurationDecisionKind: "accept" | "reject" | "supersede";
+        CurationDecisionKind: "accept" | "reject" | "supersede" | "withdraw";
         /** CurationRequestBody */
         CurationRequestBody: {
             /**
@@ -5246,7 +5275,7 @@ export interface components {
          * CurationState
          * @enum {string}
          */
-        CurationState: "proposed" | "accepted" | "rejected" | "superseded";
+        CurationState: "proposed" | "accepted" | "rejected" | "superseded" | "withdrawn";
         /** CuratorAssignmentBody */
         "CuratorAssignmentBody-Input": {
             /** User Id */
@@ -5993,6 +6022,11 @@ export interface components {
             /** Output Entry */
             output_entry: number;
             /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /**
              * Recorded At
              * Format: date-time
              * @description The output entry's time.
@@ -6034,7 +6068,7 @@ export interface components {
         ExtractionSummaryBody: {
             /**
              * Source
-             * @description The Thread entry that holds the output: `<thread>#<n>`.
+             * @description The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.
              */
             source: string;
             /** Iri */
@@ -6055,7 +6089,7 @@ export interface components {
              * Generation
              * @enum {string}
              */
-            generation: "agent_turn" | "human_review";
+            generation: "agent_turn" | "human_review" | "carried_forward";
             /**
              * Recorded At
              * Format: date-time
@@ -6315,7 +6349,7 @@ export interface components {
             /** Size Bytes */
             size_bytes: number;
         };
-        Generation: components["schemas"]["AgentGeneration"] | components["schemas"]["HumanGeneration"];
+        Generation: components["schemas"]["AgentGeneration"] | components["schemas"]["HumanGeneration"] | components["schemas"]["CarriedForwardGeneration"];
         /** GitTokenBody */
         GitTokenBody: {
             /**
@@ -27986,7 +28020,9 @@ export interface operations {
     };
     read_extraction_api_knowledge_data_extractions__thread_id___entry__get: {
         parameters: {
-            query?: never;
+            query?: {
+                revision?: number;
+            };
             header?: never;
             path: {
                 thread_id: string;
@@ -28068,7 +28104,9 @@ export interface operations {
     };
     decide_on_extraction_api_knowledge_data_extractions__thread_id___entry__decisions_post: {
         parameters: {
-            query?: never;
+            query?: {
+                revision?: number;
+            };
             header?: never;
             path: {
                 thread_id: string;

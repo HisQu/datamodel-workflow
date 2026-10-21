@@ -80,6 +80,14 @@ function sourceRows(extraction: Extraction, statement: Statement): ProvenanceRow
 
 function generationRows(extraction: Extraction): ProvenanceRow[] {
   const generation = extraction.generation;
+  if (generation.kind === "carried_forward") {
+    return [
+      { key: "generatedBy", value: "carried_forward", link: null },
+      { key: "reviewedOutput", value: generation.revises, link: null },
+      { key: "curator", value: "carried_forward", link: { kind: "person", userId: generation.curator } },
+      { key: "finished", value: generation.at, link: null },
+    ];
+  }
   if (generation.kind === "human_review") {
     const reviewed = generation.reviewedOutput === null ? null : parseEntry(generation.reviewedOutput);
     return [

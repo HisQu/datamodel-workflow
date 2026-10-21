@@ -26,9 +26,11 @@ import {
  */
 
 const project = (projectId: string): `/${string}` => `/projects/${encodeURIComponent(projectId)}`;
-const extraction = (source: string): `/${string}` => {
+const extraction = (source: string, suffix = ""): `/${string}` => {
   const [threadId = "", entry = ""] = source.split("#");
-  return `/knowledge-data/extractions/${encodeURIComponent(threadId)}/${encodeURIComponent(entry)}`;
+  const [number = "", revision] = entry.split("/r");
+  const path = `/knowledge-data/extractions/${encodeURIComponent(threadId)}/${encodeURIComponent(number)}${suffix}` as const;
+  return revision === undefined ? path : `${path}?revision=${encodeURIComponent(revision)}`;
 };
 const dataset = (datasetId: string): `/${string}` => `/datasets/${encodeURIComponent(datasetId)}`;
 const version = (datasetId: string, number: number): `/${string}` => `${dataset(datasetId)}/versions/${String(number)}`;
@@ -56,10 +58,10 @@ export function getExtraction(source: string, signal?: AbortSignal): Promise<Ext
   return requestJson({ method: "GET", path: extraction(source), signal, decodeResponse: readExtraction });
 }
 
-export function decideOnExtraction(source: string, kind: Exclude<CurationDecisionKind, "supersede">, comment: string): Promise<Extraction> {
+export function decideOnExtraction(source: string, kind: Extract<CurationDecisionKind, "accept" | "reject">, comment: string): Promise<Extraction> {
   return requestJson({
     method: "POST",
-    path: `${extraction(source)}/decisions`,
+    path: extraction(source, "/decisions"),
     body: jsonBody({ kind, comment }),
     decodeResponse: readExtraction,
   });

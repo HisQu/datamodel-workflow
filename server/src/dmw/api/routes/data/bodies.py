@@ -70,22 +70,24 @@ class InstanceStatementBody(_Body):
 
 
 class ExtractionSummaryBody(_Body):
-    source: str = Field(description="The Thread entry that holds the output: `<thread>#<n>`.")
+    source: str = Field(
+        description="The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision."
+    )
     iri: str
     state: CurationState
     kind: Literal["annotations", "instance_data"]
     document: str
     label_list: str | None
     statements: int
-    generation: Literal["agent_turn", "human_review"]
+    generation: Literal["agent_turn", "human_review", "carried_forward"]
     recorded_at: datetime
 
     @classmethod
     def of(cls, record: ExtractionRecord, iris: KnowledgeIris) -> Self:
         facts = record.facts
         return cls(
-            source=str(facts.source),
-            iri=iris.extraction(facts.source).value,
+            source=str(facts.key),
+            iri=iris.extraction(facts.key).value,
             state=record.state,
             kind="instance_data" if facts.instance_data is not None else "annotations",
             document=facts.document,
@@ -142,7 +144,7 @@ class ExtractionBody(_Body):
     @classmethod
     def of(cls, record: ExtractionRecord, iris: KnowledgeIris, *, can_decide: bool) -> Self:
         facts = record.facts
-        source = facts.source
+        source = facts.key
         label_list = VersionRef.parse(facts.label_list) if facts.label_list else None
         terms = {label.key: list(label.ontology_terms) for label in facts.labels}
         return cls(
@@ -188,7 +190,7 @@ def _instance_statements(
     instance = record.facts.instance_data
     if instance is None:
         return []
-    source = record.facts.source
+    source = record.facts.key
     named = named_triples(record.facts, iris)
     return [
         InstanceStatementBody(

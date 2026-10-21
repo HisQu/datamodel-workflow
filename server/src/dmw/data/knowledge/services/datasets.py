@@ -20,11 +20,11 @@ from dmw.data.knowledge.model.datasets import (
     DatasetVersion,
     ReleaseContext,
 )
+from dmw.data.knowledge.model.result_keys import ResultKey, ResultReference
 from dmw.data.knowledge.model.values import DatasetId
 from dmw.data.knowledge.services.release_sources import build_context, context_of
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import Iri, canonical_n_quads, sha256_digest
-from dmw.kernel.refs import ThreadEntryRef
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -98,7 +98,7 @@ class Datasets:
         self,
         dataset_id: DatasetId,
         *,
-        members: Sequence[ThreadEntryRef],
+        members: Sequence[ResultReference],
         expected_latest_version: int,
         actor: UserId,
     ) -> DatasetVersion:
@@ -191,7 +191,7 @@ class Datasets:
         records = await self._context.records.extractions.find_many(
             [_source(member.extraction) for member in release.members]
         )
-        by_source = {str(record.facts.source): record for record in records}
+        by_source = {str(record.facts.key): record for record in records}
         missing = [m.extraction for m in release.members if m.extraction not in by_source]
         if missing:
             raise _stored_invalid(version, "a member's extraction result is missing")
@@ -218,7 +218,7 @@ class Datasets:
         return quads
 
     async def _members(
-        self, dataset: DatasetRecord, members: Sequence[ThreadEntryRef]
+        self, dataset: DatasetRecord, members: Sequence[ResultReference]
     ) -> list[ExtractionRecord]:
         unique = sorted({str(member) for member in members})
         limit = self._context.policy.maximum_members_per_version
@@ -232,7 +232,7 @@ class Datasets:
                 },
             )
         found = {
-            str(record.facts.source): record
+            str(record.facts.key): record
             for record in await self._context.records.extractions.find_many(
                 [_source(text) for text in unique]
             )
@@ -255,7 +255,7 @@ class Datasets:
 
 def _member(record: ExtractionRecord) -> DatasetMember:
     return DatasetMember(
-        extraction=str(record.facts.source),
+        extraction=str(record.facts.key),
         assertion_digest=record.digests.assertion,
         provenance_digest=record.digests.provenance,
         accepted_by=_acceptance(record).decision_id,
@@ -269,8 +269,8 @@ def _acceptance(record: ExtractionRecord) -> CurationDecision:
     return acceptance
 
 
-def _source(text: str) -> ThreadEntryRef:
-    return ThreadEntryRef.parse(text)
+def _source(text: str) -> ResultKey:
+    return ResultKey.parse(text)
 
 
 def _dataset_not_found(dataset_id: DatasetId) -> DmwError:

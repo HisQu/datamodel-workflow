@@ -10,8 +10,9 @@ from typing import Annotated, Final, Self
 from pydantic import Field, StringConstraints, model_validator
 
 from dmw.data.knowledge.model.facts import ExtractionFacts
+from dmw.data.knowledge.model.result_keys import ResultKeyText
 from dmw.data.knowledge.model.values import CurationDecisionIdText, Digest, KnowledgeModel
-from dmw.kernel.reference_texts import ThreadEntryRefText, UserIdText
+from dmw.kernel.reference_texts import UserIdText
 from dmw.kernel.state_machine import StateMachine, Transition
 
 MAXIMUM_CURATION_COMMENT: Final = 10_000
@@ -23,6 +24,7 @@ class CurationState(StrEnum):
     ACCEPTED = "accepted"
     REJECTED = "rejected"
     SUPERSEDED = "superseded"
+    WITHDRAWN = "withdrawn"
 
 
 @unique
@@ -30,11 +32,13 @@ class CurationDecisionKind(StrEnum):
     ACCEPT = "accept"
     REJECT = "reject"
     SUPERSEDE = "supersede"
+    WITHDRAW = "withdraw"
 
 
 CURATION_STATE_MACHINE: Final = StateMachine(
     name="extraction_curation",
     transitions=[
+        Transition(CurationState.ACCEPTED, CurationDecisionKind.WITHDRAW, CurationState.WITHDRAWN),
         Transition(CurationState.PROPOSED, CurationDecisionKind.ACCEPT, CurationState.ACCEPTED),
         Transition(CurationState.PROPOSED, CurationDecisionKind.REJECT, CurationState.REJECTED),
         Transition(
@@ -46,20 +50,23 @@ CURATION_STATE_MACHINE: Final = StateMachine(
 
 class CurationDecision(KnowledgeModel):
     decision_id: CurationDecisionIdText
-    extraction: ThreadEntryRefText
+    extraction: ResultKeyText
     kind: CurationDecisionKind
     curator: UserIdText
     comment: Annotated[str, StringConstraints(max_length=MAXIMUM_CURATION_COMMENT)]
-    """Markdown; required to reject, so a rejection always says why."""
+    """Markdown; required to reject or withdraw, so the decision always says why."""
     at: datetime
-    superseded_by: ThreadEntryRefText | None = Field(
+    superseded_by: ResultKeyText | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
 
     @model_validator(mode="after")
     def _decision_is_complete(self) -> Self:
-        if self.kind is CurationDecisionKind.REJECT and not self.comment.strip():
-            message = "a rejection needs a comment"
+        if (
+            self.kind in {CurationDecisionKind.REJECT, CurationDecisionKind.WITHDRAW}
+            and not self.comment.strip()
+        ):
+            message = "rejecting or withdrawing needs a comment"
             raise ValueError(message)
         if self.kind is CurationDecisionKind.SUPERSEDE and (
             self.superseded_by is None or not self.comment.strip()

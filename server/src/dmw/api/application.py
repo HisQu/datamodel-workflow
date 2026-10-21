@@ -17,6 +17,7 @@ from dmw.api.companion_revocations import run_companion_revocation_retries
 from dmw.api.content_ports import AccountsProjectCurators
 from dmw.api.git_access import AccountsGitAccess
 from dmw.api.health import health_router
+from dmw.api.knowledge_impact import KnowledgeImpact
 from dmw.api.mcp.endpoint import mcp_router
 from dmw.api.paths import API_PATH_PREFIX, IRI_RESOLVER_PATH, api_path
 from dmw.api.problem_responses import (
@@ -158,6 +159,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
             )
             # Releases carry the model and source graphs B holds (knowledge-data.md K-10).
             data.knowledge.release_sources.attach(ContentReleaseSources(content))
+            content.impact.add_source(KnowledgeImpact(data.knowledge, content))
             session_tokens = AccountsSessionTokens(
                 accounts,
                 lifetime=timedelta(minutes=settings.threads.mcp_endpoint.token_lifetime_minutes),

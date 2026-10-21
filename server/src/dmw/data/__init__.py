@@ -53,6 +53,7 @@ from dmw.data.knowledge.model.datasets import (
 from dmw.data.knowledge.model.exports import ExportRecord, ExportState, GraphReceipt
 from dmw.data.knowledge.model.facts import (
     AgentGeneration,
+    CarriedForwardGeneration,
     ExtractionFacts,
     HumanGeneration,
     InstanceDataFacts,
@@ -63,6 +64,8 @@ from dmw.data.knowledge.model.facts import (
     RecordedRoute,
     RecordedStatement,
 )
+from dmw.data.knowledge.model.result_keys import ResultKey, ResultKeyText, ResultReference
+from dmw.data.knowledge.model.source_updates import CarriedAnchor, evidence_spans
 from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId, ExportId
 from dmw.data.knowledge.module import KnowledgeData
 from dmw.data.knowledge.services.datasets import DatasetView
@@ -76,6 +79,8 @@ __all__ = [
     "KNOWLEDGE_DATA_CURATION_KIND",
     "AgentGeneration",
     "AgentIri",
+    "CarriedAnchor",
+    "CarriedForwardGeneration",
     "CheckLimits",
     "CollectionVersionIri",
     "CurationDecision",
@@ -120,12 +125,16 @@ __all__ = [
     "RecordedRoute",
     "RecordedStatement",
     "ResolvedIri",
+    "ResultKey",
+    "ResultKeyText",
+    "ResultReference",
     "SolutionTable",
     "SourceDocument",
     "SourceSegment",
     "TermsIri",
     "ThreadIri",
     "build_check_engine",
+    "evidence_spans",
     "load_provenance_mapping",
     "named_triples",
     "open_data_module",

@@ -26,10 +26,9 @@ from dmw.api.routes.data.dependencies import (
     Caller,
     DataCaller,
 )
-from dmw.data import CurationState, ExtractionRecord, HumanGeneration
+from dmw.data import CurationState, ExtractionRecord, HumanGeneration, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
-from dmw.kernel.refs import ThreadEntryRef
 
 extractions_router = APIRouter(tags=["knowledge data"])
 
@@ -57,8 +56,10 @@ async def list_extractions(
     "recorded fact of its provenance",
     responses=DATA_READ_RESPONSES,
 )
-async def read_extraction(thread_id: str, entry: int, caller: Caller) -> ExtractionBody:
-    record = await caller.extraction(_source(thread_id, entry), Action.READ_PROJECT)
+async def read_extraction(
+    thread_id: str, entry: int, caller: Caller, revision: int = 0
+) -> ExtractionBody:
+    record = await caller.extraction(_source(thread_id, entry, revision), Action.READ_PROJECT)
     return await _body(record, caller)
 
 
@@ -71,9 +72,9 @@ async def read_extraction(thread_id: str, entry: int, caller: Caller) -> Extract
     },
 )
 async def decide_on_extraction(
-    thread_id: str, entry: int, body: CurationRequestBody, caller: Caller
+    thread_id: str, entry: int, body: CurationRequestBody, caller: Caller, revision: int = 0
 ) -> ExtractionBody:
-    source = _source(thread_id, entry)
+    source = _source(thread_id, entry, revision)
     record = await caller.extraction(source, Action.READ_PROJECT)
     if not await caller.curates(record):
         raise DmwError(
@@ -121,39 +122,42 @@ async def query_knowledge_data(
     return SolutionTableBody.of(await caller.knowledge.queries.select(project, body.query))
 
 
-def _source(thread_id: str, entry: int) -> ThreadEntryRef:
-    return ThreadEntryRef(thread_id=ThreadId.parse(thread_id), entry_number=entry)
+def _source(thread_id: str, entry: int, revision: int = 0) -> ResultKey:
+    return ResultKey(ThreadId.parse(thread_id), entry, revision)
 
 
 async def _body(record: ExtractionRecord, caller: DataCaller) -> ExtractionBody:
-    records = await caller.knowledge.extractions.lineage(record.facts.source)
-    head = await caller.knowledge.extractions.lineage_head(record.facts.source)
+    records = await caller.knowledge.extractions.lineage(record.facts.key)
+    head = await caller.knowledge.extractions.lineage_head(record.facts.key)
     body = ExtractionBody.of(record, caller.knowledge.iris, can_decide=await caller.curates(record))
     return body.model_copy(
         update={
             "superseded": [
-                str(other.facts.source)
+                str(other.facts.key)
                 for other in records
                 if other.state is CurationState.SUPERSEDED
                 and other.decisions
-                and other.decisions[-1].superseded_by == str(record.facts.source)
+                and other.decisions[-1].superseded_by == str(record.facts.key)
             ],
             "lineage": LineageBody(
-                accepted_head=str(head.facts.source) if head else None,
+                accepted_head=str(head.facts.key) if head else None,
                 pending=[
                     PendingProposalBody(
-                        source=str(other.facts.source),
+                        source=str(other.facts.key),
                         by=(
                             other.facts.generation.reviewer
                             if isinstance(other.facts.generation, HumanGeneration)
-                            else other.facts.generation.host
+                            else (
+                                other.facts.generation.curator
+                                if other.facts.generation.kind == "carried_forward"
+                                else other.facts.generation.host
+                            )
                         ),
                         recorded_at=other.facts.recorded_at,
                         newer=other.facts.recorded_at > record.facts.recorded_at,
                     )
                     for other in records
-                    if other.state is CurationState.PROPOSED
-                    and other.facts.source != record.facts.source
+                    if other.state is CurationState.PROPOSED and other.facts.key != record.facts.key
                 ],
             ),
         }

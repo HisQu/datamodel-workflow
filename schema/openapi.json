@@ -19990,6 +19990,16 @@
               "type": "integer",
               "title": "Entry"
             }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Revision"
+            }
           }
         ],
         "responses": {
@@ -20095,6 +20105,16 @@
             "schema": {
               "type": "integer",
               "title": "Entry"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Revision"
             }
           }
         ],
@@ -25792,6 +25812,58 @@
         ],
         "title": "CapabilityVocabularyBody"
       },
+      "CarriedForwardGeneration": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "carried_forward",
+            "title": "Kind",
+            "default": "carried_forward"
+          },
+          "revises": {
+            "type": "string",
+            "title": "Revises"
+          },
+          "change_set_id": {
+            "type": "string",
+            "title": "Change Set Id"
+          },
+          "impact": {
+            "type": "string",
+            "enum": [
+              "unchanged",
+              "moved"
+            ],
+            "title": "Impact"
+          },
+          "curator": {
+            "type": "string",
+            "title": "Curator"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revises",
+          "change_set_id",
+          "impact",
+          "curator",
+          "at",
+          "note"
+        ],
+        "title": "CarriedForwardGeneration",
+        "description": "A curator carried an accepted result across an exact source update (K-11)."
+      },
       "ChangeCountsBody": {
         "properties": {
           "added": {
@@ -28340,7 +28412,7 @@
             "type": "string",
             "maxLength": 10000,
             "title": "Comment",
-            "description": "Markdown; required to reject, so a rejection always says why."
+            "description": "Markdown; required to reject or withdraw, so the decision always says why."
           },
           "at": {
             "type": "string",
@@ -28376,7 +28448,8 @@
         "enum": [
           "accept",
           "reject",
-          "supersede"
+          "supersede",
+          "withdraw"
         ],
         "title": "CurationDecisionKind"
       },
@@ -28411,7 +28484,8 @@
           "proposed",
           "accepted",
           "rejected",
-          "superseded"
+          "superseded",
+          "withdrawn"
         ],
         "title": "CurationState"
       },
@@ -30320,6 +30394,12 @@
             "minimum": 1.0,
             "title": "Output Entry"
           },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0
+          },
           "recorded_at": {
             "type": "string",
             "format": "date-time",
@@ -30417,7 +30497,7 @@
           "source": {
             "type": "string",
             "title": "Source",
-            "description": "The Thread entry that holds the output: `<thread>#<n>`."
+            "description": "The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision."
           },
           "iri": {
             "type": "string",
@@ -30457,7 +30537,8 @@
             "type": "string",
             "enum": [
               "agent_turn",
-              "human_review"
+              "human_review",
+              "carried_forward"
             ],
             "title": "Generation"
           },
@@ -31119,12 +31200,16 @@
           },
           {
             "$ref": "#/components/schemas/HumanGeneration"
+          },
+          {
+            "$ref": "#/components/schemas/CarriedForwardGeneration"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
             "agent_turn": "#/components/schemas/AgentGeneration",
+            "carried_forward": "#/components/schemas/CarriedForwardGeneration",
             "human_review": "#/components/schemas/HumanGeneration"
           }
         }

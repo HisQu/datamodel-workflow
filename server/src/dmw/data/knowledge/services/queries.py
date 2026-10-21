@@ -39,8 +39,8 @@ class KnowledgeQueries:
             graph
             for record in records
             for graph in (
-                iris.extraction(record.facts.source),
-                iris.provenance_graph(record.facts.source),
+                iris.extraction(record.facts.key),
+                iris.provenance_graph(record.facts.key),
             )
         ]
         return await self._context.store.select(

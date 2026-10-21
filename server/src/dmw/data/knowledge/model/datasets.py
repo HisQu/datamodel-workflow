@@ -9,6 +9,7 @@ from pydantic import Field, StringConstraints
 
 from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
 from dmw.data.knowledge.model.curation import CurationDecision
+from dmw.data.knowledge.model.result_keys import ResultKeyText
 from dmw.data.knowledge.model.values import (
     CurationDecisionIdText,
     DatasetIdText,
@@ -18,7 +19,6 @@ from dmw.data.knowledge.model.values import (
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,
     ProjectIdText,
-    ThreadEntryRefText,
     UserIdText,
     VersionRefText,
 )
@@ -57,7 +57,7 @@ class DatasetRecord(KnowledgeModel):
 
 
 class DatasetMember(KnowledgeModel):
-    extraction: ThreadEntryRefText
+    extraction: ResultKeyText
     assertion_digest: Digest
     provenance_digest: Digest
     accepted_by: CurationDecisionIdText

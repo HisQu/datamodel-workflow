@@ -34,10 +34,11 @@ from dmw.data import (
     DatasetRecord,
     ExtractionRecord,
     KnowledgeData,
+    ResultReference,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
-from dmw.kernel.refs import ThreadEntryRef, VersionRef
+from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadsModule
 
 LABEL_LIST_ITEM_KIND: Final = ItemKindName("label_list")
@@ -86,7 +87,7 @@ class DataCaller:
     async def may(self, action: Action, project_id: ProjectId) -> bool:
         return await self.accounts.access.can(self.principal, action, ProjectResource(project_id))
 
-    async def extraction(self, source: ThreadEntryRef, action: Action) -> ExtractionRecord:
+    async def extraction(self, source: ResultReference, action: Action) -> ExtractionRecord:
         """The result, if the caller may take `action` in its project."""
         record = await self.knowledge.extractions.view(source)
         project_id = ProjectId.parse(record.facts.project_id)

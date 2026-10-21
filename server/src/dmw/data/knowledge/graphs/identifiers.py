@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Final, Literal
 from urllib.parse import quote, unquote
 
+from dmw.data.knowledge.model.result_keys import ResultKey, ResultReference
 from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
@@ -30,6 +31,7 @@ type ExtractionPart = Literal[
     "graph",
     "provenance",
     "review",
+    "carry_forward",
     "annotation",
     "target",
     "position",
@@ -47,7 +49,7 @@ class ProjectIri:
 
 @dataclass(frozen=True, slots=True)
 class ExtractionIri:
-    source: ThreadEntryRef
+    source: ResultReference
     part: ExtractionPart
     annotation: int | None
     """Which annotation or statement, counting from 1, for the parts inside the assertion
@@ -122,37 +124,40 @@ class KnowledgeIris(InstanceIris):
         """The IRI with this path below the base, as the resolver at `/id` receives it."""
         return self._base.child(path)
 
-    def extraction(self, source: ThreadEntryRef) -> Iri:
+    def extraction(self, source: ResultReference) -> Iri:
         """The extraction result, which is also its assertion graph."""
-        return self._base.child("extractions", str(source.thread_id), str(source.entry_number))
+        graph = self._base.child("extractions", str(source.thread_id), str(source.entry_number))
+        if isinstance(source, ResultKey) and source.revision:
+            return graph.child("revisions", str(source.revision))
+        return graph
 
-    def human_review(self, source: ThreadEntryRef) -> Iri:
+    def human_review(self, source: ResultReference) -> Iri:
         """The activity of a participant's review that produced the result (W-11)."""
         return self.extraction(source).child("review")
 
-    def provenance_graph(self, source: ThreadEntryRef) -> Iri:
+    def provenance_graph(self, source: ResultReference) -> Iri:
         return self.extraction(source).child("provenance")
 
-    def annotation(self, source: ThreadEntryRef, number: int) -> Iri:
+    def annotation(self, source: ResultReference, number: int) -> Iri:
         return self.extraction(source).child("annotations", str(number))
 
-    def target(self, source: ThreadEntryRef, number: int) -> Iri:
+    def target(self, source: ResultReference, number: int) -> Iri:
         return self.annotation(source, number).child("target")
 
-    def position_selector(self, source: ThreadEntryRef, number: int) -> Iri:
+    def position_selector(self, source: ResultReference, number: int) -> Iri:
         return self.target(source, number).child("position")
 
-    def quote_selector(self, source: ThreadEntryRef, number: int) -> Iri:
+    def quote_selector(self, source: ResultReference, number: int) -> Iri:
         return self.target(source, number).child("quote")
 
-    def statement(self, source: ThreadEntryRef, number: int) -> Iri:
+    def statement(self, source: ResultReference, number: int) -> Iri:
         """A statement of instance data (K-9)."""
         return self.extraction(source).child("statements", str(number))
 
-    def statement_target(self, source: ThreadEntryRef, number: int, evidence: int) -> Iri:
+    def statement_target(self, source: ResultReference, number: int, evidence: int) -> Iri:
         return self.statement(source, number).child("targets", str(evidence))
 
-    def statement_triple(self, source: ThreadEntryRef, number: int, index: int) -> Iri:
+    def statement_triple(self, source: ResultReference, number: int, index: int) -> Iri:
         return self.statement(source, number).child("triples", str(index))
 
     def dataset(self, dataset_id: DatasetId) -> Iri:
@@ -216,6 +221,9 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
         case ("projects", project):
             return ProjectIri(ProjectId.parse(project))
         case ("extractions", thread, entry, *rest):
+            if len(rest) >= 2 and rest[0] == "revisions":
+                source = ResultKey.parse(f"{thread}#{entry}/r{rest[1]}")
+                return _extraction(source, tuple(rest[2:]))
             return _extraction(ThreadEntryRef.parse(f"{thread}#{entry}"), tuple(rest))
         case ("datasets", dataset):
             return DatasetIri(DatasetId.parse(dataset), None)
@@ -261,7 +269,7 @@ def _resolve_segments(  # noqa: PLR0911, PLR0912 - one case per IRI form
 
 
 def _extraction(  # noqa: PLR0911 - one return per IRI form
-    source: ThreadEntryRef, rest: tuple[str, ...]
+    source: ResultReference, rest: tuple[str, ...]
 ) -> ExtractionIri | None:
     match rest:
         case ():
@@ -270,6 +278,8 @@ def _extraction(  # noqa: PLR0911 - one return per IRI form
             return ExtractionIri(source, "provenance", None)
         case ("review",) | ("review", "associations", _, _):
             return ExtractionIri(source, "review", None)
+        case ("carry-forward",) | ("carry-forward", "associations", _, _):
+            return ExtractionIri(source, "carry_forward", None)
         case ("annotations", number, *inner) if number.isdecimal() and int(number) >= 1:
             part = _ANNOTATION_PARTS.get(tuple(inner))
             return ExtractionIri(source, part, int(number)) if part is not None else None
@@ -282,7 +292,7 @@ def _extraction(  # noqa: PLR0911 - one return per IRI form
 
 
 def _statement_part(
-    source: ThreadEntryRef, number: int, rest: tuple[str, ...]
+    source: ResultReference, number: int, rest: tuple[str, ...]
 ) -> ExtractionIri | None:
     match rest:
         case ():

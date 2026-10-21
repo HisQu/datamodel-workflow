@@ -16,6 +16,7 @@ from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
 from dmw.data.knowledge.graphs.provenance import provenance_quads
 from dmw.data.knowledge.model.curation import GraphDigests
 from dmw.data.knowledge.model.datasets import licence_iri
+from dmw.data.knowledge.model.result_keys import ResultKey
 from dmw.data.knowledge.model.values import CurationDecisionId, DatasetId
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf import (
@@ -27,7 +28,6 @@ from dmw.kernel.rdf import (
     sha256_digest,
 )
 from dmw.kernel.rdf_vocabularies import DCAT, DCTERMS, PROV, RDF_TYPE, date_time_literal
-from dmw.kernel.refs import ThreadEntryRef
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -111,7 +111,7 @@ def version_metadata_quads(release: DatasetRelease) -> list[Quad]:
     for name in release.context.graphs:
         add(graph, DCTERMS["hasPart"], Iri(name))
     for member in release.members:
-        source = ThreadEntryRef.parse(member.extraction)
+        source = ResultKey.parse(member.extraction)
         add(graph, DCTERMS["hasPart"], iris.extraction(source))
         add(graph, DCTERMS["hasPart"], iris.provenance_graph(source))
         add(graph, PROV["wasDerivedFrom"], iris.extraction(source))
@@ -120,7 +120,7 @@ def version_metadata_quads(release: DatasetRelease) -> list[Quad]:
         curator = iris.user(UserId.parse(decision.curator))
         add(activity, RDF_TYPE, PROV["Activity"])
         add(activity, DCTERMS["type"], iris.term("Acceptance"))
-        add(activity, PROV["used"], iris.extraction(ThreadEntryRef.parse(decision.extraction)))
+        add(activity, PROV["used"], iris.extraction(ResultKey.parse(decision.extraction)))
         add(activity, PROV["endedAtTime"], date_time_literal(decision.at))
         add(activity, PROV["wasAssociatedWith"], curator)
         add(curator, RDF_TYPE, PROV["Person"])

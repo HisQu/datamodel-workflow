@@ -15,8 +15,10 @@
     "comment": "Kommentar (zum Ablehnen nötig)",
     "kinds": {
       "accept": "Angenommen",
+      "carried_forward": "Übernommen",
       "reject": "Abgelehnt",
-      "supersede": "Abgelöst"
+      "supersede": "Abgelöst",
+      "withdraw": "Zurückgezogen"
     },
     "none": "Noch keine Entscheidung: Dieses Ergebnis ist ein Vorschlag.",
     "notCurator": "Über dieses Ergebnis entscheidet eine Kuratorin oder ein Kurator seiner Labelliste.",
@@ -95,6 +97,7 @@
   },
   "generation": {
     "agent_turn": "Agentenschritt",
+    "carried_forward": "Übernommen",
     "human_review": "Von einer Person geprüft"
   },
   "index": {
@@ -165,6 +168,7 @@
     "accepted": "Angenommen",
     "proposed": "Vorgeschlagen",
     "rejected": "Abgelehnt",
-    "superseded": "Abgelöst"
+    "superseded": "Abgelöst",
+    "withdrawn": "Zurückgezogen"
   }
 }

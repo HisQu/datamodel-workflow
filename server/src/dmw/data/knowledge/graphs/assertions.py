@@ -28,7 +28,7 @@ def assertion_quads(
 ) -> list[Quad]:
     if facts.instance_data is not None:
         return instance_data_quads(facts, mapping, iris)
-    source = facts.source
+    source = facts.key
     graph = iris.extraction(source)
     label_list = VersionRef.parse(facts.label_list or "")
     terms_by_label = {label.key: label.ontology_terms for label in facts.labels}

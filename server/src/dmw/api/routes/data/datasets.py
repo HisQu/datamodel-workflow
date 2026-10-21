@@ -28,10 +28,16 @@ from dmw.api.routes.data.dependencies import (
     Caller,
     DataCaller,
 )
-from dmw.data import DatasetId, DatasetMetadata, DatasetVersion, ExportRecord, PackageFormat
+from dmw.data import (
+    DatasetId,
+    DatasetMetadata,
+    DatasetVersion,
+    ExportRecord,
+    PackageFormat,
+    ResultKey,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
-from dmw.kernel.refs import ThreadEntryRef
 
 datasets_router = APIRouter(tags=["knowledge data"])
 
@@ -102,7 +108,7 @@ async def create_dataset_version(
     await caller.dataset(identifier, Action.PROPOSE_CHANGE)
     version = await caller.knowledge.datasets.create_version(
         identifier,
-        members=[ThreadEntryRef.parse(member) for member in body.members],
+        members=[ResultKey.parse(member) for member in body.members],
         expected_latest_version=body.expected_latest_version,
         actor=caller.principal.user_id,
     )

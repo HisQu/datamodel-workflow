@@ -31,9 +31,9 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.data.knowledge.model.result_keys import ResultReference
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
-    from dmw.kernel.refs import ThreadEntryRef
 
 EXTRACTIONS_COLLECTION_NAME: Final = "data_extractions"
 
@@ -87,11 +87,11 @@ class MongoExtractionRecords:
         outcome = await self._collection.insert_one(_document(record).to_document())
         return outcome is InsertOutcome.INSERTED
 
-    async def find(self, source: ThreadEntryRef) -> ExtractionRecord | None:
+    async def find(self, source: ResultReference) -> ExtractionRecord | None:
         document = await self._collection.find_one({"_id": str(source)})
         return _record(document) if document is not None else None
 
-    async def find_many(self, sources: Sequence[ThreadEntryRef]) -> list[ExtractionRecord]:
+    async def find_many(self, sources: Sequence[ResultReference]) -> list[ExtractionRecord]:
         documents = await self._collection.find_many(
             {"_id": {"$in": [str(source) for source in sources]}},
             sort=[("_id", SortDirection.ASCENDING)],
@@ -136,7 +136,7 @@ class MongoExtractionRecords:
         `illegal_state_transition` if the state moved meanwhile or allows no such event."""
         target = CURATION_STATE_MACHINE.apply(record.state, decision.kind)
         updated = await self._collection.find_one_and_update(
-            {"_id": str(record.facts.source), "state": record.state.value},
+            {"_id": str(record.facts.key), "state": record.state.value},
             {
                 "$set": {"state": target.value},
                 "$push": {"decisions": decision.model_dump(mode="json")},
@@ -153,7 +153,7 @@ class MongoExtractionRecords:
 
 def _document(record: ExtractionRecord) -> _ExtractionDocument:
     return _ExtractionDocument(
-        id=str(record.facts.source),
+        id=str(record.facts.key),
         project_id=uuid.UUID(record.facts.project_id),
         state=record.state,
         recorded_at=record.recorded_at,

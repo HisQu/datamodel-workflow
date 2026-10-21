@@ -391,6 +391,48 @@ QLever's default graph is the union of its named graphs (RS-2).
   M3-7) has captured, so they may be overwritten; nothing in the API passes it yet. A target
   that cannot be read back (a directory) has no guard.
 
+### K-11 · Results across a source update (M3-3)
+
+- **Dependents (D-1).** Every accepted annotation or instance-data result contributes one
+  dependent per evidence span on the changed document versions. Its identifier is
+  `<result key>~<k>`, where k counts from zero in canonical order: annotations in order,
+  or statements in order then each statement's evidence in order. Its anchor is the
+  span's SegmentRef and its quote is the recorded quote. Other documents contribute none.
+- **Decisions (D-2).** Apply decisions by result and change set. Every touched span must
+  have `carry_forward` before one revision is proposed. Any `withdraw` withdraws the
+  result. Any `re_review`, `re_run` or `keep_historical` changes nothing in D; B retains
+  the decisions. A pending decision also prevents carry-forward. Spans on documents
+  outside the change set keep their anchors.
+- **Identity (D-3).** Facts carry `revision`, default zero and omitted when zero. The
+  result key is `<thread>#<entry>` for zero and `<thread>#<entry>/r<n>` for the next free
+  positive n of that output. `facts.source` still names the original Thread output.
+  Records, API source fields, lineage and dataset members use the result key. Revision
+  graphs are `{base}/extractions/{thread}/{entry}/revisions/{n}`, with `/provenance` for
+  their provenance. Annotation and statement IRIs lie under that graph. Individuals
+  retain the lineage root's IRIs (`entity_root`, Q-118 (b)). Revision-zero records,
+  graphs and existing release packages retain their bytes.
+- **Carry-forward (D-4).** Generation `carried_forward` records `revises` (result key),
+  `change_set_id`, `impact` (`unchanged` or `moved`), `curator`, `at` and `note`. A new
+  revision is proposed, with the new document version and re-anchored evidence. The API
+  composition adapter reads B's old and new segment offsets; D imports no B service.
+  Unchanged evidence keeps its position relative to the segment start; moved evidence
+  uses B's `new_span`. Offsets remain half-open code points into the document. The
+  provenance states `prov:wasRevisionOf` the old graph and a `dmwt:CarryForward`
+  activity, associated with the curator through a qualified association with role
+  curator, using the old result and new document, with the change set ID as a literal.
+  `revises` is the lineage base, so K-9b's stale-base and supersede rules apply.
+- **Withdrawal (D-5).** Built provisionally, awaiting acceptance (Q-78 (b), Q-115): the
+  explicit state machine allows `accepted → withdrawn`, with a required note and curator.
+  A withdrawn result is no longer a lineage head and enters no new dataset version.
+  Earlier versions retain their members and digests. Extraction pages and lists show
+  the `withdrawn` badge in English and German.
+
+**As built.** `api/knowledge_impact.py` implements B's dependent-source port and is
+registered after B and D exist. `model/result_keys.py` owns revision identity;
+`model/source_updates.py` builds re-anchored facts as a pure function. The extraction
+service records the new proposal; graph builders and the `/id` resolver support its
+revision. Extraction API routes use `?revision=n`, preserving revision-zero paths.
+
 ## States and lifecycle
 
 ```mermaid

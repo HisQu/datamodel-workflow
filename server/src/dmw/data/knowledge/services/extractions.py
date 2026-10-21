@@ -24,17 +24,18 @@ from dmw.data.knowledge.model.lineages import (
     proposals_to_supersede,
     stale_correction,
 )
+from dmw.data.knowledge.model.result_keys import ResultKey, ResultReference
+from dmw.data.knowledge.model.source_updates import CarriedAnchor, carried_facts
 from dmw.data.knowledge.model.values import CurationDecisionId
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
-    from dmw.data.knowledge.model.facts import ExtractionFacts
+    from dmw.data.knowledge.model.facts import CarriedForwardGeneration, ExtractionFacts
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.rdf import Iri, Quad
-    from dmw.kernel.refs import ThreadEntryRef
 
 RESOURCE_KIND: Final = "extraction"
 
@@ -65,7 +66,7 @@ class Extractions:
         The same output with other facts is `idempotency_key_conflict`: the log never
         changes, so that would be a defect worth seeing."""
         context = self._context
-        existing = await context.records.extractions.find(facts.source)
+        existing = await context.records.extractions.find(facts.key)
         if existing is not None:
             return RecordedExtraction(_same_facts(existing, facts), created=False)
         graphs = self._graphs(facts)
@@ -78,14 +79,48 @@ class Extractions:
         )
         # The record is the commit point; the store is its queryable copy (K-6).
         if not await context.records.extractions.insert(record):
-            raced = await self.view(facts.source)
+            raced = await self.view(facts.key)
             return RecordedExtraction(_same_facts(raced, facts), created=False)
-        await context.store.replace_graphs(self._graph_quads(facts.source, graphs))
+        await context.store.replace_graphs(self._graph_quads(facts.key, graphs))
         return RecordedExtraction(record, created=True)
+
+    async def impact_candidates(self, project_id: ProjectId) -> list[ExtractionRecord]:
+        """All accepted results, without the UI listing limit."""
+        return await self._context.records.extractions.list_of_project(
+            project_id,
+            state=CurationState.ACCEPTED,
+            limit=None,
+        )
+
+    async def carry_forward(
+        self,
+        result_key: str,
+        anchors: Mapping[int, CarriedAnchor],
+        meta: CarriedForwardGeneration,
+    ) -> RecordedExtraction:
+        source = ResultKey.parse(result_key)
+        record = await self.view(source)
+        if record.state is not CurationState.ACCEPTED or meta.revises != result_key:
+            raise DmwError(ErrorCode.INVALID_VALUE, "Carry-forward needs its accepted base result.")
+        revision = 1
+        while True:
+            key = ResultKey(source.thread_id, source.entry_number, revision)
+            existing = await self._context.records.extractions.find(key)
+            if existing is None:
+                try:
+                    return await self.record(carried_facts(record.facts, anchors, meta, revision))
+                except DmwError as error:
+                    if error.code is not ErrorCode.IDEMPOTENCY_KEY_CONFLICT:
+                        raise
+                    # A concurrent carry-forward took this number. Read it, then retry.
+                    continue
+            if existing.facts.generation == meta:
+                return RecordedExtraction(existing, created=False)
+            revision += 1
 
     async def decide(
         self,
-        source: ThreadEntryRef,
+        source: ResultReference,
         *,
         kind: CurationDecisionKind,
         comment: str,
@@ -124,7 +159,7 @@ class Extractions:
         except ValueError as error:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
-                "A rejection needs a comment that says why.",
+                "Rejecting or withdrawing needs a comment that says why.",
                 details={"field": "comment"},
             ) from error
         decided = await self._context.records.extractions.decide(record, decision)
@@ -132,7 +167,7 @@ class Extractions:
         skipped: list[str] = []
         if kind is CurationDecisionKind.ACCEPT and lineage is not None:
             for proposal in proposals_to_supersede(record, lineage_records):
-                target = str(proposal.record.facts.source)
+                target = str(proposal.record.facts.key)
                 closing = CurationDecision(
                     decision_id=str(CurationDecisionId.generate()),
                     extraction=target,
@@ -152,11 +187,11 @@ class Extractions:
                     superseded.append(target)
         return DecidedExtraction(decided, tuple(superseded), tuple(skipped))
 
-    async def lineage(self, source: ThreadEntryRef) -> list[ExtractionRecord]:
+    async def lineage(self, source: ResultReference) -> list[ExtractionRecord]:
         key = lineage_of((await self.view(source)).facts)
         return [] if key is None else await self._context.records.extractions.list_of_lineage(key)
 
-    async def view(self, source: ThreadEntryRef) -> ExtractionRecord:
+    async def view(self, source: ResultReference) -> ExtractionRecord:
         record = await self._context.records.extractions.find(source)
         if record is None:
             raise DmwError(
@@ -166,7 +201,7 @@ class Extractions:
             )
         return record
 
-    async def lineage_head(self, source: ThreadEntryRef) -> ExtractionRecord | None:
+    async def lineage_head(self, source: ResultReference) -> ExtractionRecord | None:
         """The accepted head of the lineage `source` belongs to (K-9, CP-9): what a
         correction of it must be made against. `None` for annotations or while nothing of
         the lineage is accepted."""
@@ -205,13 +240,13 @@ class Extractions:
             name
             for record in records
             for name in (
-                iris.extraction(record.facts.source),
-                iris.provenance_graph(record.facts.source),
+                iris.extraction(record.facts.key),
+                iris.provenance_graph(record.facts.key),
             )
         ]
         missing = await self._context.store.missing_graphs(names)
         for record in records:
-            source = record.facts.source
+            source = record.facts.key
             if {iris.extraction(source), iris.provenance_graph(source)} & missing:
                 await self._context.store.replace_graphs(
                     self._graph_quads(source, self._graphs(record.facts))
@@ -223,7 +258,7 @@ class Extractions:
         )
 
     def _graph_quads(
-        self, source: ThreadEntryRef, graphs: ExtractionGraphs
+        self, source: ResultReference, graphs: ExtractionGraphs
     ) -> dict[Iri, Sequence[Quad]]:
         iris = self._context.iris
         return {
@@ -237,6 +272,6 @@ def _same_facts(record: ExtractionRecord, facts: ExtractionFacts) -> ExtractionR
         raise DmwError(
             ErrorCode.IDEMPOTENCY_KEY_CONFLICT,
             "This Thread output was recorded as knowledge data with other facts.",
-            details={"resource_kind": RESOURCE_KIND, "extraction": str(facts.source)},
+            details={"resource_kind": RESOURCE_KIND, "extraction": str(facts.key)},
         )
     return record

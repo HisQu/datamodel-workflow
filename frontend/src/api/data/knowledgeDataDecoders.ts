@@ -24,11 +24,11 @@ export type ExportState = ApiSchema<"ExportState">;
 export type PackageFormat = ApiSchema<"PackageFormat">;
 export type GenerationKind = ExtractionSummary["generation"];
 
-export const CURATION_STATES = enumMembers<CurationState>({ proposed: true, accepted: true, rejected: true, superseded: true });
+export const CURATION_STATES = enumMembers<CurationState>({ proposed: true, accepted: true, rejected: true, superseded: true, withdrawn: true });
 export const EXPORT_STATES = enumMembers<ExportState>({ requested: true, running: true, succeeded: true, failed: true });
 export const PACKAGE_FORMATS = enumMembers<PackageFormat>({ nquads: true, trig: true });
-const DECISION_KINDS = enumMembers<CurationDecisionKind>({ accept: true, reject: true, supersede: true });
-const GENERATION_KINDS: readonly GenerationKind[] = ["agent_turn", "human_review"];
+const DECISION_KINDS = enumMembers<CurationDecisionKind>({ accept: true, reject: true, supersede: true, withdraw: true });
+const GENERATION_KINDS: readonly GenerationKind[] = ["agent_turn", "human_review", "carried_forward"];
 const TARGET_KINDS: readonly ExportTarget["kind"][] = ["graph_store", "directory"];
 const RESULT_KINDS: readonly ExtractionSummary["kind"][] = ["annotations", "instance_data"];
 const ROUTE_KINDS: readonly RecordedRoute["kind"][] = ["agent", "api_key"];
@@ -43,7 +43,7 @@ export interface ExtractionSummary {
   /** `null` for instance data, which is written against the project's model instead. */
   readonly labelList: string | null;
   readonly statements: number;
-  readonly generation: "agent_turn" | "human_review";
+  readonly generation: "agent_turn" | "human_review" | "carried_forward";
   readonly recordedAt: string;
 }
 
@@ -108,6 +108,16 @@ export interface AgentGeneration {
   readonly serverVersion: string;
 }
 
+export interface CarriedForwardGeneration {
+  readonly kind: "carried_forward";
+  readonly revises: string;
+  readonly changeSetId: string;
+  readonly impact: "unchanged" | "moved";
+  readonly curator: string;
+  readonly at: string;
+  readonly note: string;
+}
+
 export interface HumanGeneration {
   readonly kind: "human_review";
   readonly stepRequestEntry: number;
@@ -149,7 +159,7 @@ export interface Extraction {
   readonly outputEntry: number;
   readonly document: string;
   readonly labelList: string | null;
-  readonly generation: AgentGeneration | HumanGeneration;
+  readonly generation: AgentGeneration | HumanGeneration | CarriedForwardGeneration;
   readonly statements: readonly Statement[];
   /** Empty unless the result is instance data. */
   readonly instanceStatements: readonly InstanceStatement[];
@@ -311,8 +321,14 @@ function readStatement(value: unknown): Statement {
   };
 }
 
-function readGeneration(body: JsonObject): AgentGeneration | HumanGeneration {
-  if (readOneOf(body, "kind", GENERATION_KINDS) === "human_review") {
+function readGeneration(body: JsonObject): AgentGeneration | HumanGeneration | CarriedForwardGeneration {
+  const kind = readOneOf(body, "kind", GENERATION_KINDS);
+  if (kind === "carried_forward") {
+    return { kind, revises: readString(body, "revises"), changeSetId: readString(body, "change_set_id"),
+      impact: readOneOf(body, "impact", ["unchanged", "moved"] as const),
+      curator: readString(body, "curator"), at: readString(body, "at"), note: readString(body, "note") };
+  }
+  if (kind === "human_review") {
     return {
       kind: "human_review",
       stepRequestEntry: readInteger(body, "step_request_entry"),

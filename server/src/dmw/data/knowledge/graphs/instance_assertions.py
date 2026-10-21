@@ -75,7 +75,7 @@ def instance_data_quads(
     if instance is None:
         message = "instance_data_quads needs facts with instance data"
         raise ValueError(message)
-    source = facts.source
+    source = facts.key
     graph = iris.extraction(source)
     assertion_class = Iri(mapping.terms.assertion_class)
     source_property = Iri(mapping.terms.source_property)

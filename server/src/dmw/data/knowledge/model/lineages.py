@@ -4,7 +4,7 @@ correction (companion-proposals.md CP-6). Pure.
 A lineage groups revisions of one result. An accepted head requires candidates to
 follow their proposed base chain back to that head. A curator may merge any proposal.
 
-Annotation results have no lineage; nothing here applies to them.
+Annotation results acquire a lineage when carried across a source update.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.data.knowledge.model.curation import CurationState
-from dmw.data.knowledge.model.facts import HumanGeneration
+from dmw.data.knowledge.model.facts import CarriedForwardGeneration, HumanGeneration
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -23,10 +23,12 @@ if TYPE_CHECKING:
 
 
 def lineage_of(facts: ExtractionFacts) -> str | None:
-    """The lineage key of an instance-data result; `None` for annotations."""
+    """The lineage root; original annotations need no indexed lineage."""
     if facts.instance_data is None:
+        if isinstance(facts.generation, CarriedForwardGeneration):
+            return str(facts.source)
         return None
-    return facts.instance_data.entity_root or str(facts.source)
+    return facts.instance_data.entity_root or str(facts.key)
 
 
 def accepted_head(records: Sequence[ExtractionRecord]) -> ExtractionRecord | None:
@@ -36,7 +38,7 @@ def accepted_head(records: Sequence[ExtractionRecord]) -> ExtractionRecord | Non
         return None
     return max(
         accepted,
-        key=lambda record: (record.acceptance.at, str(record.facts.source)),  # type: ignore[union-attr]
+        key=lambda record: (record.acceptance.at, str(record.facts.key)),  # type: ignore[union-attr]
     )
 
 
@@ -54,25 +56,27 @@ def stale_correction(
     candidate: ExtractionRecord, lineage: Sequence[ExtractionRecord]
 ) -> StaleCorrection | None:
     """`None` if `candidate` may be accepted; `lineage` holds every result of its lineage."""
-    others = [r for r in lineage if r.facts.source != candidate.facts.source]
+    others = [r for r in lineage if r.facts.key != candidate.facts.key]
     head = accepted_head(others)
     if head is None:
         return None
     chain = proposed_bases(candidate, lineage)
     base = _base(chain[-1] if chain else candidate)
-    if base == str(head.facts.source):
+    if base == str(head.facts.key):
         return None
     return StaleCorrection(
         reason="The result this correction was made against is no longer the accepted "
         "head of its lineage: another correction was accepted since.",
         base=base,
-        accepted_head=str(head.facts.source),
+        accepted_head=str(head.facts.key),
         newest_proposal=None,
     )
 
 
 def _base(record: ExtractionRecord) -> str | None:
     generation = record.facts.generation
+    if isinstance(generation, CarriedForwardGeneration):
+        return generation.revises
     return generation.reviewed_output if isinstance(generation, HumanGeneration) else None
 
 
@@ -80,8 +84,8 @@ def proposed_bases(
     candidate: ExtractionRecord, lineage: Sequence[ExtractionRecord]
 ) -> list[ExtractionRecord]:
     """Follow proposed bases only, stopping at a missing, decided or repeated source."""
-    by_source = {str(record.facts.source): record for record in lineage}
-    seen = {str(candidate.facts.source)}
+    by_source = {str(record.facts.key): record for record in lineage}
+    seen = {str(candidate.facts.key)}
     chain: list[ExtractionRecord] = []
     base = _base(candidate)
     while base is not None and base not in seen:
@@ -104,20 +108,19 @@ def proposals_to_supersede(
     candidate: ExtractionRecord, lineage: Sequence[ExtractionRecord]
 ) -> list[SupersededProposal]:
     """Proposals closed by merging X; base-chain reasons take precedence."""
-    source = str(candidate.facts.source)
-    bases = {str(record.facts.source) for record in proposed_bases(candidate, lineage)}
+    source = str(candidate.facts.key)
+    bases = {str(record.facts.key) for record in proposed_bases(candidate, lineage)}
     return [
         SupersededProposal(
             record,
             f"Included in {source}, which was merged"
-            if str(record.facts.source) in bases
+            if str(record.facts.key) in bases
             else f"An earlier proposal, {source}, was merged instead",
         )
         for record in lineage
         if record.state is CurationState.PROPOSED
-        and record.facts.source != candidate.facts.source
+        and record.facts.key != candidate.facts.key
         and (
-            str(record.facts.source) in bases
-            or record.facts.recorded_at > candidate.facts.recorded_at
+            str(record.facts.key) in bases or record.facts.recorded_at > candidate.facts.recorded_at
         )
     ]

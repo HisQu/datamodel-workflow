@@ -13,8 +13,9 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field, StringConstraints, model_validator
 
+from dmw.data.knowledge.model.result_keys import ResultKey, ResultKeyText
 from dmw.data.knowledge.model.values import KeyName, KnowledgeModel, ShortText
-from dmw.kernel.ids import ThreadId
+from dmw.kernel.ids import ChangeSetId, ThreadId
 from dmw.kernel.reference_texts import (
     CollectionVersionRefText,
     ConnectorIdText,
@@ -25,6 +26,7 @@ from dmw.kernel.reference_texts import (
     TurnIdText,
     UserIdText,
     VersionRefText,
+    parsed_by,
 )
 from dmw.kernel.refs import SegmentRef, ThreadEntryRef, VersionRef
 
@@ -152,7 +154,21 @@ class HumanGeneration(KnowledgeModel):
     """The output entry the step showed, in the Thread that owns it."""
 
 
-type Generation = Annotated[AgentGeneration | HumanGeneration, Field(discriminator="kind")]
+class CarriedForwardGeneration(KnowledgeModel):
+    """A curator carried an accepted result across an exact source update (K-11)."""
+
+    kind: Literal["carried_forward"] = "carried_forward"
+    revises: ResultKeyText
+    change_set_id: Annotated[str, parsed_by(ChangeSetId.parse)]
+    impact: Literal["unchanged", "moved"]
+    curator: UserIdText
+    at: datetime
+    note: Annotated[str, StringConstraints(max_length=2000)]
+
+
+type Generation = Annotated[
+    AgentGeneration | HumanGeneration | CarriedForwardGeneration, Field(discriminator="kind")
+]
 
 
 class ExtractionFacts(KnowledgeModel):
@@ -162,6 +178,7 @@ class ExtractionFacts(KnowledgeModel):
     thread_id: ThreadIdText
     """The Thread that owns the output entry."""
     output_entry: EntryNumber
+    revision: Annotated[int, Field(ge=0)] = Field(default=0, exclude_if=lambda value: value == 0)
     recorded_at: datetime
     """The output entry's time."""
     document: VersionRefText
@@ -206,3 +223,7 @@ class ExtractionFacts(KnowledgeModel):
         return ThreadEntryRef(
             thread_id=ThreadId.parse(self.thread_id), entry_number=self.output_entry
         )
+
+    @property
+    def key(self) -> ResultKey:
+        return ResultKey(self.source.thread_id, self.output_entry, self.revision)

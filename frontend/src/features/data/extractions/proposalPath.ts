@@ -2,5 +2,7 @@ import { appPaths } from "../../../app/appPaths";
 
 export function proposalPath(source: string) {
   const [thread = "", entry = ""] = source.split("#");
-  return appPaths.extraction(thread, Number(entry));
+  const [number, revision] = entry.split("/r");
+  const path = appPaths.extraction(thread, Number(number));
+  return revision === undefined ? path : `${path}?revision=${encodeURIComponent(revision)}`;
 }

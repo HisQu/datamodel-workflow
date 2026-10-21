@@ -14,7 +14,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.data.knowledge.model.facts import AgentGeneration, HumanGeneration
+from dmw.data.knowledge.model.facts import (
+    AgentGeneration,
+    CarriedForwardGeneration,
+    HumanGeneration,
+)
+from dmw.data.knowledge.model.result_keys import ResultKey
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.rdf import Iri, Literal, Quad
 from dmw.kernel.rdf_vocabularies import DCTERMS, PROV, RDF_TYPE, date_time_literal
@@ -27,7 +32,7 @@ if TYPE_CHECKING:
 
 
 def provenance_quads(facts: ExtractionFacts, iris: KnowledgeIris) -> list[Quad]:
-    writer = _ProvenanceWriter(iris, iris.provenance_graph(facts.source))
+    writer = _ProvenanceWriter(iris, iris.provenance_graph(facts.key))
     writer.write(facts)
     return writer.quads
 
@@ -47,7 +52,7 @@ class _ProvenanceWriter:
     def write(self, facts: ExtractionFacts) -> None:
         iris = self._iris
         source = facts.source
-        extraction = iris.extraction(source)
+        extraction = iris.extraction(facts.key)
         documents = [
             self.entity(iris.item_version(VersionRef.parse(value)))
             for value in facts.documents or (facts.document,)
@@ -73,6 +78,8 @@ class _ProvenanceWriter:
                 activity = self.agent_turn(facts, generation)
             case HumanGeneration() as generation:
                 activity = self.human_review(facts, generation)
+            case CarriedForwardGeneration() as generation:
+                activity = self.carry_forward(facts, generation)
         self.add(extraction, PROV["wasGeneratedBy"], activity)
         self.add(activity, PROV["generated"], extraction)
         for document in documents:
@@ -175,6 +182,21 @@ class _ProvenanceWriter:
             self.add(iris.extraction(source), PROV["wasRevisionOf"], reviewed)
         reviewer = self.person(iris.user(UserId.parse(generation.reviewer)))
         self.associate(activity, "reviewer", reviewer, plan=step)
+        return activity
+
+    def carry_forward(self, facts: ExtractionFacts, generation: CarriedForwardGeneration) -> Iri:
+        iris = self._iris
+        result = iris.extraction(facts.key)
+        old = self.entity(iris.extraction(ResultKey.parse(generation.revises)))
+        activity = result.child("carry-forward")
+        self.add(result, PROV["wasRevisionOf"], old)
+        self.add(activity, RDF_TYPE, PROV["Activity"])
+        self.add(activity, DCTERMS["type"], iris.term("CarryForward"))
+        self.add(activity, PROV["used"], old)
+        self.add(activity, PROV["endedAtTime"], date_time_literal(generation.at))
+        self.add(activity, iris.term("changeSetId"), Literal(generation.change_set_id))
+        curator = self.person(iris.user(UserId.parse(generation.curator)))
+        self.associate(activity, "curator", curator, plan=None)
         return activity
 
     def associate(self, activity: Iri, role: str, agent: Iri, *, plan: Iri | None) -> None:

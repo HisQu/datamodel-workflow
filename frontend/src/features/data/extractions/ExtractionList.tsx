@@ -1,3 +1,4 @@
+import { proposalPath } from "./proposalPath";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -35,10 +36,9 @@ export default function ExtractionList({ projectId, state }: { projectId: string
   return (
     <ul className="space-y-2">
       {results.state.value.map((result) => {
-        const [threadId = "", entry = ""] = result.source.split("#");
         return (
           <li key={result.source}>
-            <Link to={appPaths.extraction(threadId, Number(entry))} className="app-card block space-y-1 p-3 hover:shadow">
+            <Link to={proposalPath(result.source)} className="app-card block space-y-1 p-3 hover:shadow">
               <span className="flex items-center gap-2">
                 <span className="app-title flex-1 text-sm font-semibold">
                   {t("data.index.statementsBy", { count: result.statements, generation: t(`data.generation.${result.generation}`) })}

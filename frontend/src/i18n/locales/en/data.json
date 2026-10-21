@@ -15,8 +15,10 @@
     "comment": "Comment (needed to reject)",
     "kinds": {
       "accept": "Accepted",
+      "carried_forward": "Carried forward",
       "reject": "Rejected",
-      "supersede": "Superseded"
+      "supersede": "Superseded",
+      "withdraw": "Withdrawn"
     },
     "none": "No decision yet: this result is a proposal.",
     "notCurator": "A curator of this result's label list decides on it.",
@@ -95,6 +97,7 @@
   },
   "generation": {
     "agent_turn": "Agent step",
+    "carried_forward": "Carried forward",
     "human_review": "Reviewed by a participant"
   },
   "index": {
@@ -165,6 +168,7 @@
     "accepted": "Accepted",
     "proposed": "Proposed",
     "rejected": "Rejected",
-    "superseded": "Superseded"
+    "superseded": "Superseded",
+    "withdrawn": "Withdrawn"
   }
 }

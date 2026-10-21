@@ -35,13 +35,15 @@ async def knowledge_inbox(caller: DataCaller, project: ProjectId) -> KnowledgeIn
             continue
         generation = facts.generation
         reviewer = generation.reviewer if isinstance(generation, HumanGeneration) else None
-        lineage = await caller.knowledge.extractions.lineage(facts.source)
+        lineage = await caller.knowledge.extractions.lineage(facts.key)
         entry = KnowledgeInboxEntryBody(
-            source=str(facts.source),
-            iri=caller.knowledge.iris.extraction(facts.source).value,
+            source=str(facts.key),
+            iri=caller.knowledge.iris.extraction(facts.key).value,
             document=facts.document,
             statements=len(facts.instance_data.statements),
-            by=generation.reviewer if isinstance(generation, HumanGeneration) else generation.host,
+            by=generation.reviewer
+            if isinstance(generation, HumanGeneration)
+            else (generation.curator if generation.kind == "carried_forward" else generation.host),
             recorded_at=facts.recorded_at,
             newer_pending_count=sum(
                 other.state is CurationState.PROPOSED
