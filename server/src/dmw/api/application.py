@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final
 from fastapi import FastAPI
 
 from dmw.accounts import ItemKindName, SystemClock, build_accounts_module
+from dmw.api.companion_revocations import run_companion_revocation_retries
 from dmw.api.content_ports import AccountsProjectCurators
 from dmw.api.git_access import AccountsGitAccess
 from dmw.api.health import health_router
@@ -190,6 +191,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 run_threads_in_background(threads, data.knowledge, stop)
             )
             hosts = asyncio.create_task(server_keys.run(stop))
+            revocations = asyncio.create_task(run_companion_revocation_retries(accounts, stop))
             try:
                 yield {
                     APPLICATION_RESOURCES_STATE_KEY: ApplicationResources(
@@ -210,6 +212,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 stop.set()
                 await background
                 await hosts
+                await revocations
                 await server_keys.close()
                 await threads.connector_hub.shut_down()
                 await accounts.email_outbox.wait_until_sent(EMAIL_SHUTDOWN_GRACE_SECONDS)

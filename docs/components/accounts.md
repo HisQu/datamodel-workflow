@@ -467,3 +467,71 @@ an installation administrator decides whether their account may work.
   an active account. English and German strings cover the flow and mails.
 - Tests: `test_account_approval.py`, registration and invitation tests, HTTP fixtures
   which now complete verification and approval before using an invited account.
+
+## As built: sign-in for companion apps (M3-8, 2026-10-21)
+
+Built provisionally, awaiting acceptance of who may sign in to a companion app, on the
+accepted [ADR-0024](../adr/0024-identity-for-companion-apps.md). Ory Hydra v2.3.0 is the
+OIDC engine; module A is its login, consent and logout. No Kratos, no Java service.
+
+- **Links.** `accounts_companion_links` holds one live link per `(app, account)`: a random
+  `app_subject` (192 random bits, never recycled), the exact `issuer`, link and tombstone
+  records and recorded aliases of older actor keys. `CompanionIdentityService` creates a
+  link at the first sign-in of an active account, resolves `(app, issuer, subject)` to an
+  active account (`PERMISSION_DENIED` for anything else), tombstones a link and records an
+  alias on an administrator's proof. A tombstone keeps the subject resolvable for history
+  (`historical_actor`) and logs nobody in. A key already used by another link is refused.
+- **Bridge.** `GET /api/accounts/companion/login`, `/consent` and `/logout` take the
+  engine's challenge. Login needs the DMW session cookie (else it sends the browser to
+  `/login?companion_login=<this URL>`, and the web app returns to it after sign-in), checks
+  the registered client and the active account, and accepts with the app's subject.
+  Nothing is remembered in the engine, so account state is read at every sign-in. Consent
+  releases `openid` plus the app's configured scopes, the claim `preferred_username` (the
+  same pseudonym) and the app's configured `roles` in the access token. No name or email.
+- **Disable.** `UserAdministrationService.disable` ends the DMW sessions and revokes the
+  engine's login and consent sessions of every link of the account. A failure is recorded
+  in `accounts_companion_revocations` and retried by a background task
+  (`revocation_retry_seconds`).
+- **Settings.** `[accounts.companion_identity]`: `engine_admin_url` (empty turns the bridge
+  off), `issuer`, `revocation_retry_seconds`, and `[[...apps]]` with `app_id`, `client_id`,
+  `scopes`, `roles`.
+
+**Departure from ADR-0024 (needs Johannes's decision, Q-130 proposal).** The ADR asks for
+Hydra's pairwise subjects. Hydra refuses pairwise subjects for a client whose access tokens
+are JWTs ("not supported by the JWT access token strategy"), and ResearchSpace 4.1.0 parses
+its access token as a JWT to read roles. So the client is `public`, and module A gives
+Hydra its own per-app pseudonym as the login subject. The result is what the ADR wanted:
+distinct per app, random, no personal data, A the only resolver. Hydra's database now holds
+only pseudonyms, never the DMW account ID. Proposal: accept this as the way to meet
+ADR-0024's "pairwise" requirement.
+
+**Findings on the pinned ResearchSpace 4.1.0 (real login proven, see tests).**
+1. Its OIDC ini names `io.buji.pac4j.filter.*` classes that the bundled buji-pac4j 8.2.0
+   no longer has; start-up fails. Its Java already uses `org.pac4j.jee.filter.*`.
+2. The ini's `${RS_SSO_*}` placeholders reach the client blank (`clientId cannot be blank`).
+3. It sends `client_secret_post`, S256 PKCE and the callback `/sso/callback`, and no nonce.
+4. It reads roles from the access token as a JWT and Hydra nests extra claims under `ext`
+   (role path `$.ext.roles`). Roles map to permissions only with `enableLocalUsers=true` and
+   a `shiro.ini` that defines `[roles]`; `tools/researchspace-config` writes one with an
+   empty `[users]`, so no local human credential exists (the form is hidden as well).
+The tool repairs 1 to 4 with a generated `shiro-sso-params.ini` (merged over the shipped
+ini, nothing copied from it).
+
+**Memory** (Docker Desktop, idle after one login): Hydra 25.7 MiB, its PostgreSQL 17
+45 MiB, ResearchSpace 1.14 GiB, QLever 102 MiB, proxy 15 MiB. Hydra and its database add
+about 71 MiB (6 %) to the stack. Login and edit bursts, refresh, restart peaks and the
+swap/OOM record are not measured.
+
+**Not proven yet.** (a) After the login, ResearchSpace answered 401 on its REST calls and
+403 on `/sparql` for the signed-in user, although the profile holds the role and its
+permissions; the cause is not found, so the browser interface of an SSO user is not shown
+to work. (b) "Edits map to their DMW accounts" belongs to the M3-7 adapter. (c) The
+five-minute bound for existing sessions: the stack sets `shiroSessionTimeoutSecs=300`, not
+yet tested; DMW already refuses proposals of a disabled account at once. (d) Key rotation
+and restore of Hydra, back-channel logout. (e) Nonce (ResearchSpace sends none).
+
+Tests: `tests/accounts/test_companion_identity.py` (fake engine: links, bridge, disable,
+retry), `tests/api/test_companion_sign_in_live.py` (opt-in, real Hydra, a real DMW server:
+two historians, distinct stable subjects, no email or name, code replay, wrong secret and
+redirect, anonymous redirect, disabled account), `tools/researchspace-config/tests/
+test_identity.py`.

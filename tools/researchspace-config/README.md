@@ -84,3 +84,21 @@ exporter, checks rendered class/individual templates and ResearchSpace label res
 queries text search through ResearchSpace, checks restart persistence, and checks teardown.
 The two editable fixture types and the edit graph are provisional (Q-129); this does not
 implement the R5 correction adapter or a decision about real RG edit types.
+
+## Sign-in through DMW (M3-8, ADR-0024)
+
+`just rs-up` also starts Ory Hydra (v2.3.0, with PostgreSQL 17) and signs ResearchSpace in
+through DMW's accounts. `python -m dmw_researchspace.identity prepare <output>` writes
+`environment.prop` (single sign-on, no local login, a five-minute session), a `shiro.ini`
+with an empty `[users]` and one UI role, and `shiro-sso-params.ini`, which repairs the
+shipped OIDC ini (see "Findings" in `docs/components/accounts.md`). `... register <output>`
+registers the client in Hydra's private admin API. The client secret is in
+`<output>/config/client-secret` (fictional, local, not committed).
+
+Start a DMW server whose `[accounts.companion_identity]` names `http://127.0.0.1:10219` as
+`engine_admin_url`, `http://host.docker.internal:10218` as `issuer` and the app
+`researchspace` with client `dmw-researchspace`, scopes `openid`/`profile` and role
+`dmw-editor`. Hydra sends browsers to `DMW_ORIGIN` (default `http://localhost:8086`)
+`/api/accounts/companion/...`. Opt-in test against the real Hydra:
+`DMW_TEST_HYDRA=1 DMW_TEST_MONGO_URL=... uv run --directory server pytest
+tests/api/test_companion_sign_in_live.py`.

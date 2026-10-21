@@ -13,6 +13,12 @@ it; the API checks permissions before calling them.
 
 from dmw.accounts.adapters.recording_email_sender import RecordingEmailSender
 from dmw.accounts.adapters.system_clock import SystemClock
+from dmw.accounts.domain.companion_links import (
+    CompanionActorAlias,
+    CompanionActorLink,
+    CompanionAppId,
+    CompanionLinkState,
+)
 from dmw.accounts.domain.connectors import (
     ConnectorDevice,
     ConnectorDeviceState,
@@ -81,7 +87,13 @@ from dmw.accounts.domain.users import AccountRole, AccountState, MessageLocale, 
 from dmw.accounts.domain.values import DisplayName, EmailAddress, ItemKindName, ProjectName
 from dmw.accounts.email.messages import EmailTemplate, RenderedEmail
 from dmw.accounts.persistence.permission_events import AccountPermissionEvent
-from dmw.accounts.ports import Clock, EmailSender
+from dmw.accounts.ports import Clock, EmailSender, OidcEngine
+from dmw.accounts.service.companion_identity import (
+    CompanionApp,
+    CompanionIdentityService,
+    ResolvedCompanionActor,
+)
+from dmw.accounts.service.companion_login import CompanionLoginService
 from dmw.accounts.service.connector_authentication import (
     AuthenticatedConnector,
     ConnectorAuthenticationService,
@@ -93,6 +105,7 @@ from dmw.accounts.service.connector_pairing import (
     DevicePollResult,
     StartedDeviceAuthorization,
 )
+from dmw.accounts.service.email_links import SIGN_IN_PAGE
 from dmw.accounts.service.invitations import AcceptedInvitation, IssuedInvitation
 from dmw.accounts.service.module import AccountsModule, build_accounts_module
 from dmw.accounts.service.projects import ProjectOverview
@@ -110,6 +123,7 @@ from dmw.accounts.service.sessions import (
 )
 
 __all__ = [
+    "SIGN_IN_PAGE",
     "AcceptedInvitation",
     "AccountPermissionEvent",
     "AccountRole",
@@ -120,6 +134,13 @@ __all__ = [
     "AuthenticatedSession",
     "ClientAddress",
     "Clock",
+    "CompanionActorAlias",
+    "CompanionActorLink",
+    "CompanionApp",
+    "CompanionAppId",
+    "CompanionIdentityService",
+    "CompanionLinkState",
+    "CompanionLoginService",
     "ConnectorAuthenticationService",
     "ConnectorChallenge",
     "ConnectorDevice",
@@ -155,6 +176,7 @@ __all__ = [
     "MemberPermissions",
     "MembershipGrant",
     "MessageLocale",
+    "OidcEngine",
     "Password",
     "PasswordCredentials",
     "PermissionChange",
@@ -173,6 +195,7 @@ __all__ = [
     "Registration",
     "RegistrationStatus",
     "RenderedEmail",
+    "ResolvedCompanionActor",
     "Resource",
     "ScopedToken",
     "ScopedTokenGrant",

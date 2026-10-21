@@ -43,6 +43,13 @@ class ScopedTokenId(TypedIdentifier):
 
 
 @final
+class CompanionLinkId(TypedIdentifier):
+    """One link between a DMW account and its pseudonymous subject in a companion app."""
+
+    __slots__ = ()
+
+
+@final
 class EmailTokenId(TypedIdentifier):
     """One emailed link: an email verification or a password reset."""
 

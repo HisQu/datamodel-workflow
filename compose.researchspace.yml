@@ -1,5 +1,5 @@
 # M3-6, based on the successful RS trial: official ResearchSpace v4.1.0 with QLever as its only store.
-# Loopback only; tests use fictional fixtures and this fictional token placeholder.
+# Loopback only, except Hydra's public port (see its service); tests use fictional fixtures and secrets.
 name: dmw-rs
 services:
   researchspace:
@@ -17,7 +17,11 @@ services:
       - ./.local/researchspace/data/templates:/runtime-data/data/templates:ro
       - ./.local/researchspace/config/ui.prop:/runtime-data/config/ui.prop:ro
       - ./tools/researchspace-config/stack/default.ttl:/runtime-data/config/repositories/default.ttl:ro
-    depends_on: [qlever-token-proxy]
+      - ./.local/researchspace/config/environment.prop:/runtime-data/config/environment.prop:ro
+      - ./.local/researchspace/config/shiro.ini:/runtime-data/config/shiro.ini:ro
+      - ./.local/researchspace/config/shiro-sso-params.ini:/runtime-data/config/shiro-sso-params.ini:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [qlever-token-proxy, hydra]
   qlever-token-proxy:
     container_name: dmw-rs-qlever-proxy
     image: nginx:1.27-alpine
@@ -34,7 +38,45 @@ services:
     volumes:
       - qlever-data:/data
       - ./tools/researchspace-config/stack/store.py:/opt/dmw/store.py:ro
+  # ADR-0024: Ory Hydra is the OIDC engine; DMW's accounts supply login and consent.
+  # Fictional secrets, local only. The public port listens on every interface because the
+  # issuer name (host.docker.internal) must reach it from the browser and from ResearchSpace.
+  hydra-db:
+    container_name: dmw-rs-hydra-db
+    image: postgres@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24  # 17-alpine
+    mem_limit: 256m
+    environment: {POSTGRES_USER: hydra, POSTGRES_PASSWORD: fictional-hydra-db, POSTGRES_DB: hydra}
+    command: [postgres, -c, shared_buffers=16MB, -c, max_connections=20]
+    volumes: [hydra-db-data:/var/lib/postgresql/data]
+    healthcheck: {test: [CMD-SHELL, pg_isready -U hydra], interval: 2s, retries: 30}
+  hydra-migrate:
+    container_name: dmw-rs-hydra-migrate
+    image: &hydra oryd/hydra@sha256:b94007e19a1f7f78157e7f4ea340da8a55b5f104a0f1198755c256f38ef32b4b  # v2.3.0
+    command: [migrate, sql, up, -e, --yes]
+    environment: &hydra-database
+      DSN: postgres://hydra:fictional-hydra-db@hydra-db:5432/hydra?sslmode=disable
+    depends_on: {hydra-db: {condition: service_healthy}}
+    restart: "no"
+  hydra:
+    container_name: dmw-rs-hydra
+    image: *hydra
+    command: [serve, all, --dev]
+    mem_limit: 256m
+    ports: ["0.0.0.0:10218:4444", "127.0.0.1:10219:4445"]
+    environment:
+      <<: *hydra-database
+      URLS_SELF_ISSUER: http://host.docker.internal:10218
+      URLS_LOGIN: ${DMW_ORIGIN:-http://localhost:8086}/api/accounts/companion/login
+      URLS_CONSENT: ${DMW_ORIGIN:-http://localhost:8086}/api/accounts/companion/consent
+      URLS_LOGOUT: ${DMW_ORIGIN:-http://localhost:8086}/api/accounts/companion/logout
+      SECRETS_SYSTEM: fictional-hydra-system-secret-0123456789
+      TTL_ACCESS_TOKEN: 5m
+      TTL_ID_TOKEN: 5m
+      TTL_LOGIN_CONSENT_REQUEST: 10m
+    depends_on: {hydra-migrate: {condition: service_completed_successfully}}
 volumes:
+  hydra-db-data:
+    name: dmw-rs-hydra-db-data
   rs-runtime-q:
     name: dmw-rs-runtime-data
   qlever-data:

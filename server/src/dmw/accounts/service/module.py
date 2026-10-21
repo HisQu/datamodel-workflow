@@ -9,13 +9,17 @@ from typing import TYPE_CHECKING
 
 from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
 from dmw.accounts.adapters.ed25519_signatures import Ed25519SignatureVerifier
+from dmw.accounts.adapters.hydra_engine import HydraEngine
 from dmw.accounts.adapters.recording_email_sender import RecordingEmailSender
 from dmw.accounts.adapters.resend_email_sender import ResendEmailSender
+from dmw.accounts.domain.companion_links import CompanionAppId
 from dmw.accounts.domain.credentials import PasswordPolicy
 from dmw.accounts.domain.permissions import MemberPermissions
 from dmw.accounts.email.outbox import EmailOutbox
 from dmw.accounts.persistence.storage import AccountsStorage
 from dmw.accounts.service.access_control import AccessControl
+from dmw.accounts.service.companion_identity import CompanionApp, CompanionIdentityService
+from dmw.accounts.service.companion_login import CompanionLoginService
 from dmw.accounts.service.connector_authentication import ConnectorAuthenticationService
 from dmw.accounts.service.connector_pairing import ConnectorPairingService, ConnectorPolicy
 from dmw.accounts.service.curators import CuratorService
@@ -38,7 +42,7 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from dmw.accounts.domain.values import ItemKindName
-    from dmw.accounts.ports import Clock, EmailSender
+    from dmw.accounts.ports import Clock, EmailSender, OidcEngine
     from dmw.kernel.config import (
         AccountsSettings,
         ConnectorHubSettings,
@@ -82,6 +86,10 @@ class AccountsModule:
     connector_authentication: ConnectorAuthenticationService
     scoped_tokens: ScopedTokenService
     connector_policy: ConnectorPolicy
+    companion_identity: CompanionIdentityService
+    """Which account each companion app's subject is (ADR-0024). Needs no engine."""
+    companion_login: CompanionLoginService | None
+    """The sign-in bridge's login and consent; None while no engine is configured."""
 
 
 def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
@@ -92,14 +100,16 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     clock: Clock,
     events: EventBus,
     email_sender: EmailSender | None = None,
+    oidc_engine: OidcEngine | None = None,
     curatable_item_kinds: frozenset[ItemKindName],
 ) -> AccountsModule:
     """The module over MongoDB. `connector_hub` holds the pairing and connector
     authentication settings (`[threads.connector_hub]`), which module A enforces; its
     public origin is also where mailed links point. Revoked connectors are announced on
     `events`. `email_sender` replaces the configured adapter (tests).
-    `curatable_item_kinds` are the kinds module B's items have (A never interprets them);
-    a project's creator curates them where `creator_curates` is set."""
+    `oidc_engine` replaces the configured Hydra adapter (tests). `curatable_item_kinds` are
+    the kinds module B's items have (A never interprets them); a project's creator curates
+    them where `creator_curates` is set."""
     storage = AccountsStorage(connection)
     signatures = Ed25519SignatureVerifier()
     connector_policy = ConnectorPolicy(
@@ -162,6 +172,33 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         history=history,
     )
 
+    companion_identity = CompanionIdentityService(
+        storage=storage,
+        access=access,
+        clock=clock,
+        issuer=settings.companion_identity.issuer,
+        apps=tuple(
+            CompanionApp(
+                app_id=CompanionAppId(app.app_id),
+                client_id=app.client_id,
+                scopes=app.scopes,
+                roles=app.roles,
+            )
+            for app in settings.companion_identity.apps
+        ),
+    )
+    engine = oidc_engine or (
+        HydraEngine(settings.companion_identity.engine_admin_url)
+        if settings.companion_identity.engine_admin_url
+        else None
+    )
+    companion_login = (
+        CompanionLoginService(
+            engine=engine, identity=companion_identity, storage=storage, clock=clock
+        )
+        if engine is not None
+        else None
+    )
     preparation = _OneTimePreparation(storage, history)
     connector_pairing = ConnectorPairingService(
         storage=storage,
@@ -202,6 +239,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             outbox=outbox,
             links=links,
             history=history,
+            companion_revoker=companion_login.user_disabled if companion_login else None,
         ),
         projects=ProjectService(
             storage=storage,
@@ -240,6 +278,8 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         ),
         scoped_tokens=ScopedTokenService(storage=storage, clock=clock),
         connector_policy=connector_policy,
+        companion_identity=companion_identity,
+        companion_login=companion_login,
     )
 
 

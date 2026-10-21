@@ -28,6 +28,8 @@ class ResourceKindName(StrEnum):
     CURATOR_ASSIGNMENT = "curator_assignment"
     DEVICE_AUTHORIZATION = "device_authorization"
     CONNECTOR = "connector"
+    COMPANION_APP = "companion_app"
+    COMPANION_LINK = "companion_link"
 
 
 def not_found(kind: ResourceKindName, message: str) -> DmwError:

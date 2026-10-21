@@ -176,6 +176,9 @@ connector-approve-tool: connector-build (_connector "tools approve --server " + 
 # Local ResearchSpace on QLever. Opt-in; never part of check. rs-down deletes trial data.
 rs-up:
     uv run --directory tools/researchspace-config python -m dmw_researchspace.prepare ../../.local/researchspace
+    uv run --directory tools/researchspace-config python -m dmw_researchspace.identity prepare ../../.local/researchspace
+    docker compose -f compose.researchspace.yml up --detach hydra
+    uv run --directory tools/researchspace-config python -m dmw_researchspace.identity register ../../.local/researchspace
     docker compose -f compose.researchspace.yml up --detach
 
 rs-down:

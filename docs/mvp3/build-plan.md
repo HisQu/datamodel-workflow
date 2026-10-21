@@ -375,3 +375,17 @@ is the token's user, so commit text decides nothing).
 **Gate:** in a clean snapshot of HEAD plus these changes: ruff, format, mypy, import-linter and
 `pytest` with a disposable MongoDB (1352 passed, 4 opt-in skips), core boundary, distribution
 and the web check.
+
+## As built: lane R, M3-8 sign-in (2026-10-21)
+
+Built provisionally, awaiting acceptance (who may sign in to a companion app), on the
+accepted ADR-0024. The detail, the departure from pairwise subjects, the findings on
+ResearchSpace 4.1.0 and the memory figures are in
+[accounts.md](../components/accounts.md#as-built-sign-in-for-companion-apps-m3-8-2026-10-21).
+Done: links and pseudonymous subjects in module A, Hydra login/consent/logout bridge,
+disable with recorded and retried revocation, the real login from DMW through Hydra to
+ResearchSpace (one authenticated ResearchSpace session per historian; the principal is the
+pseudonym), no local human credential in ResearchSpace. Open: ResearchSpace answers 401 and
+403 to the signed-in user's REST and SPARQL calls although the profile holds the role and
+its permissions, so the editing interface is not shown to work; the edit-to-account proof
+belongs to M3-7; the five-minute session bound, key rotation and restore are untested.

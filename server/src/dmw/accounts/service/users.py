@@ -14,7 +14,7 @@ from dmw.accounts.service.registration import account_email
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Awaitable, Callable, Iterable
 
     from dmw.accounts.domain.users import User
     from dmw.accounts.email.outbox import EmailOutbox
@@ -28,7 +28,15 @@ if TYPE_CHECKING:
 
 @final
 class UserAdministrationService:
-    __slots__ = ("_access", "_history", "_links", "_outbox", "_sessions", "_users")
+    __slots__ = (
+        "_access",
+        "_companion_revoker",
+        "_history",
+        "_links",
+        "_outbox",
+        "_sessions",
+        "_users",
+    )
 
     def __init__(  # noqa: PLR0913 - collaborators injected by keyword
         self,
@@ -39,7 +47,9 @@ class UserAdministrationService:
         outbox: EmailOutbox,
         links: WebAppLinks,
         history: PermissionHistoryService,
+        companion_revoker: Callable[[UserId], Awaitable[None]] | None = None,
     ) -> None:
+        self._companion_revoker = companion_revoker
         self._history = history
         self._users = users
         self._sessions = sessions
@@ -109,6 +119,9 @@ class UserAdministrationService:
             )
         disabled = await self._apply_to_user_id(principal, user_id, AccountEvent.DISABLE)
         await self._sessions.revoke_all_of(user_id)
+        if self._companion_revoker is not None:
+            # Ends the account's sign-ins to companion apps; a failure is recorded and retried.
+            await self._companion_revoker(user_id)
         return disabled
 
     async def enable(self, principal: Principal, user_id: UserId) -> User:

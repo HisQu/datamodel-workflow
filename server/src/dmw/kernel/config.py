@@ -238,6 +238,42 @@ class MemberPermissionSettings(SettingsSection):
         return None if project_limit == _UNLIMITED else project_limit
 
 
+class CompanionAppSettings(SettingsSection):
+    """One companion application that signs in through DMW (ADR-0024)."""
+
+    app_id: str = Field(pattern=r"^[a-z][a-z0-9_]{0,62}$")
+    client_id: str = Field(min_length=1, max_length=200)
+    """The OIDC client ID registered with the engine; A releases claims to it only."""
+    scopes: tuple[str, ...]
+    """The scopes consent may grant. `openid` is always needed."""
+    roles: tuple[str, ...]
+    """Released as the `roles` claim: what the app's interface lets any DMW account do. They
+    open screens only; DMW decides every save (ADR-0024)."""
+
+
+class CompanionIdentitySettings(SettingsSection):
+    """The outward OIDC bridge: Ory Hydra as the engine, A as login and consent (ADR-0024)."""
+
+    engine_admin_url: str
+    """Hydra's private administration URL. Empty: the bridge is off."""
+    issuer: str
+    """The issuer URL the companion apps see; the exact `iss` of the identity tokens."""
+    revocation_retry_seconds: PositiveInt
+    apps: tuple[CompanionAppSettings, ...]
+
+    @model_validator(mode="after")
+    def _apps_need_the_engine_and_are_unique(self) -> Self:
+        if self.apps and not (self.engine_admin_url and self.issuer):
+            message = "companion apps need engine_admin_url and issuer"
+            raise ValueError(message)
+        ids = [app.app_id for app in self.apps]
+        client_ids = [app.client_id for app in self.apps]
+        if len(set(ids)) != len(ids) or len(set(client_ids)) != len(client_ids):
+            message = "companion apps need unique app_id and client_id values"
+            raise ValueError(message)
+        return self
+
+
 class AccountsSettings(SettingsSection):
     """Accounts and projects (module A)."""
 
@@ -255,6 +291,7 @@ class AccountsSettings(SettingsSection):
     request_throttling: RequestThrottlingSettings
     login_throttling: LoginThrottlingSettings
     member_permissions: MemberPermissionSettings
+    companion_identity: CompanionIdentitySettings
 
     @field_validator("first_administrator_setup_token", mode="after")
     @classmethod

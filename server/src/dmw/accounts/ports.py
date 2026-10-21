@@ -5,9 +5,11 @@ App records go through the kernel's `DocumentCollection` port (see `persistence/
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from datetime import datetime
 
     from dmw.accounts.domain.credentials import Password, PasswordHash
@@ -60,6 +62,62 @@ class EmailSender(Protocol):
     async def send(self, email: RenderedEmail) -> None:
         """Send, or raise `DEPENDENCY_UNAVAILABLE`. Never logs the link or the recipient."""
         ...
+
+
+class OidcEngine(Protocol):
+    """The OIDC engine behind DMW's outward sign-in for companion apps (ADR-0024): it runs
+    the protocol (codes, keys, tokens); module A decides who is let in and what is released.
+    Adapter: Ory Hydra's administration API. Every method raises `DEPENDENCY_UNAVAILABLE`
+    when the engine does not answer and `RESOURCE_NOT_FOUND` for an unknown challenge."""
+
+    async def login_request(self, challenge: str) -> EngineLoginRequest: ...
+
+    async def accept_login(self, challenge: str, *, subject: str) -> str:
+        """Accept; the engine emits `subject` (the app's pseudonym for the account, never the
+        DMW account ID) as `sub`. Nothing is remembered for a later login. Returns the URL
+        to send the browser to."""
+        ...
+
+    async def reject_login(self, challenge: str, *, reason: str) -> str: ...
+
+    async def consent_request(self, challenge: str) -> EngineConsentRequest: ...
+
+    async def accept_consent(
+        self,
+        challenge: str,
+        *,
+        scopes: tuple[str, ...],
+        id_token_claims: Mapping[str, object],
+        access_token_claims: Mapping[str, object],
+    ) -> str:
+        """Grant `scopes`; put the claims into the identity token and the (signed JWT)
+        access token. Returns the redirect URL."""
+        ...
+
+    async def reject_consent(self, challenge: str, *, reason: str) -> str: ...
+
+    async def accept_logout(self, challenge: str) -> str:
+        """Confirm a logout the app started (RP-initiated). Returns the redirect URL."""
+        ...
+
+    async def revoke_subject(self, subject: str) -> None:
+        """End the subject's login sessions, consents and the tokens they issued."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class EngineLoginRequest:
+    challenge: str
+    client_id: str
+    requested_scopes: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class EngineConsentRequest:
+    challenge: str
+    client_id: str
+    subject: str
+    requested_scopes: tuple[str, ...]
 
 
 class SignatureVerifier(Protocol):

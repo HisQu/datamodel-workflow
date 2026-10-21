@@ -122,6 +122,19 @@ project_limit = "unlimited"
 # so they can approve their own changes, as a repository owner merges on GitHub.
 creator_curates = true
 
+# Sign-in for companion applications such as ResearchSpace (ADR-0024). Ory Hydra is the
+# OIDC engine; DMW's accounts supply login and consent. engine_admin_url is Hydra's private
+# administration URL and stays unreachable from browsers; empty turns the bridge off.
+# issuer is the URL the companion apps see. Each [[...apps]] entry names one app and its
+# registered client. Hydra has to be set up with the same client ID (a public-type client, whose
+# login subject DMW chooses: the app's pseudonym for the account).
+[accounts.companion_identity]
+engine_admin_url = ""
+issuer = ""
+# A failed revocation of an engine session (after a disable) is tried again this often.
+revocation_retry_seconds = 60
+apps = []
+
 # Project content (module B). See docs/components/content.md.
 [content]
 # One bare Git repository per corpus, and per project's content, as <collection id>.git.

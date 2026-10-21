@@ -14,6 +14,7 @@ import LanguageThemeControls from "../../ui/controls/LanguageThemeControls";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../../ui/styles/formStyles";
 import AuthPageSwitcher from "./AuthPageSwitcher";
+import { companionLoginPathOf } from "./companionLogin";
 
 function returnPathOf(state: unknown): string {
   const returnTo = (state as Partial<ReturnAfterSignIn> | null)?.returnTo;
@@ -33,6 +34,7 @@ export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const returnPath = returnPathOf(location.state);
+  const companionLoginPath = companionLoginPathOf(location.search);
   const submitting = submission.status === "submitting";
   const loadSetupOpen = useCallback((signal: AbortSignal) => readFirstAdministratorSetupOpen(signal), []);
   const { state: setupOpen } = useLoad(loadSetupOpen);
@@ -40,10 +42,14 @@ export default function LoginForm() {
   const { state: registration } = useLoad(loadRegistration);
 
   useEffect(() => {
-    if (session.status === "signedIn") {
-      void navigate(returnPath, { replace: true });
+    if (session.status !== "signedIn") return;
+    if (companionLoginPath !== null) {
+      // The sign-in bridge for a companion app (ADR-0024): the server finishes the OIDC request.
+      window.location.assign(companionLoginPath);
+      return;
     }
-  }, [navigate, returnPath, session.status]);
+    void navigate(returnPath, { replace: true });
+  }, [companionLoginPath, navigate, returnPath, session.status]);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
