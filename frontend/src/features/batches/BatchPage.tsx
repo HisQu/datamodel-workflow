@@ -17,10 +17,13 @@ import {
 } from "../../api/threads/batchesApi";
 import { appPaths } from "../../app/appPaths";
 import ErrorNotice from "../../errors/ErrorNotice";
+import ItemReferenceName from "../items/ItemReferenceName";
+import { shortVersion } from "../items/itemReferences";
 import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
+import CopyReference from "../../ui/content/CopyReference";
 import LoadingIndicator from "../../ui/feedback/LoadingIndicator";
 import ProgressBar from "../../ui/feedback/ProgressBar";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
@@ -85,10 +88,14 @@ function BatchView({ batch, onChanged }: { batch: Batch; onChanged: () => void }
           {" · "}
           {batch.connectorOnline ? t("batches.connectorOnline") : t("batches.connectorOffline")}
         </p>
-        <p className="app-text-muted text-xs">
-          <Link to={appPaths.workflow(batch.workflow)} className="app-link underline">{t("batches.workflow")}</Link>
+        <p className="app-text-muted flex flex-wrap items-center gap-x-1 text-xs">
+          {t("batches.workflow")}:{" "}
+          <Link to={appPaths.workflow(batch.workflow)} className="app-link underline">
+            <ItemReferenceName reference={batch.workflow} link={false} />
+          </Link>
           {" · "}
-          <span className="font-mono">{batch.corpusVersion}</span>
+          {t("batches.corpusVersion")}: <span className="font-mono">@{shortVersion(batch.corpusVersion)}</span>
+          <CopyReference value={batch.corpusVersion} />
         </p>
       </header>
       <section className="app-card space-y-2 p-4">

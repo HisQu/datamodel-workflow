@@ -25,6 +25,7 @@
     "resume": "Fortsetzen",
     "start": "Starten"
   },
+  "corpusVersion": "Korpusversion",
   "costSoFar": "Bisher verbraucht",
   "eta": "Restzeit",
   "filter": "Einträge zeigen",

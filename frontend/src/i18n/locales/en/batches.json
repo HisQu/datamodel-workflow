@@ -25,6 +25,7 @@
     "resume": "Resume",
     "start": "Start"
   },
+  "corpusVersion": "Corpus version",
   "costSoFar": "Used so far",
   "eta": "Time left",
   "filter": "Show items",

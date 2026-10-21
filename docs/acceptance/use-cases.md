@@ -139,6 +139,10 @@ the header reads `Workflow · 01a15d1f-ca06-…@1e017184…`, which is the batch
 `corpus_version`; its `workflow` is `01a15d78-24fd-…@4fee7df4…`. Expected: the Workflow's
 name, linked, and the corpus version labelled as such.
 
+**Status: fixed** (h24, 2026-10-21). The header reads "Workflow: <name> @<version>"
+(linked) and "Corpus version: @<version>" with a button that copies the full reference.
+Not walked live (no batch on the fix's stack); eslint and the type check pass.
+
 ### F-5
 
 **Creating a dataset version reports an error although it worked (medium).**
