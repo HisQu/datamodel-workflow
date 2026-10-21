@@ -193,7 +193,7 @@ nrese-down:
     docker volume rm dmw-exchange_nrese-data
 
 # Run every test and check, as CI does.
-check: check-core-boundary check-server check-web check-connector check-tools
+check: check-core-boundary check-distribution check-server check-web check-connector check-tools
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2 and refuses to skip the MongoDB tests.
 # Verify before a commit (.claude/skills/verify/SKILL.md): every check against a disposable test MongoDB, then one live Claude Code and one live Codex turn.
@@ -219,6 +219,14 @@ check-ci:
 # Fail if the server, connector or web app name a feature-specific library or model (scripts/core_boundary.toml).
 check-core-boundary:
     python scripts/check_core_boundary.py
+
+# Check that the source release contains platform code and loadable library data only.
+check-distribution:
+    python scripts/package_platform.py --check
+
+# Build the platform source zip without project packages (docs/distribution.md).
+package-platform output=".local/dmw/platform.zip":
+    python scripts/package_platform.py --output "{{output}}"
 
 # Lint, format check, types, import rules and tests of the server.
 check-server:
