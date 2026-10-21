@@ -80,9 +80,10 @@ async def run_checks_at(
         else {}
     )
 
-    def build_requests() -> tuple[CheckRequest, CheckRequest | None]:
+    def build_requests() -> tuple[CheckRequest, CheckRequest | None, tuple[str, ...]]:
         store = context.open_store(collection_id)
         libraries = library_closure(context, version)
+        pins = tuple(str(library.version) for library in libraries)
         model_request = check_request_for(
             store,
             commit,
@@ -92,12 +93,12 @@ async def run_checks_at(
             ),
         )
         if change is None or not wants_process_checks:
-            return model_request, None
+            return model_request, None, pins
         checks = checks_for(store, commit, CheckedGraph.PROCESS) + _library_checks(
             context, libraries, CheckedGraph.PROCESS
         )
         if not checks:
-            return model_request, None
+            return model_request, None, pins
         touched_ids = {item.item_id for item in change.touched}
         touched_versions = [
             VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob)
@@ -106,12 +107,15 @@ async def run_checks_at(
         ]
         graph = process_graph_at(context, version, change.project_id, curators)
         context_graph = change_context(touched_versions, version, context.instance_iris)
-        return model_request, process_check_request(checks, graph, context_graph)
+        return model_request, process_check_request(checks, graph, context_graph), pins
 
-    model_request, process_request = await in_worker_thread(build_requests)
-    report = await context.check_engine.run_checks(model_request)
+    model_request, process_request, pins = await in_worker_thread(build_requests)
+    scope = (str(version), str(change.base) if change is not None else "no-change", *pins)
+    report = await context.check_results.run(context.check_engine, model_request, scope=scope)
     process_report = (
-        await context.check_engine.run_checks(process_request)
+        await context.check_results.run(
+            context.check_engine, process_request, scope=(*scope, "process")
+        )
         if process_request is not None
         else None
     )
