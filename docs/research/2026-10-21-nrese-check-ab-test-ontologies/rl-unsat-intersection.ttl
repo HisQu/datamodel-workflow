@@ -1,0 +1,12 @@
+# rl-unsat-intersection: A class equivalent to the intersection of two disjoint classes (scm-int).
+# Expected, OWL 2 RL: consistent; unsatisfiable classes: :C
+# Expected, OWL 2 DL: consistent; unsatisfiable classes: :C
+# Fictional test case from DMW's check A/B harness (tools/nrese-check-ab/dmw_check_ab/fixtures.py).
+
+@prefix : <http://example.invalid/ab#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+:A a owl:Class . :B a owl:Class . :A owl:disjointWith :B .
+:C a owl:Class ; owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :A :B ) ] .
