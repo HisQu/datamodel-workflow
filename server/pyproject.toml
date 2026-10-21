@@ -268,7 +268,11 @@ type = "forbidden"
 source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
 forbidden_modules = ["cryptography"]
 allow_indirect_imports = true
-ignore_imports = ["dmw.accounts.adapters.ed25519_signatures -> cryptography"]
+ignore_imports = [
+    "dmw.accounts.adapters.ed25519_signatures -> cryptography",
+    "dmw.threads.server_host.vault -> cryptography",
+    "dmw.threads.server_host.device_keys -> cryptography",
+]
 
 [[tool.importlinter.contracts]]
 id = "sqlite-behind-corpus-search"

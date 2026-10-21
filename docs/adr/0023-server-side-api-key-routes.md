@@ -110,7 +110,8 @@ A3, B2, C3 (AES-GCM), D3.
   (`maximum_tool_rounds + 1`) with a conditional update, so two turns cannot both take
   the last budget. After the turn it settles the reported calls and tokens. Unknown token
   counts are charged at a configured estimate, never 0. A refused turn is rejected before
-  any provider contact, with `server_key_not_granted` or `server_budget_exhausted`.
+  any provider contact: `permission_denied` with the refusal reason (such as
+  `grant_inactive`), or `rate_limited` with reason `server_budget_exhausted`.
 - **Who pays.** The host's grant pays for every turn of the Thread, as a host's own
   subscription does today.
 

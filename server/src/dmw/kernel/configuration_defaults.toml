@@ -399,6 +399,24 @@ grace_days = 30
 proposal_expiry_days = 14
 retention_days = 30
 
+# Server keys: model turns on administrator-held API keys (ADR-0023, provider-routes.md).
+# Off until key_encryption_key_file and gta_command are set.
+[threads.server_keys]
+key_encryption_key_file = ""
+previous_key_encryption_key_files = []
+gta_command = []
+gta_cache_directory = ""
+mcp_url = ""
+idle_stop_seconds = 600
+request_timeout_seconds = 60
+unknown_usage_tokens_per_call = 4000
+maximum_concurrent_turns = 4
+
+[threads.server_keys.trial]
+days = 14
+calls = 100
+tokens = 300000
+
 # The connector hub and connector pairing. See docs/components/connector-protocol.md.
 [threads.connector_hub]
 # The server's origin as connectors reach it: scheme, host and port, lowercase, no

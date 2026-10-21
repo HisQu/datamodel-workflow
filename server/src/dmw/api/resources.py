@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.data import KnowledgeData
     from dmw.kernel.persistence.ports import DatabaseConnection
-    from dmw.threads import ThreadsModule
+    from dmw.threads import ServerKeys, ThreadsModule
 
 APPLICATION_RESOURCES_STATE_KEY: Final = "application_resources"
 
@@ -32,6 +32,8 @@ class ApplicationResources:
     threads: ThreadsModule
     knowledge: KnowledgeData
     session_tokens: AccountsSessionTokens
+    server_keys: ServerKeys | None = None
+    """Server keys and server hosts (ADR-0023); `None` where the application has none."""
 
 
 def application_resources(request: Request) -> ApplicationResources:

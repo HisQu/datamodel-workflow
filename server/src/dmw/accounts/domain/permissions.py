@@ -44,6 +44,9 @@ class Action(StrEnum):
     MANAGE_CURATORS = "manage_curators"
     REVIEW_CHANGE = "review_change"
     """Merge, send back or scrap a change to an item (FR-VERSION-3)."""
+    MANAGE_SERVER_KEYS = "manage_server_keys"
+    """Add and revoke server keys; grant, change, suspend and revoke key use (ADR-0023,
+    built provisionally). Account administrators only."""
 
 
 class ResourceKind(StrEnum):
@@ -117,6 +120,7 @@ ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
         Action.MANAGE_MEMBERS: ResourceKind.PROJECT,
         Action.MANAGE_CURATORS: ResourceKind.PROJECT,
         Action.REVIEW_CHANGE: ResourceKind.ITEM,
+        Action.MANAGE_SERVER_KEYS: ResourceKind.INSTALLATION,
     }
 )
 

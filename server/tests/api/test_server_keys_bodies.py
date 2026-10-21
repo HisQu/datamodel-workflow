@@ -1,0 +1,33 @@
+"""No response of the server keys API can carry a key (provider-routes.md PR-3)."""
+
+from __future__ import annotations
+
+import json
+
+from dmw.api.routes.server_keys.bodies import (
+    GrantBody,
+    ServerKeyBody,
+    ServerKeyRequestBody,
+    ServerKeysOverviewBody,
+)
+
+SECRET_FIELDS = ("api_key", "sealed", "ciphertext", "nonce", "device_key", "private")
+
+
+def test_response_bodies_have_no_field_that_could_hold_a_key() -> None:
+    for body in (ServerKeysOverviewBody, ServerKeyBody, GrantBody):
+        schema = json.dumps(body.model_json_schema(mode="serialization"))
+        assert not [field for field in SECRET_FIELDS if f'"{field}"' in schema], body.__name__
+
+
+def test_the_key_is_write_only_and_never_echoed() -> None:
+    request = ServerKeyRequestBody.model_validate(
+        {
+            "route_id": "fictional-route",
+            "api": "openai",
+            "trial_allowed": False,
+            "api_key": "sk-fictional-key-0000",
+        }
+    )
+    assert "sk-fictional" not in repr(request)
+    assert "sk-fictional" not in request.model_dump_json()

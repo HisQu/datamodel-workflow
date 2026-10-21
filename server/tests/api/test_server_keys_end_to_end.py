@@ -1,0 +1,437 @@
+"""Server keys end to end (ADR-0023, built provisionally): an administrator adds a key and
+grants its use; the user's "DMW server" host runs a Thread's turn through the real GTA
+(`completion.tool_loop`) against a fictional provider and DMW's MCP endpoint; a budget
+stops the next turn; and a canary key never shows up anywhere it must not.
+
+Needs a GTA with contract 1.2.0: set `DMW_TEST_GTA_COMMAND` to its `gta` executable.
+The server runs under uvicorn on a free local port, so GTA can reach its MCP endpoint.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import logging
+import os
+import secrets
+import socket
+import threading
+import time
+import urllib.parse
+from typing import TYPE_CHECKING, Final, override
+
+import httpx2
+import pymongo
+import pytest
+import uvicorn
+
+from dmw.api.application import create_app
+from dmw.api.mcp import endpoint as mcp_endpoint
+from dmw.threads.server_host.gta_client import GtaGateway
+from dmw.threads.server_host.host import InProcessSocket
+from tests.api.fake_provider import ANSWER, FakeProvider
+from tests.api.threads_setup import EMAIL, SERVER_ORIGIN, build_api_world
+from tests.conftest import TEST_MONGO_URL
+from tests.content.mongo_support import (
+    THREADS_TEST_DATABASE_PREFIX,
+    drop_test_database,
+    mongo_test_settings,
+)
+from tests.support import at, each
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
+    from pydantic import JsonValue
+    from pymongo.database import Database
+    from starlette.requests import Request
+    from starlette.responses import Response
+
+    from dmw.kernel.config import DmwSettings
+    from dmw.threads.server_host.gta_client import _Running
+
+pytestmark = pytest.mark.mongo_integration
+
+GTA_COMMAND: Final = os.environ.get("DMW_TEST_GTA_COMMAND", "")
+"""Read at import, before the test environment clears every DMW_ variable."""
+CANARY: Final = f"sk-dmwcanary-{secrets.token_hex(12)}"
+ROUTE: Final = "fictional-route"
+MAXIMUM_TOOL_ROUNDS: Final = 3
+
+
+class Capture:
+    """Everything the canary must stay out of, as text."""
+
+    def __init__(self) -> None:
+        self.texts: list[str] = []
+        self.lock = threading.Lock()
+
+    def add(self, text: str) -> None:
+        with self.lock:
+            self.texts.append(text)
+
+    def leaks(self) -> list[str]:
+        forms = {
+            CANARY,
+            base64.b64encode(CANARY.encode()).decode(),
+            base64.urlsafe_b64encode(CANARY.encode()).decode().rstrip("="),
+            CANARY.encode().hex(),
+            urllib.parse.quote(CANARY),
+            *(CANARY[start : start + 12] for start in range(len(CANARY) - 11)),
+        }
+        with self.lock:
+            joined = "\n".join(self.texts)
+        return sorted(form for form in forms if form in joined)
+
+
+class _LogCapture(logging.Handler):
+    def __init__(self, capture: Capture) -> None:
+        super().__init__(level=logging.DEBUG)
+        self.capture = capture
+
+    @override
+    def emit(self, record: logging.LogRecord) -> None:
+        self.capture.add(f"{record.getMessage()} {record.__dict__!r} {record.exc_text or ''}")
+
+
+def _free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+def _settings(tmp_path: Path, port: int) -> DmwSettings:
+    kek = tmp_path / "server-kek"
+    kek.write_text(base64.b64encode(os.urandom(32)).decode(), encoding="utf-8")
+    # The fictional provider lists no context window; the operator asserts it, as for any
+    # API route (CAP-1).
+    overrides = tmp_path / "capability-overrides.toml"
+    overrides.write_text(
+        "\n".join(
+            f"""
+            [[overrides]]
+            route_kind = "api_key"
+            route_match = "127.0.0.1:*"
+            model_match = "fictional-*"
+            key = "{key}"
+            value = {value}
+            note = "The fictional provider's models."
+            """
+            for key, value in (("text", "true"), ("context_tokens", "128000"))
+        ),
+        encoding="utf-8",
+    )
+    return mongo_test_settings(
+        tmp_path,
+        database_prefix=THREADS_TEST_DATABASE_PREFIX,
+        extra_configuration=f"""
+        [threads]
+        default_maximum_tool_rounds = {MAXIMUM_TOOL_ROUNDS}
+        capability_overrides_file = {json.dumps(overrides.as_posix())}
+        [threads.connector_hub]
+        public_origin = "{SERVER_ORIGIN}"
+        [threads.server_keys]
+        key_encryption_key_file = {json.dumps(kek.as_posix())}
+        gta_command = [{json.dumps(GTA_COMMAND)}]
+        gta_cache_directory = {json.dumps((tmp_path / "gta-cache").as_posix())}
+        mcp_url = "http://127.0.0.1:{port}/api/mcp"
+        idle_stop_seconds = 30
+        """,
+    )
+
+
+@pytest.fixture
+def capture(monkeypatch: pytest.MonkeyPatch) -> Iterator[Capture]:
+    """Records logs, hub frames both ways, GTA's output and MCP traffic."""
+    captured = Capture()
+    handler = _LogCapture(captured)
+    root = logging.getLogger()
+    root.addHandler(handler)
+    previous_level = root.level
+    root.setLevel(logging.INFO)
+
+    original_send, original_deliver = InProcessSocket.send, InProcessSocket.deliver
+    original_dispatch = GtaGateway._dispatch  # noqa: SLF001 - recording GTA's replies
+    original_post = mcp_endpoint._handle_post  # noqa: SLF001 - recording MCP traffic
+
+    async def send(self: InProcessSocket, text: str) -> None:
+        captured.add(text)
+        await original_send(self, text)
+
+    def deliver(self: InProcessSocket, text: str) -> None:
+        captured.add(text)
+        original_deliver(self, text)
+
+    def dispatch(running: _Running, message: dict[str, JsonValue]) -> None:
+        captured.add(json.dumps(message))
+        original_dispatch(running, message)
+
+    async def handle_post(request: Request) -> Response:
+        captured.add((await request.body()).decode())
+        response = await original_post(request)
+        captured.add(bytes(response.body).decode())
+        return response
+
+    monkeypatch.setattr(InProcessSocket, "send", send)
+    monkeypatch.setattr(InProcessSocket, "deliver", deliver)
+    monkeypatch.setattr(GtaGateway, "_dispatch", staticmethod(dispatch))
+    monkeypatch.setattr(mcp_endpoint, "_handle_post", handle_post)
+    yield captured
+    root.removeHandler(handler)
+    root.setLevel(previous_level)
+
+
+@pytest.fixture
+def live(tmp_path: Path, capture: Capture) -> Iterator[tuple[httpx2.Client, DmwSettings]]:
+    if not GTA_COMMAND:
+        pytest.skip("DMW_TEST_GTA_COMMAND names no GTA with contract 1.2.0")
+    port = _free_port()
+    settings = _settings(tmp_path, port)
+    server = uvicorn.Server(
+        uvicorn.Config(create_app(settings), host="127.0.0.1", port=port, log_level="warning")
+    )
+    runner = threading.Thread(target=server.run, daemon=True)
+    runner.start()
+    deadline = time.monotonic() + 30
+    while not server.started and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert server.started
+
+    def record(response: httpx2.Response) -> None:
+        response.read()
+        capture.add(response.text)
+
+    try:
+        with httpx2.Client(
+            base_url=f"http://127.0.0.1:{port}", timeout=60, event_hooks={"response": [record]}
+        ) as client:
+            yield client, settings
+    finally:
+        server.should_exit = True
+        runner.join(30)
+        drop_test_database(settings)
+
+
+def _ok(response: httpx2.Response, status: int = 200) -> dict[str, JsonValue]:
+    assert response.status_code == status, response.text
+    body = response.json()
+    assert isinstance(body, dict)
+    return body
+
+
+def _until(
+    check: Callable[[], object],
+    *,
+    within: float = 60,
+    describe: Callable[[], object] | None = None,
+) -> object:
+    deadline = time.monotonic() + within
+    while time.monotonic() < deadline:
+        found = check()
+        if found:
+            return found
+        time.sleep(0.2)
+    pytest.fail(f"timed out: {describe() if describe is not None else ''}")
+
+
+def _finished(client: httpx2.Client, headers: dict[str, str], thread_id: str) -> list[object]:
+    page = _ok(client.get(f"/api/threads/{thread_id}/entries", headers=headers))
+    return [
+        at(entry, "payload")
+        for entry in each(page, "entries")
+        if at(entry, "payload", "kind") == "turn_finished"
+    ]
+
+
+def _start_thread(
+    world_body: dict[str, JsonValue],
+    client: httpx2.Client,
+    headers: dict[str, str],
+    project_id: str,
+    model: str,
+) -> str:
+    settings = at(world_body, "settings")
+    assert isinstance(settings, dict)
+    started = _ok(
+        client.post(
+            f"/api/projects/{project_id}/threads",
+            json={
+                "title": f"Fictional Thread on {model}",
+                "workflow": world_body["workflow"],
+                "bindings": world_body["bindings"],
+                "settings": {
+                    **settings,
+                    "route": {"kind": "api_key", "route_id": ROUTE, "model_id": model},
+                    "permission_profile": "server_dmw_tools",
+                },
+                "client_request_id": f"server-key-{model}",
+            },
+            headers=headers,
+        ),
+        201,
+    )
+    return str(started["thread_id"])
+
+
+def _attach(client: httpx2.Client, headers: dict[str, str], thread_id: str, host: str) -> None:
+    _ok(
+        client.post(
+            f"/api/threads/{thread_id}/attach", json={"connector_id": host}, headers=headers
+        )
+    )
+
+
+def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # noqa: PLR0915
+    live: tuple[httpx2.Client, DmwSettings], capture: Capture
+) -> None:
+    client, settings = live
+    with FakeProvider() as provider:
+        # The client makes the same calls as the TestClient the builder expects.
+        world = build_api_world(client)  # type: ignore[arg-type]
+        headers = world.headers
+        administrator = next(
+            user
+            for user in each(client.get("/api/accounts/users", headers=headers).json())
+            if at(user, "email") == EMAIL
+        )
+
+        key = _ok(
+            client.post(
+                "/api/server-keys/keys",
+                json={
+                    "route_id": ROUTE,
+                    "api": "openai_compatible",
+                    "base_url": provider.base_url,
+                    "trial_allowed": False,
+                    "api_key": CANARY,
+                },
+                headers=headers,
+            ),
+            201,
+        )
+        assert key["hint"] == CANARY[-4:]
+        assert key["models"] == ["fictional-leaky", "fictional-model"]
+        grant = _ok(
+            client.post(
+                "/api/server-keys/grants",
+                json={
+                    "user_id": at(administrator, "id"),
+                    "kind": "standard",
+                    "routes": None,
+                    "budget_calls": 100,
+                    "budget_tokens": None,
+                    "expires_at": None,
+                },
+                headers=headers,
+            ),
+            201,
+        )
+        host_id = str(grant["connector_id"])
+
+        def server_host() -> object:
+            for connector in each(client.get("/api/connectors", headers=headers).json()):
+                report = at(connector, "status", "report")
+                if (
+                    at(connector, "connector_id") == host_id
+                    and at(connector, "status", "online") is True
+                    and isinstance(report, dict)
+                    and each(report, "api_routes")
+                ):
+                    return connector
+            return None
+
+        assert at(_until(server_host), "device", "label") == "DMW server"
+
+        # A turn with one DMW tool call, through GTA, against the fictional provider.
+        thread_id = _start_thread(
+            world.thread_body, client, headers, world.project_id, "fictional-model"
+        )
+        _attach(client, headers, thread_id, host_id)
+        result = at(
+            _until(
+                lambda: _finished(client, headers, thread_id),
+                describe=lambda: (
+                    client.get(f"/api/threads/{thread_id}/entries", headers=headers).text
+                ),
+            ),
+            0,
+        )
+        assert at(result, "outcome") == "completed", at(result, "problem")
+        assert at(result, "agent_messages") == [ANSWER]
+        assert len(each(result, "usage", "records")) == 2
+        assert at(result, "usage", "total", "input_tokens") == 22
+        assert at(result, "provider_contact") == "confirmed"
+        assert set(provider.authorizations) == {f"Bearer {CANARY}"}
+
+        # A provider that echoes the key in its error: the turn fails, the key stays out.
+        leaky = _start_thread(
+            world.thread_body, client, headers, world.project_id, "fictional-leaky"
+        )
+        _attach(client, headers, leaky, host_id)
+        failed = _until(lambda: _finished(client, headers, leaky))
+        assert at(failed, 0, "outcome") == "failed"
+
+        # A budget with fewer calls left than a turn may make stops the next turn.
+        listed = _ok(client.get("/api/server-keys", headers=headers))
+        current = next(
+            item for item in each(listed, "grants") if at(item, "grant_id") == grant["grant_id"]
+        )
+        used = at(current, "usage", "used_calls")
+        assert isinstance(used, int)
+        assert used >= 2
+        _ok(
+            client.put(
+                f"/api/server-keys/grants/{grant['grant_id']}",
+                json={
+                    "routes": None,
+                    "budget_calls": used + MAXIMUM_TOOL_ROUNDS,
+                    "budget_tokens": None,
+                    "expires_at": None,
+                },
+                headers=headers,
+            )
+        )
+        _ok(
+            client.post(
+                f"/api/threads/{thread_id}/messages",
+                json={"text": "@agent once more, please", "client_message_id": "again"},
+                headers=headers,
+            ),
+            201,
+        )
+
+        def second_result() -> object:
+            found = _finished(client, headers, thread_id)
+            return found[1] if len(found) > 1 else None
+
+        refusal = _until(second_result)
+        assert at(refusal, "outcome") == "failed"
+        assert at(refusal, "provider_contact") == "none"
+        assert at(refusal, "problem", "code") == "rate_limited"
+        assert at(refusal, "problem", "details", "reason") == "server_budget_exhausted"
+
+        # Revoking the grant takes the host offline and revokes its connector.
+        _ok(client.post(f"/api/server-keys/grants/{grant['grant_id']}/revoke", headers=headers))
+        _until(lambda: server_host() is None)
+
+    mongo: pymongo.MongoClient[dict[str, object]]
+    with pymongo.MongoClient(TEST_MONGO_URL) as mongo:
+        database: Database[dict[str, object]] = mongo[settings.mongo.database_name]
+        for name in database.list_collection_names():
+            for document in database[name].find():
+                # Ciphertext is the one place the key may be, sealed.
+                document.pop("sealed", None)
+                document.pop("device_key", None)
+                capture.add(json.dumps(document, default=str))
+    seen = "\n".join(capture.texts)
+    for observed in (
+        '"tools/call"',
+        '"turn.start"',
+        '"turn.finished"',
+        '"completion.tool_result"',
+        "server_budget_exhausted",
+        CANARY[-4:],
+    ):
+        assert observed in seen, observed
+    assert capture.leaks() == []

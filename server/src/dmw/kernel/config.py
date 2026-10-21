@@ -518,6 +518,37 @@ class SecretPatternSetting(SettingsSection):
     pattern: str = Field(min_length=1, max_length=500)
 
 
+class TrialGrantSettings(SettingsSection):
+    """The defaults of a trial grant (provider-routes.md PR-4)."""
+
+    days: PositiveInt
+    calls: PositiveInt
+    tokens: PositiveInt
+
+
+class ServerKeysSettings(SettingsSection):
+    """Server keys and server hosts (ADR-0023, provider-routes.md, Configuration)."""
+
+    key_encryption_key_file: str
+    """The active key-encryption key: 32 random bytes, base64, in a file outside MongoDB.
+    Empty: server keys are off."""
+    previous_key_encryption_key_files: tuple[str, ...]
+    """Older key-encryption keys that still open what they sealed."""
+    gta_command: tuple[str, ...]
+    """The command that runs the pinned GTA; `serve --stdio` is appended. Empty: off."""
+    gta_cache_directory: str
+    """GTA's capability cache; empty: a folder in the system's temporary directory."""
+    mcp_url: str = Field(pattern=r"^$|^https?://\S+$")
+    """The MCP endpoint as GTA reaches it, such as `http://127.0.0.1:8000/api/mcp`. Empty:
+    the URL a turn carries (public_origin + path)."""
+    idle_stop_seconds: PositiveInt
+    request_timeout_seconds: PositiveInt
+    unknown_usage_tokens_per_call: PositiveInt
+    """Tokens charged for a provider call whose counts are unknown; never 0."""
+    maximum_concurrent_turns: PositiveInt
+    trial: TrialGrantSettings
+
+
 AnsweringPolicyName = Literal["addressed_or_step_due", "every_message"]
 FRAME_HEADROOM_BYTES: Final = 64 * 1024
 """A frame holds a turn's input plus everything else in `turn.start` (connector-protocol.md)."""
@@ -550,6 +581,7 @@ class ThreadsSettings(SettingsSection):
     mcp_endpoint: McpEndpointSettings
     live_updates: LiveUpdatesSettings
     batches: BatchRunSettings
+    server_keys: ServerKeysSettings
     memories: MemorySettings
 
     @model_validator(mode="after")

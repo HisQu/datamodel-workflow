@@ -124,6 +124,19 @@ from dmw.threads.ports import (
     ToolUploadTokens,
 )
 from dmw.threads.preparation.catalogue import DMW_TOOLS, ThreadsStepCatalogue
+from dmw.threads.server_host import (
+    ApiKind,
+    GrantEvent,
+    GrantKind,
+    GrantState,
+    GrantTermsRequest,
+    KeyState,
+    ServerHostAccounts,
+    ServerKeys,
+    StoredGrant,
+    StoredServerKey,
+)
+from dmw.threads.server_host import Budget as GrantBudget
 from dmw.threads.service.imports import RecordingProvenance, ThreadImportRequest, ThreadImports
 from dmw.threads.service.offers import OpenHostOffer
 from dmw.threads.service.presence import ConnectorPresence, OnlineConnector
@@ -152,6 +165,7 @@ __all__ = [
     "AnnotationSet",
     "AnsweringPolicy",
     "ApiKeyRoute",
+    "ApiKind",
     "AuthenticatedConnectorIdentity",
     "BatchItemRecord",
     "BatchItemState",
@@ -176,11 +190,17 @@ __all__ = [
     "ConnectorSocket",
     "ConnectorStatus",
     "EntryMention",
+    "GrantBudget",
+    "GrantEvent",
+    "GrantKind",
+    "GrantState",
+    "GrantTermsRequest",
     "HostOfferState",
     "HumanStepHandling",
     "ImportedExample",
     "IssuedSessionToken",
     "ItemProblem",
+    "KeyState",
     "KnowledgeDataIntake",
     "KnowledgeHandoff",
     "LiveConnection",
@@ -215,12 +235,16 @@ __all__ = [
     "SavedStep",
     "SavedWorkflow",
     "SearchHit",
+    "ServerHostAccounts",
+    "ServerKeys",
     "ServerToBrowserMessage",
     "SessionTokens",
     "SocketClosed",
     "SourceDraft",
     "StepProgressState",
+    "StoredGrant",
     "StoredHostOffer",
+    "StoredServerKey",
     "StoredUpload",
     "StructuredOutput",
     "Subscribe",

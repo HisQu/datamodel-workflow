@@ -33,8 +33,8 @@ lean slice makes the server one more host on the same path.
 
 | Record | Collection | Content |
 |---|---|---|
-| Server key | `server_keys` | route ID, API kind, `base_url`, `trial_allowed`, models listed by GTA, ciphertext, nonce, KEK ID, hint, added by, times, state (`active`, `revoked`) |
-| Key-use grant | `server_key_grants` | user, kind (`standard`, `trial`), routes (list or all), budget, expiry, state, the server host's connector ID and sealed device key, usage counters for the current period, issued by, times, revision |
+| Server key | `threads_server_keys` | route ID, API kind, `base_url`, `trial_allowed`, models listed by GTA, ciphertext, nonce, KEK ID, hint, added by, times, state (`active`, `revoked`) |
+| Key-use grant | `threads_server_key_grants` | user, kind (`standard`, `trial`), routes (list or all), budget, expiry, state, the server host's connector ID and sealed device key, usage counters for the current period, issued by, times, revision |
 
 Not owned: the turn state machine and the Thread log (threads T-1 to T-11), hosting and
 dispatch (threads), DMW's tools (MCP endpoint), provider translation and the tool loop
@@ -125,8 +125,8 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
   the limit), so two concurrent turns cannot both take the last budget. After the turn it
   releases the reservation and adds the calls and tokens GTA reported. A call whose token
   counts are unknown is charged `unknown_usage_tokens_per_call`, never 0.
-- **At the limit** no call starts: `turn.rejected` with `server_budget_exhausted` and the
-  reset time. A turn is never cut off mid-way by a budget.
+- **At the limit** no call starts: `turn.rejected` with `rate_limited` and reason
+  `server_budget_exhausted`. A turn is never cut off mid-way by a budget.
 
 ## PR-6 · Routing
 
@@ -231,4 +231,49 @@ the matching change once this is accepted.
 
 ## As built
 
-Filled in as the slice lands.
+Built 2026-10-21, provisionally, awaiting acceptance of ADR-0023.
+
+- **Server:** `dmw.threads.server_host`: `grants.py` (states, pure admission, budget
+  arithmetic), `vault.py` (AES-GCM, KEK files), `device_keys.py` (Ed25519), `records.py`
+  (`threads_server_keys`, `threads_server_key_grants`), `gta_client.py` (the sidecar,
+  idle stop), `report.py`, `host.py` (in-process socket, signed authentication, hello,
+  heartbeat, turns, cancel, session close), `turns.py` (admission, reservation,
+  `completion.tool_loop`, progress, settlement), `service.py` (keys, grants, hosts).
+  Module A gains `Action.MANAGE_SERVER_KEYS` and exports `connector_signing_input`; the
+  composition root pairs and revokes hosts through `api/server_keys_ports.py`. Admin API:
+  `GET /api/server-keys`, `POST /keys`, `POST /keys/{id}/revoke`, `POST /grants`,
+  `PUT /grants/{id}`, `POST /grants/{id}/{suspend|resume|revoke}`.
+- **Refusals** reuse existing problem codes: `permission_denied` with `details.reason`
+  (`grant_inactive`, `grant_expired`, `route_not_granted`, `route_not_trial`,
+  `key_revoked`) and `rate_limited` with `reason: server_budget_exhausted`. No new error
+  code, so the connector protocol's schema is unchanged.
+- **GTA:** `completion.tool_loop` (contract 1.2.0) is on GTA's local branch
+  `feat/tool-loop` (commits `77459b3`, `b9f1585`), not pushed. A JSON-RPC error on
+  `tools/call` (arguments that do not match) reaches the model as a tool error, so it can
+  correct itself; the connector's own loop still fails the turn on such an error. Until the
+  branch is merged and pinned, `[threads.server_keys] gta_command` must name a GTA built
+  from it, and the end-to-end test needs `DMW_TEST_GTA_COMMAND`.
+- **Capabilities:** listings give no context window for OpenAI-compatible models, so a
+  step that requires `context_tokens` needs an installation override for the provider's
+  host, as connector API routes do (CAP-1).
+- **Who pays:** the grant of the Thread's host. A shared Thread's other participants'
+  turns run on the host's server key, as on a host's connector.
+- **Measured** on Windows 11, Python 3.13, GTA from `feat/tool-loop` with the OpenAI,
+  Anthropic and Google SDKs installed: start plus `initialize` 1.5 s; 74 MB working set
+  (57 MB private) idle; 86 MB (64 MB private) after a model listing and one tool loop on
+  the OpenAI-compatible path. The Anthropic and Gemini paths load their SDKs on first
+  use and were not measured. GTA stops after `idle_stop_seconds` without a call.
+- **Web app:** `frontend/src/features/serverKeys/` (page, forms, API, tests,
+  `serverKeys.json` in English and German). It is not yet routed: the shell needs a
+  `profileServerKeys: "/profile/server-keys"` path, a route to `ServerKeysPage`, and a
+  link in the profile navigation for administrators.
+
+### After the slice
+
+1. The connector moves onto `completion.tool_loop`; its TypeScript loop goes (0.5 day).
+2. GTA's PR merged and the pin moved for the connector and the server; the server's
+   Docker image installs that GTA and sets `gta_command` (0.25).
+3. Batches hold through `RouteBudget` at a grant's reset (0.25).
+4. Grant events in the permission history, Q-67 (0.25); trial invitations (0.5);
+   per-key installation caps (0.25).
+5. Revoking a key ends turns already running on it (today they finish).

@@ -22,6 +22,7 @@ from dmw.accounts.domain.connectors import (
     DevicePollStatus,
     DevicePublicKey,
     UserCode,
+    connector_signing_input,
 )
 from dmw.accounts.domain.credentials import (
     Password,
@@ -192,6 +193,7 @@ __all__ = [
     "UserCode",
     "build_accounts_module",
     "can",
+    "connector_signing_input",
     "csrf_token_for",
     "csrf_token_matches",
 ]

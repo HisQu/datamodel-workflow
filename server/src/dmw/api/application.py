@@ -30,8 +30,10 @@ from dmw.api.routes.connectors.tool_uploads import tool_upload_router
 from dmw.api.routes.content import CONTENT_ROUTERS
 from dmw.api.routes.data import DATA_ROUTERS, identifiers_router
 from dmw.api.routes.process_authoring import PROCESS_AUTHORING_ROUTERS
+from dmw.api.routes.server_keys import SERVER_KEYS_ROUTERS
 from dmw.api.routes.threads import THREADS_ROUTERS
 from dmw.api.security_headers import SecurityHeadersMiddleware
+from dmw.api.server_keys_ports import AccountsServerHostAccounts
 from dmw.api.threads_ports import (
     AccountsConnectorIdentity,
     AccountsParticipantDirectory,
@@ -44,7 +46,7 @@ from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads import ThreadsStepCatalogue, build_threads_module
+from dmw.threads import ServerKeys, ThreadsStepCatalogue, build_threads_module
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -152,10 +154,20 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 now=clock.now,
                 server_version=version(DISTRIBUTION_NAME),
             )
+            # Server hosts run turns on administrator-held keys (ADR-0023, provisional).
+            server_keys = ServerKeys(
+                connection,
+                settings.threads.server_keys,
+                hub=threads.connector_hub,
+                accounts=AccountsServerHostAccounts(accounts),
+                server_version=version(DISTRIBUTION_NAME),
+                now=clock.now,
+            )
             stop = asyncio.Event()
             background = asyncio.create_task(
                 run_threads_in_background(threads, data.knowledge, stop)
             )
+            hosts = asyncio.create_task(server_keys.run(stop))
             try:
                 yield {
                     APPLICATION_RESOURCES_STATE_KEY: ApplicationResources(
@@ -165,11 +177,14 @@ def create_app(settings: DmwSettings) -> FastAPI:
                         threads=threads,
                         knowledge=data.knowledge,
                         session_tokens=session_tokens,
+                        server_keys=server_keys,
                     )
                 }
             finally:
                 stop.set()
                 await background
+                await hosts
+                await server_keys.close()
                 await threads.connector_hub.shut_down()
                 await accounts.email_outbox.wait_until_sent(EMAIL_SHUTDOWN_GRACE_SECONDS)
 
@@ -201,6 +216,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
         *CONNECTORS_ROUTERS,
         *THREADS_ROUTERS,
         *DATA_ROUTERS,
+        *SERVER_KEYS_ROUTERS,
     ):
         application.include_router(router, prefix=API_PATH_PREFIX)
     # The IRI resolver keeps its own path, whatever the public IRI base is (ADR-0012).
