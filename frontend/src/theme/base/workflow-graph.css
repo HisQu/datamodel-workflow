@@ -184,3 +184,61 @@
 .app-flow-outline-nested {
   border-left: 2px solid var(--app-border);
 }
+
+/*
+ * The context map beside the graph (workflows.md, As built: resources and context). An
+ * access chip's colour says how much a read can put into a context: whole reads warn,
+ * on-demand reads and files that never enter one are calm.
+ */
+/* Beside the canvas, as tall as the window allows, scrolling on its own. */
+.app-context-panel {
+  width: 26rem;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0.5rem;
+  max-height: calc(100vh - 6rem);
+}
+
+.app-context-access {
+  border-radius: 9999px;
+  border: var(--app-border-width) solid var(--app-border);
+  background: var(--app-surface-muted);
+  color: var(--app-text-muted);
+  padding: 0 0.4rem;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.app-context-access-whole {
+  background: var(--app-warning-soft);
+  border-color: color-mix(in srgb, var(--app-warning) 45%, var(--app-warning-soft));
+  color: var(--app-warning-text, var(--app-warning));
+}
+
+.app-context-access-selection,
+.app-context-access-session {
+  background: var(--app-info-soft);
+  border-color: color-mix(in srgb, var(--app-info) 45%, var(--app-info-soft));
+  color: var(--app-info);
+}
+
+.app-context-access-search,
+.app-context-access-file {
+  background: var(--app-success-soft);
+  border-color: color-mix(in srgb, var(--app-success) 45%, var(--app-success-soft));
+  color: var(--app-success);
+}
+
+.app-context-tool,
+.app-context-placeholder {
+  border-radius: 0.25rem;
+  border: var(--app-border-width) solid var(--app-border);
+  padding: 0 0.3rem;
+  font-size: 11px;
+}
+
+.app-context-step {
+  border-top: var(--app-border-width) solid var(--app-border);
+  padding-top: 0.5rem;
+}

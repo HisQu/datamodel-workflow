@@ -11,8 +11,8 @@ const CATALOGUE = {
   value_kinds: ["text", "text_units", "item", "change_set", "check_report"],
   compaction_methods: [{ method: "none", version: 1, description: "Fail when over budget.", parameters_schema: {} }],
   dmw_tools: [
-    { name: "read_source_text", description: "Read the subject text.", submits: null },
-    { name: "submit_annotations", description: "Submit annotations.", submits: "annotations" },
+    { name: "read_source_text", description: "Read the subject text.", submits: null, resource: "corpus", writes: false },
+    { name: "submit_annotations", description: "Submit annotations.", submits: "annotations", resource: "step_output", writes: true },
   ],
   builtin_tools: [
     {

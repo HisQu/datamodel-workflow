@@ -15,6 +15,148 @@
     "stepRepinned": "{{key}} pins",
     "subWorkflowAdded": "sub-workflow {{key}} ({{role}}):"
   },
+  "context": {
+    "access": {
+      "file": "file",
+      "search": "search tool",
+      "selection": "selection",
+      "session": "session",
+      "step_input": "step input",
+      "whole": "whole"
+    },
+    "accessHelp": {
+      "file": "The tool reads the file itself; nothing enters a model's context.",
+      "search": "An MCP tool the agent calls when it needs to; only the results enter the context.",
+      "selection": "A selector picks part of it, within its limit.",
+      "session": "The agent session keeps it from turn to turn.",
+      "step_input": "An earlier step's output, as big as that run made it.",
+      "whole": "Rendered into the context in full."
+    },
+    "agentLimits": "At most {{rounds}} tool rounds and {{runs}} tool runs, {{seconds}} s.",
+    "card": {
+      "agent": "≈ {{tokens}} tokens known · {{tools}} tools",
+      "model": {
+        "embedding": "local embedding",
+        "none": "no model",
+        "unknown": "model use unknown"
+      },
+      "tool": "{{model}} · {{seconds}} s",
+      "toolNoTimeout": "{{model}}"
+    },
+    "compaction": {
+      "fit_to_budget": "Fit to budget: at most {{count}} input tokens.",
+      "none": "No compaction.",
+      "other": "Compaction {{method}}@{{version}}."
+    },
+    "contextWindow": "Needs a context window of {{count}} tokens.",
+    "from": "from {{step}}.{{part}}",
+    "grantedWithSkills": "with skills",
+    "intro": "Per step: what it reads and writes, how, and what enters an agent's context. Sizes are at the latest content version; tokens are estimates at 4 characters a token.",
+    "knownTokens": "≈ {{count}} tokens known before a run",
+    "legend": {
+      "access": "How it is read",
+      "resources": "What is read",
+      "title": "Legend",
+      "tokens": "Token figures count the prompt's own text and whole reads of known size; inputs from earlier steps and selections are known only in a run. A compaction reduces placeholders in the order shown when the input would pass its budget."
+    },
+    "limits": {
+      "examples_by_items": "{{value}} pinned",
+      "examples_by_ranking": "ranked by {{value}}",
+      "examples_by_tags": "tags {{value}}",
+      "filter": "filter {{value}}",
+      "include_examples": "examples {{value}}",
+      "include_guidelines": "guidelines {{value}}",
+      "include_notes": "notes {{value}}",
+      "include_sparql": "SPARQL {{value}}",
+      "maximum_examples": "at most {{value}}",
+      "modules": "{{value}} modules",
+      "path": "{{value}}",
+      "render": "as {{value}}",
+      "scope": "scope {{value}}",
+      "tags": "tags {{value}}",
+      "term_kinds": "{{value}}"
+    },
+    "loading": "Reading what the steps read…",
+    "names": {
+      "competency_questions": "Competency questions",
+      "few_shot_examples": "Few-shot examples",
+      "ontology_terms": "Ontology terms",
+      "outputs": "Its outputs",
+      "propose": "A proposed item version",
+      "session": "Earlier turns",
+      "source_scope": "A source scope",
+      "subject": "The Thread's subject"
+    },
+    "nothing": "Nothing.",
+    "ownTokens": "≈ {{count}} tokens of own text",
+    "panelLabel": "What each step reads and puts into context",
+    "placeholders": "Placeholders",
+    "promptTokens": "The prompt's own text: ≈ {{count}} tokens.",
+    "reads": "Reads",
+    "reducedAt": "reduced {{position}}.",
+    "resourceHelp": {
+      "artifact": "A project item read whole.",
+      "change_sets": "Proposed changes and their checks.",
+      "corpus": "The Thread's subject document, or a source scope of the corpus.",
+      "earlier_step": "The output of an earlier step of the run.",
+      "examples": "Few-shot examples.",
+      "label_list": "The labels an annotation step uses.",
+      "model": "Ontology modules and competency questions at the content version.",
+      "process_items": "Prompts, steps, Workflows and tools of the project.",
+      "reference_vocabularies": "Vocabularies bound by role: consulted, never imported.",
+      "skills": "The step's skills.",
+      "step_output": "The step's own result.",
+      "thread_history": "The Thread's earlier turns and entries.",
+      "workspace_files": "A file a tool reads in the host's workspace."
+    },
+    "resources": {
+      "artifact": "Artifact",
+      "change_sets": "Change sets",
+      "corpus": "Corpus",
+      "earlier_step": "Earlier step",
+      "examples": "Examples",
+      "label_list": "Label list",
+      "model": "Model",
+      "process_items": "Process items",
+      "reference_vocabularies": "Reference vocabularies",
+      "skills": "Skills",
+      "step_output": "Step output",
+      "thread_history": "Thread history",
+      "workspace_files": "Workspace file"
+    },
+    "sections": "Prompt sections",
+    "session": {
+      "isolated": "Isolated session: no earlier turns.",
+      "thread": "Thread session: earlier turns stay in the agent's context."
+    },
+    "size": {
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "terms_one": "{{count}} term",
+      "terms_other": "{{count}} terms",
+      "unknown": "size known at run time"
+    },
+    "skills_one": "{{count}} skill, read on demand",
+    "skills_other": "{{count}} skills, read on demand",
+    "toggle": "Resources and context",
+    "tool": {
+      "builtIn": "Built-in tool {{tool}}, run by the server.",
+      "item": "Tool {{tool}} in the {{runtime}} sandbox.",
+      "limits": "Timeout {{seconds}} s · memory {{memory}} MB · output {{output}} MB",
+      "model": {
+        "embedding": "Local embedding model {{model}}.",
+        "none": "No model.",
+        "unknown": "Model use unknown."
+      },
+      "unknownLimit": "?"
+    },
+    "tools": "MCP tools offered, read on demand",
+    "unbound": "not bound in this Workflow",
+    "unreadable": "This step's definition could not be read.",
+    "untitledSection": "Before the first heading",
+    "writes": "Writes",
+    "writesMarker": "writes"
+  },
   "edit": {
     "addExport": "Export",
     "addInput": "+ input",

@@ -21,20 +21,24 @@ interface ProcessViewProps {
   stepLinkInThread: ((progressKey: string) => string | null) | null;
   /** How tall the graph's canvas is (`WorkflowGraphView`). */
   canvas: CanvasSizing;
+  /** The project whose content the context map reads; without it the view offers none. */
+  contextProjectId?: string | null;
 }
 
 const NO_PROGRESS = new Map<string, StepProgressState>();
 
 // React Flow loads with the first graph shown, not with the app.
 const WorkflowGraphView = lazy(() => import("../graph/WorkflowGraphView"));
+const ContextGraphView = lazy(() => import("../context/ContextGraphView"));
 
 /**
  * A Workflow as the user first sees it: the main pipeline, every input closed (P-14).
  * The user opens inputs one by one, or all at once, and can switch to the list view.
  */
-export default function ProcessView({ process, display, onDisplayChange, progress, stepLinkInThread, canvas }: ProcessViewProps) {
+export default function ProcessView({ process, display, onDisplayChange, progress, stepLinkInThread, canvas, contextProjectId = null }: ProcessViewProps) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
+  const [showContext, setShowContext] = useState(false);
   const graph = useMemo(() => workflowGraph(process.workflow, process.catalogue, expanded), [process, expanded]);
   const allExpandable = useMemo(() => expandableNodeIds(process.workflow, process.catalogue), [process]);
   const states = useMemo(() => (progress === null ? NO_PROGRESS : graphProgress(graph, progress)), [graph, progress]);
@@ -82,11 +86,27 @@ export default function ProcessView({ process, display, onDisplayChange, progres
               {allOpen ? t("workflows.view.collapseAll") : t("workflows.view.expandAll")}
             </AppButton>
           )}
+          {display === "graph" && contextProjectId !== null ? (
+            <AppButton
+              variant={showContext ? "primary" : "secondary"}
+              size="xs"
+              aria-pressed={showContext}
+              onClick={() => {
+                setShowContext(!showContext);
+              }}
+            >
+              {t("workflows.context.toggle")}
+            </AppButton>
+          ) : null}
           {display === "graph" ? <span className="app-text-muted text-xs">{t("workflows.view.legend")}</span> : null}
         </div>
         {display === "graph" ? (
           <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
-            <WorkflowGraphView graph={graph} states={states} className="app-card overflow-hidden" sizing={canvas} />
+            {showContext && contextProjectId !== null ? (
+              <ContextGraphView projectId={contextProjectId} process={process} graph={graph} states={states} canvas={canvas} />
+            ) : (
+              <WorkflowGraphView graph={graph} states={states} className="app-card overflow-hidden" sizing={canvas} />
+            )}
           </Suspense>
         ) : (
           <WorkflowOutline graph={graph} states={states} />

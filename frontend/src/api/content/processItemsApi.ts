@@ -275,3 +275,13 @@ function decodeMadeBy(value: unknown): ArtifactSummary["madeBy"] {
   const workflow = readNullableString(madeBy, "workflow");
   return workflow === null ? null : { workflow, thread: readNullableString(madeBy, "thread") };
 }
+
+/** How many items of each kind the project's latest content version holds. */
+export async function countItemsByKind(projectId: string, signal?: AbortSignal): Promise<ReadonlyMap<string, number>> {
+  const counts = new Map<string, number>();
+  await readListing(projectId, signal, (_itemId, item) => {
+    counts.set(item.kind, (counts.get(item.kind) ?? 0) + 1);
+    return true;
+  });
+  return counts;
+}

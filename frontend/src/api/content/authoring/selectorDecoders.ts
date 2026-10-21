@@ -67,6 +67,10 @@ export function decodeItemSelector(value: unknown, context: string): ItemSelecto
   if (typeof selector["item"] === "string") {
     return { item: selector["item"] };
   }
+  // A role the project's bindings fill (process-governance.md PG-5).
+  if (typeof selector["role"] === "string") {
+    return { role: selector["role"] };
+  }
   return { version: readString(selector, "version") };
 }
 

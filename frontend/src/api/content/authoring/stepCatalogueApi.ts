@@ -1,3 +1,4 @@
+import { enumMembers, type ApiSchema } from "../../apiSchema";
 import { requestJson } from "../../http/httpClient";
 import { readArray, readBoolean, readInteger, readObject, readOneOf, readString } from "../../http/jsonDecoding";
 import { decodeToolParameter, type ToolInterface } from "./processContentDecoders";
@@ -17,11 +18,28 @@ export interface SelectorVersion {
   readonly valueKind: ValueKind | null;
 }
 
+/** What a DMW tool reads or writes (the Workflow view's context map). */
+export type ToolResource = ApiSchema<"ToolResource">;
+
+export const TOOL_RESOURCES = enumMembers<ToolResource>({
+  corpus: true,
+  model: true,
+  reference_vocabularies: true,
+  thread_history: true,
+  skills: true,
+  process_items: true,
+  change_sets: true,
+  step_output: true,
+});
+
 export interface CatalogueDmwTool {
   readonly name: string;
   readonly description: string;
   /** The output part kind it submits, if any. */
   readonly submits: ValueKind | null;
+  readonly resource: ToolResource;
+  /** Whether it writes: proposes or submits. */
+  readonly writes: boolean;
 }
 
 export interface CompactionMethodVersion {
@@ -30,10 +48,14 @@ export interface CompactionMethodVersion {
   readonly description: string;
 }
 
+export type ModelUse = ApiSchema<"ModelUse">;
+export const MODEL_USES = enumMembers<ModelUse>({ none: true, embedding: true });
+
 export interface BuiltInTool {
   /** `builtin:<name>@<version>`. */
   readonly reference: string;
   readonly interface: ToolInterface;
+  readonly modelUse: ModelUse;
 }
 
 export interface StepCatalogue {
@@ -73,7 +95,13 @@ export function decodeStepCatalogue(body: unknown): StepCatalogue {
     dmwTools: readArray(catalogue["dmw_tools"], "DMW tools", (value) => {
       const tool = readObject(value, "DMW tool");
       const submits = tool["submits"];
-      return { name: readString(tool, "name"), description: readString(tool, "description"), submits: submits === null ? null : oneOf(submits, VALUE_KINDS, "value kind") };
+      return {
+        name: readString(tool, "name"),
+        description: readString(tool, "description"),
+        submits: submits === null ? null : oneOf(submits, VALUE_KINDS, "value kind"),
+        resource: readOneOf(tool, "resource", TOOL_RESOURCES),
+        writes: readBoolean(tool, "writes"),
+      };
     }),
     builtInTools: readArray(catalogue["builtin_tools"], "built-in tools", (value) => {
       const tool = readObject(value, "built-in tool");
@@ -96,6 +124,7 @@ export function decodeStepCatalogue(body: unknown): StepCatalogue {
           // The catalogue states each output as its value kind.
           outputs: decodeRecord(declared["outputs"], "outputs", (output) => ({ kind: oneOf(output, VALUE_KINDS, "value kind"), description: null })),
         },
+        modelUse: readOneOf(declared, "model_use", MODEL_USES),
       };
     }),
   };

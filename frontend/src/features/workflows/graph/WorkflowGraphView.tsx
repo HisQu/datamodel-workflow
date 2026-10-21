@@ -22,6 +22,8 @@ interface WorkflowGraphViewProps {
   states: ReadonlyMap<string, StepProgressState>;
   className?: string;
   sizing: CanvasSizing;
+  /** In the context view: a line for a step card in place of its detail, by node ID. */
+  cardLines?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -37,14 +39,22 @@ export default function WorkflowGraphView(props: WorkflowGraphViewProps) {
   );
 }
 
-function GraphCanvas({ graph, states, className, sizing }: WorkflowGraphViewProps) {
+function GraphCanvas({ graph, states, className, sizing, cardLines }: WorkflowGraphViewProps) {
   const { t } = useTranslation();
   const { setViewport } = useReactFlow();
   const canvasWidth = useStore((store) => store.width);
   const canvasHeight = useStore((store) => store.height);
   const boxes = useMemo(() => layoutWorkflowGraph(graph), [graph]);
   const bounds = useMemo(() => graphBounds(topLevelBoxes(graph, boxes)), [graph, boxes]);
-  const { nodes, edges } = useMemo(() => flowElements(graph, boxes, states, (node, state) => nodeText(node, state, t)), [graph, boxes, states, t]);
+  const { nodes, edges } = useMemo(
+    () =>
+      flowElements(graph, boxes, states, (node, state) => {
+        const text = nodeText(node, state, t);
+        const line = cardLines?.get(node.id);
+        return line === undefined ? text : { ...text, detail: line, label: `${text.label}. ${line}` };
+      }),
+    [graph, boxes, states, t, cardLines],
+  );
   const opened = useRef(false);
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
   const pageHeight = usePageHeight(sizing === "page" ? canvas : null);

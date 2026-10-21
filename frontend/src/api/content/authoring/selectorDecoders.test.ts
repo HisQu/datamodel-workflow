@@ -13,4 +13,10 @@ describe("decodeSelector", () => {
   it("adds no such field to a selector without one, so its stored form stays the same", () => {
     expect(decodeSelector(TERMS)).toEqual(TERMS);
   });
+
+  it("reads an item named by a role the project's bindings fill (PG-5)", () => {
+    const byRole = { kind: "item", version: 1, item: { role: "reference_vocabularies" } };
+
+    expect(decodeSelector(byRole)).toEqual(byRole);
+  });
 });
