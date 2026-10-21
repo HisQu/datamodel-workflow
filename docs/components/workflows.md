@@ -968,3 +968,57 @@ place (its kind is known only at the fork); the process graph draws no data link
 The library Workflow "Correct knowledge data" uses it. A human `review_output` step whose
 reviewed input accepts only `instance_data` now `dmwp:proposes dmwp:ExtractionResult` in the
 process graph, because its confirmed result is knowledge data (K-1, K-9; PS-2 counts it).
+
+## W-15 · Selected entries and the plan executor (lane X design, 2026-10-21)
+
+Lane X owns these module C pieces (orchestrator, 2026-10-21). This design implements
+W-13's "1–N entries as one subject" (FR-MODEL-9) and W-14's unit executor (FR-DATA-8).
+It reuses the Thread runner and the batch runner; it adds no second runner.
+
+**Selected entries (FR-MODEL-9).**
+
+- **S-1 Binding.** `ThreadBindings.selection`: 0 to 200 references, ordered and distinct, each
+  a document `VersionRef` or a `SegmentRef` at the bound corpus version. No entry lies inside
+  another. Left out of the log when empty, so existing logs keep their bytes. When it is set,
+  `subject` is its first entry, a navigation reference only. It is checked when the Thread
+  starts and kept by forks.
+- **S-2 Rendering.** `subject_text@1` accepts `scope: "selection"` (an additive value). It
+  renders each entry in order under `## Entry k · <document key> (<reference>)`, with its
+  numbered segments and their real paths. Without a selection it renders the subject as one
+  entry.
+- **S-3 Anchors.** Items of `submit_annotations` and evidence of `submit_instance_data` may
+  name `document`. The default is the selection's only document, else the subject's
+  document. An anchor must lie inside one selected entry; otherwise its index is listed.
+- **S-4 Outputs.** `AnnotationSet` and `InstanceDataSet` gain `documents`: the sorted,
+  distinct documents their items anchor to, left out when it equals `[document]`.
+  `document` stays the navigation document. Knowledge data gets the same field. Every anchor
+  lies in one of them; provenance derives from each, and a release's source graphs include
+  each.
+
+**The plan executor (FR-DATA-8, W-14).**
+
+- **E-1 Source.** A batch is made from a scope (as today) or from a reviewed, frozen
+  `dmw-batch-plan/1` (the plan's item version, or the Thread entry of its confirmed
+  `review_output`). The batch records the plan reference and digest. Its items are the plan's
+  units in plan order. Unplannable vitae make no item and are listed on the batch.
+- **E-2 Start.** A unit's child Thread binds the plan's versions and a `selection`. For each
+  of its vitae, that is the head (as context) and the unit's regests. Its subject is the
+  first entry.
+- **E-3 Order.** An item starts only when every unit it `depends_on` is `done`. If a
+  predecessor fails, its dependents fail with `predecessor_failed` when the batch would
+  otherwise finish. Independent units run concurrently within the batch's concurrency.
+- **E-4 Earlier-part context.** When the item starts, the batch resolves each predecessor's
+  final checked `instance_data` output entry. It freezes them into the child Thread's
+  bindings as `context_outputs` (`ThreadEntryRef`s). A selector `earlier_results@1` renders
+  them as reference material: statements with the individuals' local names and IRIs, marked
+  as context, never as a source to quote. Its size counts against the plan's
+  `earlier_context_tokens` (characters / 4). Over budget, the item fails with
+  `context_over_budget`; nothing is cut silently.
+- **E-5 Identity and resume.** These are unchanged: one Thread per
+  `(batch, item, attempt)`, each step requested once, each turn accepted once. With the
+  plan digest on the batch, that is W-14's `(run, plan digest, unit, step, attempt)`. A
+  revised plan is a new batch.
+- **E-6 Assembly.** When the last unit of a vita is done, the batch runs the pure
+  `assemble_vita` over the parts' final outputs. It stores a `dmw-abox-batch/1` manifest per
+  vita on the batch, with its digest, and lists partial vitae as partial. The ABox view
+  reads these manifests and the result per unit.
