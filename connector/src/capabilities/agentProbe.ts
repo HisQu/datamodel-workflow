@@ -78,7 +78,7 @@ export async function probeAgent(agentId: string, agent: AgentConfiguration, opt
       : { kind: "failed", detail: "the adapter did not complete initialize", adapter: adapter.adapter };
   } finally {
     await connection?.terminate();
-    fs.rmSync(folder, { recursive: true, force: true });
+    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
   }
 }
 
@@ -110,7 +110,7 @@ export async function refreshAgentModels(agentId: string, agent: AgentConfigurat
     return { kind: "failed", detail: "the probe session could not be opened" };
   } finally {
     await connection?.terminate();
-    fs.rmSync(folder, { recursive: true, force: true });
+    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
   }
 }
 

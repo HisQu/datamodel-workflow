@@ -18,6 +18,10 @@ This branch (`v2`) is a clean-room redesign. The MVP is being built; the design 
 
 ## Set up
 
+For a fresh Windows PC and the RG demo, follow the numbered
+[Khaleesi setup](docs/demo/2026-10-21/khaleesi-setup.md), including dedicated agent
+logins and owner-only tool approvals.
+
 There are two ways to run DMW on your PC. Both need the same few tools; Path B adds Docker.
 
 - **Path A, no Docker.** The server and the web app run directly on your PC. MongoDB runs
@@ -302,20 +306,23 @@ What is in the example: [server/seed/annual-reports/README.md](server/seed/annua
 ### Load the RG project [`just seed-rg`, `just seed-rg-full`]
 
 The Repertorium Germanicum with v1's real artifacts: MVP 1's processes bound to v1's label
-list, guideline, abbreviations and core ontology, and two finished example Threads.
+list, guideline, abbreviations and ontology history, and eight recorded example Threads.
 
-1. RG_data: v1's copy in `../legacy/corpus/RG_data` by default; elsewhere clone
-   `git@github.com:HisQu/RG_data.git` and set `RG_DATA_DIRECTORY` to its folder.
-2. `just seed-rg ada.curator@example.invalid` creates the project **RG** with 360 entries
-   (40 from each of RG 1 to RG 9) in about half a minute. `just seed-rg-full` loads all
-   72,070 entries. Add `--server <origin>` to set up another server.
+1. Clone RG_data into `../components/RG_data`, check out `fix/json-from-unified-xml`
+   and regenerate its JSON as described in the [RG setup](docs/demo/rg/README.md#set-up).
+   Set `RG_DATA_DIRECTORY` only if using another folder.
+2. `just seed-rg ada.curator@example.invalid` creates the library and **RG**, with 360
+   sampled entries including subjects needed by eight saved runs. Allow **9–10 minutes** on
+   Khaleesi. `just seed-rg-full` loads all 72,696 entries and takes much longer.
+   Add `--server <origin>` to set up another server.
 3. Walkthrough, times and costs: [docs/demo/rg/README.md](docs/demo/rg/README.md).
 
 ### 4. Pair and run the connector [`just connector-status`, `just connector-pair`, `just connector-run`]
 
-The connector runs agent turns on your PC, with your own login or your own API keys. Log
-in to at least one agent once: Claude Code (`claude`, then follow the prompts) or Codex
-(`codex login`). The connector uses that login.
+The connector runs agent turns on your PC, with your own login or your own API keys.
+The generated configuration uses **dedicated profiles** for Claude Code and Codex;
+your ordinary CLI login is separate. Follow the [dedicated login commands](docs/demo/2026-10-21/khaleesi-setup.md#6-log-in-to-the-dedicated-agent-profiles)
+once (Claude's paste-code login and Codex's device code), then check:
 
 ```sh
 just connector-status
@@ -323,6 +330,7 @@ just connector-status
 
 It lists every agent and API route of [Providers](#providers) as `ready`, `not installed`,
 `not logged in` or `missing key`, each with the next step. At least one must be `ready`.
+This initializes adapters only; a real turn confirms the login works.
 Then pair this PC with the app:
 
 ```sh

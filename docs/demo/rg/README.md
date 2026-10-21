@@ -1,6 +1,6 @@
 # The RG project: walkthrough
 
-A project on the **Repertorium Germanicum** (RG), set up in about half a minute: the real
+A project on the **Repertorium Germanicum** (RG), seeded in about **9–10 minutes** on Khaleesi: the real
 corpus, v1's real artifacts, the v1 workflow as processes, and finished example Threads.
 Seed: [server/seed/rg](../../../server/seed/rg/README.md). What comes next is the in-app
 authoring campaign: [campaign.md](campaign.md).
@@ -14,8 +14,11 @@ needs.
 
 ## Generic processes, RG bindings
 
-The project is MVP 1's generic processes plus bindings, nothing else. No server, connector
-or web app code knows the RG.
+No server, connector or web app code knows the RG. The table below describes the
+**initial v1 core bindings**, before the seed replays later changes. Today's seed pins
+the generic DMW library and includes the [ontology move](ontology-move-phase-2.md):
+FCO/FCX/RGO, the legacy-core bridge, expanded labels, term properties and reviewed
+shapes. Use the app's current items and that move report for the current inventory.
 
 | Generic (MVP 1's items, unchanged) | Bound to RG |
 |---|---|
@@ -32,6 +35,8 @@ or web app code knows the RG.
 
 ## Set up
 
+Fresh Windows PC: start with the [numbered Khaleesi setup](../2026-10-21/khaleesi-setup.md).
+
 1. **The source.** `just seed-rg` reads `../components/RG_data` by default (lane B,
    2026-10-20): branch `fix/json-from-unified-xml`, proposed upstream as
    [HisQu/RG_data#31](https://github.com/HisQu/RG_data/pull/31), whose last commit
@@ -39,10 +44,14 @@ or web app code knows the RG.
    Clone it once and check out that branch:
 
    ```powershell
-   git clone git@github.com:HisQu/RG_data.git ..\components\RG_data
+   git clone -c core.autocrlf=false git@github.com:HisQu/RG_data.git ..\components\RG_data
    git -C ..\components\RG_data checkout fix/json-from-unified-xml
+   uv run --python 3.13 --directory ../components/RG_data python scripts/rg_XML_to_json.py rg_xml rg_json
    ```
 
+   Regeneration is required after this checkout: its manifest was produced with mixed
+   line endings, so a fresh clone can report `Stale RG_data export`. Use only your own
+   clone; leave an existing shared RG_data folder alone. The exporter takes about 20 seconds.
    `RG_DATA_DIRECTORY` points the seed at another clone. The first run converts the
    source and takes longer; changed source digests invalidate the conversion cache.
    The seed loads the library project first, then RG with its bindings, then eight
@@ -52,21 +61,28 @@ or web app code knows the RG.
    10600302 is gone: it no longer matched the updated text
    ([source review](../../research/rg-source-update.md#saved-runs)).
 2. **Start a stack** and set up the first administrator (the repository README, "Set up"
-   and "Run"), or use the runbook in [../2026-10-21/RUNBOOK.md](../2026-10-21/RUNBOOK.md).
+   and "First steps"), or use the [Windows setup](../2026-10-21/khaleesi-setup.md).
    That administrator is the curator account the seed and the campaign use.
 3. **Load the project:**
 
    ```powershell
-   just seed-rg <curator email>                    # 360 entries, both example Threads
+   just seed-rg <curator email>                    # 360 entries including saved-run subjects, eight Threads
    just seed-rg <curator email> RG --server https://dmw.example.org   # any server origin
-   just seed-rg-full <curator email>               # all 72,070 entries
+   just seed-rg-full <curator email>               # all 72,696 entries; much longer
    ```
 
    It asks for the password (or reads it with `--password-stdin`). It converts RG_data
    once into `.local/dmw/rg-import/`, writes the sample, creates the project "RG", imports
    the corpus in chunks of 2,000 entries, merges the 41 items as one change set, then
-   replays and imports the saved runs. Running it again changes nothing. A larger sample:
+   replays and imports the saved runs. Allow 9–10 minutes, including library history and
+   saved-run replay; this is not a half-minute corpus-only import. Running it again changes nothing. A larger sample:
    `just rg_per_volume=200 seed-rg <email>` (or `RG_SAMPLE_PER_VOLUME`).
+
+   The recipe first stages the packaged historians' taxonomy in
+   `.local/dmw/workspace/rg/historians-taxonomy-1390cd8.ttl`, verifies its pinned digest,
+   and leaves it available to the `annual-reports` permission profile. It needs no
+   legacy checkout. To stage it separately after updating an existing installation:
+   `uv run --no-project --python 3.13 scripts/local_setup.py prepare-rg-workspace`.
 
 **A local stack with RG loaded, from a fresh clone** (the repository README, Path A;
 PowerShell, one window each for the long-running ones):
@@ -86,12 +102,13 @@ The first administrator is curator of every item kind the seed has and of the co
 they can merge what the campaign proposes. To keep a campaign Thread as a saved run, save
 (detach) it and export it ("Add a run" below).
 
-**Times on this PC** (Windows 11, local MongoDB in Docker, 2026-10-20):
+**Times on this PC** (Windows 11, local MongoDB in Docker, 2026-10-20 and 2026-10-21):
 
 | Step | Time |
 |---|---|
 | Convert RG 1 to RG 10 (72,070 entries, 152,610 subentries) | 4.5 s |
-| `just seed-rg` on an empty database: conversion, sample, items, 360 entries, 2 saved runs (before lane B; now the library and 7 saved runs, not yet timed) | 33 s |
+| Historical `just seed-rg`: conversion, sample, items, 360 entries, 2 saved runs (before lane B and library history) | 33 s |
+| Current fresh-clone rehearsal, 2026-10-21: library history, 360 entries, 8 saved runs; full checks running concurrently | **660.7 s (11 min)**; plan for about 9–10 min, longer under load |
 | Again on the loaded project (nothing changes) | 14 s |
 | `just seed-rg-full` on an empty database: all 72,070 entries in 37 imports, items, 2 saved runs | 37 min (2,236 s) |
 
@@ -277,34 +294,26 @@ code was changed for this task.
 | 1 | Open the project | seconds | none |
 | 2 | See the corpus and an entry with its segments | seconds | none |
 | 3 | Open the saved example Threads | a minute | none: nothing runs |
-| 4 | Run one modelling turn live on a new entry | about 5 minutes | about 2 to 3 USD of Claude Code use |
+| 4 | Run modelling live on a new entry | varies; first approvals and model downloads add time | your selected agent's usage; see the turn details |
 | 5 | Review the change set | 5 minutes | none |
 
 1. **Open the project.** Sign in, choose **RG** under *Project*.
 2. **The corpus.** *Sources* lists *Repertorium Germanicum* with its documents, one per
    Petentenvita, named by RG key. Open one: the full text, the volume as metadata, and the
    segments `head` and `subentry.1`, `subentry.2` …
-3. **The saved example Threads.** *Threads* lists two Threads marked "Saved example run,
-   recorded … with …": they were recorded once on a disposable stack with Claude Code and
-   imported by the seed; no model ran when you loaded them.
-   - *Build the annotation guideline (RG core labels)*: a tool step, no prompt, writes the
-     guideline from v1's 9 labels and the core ontology and proposes it; the change set
-     was merged. No trigger examples yet: no class of the core ontology has an
-     `rg:stringInRG`.
-   - *Modelling mode: RG 6 10600302*: the abbreviations are written out, Claude Code
-     annotates the entry (18 annotations), a curator confirms them with a comment, Claude
-     Code models the entry with the ontology-lookup skill and proposes one change set (the
-     entry as a few-shot example, a competency question, new terms `Petition`, `Death`,
-     `Vacancy`, `hasDate`, `locatedIn` and others), and the checks pass. The curator
-     acknowledged the conflict findings (examples that use the extended terms) and merged
-     it. Few-shot examples come from the lookup skill by tag, not by similarity yet.
+3. **The saved example Threads.** *Threads* lists eight recordings, marked "Example run,
+   recorded ... with ...". The seed imports them; no model runs or costs accrue while
+   loading them. They include the guideline rebuild, modelling on RG 3/5/7/9, extraction,
+   competency questions, and an open ontology-extension proposal. The older RG 6 10600302
+   run is no longer imported because its source text changed.
 4. **Run one modelling turn live.** Pair the connector (`just connector-pair`, then `just
    connector-run`), open an entry from *Sources*, **Start a Thread with this document**,
    choose *Modelling mode: annotate and model*, and **Go live** on Claude Code. Claude
    Code does not report its context size; the seed's modelling run brought the project's
    override for it (200,000 tokens, under the agent's own name
-   `@agentclientprotocol/claude-agent-acp`), so nothing needs asserting. The annotate turn
-   takes about 20 seconds, the modelling turn about 4 minutes.
+   `@agentclientprotocol/claude-agent-acp`), so nothing needs asserting. First handle
+   [Morning approvals](#morning-approvals): expansion precedes annotation. Live timings
+   depend on the selected agent and on first-time tool/model preparation.
 5. **Review it.** Confirm or correct the annotations in the Thread. When the change set is
    proposed, open it under *Reviews*: the ontology diff, the few-shot example, the
    competency question, the checks. Approve and merge; if the conflict check lists
@@ -312,16 +321,21 @@ code was changed for this task.
 
 ## The saved example runs
 
-| Run | Recorded | Turns | Cost |
-|---|---|---|---|
-| Build the annotation guideline | 2026-10-20, connector 0.1.0 | one tool step (0.5 s) | none |
-| Modelling mode: RG 6 10600302 | 2026-10-20, Claude Code (claude-agent-acp 0.93.0, its default model), connector 0.1.0 | expand (0.5 s), annotate (16 s), propose (4 min), checks | 2.24 USD as Claude Code reported it: annotate 0.48, propose 1.77 |
+The eight files in `server/seed/rg/rg-derived/saved-runs/` are:
 
-**Still to record:** an extraction run and a competency-question run wait for the generic
-prompts that name the corpus through a binding (their prompts still say "an invented
-register"), and the modelling run with similarity-based few-shot selection and
-equivalent-term candidates waits for those items; all are authored in the app first
-([campaign.md](campaign.md)).
+| File | Example |
+|---|---|
+| `01` | Build the annotation guideline |
+| `03` to `06` | Modelling RG 3 10300058, RG 5 10500240, RG 7 10700441, RG 9 10905046 |
+| `07` | Extraction RG 8 10801796 |
+| `08` | Competency questions |
+| `09` | Ontology extension proposal, left open for review |
+
+See [campaign.md](campaign.md) for recorded outcomes. Their Thread banners and turn
+entries show the recording date, agent and reported use. They are examples, not live
+sessions: start a new Thread to work on your own entry. Earlier RG 6 timings (16 seconds
+for annotation, roughly 4 minutes for modelling, 2.24 USD total) describe the retired
+recording and are not a promise for the current matching Workflow.
 
 **Add a run.** Finish and save (detach) a Thread, then from `server/`:
 
@@ -419,23 +433,45 @@ The ordinary `dmw_rg.upload` imports directly and does **not** exercise review.
 ## Morning approvals
 
 The v1-parity items ([v1-parity.md](v1-parity.md)) are merged and validated, but a tool
-version runs on a PC only after its owner approves it at the connector's terminal, by
-design; nothing here worked around that. The model checkpoint
-(`paraphrase-multilingual-mpnet-base-v2@4328cf26`) and the `embedding-0.5.0` wheel are
-already in the connector's folders. Run modelling Threads under a profile with
+version runs on a PC only after its owner approves it in a terminal. Existing Khaleesi
+connector folders contain the model and wheel; **a fresh installation does not**.
+Before the embedding steps, prepare them (SSH access to `HisQu/Embedding` required;
+allow extra download time for Python 3.12, dependencies and the model):
+
+```powershell
+just embedding-model-fetch paraphrase-multilingual-mpnet-base-v2 4328cf26390c98c5e3c738b4460a05b95f4911f5
+```
+
+This builds `embedding-0.5.0` through the `tool-wheels` dependency and downloads the
+pinned model into this checkout's connector data folder. Run modelling Threads under a profile with
 `item_tools = "allow"` and the workspace (`annual-reports`), as the earlier modelling runs
 did, since the term matcher reads the taxonomy from it.
 
-Approve each version when the connector asks (`node connector/dist/cli/main.js tools list`
-shows what waits; `tools approve` asks for a typed yes), in the order the Workflows reach
-them:
+First start the Thread and put it live. The first unapproved tool **does not run**:
+the connector records a consent request and the step fails/pauses. In another terminal,
+use the same config, server origin and `DMW_CONNECTOR_DATA_DIRECTORY` as the running
+connector. For the normal `just configure-local` setup:
+
+```powershell
+$env:DMW_CONNECTOR_DATA_DIRECTORY = Join-Path $PWD '.local/dmw/connector-data'
+node connector/dist/cli/main.js tools list --server http://127.0.0.1:5173 --config .local/dmw/connector.toml
+just connector-approve-tool
+```
+
+Replace `5173` if you configured another web port. The approval command needs a real
+terminal: review author, reviewers, runtime and dependencies, then type **`y`** to
+approve, `n` to decline, or Enter to decide later. Only the PC owner answers. Retry the
+failed step in the app after approval; approval alone does not resume it. Each changed
+version needs new consent. Never disable consent to rehearse. The Workflow order is:
 
 1. **"Modelling mode: annotate and model"** on one RG entry, in this order:
-   `expand_abbreviations` (if this PC has not approved it yet), `match_term_candidates`
-   (its latest version, not yet run on this PC), then the new embedding versions once for
-   both sub-Workflows: `embed_units` (scope-aware version, model `paraphrase-multilingual-mpnet-base-v2`),
-   `vector_query`, `lexical_match` (scope-aware version), `merge_rankings`. Then start
-   or skip `plan`, review, and start or skip `assess`.
+   `expand_abbreviations`; then the **agent annotation turn** and **human annotation
+   review**; then `match_term_candidates`. Next, **Match equivalent terms** and
+   **Select similar examples** each reach `embed_units`, `vector_query`, `lexical_match`,
+   `merge_rankings` in that order. Consent is per tool version, so an identical version
+   already approved by the other sub-Workflow needs no second answer. Then start or
+   skip `plan`, run `propose`, run the checks, start or skip `assess`, and review the
+   proposed change set under **Reviews**.
 2. **"Check trigger coverage"** in the RG project: `check_trigger_coverage` (the new
    version); it reads the whole bound corpus once.
 3. Left from the ontology move ([phase 2](ontology-move-phase-2.md#3-what-waits-for-johannes-at-the-pc)):

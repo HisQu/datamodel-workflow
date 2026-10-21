@@ -43,7 +43,7 @@ install:
 
 # Write the git-ignored local configuration with a new setup token (`just configure-local docker` for Path B).
 configure-local path="native" claude_config_dir="":
-    {{setup}} configure-local --mode {{path}} --web-port {{web_port}} --server-port {{server_port}} --mongo-port {{mongo_port}} --claude-config-dir {{quote(claude_config_dir)}}
+    {{setup}} configure-local --mode {{path}} --web-port {{web_port}} --server-port {{server_port}} --mongo-port {{mongo_port}} {{ if claude_config_dir == "" { "" } else { "--claude-config-dir=" + quote(claude_config_dir) } }}
 
 # Print the setup token for the first administrator again.
 setup-token:
@@ -123,6 +123,7 @@ seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jso
 
 [private]
 _seed-rg email project prepare documents flags:
+    {{setup}} prepare-rg-workspace
     uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs {{prepare}}
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg --corpus-documents "{{rg_work / documents}}" {{flags}}
 

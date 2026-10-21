@@ -372,6 +372,13 @@ def connector_configuration(origin: str, claude_config_dir: str | None = None) -
     for placeholder, value in replacements.items():
         text = text.replace(placeholder, value)
     if claude_config_dir is not None:
+        # An explicit existing login folder opts out of the dedicated default.
+        text = text.replace(
+            '[agents.claude-code]\nadapter = "@agentclientprotocol/claude-agent-acp"\n'
+            'profile = "dedicated"',
+            '[agents.claude-code]\nadapter = "@agentclientprotocol/claude-agent-acp"\n'
+            'profile = "user"',
+        )
         text = text.replace(
             "[agents.claude-code]",
             "[agents.claude-code]\nenv = { CLAUDE_CONFIG_DIR = "
@@ -387,6 +394,32 @@ def gta_requirement() -> str:
     schema = json.loads(CONNECTOR_CONFIGURATION_SCHEMA.read_text(encoding="utf-8"))
     requirement: str = schema["$defs"]["GtaConfiguration"]["properties"]["requirement"]["default"]
     return requirement
+
+
+def prepare_rg_workspace() -> int:
+    """Stage the packaged public taxonomy where RG's reviewed matcher expects it."""
+    artifacts = REPOSITORY_ROOT / "server" / "seed" / "rg" / "rg-derived" / "items" / "artifacts"
+    reference = json.loads((artifacts / "reference-vocabularies.json").read_text(encoding="utf-8"))[
+        "content"
+    ]["vocabularies"][0]
+    source = (artifacts / "historians-taxonomy.md").read_text(encoding="utf-8")
+    _, opening, body = source.partition("````turtle\n")
+    taxonomy, closing, _ = body.rpartition("\n````")
+    if (
+        not opening
+        or not closing
+        or hashlib.sha256(taxonomy.encode()).hexdigest() != reference["sha256"]
+    ):
+        _say("Packaged RG taxonomy does not match its pinned reference digest; nothing written.")
+        return 1
+    target = (WORKSPACE_DIRECTORY / reference["path"]).resolve()
+    if not target.is_relative_to(WORKSPACE_DIRECTORY.resolve()):
+        _say("RG reference path must stay inside the local workspace; nothing written.")
+        return 1
+    target.parent.mkdir(parents=True, exist_ok=True)
+    _write(target, taxonomy)
+    _say(f"Prepared RG reference vocabulary: {target}")
+    return 0
 
 
 def gta_repository() -> str:
@@ -586,8 +619,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 web=options.web_port, server=options.server_port, mongo=options.mongo_port
             )
             return configure_local(options.mode, ports, options.claude_config_dir or None)
-        case "setup-token":
-            return print_setup_token()
+        case "setup-token" | "prepare-rg-workspace":
+            return (
+                print_setup_token() if options.command == "setup-token" else prepare_rg_workspace()
+            )
         case "db-start":
             return start_database(options.mongo_port)
         case "db-stop":
@@ -610,6 +645,7 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument("--server-port", type=int, default=8000)
         command.add_argument("--mongo-port", type=int, default=27017)
     commands.add_parser("setup-token")
+    commands.add_parser("prepare-rg-workspace")
     commands.add_parser("db-start").add_argument("--mongo-port", type=int, default=27017)
     commands.add_parser("db-stop")
     commands.add_parser("reset-local-data")

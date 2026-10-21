@@ -5,6 +5,7 @@ repository's `scripts/` folder."""
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import re
 import sys
@@ -37,6 +38,8 @@ def test_the_connector_settings_name_every_provider_in_scope() -> None:
 
     assert settings["servers"] == [{"origin": ORIGIN}]
     assert set(settings["agents"]) == {"claude-code", "codex", "gemini-cli"}
+    assert settings["agents"]["claude-code"]["profile"] == "dedicated"
+    assert settings["agents"]["codex"]["profile"] == "dedicated"
     assert set(settings["api_routes"]) == {"openai", "anthropic", "gemini", "kisski"}
     assert {route["api"] for route in settings["api_routes"].values()} == {
         "openai",
@@ -200,7 +203,19 @@ def test_claude_login_folder_is_optional_escaped_and_preserved(setup: ModuleType
     assert setup.main(["configure-local", "--claude-config-dir", folder]) == 0
     configuration = tomllib.loads(setup.CONNECTOR_CONFIGURATION_FILE.read_text(encoding="utf-8"))
     assert configuration["agents"]["claude-code"]["env"] == {"CLAUDE_CONFIG_DIR": folder}
+    assert configuration["agents"]["claude-code"]["profile"] == "user"
+    assert configuration["agents"]["codex"]["profile"] == "dedicated"
     assert "env" not in configuration["agents"]["codex"]
     assert setup.main(["configure-local"]) == 0
     configuration = tomllib.loads(setup.CONNECTOR_CONFIGURATION_FILE.read_text(encoding="utf-8"))
     assert configuration["agents"]["claude-code"]["env"]["CLAUDE_CONFIG_DIR"] == folder
+
+
+def test_rg_workspace_has_the_exact_pinned_reference_without_a_legacy_checkout(
+    setup: ModuleType,
+) -> None:
+    assert setup.main(["prepare-rg-workspace"]) == 0
+    taxonomy = setup.WORKSPACE_DIRECTORY / "rg" / "historians-taxonomy-1390cd8.ttl"
+    assert hashlib.sha256(taxonomy.read_bytes()).hexdigest() == (
+        "1c3af2f8d30f97cfc6d76bbb6bd470485dfb8c53fb26a0a02584a19b2e33a6bf"
+    )

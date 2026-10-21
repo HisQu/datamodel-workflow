@@ -33,9 +33,8 @@ node connector/dist/cli/main.js tools approve --server http://127.0.0.1:5180 --c
 ```
 
 Review and answer each version. Repeat until every demo step runs and `tools list`
-shows no waiting requests. A changed tool version needs fresh consent. For a local
-demo PC only, `[tool_consent]` with `mode = "never"` in that connector configuration
-disables these prompts; restart the connector after changing it.
+shows no waiting requests. A changed tool version needs fresh consent. Only the PC
+owner answers the terminal prompt; keep consent enabled during rehearsal.
 
 ## 1. Start from scratch
 

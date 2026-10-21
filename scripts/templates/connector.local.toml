@@ -8,24 +8,24 @@
 origin = "{origin}"
 
 # ---------------------------------------------------------------- agents (ACP)
-# Agents run with your own login on this PC. `profile = "user"` uses the login you
-# already have; `profile = "dedicated"` gives an agent a separate configuration folder
-# under the connector's data folder (log in there with `dmw-connector agents login <agent>`).
+# Agents use dedicated logins under the connector data folder's agent-profiles/.
+# See docs/demo/2026-10-21/khaleesi-setup.md for terminal and device-code logins.
+# `profile = "user"` is an opt-in to an existing personal configuration folder.
 # What each model can do is reported by the agent itself (capabilities.md CAP-2).
 
 [agents.claude-code]
 adapter = "@agentclientprotocol/claude-agent-acp"
-profile = "user"
+profile = "dedicated"
 restrictive_mode = "default"
 install_hint = "the adapter is part of the connector; run `just install`"
-login_hint = "run `claude` once and log in"
+login_hint = "dedicated login: docs/demo/2026-10-21/khaleesi-setup.md, step 6 (`claude auth login` with CLAUDE_CONFIG_DIR)"
 
 [agents.codex]
 adapter = "@agentclientprotocol/codex-acp"
-profile = "user"
+profile = "dedicated"
 restrictive_mode = "read-only"
 install_hint = "the adapter is part of the connector; run `just install`"
-login_hint = "run `codex login` once"
+login_hint = "dedicated login: docs/demo/2026-10-21/khaleesi-setup.md, step 6 (`codex login --device-auth` with CODEX_HOME)"
 
 [agents.gemini-cli]
 command = ["gemini", "--experimental-acp"]
