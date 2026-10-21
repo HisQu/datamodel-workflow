@@ -158,7 +158,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
             server_keys = ServerKeys(
                 connection,
                 settings.threads.server_keys,
-                hub=threads.connector_hub,
+                threads=threads,
                 accounts=AccountsServerHostAccounts(accounts),
                 server_version=version(DISTRIBUTION_NAME),
                 now=clock.now,

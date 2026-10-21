@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 KEYS_COLLECTION_NAME: Final = "threads_server_keys"
+_OPEN_STATES: Final = [GrantState.ACTIVE.value, GrantState.SUSPENDED.value]
 GRANTS_COLLECTION_NAME: Final = "threads_server_key_grants"
 
 
@@ -70,6 +71,8 @@ class StoredServerKey(StoredDocument):
     """`openai`, `anthropic`, `gemini` or `openai_compatible` (the connector's `ApiKind`)."""
     base_url: str | None
     trial_allowed: bool
+    host_pays_allowed: bool = False
+    """The provider's terms allow a Thread's host to pay for others' turns on this key."""
     models: list[dict[str, JsonValue]]
     """`OfferedModel`s as GTA listed them when the key was added."""
     facts: list[dict[str, JsonValue]]
@@ -85,7 +88,12 @@ class StoredServerKey(StoredDocument):
     revoked_at: datetime | None
 
     def terms(self) -> KeyTerms:
-        return KeyTerms(route_id=self.route_id, state=self.state, trial_allowed=self.trial_allowed)
+        return KeyTerms(
+            route_id=self.route_id,
+            state=self.state,
+            trial_allowed=self.trial_allowed,
+            host_pays_allowed=self.host_pays_allowed,
+        )
 
 
 class StoredUsage(StoredDocument):
@@ -105,17 +113,18 @@ class StoredUsage(StoredDocument):
 
 class StoredGrant(StoredDocument):
     grant_id: uuid.UUID = Field(alias="_id")
-    user_id: uuid.UUID
+    user_id: uuid.UUID | None
+    """`None` for the pool."""
     kind: GrantKind
     state: GrantState
     routes: list[str] | None
     budget_calls: int | None
     budget_tokens: int | None
     expires_at: datetime | None
-    connector_id: uuid.UUID
-    """The user's server host."""
-    device_key: StoredSealed
-    device_public_key: str
+    connector_id: uuid.UUID | None
+    """The user's server host; `None` for the pool, which hosts nothing."""
+    device_key: StoredSealed | None
+    device_public_key: str | None
     usage: StoredUsage
     issued_by: uuid.UUID
     issued_at: datetime
@@ -172,6 +181,14 @@ class ServerKeyRecords:
         )
         return [StoredServerKey.from_document(document) for document in found]
 
+    async def change_flags(
+        self, key: StoredServerKey, *, trial_allowed: bool, host_pays_allowed: bool
+    ) -> bool:
+        return await self._collection.update_one(
+            {"_id": key.key_id, "state": KeyState.ACTIVE.value},
+            {"$set": {"trial_allowed": trial_allowed, "host_pays_allowed": host_pays_allowed}},
+        )
+
     async def revoke(self, key: StoredServerKey, now: datetime) -> bool:
         """Revoke and delete the ciphertext at once (PR-2)."""
         target = KEY_STATE_MACHINE.apply(key.state, KeyEvent.REVOKE)
@@ -212,6 +229,19 @@ class GrantRecords:
 
     async def find(self, grant_id: uuid.UUID) -> StoredGrant | None:
         found = await self._collection.find_one({"_id": grant_id})
+        return StoredGrant.from_document(found) if found is not None else None
+
+    async def open_of_user(self, user_id: uuid.UUID) -> StoredGrant | None:
+        """The user's grant that is not revoked, if any."""
+        found = await self._collection.find_one(
+            {"user_id": user_id, "state": {"$in": _OPEN_STATES}}
+        )
+        return StoredGrant.from_document(found) if found is not None else None
+
+    async def open_pool(self) -> StoredGrant | None:
+        found = await self._collection.find_one(
+            {"kind": GrantKind.POOL.value, "state": {"$in": _OPEN_STATES}}
+        )
         return StoredGrant.from_document(found) if found is not None else None
 
     async def of_connector(self, connector_id: uuid.UUID) -> StoredGrant | None:

@@ -1,11 +1,15 @@
-"""A server host's turns: refused before any provider contact without an active grant or
-budget, charged after (provider-routes.md PR-4, PR-5). The gateway is a fake that records
+"""A server host's turns: the user who caused a turn pays, with their own grant or from the
+pool; the host pays for others only where the key and the Thread allow it; a turn nobody
+may pay for, or without budget, is refused before any provider contact; the payer is on
+every usage record (provider-routes.md PR-4 to PR-6). The gateway is a fake that records
 whether GTA was asked at all; every key and value is fictional."""
 
 from __future__ import annotations
 
 import base64
 import os
+import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -16,7 +20,7 @@ from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.threads.connector_hub.protocol.codec import turn_input_digest
 from dmw.threads.connector_hub.protocol.turns import InputBlock, InputPurpose, TurnStart
-from dmw.threads.server_host.grants import GrantKind, GrantState, KeyState
+from dmw.threads.server_host.grants import GrantKind, GrantState, KeyState, TurnParties
 from dmw.threads.server_host.records import (
     GrantRecords,
     ServerKeyRecords,
@@ -32,10 +36,9 @@ from tests.content.mongo_support import (
     drop_test_database,
     mongo_test_settings,
 )
-from tests.support import at
+from tests.support import at, each
 
 if TYPE_CHECKING:
-    import uuid
     from collections.abc import AsyncIterator
     from pathlib import Path
 
@@ -48,6 +51,8 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 NOW = datetime(2026, 10, 21, 12, 0, tzinfo=UTC)
 ROUTE = "fictional-route"
 ROUNDS = 3
+HOST = str(generate_uuid7())
+GUEST = str(generate_uuid7())
 
 
 class FakeGateway:
@@ -73,6 +78,106 @@ class RecordingChannel:
 
     def types(self) -> list[str]:
         return [message_type for message_type, _ in self.sent]
+
+
+@dataclass
+class Bench:
+    connection: DatabaseConnection
+    vault: KeyVault
+    grants: GrantRecords
+    gateway: FakeGateway
+    parties: TurnParties
+
+    def runner(self) -> ServerTurnRunner:
+        async def parties(turn: TurnStart) -> TurnParties:
+            del turn
+            return self.parties
+
+        return ServerTurnRunner(
+            gateway=self.gateway,  # type: ignore[arg-type]
+            vault=self.vault,
+            keys=ServerKeyRecords(self.connection),
+            grants=self.grants,
+            parties=parties,
+            policy=TurnPolicy(mcp_url=None, unknown_usage_tokens_per_call=1000),
+            now=lambda: NOW,
+        )
+
+    async def grant(
+        self,
+        user_id: str | None,
+        *,
+        state: GrantState = GrantState.ACTIVE,
+        budget_calls: int | None = None,
+    ) -> uuid.UUID:
+        grant_id = generate_uuid7()
+        await self.grants.insert(
+            StoredGrant(
+                grant_id=grant_id,
+                user_id=uuid.UUID(user_id) if user_id is not None else None,
+                kind=GrantKind.STANDARD if user_id is not None else GrantKind.POOL,
+                state=state,
+                routes=None,
+                budget_calls=budget_calls,
+                budget_tokens=None,
+                expires_at=None,
+                connector_id=generate_uuid7() if user_id is not None else None,
+                device_key=StoredSealed(kek_id="x", nonce="", ciphertext="")
+                if user_id is not None
+                else None,
+                device_public_key=base64.urlsafe_b64encode(os.urandom(32)).decode()
+                if user_id is not None
+                else None,
+                usage=StoredUsage(period="2026-10", used_calls=0, used_tokens=0, reserved_calls=0),
+                issued_by=generate_uuid7(),
+                issued_at=NOW,
+                updated_at=NOW,
+                revision=1,
+            )
+        )
+        return grant_id
+
+    async def run(self) -> RecordingChannel:
+        channel = RecordingChannel()
+        await self.runner().run(_turn(), message_id=str(generate_uuid7()), channel=channel)
+        return channel
+
+    async def used_calls(self, grant_id: uuid.UUID) -> int:
+        grant = await self.grants.find(grant_id)
+        assert grant is not None
+        return grant.usage.used_calls
+
+
+async def _bench(
+    connection: DatabaseConnection, parties: TurnParties, *, host_pays_allowed: bool = False
+) -> Bench:
+    vault = KeyVault(os.urandom(32))
+    keys, grants = ServerKeyRecords(connection), GrantRecords(connection)
+    await keys.ensure_indexes()
+    await grants.ensure_indexes()
+    key_id = generate_uuid7()
+    await keys.insert(
+        StoredServerKey(
+            key_id=key_id,
+            route_id=ROUTE,
+            api="openai_compatible",
+            base_url="https://fictional.example.invalid/v1",
+            trial_allowed=False,
+            host_pays_allowed=host_pays_allowed,
+            models=[{"model_id": "fictional-model", "display_name": "fictional-model"}],
+            facts=[],
+            hint="0000",
+            key_fingerprint="sha256:fictional",
+            sealed=StoredSealed.of(
+                vault.seal("sk-fictional-0000", server_key_associated_data(str(key_id)))
+            ),
+            state=KeyState.ACTIVE,
+            added_by=generate_uuid7(),
+            added_at=NOW,
+            revoked_at=None,
+        )
+    )
+    return Bench(connection, vault, grants, FakeGateway(), parties)
 
 
 @pytest_asyncio.fixture
@@ -113,104 +218,87 @@ def _turn() -> TurnStart:
     )
 
 
-async def _setup(
-    connection: DatabaseConnection, *, state: GrantState, budget_calls: int | None
-) -> tuple[ServerTurnRunner, FakeGateway, GrantRecords, uuid.UUID]:
-    vault = KeyVault(os.urandom(32))
-    keys, grants = ServerKeyRecords(connection), GrantRecords(connection)
-    await keys.ensure_indexes()
-    await grants.ensure_indexes()
-    key_id = generate_uuid7()
-    await keys.insert(
-        StoredServerKey(
-            key_id=key_id,
-            route_id=ROUTE,
-            api="openai_compatible",
-            base_url="https://fictional.example.invalid/v1",
-            trial_allowed=False,
-            models=[{"model_id": "fictional-model", "display_name": "fictional-model"}],
-            facts=[],
-            hint="0000",
-            key_fingerprint="sha256:fictional",
-            sealed=StoredSealed.of(
-                vault.seal("sk-fictional-0000", server_key_associated_data(str(key_id)))
-            ),
-            state=KeyState.ACTIVE,
-            added_by=generate_uuid7(),
-            added_at=NOW,
-            revoked_at=None,
-        )
-    )
-    grant_id = generate_uuid7()
-    await grants.insert(
-        StoredGrant(
-            grant_id=grant_id,
-            user_id=generate_uuid7(),
-            kind=GrantKind.STANDARD,
-            state=state,
-            routes=None,
-            budget_calls=budget_calls,
-            budget_tokens=None,
-            expires_at=None,
-            connector_id=generate_uuid7(),
-            device_key=StoredSealed(kek_id="x", nonce="", ciphertext=""),
-            device_public_key=base64.urlsafe_b64encode(os.urandom(32)).decode(),
-            usage=StoredUsage(period="2026-10", used_calls=0, used_tokens=0, reserved_calls=0),
-            issued_by=generate_uuid7(),
-            issued_at=NOW,
-            updated_at=NOW,
-            revision=1,
-        )
-    )
-    gateway = FakeGateway()
-    runner = ServerTurnRunner(
-        gateway=gateway,  # type: ignore[arg-type]
-        vault=vault,
-        keys=keys,
-        grants=grants,
-        policy=TurnPolicy(mcp_url=None, unknown_usage_tokens_per_call=1000),
-        now=lambda: NOW,
-    )
-    return runner, gateway, grants, grant_id
+def _payers(channel: RecordingChannel) -> list[object]:
+    return [at(record, "payer") for record in each(channel.sent[-1][1], "usage", "records")]
 
 
 async def test_a_user_without_an_active_grant_is_refused_before_any_provider_contact(
     connection: DatabaseConnection,
 ) -> None:
-    runner, gateway, _, grant_id = await _setup(
-        connection, state=GrantState.SUSPENDED, budget_calls=None
-    )
-    channel = RecordingChannel()
-    await runner.run(_turn(), message_id=str(generate_uuid7()), grant_id=grant_id, channel=channel)
+    bench = await _bench(connection, TurnParties(causer=HOST, host=HOST, thread_host_pays=False))
+    await bench.grant(HOST, state=GrantState.SUSPENDED)
+    channel = await bench.run()
     assert channel.types() == ["turn.rejected"]
     rejected = channel.sent[0][1]
     assert rejected["retriable"] is False
     assert at(rejected, "problem", "code") == "permission_denied"
     assert at(rejected, "problem", "details") == {"reason": "grant_inactive"}
-    assert gateway.calls == []
+    assert bench.gateway.calls == []
+
+
+async def test_a_participant_without_a_grant_cannot_spend_the_hosts_grant(
+    connection: DatabaseConnection,
+) -> None:
+    # The key's provider would allow it, but the Thread has not opted in.
+    bench = await _bench(
+        connection,
+        TurnParties(causer=GUEST, host=HOST, thread_host_pays=False),
+        host_pays_allowed=True,
+    )
+    host_grant = await bench.grant(HOST)
+    channel = await bench.run()
+    assert channel.types() == ["turn.rejected"]
+    assert at(channel.sent[0][1], "problem", "details") == {"reason": "no_payer"}
+    assert bench.gateway.calls == []
+    assert await bench.used_calls(host_grant) == 0
+
+
+async def test_the_pool_pays_for_a_participant_without_a_grant(
+    connection: DatabaseConnection,
+) -> None:
+    bench = await _bench(connection, TurnParties(causer=GUEST, host=HOST, thread_host_pays=False))
+    host_grant = await bench.grant(HOST)
+    pool = await bench.grant(None, budget_calls=100)
+    channel = await bench.run()
+    assert channel.types() == ["turn.accepted", "turn.finished"]
+    assert _payers(channel) == [{"kind": "pool", "user_id": None, "grant_id": str(pool)}] * 2
+    assert (await bench.used_calls(pool), await bench.used_calls(host_grant)) == (2, 0)
+
+
+async def test_the_host_pays_only_where_the_key_and_the_thread_allow_it(
+    connection: DatabaseConnection,
+) -> None:
+    bench = await _bench(
+        connection,
+        TurnParties(causer=GUEST, host=HOST, thread_host_pays=True),
+        host_pays_allowed=True,
+    )
+    host_grant = await bench.grant(HOST)
+    channel = await bench.run()
+    assert channel.types() == ["turn.accepted", "turn.finished"]
+    assert _payers(channel)[0] == {"kind": "host", "user_id": HOST, "grant_id": str(host_grant)}
+    assert await bench.used_calls(host_grant) == 2
 
 
 async def test_a_budget_too_small_for_a_turn_stops_it_and_a_turn_is_charged_after(
     connection: DatabaseConnection,
 ) -> None:
-    runner, gateway, grants, grant_id = await _setup(
-        connection, state=GrantState.ACTIVE, budget_calls=ROUNDS + 1
-    )
-    first = RecordingChannel()
-    await runner.run(_turn(), message_id=str(generate_uuid7()), grant_id=grant_id, channel=first)
+    bench = await _bench(connection, TurnParties(causer=GUEST, host=HOST, thread_host_pays=False))
+    own = await bench.grant(GUEST, budget_calls=ROUNDS + 1)
+    first = await bench.run()
     assert first.types() == ["turn.accepted", "turn.finished"]
     finished = first.sent[-1][1]
     assert finished["outcome"] == "completed"
     assert finished["agent_messages"] == ["A fictional answer."]
-    charged = await grants.find(grant_id)
+    assert _payers(first)[0] == {"kind": "own", "user_id": GUEST, "grant_id": str(own)}
+    charged = await bench.grants.find(own)
     assert charged is not None
     # Two calls; the second's counts are unknown and charged at the estimate, never 0.
     assert (charged.usage.used_calls, charged.usage.used_tokens) == (2, 15 + 1000)
     assert charged.usage.reserved_calls == 0
 
-    second = RecordingChannel()
-    await runner.run(_turn(), message_id=str(generate_uuid7()), grant_id=grant_id, channel=second)
+    second = await bench.run()
     assert second.types() == ["turn.rejected"]
     assert at(second.sent[0][1], "problem", "code") == "rate_limited"
     assert at(second.sent[0][1], "problem", "details") == {"reason": "server_budget_exhausted"}
-    assert gateway.calls == ["completion.tool_loop"]
+    assert bench.gateway.calls == ["completion.tool_loop"]

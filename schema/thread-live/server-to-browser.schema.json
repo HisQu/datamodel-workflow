@@ -1261,6 +1261,16 @@
       "title": "OutputKind",
       "type": "string"
     },
+    "PayerKind": {
+      "description": "Whose key-use grant paid for a turn on a server key (ADR-0023).",
+      "enum": [
+        "own",
+        "host",
+        "pool"
+      ],
+      "title": "PayerKind",
+      "type": "string"
+    },
     "PlaceholderUse": {
       "additionalProperties": false,
       "description": "How one placeholder was filled: by which selector or input, reading what.",
@@ -2207,6 +2217,12 @@
           "pattern": "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$",
           "title": "History Preamble",
           "type": "string"
+        },
+        "host_pays_server_keys": {
+          "default": false,
+          "description": "On server keys whose provider allows it, the host's key-use grant pays for other\nparticipants' turns that their own grant or the pool does not cover (ADR-0023). Off:\neach participant pays for their own turns (Johannes, 2026-10-21).",
+          "title": "Host Pays Server Keys",
+          "type": "boolean"
         }
       },
       "required": [
@@ -3886,6 +3902,38 @@
       "title": "UsageCost",
       "type": "object"
     },
+    "UsagePayer": {
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/PayerKind"
+        },
+        "user_id": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The user whose grant paid; `null` for the pool.",
+          "title": "User Id"
+        },
+        "grant_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Grant Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "user_id",
+        "grant_id"
+      ],
+      "title": "UsagePayer",
+      "type": "object"
+    },
     "UsageRecord": {
       "description": "One provider exchange. Unknown values are `null`, never `0` (threads.md T-12).",
       "properties": {
@@ -4018,6 +4066,18 @@
           "default": null,
           "description": "Input tokens written to the provider's prompt cache; optional, added after the first\nconnectors.",
           "title": "Cache Write Input Tokens"
+        },
+        "payer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UsagePayer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Server keys: whose grant paid. Absent on a connector, where the PC's owner pays."
         }
       },
       "required": [

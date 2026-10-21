@@ -116,6 +116,7 @@ class GtaGateway:
         "_next_id",
         "_routes",
         "_running",
+        "_start_timeout_seconds",
         "_state",
     )
 
@@ -126,11 +127,13 @@ class GtaGateway:
         cache_directory: Path,
         routes: Callable[[], list[GtaRoute]],
         idle_stop_seconds: float,
+        start_timeout_seconds: float = 60,
     ) -> None:
         self._command = tuple(command)
         self._cache_directory = cache_directory
         self._routes = routes
         self._idle_stop_seconds = idle_stop_seconds
+        self._start_timeout_seconds = start_timeout_seconds
         self._state = GatewayState.STOPPED
         self._running: _Running | None = None
         self._lock = asyncio.Lock()
@@ -273,7 +276,7 @@ class GtaGateway:
             },
         )
         try:
-            await asyncio.wait_for(future, timeout=60)
+            await asyncio.wait_for(future, timeout=self._start_timeout_seconds)
         finally:
             running.pending.pop(request_id, None)
 

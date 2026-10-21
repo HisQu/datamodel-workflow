@@ -259,6 +259,24 @@ class UsageCost(ProtocolModel):
     currency: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
 
 
+class PayerKind(StrEnum):
+    """Whose key-use grant paid for a turn on a server key (ADR-0023)."""
+
+    OWN = "own"
+    """The user who caused the turn."""
+    HOST = "host"
+    """The Thread's host, for another participant's turn, where the key allows it."""
+    POOL = "pool"
+    """The installation's global pool."""
+
+
+class UsagePayer(ProtocolModel):
+    kind: PayerKind
+    user_id: UuidV7 | None
+    """The user whose grant paid; `null` for the pool."""
+    grant_id: UuidV7
+
+
 class UsageRecord(ProtocolModel):
     """One provider exchange. Unknown values are `null`, never `0` (threads.md T-12)."""
 
@@ -276,6 +294,8 @@ class UsageRecord(ProtocolModel):
     cache_write_input_tokens: TokenCount | None = None
     """Input tokens written to the provider's prompt cache; optional, added after the first
     connectors."""
+    payer: UsagePayer | None = Field(default=None, exclude_if=lambda payer: payer is None)
+    """Server keys: whose grant paid. Absent on a connector, where the PC's owner pays."""
 
 
 class UsageTotals(ProtocolModel):

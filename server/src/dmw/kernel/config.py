@@ -535,7 +535,15 @@ class ServerKeysSettings(SettingsSection):
     previous_key_encryption_key_files: tuple[str, ...]
     """Older key-encryption keys that still open what they sealed."""
     gta_command: tuple[str, ...]
-    """The command that runs the pinned GTA; `serve --stdio` is appended. Empty: off."""
+    """A command that runs GTA, `serve --stdio` appended. Empty: the pinned GTA through
+    `uv tool run --from <gta_requirement>`."""
+    gta_requirement: str = Field(min_length=1)
+    """The pinned GTA, the connector's `[gta] requirement` (ADR-0020); a test fails when
+    the two differ."""
+    gta_exclude_newer: str = Field(min_length=1)
+    """GTA's dependencies are resolved as of this time, as on the connector."""
+    start_timeout_seconds: PositiveInt
+    """Starting GTA, including its first install, may take this long."""
     gta_cache_directory: str
     """GTA's capability cache; empty: a folder in the system's temporary directory."""
     mcp_url: str = Field(pattern=r"^$|^https?://\S+$")

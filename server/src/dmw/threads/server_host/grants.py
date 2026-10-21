@@ -1,10 +1,17 @@
-"""Key-use grants and their admission, as pure values (provider-routes.md PR-4, PR-5).
+"""Key-use grants, who pays for a turn, and admission, as pure values (provider-routes.md
+PR-4, PR-5).
 
 An account administrator grants a user the use of server keys: some or all routes, an
 optional budget in calls and tokens, an optional expiry. A trial grant is the same record
 with `kind: trial`: it needs an expiry, counts its budget over its whole life and only
-reaches keys marked `trial_allowed`. `admit_turn` and the budget arithmetic read no
-database and no clock; the server host passes what it read and the turn's time.
+reaches keys marked `trial_allowed`. The one `pool` grant belongs to no user: any user of
+the installation may draw from it, within its own budget.
+
+The user who caused a turn pays for it (Johannes, 2026-10-21: "the client sending the
+message pays or its from global pool"): with their own grant, else from the pool. The
+Thread's host pays for others' turns only where the key's provider allows it
+(`host_pays_allowed`, set by an administrator, off by default) and the Thread opts in.
+Nothing here reads a database or a clock; the server host passes what it read.
 """
 
 from __future__ import annotations
@@ -14,6 +21,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.state_machine import StateMachine, Transition
+from dmw.threads.connector_hub.protocol.turns import PayerKind
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -22,6 +30,8 @@ if TYPE_CHECKING:
 class GrantKind(StrEnum):
     STANDARD = "standard"
     TRIAL = "trial"
+    POOL = "pool"
+    """The installation's global pool: no user, no server host; at most one is open."""
 
 
 class GrantState(StrEnum):
@@ -67,6 +77,9 @@ KEY_STATE_MACHINE: Final = StateMachine(
 class Refusal(StrEnum):
     """Why a turn on a server key was refused before any provider contact."""
 
+    NO_PAYER = "no_payer"
+    """The user who caused the turn has no grant for the key, no pool covers it, and the
+    host does not pay for others here."""
     GRANT_INACTIVE = "grant_inactive"
     GRANT_EXPIRED = "grant_expired"
     ROUTE_NOT_GRANTED = "route_not_granted"
@@ -111,6 +124,8 @@ class KeyTerms:
     route_id: str
     state: KeyState
     trial_allowed: bool
+    host_pays_allowed: bool = False
+    """The provider's terms allow one user's key use to pay for another's turns."""
 
 
 TOTAL_PERIOD: Final = "total"
@@ -138,6 +153,48 @@ def admit_turn(grant: GrantTerms, key: KeyTerms, now: datetime) -> Refusal | Non
     return None
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TurnParties:
+    """Who caused a turn and whose Thread it is."""
+
+    causer: str
+    """The user who caused it: the requester, the author of the message it answers, or
+    for the runner's own turns the host."""
+    host: str
+    thread_host_pays: bool
+    """The Thread's opt-in to let its host pay for others' turns."""
+
+
+def payer_candidates[GrantT](  # noqa: PLR0913 - the parties, then each grant by name
+    parties: TurnParties,
+    key: KeyTerms,
+    now: datetime,
+    *,
+    own: tuple[GrantT, GrantTerms] | None,
+    host: tuple[GrantT, GrantTerms] | None,
+    pool: tuple[GrantT, GrantTerms] | None,
+) -> list[tuple[PayerKind, GrantT]] | Refusal:
+    """The grants that may pay for the turn, in order of preference, each admitted for
+    the key; the budget decides among them. Without any: the causer's own grant's refusal
+    if they have one, else `no_payer`."""
+    candidates: list[tuple[PayerKind, GrantT]] = []
+    own_refusal: Refusal | None = None
+    if own is not None:
+        own_refusal = admit_turn(own[1], key, now)
+        if own_refusal is None:
+            candidates.append((PayerKind.OWN, own[0]))
+    host_may_pay = (
+        parties.causer != parties.host and parties.thread_host_pays and key.host_pays_allowed
+    )
+    if host_may_pay and host is not None and admit_turn(host[1], key, now) is None:
+        candidates.append((PayerKind.HOST, host[0]))
+    if pool is not None and admit_turn(pool[1], key, now) is None:
+        candidates.append((PayerKind.POOL, pool[0]))
+    if candidates:
+        return candidates
+    return own_refusal or Refusal.NO_PAYER
+
+
 def offered_routes(grant: GrantTerms, keys: list[KeyTerms]) -> list[str]:
     """The routes the user's server host reports: active keys the grant covers."""
     return [
@@ -145,7 +202,7 @@ def offered_routes(grant: GrantTerms, keys: list[KeyTerms]) -> list[str]:
         for key in keys
         if key.state is KeyState.ACTIVE
         and (grant.routes is None or key.route_id in grant.routes)
-        and (grant.kind is GrantKind.STANDARD or key.trial_allowed)
+        and (grant.kind is not GrantKind.TRIAL or key.trial_allowed)
     ]
 
 

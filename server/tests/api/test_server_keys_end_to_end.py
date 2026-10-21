@@ -3,8 +3,9 @@ grants its use; the user's "DMW server" host runs a Thread's turn through the re
 (`completion.tool_loop`) against a fictional provider and DMW's MCP endpoint; a budget
 stops the next turn; and a canary key never shows up anywhere it must not.
 
-Needs a GTA with contract 1.2.0: set `DMW_TEST_GTA_COMMAND` to its `gta` executable.
-The server runs under uvicorn on a free local port, so GTA can reach its MCP endpoint.
+The server runs the pinned GTA through `uv tool run` (it needs uv and SSH access to
+HisQu/GTA, as the connector's tests do), under uvicorn on a free local port, so GTA can
+reach its MCP endpoint.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import json
 import logging
 import os
 import secrets
+import shutil
 import socket
 import threading
 import time
@@ -53,8 +55,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.mongo_integration
 
-GTA_COMMAND: Final = os.environ.get("DMW_TEST_GTA_COMMAND", "")
-"""Read at import, before the test environment clears every DMW_ variable."""
 CANARY: Final = f"sk-dmwcanary-{secrets.token_hex(12)}"
 ROUTE: Final = "fictional-route"
 MAXIMUM_TOOL_ROUNDS: Final = 3
@@ -133,7 +133,6 @@ def _settings(tmp_path: Path, port: int) -> DmwSettings:
         public_origin = "{SERVER_ORIGIN}"
         [threads.server_keys]
         key_encryption_key_file = {json.dumps(kek.as_posix())}
-        gta_command = [{json.dumps(GTA_COMMAND)}]
         gta_cache_directory = {json.dumps((tmp_path / "gta-cache").as_posix())}
         mcp_url = "http://127.0.0.1:{port}/api/mcp"
         idle_stop_seconds = 30
@@ -184,8 +183,8 @@ def capture(monkeypatch: pytest.MonkeyPatch) -> Iterator[Capture]:
 
 @pytest.fixture
 def live(tmp_path: Path, capture: Capture) -> Iterator[tuple[httpx2.Client, DmwSettings]]:
-    if not GTA_COMMAND:
-        pytest.skip("DMW_TEST_GTA_COMMAND names no GTA with contract 1.2.0")
+    if shutil.which("uv") is None:
+        pytest.skip("uv runs the pinned GTA; it is not on PATH")
     port = _free_port()
     settings = _settings(tmp_path, port)
     server = uvicorn.Server(
@@ -362,6 +361,11 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
         assert len(each(result, "usage", "records")) == 2
         assert at(result, "usage", "total", "input_tokens") == 22
         assert at(result, "provider_contact") == "confirmed"
+        assert at(result, "usage", "records", 0, "payer") == {
+            "kind": "own",
+            "user_id": at(administrator, "id"),
+            "grant_id": grant["grant_id"],
+        }
         assert set(provider.authorizations) == {f"Bearer {CANARY}"}
 
         # A provider that echoes the key in its error: the turn fails, the key stays out.

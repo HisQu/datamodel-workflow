@@ -1,5 +1,5 @@
-"""Server keys' pure rules: admission, budgets and the key vault (provider-routes.md PR-2,
-PR-4, PR-5). All keys here are fictional."""
+"""Server keys' pure rules: admission, who pays, budgets and the key vault
+(provider-routes.md PR-2, PR-4, PR-5). All keys here are fictional."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import IllegalStateTransitionError
+from dmw.threads.connector_hub.protocol.turns import PayerKind
 from dmw.threads.server_host.grants import (
     GRANT_STATE_MACHINE,
     TOTAL_PERIOD,
@@ -23,11 +24,13 @@ from dmw.threads.server_host.grants import (
     KeyState,
     KeyTerms,
     Refusal,
+    TurnParties,
     Usage,
     admit_turn,
     budget_period,
     charged_tokens,
     offered_routes,
+    payer_candidates,
     reservation_fits,
 )
 from dmw.threads.server_host.vault import (
@@ -81,6 +84,74 @@ def test_admission_names_each_refusal(
     grant: GrantTerms, key: KeyTerms, refusal: Refusal | None
 ) -> None:
     assert admit_turn(grant, key, NOW) is refusal
+
+
+SHARED_KEY = KeyTerms(
+    route_id="fictional-shared",
+    state=KeyState.ACTIVE,
+    trial_allowed=False,
+    host_pays_allowed=True,
+)
+GUEST = TurnParties(causer="guest", host="host", thread_host_pays=False)
+GUEST_HOST_PAYS = TurnParties(causer="guest", host="host", thread_host_pays=True)
+
+
+@pytest.mark.parametrize(
+    ("parties", "key", "own", "host", "pool", "expected"),
+    [
+        # The sender pays with their own grant.
+        (GUEST, OPEN_KEY, _grant(), _grant(), _grant(kind=GrantKind.POOL), ["own", "pool"]),
+        # A participant without a grant cannot spend the host's grant by default...
+        (GUEST, SHARED_KEY, None, _grant(), None, Refusal.NO_PAYER),
+        # ...nor where the Thread opts in but the key's provider does not allow it...
+        (GUEST_HOST_PAYS, OPEN_KEY, None, _grant(), None, Refusal.NO_PAYER),
+        # ...only where both allow it.
+        (GUEST_HOST_PAYS, SHARED_KEY, None, _grant(), None, ["host"]),
+        # The pool pays for anyone without a grant of their own.
+        (GUEST, OPEN_KEY, None, _grant(), _grant(kind=GrantKind.POOL), ["pool"]),
+        # The host's own turns are their own.
+        (
+            TurnParties(causer="host", host="host", thread_host_pays=True),
+            SHARED_KEY,
+            _grant(),
+            _grant(),
+            None,
+            ["own"],
+        ),
+        # A suspended own grant says why, when nothing else pays.
+        (GUEST, OPEN_KEY, _grant(state=GrantState.SUSPENDED), None, None, Refusal.GRANT_INACTIVE),
+        (
+            GUEST,
+            OPEN_KEY,
+            _grant(state=GrantState.SUSPENDED),
+            None,
+            _grant(kind=GrantKind.POOL),
+            ["pool"],
+        ),
+    ],
+)
+def test_the_sender_or_the_pool_pays_and_the_host_only_where_allowed(  # noqa: PLR0917 - a table
+    parties: TurnParties,
+    key: KeyTerms,
+    own: GrantTerms | None,
+    host: GrantTerms | None,
+    pool: GrantTerms | None,
+    expected: list[str] | Refusal,
+) -> None:
+    found = payer_candidates(
+        parties,
+        key,
+        NOW,
+        own=("own", own) if own is not None else None,
+        host=("host", host) if host is not None else None,
+        pool=("pool", pool) if pool is not None else None,
+    )
+    if isinstance(expected, Refusal):
+        assert found is expected
+        return
+    assert not isinstance(found, Refusal)
+    assert [grant for _, grant in found] == expected
+    assert [kind for kind, _ in found] == [PayerKind(name) for name in expected]
 
 
 def test_a_host_reports_only_the_keys_its_grant_covers() -> None:

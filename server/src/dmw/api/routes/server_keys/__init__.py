@@ -22,6 +22,7 @@ from dmw.api.routes.server_keys.bodies import (
     GrantRequestBody,
     GrantTermsBody,
     ServerKeyBody,
+    ServerKeyFlagsBody,
     ServerKeyRequestBody,
     ServerKeysOverviewBody,
 )
@@ -61,10 +62,11 @@ Administrator = Annotated[Principal, Depends(_administrator)]
 
 
 async def _grant_body(grant: StoredGrant, keys: ServerKeys, accounts: Accounts) -> GrantBody:
-    names = await accounts.users.display_names([UserId(grant.user_id)])
+    user = UserId(grant.user_id) if grant.user_id is not None else None
+    names = await accounts.users.display_names([user]) if user is not None else {}
     return GrantBody.of(
         grant,
-        user_name=names.get(UserId(grant.user_id)),
+        user_name=names.get(user) if user is not None else None,
         online=keys.host_online(grant.grant_id),
     )
 
@@ -100,9 +102,24 @@ async def add_server_key(
         api=body.api,
         base_url=body.base_url,
         trial_allowed=body.trial_allowed,
+        host_pays_allowed=body.host_pays_allowed,
         api_key=body.api_key,
     )
     return ServerKeyBody.of(key)
+
+
+@server_keys_router.put(
+    "/keys/{key_id}",
+    summary="Whether trials may use a key, and whether a Thread's host may pay for others on it",
+    responses=_WRITE_RESPONSES,
+)
+async def change_server_key(
+    key_id: uuid.UUID, body: ServerKeyFlagsBody, _administrator: Administrator, keys: Keys
+) -> ServerKeyBody:
+    changed = await keys.change_key(
+        key_id, trial_allowed=body.trial_allowed, host_pays_allowed=body.host_pays_allowed
+    )
+    return ServerKeyBody.of(changed)
 
 
 @server_keys_router.post(
@@ -118,7 +135,7 @@ async def revoke_server_key(
 
 @server_keys_router.post(
     "/grants",
-    summary="Grant a user key use; pairs their 'DMW server' host",
+    summary="Grant a user key use and pair their 'DMW server'; or open the pool",
     status_code=201,
     responses=_WRITE_RESPONSES,
 )
@@ -126,15 +143,16 @@ async def issue_grant(
     body: GrantRequestBody, administrator: Administrator, keys: Keys, accounts: Accounts
 ) -> GrantBody:
     await keys.ensure_storage_ready()
-    user_id = UserId.parse(body.user_id)
-    users = {user.id: user for user in await accounts.users.list_users(administrator)}
-    user = users.get(user_id)
-    if user is None or user.state is not AccountState.ACTIVE:
-        raise DmwError(
-            ErrorCode.RESOURCE_NOT_FOUND,
-            "No active account has this ID.",
-            details={"resource_kind": "user"},
-        )
+    user_id = UserId.parse(body.user_id) if body.user_id is not None else None
+    if user_id is not None:
+        users = {user.id: user for user in await accounts.users.list_users(administrator)}
+        user = users.get(user_id)
+        if user is None or user.state is not AccountState.ACTIVE:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No active account has this ID.",
+                details={"resource_kind": "user"},
+            )
     grant = await keys.issue_grant(
         issued_by=administrator.user_id, user_id=user_id, kind=body.kind, terms=body.terms()
     )

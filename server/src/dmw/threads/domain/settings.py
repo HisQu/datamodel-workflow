@@ -86,6 +86,10 @@ class ThreadSettings(ThreadsModel):
     """A `prompt` version that starts every fresh agent session, or none."""
     history_preamble: Annotated[str, StringConstraints(pattern=PREAMBLE_METHOD_PATTERN)]
     """How a fresh session learns the Thread so far: `full_history@1` or `recent_entries@1`."""
+    host_pays_server_keys: bool = False
+    """On server keys whose provider allows it, the host's key-use grant pays for other
+    participants' turns that their own grant or the pool does not cover (ADR-0023). Off:
+    each participant pays for their own turns (Johannes, 2026-10-21)."""
 
     def route_for(self, step_key: str | None) -> TurnRoute | None:
         if step_key is not None and step_key in self.step_routes:

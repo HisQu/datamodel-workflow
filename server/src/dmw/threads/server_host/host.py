@@ -23,7 +23,6 @@ from dmw.threads.connector_hub.protocol.values import format_timestamp
 from dmw.threads.connector_hub.transport import CloseCode, SocketClosed, TextFrame
 
 if TYPE_CHECKING:
-    import uuid
     from collections.abc import Callable
     from datetime import datetime
 
@@ -82,7 +81,6 @@ class ServerHost:
         "_authentication_message",
         "_closed",
         "_device_key",
-        "_grant_id",
         "_heartbeat",
         "_hub",
         "_now",
@@ -100,7 +98,6 @@ class ServerHost:
     def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
         *,
-        grant_id: uuid.UUID,
         connector_id: ConnectorId,
         device_key: DeviceKey,
         hub: ConnectorHub,
@@ -110,7 +107,6 @@ class ServerHost:
         version: str,
         now: Callable[[], datetime],
     ) -> None:
-        self._grant_id = grant_id
         self.connector_id = connector_id
         self._device_key = device_key
         self._hub = hub
@@ -223,9 +219,7 @@ class ServerHost:
 
     async def _run(self, turn: TurnStart, message_id: str) -> None:
         try:
-            await self._runner.run(
-                turn, message_id=message_id, grant_id=self._grant_id, channel=self
-            )
+            await self._runner.run(turn, message_id=message_id, channel=self)
         finally:
             self._turns.pop(turn.turn_id, None)
 

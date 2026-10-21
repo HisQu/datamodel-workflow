@@ -112,8 +112,16 @@ A3, B2, C3 (AES-GCM), D3.
   counts are charged at a configured estimate, never 0. A refused turn is rejected before
   any provider contact: `permission_denied` with the refusal reason (such as
   `grant_inactive`), or `rate_limited` with reason `server_budget_exhausted`.
-- **Who pays.** The host's grant pays for every turn of the Thread, as a host's own
-  subscription does today.
+- **Who pays** (Johannes, 2026-10-21: "we need to make sure the client sending the message
+  pays or its from global pool. Because otherwise it is against the TOS and we can get
+  banned"). The user who caused a turn pays: the participant who asked for it, else the
+  author of the message it answers, else, for an automatic Workflow step, the host. Their
+  own grant pays; else the installation's **pool**, one grant without a user that an
+  administrator opens with its own budget; else the turn is refused (`no_payer`). The host
+  pays for another participant's turn only where an administrator marked the key
+  `host_pays_allowed` (the provider's terms allow it; off by default) **and** the Thread's
+  host turned on `host_pays_server_keys` (off by default). Every usage record names its
+  payer (`own`, `host` or `pool`, the user and the grant).
 
 ```mermaid
 flowchart LR
@@ -161,6 +169,13 @@ hold through `RouteBudget` at a grant's reset; grant events in the permission hi
 awaiting acceptance" until Johannes accepts this ADR.
 
 ## Resolved open points (Johannes, 2026-10-21)
+
+- **The server host:** accepted ("connector running on server kinda, but you can set it
+  up responsibly").
+- **Who pays in shared Threads:** the sender or the pool; host-pays only where the
+  provider allows it and the Thread opts in (above).
+- **GTA:** `completion.tool_loop` merged into GTA's `dev` and pinned by the connector and
+  the server ("The dev branch of GTA is all yours").
 
 - **Gemini:** server keys only on billed Cloud projects. People who want the free tier
   bring their own key to their connector, with guidance.

@@ -4,15 +4,19 @@ The turn is admitted and its calls reserved before any provider contact; a refus
 is rejected, not retried. GTA's `completion.tool_loop` then runs the model with DMW's MCP
 tools under the turn's Thread-scoped token. Its text and tool calls stream as progress;
 its new messages extend the agent session's history, which lives here in memory as it
-does on a connector (sessions are caches, T-5). The grant is charged what GTA reported,
-and unknown token counts at the configured estimate, never 0.
+does on a connector (sessions are caches, T-5).
+
+The user who caused the turn pays (`payer_candidates`): their own grant, the host's where
+the key and the Thread allow it, or the pool; the first with budget left is charged what
+GTA reported, unknown token counts at the configured estimate, never 0. Every usage record
+names the payer.
 """
 
 from __future__ import annotations
 
 import asyncio
 import hashlib
-import uuid  # noqa: TC003 - a parameter type
+import uuid
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, Protocol, final
 
@@ -36,25 +40,38 @@ from dmw.threads.connector_hub.protocol.turns import (
     TurnFinished,
     TurnOutcome,
     TurnUsage,
+    UsagePayer,
     UsageRecord,
     UsageSource,
     UsageTotals,
 )
 from dmw.threads.connector_hub.protocol.values import format_timestamp
-from dmw.threads.server_host.grants import Refusal, admit_turn, budget_period, charged_tokens
+from dmw.threads.server_host.grants import (
+    GrantTerms,
+    Refusal,
+    TurnParties,
+    budget_period,
+    charged_tokens,
+    payer_candidates,
+)
 from dmw.threads.server_host.gta_client import GtaCallError
 from dmw.threads.server_host.report import GTA_PROVIDERS, route_host
 from dmw.threads.server_host.vault import server_key_associated_data
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable
     from datetime import datetime
 
     from pydantic import JsonValue
 
     from dmw.threads.connector_hub.protocol.turns import TurnStart
     from dmw.threads.server_host.gta_client import GtaGateway
-    from dmw.threads.server_host.records import GrantRecords, ServerKeyRecords, StoredServerKey
+    from dmw.threads.server_host.records import (
+        GrantRecords,
+        ServerKeyRecords,
+        StoredGrant,
+        StoredServerKey,
+    )
     from dmw.threads.server_host.vault import KeyVault
 
 STOP_REASONS: Final = {
@@ -95,7 +112,16 @@ class TurnPolicy:
 
 @final
 class ServerTurnRunner:
-    __slots__ = ("_gateway", "_grants", "_keys", "_now", "_policy", "_sessions", "_vault")
+    __slots__ = (
+        "_gateway",
+        "_grants",
+        "_keys",
+        "_now",
+        "_parties",
+        "_policy",
+        "_sessions",
+        "_vault",
+    )
 
     def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
@@ -104,6 +130,7 @@ class ServerTurnRunner:
         vault: KeyVault,
         keys: ServerKeyRecords,
         grants: GrantRecords,
+        parties: Callable[[TurnStart], Awaitable[TurnParties]],
         policy: TurnPolicy,
         now: Callable[[], datetime],
     ) -> None:
@@ -111,6 +138,7 @@ class ServerTurnRunner:
         self._vault = vault
         self._keys = keys
         self._grants = grants
+        self._parties = parties
         self._policy = policy
         self._now = now
         self._sessions: dict[str, ServerSession] = {}
@@ -122,12 +150,10 @@ class ServerTurnRunner:
     def close_session(self, session_key: str) -> None:
         self._sessions.pop(session_key, None)
 
-    async def run(
-        self, turn: TurnStart, *, message_id: str, grant_id: uuid.UUID, channel: TurnChannel
-    ) -> None:
+    async def run(self, turn: TurnStart, *, message_id: str, channel: TurnChannel) -> None:
         """Admit, run and report one turn; every outcome ends in exactly one
         `turn.rejected` or `turn.finished`."""
-        admitted = await self._admit(turn, grant_id)
+        admitted = await self._admit(turn)
         if isinstance(admitted, Refusal | DmwError):
             await channel.send(
                 "turn.rejected",
@@ -139,11 +165,15 @@ class ServerTurnRunner:
                 },
             )
             return
-        key, reserved = admitted, turn.limits.maximum_tool_rounds + 1
+        key, payer = admitted
+        reserved = turn.limits.maximum_tool_rounds + 1
         await channel.send("turn.accepted", {"turn_id": turn.turn_id, "attempt": turn.attempt})
         started_at = self._now()
         execution = _Execution(
-            turn=turn, channel=channel, provider=route_host(ApiKind(key.api), key.base_url)
+            turn=turn,
+            channel=channel,
+            provider=route_host(ApiKind(key.api), key.base_url),
+            payer=payer,
         )
         try:
             await self._execute(turn, key, execution)
@@ -151,7 +181,7 @@ class ServerTurnRunner:
             execution.outcome = TurnOutcome.CANCELLED
         finally:
             await self._grants.settle(
-                grant_id,
+                uuid.UUID(payer.grant_id),
                 reserved_calls=reserved,
                 calls=len(execution.usage),
                 tokens=charged_tokens(
@@ -167,25 +197,42 @@ class ServerTurnRunner:
         )
 
     async def _admit(
-        self, turn: TurnStart, grant_id: uuid.UUID
-    ) -> StoredServerKey | Refusal | DmwError:
-        """The key the turn runs on, with its calls reserved; or why it may not start."""
+        self, turn: TurnStart
+    ) -> tuple[StoredServerKey, UsagePayer] | Refusal | DmwError:
+        """The key the turn runs on and who pays, with the calls reserved on the paying
+        grant; or why the turn may not start."""
         if turn_input_digest(turn.input) != turn.input_digest:
             return DmwError(ErrorCode.TURN_INPUT_DIGEST_MISMATCH, "The turn's input changed.")
         if not isinstance(turn.route, ApiKeyRoute):
             return DmwError(ErrorCode.AGENT_UNAVAILABLE, "The DMW server runs no agents.")
-        grant = await self._grants.find(grant_id)
         key = await self._keys.active_by_route(turn.route.route_id)
-        if grant is None or key is None:
-            return Refusal.KEY_REVOKED if grant is not None else Refusal.GRANT_INACTIVE
+        if key is None:
+            return Refusal.KEY_REVOKED
+        parties = await self._parties(turn)
         now = self._now()
-        refusal = admit_turn(grant.terms(), key.terms(), now)
-        if refusal is not None:
-            return refusal
-        period = budget_period(grant.kind, now)
-        if not await self._grants.reserve(grant, period, turn.limits.maximum_tool_rounds + 1):
-            return Refusal.BUDGET_EXHAUSTED
-        return key
+        candidates = payer_candidates(
+            parties,
+            key.terms(),
+            now,
+            own=await self._grant_of(parties.causer),
+            host=await self._grant_of(parties.host),
+            pool=_with_terms(await self._grants.open_pool()),
+        )
+        if isinstance(candidates, Refusal):
+            return candidates
+        calls = turn.limits.maximum_tool_rounds + 1
+        for kind, grant in candidates:
+            if await self._grants.reserve(grant, budget_period(grant.kind, now), calls):
+                payer = UsagePayer(
+                    kind=kind,
+                    user_id=str(grant.user_id) if grant.user_id is not None else None,
+                    grant_id=str(grant.grant_id),
+                )
+                return key, payer
+        return Refusal.BUDGET_EXHAUSTED
+
+    async def _grant_of(self, user_id: str) -> tuple[StoredGrant, GrantTerms] | None:
+        return _with_terms(await self._grants.open_of_user(uuid.UUID(user_id)))
 
     async def _execute(self, turn: TurnStart, key: StoredServerKey, run: _Execution) -> None:
         session = self._session_of(turn, key.route_id)
@@ -274,6 +321,7 @@ class _Execution:
     channel: TurnChannel
     provider: str
     """The API host, as usage records name it."""
+    payer: UsagePayer
     outcome: TurnOutcome = TurnOutcome.FAILED
     stop_reason: StopReason | None = None
     problem: DmwError | None = None
@@ -327,6 +375,7 @@ class _Execution:
                     cache_write_input_tokens=_count(counts, "cache_write_input_tokens"),
                     cost=None,
                     source=UsageSource.PROVIDER_REPORTED,
+                    payer=self.payer,
                 )
             )
         if self.usage:
@@ -372,6 +421,10 @@ class _Execution:
         )
 
 
+def _with_terms(grant: StoredGrant | None) -> tuple[StoredGrant, GrantTerms] | None:
+    return (grant, grant.terms()) if grant is not None else None
+
+
 def _problem(refusal: Refusal | DmwError, message_id: str) -> dict[str, JsonValue]:
     if isinstance(refusal, DmwError):
         error = refusal
@@ -380,6 +433,14 @@ def _problem(refusal: Refusal | DmwError, message_id: str) -> dict[str, JsonValu
             ErrorCode.RATE_LIMITED,
             "Your budget for the DMW server's keys is used up for now.",
             details={"reason": "server_budget_exhausted"},
+        )
+    elif refusal is Refusal.NO_PAYER:
+        error = DmwError(
+            ErrorCode.PERMISSION_DENIED,
+            "Nobody may pay for this turn on the DMW server's key: whoever caused it has no "
+            "key-use grant for it, no pool covers it, and the host does not pay for others "
+            "here. An administrator can grant key use; or use your own connector.",
+            details={"reason": refusal.value},
         )
     else:
         error = DmwError(

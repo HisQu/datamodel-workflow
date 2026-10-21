@@ -33,8 +33,8 @@ lean slice makes the server one more host on the same path.
 
 | Record | Collection | Content |
 |---|---|---|
-| Server key | `threads_server_keys` | route ID, API kind, `base_url`, `trial_allowed`, models listed by GTA, ciphertext, nonce, KEK ID, hint, added by, times, state (`active`, `revoked`) |
-| Key-use grant | `threads_server_key_grants` | user, kind (`standard`, `trial`), routes (list or all), budget, expiry, state, the server host's connector ID and sealed device key, usage counters for the current period, issued by, times, revision |
+| Server key | `threads_server_keys` | route ID, API kind, `base_url`, `trial_allowed`, `host_pays_allowed`, models listed by GTA, ciphertext, nonce, KEK ID, hint, added by, times, state (`active`, `revoked`) |
+| Key-use grant | `threads_server_key_grants` | user (none for the pool), kind (`standard`, `trial`, `pool`), routes (list or all), budget, expiry, state, the server host's connector ID and sealed device key, usage counters for the current period, issued by, times, revision |
 
 Not owned: the turn state machine and the Thread log (threads T-1 to T-11), hosting and
 dispatch (threads), DMW's tools (MCP endpoint), provider translation and the tool loop
@@ -132,8 +132,24 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
 
 Unchanged from connector hosting: the host picks the Thread's connector ("DMW server") and
 an `api_key` route on it, per Thread or step (FR-CONN-2). Capabilities come from the
-server host's report and the usual overrides. The host's grant pays for every turn of the
-Thread, as a host's subscription does today.
+server host's report and the usual overrides.
+
+**Who pays** for each turn, decided when the server host admits it:
+
+1. The **causer**: the turn's `requested_by`; else the author of the last message it
+   covers; else (an automatic Workflow step) the Thread's host.
+2. Candidates, in order: the causer's own grant; the host's grant, only if the key is
+   `host_pays_allowed` and the Thread's `host_pays_server_keys` setting is on and the
+   causer is not the host; the pool. Each must admit the key (state, expiry, routes,
+   trial). The first whose budget takes the reservation pays.
+3. No candidate: `permission_denied` with reason `no_payer` (or the causer's own grant's
+   refusal, such as `grant_expired`). Candidates without budget: `rate_limited`,
+   `server_budget_exhausted`.
+
+Each usage record carries `payer` (`kind`, `user_id`, `grant_id`); connectors leave it
+`null`, since the PC's owner pays there. A participant without a grant cannot spend the
+host's grant unless both the key and the Thread allow it (Johannes, 2026-10-21: host-pays
+is against many providers' terms and risks a ban).
 
 ## PR-7 · The tool loop in GTA
 
@@ -247,17 +263,21 @@ Built 2026-10-21, provisionally, awaiting acceptance of ADR-0023.
   (`grant_inactive`, `grant_expired`, `route_not_granted`, `route_not_trial`,
   `key_revoked`) and `rate_limited` with `reason: server_budget_exhausted`. No new error
   code, so the connector protocol's schema is unchanged.
-- **GTA:** `completion.tool_loop` (contract 1.2.0) is on GTA's local branch
-  `feat/tool-loop` (commits `77459b3`, `b9f1585`), not pushed. A JSON-RPC error on
+- **GTA:** `completion.tool_loop` (contract 1.2.0) is merged into GTA's `dev` (`8844849`).
+  The connector (`[gta] requirement`) and the server (`[threads.server_keys]
+  gta_requirement`) pin that commit; `test_server_host_pin.py` fails when they differ.
+  The server runs it through `uv tool run --from <pin>` unless `gta_command` overrides it;
+  the first start installs it (`start_timeout_seconds`, 300). A JSON-RPC error on
   `tools/call` (arguments that do not match) reaches the model as a tool error, so it can
-  correct itself; the connector's own loop still fails the turn on such an error. Until the
-  branch is merged and pinned, `[threads.server_keys] gta_command` must name a GTA built
-  from it, and the end-to-end test needs `DMW_TEST_GTA_COMMAND`.
+  correct itself; the connector's own loop still fails the turn on such an error.
 - **Capabilities:** listings give no context window for OpenAI-compatible models, so a
   step that requires `context_tokens` needs an installation override for the provider's
   host, as connector API routes do (CAP-1).
-- **Who pays:** the grant of the Thread's host. A shared Thread's other participants'
-  turns run on the host's server key, as on a host's connector.
+- **Who pays:** as PR-6. The pool is a grant of kind `pool` with no user and no server
+  host; at most one is open. Hosting a Thread from the browser still needs a grant of
+  one's own (it pairs the "DMW server"); paying can come from the pool. The opt-in is
+  the Thread setting `host_pays_server_keys`; the Thread page has no control for it yet
+  (the threads feature's settings form).
 - **Measured** on Windows 11, Python 3.13, GTA from `feat/tool-loop` with the OpenAI,
   Anthropic and Google SDKs installed: start plus `initialize` 1.5 s; 74 MB working set
   (57 MB private) idle; 86 MB (64 MB private) after a model listing and one tool loop on
@@ -271,9 +291,10 @@ Built 2026-10-21, provisionally, awaiting acceptance of ADR-0023.
 ### After the slice
 
 1. The connector moves onto `completion.tool_loop`; its TypeScript loop goes (0.5 day).
-2. GTA's PR merged and the pin moved for the connector and the server; the server's
-   Docker image installs that GTA and sets `gta_command` (0.25).
-3. Batches hold through `RouteBudget` at a grant's reset (0.25).
-4. Grant events in the permission history, Q-67 (0.25); trial invitations (0.5);
+2. The server's Docker image carries uv and SSH access for the pinned GTA, or installs
+   it at build time and sets `gta_command` (0.25).
+3. A control for `host_pays_server_keys` on the Thread's settings (threads feature).
+4. Batches hold through `RouteBudget` at a grant's reset (0.25).
+5. Grant events in the permission history, Q-67 (0.25); trial invitations (0.5);
    per-key installation caps (0.25).
-5. Revoking a key ends turns already running on it (today they finish).
+6. Revoking a key ends turns already running on it (today they finish).

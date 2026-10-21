@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ConnectorId, generate_uuid7
+from dmw.kernel.ids import ConnectorId, ThreadId, generate_uuid7
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.connector_hub.protocol.capabilities import ApiKind
@@ -37,6 +37,7 @@ from dmw.threads.server_host.grants import (
 )
 from dmw.threads.server_host.gta_client import GtaCallError, GtaGateway, GtaRoute
 from dmw.threads.server_host.host import ServerHost
+from dmw.threads.server_host.parties import turn_parties
 from dmw.threads.server_host.records import (
     GrantRecords,
     ServerKeyRecords,
@@ -67,8 +68,10 @@ if TYPE_CHECKING:
     from dmw.kernel.config import ServerKeysSettings
     from dmw.kernel.ids import UserId
     from dmw.kernel.persistence.ports import DatabaseConnection
-    from dmw.threads.connector_hub.hub import ConnectorHub
     from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
+    from dmw.threads.connector_hub.protocol.turns import TurnStart
+    from dmw.threads.module import ThreadsModule
+    from dmw.threads.server_host.grants import TurnParties
     from dmw.threads.server_host.ports import ServerHostAccounts
 
 _logger: Final = logging.getLogger(__name__)
@@ -113,13 +116,13 @@ class ServerKeys:
         "_gateway",
         "_grants",
         "_hosts",
-        "_hub",
         "_keys",
         "_now",
         "_off_reason",
         "_open_grants",
         "_runner",
         "_settings",
+        "_threads",
         "_vault",
         "_version",
     )
@@ -129,13 +132,13 @@ class ServerKeys:
         connection: DatabaseConnection,
         settings: ServerKeysSettings,
         *,
-        hub: ConnectorHub,
+        threads: ThreadsModule,
         accounts: ServerHostAccounts,
         server_version: str,
         now: Callable[[], datetime],
     ) -> None:
         self._settings = settings
-        self._hub = hub
+        self._threads = threads
         self._accounts = accounts
         self._version = server_version
         self._now = now
@@ -148,10 +151,11 @@ class ServerKeys:
         self._vault, self._off_reason = _open_vault(settings)
         cache = settings.gta_cache_directory or str(Path(tempfile.gettempdir()) / "dmw-server-gta")
         self._gateway = GtaGateway(
-            settings.gta_command,
+            gta_command(settings),
             cache_directory=Path(cache),
             routes=self._gta_routes,
             idle_stop_seconds=settings.idle_stop_seconds,
+            start_timeout_seconds=settings.start_timeout_seconds,
         )
         self._runner = (
             ServerTurnRunner(
@@ -159,6 +163,7 @@ class ServerKeys:
                 vault=self._vault,
                 keys=self._keys,
                 grants=self._grants,
+                parties=self._turn_parties,
                 policy=TurnPolicy(
                     mcp_url=settings.mcp_url or None,
                     unknown_usage_tokens_per_call=settings.unknown_usage_tokens_per_call,
@@ -222,6 +227,8 @@ class ServerKeys:
         for grant_id in [grant_id for grant_id in self._hosts if grant_id not in self._open_grants]:
             await self._hosts.pop(grant_id).stop()
         for grant in self._open_grants.values():
+            if grant.connector_id is None:
+                continue  # the pool hosts nothing
             host = self._hosts.get(grant.grant_id)
             if host is not None and host.online:
                 await host.report_changed()
@@ -240,15 +247,18 @@ class ServerKeys:
 
     def _new_host(self, grant: StoredGrant) -> ServerHost:
         vault, runner = self._require()
+        # Every grant of a user has a host; the pool, which has none, is skipped above.
+        assert grant.connector_id is not None  # noqa: S101
+        assert grant.device_key is not None  # noqa: S101
+        assert grant.device_public_key is not None  # noqa: S101
         connector_id = ConnectorId(grant.connector_id)
         private = vault.open(
             grant.device_key.sealed(), device_key_associated_data(str(connector_id))
         )
         return ServerHost(
-            grant_id=grant.grant_id,
             connector_id=connector_id,
             device_key=DeviceKey(private=private, public=grant.device_public_key),
-            hub=self._hub,
+            hub=self._threads.connector_hub,
             runner=runner,
             report=lambda: self._report(grant.grant_id),
             authentication_message=self._accounts.authentication_message,
@@ -269,6 +279,18 @@ class ServerKeys:
             server_version=self._version,
             maximum_concurrent_turns=self._settings.maximum_concurrent_turns,
         )
+
+    async def _turn_parties(self, turn: TurnStart) -> TurnParties:
+        return await turn_parties(
+            self._threads.storage.entries,
+            self,
+            ThreadId.parse(turn.thread_id),
+            turn.request_entry_number,
+        )
+
+    async def host_and_opt_in(self, thread_id: ThreadId) -> tuple[str, bool]:
+        view = (await self._threads.runner.load(thread_id)).view
+        return view.host, view.settings.host_pays_server_keys
 
     def _gta_routes(self) -> list[GtaRoute]:
         routes = {
@@ -304,6 +326,7 @@ class ServerKeys:
         api: ApiKind,
         base_url: str | None,
         trial_allowed: bool,
+        host_pays_allowed: bool,
         api_key: SecretStr,
     ) -> StoredServerKey:
         """Store a key once GTA's model listing with it succeeded (PR-2)."""
@@ -352,6 +375,7 @@ class ServerKeys:
             api=api.value,
             base_url=base_url,
             trial_allowed=trial_allowed,
+            host_pays_allowed=host_pays_allowed,
             models=models,
             facts=facts,
             hint=secret[-4:],
@@ -372,6 +396,24 @@ class ServerKeys:
         await self.sync_hosts()
         return stored
 
+    async def change_key(
+        self, key_id: uuid.UUID, *, trial_allowed: bool, host_pays_allowed: bool
+    ) -> StoredServerKey:
+        """Whether trials may use the key, and whether its provider lets a host pay for
+        others' turns (an administrator's reading of the terms; off by default)."""
+        key = await self._keys.find(key_id)
+        if key is None:
+            raise _not_found(kind="server_key")
+        if not await self._keys.change_flags(
+            key, trial_allowed=trial_allowed, host_pays_allowed=host_pays_allowed
+        ):
+            raise _conflict()
+        await self.sync_hosts()
+        changed = await self._keys.find(key_id)
+        if changed is None:
+            raise _not_found(kind="server_key")
+        return changed
+
     async def revoke_key(self, key_id: uuid.UUID) -> StoredServerKey:
         key = await self._keys.find(key_id)
         if key is None:
@@ -390,30 +432,51 @@ class ServerKeys:
         return await self._grants.list_all()
 
     async def issue_grant(
-        self, *, issued_by: UserId, user_id: UserId, kind: GrantKind, terms: GrantTermsRequest
+        self,
+        *,
+        issued_by: UserId,
+        user_id: UserId | None,
+        kind: GrantKind,
+        terms: GrantTermsRequest,
     ) -> StoredGrant:
-        """Grant a user key use and pair their server host."""
+        """Grant a user key use and pair their server host; or open the pool, which names
+        no user and pairs nothing."""
         vault, _ = self._require()
+        if (kind is GrantKind.POOL) != (user_id is None):
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A pool names no user; every other grant names one.",
+                details={"field": "user_id"},
+            )
         terms = self._with_trial_defaults(kind, terms)
-        device_key = DeviceKey.generate()
-        connector_id = await self._accounts.pair_server_host(
-            user_id, public_key=device_key.public, label=SERVER_HOST_LABEL, version=self._version
-        )
+        connector_id: ConnectorId | None = None
+        sealed_device: StoredSealed | None = None
+        public_key: str | None = None
+        if user_id is not None:
+            device_key = DeviceKey.generate()
+            connector_id = await self._accounts.pair_server_host(
+                user_id,
+                public_key=device_key.public,
+                label=SERVER_HOST_LABEL,
+                version=self._version,
+            )
+            sealed_device = StoredSealed.of(
+                vault.seal(device_key.private, device_key_associated_data(str(connector_id)))
+            )
+            public_key = device_key.public
         now = self._now()
         grant = StoredGrant(
             grant_id=generate_uuid7(),
-            user_id=user_id.value,
+            user_id=user_id.value if user_id is not None else None,
             kind=kind,
             state=GrantState.ACTIVE,
             routes=terms.routes,
             budget_calls=terms.budget.calls,
             budget_tokens=terms.budget.tokens,
             expires_at=terms.expires_at,
-            connector_id=connector_id.value,
-            device_key=StoredSealed.of(
-                vault.seal(device_key.private, device_key_associated_data(str(connector_id)))
-            ),
-            device_public_key=device_key.public,
+            connector_id=connector_id.value if connector_id is not None else None,
+            device_key=sealed_device,
+            device_public_key=public_key,
             usage=StoredUsage(
                 period=budget_period(kind, now), used_calls=0, used_tokens=0, reserved_calls=0
             ),
@@ -423,11 +486,12 @@ class ServerKeys:
             revision=1,
         )
         if await self._grants.insert(grant) is InsertOutcome.DUPLICATE_KEY:
-            await self._accounts.revoke_server_host(connector_id, revoked_by=issued_by)
+            if connector_id is not None:
+                await self._accounts.revoke_server_host(connector_id, revoked_by=issued_by)
             raise DmwError(
                 ErrorCode.RESOURCE_ALREADY_EXISTS,
-                "This user has a grant already; change it instead.",
-                details={"user_id": str(user_id)},
+                "This user, or the pool, has a grant already; change it instead.",
+                details={"user_id": str(user_id) if user_id is not None else None},
             )
         await self.sync_hosts()
         return grant
@@ -455,7 +519,7 @@ class ServerKeys:
         moved = await self._grants.transition(grant, event, self._now())
         if moved is None:
             raise _conflict()
-        if moved.state is GrantState.REVOKED:
+        if moved.state is GrantState.REVOKED and moved.connector_id is not None:
             await self._accounts.revoke_server_host(
                 ConnectorId(moved.connector_id), revoked_by=actor
             )
@@ -470,7 +534,7 @@ class ServerKeys:
 
     def _with_trial_defaults(self, kind: GrantKind, terms: GrantTermsRequest) -> GrantTermsRequest:
         """A trial needs an expiry and a budget: the configured ones where none is given."""
-        if kind is GrantKind.STANDARD:
+        if kind is not GrantKind.TRIAL:
             return terms
         trial = self._settings.trial
         return GrantTermsRequest(
@@ -483,11 +547,26 @@ class ServerKeys:
         )
 
 
+def gta_command(settings: ServerKeysSettings) -> tuple[str, ...]:
+    """The configured command, or the pinned GTA through `uv tool run`, which installs it
+    once into uv's cache, as the connector installs its pin (ADR-0020)."""
+    if settings.gta_command:
+        return settings.gta_command
+    return (
+        "uv",
+        "tool",
+        "run",
+        "--exclude-newer",
+        settings.gta_exclude_newer,
+        "--from",
+        settings.gta_requirement,
+        "gta",
+    )
+
+
 def _open_vault(settings: ServerKeysSettings) -> tuple[KeyVault | None, str | None]:
     if not settings.key_encryption_key_file:
         return None, "no key-encryption key file is configured"
-    if not settings.gta_command:
-        return None, "no GTA command is configured"
     try:
         vault = KeyVault.from_files(
             Path(settings.key_encryption_key_file),
