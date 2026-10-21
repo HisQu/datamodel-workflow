@@ -15,7 +15,7 @@ export interface ToolApproval {
   readonly toolReference: string;
   /** The version's first characters, for reading; the reference is what gets copied. */
   readonly shortVersion: string;
-  /** In the DMW checkout on the host's PC (docs/demo/rg/README.md, "Morning approvals"). */
+  /** In the DMW checkout on the host's PC (docs/components/connector.md, tool approval). */
   readonly approveCommand: string;
   /** The same without `just`, naming this server and the local connector configuration. */
   readonly connectorCommand: string;
