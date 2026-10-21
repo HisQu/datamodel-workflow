@@ -17,6 +17,7 @@ const PERMITTED_ACTIONS = enumMembers<PermittedAction>({
   manage_members: true,
   manage_curators: true,
   review_change: true,
+  manage_server_keys: true,
 });
 
 /** Decode a `permitted_actions` list of a server response. */
