@@ -114,6 +114,7 @@ async def annotation_set_edit(
     artifact = ArtifactContent(
         kind="artifact",
         name=name,
+        description="Thread annotations anchored to the source document and label list versions.",
         media_type=ArtifactMediaType.JSON,
         schema=ANNOTATION_SET_SCHEMA,
         derived_from=sources,
