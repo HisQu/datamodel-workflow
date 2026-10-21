@@ -2,7 +2,7 @@
 # format = "dmw-tool/1"
 # item_id = "019a024a-14c0-7000-8000-000000000006"
 # name = "researchspace_configuration"
-# description = "Generate local ResearchSpace pages, forms and search from release model graphs."
+# description = "Generate ResearchSpace pages, shape-driven forms and search from a release."
 # runtime = "python"
 # model_use = "none"
 # [inputs.release]
@@ -15,6 +15,14 @@
 # accepts = ["text"]
 # required = true
 # description = "One release model graph IRI per line. Instance graphs are never model inputs."
+# [inputs.publication]
+# accepts = ["text"]
+# required = true
+# description = "The dataset version IRI of the release; every form names it as its publication."
+# [inputs.shapes_graphs]
+# accepts = ["text"]
+# required = false
+# description = "One release graph IRI per line holding the project's reviewed SHACL shapes."
 # [outputs.configuration]
 # kind = "derived"
 # [outputs.report]
@@ -47,13 +55,23 @@ from dmw_tool_sdk import (
 from dmw_researchspace.generate import generate
 
 
+def _lines(text: str) -> list[str]:
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
+
 def main() -> None:
     request = read_request()
     output = output_folder("configuration")
-    graphs = [
-        line.strip() for line in request["inputs"]["model_graphs"].splitlines() if line.strip()
-    ]
-    generate(input_file("release"), input_file("configuration"), output, graphs)
+    inputs = request["inputs"]
+    graphs = _lines(inputs["model_graphs"])
+    generate(
+        input_file("release"),
+        input_file("configuration"),
+        output,
+        graphs,
+        publication=(inputs.get("publication") or "").strip() or None,
+        shapes_graphs=_lines(inputs.get("shapes_graphs") or ""),
+    )
     manifest = {
         "format": "dmw-researchspace-config/1",
         "files": {

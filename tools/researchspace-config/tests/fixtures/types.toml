@@ -1,2 +1,1 @@
-editable_types = ["http://127.0.0.1:8000/id/fictional/Person", "http://127.0.0.1:8000/id/fictional/Dataset"]
 label_predicates = ["http://www.w3.org/2000/01/rdf-schema#label", "http://purl.org/dc/terms/title", "http://127.0.0.1:8000/id/fictional/name"]

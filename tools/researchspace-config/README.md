@@ -1,26 +1,53 @@
 # Local ResearchSpace configuration (M3-6, M3-13)
 
-The reviewed Python package generates pages and resource configurations from explicitly
-named model graphs in a release (`.nq` or TriG). It generates forms only for
-`editable_types` in the TOML configuration. Class and property pages have no forms.
-Datatype properties with the class as `rdfs:domain` become fields. Label paths come from
-the configuration and model properties declared below `rdfs:label`.
+## Generated pages and forms
+
+The reviewed Python package generates pages, resource configurations and Finder entries
+for every class in explicitly named model graphs in a release (`.nq` or TriG). Model
+term pages stay read-only and link to their containing model graph with "Propose a model
+change in DMW". The TOML configuration contains only `label_predicates`; the generator
+also discovers model properties declared below `rdfs:label`. There is no editable type list.
+
+Forms come only from reviewed `sh:NodeShape` targets in repeatable `--shapes-graph`
+inputs. Direct predicate paths with `sh:datatype` become text fields; `sh:class` or
+`sh:nodeKind sh:IRI` become links to existing resources; `sh:in` becomes choices.
+Cardinality, labels and help come from the shapes, with ontology labels/comments as
+presentation fallbacks. Constraints such as `sh:pattern` remain server-validated and
+editable. Complex paths, `sh:node`, `sh:qualifiedValueShape`, logical constraints and
+`sh:sparql` are read-only with reasons. Ambiguous multiple shapes for one class are
+refused rather than selecting one silently. New pattern nodes are not created.
+
+Every form requires `--publication`, the dataset version IRI, and persists exactly
+`{"type": "sparql", "targetGraphIri": "<publication IRI>"}`. This is the gateway's
+publication marker (CP-1/CP-2), not a direct write destination. Classes without reviewed
+shapes have no form and show "Correct in DMW" linking to the subject's `/id` IRI.
+Optional `--dmw-origin` replaces that link's HTTP(S) origin while keeping its path.
+
+`coverage.json` records the installed package version, publication and, per class,
+the shape/graph, editable paths (kind, datatype/class/choices, min/max, label), read-only
+paths/reasons and route (`dmw-companion-proposal/1` or `dmw`). Unbounded maxima are
+`null`; choice values use RDF term notation to retain IRIs, datatypes and languages.
+Output is sorted and byte-stable. `manifest.json` tracks generated templates and removes
+stale forms when a shape disappears. No ResearchSpace templates or code are vendored.
 
 The shipped `reviewed-tool.py` is a `dmw-tool/1` connector entrypoint. Import it as a
 reviewed tool item when wiring a Workflow; no library seed is changed here. Build the
 package with `uv build --wheel` into the connector's configured `find_links` directory.
-Inputs are the local release, a TOML file (both `workspace_file`) and newline-separated
-model graph IRIs. Output is host derived data (`researchspace_config/1`), identified by
-the manifest digest; generated files and release data stay on the PC. It makes no network
-requests. Deployment remains a separate local action.
+Its existing inputs are the local release, a TOML file (both `workspace_file`) and
+newline-separated model graph IRIs. The wrapper still needs publication and optional
+shapes-graph/origin inputs before it can call the new generator; it currently fails with
+"A publication IRI is required". Output is host derived data (`researchspace_config/1`),
+identified by the manifest digest; generated files and release data stay on the PC.
+It makes no network requests. Deployment remains a separate local action.
 
-From `v2`, for the fictional example (replace these inputs with the reviewed release and
-type list for a real project):
+From `v2`, for the fictional read-only example (replace these inputs with the reviewed
+release for a real project; add one `--shapes-graph <IRI>` per reviewed shapes graph):
 
 ```sh
 uv run --directory tools/researchspace-config dmw-researchspace-config \
   --release tests/fixtures/model.trig --config tests/fixtures/types.toml \
   --model-graph http://127.0.0.1:8000/id/fictional/model \
+  --publication http://127.0.0.1:8000/id/fictional/publication/v1 \
   --output ../../.local/researchspace
 just rs-up
 # After ResearchSpace finishes its first start (login at http://127.0.0.1:10217):

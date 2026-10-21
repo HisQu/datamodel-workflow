@@ -1,0 +1,30 @@
+@prefix ex: <http://127.0.0.1:8000/id/fictional/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:shapes {
+ ex:FactoidShape a sh:NodeShape ; sh:targetClass ex:Factoid ;
+   sh:property [ sh:path ex:date ; sh:datatype xsd:date ;
+     sh:minCount 1 ; sh:maxCount 1 ; sh:name "Date" ;
+     sh:description "The fictional date asserted by this factoid." ] ;
+   sh:property [ sh:path ex:participation ; sh:class ex:Participation ;
+     sh:minCount 1 ; sh:name "Participation" ] ;
+   sh:property [ sh:path ( ex:participation ex:person ) ; sh:class ex:Person ] .
+ ex:ParticipationShape a sh:NodeShape ; sh:targetClass ex:Participation ;
+   sh:property [ sh:path ex:role ; sh:in ( ex:Witness ex:Sender ) ;
+     sh:minCount 1 ; sh:maxCount 1 ; sh:name "Role" ] ;
+   sh:property [ sh:path ex:person ; sh:class ex:Person ;
+     sh:minCount 1 ; sh:maxCount 1 ; sh:name "Person" ] .
+ ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;
+   sh:property [ sh:path ex:name ; sh:datatype xsd:string ;
+     sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[A-Z]" ;
+     sh:description "Use the name attested in the fictional evidence." ] ;
+   sh:property [ sh:path ex:alternativeName ; sh:datatype xsd:string ;
+     sh:or ( [ sh:datatype xsd:string ] [ sh:datatype xsd:langString ] ) ] .
+}
+
+# A graph that is deliberately not selected by generator tests.
+ex:unselected-shapes {
+ ex:DatasetShape a sh:NodeShape ; sh:targetClass ex:Dataset ;
+   sh:property [ sh:path ex:name ; sh:datatype xsd:string ] .
+}

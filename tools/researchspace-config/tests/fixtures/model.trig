@@ -4,6 +4,15 @@
 ex:model {
  ex:Person a owl:Class ; rdfs:label "Fictional person" .
  ex:Dataset a owl:Class ; rdfs:label "Fictional dataset" .
+ ex:Factoid a owl:Class ; rdfs:label "Fictional factoid" .
+ ex:Participation a owl:Class ; rdfs:label "Fictional participation" .
  ex:name a owl:DatatypeProperty ; rdfs:domain ex:Person ;
  rdfs:range <http://www.w3.org/2001/XMLSchema#string> ; rdfs:label "Name" .
+ ex:date a owl:DatatypeProperty ; rdfs:label "Date" .
+ ex:participation a owl:ObjectProperty ; rdfs:label "Participation" .
+ ex:person a owl:ObjectProperty ; rdfs:label "Person" .
+ ex:role a owl:ObjectProperty ; rdfs:label "Role" .
+ ex:alternativeName a owl:DatatypeProperty ; rdfs:label "Alternative name" .
+ ex:unreviewed a owl:DatatypeProperty ; rdfs:domain ex:Person ;
+   rdfs:range <http://www.w3.org/2001/XMLSchema#string> .
 }

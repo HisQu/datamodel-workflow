@@ -83,28 +83,48 @@ The fields of ADR-0025 §3. In MVP 3:
 
 ## CP-5 · What an edit may be (MVP 3)
 
-1. **Scratch run.** Load the base package's assertion graphs, as one graph named by the
-   marker, into a scratch store. Run the updates. Diff the marker graph. Refuse a change to
-   any other graph, `LOAD`/`CLEAR`/`DROP`/`ADD`/`MOVE`/`COPY`, and blank nodes in the result.
-2. **Mapping.** A deleted triple maps to the one result whose assertion graph holds it. An
-   added triple maps to the one result whose assertion graph has its subject as a subject.
-   Several or none: `422 ambiguous_target`. All triples must map to one result lineage
-   (ADR-0025 §3 allows this limit).
-3. **Classification.** This replaces M3-14's "predicate is a model term" test, as ADR-0025 §5
-   asks. The change is **modelling** if any triple's subject is a term declared in the
+Steps run in this order. Classification comes before mapping, because a model term's
+statements live in the release's model graphs, which no extraction result owns (found
+while building, 2026-10-21).
+
+1. **Scratch run.** Load the release's assertion graphs and model graphs (not provenance or
+   source graphs), as one graph named by the marker, into a scratch store. Run the updates.
+   Diff the marker graph. Refuse a change to any other graph,
+   `LOAD`/`CLEAR`/`DROP`/`ADD`/`MOVE`/`COPY`/`SERVICE`, and blank nodes in the result.
+   An empty diff is `no_change`.
+2. **Classification.** This replaces M3-14's "predicate is a model term" test, as ADR-0025 §5
+   asks. A changed triple is **modelling** if its subject is a term declared in the
    release's model graphs, or its predicate is one of `rdfs:subClassOf`,
    `rdfs:subPropertyOf`, `rdfs:domain`, `rdfs:range` or `owl:*`, or it is an `rdf:type`
    whose object is a class or property kind. Otherwise it is an **instance correction**,
-   even when its predicate is a model property (`fco:participatingActor`).
-4. **Evidence.** Every statement of an instance result carries evidence (K-9). A
-   corrected statement inherits the evidence of the statement it replaces (same subject and
-   predicate, deleted in the same save). An addition with nothing to replace is
-   `422 needs_evidence`, routed to DMW's own correction surface. This is provisional:
-   generic forms cannot yet point at a source span (Q-129).
-5. **Routes.** An instance correction becomes the corrected `InstanceDataSet` answer (CP-2).
-   A modelling change starts modelling mode's "Propose the model change", with the captured
-   statements and the page as evidence and the historian as participant. No data result
-   changes (M3-14).
+   even when its predicate is a model property (`fco:participatingActor`). A capture that
+   mixes both kinds is `mixed_edit`.
+3. **Mapping.**
+   - *Modelling.* A deleted triple maps to the model graph that holds it. An added triple maps
+     to the model graph that declares its subject. Several or none: `ambiguous_target`.
+   - *Instance correction.* A deleted triple maps to the one result whose assertion graph holds
+     it. An added triple maps to the one result whose assertion graph has its subject as a
+     subject. Several or none: `ambiguous_target`. All triples must map to one result lineage
+     (ADR-0025 §3 allows this limit).
+4. **Corrected statements (instance correction).** Statements are recorded with
+   `urn:dmw:entity:<local>` placeholders, while published graphs hold minted IRIs. The
+   corrected list is in the recorded form, mapped back with D's own identifier functions.
+   It is built statement by statement:
+   - remove deleted triples from the statement that holds them;
+   - an added triple with the same subject and predicate as a triple deleted in the same
+     capture takes that triple's place, and so inherits the statement's evidence and note;
+   - a statement left with no triples is dropped;
+   - an added triple with nothing to replace is `needs_evidence`, routed to DMW's own
+     correction surface (provisional: generic forms cannot yet point at a source span, Q-129);
+   - a new IRI in the extraction entity namespace that the base does not mint is
+     `unsupported_new_entity`.
+   Order stays stable, so the result is deterministic.
+5. **Routes.**
+   - *Instance correction:* the corrected `InstanceDataSet` answer (CP-2), with document and
+     model version from the base result's facts.
+   - *Modelling:* starts modelling mode's "Propose the model change", with the captured
+     statements and the page as evidence and the historian as participant. No data result
+     changes (M3-14).
 
 ## CP-6 · Conflicts and republication
 
@@ -176,3 +196,39 @@ These need changes in `data/knowledge/services/` (lane X), proposed in CP-9.
   fails, and a disjoint rebase gets a fresh decision.
 - **Modelling:** a label change on an RGO class opens a modelling Thread, and no data
   result changes (M3-14).
+
+## CP-11 · Generated pages and forms (M3-6, Q-129, ADR-0025 §5)
+
+`dmw_researchspace.generate` makes one page per class and one read-only page per model
+term. Forms come only from the project's **reviewed SHACL shapes** in the release (named
+shapes graphs). An ontology alone never makes a writable form. No type list is configured.
+
+- **Form per class.** A class gets a form when a `sh:NodeShape` targets it
+  (`sh:targetClass`). Each property shape is classified:
+  - *Editable:* a predicate path (`sh:path <p>`) with `sh:datatype` becomes a text field; one
+    with `sh:class` or `sh:nodeKind sh:IRI` becomes a link field over that class's
+    instances; `sh:in` becomes a choice. Cardinality comes from `sh:minCount` and
+    `sh:maxCount`, labels and help from `sh:name`/`rdfs:label` and `sh:description`.
+  - *Still editable:* constraints the server validates (for example `sh:pattern`) do not
+    stop a field from being editable.
+  - *Read-only, with the reason:* complex paths, and `sh:node`, `sh:qualifiedValueShape`,
+    `sh:or`/`sh:and`/`sh:xone`/`sh:not` and `sh:sparql`.
+- **Reusable patterns.** An FCO factoid, a participation and a source each get the form
+  of their own class's shape. A role correction on a participation is an edit on the
+  participation's own form, linked from the factoid. New pattern nodes are not created
+  generically (CP-5 `unsupported_new_entity`).
+- **Persistence.** Every form uses `{"type": "sparql", "targetGraphIri": <dataset version
+  IRI>}`. The save is intercepted by the gateway (CP-1). The IRI is the publication marker
+  (CP-2).
+- **No reviewed shape.** The class's page shows a "Correct in DMW" link to the subject's
+  DMW IRI and no form. Model term pages keep their read-only page and a "Propose a model
+  change in DMW" link (Q-121).
+- **Coverage manifest** `coverage.json`, per class: shape and shapes graph, editable paths
+  (kind, datatype, class or values, cardinality), read-only paths with reasons, the route
+  (`dmw-companion-proposal/1` or DMW), the generator version and the publication.
+
+**State on 2026-10-21.** The RG project has no reviewed shapes on FCO/RGO: the old "RG core
+shapes" left `main` in M3-12, phase 3. Real FCO/RGO forms therefore wait for reviewed
+shapes of the factoid, participation and source patterns. That is the RG project's
+modelling work (owner: lane X and the RG modellers, for example through the library Workflow
+"Draft shapes"), not this generator's. Fixture shapes test the generator.
