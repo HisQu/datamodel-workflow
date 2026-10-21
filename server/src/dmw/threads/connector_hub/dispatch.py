@@ -215,6 +215,7 @@ class TurnSender:
             tools=request.tools,
             limits=request.limits,
             mcp=mcp,
+            agent_setup=request.agent_setup,
         )
         await connection.send(outbound.turn_start(now, start))
         await self._events.publish(ThreadStateChanged(thread_id=turn.thread_id))
@@ -433,6 +434,7 @@ class TurnSender:
                     route=request.route.model_dump(mode="json"),
                     permission_profile=request.permission_profile,
                     skill_servers=tuple(request.tools.skill_servers),
+                    agent_setup=request.agent_setup,
                     isolated=request.session.mode is AgentSessionMode.ISOLATED,
                     state=AgentSessionState.ACTIVE,
                     opened_at=self._now(),

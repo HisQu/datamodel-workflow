@@ -17,6 +17,8 @@ from dmw.content import AnnotationDestination, ValueKind
 from dmw.threads.connector_hub.protocol.turns import (
     AgentRan,
     AgentSessionRequest,
+    AgentSetupKind,
+    AgentSetupRecord,
     InputBlock,
     LocalToolCall,
     ProviderContact,
@@ -186,6 +188,8 @@ class TurnRequestedPayload(ThreadsModel):
     """The allowed route after this one, named if this one's credit runs out (Q-93)."""
     capabilities: TurnCapabilityBasis | None = None
     """What the route was matched on (CAP-3); `None` in turns before capability facts."""
+    agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
+    """`dmw_only` when the turn must not use the host's own agent setup (AP-6)."""
 
 
 class ToolCallPayload(ThreadsModel):
@@ -286,3 +290,6 @@ class TurnFinishedPayload(ThreadsModel):
     """Secret patterns that matched agent output and were replaced (T-16)."""
     reported_by: Literal["connector", "server"]
     """`server` when the connector never delivered a result (orphan, cancel while queued)."""
+    agent_setup: AgentSetupRecord | None = None
+    """What the agent ran with, by names and digests (agent-profiles.md AP-3); `None` for
+    API-key turns, server-written results and turns before it was recorded."""

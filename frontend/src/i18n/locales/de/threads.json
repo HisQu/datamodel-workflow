@@ -227,6 +227,12 @@
       "unknown": "{{capability}} unbekannt",
       "unknownExplained": "Unbekannt heißt: Weder Agent noch Modellliste des Anbieters, Test oder Turn hat es bisher gesagt. DMW rät nicht: Halten Sie es in einem Capability-Override fest oder testen Sie es auf Ihrem PC."
     },
+    "hostPays": {
+      "help": "Aus: Jede teilnehmende Person bezahlt ihre eigenen Turns, mit der eigenen Schlüsselfreigabe oder aus dem gemeinsamen Pool. An: Wenn beides den Turn einer anderen Person nicht deckt, bezahlt Ihre Schlüsselfreigabe ihn.",
+      "label": "Turns anderer Teilnehmender mit diesem Schlüssel bezahlen",
+      "terms": "Die Bedingungen der Anbieter erlauben es womöglich nicht, die Nutzung anderer zu bezahlen. Eine Administratorin oder ein Administrator hat diesen Schlüssel dafür freigegeben. Die Turns gehen zulasten Ihres Budgets, und Sie haften dafür.",
+      "termsTitle": "Zuerst die Bedingungen des Anbieters prüfen"
+    },
     "loadingConnectors": "Ihre Connectors werden geladen …",
     "model": "Modell",
     "noAgents": "Dieser Connector meldet keine Agenten.",
@@ -472,6 +478,27 @@
     "agent": "Agent",
     "agentOnly": "agent {{agent}}",
     "agentRoute": "Agent {{agent}}, {{model}}",
+    "agentSetup": {
+      "counts": "{{skills}} eigene Skills, {{servers}} MCP-Server, {{files}} Anweisungsdateien",
+      "digest": "Prüfsumme der Einrichtung",
+      "dmw_only": "Lief nur mit DMW",
+      "extend": "Lief mit deiner Einrichtung + DMW",
+      "hooks": "Hooks",
+      "memory": "Agent-Gedächtnis",
+      "memoryRead": "lesen: {{read}}, speichern: aus",
+      "memoryStates": {
+        "off": "aus",
+        "on": "an"
+      },
+      "personalSkills": "Eigene Skills",
+      "plugins": "Plugins",
+      "serverLoaded": "{{name}} (geladen)",
+      "serverOff": "{{name}} (nicht angehakt, aus)",
+      "servers": "MCP-Server",
+      "title": "Agent-Einrichtung",
+      "tryDmwOnly": "Nur mit DMW versuchen",
+      "tryDmwOnlyHelp": "Führt dies erneut aus, ohne deine eigenen Anweisungen, Skills, MCP-Server und Plugins, um zu sehen, ob sie den Fehler verursacht haben."
+    },
     "answers": "Antwortet auf Anforderung",
     "apiRoute": "API {{route}}, {{model}}",
     "askedAgent": "Asked the agent: {{what}}",

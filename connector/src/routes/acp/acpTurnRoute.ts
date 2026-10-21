@@ -107,6 +107,7 @@ export class AcpTurnRoute implements TurnRoute {
     }
     const agentInfo = connection.initializeResponse.agentInfo;
     execution.result.setAgent({ name: agentInfo?.name ?? session.agentId, version: agentInfo?.version ?? null, model_id: selectedModel });
+    execution.result.setAgentSetup(session.agentSetup);
     return true;
   }
 

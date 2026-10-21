@@ -142,6 +142,16 @@ export type AgentInstructions = string | null;
  * How a fresh session learns the Thread so far: `full_history@1` or `recent_entries@1`.
  */
 export type HistoryPreamble = string;
+/**
+ * On server keys whose provider allows it, the host's key-use grant pays for other
+ * participants' turns that their own grant or the pool does not cover (ADR-0023). Off:
+ * each participant pays for their own turns (Johannes, 2026-10-21).
+ */
+export type HostPaysServerKeys = boolean;
+/**
+ * Whose configuration an agent turn starts with (agent-profiles.md AP-1).
+ */
+export type AgentSetupKind = "extend" | "dmw_only";
 export type Kind6 = "fork_origin";
 export type ProjectId1 = string;
 export type Title1 = string;
@@ -303,6 +313,10 @@ export type Evidence = string | null;
  */
 export type Override = string | null;
 export type Requirements = RequirementBasis[];
+/**
+ * Whose configuration an agent turn starts with (agent-profiles.md AP-1).
+ */
+export type AgentSetupKind1 = "extend" | "dmw_only";
 export type Kind12 = "tool_call";
 export type TurnId2 = string;
 export type Tool = string;
@@ -411,6 +425,15 @@ export type UsageSource = "provider_reported" | "agent_reported";
  * connectors.
  */
 export type CacheWriteInputTokens = number | null;
+/**
+ * Whose key-use grant paid for a turn on a server key (ADR-0023).
+ */
+export type PayerKind = "own" | "host" | "pool";
+/**
+ * The user whose grant paid; `null` for the pool.
+ */
+export type UserId2 = string | null;
+export type GrantId = string;
 export type Records = UsageRecord[];
 export type InputTokens1 = number | null;
 export type OutputTokens1 = number | null;
@@ -452,6 +475,52 @@ export type RedactedPatterns = string[];
  * `server` when the connector never delivered a result (orphan, cancel while queued).
  */
 export type ReportedBy = "connector" | "server";
+/**
+ * Whose configuration an agent turn starts with (agent-profiles.md AP-1).
+ */
+export type AgentSetupKind2 = "extend" | "dmw_only";
+export type Scope = "user";
+export type Sha256 = string;
+export type Bytes = number;
+export type InstructionFiles = PersonalInstructionFile[];
+export type Name2 = string;
+/**
+ * Of the skill's `SKILL.md`.
+ */
+export type Sha2561 = string;
+export type Skills1 = PersonalSkill[];
+export type Name3 = string;
+/**
+ * `false` when it was not ticked (or the user switched it off) and so did not load.
+ */
+export type Loaded = boolean;
+export type McpServers = PersonalServer[];
+export type Name4 = string;
+export type Version3 = string | null;
+export type Loaded1 = boolean;
+export type Plugins = PersonalPlugin[];
+export type MemoryUse = "on" | "off";
+/**
+ * Always off in DMW turns (AP-4).
+ */
+export type MemoryWrite = "off";
+/**
+ * The DMW instructions file in the session folder; `null` in a named workspace, where
+ * the connector writes nothing (AP-2).
+ */
+export type InstructionsSha256 = string | null;
+export type Name5 = string;
+export type Version4 = string;
+export type Sha2562 = string;
+export type Skills2 = DmwSkillRecord[];
+/**
+ * How DMW's skills reached the agent (processes.md P-10).
+ */
+export type SkillDelivery = "mcp" | "folder";
+/**
+ * Over both layers: "same setup?" between two runs is digest equality.
+ */
+export type SetupDigest = string;
 export type Kind15 = "tool_turn_requested";
 export type TurnId5 = string;
 export type StepKey1 = string;
@@ -528,7 +597,7 @@ export type Runtime = "node" | "python" | "built_in";
 /**
  * The runtime's version, or DMW's server version for a built-in tool.
  */
-export type Version3 = string;
+export type Version5 = string;
 export type SdkVersion = string | null;
 /**
  * A Python tool's installed environment: `sha256:` of its lock file.
@@ -540,7 +609,7 @@ export type StartedAt2 = string | null;
 export type FinishedAt1 = string | null;
 export type ReportedBy1 = "connector" | "server";
 export type Path = string;
-export type Sha256 = string;
+export type Sha2563 = string;
 export type SizeBytes = number;
 export type Kind19 = "human_step_requested";
 export type StepKey2 = string;
@@ -752,6 +821,8 @@ export interface ThreadSettings {
   reply_item_kinds: ReplyItemKinds;
   agent_instructions: AgentInstructions;
   history_preamble: HistoryPreamble;
+  host_pays_server_keys?: HostPaysServerKeys;
+  agent_setup?: AgentSetupKind;
 }
 /**
  * Run through an agent the user is logged into (ACP).
@@ -846,6 +917,7 @@ export interface TurnRequestedPayload {
    * What the route was matched on (CAP-3); `None` in turns before capability facts.
    */
   capabilities?: TurnCapabilityBasis | null;
+  agent_setup?: AgentSetupKind1;
 }
 export interface InputBlock {
   purpose: InputPurpose;
@@ -1045,6 +1117,11 @@ export interface TurnFinishedPayload {
   finished_at: FinishedAt;
   redacted_patterns: RedactedPatterns;
   reported_by: ReportedBy;
+  /**
+   * What the agent ran with, by names and digests (agent-profiles.md AP-3); `None` for
+   * API-key turns, server-written results and turns before it was recorded.
+   */
+  agent_setup?: AgentSetupRecord | null;
 }
 /**
  * A tool call the agent made on the PC. `locations` are workspace-relative; anything
@@ -1077,10 +1154,19 @@ export interface UsageRecord {
   cost: UsageCost | null;
   source: UsageSource;
   cache_write_input_tokens?: CacheWriteInputTokens;
+  /**
+   * Server keys: whose grant paid. Absent on a connector, where the PC's owner pays.
+   */
+  payer?: UsagePayer | null;
 }
 export interface UsageCost {
   amount: Amount;
   currency: Currency;
+}
+export interface UsagePayer {
+  kind: PayerKind;
+  user_id: UserId2;
+  grant_id: GrantId;
 }
 export interface UsageTotals {
   input_tokens: InputTokens1;
@@ -1125,6 +1211,65 @@ export interface RecordedProblem {
 }
 export interface Details {
   [k: string]: JsonValue;
+}
+/**
+ * What an agent turn ran with (agent-profiles.md AP-3), written by the connector.
+ */
+export interface AgentSetupRecord {
+  setup: AgentSetupKind2;
+  /**
+   * `null` for `dmw_only`, and for an agent whose setup the connector cannot inspect.
+   */
+  personal_layer: PersonalLayerRecord | null;
+  dmw_layer: DmwLayerRecord;
+  setup_digest: SetupDigest;
+}
+/**
+ * The user's own setup in an `extend` turn, by names, counts and digests; never
+ * content, paths or configuration values (agent-profiles.md AP-3).
+ */
+export interface PersonalLayerRecord {
+  instruction_files: InstructionFiles;
+  skills: Skills1;
+  mcp_servers: McpServers;
+  plugins: Plugins;
+  hooks: Hooks;
+  memory_read: MemoryUse;
+  memory_write: MemoryWrite;
+}
+export interface PersonalInstructionFile {
+  scope: Scope;
+  sha256: Sha256;
+  bytes: Bytes;
+}
+export interface PersonalSkill {
+  name: Name2;
+  sha256: Sha2561;
+}
+export interface PersonalServer {
+  name: Name3;
+  loaded: Loaded;
+}
+export interface PersonalPlugin {
+  name: Name4;
+  version: Version3;
+  loaded: Loaded1;
+}
+/**
+ * Hooks per event.
+ */
+export interface Hooks {
+  [k: string]: number;
+}
+export interface DmwLayerRecord {
+  instructions_sha256: InstructionsSha256;
+  skills: Skills2;
+  skills_offered_by: SkillDelivery;
+}
+export interface DmwSkillRecord {
+  name: Name5;
+  version: Version4;
+  sha256: Sha2562;
 }
 /**
  * The frozen tool turn.
@@ -1264,7 +1409,7 @@ export interface ToolTurnFinishedPayload {
 }
 export interface ToolRuntimeUsed {
   runtime: Runtime;
-  version: Version3;
+  version: Version5;
   sdk_version: SdkVersion;
   environment_digest?: EnvironmentDigest1;
   /**
@@ -1288,7 +1433,7 @@ export interface InputFiles {
  */
 export interface ToolInputFile {
   path: Path;
-  sha256: Sha256;
+  sha256: Sha2563;
   size_bytes: SizeBytes;
 }
 export interface HumanStepRequestedPayload {

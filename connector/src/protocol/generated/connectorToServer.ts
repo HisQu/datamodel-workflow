@@ -448,6 +448,52 @@ export type AgentCompactedContext = boolean;
 export type ProviderContact = "none" | "possible" | "confirmed";
 export type StartedAt = string;
 export type FinishedAt = string;
+/**
+ * Whose configuration an agent turn starts with (agent-profiles.md AP-1).
+ */
+export type AgentSetupKind = "extend" | "dmw_only";
+export type Scope = "user";
+export type Sha256 = string;
+export type Bytes = number;
+export type InstructionFiles = PersonalInstructionFile[];
+export type Name3 = string;
+/**
+ * Of the skill's `SKILL.md`.
+ */
+export type Sha2561 = string;
+export type Skills = PersonalSkill[];
+export type Name4 = string;
+/**
+ * `false` when it was not ticked (or the user switched it off) and so did not load.
+ */
+export type Loaded = boolean;
+export type McpServers = PersonalServer[];
+export type Name5 = string;
+export type Version4 = string | null;
+export type Loaded1 = boolean;
+export type Plugins = PersonalPlugin[];
+export type MemoryUse = "on" | "off";
+/**
+ * Always off in DMW turns (AP-4).
+ */
+export type MemoryWrite = "off";
+/**
+ * The DMW instructions file in the session folder; `null` in a named workspace, where
+ * the connector writes nothing (AP-2).
+ */
+export type InstructionsSha256 = string | null;
+export type Name6 = string;
+export type Version5 = string;
+export type Sha2562 = string;
+export type Skills1 = DmwSkillRecord[];
+/**
+ * How DMW's skills reached the agent (processes.md P-10).
+ */
+export type SkillDelivery = "mcp" | "folder";
+/**
+ * Over both layers: "same setup?" between two runs is digest equality.
+ */
+export type SetupDigest = string;
 export type TurnId6 = string;
 export type Attempt3 = number;
 export type ToolRuntimeKind = "node" | "python";
@@ -501,7 +547,7 @@ export type Digest = string;
  * Relative to the profile's workspace, with `/`.
  */
 export type Path = string;
-export type Sha256 = string;
+export type Sha2563 = string;
 export type SizeBytes = number;
 /**
  * `none` for a tool that calls no model.
@@ -889,6 +935,10 @@ export interface TurnFinished {
   problem: Problem | null;
   started_at: StartedAt;
   finished_at: FinishedAt;
+  /**
+   * Agent turns: the setup the agent ran with (AP-3). Absent on API-key turns.
+   */
+  agent_setup?: AgentSetupRecord | null;
 }
 /**
  * A tool call the agent made on the PC. `locations` are workspace-relative; anything
@@ -954,6 +1004,65 @@ export interface AgentRan {
    * API-key turns: the GTA that called the provider (ADR-0020).
    */
   gta?: GtaComponent | null;
+}
+/**
+ * What an agent turn ran with (agent-profiles.md AP-3), written by the connector.
+ */
+export interface AgentSetupRecord {
+  setup: AgentSetupKind;
+  /**
+   * `null` for `dmw_only`, and for an agent whose setup the connector cannot inspect.
+   */
+  personal_layer: PersonalLayerRecord | null;
+  dmw_layer: DmwLayerRecord;
+  setup_digest: SetupDigest;
+}
+/**
+ * The user's own setup in an `extend` turn, by names, counts and digests; never
+ * content, paths or configuration values (agent-profiles.md AP-3).
+ */
+export interface PersonalLayerRecord {
+  instruction_files: InstructionFiles;
+  skills: Skills;
+  mcp_servers: McpServers;
+  plugins: Plugins;
+  hooks: Hooks;
+  memory_read: MemoryUse;
+  memory_write: MemoryWrite;
+}
+export interface PersonalInstructionFile {
+  scope: Scope;
+  sha256: Sha256;
+  bytes: Bytes;
+}
+export interface PersonalSkill {
+  name: Name3;
+  sha256: Sha2561;
+}
+export interface PersonalServer {
+  name: Name4;
+  loaded: Loaded;
+}
+export interface PersonalPlugin {
+  name: Name5;
+  version: Version4;
+  loaded: Loaded1;
+}
+/**
+ * Hooks per event.
+ */
+export interface Hooks {
+  [k: string]: number | undefined;
+}
+export interface DmwLayerRecord {
+  instructions_sha256: InstructionsSha256;
+  skills: Skills1;
+  skills_offered_by: SkillDelivery;
+}
+export interface DmwSkillRecord {
+  name: Name6;
+  version: Version5;
+  sha256: Sha2562;
 }
 /**
  * The `turn.finished` payload of a tool turn. A failure names its problem:
@@ -1038,7 +1147,7 @@ export interface InputFiles {
  */
 export interface ToolInputFileReport {
   path: Path;
-  sha256: Sha256;
+  sha256: Sha2563;
   size_bytes: SizeBytes;
 }
 export interface TurnCancelAckMessage {

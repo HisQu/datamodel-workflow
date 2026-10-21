@@ -24,7 +24,8 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
   dmw-connector run [--server <url>]                  serve turns until Ctrl+C
   dmw-connector status                                pairings, agents, routes, journal
   dmw-connector keys set <name> | list | remove <name>
-  dmw-connector agents login <agent>                  the agent's own login, dedicated profile
+  dmw-connector agents login <agent> [--dmw-only]     the agent's own login; --dmw-only signs a
+                                                      user-profile agent in to DMW's own folder
   dmw-connector tools list | approve | page | forget <ref>
                                                       approve each tool version before it first runs here
   dmw-connector capabilities [list]                   what each route and model can do, with sources
@@ -54,6 +55,7 @@ async function main(argv: readonly string[]): Promise<number> {
       config: { type: "string" },
       server: { type: "string" },
       label: { type: "string" },
+      "dmw-only": { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -68,7 +70,7 @@ async function main(argv: readonly string[]): Promise<number> {
     case "keys":
       return await keysCommand(positionals[0], positionals[1], flags);
     case "agents":
-      return await agentsCommand(positionals[0], positionals[1], flags);
+      return await agentsCommand(positionals[0], positionals[1], { ...flags, dmwOnly: values["dmw-only"] === true });
     case "tools":
       return await toolsCommand(positionals[0], positionals[1], flags);
     case "capabilities":

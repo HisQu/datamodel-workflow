@@ -161,7 +161,32 @@ export const connectorConfigurationSchema: object = {
             "dedicated",
             "user"
           ],
-          "description": "dedicated: the agent's own configuration folder under the connector's data folder (Q-46)."
+          "description": "user: the user's own setup plus DMW (agent-profiles.md AP-1, \"Your setup + DMW\"). dedicated: DMW only, the agent's own configuration folder under the connector's data folder (Q-46)."
+        },
+        "personal_servers": {
+          "type": "array",
+          "default": [],
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "With profile user: the user's own MCP servers that may load in DMW turns, by name (AP-5). The others are switched off. None by default."
+        },
+        "personal_plugins": {
+          "type": "array",
+          "default": [],
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "With profile user: the user's own Claude Code plugins (plugin@marketplace) that may load in DMW turns (AP-5). The others are switched off. None by default."
+        },
+        "use_personal_memory": {
+          "type": "boolean",
+          "default": false,
+          "description": "With profile user and Claude Code: read the user's own auto memory in DMW turns. Claude Code cannot read without also saving notes, so this is off by default (AP-4). Codex never writes memories in DMW turns."
         },
         "profile_environment_variable": {
           "type": "string",

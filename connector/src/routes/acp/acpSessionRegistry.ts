@@ -1,6 +1,6 @@
 import type { SessionConfigOption, SessionModeState } from "@agentclientprotocol/sdk";
 
-import type { UsageCost } from "../../protocol/messages.js";
+import type { AgentSetupRecord, UsageCost } from "../../protocol/messages.js";
 import { releaseWorkingFolder, type WorkingFolder } from "../../workspaces/workingFolders.js";
 import type { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
 import type { LiveSessionSummary, SessionClosedListener, SessionDirectory } from "../sessionDirectory.js";
@@ -11,6 +11,8 @@ export interface AcpLiveSession {
   readonly key: string;
   readonly agentId: string;
   readonly profileName: string;
+  /** What the session runs with, fixed when it opens (agent-profiles.md AP-3). */
+  readonly agentSetup: AgentSetupRecord;
   readonly skillServers: readonly string[];
   readonly connection: AcpAgentConnection;
   readonly acpSessionId: string;
@@ -58,6 +60,7 @@ export class AcpSessionRegistry implements SessionDirectory {
       routeKind: "agent",
       routeId: session.agentId,
       profileName: session.profileName,
+      agentSetup: session.agentSetup.setup,
       skillServers: session.skillServers,
       busy: session.busy,
     };

@@ -16,7 +16,12 @@ from dmw.content import ValueKind, value_problems
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.connector_hub.protocol.jcs import jcs_digest
-from dmw.threads.connector_hub.protocol.turns import ProviderContact, TurnKind, TurnOutcome
+from dmw.threads.connector_hub.protocol.turns import (
+    AgentSetupKind,
+    ProviderContact,
+    TurnKind,
+    TurnOutcome,
+)
 from dmw.threads.domain.answering import addresses_agent, pending_messages
 from dmw.threads.domain.entries import (
     EntryMention,
@@ -115,9 +120,11 @@ class Conversation:
         input_entries: Mapping[str, int],
         client_key: str,
         actor: UserId,
+        agent_setup: AgentSetupKind = AgentSetupKind.EXTEND,
     ) -> ThreadEntry:
         """A participant's explicit run: a reply, an on-request step, a rerun, or a step
-        version ad hoc with chosen input entries (FR-WF-4)."""
+        version ad hoc with chosen input entries (FR-WF-4). `agent_setup` `dmw_only` is
+        "Try with DMW only" (agent-profiles.md AP-6)."""
         context = self._context
         key = f"{TURN_REQUEST_KEY_PREFIX}{client_key}"
         runner = context.runner
@@ -154,6 +161,7 @@ class Conversation:
                 requested_by=actor,
                 step=step,
                 input_entries=input_entries,
+                agent_setup=agent_setup,
             )
             draft = await runner.turn_draft(loaded, plan)
             entry = await runner.record(

@@ -14,7 +14,9 @@ import MarkdownRenderer from "../../../ui/content/MarkdownRenderer";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { classNames } from "../../../ui/styles/classNames";
 import { useThreadContext } from "../page/threadPageContext";
+import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
 import AnnotationOutput from "./AnnotationOutput";
+import type { TurnStep } from "./logBlocks";
 import { recordedProblemError } from "./recordedProblems";
 import { ToolValueBody } from "./ToolTurnEntries";
 import { routeLabel } from "./routeLabels";
@@ -63,8 +65,9 @@ export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }
   );
 }
 
-export function TurnFinishedBody({ entry, payload }: { entry: ThreadEntry; payload: TurnFinishedPayload }) {
+export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: ThreadEntry; payload: TurnFinishedPayload; turnStep?: TurnStep | null }) {
   const { t } = useTranslation();
+  const setup = payload.agent_setup ?? null;
   return (
     <div className="space-y-2">
       {payload.agent_messages.map((text, index) => (
@@ -79,7 +82,9 @@ export function TurnFinishedBody({ entry, payload }: { entry: ThreadEntry; paylo
           <span className={classNames("app-chip px-2 py-0.5 text-[11px]", OUTCOME_CHIP[payload.outcome])}>{t(`threads.turn.outcomes.${payload.outcome}`)}</span>
         )}
         {hasUsage(payload.usage) ? <CostLine usage={payload.usage} /> : null}
+        {setup === null ? null : <span className="app-chip px-2 py-0.5 text-[11px]">{t(`threads.turn.agentSetup.${setup.setup}`)}</span>}
       </div>
+      {payload.outcome === "failed" && setup?.setup === "extend" ? <TryWithDmwOnly turnStep={turnStep} /> : null}
       <details>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         <dl className="mt-2 space-y-1 text-xs">
@@ -99,6 +104,7 @@ export function TurnFinishedBody({ entry, payload }: { entry: ThreadEntry; paylo
             <DefinitionListItem term={t("threads.turn.session")}>{t(`threads.turn.sessionModes.${sessionModeOf(payload.session_use)}`)}</DefinitionListItem>
           )}
           <DefinitionListItem term={t("threads.turn.permissionProfile")}>{payload.permission_profile}</DefinitionListItem>
+          {setup === null ? null : <AgentSetupSummary setup={setup} />}
           {payload.connector_id === null ? null : (
             <DefinitionListItem term={t("threads.turn.connector")} valueClassName="font-mono">{payload.connector_id}</DefinitionListItem>
           )}

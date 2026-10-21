@@ -51,6 +51,7 @@
       "url": "https://dmw.example.invalid/mcp",
       "token": "dmwm_ZmljdGlvbmFsLWV4YW1wbGUtdG9rZW4tbm90LXJlYWw",
       "expires_at": "2026-10-20T00:00:00.000Z"
-    }
+    },
+    "agent_setup": "extend"
   }
 }

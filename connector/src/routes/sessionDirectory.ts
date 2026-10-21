@@ -1,4 +1,4 @@
-import type { AgentSessionClosedReason } from "../protocol/messages.js";
+import type { AgentSessionClosedReason, AgentSetupKind } from "../protocol/messages.js";
 
 /** What turn admission and the hello need to know about one live session (T-5). */
 export interface LiveSessionSummary {
@@ -7,6 +7,8 @@ export interface LiveSessionSummary {
   /** The agent ID or the API route ID. */
   readonly routeId: string;
   readonly profileName: string;
+  /** Agent sessions: the setup they opened with; a turn needing another one gets a new session. */
+  readonly agentSetup?: AgentSetupKind;
   readonly skillServers: readonly string[];
   /** A turn is running in it. */
   readonly busy: boolean;

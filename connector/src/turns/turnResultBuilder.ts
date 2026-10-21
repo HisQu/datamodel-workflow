@@ -1,5 +1,6 @@
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import type {
+  AgentSetupRecord,
   LocalToolCall,
   Problem,
   ProviderContact,
@@ -40,6 +41,7 @@ export class TurnResultBuilder {
   private readonly toolCalls = new Map<string, LocalToolCall>();
   private readonly usageRecords: UsageRecord[] = [];
   private agent: TurnFinished["agent"] = { name: "unknown", version: null, model_id: null };
+  private agentSetup: AgentSetupRecord | null = null;
   private sessionUse: SessionUse;
   private compacted = false;
   private contact: ProviderContact = "none";
@@ -86,6 +88,11 @@ export class TurnResultBuilder {
 
   setAgent(agent: TurnFinished["agent"]): void {
     this.agent = agent;
+  }
+
+  /** Agent turns: the setup the session runs with (agent-profiles.md AP-3). */
+  setAgentSetup(setup: AgentSetupRecord): void {
+    this.agentSetup = setup;
   }
 
   get agentRan(): TurnFinished["agent"] {
@@ -136,6 +143,7 @@ export class TurnResultBuilder {
       problem: conclusion.outcome === "failed" ? conclusion.problem : null,
       started_at: this.startedAt,
       finished_at: protocolTimestamp(finishedAt),
+      ...(this.agentSetup === null ? {} : { agent_setup: this.agentSetup }),
     };
   }
 }

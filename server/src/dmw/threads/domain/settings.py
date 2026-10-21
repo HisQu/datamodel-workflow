@@ -14,7 +14,7 @@ from typing import Annotated, Final, Self
 from pydantic import Field, StringConstraints, model_validator
 
 from dmw.kernel.refs import SegmentRef, VersionRef
-from dmw.threads.connector_hub.protocol.turns import TurnRoute, TurnTools
+from dmw.threads.connector_hub.protocol.turns import AgentSetupKind, TurnRoute, TurnTools
 from dmw.threads.domain.values import (
     CollectionVersionRefText,
     KeyName,
@@ -90,6 +90,9 @@ class ThreadSettings(ThreadsModel):
     """On server keys whose provider allows it, the host's key-use grant pays for other
     participants' turns that their own grant or the pool does not cover (ADR-0023). Off:
     each participant pays for their own turns (Johannes, 2026-10-21)."""
+    agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
+    """`dmw_only`: the host's agent runs every turn of the Thread with DMW's own folder, not
+    the host's own setup (agent-profiles.md AP-6, "DMW only"). Batch items always do."""
 
     def route_for(self, step_key: str | None) -> TurnRoute | None:
         if step_key is not None and step_key in self.step_routes:

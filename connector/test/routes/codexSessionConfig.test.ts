@@ -19,6 +19,7 @@ describe("Codex's own tools under a permission profile (RG campaign finding)", (
         unified_exec: false,
         code_mode_host: false,
       },
+      memories: { generate_memories: false },
       web_search: "disabled",
     });
   });

@@ -135,6 +135,7 @@ class TurnResults:
             finished_at=result.finished_at,
             redacted_patterns=tuple(sorted(redacted)),
             reported_by="connector",
+            agent_setup=result.agent_setup,
         )
         return await self._record(turn, payload, search_text=messages[-1] if messages else None)
 

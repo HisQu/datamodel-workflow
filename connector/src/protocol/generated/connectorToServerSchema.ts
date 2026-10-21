@@ -363,6 +363,51 @@ export const connectorToServerSchema: object = {
       "title": "AgentSessionClosedReason",
       "type": "string"
     },
+    "AgentSetupKind": {
+      "description": "Whose configuration an agent turn starts with (agent-profiles.md AP-1).",
+      "enum": [
+        "extend",
+        "dmw_only"
+      ],
+      "title": "AgentSetupKind",
+      "type": "string"
+    },
+    "AgentSetupRecord": {
+      "description": "What an agent turn ran with (agent-profiles.md AP-3), written by the connector.",
+      "properties": {
+        "setup": {
+          "$ref": "#/$defs/AgentSetupKind"
+        },
+        "personal_layer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PersonalLayerRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` for `dmw_only`, and for an agent whose setup the connector cannot inspect."
+        },
+        "dmw_layer": {
+          "$ref": "#/$defs/DmwLayerRecord"
+        },
+        "setup_digest": {
+          "description": "Over both layers: \"same setup?\" between two runs is digest equality.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Setup Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "setup",
+        "personal_layer",
+        "dmw_layer",
+        "setup_digest"
+      ],
+      "title": "AgentSetupRecord",
+      "type": "object"
+    },
     "AgentStatus": {
       "enum": [
         "ready",
@@ -907,6 +952,68 @@ export const connectorToServerSchema: object = {
       "title": "ConnectorHelloMessage",
       "type": "object"
     },
+    "DmwLayerRecord": {
+      "properties": {
+        "instructions_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The DMW instructions file in the session folder; `null` in a named workspace, where\nthe connector writes nothing (AP-2).",
+          "title": "Instructions Sha256"
+        },
+        "skills": {
+          "items": {
+            "$ref": "#/$defs/DmwSkillRecord"
+          },
+          "title": "Skills",
+          "type": "array"
+        },
+        "skills_offered_by": {
+          "$ref": "#/$defs/SkillDelivery"
+        }
+      },
+      "required": [
+        "instructions_sha256",
+        "skills",
+        "skills_offered_by"
+      ],
+      "title": "DmwLayerRecord",
+      "type": "object"
+    },
+    "DmwSkillRecord": {
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "sha256"
+      ],
+      "title": "DmwSkillRecord",
+      "type": "object"
+    },
     "ErrorMessage": {
       "description": "A non-fatal problem with the message `in_reply_to`; the connection stays open.\nSent in both directions.",
       "properties": {
@@ -1223,6 +1330,14 @@ export const connectorToServerSchema: object = {
       "title": "McpTransports",
       "type": "object"
     },
+    "MemoryUse": {
+      "enum": [
+        "on",
+        "off"
+      ],
+      "title": "MemoryUse",
+      "type": "string"
+    },
     "MessageDeltaEvent": {
       "properties": {
         "kind": {
@@ -1287,6 +1402,175 @@ export const connectorToServerSchema: object = {
       ],
       "title": "PayerKind",
       "type": "string"
+    },
+    "PersonalInstructionFile": {
+      "properties": {
+        "scope": {
+          "const": "user",
+          "title": "Scope",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "bytes": {
+          "minimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scope",
+        "sha256",
+        "bytes"
+      ],
+      "title": "PersonalInstructionFile",
+      "type": "object"
+    },
+    "PersonalLayerRecord": {
+      "description": "The user's own setup in an `extend` turn, by names, counts and digests; never\ncontent, paths or configuration values (agent-profiles.md AP-3).",
+      "properties": {
+        "instruction_files": {
+          "items": {
+            "$ref": "#/$defs/PersonalInstructionFile"
+          },
+          "title": "Instruction Files",
+          "type": "array"
+        },
+        "skills": {
+          "items": {
+            "$ref": "#/$defs/PersonalSkill"
+          },
+          "title": "Skills",
+          "type": "array"
+        },
+        "mcp_servers": {
+          "items": {
+            "$ref": "#/$defs/PersonalServer"
+          },
+          "title": "Mcp Servers",
+          "type": "array"
+        },
+        "plugins": {
+          "items": {
+            "$ref": "#/$defs/PersonalPlugin"
+          },
+          "title": "Plugins",
+          "type": "array"
+        },
+        "hooks": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "description": "Hooks per event.",
+          "propertyNames": {
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "title": "Hooks",
+          "type": "object"
+        },
+        "memory_read": {
+          "$ref": "#/$defs/MemoryUse"
+        },
+        "memory_write": {
+          "const": "off",
+          "description": "Always off in DMW turns (AP-4).",
+          "title": "Memory Write",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instruction_files",
+        "skills",
+        "mcp_servers",
+        "plugins",
+        "hooks",
+        "memory_read",
+        "memory_write"
+      ],
+      "title": "PersonalLayerRecord",
+      "type": "object"
+    },
+    "PersonalPlugin": {
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version"
+        },
+        "loaded": {
+          "title": "Loaded",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "loaded"
+      ],
+      "title": "PersonalPlugin",
+      "type": "object"
+    },
+    "PersonalServer": {
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "loaded": {
+          "description": "`false` when it was not ticked (or the user switched it off) and so did not load.",
+          "title": "Loaded",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "loaded"
+      ],
+      "title": "PersonalServer",
+      "type": "object"
+    },
+    "PersonalSkill": {
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "Of the skill's `SKILL.md`.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "sha256"
+      ],
+      "title": "PersonalSkill",
+      "type": "object"
     },
     "PlanEntry": {
       "properties": {
@@ -1722,6 +2006,15 @@ export const connectorToServerSchema: object = {
         "isolated"
       ],
       "title": "SessionUse",
+      "type": "string"
+    },
+    "SkillDelivery": {
+      "description": "How DMW's skills reached the agent (processes.md P-10).",
+      "enum": [
+        "mcp",
+        "folder"
+      ],
+      "title": "SkillDelivery",
       "type": "string"
     },
     "StopReason": {
@@ -2325,6 +2618,18 @@ export const connectorToServerSchema: object = {
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
           "title": "Finished At",
           "type": "string"
+        },
+        "agent_setup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgentSetupRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Agent turns: the setup the agent ran with (AP-3). Absent on API-key turns."
         }
       },
       "required": [

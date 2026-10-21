@@ -2729,6 +2729,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/server-keys/keys/{key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Whether trials may use a key, and whether a Thread's host may pay for others on it */
+        put: operations["change_server_key_api_server_keys_keys__key_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/server-keys/keys/{key_id}/revoke": {
         parameters: {
             query?: never;
@@ -2755,7 +2772,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Grant a user key use; pairs their 'DMW server' host */
+        /** Grant a user key use and pair their 'DMW server'; or open the pool */
         post: operations["issue_grant_api_server_keys_grants_post"];
         delete?: never;
         options?: never;
@@ -3128,6 +3145,27 @@ export interface components {
             mode: components["schemas"]["AgentSessionMode"];
             /** Key */
             key: string;
+        };
+        /**
+         * AgentSetupKind
+         * @description Whose configuration an agent turn starts with (agent-profiles.md AP-1).
+         * @enum {string}
+         */
+        AgentSetupKind: "extend" | "dmw_only";
+        /**
+         * AgentSetupRecord
+         * @description What an agent turn ran with (agent-profiles.md AP-3), written by the connector.
+         */
+        AgentSetupRecord: {
+            setup: components["schemas"]["AgentSetupKind"];
+            /** @description `null` for `dmw_only`, and for an agent whose setup the connector cannot inspect. */
+            personal_layer: components["schemas"]["PersonalLayerRecord"] | null;
+            dmw_layer: components["schemas"]["DmwLayerRecord"];
+            /**
+             * Setup Digest
+             * @description Over both layers: "same setup?" between two runs is digest equality.
+             */
+            setup_digest: string;
         };
         /**
          * AgentStatus
@@ -5054,6 +5092,27 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** DmwLayerRecord */
+        DmwLayerRecord: {
+            /**
+             * Instructions Sha256
+             * @description The DMW instructions file in the session folder; `null` in a named workspace, where
+             *     the connector writes nothing (AP-2).
+             */
+            instructions_sha256: string | null;
+            /** Skills */
+            skills: components["schemas"]["DmwSkillRecord"][];
+            skills_offered_by: components["schemas"]["SkillDelivery"];
+        };
+        /** DmwSkillRecord */
+        DmwSkillRecord: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /** Sha256 */
+            sha256: string;
+        };
         /** DmwToolBody */
         DmwToolBody: {
             /** Name */
@@ -5670,8 +5729,11 @@ export interface components {
         GrantBody: {
             /** Grant Id */
             grant_id: string;
-            /** User Id */
-            user_id: string;
+            /**
+             * User Id
+             * @description `null` for the pool.
+             */
+            user_id: string | null;
             /** User Name */
             user_name: string | null;
             kind: components["schemas"]["GrantKind"];
@@ -5685,8 +5747,11 @@ export interface components {
             /** Expires At */
             expires_at: string | null;
             usage: components["schemas"]["GrantUsageBody"];
-            /** Connector Id */
-            connector_id: string;
+            /**
+             * Connector Id
+             * @description The user's 'DMW server'; `null` for the pool.
+             */
+            connector_id: string | null;
             /**
              * Online
              * @description Whether the user's 'DMW server' host is connected.
@@ -5707,7 +5772,7 @@ export interface components {
          * GrantKind
          * @enum {string}
          */
-        GrantKind: "standard" | "trial";
+        GrantKind: "standard" | "trial" | "pool";
         /** GrantRequestBody */
         GrantRequestBody: {
             /**
@@ -5730,8 +5795,11 @@ export interface components {
              * @description Required for trials; set by default.
              */
             expires_at: string | null;
-            /** User Id */
-            user_id: string;
+            /**
+             * User Id
+             * @description `null` exactly for the pool.
+             */
+            user_id: string | null;
             kind: components["schemas"]["GrantKind"];
         };
         /**
@@ -6896,6 +6964,11 @@ export interface components {
          * @enum {string}
          */
         MemoryState: "proposed" | "active" | "stale" | "retired" | "discarded";
+        /**
+         * MemoryUse
+         * @enum {string}
+         */
+        MemoryUse: "on" | "off";
         Mention: components["schemas"]["UserMention"] | components["schemas"]["AgentMention"] | components["schemas"]["EntryMention"];
         /** MergeFactsBody */
         MergeFactsBody: {
@@ -7207,6 +7280,12 @@ export interface components {
          * @enum {string}
          */
         PauseReason: "requested" | "connector_offline" | "route_blocked" | "repeated_failures" | "item_withdrawn";
+        /**
+         * PayerKind
+         * @description Whose key-use grant paid for a turn on a server key (ADR-0023).
+         * @enum {string}
+         */
+        PayerKind: "own" | "host" | "pool";
         /** PerItemChangeSets */
         PerItemChangeSets: {
             /**
@@ -7255,6 +7334,76 @@ export interface components {
              * @description None if the account no longer exists.
              */
             display_name: string | null;
+        };
+        /** PersonalInstructionFile */
+        PersonalInstructionFile: {
+            /**
+             * Scope
+             * @constant
+             */
+            scope: "user";
+            /** Sha256 */
+            sha256: string;
+            /** Bytes */
+            bytes: number;
+        };
+        /**
+         * PersonalLayerRecord
+         * @description The user's own setup in an `extend` turn, by names, counts and digests; never
+         *     content, paths or configuration values (agent-profiles.md AP-3).
+         */
+        PersonalLayerRecord: {
+            /** Instruction Files */
+            instruction_files: components["schemas"]["PersonalInstructionFile"][];
+            /** Skills */
+            skills: components["schemas"]["PersonalSkill"][];
+            /** Mcp Servers */
+            mcp_servers: components["schemas"]["PersonalServer"][];
+            /** Plugins */
+            plugins: components["schemas"]["PersonalPlugin"][];
+            /**
+             * Hooks
+             * @description Hooks per event.
+             */
+            hooks: {
+                [key: string]: number;
+            };
+            memory_read: components["schemas"]["MemoryUse"];
+            /**
+             * Memory Write
+             * @description Always off in DMW turns (AP-4).
+             * @constant
+             */
+            memory_write: "off";
+        };
+        /** PersonalPlugin */
+        PersonalPlugin: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string | null;
+            /** Loaded */
+            loaded: boolean;
+        };
+        /** PersonalServer */
+        PersonalServer: {
+            /** Name */
+            name: string;
+            /**
+             * Loaded
+             * @description `false` when it was not ticked (or the user switched it off) and so did not load.
+             */
+            loaded: boolean;
+        };
+        /** PersonalSkill */
+        PersonalSkill: {
+            /** Name */
+            name: string;
+            /**
+             * Sha256
+             * @description Of the skill's `SKILL.md`.
+             */
+            sha256: string;
         };
         /**
          * PinnedExamples
@@ -8095,6 +8244,8 @@ export interface components {
             };
             /** Client Request Id */
             client_request_id: string;
+            /** @default extend */
+            agent_setup: components["schemas"]["AgentSetupKind"];
         };
         /** RequirementBasis */
         RequirementBasis: {
@@ -8699,6 +8850,8 @@ export interface components {
             base_url: string | null;
             /** Trial Allowed */
             trial_allowed: boolean;
+            /** Host Pays Allowed */
+            host_pays_allowed: boolean;
             /** Models */
             models: string[];
             /**
@@ -8714,6 +8867,13 @@ export interface components {
             added_at: string;
             /** Revoked At */
             revoked_at: string | null;
+        };
+        /** ServerKeyFlagsBody */
+        ServerKeyFlagsBody: {
+            /** Trial Allowed */
+            trial_allowed: boolean;
+            /** Host Pays Allowed */
+            host_pays_allowed: boolean;
         };
         /** ServerKeyRequestBody */
         ServerKeyRequestBody: {
@@ -8733,6 +8893,12 @@ export interface components {
              * @description Trial grants may use this key. Never for KISSKI.
              */
             trial_allowed: boolean;
+            /**
+             * Host Pays Allowed
+             * @description The provider's terms let one user's key use pay for another's turns, so a Thread may let its host pay for its participants. Off unless you have checked.
+             * @default false
+             */
+            host_pays_allowed: boolean;
             /**
              * Api Key
              * Format: password
@@ -8854,6 +9020,12 @@ export interface components {
             body: string;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
         };
+        /**
+         * SkillDelivery
+         * @description How DMW's skills reached the agent (processes.md P-10).
+         * @enum {string}
+         */
+        SkillDelivery: "mcp" | "folder";
         /** SkillUse */
         SkillUse: {
             /** Skill */
@@ -9655,6 +9827,20 @@ export interface components {
              * @description How a fresh session learns the Thread so far: `full_history@1` or `recent_entries@1`.
              */
             history_preamble: string;
+            /**
+             * Host Pays Server Keys
+             * @description On server keys whose provider allows it, the host's key-use grant pays for other
+             *     participants' turns that their own grant or the pool does not cover (ADR-0023). Off:
+             *     each participant pays for their own turns (Johannes, 2026-10-21).
+             * @default false
+             */
+            host_pays_server_keys: boolean;
+            /**
+             * @description `dmw_only`: the host's agent runs every turn of the Thread with DMW's own folder, not
+             *     the host's own setup (agent-profiles.md AP-6, "DMW only"). Batch items always do.
+             * @default extend
+             */
+            agent_setup: components["schemas"]["AgentSetupKind"];
         };
         /**
          * ThreadStartedPayload
@@ -10301,6 +10487,11 @@ export interface components {
              * @enum {string}
              */
             reported_by: "connector" | "server";
+            /**
+             * @description What the agent ran with, by names and digests (agent-profiles.md AP-3); `None` for
+             *     API-key turns, server-written results and turns before it was recorded.
+             */
+            agent_setup?: components["schemas"]["AgentSetupRecord"] | null;
         };
         /** TurnFitBody */
         TurnFitBody: {
@@ -10383,6 +10574,11 @@ export interface components {
             next_route?: (components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"]) | null;
             /** @description What the route was matched on (CAP-3); `None` in turns before capability facts. */
             capabilities?: components["schemas"]["TurnCapabilityBasis"] | null;
+            /**
+             * @description `dmw_only` when the turn must not use the host's own agent setup (AP-6).
+             * @default extend
+             */
+            agent_setup: components["schemas"]["AgentSetupKind"];
         };
         /**
          * TurnSkill
@@ -10497,6 +10693,17 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** UsagePayer */
+        UsagePayer: {
+            kind: components["schemas"]["PayerKind"];
+            /**
+             * User Id
+             * @description The user whose grant paid; `null` for the pool.
+             */
+            user_id: string | null;
+            /** Grant Id */
+            grant_id: string;
+        };
         /**
          * UsageRecord
          * @description One provider exchange. Unknown values are `null`, never `0` (threads.md T-12).
@@ -10527,6 +10734,8 @@ export interface components {
              *     connectors.
              */
             cache_write_input_tokens?: number | null;
+            /** @description Server keys: whose grant paid. Absent on a connector, where the PC's owner pays. */
+            payer?: components["schemas"]["UsagePayer"] | null;
         };
         /**
          * UsageSource
@@ -25761,6 +25970,111 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerKeyBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: no such key, grant or user. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_already_exists` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `provider_authentication_failed` or `provider_request_failed`: the key was not stored. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `dependency_unavailable`: server keys are off. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    change_server_key_api_server_keys_keys__key_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServerKeyFlagsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

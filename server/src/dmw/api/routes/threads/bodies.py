@@ -12,6 +12,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from dmw.threads import (
+    AgentSetupKind,
     HostOfferState,
     ImportedExample,
     Mention,
@@ -67,6 +68,9 @@ class RequestTurnBody(_Body):
     """A step version run ad hoc, instead of a step key of the Workflow."""
     input_entries: dict[str, int] = Field(default_factory=dict)
     client_request_id: ClientKey
+    agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
+    """`dmw_only`: run this turn without the host's own agent setup ("Try with DMW only",
+    agent-profiles.md AP-6)."""
 
 
 class HumanInputBody(_Body):

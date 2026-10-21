@@ -13,6 +13,7 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import type { ThreadSettings } from "./liveMessages";
+import { completeSettings } from "./threadsApi";
 
 /**
  * Batch runs (FR-WF-5, `docs/components/workflows.md`, As built: batch runs): one Workflow
@@ -312,7 +313,7 @@ export function planBatch(request: PlanBatchRequest): Promise<Batch> {
     corpus_version: request.corpusVersion,
     scope: request.scope,
     settings: request.settings,
-    thread_settings: { ...request.threadSettings, fallback_routes: request.threadSettings.fallback_routes ?? [] },
+    thread_settings: completeSettings(request.threadSettings),
     connector_id: request.connectorId,
     client_request_id: request.clientRequestId,
   } satisfies ApiSchema<"PlanBatchBody">;

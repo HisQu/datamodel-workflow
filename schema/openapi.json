@@ -19112,6 +19112,136 @@
         }
       }
     },
+    "/api/server-keys/keys/{key_id}": {
+      "put": {
+        "tags": [
+          "server keys"
+        ],
+        "summary": "Whether trials may use a key, and whether a Thread's host may pay for others on it",
+        "operationId": "change_server_key_api_server_keys_keys__key_id__put",
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Key Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerKeyFlagsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerKeyBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: no such key, grant or user.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`resource_already_exists` or `illegal_state_transition`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`provider_authentication_failed` or `provider_request_failed`: the key was not stored.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`dependency_unavailable`: server keys are off.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/server-keys/keys/{key_id}/revoke": {
       "post": {
         "tags": [
@@ -19237,7 +19367,7 @@
         "tags": [
           "server keys"
         ],
-        "summary": "Grant a user key use; pairs their 'DMW server' host",
+        "summary": "Grant a user key use and pair their 'DMW server'; or open the pool",
         "operationId": "issue_grant_api_server_keys_grants_post",
         "requestBody": {
           "content": {
@@ -20709,6 +20839,51 @@
           "key"
         ],
         "title": "AgentSessionRequest"
+      },
+      "AgentSetupKind": {
+        "type": "string",
+        "enum": [
+          "extend",
+          "dmw_only"
+        ],
+        "title": "AgentSetupKind",
+        "description": "Whose configuration an agent turn starts with (agent-profiles.md AP-1)."
+      },
+      "AgentSetupRecord": {
+        "properties": {
+          "setup": {
+            "$ref": "#/components/schemas/AgentSetupKind"
+          },
+          "personal_layer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonalLayerRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` for `dmw_only`, and for an agent whose setup the connector cannot inspect."
+          },
+          "dmw_layer": {
+            "$ref": "#/components/schemas/DmwLayerRecord"
+          },
+          "setup_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Setup Digest",
+            "description": "Over both layers: \"same setup?\" between two runs is digest equality."
+          }
+        },
+        "type": "object",
+        "required": [
+          "setup",
+          "personal_layer",
+          "dmw_layer",
+          "setup_digest"
+        ],
+        "title": "AgentSetupRecord",
+        "description": "What an agent turn ran with (agent-profiles.md AP-3), written by the connector."
       },
       "AgentStatus": {
         "type": "string",
@@ -25787,6 +25962,68 @@
         ],
         "title": "DismissCandidateBody"
       },
+      "DmwLayerRecord": {
+        "properties": {
+          "instructions_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions Sha256",
+            "description": "The DMW instructions file in the session folder; `null` in a named workspace, where\nthe connector writes nothing (AP-2)."
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/DmwSkillRecord"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "skills_offered_by": {
+            "$ref": "#/components/schemas/SkillDelivery"
+          }
+        },
+        "type": "object",
+        "required": [
+          "instructions_sha256",
+          "skills",
+          "skills_offered_by"
+        ],
+        "title": "DmwLayerRecord"
+      },
+      "DmwSkillRecord": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Version"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "sha256"
+        ],
+        "title": "DmwSkillRecord"
+      },
       "DmwToolBody": {
         "properties": {
           "name": {
@@ -27492,8 +27729,16 @@
             "title": "Grant Id"
           },
           "user_id": {
-            "type": "string",
-            "title": "User Id"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "`null` for the pool."
           },
           "user_name": {
             "anyOf": [
@@ -27564,8 +27809,16 @@
             "$ref": "#/components/schemas/GrantUsageBody"
           },
           "connector_id": {
-            "type": "string",
-            "title": "Connector Id"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connector Id",
+            "description": "The user's 'DMW server'; `null` for the pool."
           },
           "online": {
             "type": "boolean",
@@ -27610,7 +27863,8 @@
         "type": "string",
         "enum": [
           "standard",
-          "trial"
+          "trial",
+          "pool"
         ],
         "title": "GrantKind"
       },
@@ -27672,8 +27926,16 @@
             "description": "Required for trials; set by default."
           },
           "user_id": {
-            "type": "string",
-            "title": "User Id"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "`null` exactly for the pool."
           },
           "kind": {
             "$ref": "#/components/schemas/GrantKind"
@@ -30859,6 +31121,14 @@
         ],
         "title": "MemoryState"
       },
+      "MemoryUse": {
+        "type": "string",
+        "enum": [
+          "on",
+          "off"
+        ],
+        "title": "MemoryUse"
+      },
       "Mention": {
         "oneOf": [
           {
@@ -31616,6 +31886,16 @@
         "title": "PauseReason",
         "description": "Why a batch is paused. Only `connector_offline` ends by itself."
       },
+      "PayerKind": {
+        "type": "string",
+        "enum": [
+          "own",
+          "host",
+          "pool"
+        ],
+        "title": "PayerKind",
+        "description": "Whose key-use grant paid for a turn on a server key (ADR-0023)."
+      },
       "PerItemChangeSets": {
         "properties": {
           "mode": {
@@ -31762,6 +32042,175 @@
           "display_name"
         ],
         "title": "PersonBody"
+      },
+      "PersonalInstructionFile": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "const": "user",
+            "title": "Scope"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Sha256"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "sha256",
+          "bytes"
+        ],
+        "title": "PersonalInstructionFile"
+      },
+      "PersonalLayerRecord": {
+        "properties": {
+          "instruction_files": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalInstructionFile"
+            },
+            "type": "array",
+            "title": "Instruction Files"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalSkill"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "mcp_servers": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalServer"
+            },
+            "type": "array",
+            "title": "Mcp Servers"
+          },
+          "plugins": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalPlugin"
+            },
+            "type": "array",
+            "title": "Plugins"
+          },
+          "hooks": {
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0.0
+            },
+            "propertyNames": {
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "object",
+            "title": "Hooks",
+            "description": "Hooks per event."
+          },
+          "memory_read": {
+            "$ref": "#/components/schemas/MemoryUse"
+          },
+          "memory_write": {
+            "type": "string",
+            "const": "off",
+            "title": "Memory Write",
+            "description": "Always off in DMW turns (AP-4)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "instruction_files",
+          "skills",
+          "mcp_servers",
+          "plugins",
+          "hooks",
+          "memory_read",
+          "memory_write"
+        ],
+        "title": "PersonalLayerRecord",
+        "description": "The user's own setup in an `extend` turn, by names, counts and digests; never\ncontent, paths or configuration values (agent-profiles.md AP-3)."
+      },
+      "PersonalPlugin": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "loaded": {
+            "type": "boolean",
+            "title": "Loaded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "loaded"
+        ],
+        "title": "PersonalPlugin"
+      },
+      "PersonalServer": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "loaded": {
+            "type": "boolean",
+            "title": "Loaded",
+            "description": "`false` when it was not ticked (or the user switched it off) and so did not load."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "loaded"
+        ],
+        "title": "PersonalServer"
+      },
+      "PersonalSkill": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Sha256",
+            "description": "Of the skill's `SKILL.md`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "sha256"
+        ],
+        "title": "PersonalSkill"
       },
       "PinnedExamples": {
         "properties": {
@@ -33826,6 +34275,10 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9_.:-]{1,100}$",
             "title": "Client Request Id"
+          },
+          "agent_setup": {
+            "$ref": "#/components/schemas/AgentSetupKind",
+            "default": "extend"
           }
         },
         "additionalProperties": false,
@@ -35574,6 +36027,10 @@
             "type": "boolean",
             "title": "Trial Allowed"
           },
+          "host_pays_allowed": {
+            "type": "boolean",
+            "title": "Host Pays Allowed"
+          },
           "models": {
             "items": {
               "type": "string"
@@ -35615,6 +36072,7 @@
           "api",
           "base_url",
           "trial_allowed",
+          "host_pays_allowed",
           "models",
           "hint",
           "state",
@@ -35622,6 +36080,25 @@
           "revoked_at"
         ],
         "title": "ServerKeyBody"
+      },
+      "ServerKeyFlagsBody": {
+        "properties": {
+          "trial_allowed": {
+            "type": "boolean",
+            "title": "Trial Allowed"
+          },
+          "host_pays_allowed": {
+            "type": "boolean",
+            "title": "Host Pays Allowed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trial_allowed",
+          "host_pays_allowed"
+        ],
+        "title": "ServerKeyFlagsBody"
       },
       "ServerKeyRequestBody": {
         "properties": {
@@ -35651,6 +36128,12 @@
             "type": "boolean",
             "title": "Trial Allowed",
             "description": "Trial grants may use this key. Never for KISSKI."
+          },
+          "host_pays_allowed": {
+            "type": "boolean",
+            "title": "Host Pays Allowed",
+            "description": "The provider's terms let one user's key use pay for another's turns, so a Thread may let its host pay for its participants. Off unless you have checked.",
+            "default": false
           },
           "api_key": {
             "type": "string",
@@ -35936,6 +36419,15 @@
           "body"
         ],
         "title": "SkillContent"
+      },
+      "SkillDelivery": {
+        "type": "string",
+        "enum": [
+          "mcp",
+          "folder"
+        ],
+        "title": "SkillDelivery",
+        "description": "How DMW's skills reached the agent (processes.md P-10)."
       },
       "SkillUse": {
         "properties": {
@@ -38155,6 +38647,17 @@
             "pattern": "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$",
             "title": "History Preamble",
             "description": "How a fresh session learns the Thread so far: `full_history@1` or `recent_entries@1`."
+          },
+          "host_pays_server_keys": {
+            "type": "boolean",
+            "title": "Host Pays Server Keys",
+            "description": "On server keys whose provider allows it, the host's key-use grant pays for other\nparticipants' turns that their own grant or the pool does not cover (ADR-0023). Off:\neach participant pays for their own turns (Johannes, 2026-10-21).",
+            "default": false
+          },
+          "agent_setup": {
+            "$ref": "#/components/schemas/AgentSetupKind",
+            "description": "`dmw_only`: the host's agent runs every turn of the Thread with DMW's own folder, not\nthe host's own setup (agent-profiles.md AP-6, \"DMW only\"). Batch items always do.",
+            "default": "extend"
           }
         },
         "additionalProperties": false,
@@ -39925,6 +40428,17 @@
             ],
             "title": "Reported By",
             "description": "`server` when the connector never delivered a result (orphan, cancel while queued)."
+          },
+          "agent_setup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentSetupRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the agent ran with, by names and digests (agent-profiles.md AP-3); `None` for\nAPI-key turns, server-written results and turns before it was recorded."
           }
         },
         "additionalProperties": false,
@@ -40186,6 +40700,11 @@
               }
             ],
             "description": "What the route was matched on (CAP-3); `None` in turns before capability facts."
+          },
+          "agent_setup": {
+            "$ref": "#/components/schemas/AgentSetupKind",
+            "description": "`dmw_only` when the turn must not use the host's own agent setup (AP-6).",
+            "default": "extend"
           }
         },
         "additionalProperties": false,
@@ -40546,6 +41065,38 @@
         ],
         "title": "UsageCost"
       },
+      "UsagePayer": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PayerKind"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id",
+            "description": "The user whose grant paid; `null` for the pool."
+          },
+          "grant_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "title": "Grant Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "user_id",
+          "grant_id"
+        ],
+        "title": "UsagePayer"
+      },
       "UsageRecord": {
         "properties": {
           "route_kind": {
@@ -40676,6 +41227,17 @@
             ],
             "title": "Cache Write Input Tokens",
             "description": "Input tokens written to the provider's prompt cache; optional, added after the first\nconnectors."
+          },
+          "payer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UsagePayer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Server keys: whose grant paid. Absent on a connector, where the PC's owner pays."
           }
         },
         "type": "object",

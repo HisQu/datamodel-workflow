@@ -19,7 +19,12 @@ from dmw.content import HumanStepDefinition, ToolStepDefinition
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId, UserId
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads.connector_hub.protocol.turns import AgentSessionMode, AgentSessionRequest, TurnKind
+from dmw.threads.connector_hub.protocol.turns import (
+    AgentSessionMode,
+    AgentSessionRequest,
+    AgentSetupKind,
+    TurnKind,
+)
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     HumanStepInput,
@@ -270,11 +275,13 @@ class Runner:
         requested_by: UserId | None,
         step: VersionRef | None = None,
         input_entries: Mapping[str, int] | None = None,
+        agent_setup: AgentSetupKind = AgentSetupKind.EXTEND,
     ) -> TurnPlan:
         async def chooser(
             isolated: bool,  # noqa: FBT001 - the chooser's signature is positional
             route: TurnRoute,
             skill_servers: tuple[str, ...],
+            agent_setup: AgentSetupKind,
         ) -> AgentSessionRequest:
             return await choose_session(
                 self._parts.storage,
@@ -283,6 +290,7 @@ class Runner:
                 isolated=isolated,
                 route=route,
                 skill_servers=skill_servers,
+                agent_setup=agent_setup,
                 now=self._parts.now(),
             )
 
@@ -295,6 +303,7 @@ class Runner:
             input_entries=input_entries or {},
             requested_by=str(requested_by) if requested_by is not None else None,
             choose_session=chooser,
+            agent_setup=agent_setup,
         )
 
     async def turn_draft(self, loaded: LoadedThread, plan: TurnPlan) -> EntryDraft:

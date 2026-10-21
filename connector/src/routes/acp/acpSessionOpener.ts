@@ -7,8 +7,11 @@ import { prepareWorkingFolder, releaseWorkingFolder } from "../../workspaces/wor
 import { WorkspaceBoundary } from "../../workspaces/workspaceBoundary.js";
 import { AcpAgentConnection } from "./acpAgentConnection.js";
 import type { AcpLiveSession } from "./acpSessionRegistry.js";
-import { adapterEnvironment, adapterLaunch, resolveAdapter } from "./adapterLaunch.js";
+import { adapterEnvironment, adapterLaunch, claudeAdapter, effectiveAgentSetup, resolveAdapter } from "./adapterLaunch.js";
+import { claudeSessionMeta } from "./claudeSessionOptions.js";
 import { codexAdapter, codexConfigVariable, codexSessionConfig } from "./codexSessionConfig.js";
+import { agentSetupRecord, inspectPersonalLayer, switchedOff } from "./personalLayer/personalLayerInspector.js";
+import { writeSessionInstructions } from "./sessionInstructions.js";
 
 /** How the agent reaches the stdio bridge to DMW's MCP endpoint (CN-7). */
 export interface McpBridgeCommand {
@@ -34,9 +37,12 @@ export function isAuthenticationRequired(error: unknown): boolean {
 }
 
 /**
- * Starts one adapter process and opens one session in it (CN-5 step 3): the dedicated
- * profile, no client file system or terminal, the profile's workspace or a new empty
- * folder, DMW's MCP server with the Thread-scoped token, and the allowed skill servers.
+ * Starts one adapter process and opens one session in it (CN-5 step 3): the turn's agent
+ * setup (agent-profiles.md AP-1: the user's setup plus DMW, or DMW only), no client file
+ * system or terminal, the profile's workspace or a new empty folder with DMW's
+ * instructions, DMW's MCP server with the Thread-scoped token, and the allowed skill
+ * servers. The user's unticked servers and plugins and the agent's own memory writing are
+ * switched off (AP-4, AP-5); the setup is recorded by names and digests (AP-3).
  */
 export async function openAcpSession(turn: TurnStart, agentId: string, dependencies: AcpSessionOpenerDependencies): Promise<AcpLiveSession> {
   const { configuration } = dependencies;
@@ -51,8 +57,14 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
   const workingFolder = prepareWorkingFolder(profile, configuration, dependencies.dataDirectory);
   let connection: AcpAgentConnection | null = null;
   try {
-    const environment = adapterEnvironment(agentId, agent, dependencies.dataDirectory);
-    if (agent.adapter === codexAdapter) environment[codexConfigVariable] = JSON.stringify(codexSessionConfig(profile));
+    const setup = effectiveAgentSetup(agent, turn.agent_setup);
+    const environment = adapterEnvironment(agentId, agent, dependencies.dataDirectory, process.env, setup);
+    // The dedicated folder can hold servers too (OB-3a copied them there), so it is read
+    // for switching them off; only `extend` records the personal layer.
+    const personal = inspectPersonalLayer(agent, environment);
+    const off = switchedOff(personal, setup);
+    if (agent.adapter === codexAdapter) environment[codexConfigVariable] = JSON.stringify(codexSessionConfig(profile, off.servers));
+    const instructionsDigest = writeSessionInstructions(agent.adapter, workingFolder);
     connection = await AcpAgentConnection.start(
       adapterLaunch(adapter.launchCommand, workingFolder.path, environment),
       configuration.limits.agent_initialize_timeout_seconds * 1000,
@@ -62,11 +74,13 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
       dmwMcpServer(turn.mcp, connection.supportsHttpMcp, dependencies.mcpBridge),
       ...skillMcpServers(turn.tools.skill_servers, configuration, dependencies.skillServerKeys),
     ];
-    const created = await connection.newSession({ cwd: workingFolder.path, mcpServers });
+    const meta = agent.adapter === claudeAdapter ? { _meta: { ...claudeSessionMeta(agent, setup, off.plugins, mcpServers.map((server) => server.name)) } } : {};
+    const created = await connection.newSession({ cwd: workingFolder.path, mcpServers, ...meta });
     return {
       key: turn.agent_session.key,
       agentId,
       profileName: turn.permission_profile,
+      agentSetup: agentSetupRecord(setup, setup === "extend" ? (personal?.record ?? null) : null, instructionsDigest),
       skillServers: [...turn.tools.skill_servers],
       connection,
       acpSessionId: created.sessionId,

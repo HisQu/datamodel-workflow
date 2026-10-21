@@ -3,7 +3,8 @@ import { isOnServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { turnInputDigest } from "../protocol/canonicalJson.js";
 import type { TurnStart } from "../protocol/messages.js";
 import type { ConnectorProblemCode } from "../protocol/problems.js";
-import type { SessionDirectory } from "../routes/sessionDirectory.js";
+import { effectiveAgentSetup } from "../routes/acp/adapterLaunch.js";
+import type { LiveSessionSummary, SessionDirectory } from "../routes/sessionDirectory.js";
 
 export type TurnAdmission =
   | { readonly kind: "accept" }
@@ -63,6 +64,7 @@ export function admitTurn(turn: TurnStart, context: AdmissionContext): TurnAdmis
       live.routeKind === turn.route.kind &&
       live.routeId === routeId &&
       live.profileName === turn.permission_profile &&
+      sameAgentSetup(live, turn, configuration) &&
       sameNames(live.skillServers, turn.tools.skill_servers);
     // Not retriable: the input must change, so the server requests a new, fresh turn (T-5).
     if (!sameSettings) return reject("agent_session_unavailable", "This PC no longer has that agent session.");
@@ -82,6 +84,13 @@ export function admitTurn(turn: TurnStart, context: AdmissionContext): TurnAdmis
     return reject("connector_busy", "No free turn slot.", true);
   }
   return accept;
+}
+
+/** An agent session keeps the setup it opened with (agent-profiles.md AP-6). */
+function sameAgentSetup(live: LiveSessionSummary, turn: TurnStart, configuration: ConnectorConfiguration): boolean {
+  if (live.agentSetup === undefined || turn.route.kind !== "agent") return true;
+  const agent = configuration.agents[turn.route.agent_id];
+  return agent !== undefined && live.agentSetup === effectiveAgentSetup(agent, turn.agent_setup);
 }
 
 function sameNames(left: readonly string[], right: readonly string[]): boolean {

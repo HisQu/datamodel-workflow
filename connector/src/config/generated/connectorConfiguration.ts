@@ -78,9 +78,21 @@ export interface AgentConfiguration {
    */
   command?: [string, ...string[]];
   /**
-   * dedicated: the agent's own configuration folder under the connector's data folder (Q-46).
+   * user: the user's own setup plus DMW (agent-profiles.md AP-1, "Your setup + DMW"). dedicated: DMW only, the agent's own configuration folder under the connector's data folder (Q-46).
    */
   profile: "dedicated" | "user";
+  /**
+   * With profile user: the user's own MCP servers that may load in DMW turns, by name (AP-5). The others are switched off. None by default.
+   */
+  personal_servers?: string[];
+  /**
+   * With profile user: the user's own Claude Code plugins (plugin@marketplace) that may load in DMW turns (AP-5). The others are switched off. None by default.
+   */
+  personal_plugins?: string[];
+  /**
+   * With profile user and Claude Code: read the user's own auto memory in DMW turns. Claude Code cannot read without also saving notes, so this is off by default (AP-4). Codex never writes memories in DMW turns.
+   */
+  use_personal_memory?: boolean;
   profile_environment_variable?: string;
   /**
    * The agent's mode option to select, if offered.

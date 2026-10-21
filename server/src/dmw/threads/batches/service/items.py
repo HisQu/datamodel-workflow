@@ -43,6 +43,7 @@ from dmw.threads.batches.persistence.items import (
     StoredUsage,
     stored_turns,
 )
+from dmw.threads.connector_hub.protocol.turns import AgentSetupKind
 from dmw.threads.domain.entries import WorkflowEventKind
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.settings import ThreadBindings
@@ -290,7 +291,11 @@ class BatchItems:
                 corpus_version=batch.corpus_version,
                 subject=item.unit,
             ),
-            settings=batch.thread_settings,
+            # Batch runs must compare and cache across people and PCs, so every item runs
+            # with DMW only, never the host's own agent setup (agent-profiles.md AP-6).
+            settings=batch.thread_settings.model_copy(
+                update={"agent_setup": AgentSetupKind.DMW_ONLY}
+            ),
             actor=batch.created_by,
             client_key=key,
             continuing_job=True,

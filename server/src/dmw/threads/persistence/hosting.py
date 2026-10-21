@@ -12,6 +12,7 @@ from pydantic import Field, JsonValue
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
+from dmw.threads.connector_hub.protocol.turns import AgentSetupKind
 from dmw.threads.domain.lifecycles import (
     AGENT_SESSION_STATE_MACHINE,
     HOST_OFFER_STATE_MACHINE,
@@ -41,6 +42,9 @@ class StoredAgentSession(StoredDocument):
     route: dict[str, JsonValue]
     permission_profile: str
     skill_servers: tuple[str, ...]
+    agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
+    """The setup the session opened with (agent-profiles.md AP-6); a turn needing another
+    one gets a new session."""
     isolated: bool
     state: AgentSessionState
     opened_at: datetime

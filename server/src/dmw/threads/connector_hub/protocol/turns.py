@@ -109,6 +109,15 @@ class McpAccess(ProtocolModel):
     expires_at: Timestamp
 
 
+class AgentSetupKind(StrEnum):
+    """Whose configuration an agent turn starts with (agent-profiles.md AP-1)."""
+
+    EXTEND = "extend"
+    """The user's own setup, then DMW's layer: "Your setup + DMW"."""
+    DMW_ONLY = "dmw_only"
+    """DMW's own folder for the agent, then DMW's layer: "DMW only"."""
+
+
 class TurnStart(ProtocolModel):
     turn_id: UuidV7
     attempt: TurnAttempt
@@ -130,6 +139,10 @@ class TurnStart(ProtocolModel):
     limits: TurnLimits
     mcp: McpAccess | None
     """Present for `fresh` and `isolated` sessions."""
+    agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
+    """`dmw_only` when the turn must not use the user's own setup (AP-6): evaluation and
+    batch steps, the Thread setting, or "Try with DMW only". `extend` runs with the
+    agent's configured profile."""
 
 
 # ---------------------------------------------------------------- progress
@@ -322,6 +335,82 @@ class AgentRan(ProtocolModel):
     """API-key turns: the GTA that called the provider (ADR-0020)."""
 
 
+class MemoryUse(StrEnum):
+    ON = "on"
+    OFF = "off"
+
+
+class SkillDelivery(StrEnum):
+    """How DMW's skills reached the agent (processes.md P-10)."""
+
+    MCP = "mcp"
+    FOLDER = "folder"
+
+
+class PersonalInstructionFile(ProtocolModel):
+    scope: Literal["user"]
+    sha256: Sha256Digest
+    bytes: Annotated[int, Field(ge=0)]
+
+
+class PersonalSkill(ProtocolModel):
+    name: ShortText
+    sha256: Sha256Digest
+    """Of the skill's `SKILL.md`."""
+
+
+class PersonalServer(ProtocolModel):
+    name: ShortText
+    loaded: bool
+    """`false` when it was not ticked (or the user switched it off) and so did not load."""
+
+
+class PersonalPlugin(ProtocolModel):
+    name: ShortText
+    version: ShortText | None
+    loaded: bool
+
+
+class PersonalLayerRecord(ProtocolModel):
+    """The user's own setup in an `extend` turn, by names, counts and digests; never
+    content, paths or configuration values (agent-profiles.md AP-3)."""
+
+    instruction_files: list[PersonalInstructionFile]
+    skills: list[PersonalSkill]
+    mcp_servers: list[PersonalServer]
+    plugins: list[PersonalPlugin]
+    hooks: dict[ShortText, Annotated[int, Field(ge=0)]]
+    """Hooks per event."""
+    memory_read: MemoryUse
+    memory_write: Literal["off"]
+    """Always off in DMW turns (AP-4)."""
+
+
+class DmwSkillRecord(ProtocolModel):
+    name: ShortText
+    version: ShortText
+    sha256: Sha256Digest
+
+
+class DmwLayerRecord(ProtocolModel):
+    instructions_sha256: Sha256Digest | None
+    """The DMW instructions file in the session folder; `null` in a named workspace, where
+    the connector writes nothing (AP-2)."""
+    skills: list[DmwSkillRecord]
+    skills_offered_by: SkillDelivery
+
+
+class AgentSetupRecord(ProtocolModel):
+    """What an agent turn ran with (agent-profiles.md AP-3), written by the connector."""
+
+    setup: AgentSetupKind
+    personal_layer: PersonalLayerRecord | None
+    """`null` for `dmw_only`, and for an agent whose setup the connector cannot inspect."""
+    dmw_layer: DmwLayerRecord
+    setup_digest: Sha256Digest
+    """Over both layers: "same setup?" between two runs is digest equality."""
+
+
 _PROBLEM_REQUIRED_WHEN_FAILED: Final[JsonDict] = {
     "if": {"properties": {"outcome": {"const": "failed"}}, "required": ["outcome"]},
     "then": {"properties": {"problem": {"type": "object"}}},
@@ -348,6 +437,10 @@ class TurnFinished(ProtocolModel):
     """Required when `outcome` is `failed`."""
     started_at: Timestamp
     finished_at: Timestamp
+    agent_setup: AgentSetupRecord | None = Field(
+        default=None, exclude_if=lambda setup: setup is None
+    )
+    """Agent turns: the setup the agent ran with (AP-3). Absent on API-key turns."""
 
     @model_validator(mode="after")
     def _failed_turn_names_its_problem(self) -> Self:

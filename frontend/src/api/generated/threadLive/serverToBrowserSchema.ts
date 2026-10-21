@@ -160,6 +160,51 @@ export const serverToBrowserSchema: object = {
       "title": "AgentSessionRequest",
       "type": "object"
     },
+    "AgentSetupKind": {
+      "description": "Whose configuration an agent turn starts with (agent-profiles.md AP-1).",
+      "enum": [
+        "extend",
+        "dmw_only"
+      ],
+      "title": "AgentSetupKind",
+      "type": "string"
+    },
+    "AgentSetupRecord": {
+      "description": "What an agent turn ran with (agent-profiles.md AP-3), written by the connector.",
+      "properties": {
+        "setup": {
+          "$ref": "#/$defs/AgentSetupKind"
+        },
+        "personal_layer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PersonalLayerRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` for `dmw_only`, and for an agent whose setup the connector cannot inspect."
+        },
+        "dmw_layer": {
+          "$ref": "#/$defs/DmwLayerRecord"
+        },
+        "setup_digest": {
+          "description": "Over both layers: \"same setup?\" between two runs is digest equality.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Setup Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "setup",
+        "personal_layer",
+        "dmw_layer",
+        "setup_digest"
+      ],
+      "title": "AgentSetupRecord",
+      "type": "object"
+    },
     "Annotation": {
       "additionalProperties": false,
       "description": "One anchored annotation: half-open code-point offsets into the document text.",
@@ -403,6 +448,68 @@ export const serverToBrowserSchema: object = {
         "reductions"
       ],
       "title": "CompactionReport",
+      "type": "object"
+    },
+    "DmwLayerRecord": {
+      "properties": {
+        "instructions_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The DMW instructions file in the session folder; `null` in a named workspace, where\nthe connector writes nothing (AP-2).",
+          "title": "Instructions Sha256"
+        },
+        "skills": {
+          "items": {
+            "$ref": "#/$defs/DmwSkillRecord"
+          },
+          "title": "Skills",
+          "type": "array"
+        },
+        "skills_offered_by": {
+          "$ref": "#/$defs/SkillDelivery"
+        }
+      },
+      "required": [
+        "instructions_sha256",
+        "skills",
+        "skills_offered_by"
+      ],
+      "title": "DmwLayerRecord",
+      "type": "object"
+    },
+    "DmwSkillRecord": {
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "sha256"
+      ],
+      "title": "DmwSkillRecord",
       "type": "object"
     },
     "EntriesMessage": {
@@ -1136,6 +1243,14 @@ export const serverToBrowserSchema: object = {
       "title": "LocalToolCall",
       "type": "object"
     },
+    "MemoryUse": {
+      "enum": [
+        "on",
+        "off"
+      ],
+      "title": "MemoryUse",
+      "type": "string"
+    },
     "Mention": {
       "oneOf": [
         {
@@ -1262,6 +1377,185 @@ export const serverToBrowserSchema: object = {
       ],
       "title": "OutputKind",
       "type": "string"
+    },
+    "PayerKind": {
+      "description": "Whose key-use grant paid for a turn on a server key (ADR-0023).",
+      "enum": [
+        "own",
+        "host",
+        "pool"
+      ],
+      "title": "PayerKind",
+      "type": "string"
+    },
+    "PersonalInstructionFile": {
+      "properties": {
+        "scope": {
+          "const": "user",
+          "title": "Scope",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "bytes": {
+          "minimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scope",
+        "sha256",
+        "bytes"
+      ],
+      "title": "PersonalInstructionFile",
+      "type": "object"
+    },
+    "PersonalLayerRecord": {
+      "description": "The user's own setup in an `extend` turn, by names, counts and digests; never\ncontent, paths or configuration values (agent-profiles.md AP-3).",
+      "properties": {
+        "instruction_files": {
+          "items": {
+            "$ref": "#/$defs/PersonalInstructionFile"
+          },
+          "title": "Instruction Files",
+          "type": "array"
+        },
+        "skills": {
+          "items": {
+            "$ref": "#/$defs/PersonalSkill"
+          },
+          "title": "Skills",
+          "type": "array"
+        },
+        "mcp_servers": {
+          "items": {
+            "$ref": "#/$defs/PersonalServer"
+          },
+          "title": "Mcp Servers",
+          "type": "array"
+        },
+        "plugins": {
+          "items": {
+            "$ref": "#/$defs/PersonalPlugin"
+          },
+          "title": "Plugins",
+          "type": "array"
+        },
+        "hooks": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "description": "Hooks per event.",
+          "propertyNames": {
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "title": "Hooks",
+          "type": "object"
+        },
+        "memory_read": {
+          "$ref": "#/$defs/MemoryUse"
+        },
+        "memory_write": {
+          "const": "off",
+          "description": "Always off in DMW turns (AP-4).",
+          "title": "Memory Write",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instruction_files",
+        "skills",
+        "mcp_servers",
+        "plugins",
+        "hooks",
+        "memory_read",
+        "memory_write"
+      ],
+      "title": "PersonalLayerRecord",
+      "type": "object"
+    },
+    "PersonalPlugin": {
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version"
+        },
+        "loaded": {
+          "title": "Loaded",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "loaded"
+      ],
+      "title": "PersonalPlugin",
+      "type": "object"
+    },
+    "PersonalServer": {
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "loaded": {
+          "description": "`false` when it was not ticked (or the user switched it off) and so did not load.",
+          "title": "Loaded",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "loaded"
+      ],
+      "title": "PersonalServer",
+      "type": "object"
+    },
+    "PersonalSkill": {
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "Of the skill's `SKILL.md`.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "sha256"
+      ],
+      "title": "PersonalSkill",
+      "type": "object"
     },
     "PlaceholderUse": {
       "additionalProperties": false,
@@ -1796,6 +2090,15 @@ export const serverToBrowserSchema: object = {
       "title": "SettingsChangedPayload",
       "type": "object"
     },
+    "SkillDelivery": {
+      "description": "How DMW's skills reached the agent (processes.md P-10).",
+      "enum": [
+        "mcp",
+        "folder"
+      ],
+      "title": "SkillDelivery",
+      "type": "string"
+    },
     "StepOutputPayload": {
       "additionalProperties": false,
       "description": "A valid structured submission; a later one in the same turn replaces it. An agent\nstep's is part `result`; a tool step has one per output, named like the output, and\n`result` for the change set it proposed.",
@@ -2209,6 +2512,17 @@ export const serverToBrowserSchema: object = {
           "pattern": "^[a-z][a-z0-9_]{0,62}@[1-9][0-9]{0,3}$",
           "title": "History Preamble",
           "type": "string"
+        },
+        "host_pays_server_keys": {
+          "default": false,
+          "description": "On server keys whose provider allows it, the host's key-use grant pays for other\nparticipants' turns that their own grant or the pool does not cover (ADR-0023). Off:\neach participant pays for their own turns (Johannes, 2026-10-21).",
+          "title": "Host Pays Server Keys",
+          "type": "boolean"
+        },
+        "agent_setup": {
+          "$ref": "#/$defs/AgentSetupKind",
+          "default": "extend",
+          "description": "`dmw_only`: the host's agent runs every turn of the Thread with DMW's own folder, not\nthe host's own setup (agent-profiles.md AP-6, \"DMW only\"). Batch items always do."
         }
       },
       "required": [
@@ -3430,6 +3744,18 @@ export const serverToBrowserSchema: object = {
           ],
           "title": "Reported By",
           "type": "string"
+        },
+        "agent_setup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgentSetupRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the agent ran with, by names and digests (agent-profiles.md AP-3); `None` for\nAPI-key turns, server-written results and turns before it was recorded."
         }
       },
       "required": [
@@ -3691,6 +4017,11 @@ export const serverToBrowserSchema: object = {
           ],
           "default": null,
           "description": "What the route was matched on (CAP-3); `None` in turns before capability facts."
+        },
+        "agent_setup": {
+          "$ref": "#/$defs/AgentSetupKind",
+          "default": "extend",
+          "description": "`dmw_only` when the turn must not use the host's own agent setup (AP-6)."
         }
       },
       "required": [
@@ -3888,6 +4219,38 @@ export const serverToBrowserSchema: object = {
       "title": "UsageCost",
       "type": "object"
     },
+    "UsagePayer": {
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/PayerKind"
+        },
+        "user_id": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The user whose grant paid; `null` for the pool.",
+          "title": "User Id"
+        },
+        "grant_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Grant Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "user_id",
+        "grant_id"
+      ],
+      "title": "UsagePayer",
+      "type": "object"
+    },
     "UsageRecord": {
       "description": "One provider exchange. Unknown values are `null`, never `0` (threads.md T-12).",
       "properties": {
@@ -4020,6 +4383,18 @@ export const serverToBrowserSchema: object = {
           "default": null,
           "description": "Input tokens written to the provider's prompt cache; optional, added after the first\nconnectors.",
           "title": "Cache Write Input Tokens"
+        },
+        "payer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UsagePayer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Server keys: whose grant paid. Absent on a connector, where the PC's owner pays."
         }
       },
       "required": [

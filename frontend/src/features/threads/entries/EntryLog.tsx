@@ -110,7 +110,8 @@ export default function EntryLog({ threadId, live, highlightedEntry }: EntryLogP
 
 /** The step whose turn wrote an output, for its title. */
 function turnStepOf(entry: ThreadEntry, turnSteps: ReadonlyMap<string, TurnStep>): TurnStep | null {
-  return entry.payload.kind === "step_output" ? (turnSteps.get(entry.payload.turn_id) ?? null) : null;
+  const { payload } = entry;
+  return payload.kind === "step_output" || payload.kind === "turn_finished" ? (turnSteps.get(payload.turn_id) ?? null) : null;
 }
 
 /** What the running turn has written and called so far; replaced by its result. */

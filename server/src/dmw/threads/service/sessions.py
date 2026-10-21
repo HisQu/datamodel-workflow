@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from dmw.content import CapabilityRequirement
     from dmw.threads.capabilities.route_check import CapabilityChecker
     from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
-    from dmw.threads.connector_hub.protocol.turns import TurnRoute
+    from dmw.threads.connector_hub.protocol.turns import AgentSetupKind, TurnRoute
     from dmw.threads.domain.capability_basis import TurnCapabilityBasis
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.turn_entries import TurnRequestedPayload
@@ -53,6 +53,7 @@ async def choose_session(  # noqa: PLR0913 - keyword-only facts of one choice
     isolated: bool,
     route: TurnRoute,
     skill_servers: tuple[str, ...],
+    agent_setup: AgentSetupKind,
     now: datetime,
 ) -> AgentSessionRequest:
     if isolated:
@@ -67,6 +68,7 @@ async def choose_session(  # noqa: PLR0913 - keyword-only facts of one choice
             and session.route == route_document
             and session.permission_profile == view.settings.permission_profile
             and tuple(session.skill_servers) == skill_servers
+            and session.agent_setup is agent_setup
             and session.token_expires_at - now > policy.turn_margin
         ):
             return AgentSessionRequest(

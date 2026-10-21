@@ -3,15 +3,22 @@ import { createRequire } from "node:module";
 import path from "node:path";
 
 import type { AgentConfiguration } from "../../config/generated/connectorConfiguration.js";
+import type { AgentSetupKind } from "../../protocol/messages.js";
 import { resolveCommand } from "../../process/commandResolution.js";
 import type { ProcessLaunch } from "../../process/processTree.js";
 import { agentBaseEnvironment } from "./agentEnvironment.js";
 
+export const claudeAdapter = "@agentclientprotocol/claude-agent-acp";
+export const codexAdapter = "@agentclientprotocol/codex-acp";
+
 /** The configuration folder variable of the pinned adapters (CN-3, Q-46). */
 const knownProfileVariables: Readonly<Record<string, string>> = {
-  "@agentclientprotocol/claude-agent-acp": "CLAUDE_CONFIG_DIR",
-  "@agentclientprotocol/codex-acp": "CODEX_HOME",
+  [claudeAdapter]: "CLAUDE_CONFIG_DIR",
+  [codexAdapter]: "CODEX_HOME",
 };
+
+/** Claude Code's switch for its auto memory, which reads and writes alike (agent-profiles.md AP-4). */
+export const claudeAutoMemoryOffVariable = "CLAUDE_CODE_DISABLE_AUTO_MEMORY";
 
 export interface AdapterPackage {
   readonly name: string;
@@ -62,18 +69,35 @@ export function agentProfileDirectory(dataDirectory: string, agentId: string): s
 export class AgentProfileError extends Error {}
 
 /**
+ * The setup a turn runs with (agent-profiles.md AP-1, AP-6): `extend` only for an agent
+ * configured with the user's profile and a turn that does not require DMW only.
+ */
+export function effectiveAgentSetup(agent: AgentConfiguration, requested: AgentSetupKind = "extend"): AgentSetupKind {
+  return agent.profile === "user" && requested === "extend" ? "extend" : "dmw_only";
+}
+
+/** The agent's configuration folder variable, if DMW knows it. */
+export function profileVariableOf(agent: AgentConfiguration): string | undefined {
+  return agent.profile_environment_variable ?? knownProfileVariables[agent.adapter ?? ""];
+}
+
+/**
  * The environment an adapter starts with: an allow-list of the connector's, never a key
- * (`agentBaseEnvironment`, security review M-6). A dedicated profile points the agent's
- * own configuration folder at the connector's data folder, so the user's other MCP
- * servers, hooks and settings are not loaded into a Thread other people steer (CN-3).
+ * (`agentBaseEnvironment`, security review M-6). `dmw_only` points the agent's own
+ * configuration folder at the connector's data folder, so the user's MCP servers, hooks
+ * and settings are not loaded (CN-3); `extend` keeps the user's folder and adds DMW's
+ * layer (AP-2). Claude Code's auto memory is off in both unless the user opted in to it
+ * for `extend` (AP-4); it is set after `env`, so configuration cannot turn it back on.
  */
 export function adapterEnvironment(
   agentId: string,
   agent: AgentConfiguration,
   dataDirectory: string,
   baseEnvironment: NodeJS.ProcessEnv = process.env,
+  requestedSetup: AgentSetupKind = "extend",
 ): NodeJS.ProcessEnv {
-  const variable = agent.profile_environment_variable ?? knownProfileVariables[agent.adapter ?? ""];
+  const setup = effectiveAgentSetup(agent, requestedSetup);
+  const variable = profileVariableOf(agent);
   const environment = agentBaseEnvironment(agent.adapter, variable, baseEnvironment);
   for (const name of agent.env_passthrough ?? []) {
     const source = Object.keys(baseEnvironment).find((candidate) => candidate.toUpperCase() === name.toUpperCase());
@@ -82,9 +106,12 @@ export function adapterEnvironment(
   for (const [name, value] of Object.entries(agent.env ?? {})) {
     if (value !== undefined) setEnvironmentValue(environment, name, value);
   }
-  if (agent.profile === "user") return environment;
+  if (agent.adapter === claudeAdapter && !(setup === "extend" && agent.use_personal_memory === true)) {
+    setEnvironmentValue(environment, claudeAutoMemoryOffVariable, "1");
+  }
+  if (setup === "extend") return environment;
   if (variable === undefined) {
-    throw new AgentProfileError(`agents.${agentId}: a dedicated profile needs profile_environment_variable`);
+    throw new AgentProfileError(`agents.${agentId}: DMW only needs profile_environment_variable`);
   }
   const directory = agentProfileDirectory(dataDirectory, agentId);
   fs.mkdirSync(directory, { recursive: true });

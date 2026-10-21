@@ -37,6 +37,7 @@ from dmw.threads.connector_hub.protocol.capabilities import CapabilityReport
 from dmw.threads.connector_hub.protocol.schema_export import write_connector_protocol_schemas
 from dmw.threads.connector_hub.protocol.turns import (
     AgentRoute,
+    AgentSetupKind,
     ApiKeyRoute,
     TurnKind,
     TurnOutcome,
@@ -161,6 +162,7 @@ __all__ = [
     "AgentMemoryPolicy",
     "AgentMention",
     "AgentRoute",
+    "AgentSetupKind",
     "AnnotationDraft",
     "AnnotationSet",
     "AnsweringPolicy",

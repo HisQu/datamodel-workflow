@@ -307,6 +307,12 @@ export type MaximumToolRounds = number;
 export type Url = string;
 export type Token = string;
 export type ExpiresAt = string;
+/**
+ * `dmw_only` when the turn must not use the user's own setup (AP-6): evaluation and
+ * batch steps, the Thread setting, or "Try with DMW only". `extend` runs with the
+ * agent's configured profile.
+ */
+export type AgentSetupKind = "extend" | "dmw_only";
 export type TurnId1 = string;
 export type Attempt1 = number;
 export type ThreadId1 = string;
@@ -655,6 +661,7 @@ export interface TurnStart {
    * Present for `fresh` and `isolated` sessions.
    */
   mcp: McpAccess | null;
+  agent_setup?: AgentSetupKind;
 }
 /**
  * Run through an agent the user is logged into (ACP).

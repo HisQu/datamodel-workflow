@@ -41,7 +41,7 @@ export default function ThreadEntryView({ entry, turnStep }: { entry: ThreadEntr
     case "turn_finished":
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="card" tone="agent">
-          <TurnFinishedBody entry={entry} payload={payload} />
+          <TurnFinishedBody entry={entry} payload={payload} turnStep={turnStep} />
         </EntryFrame>
       );
     case "human_step_requested":

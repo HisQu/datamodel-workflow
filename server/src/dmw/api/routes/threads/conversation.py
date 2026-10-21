@@ -180,6 +180,7 @@ async def request_turn(thread_id: str, body: RequestTurnBody, caller: Caller) ->
         input_entries=body.input_entries,
         client_key=body.client_request_id,
         actor=caller.principal.user_id,
+        agent_setup=body.agent_setup,
     )
 
 

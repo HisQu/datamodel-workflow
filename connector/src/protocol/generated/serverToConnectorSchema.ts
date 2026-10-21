@@ -155,6 +155,15 @@ export const serverToConnectorSchema: object = {
       "title": "AgentSessionRequest",
       "type": "object"
     },
+    "AgentSetupKind": {
+      "description": "Whose configuration an agent turn starts with (agent-profiles.md AP-1).",
+      "enum": [
+        "extend",
+        "dmw_only"
+      ],
+      "title": "AgentSetupKind",
+      "type": "string"
+    },
     "ApiKeyRoute": {
       "description": "Run through an OpenAI-compatible API with a key kept on the PC.",
       "properties": {
@@ -1979,6 +1988,11 @@ export const serverToConnectorSchema: object = {
             }
           ],
           "description": "Present for `fresh` and `isolated` sessions."
+        },
+        "agent_setup": {
+          "$ref": "#/$defs/AgentSetupKind",
+          "default": "extend",
+          "description": "`dmw_only` when the turn must not use the user's own setup (AP-6): evaluation and\nbatch steps, the Thread setting, or \"Try with DMW only\". `extend` runs with the\nagent's configured profile."
         }
       },
       "required": [

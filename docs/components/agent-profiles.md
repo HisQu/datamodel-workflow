@@ -238,3 +238,60 @@ in the session folder.
   because it cannot be separated from writing.
 - **AP-Q2:** May Thread readers see the *names* of the host's personal skills and
   servers (proposed: yes, as provenance), or only counts and the digest?
+
+## As built so far / left (2026-10-21)
+
+Built provisionally, awaiting acceptance of what it decides runs (lane h30). Stopped early
+on request; the rest is listed below.
+
+**Built:**
+
+- **AP-1:** `profile = "user"` now means "Your setup + DMW". The turn's `agent_setup`
+  (`extend` or `dmw_only`, in `turn.start`) picks the folder: `dmw_only` always uses
+  `agent-profiles/<agent>` (`effectiveAgentSetup`, `adapterLaunch.ts`).
+  `dmw-connector agents login <agent> --dmw-only` signs a user-profile agent in to that
+  folder. A continued session keeps its setup: the connector refuses a change, and the
+  server matches sessions by setup.
+- **AP-2:** the DMW instructions file (`CLAUDE.md` or `AGENTS.md`) is written into the
+  temporary session folder only, never into a named workspace or the user's folder
+  (`sessionInstructions.ts`). Skills still reach the agent through DMW's MCP; the record
+  says `skills_offered_by: mcp`.
+- **AP-3:** `turn_finished.agent_setup` holds names, counts and digests only
+  (`personalLayer/`, with Claude Code and Codex inspectors). The server keeps it on the
+  `turn_finished` entry. The web shows a setup chip and, under Details, the names, counts
+  and `setup_digest`.
+- **AP-4:** Claude Code: `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and
+  `settings.autoMemoryEnabled = false` in every DMW turn, unless the agent sets
+  `use_personal_memory = true` for `extend`. Codex: `memories.generate_memories = false`.
+- **AP-5:** the tick lists are per agent in connector.toml: `personal_servers` and
+  `personal_plugins` (Claude Code), both empty by default. Claude Code gets
+  `_meta.claudeCode.options.managedSettings.allowedMcpServers` (DMW's servers plus the
+  ticked ones) and `settings.enabledPlugins = false` for each unticked plugin. Codex gets
+  a dotted `mcp_servers.<name>.enabled = false` for each unticked server. The source shows
+  that codex-acp replaces the whole `mcp_servers` table of `CODEX_CONFIG`, so a nested
+  `enabled` would be lost.
+- **AP-6:** the Thread setting `agent_setup` (default `extend`). Batch child Threads always
+  run `dmw_only`. A request `agent_setup: dmw_only` on `POST /threads/{id}/turns` wins.
+  The **Try with DMW only** button shows on a failed turn that ran `extend`.
+
+**Left:**
+
+1. **Live checks, not run:** whether Codex honours the dotted `enabled = false` from
+   `CODEX_CONFIG` (fictional project-layer servers that write marker files), and whether
+   Claude Code honours `allowedMcpServers` from `managedSettings` and the plugin switch-off.
+   Codex stays `dedicated` in the template until the first check passes.
+2. The template and onboarding default `profile = "user"` for Claude Code
+   (`scripts/templates/connector.local.toml`, `scripts/local_setup.py`): not changed yet.
+3. The web: a "DMW only" choice in the hosting form (`HostingChoiceForm`, `routeChoices`),
+   and a tick list wherever OB-3a's onboarding agents step is built. The connector does
+   not yet report personal server, plugin or skill names in its capability report, so the
+   web cannot offer the ticks; for now they live in connector.toml.
+4. SK-5: personal skill names in the capability report and the `skill_name_collision`
+   check (module B).
+5. A step-level `agent_setup: dmw_only` field (P-9 step definition and SHACL shape), and
+   `dmw_only` for evaluation turns once SK-7 exists.
+6. The W2-5 skill folder sync (rendered skills in the session folder, `skills_directory`).
+7. Agents with an adapter the user installed (for example Gemini CLI): no inspector and no
+   memory switch. Their record has `personal_layer: null`.
+8. German texts of the new keys are written but not accepted in
+   `translation-sources.de.json` (`npm run i18n:stale -- --accept threads.turn.agentSetup.…`).

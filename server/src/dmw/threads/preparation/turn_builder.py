@@ -33,6 +33,7 @@ from dmw.threads.connector_hub.protocol.codec import turn_input_digest
 from dmw.threads.connector_hub.protocol.turns import (
     AgentSessionMode,
     AgentSessionRequest,
+    AgentSetupKind,
     InputBlock,
     InputPurpose,
     TurnKind,
@@ -104,8 +105,10 @@ class MemoryIndex(Protocol):
     ) -> tuple[str, ...]: ...
 
 
-type SessionChooser = Callable[[bool, TurnRoute, tuple[str, ...]], Awaitable[AgentSessionRequest]]
-"""(isolated, route, skill servers) → the session the turn runs in (T-5)."""
+type SessionChooser = Callable[
+    [bool, TurnRoute, tuple[str, ...], AgentSetupKind], Awaitable[AgentSessionRequest]
+]
+"""(isolated, route, skill servers, agent setup) → the session the turn runs in (T-5)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -122,6 +125,8 @@ class TurnPlan:
     """Ad-hoc runs: input slot → the entry whose output fills it."""
     requested_by: str | None
     choose_session: SessionChooser
+    agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
+    """`dmw_only` when the request asks for it ("Try with DMW only", AP-6)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,6 +159,13 @@ class _TurnBody:
     limits: TurnLimits
     requirements: tuple[CapabilityRequirement, ...]
     isolated: bool
+
+
+def turn_agent_setup(thread: AgentSetupKind, requested: AgentSetupKind) -> AgentSetupKind:
+    """DMW only wins: the Thread's setting or the request can each require it (AP-6)."""
+    if AgentSetupKind.DMW_ONLY in {thread, requested}:
+        return AgentSetupKind.DMW_ONLY
+    return AgentSetupKind.EXTEND
 
 
 @final
@@ -191,7 +203,10 @@ class TurnBuilder:
             if plan.turn_kind is TurnKind.STEP
             else self._reply_body(view)
         )
-        session = await plan.choose_session(body.isolated, route, tuple(body.tools.skill_servers))
+        agent_setup = turn_agent_setup(settings.agent_setup, plan.agent_setup)
+        session = await plan.choose_session(
+            body.isolated, route, tuple(body.tools.skill_servers), agent_setup
+        )
         fresh = session.mode is AgentSessionMode.FRESH
         blocks: list[InputBlock] = []
         if fresh:
@@ -242,6 +257,7 @@ class TurnBuilder:
             requested_by=plan.requested_by,
             skills=body.skills,
             next_route=choice.next_route,
+            agent_setup=agent_setup,
         )
         return PreparedTurn(payload=payload, requirements=body.requirements)
 

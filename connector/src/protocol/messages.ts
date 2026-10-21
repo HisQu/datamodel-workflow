@@ -60,6 +60,10 @@ export type TurnFinished = ToServer.TurnFinished;
 /** An agent turn's or a tool turn's `turn.finished` payload (feature `tool_runs/1`). */
 export type TurnFinishedPayload = ConnectorPayloadOfType<"turn.finished">;
 export type ToolTurnFinished = ToServer.ToolTurnFinished;
+/** What an agent turn ran with: the user's setup and DMW's layer, by names and digests (agent-profiles.md AP-3). */
+export type AgentSetupRecord = ToServer.AgentSetupRecord;
+export type AgentSetupKind = ToServer.AgentSetupKind;
+export type PersonalLayerRecord = ToServer.PersonalLayerRecord;
 export type ToolRunReport = ToServer.ToolRunReport;
 export type ToolRuntimeIdentity = ToServer.ToolRuntimeIdentity;
 /** The local model an embedding tool loads from the model folder (vector-search.md V-4). */

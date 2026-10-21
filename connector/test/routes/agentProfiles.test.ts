@@ -1,0 +1,219 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { defaultPermissionProfile } from "../../src/config/builtInProfiles.js";
+import { parseConfiguration } from "../../src/config/loadConfiguration.js";
+import { parseServerOrigin } from "../../src/config/serverOrigin.js";
+import { adapterEnvironment, agentProfileDirectory, claudeAutoMemoryOffVariable, effectiveAgentSetup } from "../../src/routes/acp/adapterLaunch.js";
+import { claudeSessionMeta } from "../../src/routes/acp/claudeSessionOptions.js";
+import { codexSessionConfig } from "../../src/routes/acp/codexSessionConfig.js";
+import { agentSetupRecord, inspectPersonalLayer, switchedOff } from "../../src/routes/acp/personalLayer/personalLayerInspector.js";
+import { dmwSessionInstructions, writeSessionInstructions } from "../../src/routes/acp/sessionInstructions.js";
+import type { SessionDirectory } from "../../src/routes/sessionDirectory.js";
+import { admitTurn } from "../../src/turns/turnAdmission.js";
+import { required, temporaryDirectory, testConfiguration, turnStartMessage } from "../support/fixtures.js";
+
+const configuration = parseConfiguration(
+  `[agents.claude]
+adapter = "@agentclientprotocol/claude-agent-acp"
+profile = "user"
+personal_servers = ["fictional-notes"]
+personal_plugins = ["fictional-format@fictional-market"]
+
+[agents.claude-memory]
+adapter = "@agentclientprotocol/claude-agent-acp"
+profile = "user"
+use_personal_memory = true
+
+[agents.claude-dedicated]
+adapter = "@agentclientprotocol/claude-agent-acp"
+profile = "dedicated"
+
+[agents.codex]
+adapter = "@agentclientprotocol/codex-acp"
+profile = "user"
+personal_servers = ["fictional-notes"]
+`,
+  "test.toml",
+);
+const agent = (name: string) => required(configuration.agents[name]);
+
+/** A value that must never leave the PC: it stands for a token in a fictional MCP configuration. */
+const secretValue = "fictional-secret-value-0000";
+
+function write(folder: string, relative: string, content: string): void {
+  fs.mkdirSync(path.dirname(path.join(folder, relative)), { recursive: true });
+  fs.writeFileSync(path.join(folder, relative), content);
+}
+
+/** A fictional Claude Code configuration folder (CLAUDE_CONFIG_DIR) with every personal part. */
+function fictionalClaudeFolder(): string {
+  const folder = temporaryDirectory("fictional-claude");
+  write(folder, "CLAUDE.md", "# Fictional personal instructions\n");
+  write(folder, "skills/fictional-skill/SKILL.md", "---\nname: fictional-skill\n---\n");
+  write(folder, ".claude.json", JSON.stringify({
+    projects: { "/fictional/project": { history: ["fictional prompt"] } },
+    mcpServers: {
+      "fictional-notes": { command: "notes", env: { TOKEN: secretValue } },
+      "fictional-mail": { url: `https://mail.example.invalid/?key=${secretValue}` },
+    },
+  }));
+  write(folder, "settings.json", JSON.stringify({
+    enabledPlugins: { "fictional-format@fictional-market": true, "fictional-browser@fictional-market": true, "fictional-off@fictional-market": false },
+    hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: secretValue }, { type: "command", command: "echo" }] }], Stop: [{ hooks: [{ type: "command", command: "echo" }] }] },
+  }));
+  return folder;
+}
+
+function fictionalCodexHome(): string {
+  const folder = temporaryDirectory("fictional-codex");
+  write(folder, "AGENTS.md", "# Fictional personal instructions\n");
+  write(folder, "config.toml", [
+    "[features]", "memories = true", "",
+    "[mcp_servers.fictional-notes]", 'command = "notes"', "",
+    "[mcp_servers.fictional-mail]", `url = "https://mail.example.invalid/?key=${secretValue}"`, "",
+    "[mcp_servers.fictional-old]", 'command = "old"', "enabled = false", "",
+  ].join("\n"));
+  write(folder, "skills/fictional-skill/SKILL.md", "---\nname: fictional-skill\n---\n");
+  return folder;
+}
+
+describe("which setup a turn runs with (agent-profiles.md AP-1, AP-6)", () => {
+  it("extends only an agent with the user's profile, and runs DMW only when the turn requires it", () => {
+    expect(effectiveAgentSetup(agent("claude"))).toBe("extend");
+    expect(effectiveAgentSetup(agent("claude"), "dmw_only")).toBe("dmw_only");
+    expect(effectiveAgentSetup(agent("claude-dedicated"), "extend")).toBe("dmw_only");
+  });
+
+  it("starts a DMW-only turn of a user-profile agent in DMW's own folder", () => {
+    const data = temporaryDirectory("dmw-only");
+    const environment = adapterEnvironment("codex", agent("codex"), data, { CODEX_HOME: "/fictional/home/.codex" }, "dmw_only");
+    expect(environment["CODEX_HOME"]).toBe(agentProfileDirectory(data, "codex"));
+    expect(adapterEnvironment("codex", agent("codex"), data, { CODEX_HOME: "/fictional/home/.codex" })["CODEX_HOME"]).toBe("/fictional/home/.codex");
+  });
+
+  it("switches Claude Code's auto memory off in every DMW turn unless the user opted in for their own setup (AP-4)", () => {
+    const data = temporaryDirectory("claude-memory");
+    expect(adapterEnvironment("claude", agent("claude"), data, {})[claudeAutoMemoryOffVariable]).toBe("1");
+    expect(adapterEnvironment("claude-dedicated", agent("claude-dedicated"), data, {})[claudeAutoMemoryOffVariable]).toBe("1");
+    expect(adapterEnvironment("claude-memory", agent("claude-memory"), data, {})[claudeAutoMemoryOffVariable]).toBeUndefined();
+    expect(adapterEnvironment("claude-memory", agent("claude-memory"), data, {}, "dmw_only")[claudeAutoMemoryOffVariable]).toBe("1");
+  });
+});
+
+describe("the personal layer by names and digests only (AP-3)", () => {
+  it("lists Claude Code's instructions, skills, servers, plugins and hooks, with no value from the files", () => {
+    const folder = fictionalClaudeFolder();
+    const facts = required(inspectPersonalLayer(agent("claude"), { CLAUDE_CONFIG_DIR: folder }));
+    expect(facts.record).toEqual({
+      instruction_files: [{ scope: "user", sha256: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) as string, bytes: 34 }],
+      skills: [{ name: "fictional-skill", sha256: expect.stringMatching(/^sha256:/) as string }],
+      mcp_servers: [{ name: "fictional-mail", loaded: false }, { name: "fictional-notes", loaded: true }],
+      plugins: [
+        { name: "fictional-browser@fictional-market", version: null, loaded: false },
+        { name: "fictional-format@fictional-market", version: null, loaded: true },
+      ],
+      hooks: { PreToolUse: 2, Stop: 1 },
+      memory_read: "off",
+      memory_write: "off",
+    });
+    expect(facts.unticked_servers).toEqual(["fictional-mail"]);
+    expect(facts.unticked_plugins).toEqual(["fictional-browser@fictional-market"]);
+    const recorded = JSON.stringify(agentSetupRecord("extend", facts.record, null));
+    for (const forbidden of [secretValue, folder, "fictional prompt", "/fictional/project", "command", "Bash"]) expect(recorded).not.toContain(forbidden);
+  });
+
+  it("lists Codex's instructions, skills and servers, and its own memory switch", () => {
+    const home = temporaryDirectory("fictional-home");
+    write(home, ".agents/skills/fictional-shared/SKILL.md", "---\nname: fictional-shared\n---\n");
+    const facts = required(inspectPersonalLayer(agent("codex"), { CODEX_HOME: fictionalCodexHome() }, home));
+    expect(facts.record.skills.map((skill) => skill.name)).toEqual(["fictional-shared", "fictional-skill"]);
+    expect(facts.record.mcp_servers).toEqual([
+      { name: "fictional-mail", loaded: false },
+      { name: "fictional-notes", loaded: true },
+      { name: "fictional-old", loaded: false },
+    ]);
+    expect(facts.record.memory_read).toBe("on");
+    expect(facts.record.plugins).toEqual([]);
+    expect(facts.unticked_servers).toEqual(["fictional-mail"]);
+    expect(JSON.stringify(facts.record)).not.toContain(secretValue);
+  });
+
+  it("finds the harness's default folder under the home folder when no variable is set", () => {
+    const home = temporaryDirectory("fictional-default-home");
+    write(home, ".claude/CLAUDE.md", "x");
+    write(home, ".claude.json", JSON.stringify({ mcpServers: { "fictional-notes": {} } }));
+    const facts = required(inspectPersonalLayer(agent("claude"), {}, home));
+    expect(facts.record.instruction_files).toHaveLength(1);
+    expect(facts.record.mcp_servers).toEqual([{ name: "fictional-notes", loaded: true }]);
+  });
+
+  it("switches off the unticked for the user's setup and everything found for DMW only (AP-5)", () => {
+    const facts = required(inspectPersonalLayer(agent("claude"), { CLAUDE_CONFIG_DIR: fictionalClaudeFolder() }));
+    expect(switchedOff(facts, "extend")).toEqual({ servers: ["fictional-mail"], plugins: ["fictional-browser@fictional-market"] });
+    expect(switchedOff(facts, "dmw_only").servers).toEqual(["fictional-mail", "fictional-notes"]);
+    expect(switchedOff(null, "extend")).toEqual({ servers: [], plugins: [] });
+  });
+
+  it("gives the same setup the same digest, and another setup another one", () => {
+    const facts = required(inspectPersonalLayer(agent("claude"), { CLAUDE_CONFIG_DIR: fictionalClaudeFolder() }));
+    const first = agentSetupRecord("extend", facts.record, "sha256:" + "0".repeat(64));
+    expect(agentSetupRecord("extend", facts.record, "sha256:" + "0".repeat(64)).setup_digest).toBe(first.setup_digest);
+    expect(agentSetupRecord("dmw_only", null, "sha256:" + "0".repeat(64)).setup_digest).not.toBe(first.setup_digest);
+  });
+});
+
+describe("what the harnesses are told to switch off (AP-4, AP-5)", () => {
+  it("Codex: never generates memories, and each unticked server is off by a dotted key that survives codex-acp's own mcp_servers", () => {
+    const config = codexSessionConfig(defaultPermissionProfile, ["fictional-mail"]);
+    expect(config.memories).toEqual({ generate_memories: false });
+    expect(config["mcp_servers.fictional-mail.enabled"]).toBe(false);
+    expect(Object.keys(config)).not.toContain("mcp_servers");
+  });
+
+  it("Claude Code: allows only DMW's servers and the ticked ones, switches off plugins and keeps memory off", () => {
+    const meta = claudeSessionMeta(agent("claude"), "extend", ["fictional-browser@fictional-market"], ["dmw", "fictional-skill-server"]);
+    expect(meta.claudeCode.options.managedSettings.allowedMcpServers).toEqual([{ serverName: "dmw" }, { serverName: "fictional-skill-server" }, { serverName: "fictional-notes" }]);
+    expect(meta.claudeCode.options.settings).toEqual({ autoMemoryEnabled: false, enabledPlugins: { "fictional-browser@fictional-market": false } });
+    const dmwOnly = claudeSessionMeta(agent("claude"), "dmw_only", [], ["dmw"]);
+    expect(dmwOnly.claudeCode.options.managedSettings.allowedMcpServers).toEqual([{ serverName: "dmw" }]);
+    expect(claudeSessionMeta(agent("claude-memory"), "extend", [], ["dmw"]).claudeCode.options.settings.autoMemoryEnabled).toBe(true);
+  });
+});
+
+describe("DMW's instructions in the session folder (AP-2)", () => {
+  it("writes them into a temporary session folder and never into a named workspace", () => {
+    const session = temporaryDirectory("session-folder");
+    const digest = writeSessionInstructions("@agentclientprotocol/codex-acp", { path: session, temporary: true });
+    expect(fs.readFileSync(path.join(session, "AGENTS.md"), "utf8")).toBe(dmwSessionInstructions);
+    expect(digest).toMatch(/^sha256:[0-9a-f]{64}$/);
+    const workspace = temporaryDirectory("named-workspace");
+    expect(writeSessionInstructions("@agentclientprotocol/claude-agent-acp", { path: workspace, temporary: false })).toBeNull();
+    expect(fs.readdirSync(workspace)).toEqual([]);
+  });
+});
+
+describe("a continued session keeps its setup (AP-6)", () => {
+  const live = (agentSetup: "extend" | "dmw_only"): SessionDirectory => ({
+    find: (key) => ({ key, routeKind: "agent", routeId: "fake", profileName: "dmw_tools_only", agentSetup, skillServers: [], busy: false }),
+    liveSessionKeys: () => [],
+    close: () => Promise.resolve(false),
+    closeAll: () => Promise.resolve(),
+  });
+  const admit = (sessions: SessionDirectory, agent_setup: "extend" | "dmw_only") =>
+    admitTurn(turnStartMessage({ agent_session: { mode: "continue", key: "0192f0d0-5555-7000-8000-00000000dddd" }, mcp: null, agent_setup }).payload, {
+      configuration: testConfiguration(),
+      serverOrigin: parseServerOrigin("https://dmw.example.invalid"),
+      sessions,
+      agentIsReady: () => true,
+      runningTurnCount: 0,
+      agentProcessCount: 0,
+    });
+
+  it("continues with the same setup and needs a new session for DMW only", () => {
+    expect(admit(live("extend"), "extend")).toEqual({ kind: "accept" });
+    expect(admit(live("extend"), "dmw_only")).toMatchObject({ kind: "reject", code: "agent_session_unavailable" });
+  });
+});

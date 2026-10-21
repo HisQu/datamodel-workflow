@@ -227,6 +227,12 @@
       "unknown": "{{capability}} unknown",
       "unknownExplained": "Unknown means no agent, provider listing, probe or turn has said so yet. DMW does not guess: assert it in a capability override, or probe it on your PC."
     },
+    "hostPays": {
+      "help": "Off: each participant pays for their own turns, from their own key grant or the shared pool. On: when neither covers another participant's turn, your key grant pays for it.",
+      "label": "Pay for other participants' turns on this key",
+      "terms": "Providers' terms may not allow paying for someone else's use. An administrator has marked this key as allowing it. The turns count against your budget, and you answer for them.",
+      "termsTitle": "Check the provider's terms first"
+    },
     "loadingConnectors": "Loading your connectors…",
     "model": "Model",
     "noAgents": "This connector reports no agents.",
@@ -472,6 +478,27 @@
     "agent": "Agent",
     "agentOnly": "agent {{agent}}",
     "agentRoute": "agent {{agent}}, {{model}}",
+    "agentSetup": {
+      "counts": "{{skills}} personal skills, {{servers}} MCP servers, {{files}} instruction files",
+      "digest": "Setup digest",
+      "dmw_only": "Ran with DMW only",
+      "extend": "Ran with your setup + DMW",
+      "hooks": "Hooks",
+      "memory": "Agent memory",
+      "memoryRead": "read: {{read}}, saving: off",
+      "memoryStates": {
+        "off": "off",
+        "on": "on"
+      },
+      "personalSkills": "Personal skills",
+      "plugins": "Plugins",
+      "serverLoaded": "{{name}} (loaded)",
+      "serverOff": "{{name}} (not ticked, off)",
+      "servers": "MCP servers",
+      "title": "Agent setup",
+      "tryDmwOnly": "Try with DMW only",
+      "tryDmwOnlyHelp": "Runs this again without your own instructions, skills, MCP servers and plugins, to see whether they caused the failure."
+    },
     "answers": "Answers request",
     "apiRoute": "API {{route}}, {{model}}",
     "askedAgent": "Asked the agent: {{what}}",
