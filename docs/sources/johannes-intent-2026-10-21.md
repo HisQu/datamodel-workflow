@@ -202,3 +202,9 @@ On the three revised ontology-move answers (OMQ-11 drop the bridge, OMQ-3 re-run
 On ADR-0024 (ResearchSpace sign-in through Ory Hydra in front of DMW's own accounts) and ADR-0025 (each ResearchSpace edit becomes a reviewable proposal in DMW):
 
 > Approved :)
+
+## Tool approval, same morning, verbatim
+
+On an approval page served by the connector itself and approving a whole reviewed library version in one go:
+
+> Tools built should be approvable easily, maybe even autoapprovable but sure you can also do such a process i approved the ones we have so far
