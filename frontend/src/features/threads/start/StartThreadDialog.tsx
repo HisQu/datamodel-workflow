@@ -9,7 +9,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { useProjects } from "../../../projects/projectContext";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { formatCollectionVersionRef, formatDocumentVersionRef, formatSegmentRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
+import { formatCollectionVersionRef, type DocumentVersionRef } from "../../../shared/references/contentReferences";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
@@ -20,6 +20,8 @@ import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_LABEL_WITH_SPACING_CLASS
 import { useCorpusSelection } from "../../sources/corpus/corpusSelectionContext";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { BESIDE_SOURCE_QUERY } from "../beside/besidePanes";
+import EntriesSection from "./EntriesSection";
+import { entryBindings } from "./entrySelection";
 
 /** The document a Thread is started on ("Start Thread with…" on a source page, UX §4.6). */
 export interface ThreadSubject {
@@ -45,21 +47,27 @@ const FREE_THREAD = "";
 export default function StartThreadDialog({ subject, workflow, onClose }: StartThreadDialogProps) {
   const { t } = useTranslation();
   const { selectedProjectId } = useProjects();
+  const [entries, setEntries] = useState<readonly ThreadSubject[]>(subject === null ? [] : [subject]);
 
   // A portal: the sidebar that opens it is transformed, which would confine a fixed overlay.
   return createPortal(
-    <ModalShell title={t("threads.start.title")} subtitle={subject === null ? undefined : t("threads.start.onDocument", { document: `${subject.label}${subject.segmentPath === undefined ? "" : ` #${subject.segmentPath}`}` })} onClose={onClose} size="xl">
+    <ModalShell title={t("threads.start.title")} subtitle={entries.length === 0 ? undefined : t("threads.start.onEntries", { count: entries.length })} onClose={onClose} size="xl">
       {selectedProjectId === null ? (
         <p className="app-text-muted text-sm">{t("threads.list.chooseProject")}</p>
       ) : (
-        <StartThreadForm projectId={selectedProjectId} subject={subject} workflow={workflow} onClose={onClose} />
+        <StartThreadForm projectId={selectedProjectId} subject={subject} workflow={workflow} onClose={onClose} entries={entries} onEntriesChange={setEntries} />
       )}
     </ModalShell>,
     document.body,
   );
 }
 
-function StartThreadForm({ projectId, subject, workflow, onClose }: { projectId: string } & StartThreadDialogProps) {
+interface EntrySelectionProps {
+  entries: readonly ThreadSubject[];
+  onEntriesChange: (entries: readonly ThreadSubject[]) => void;
+}
+
+function StartThreadForm({ projectId, subject, workflow, onClose, entries, onEntriesChange }: { projectId: string } & StartThreadDialogProps & EntrySelectionProps) {
   const { t, i18n } = useTranslation();
   const loadVersions = useCallback((signal: AbortSignal) => listContentVersions(projectId, signal), [projectId]);
   const { state: versions, reload } = useLoad(loadVersions);
@@ -93,12 +101,12 @@ function StartThreadForm({ projectId, subject, workflow, onClose }: { projectId:
           ))}
         </select>
       </label>
-      <WorkflowChoice key={commit} projectId={projectId} commit={commit} subject={subject} preset={workflow} onClose={onClose} />
+      <WorkflowChoice key={commit} projectId={projectId} commit={commit} subject={subject} preset={workflow} onClose={onClose} entries={entries} onEntriesChange={onEntriesChange} />
     </div>
   );
 }
 
-interface WorkflowChoiceProps {
+interface WorkflowChoiceProps extends EntrySelectionProps {
   projectId: string;
   commit: string;
   subject: ThreadSubject | null;
@@ -106,7 +114,7 @@ interface WorkflowChoiceProps {
   onClose: () => void;
 }
 
-function WorkflowChoice({ projectId, commit, subject, preset, onClose }: WorkflowChoiceProps) {
+function WorkflowChoice({ projectId, commit, subject: initialSubject, preset, onClose, entries, onEntriesChange }: WorkflowChoiceProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { selectedCorpus } = useCorpusSelection();
@@ -126,8 +134,10 @@ function WorkflowChoice({ projectId, commit, subject, preset, onClose }: Workflo
   }
   const workflowReference = pickedReference ?? (listing.value.workflows.some((candidate) => candidate.reference === preset) ? preset : undefined) ?? FREE_THREAD;
   const workflow: WorkflowSummary | undefined = listing.value.workflows.find((candidate) => candidate.reference === workflowReference);
+  const subject = entries[0] ?? initialSubject;
   const baseTitle = workflow?.name ?? (subject === null ? t("threads.start.freeTitle") : t("threads.start.subjectTitle", { document: subject.label }));
-  const suggestedTitle = (subject?.segmentPath === undefined ? baseTitle : workflow === undefined ? `${baseTitle} #${subject.segmentPath}` : `${baseTitle} · ${subject.label} #${subject.segmentPath}`).slice(0, 200);
+  const singleTitle = (subject?.segmentPath === undefined ? baseTitle : workflow === undefined ? `${baseTitle} #${subject.segmentPath}` : `${baseTitle} · ${subject.label} #${subject.segmentPath}`).slice(0, 200);
+  const suggestedTitle = entries.length > 1 ? t("threads.start.entriesTitle", { title: workflow?.name ?? t("threads.start.freeTitle"), count: entries.length }).slice(0, 200) : singleTitle;
   const chosenTitle = title.trim() === "" ? suggestedTitle : title.trim();
   const starting = submission.status === "submitting";
 
@@ -140,7 +150,7 @@ function WorkflowChoice({ projectId, commit, subject, preset, onClose }: Workflo
         bindings: {
           content_version: listing.value.version,
           corpus_version: selectedCorpus === null ? null : formatCollectionVersionRef(selectedCorpus.latestVersion),
-          subject: subject === null ? null : subject.segmentPath === undefined ? formatDocumentVersionRef(subject.document) : formatSegmentRef(subject.document, subject.segmentPath),
+          ...entryBindings(entries),
         },
         clientRequestId,
       });
@@ -173,6 +183,7 @@ function WorkflowChoice({ projectId, commit, subject, preset, onClose }: Workflo
         ))}
         {listing.value.workflows.length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.start.noWorkflows")}</p> : null}
       </fieldset>
+      {entries.length === 0 || selectedCorpus === null ? null : <EntriesSection entries={entries} corpusVersion={selectedCorpus.latestVersion} onChange={onEntriesChange} disabled={starting} />}
       <label className="block text-sm">
         <span className={FORM_LABEL_WITH_SPACING_CLASS}>{t("threads.start.threadTitle")}</span>
         <input className={FORM_CONTROL_CLASS} value={title} placeholder={suggestedTitle} maxLength={200} onChange={(event) => { setTitle(event.target.value); }} />

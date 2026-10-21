@@ -995,6 +995,8 @@ It reuses the Thread runner and the batch runner; it adds no second runner.
   lies in one of them; provenance derives from each, and a release's source graphs include
   each.
 
+**As built: web entry selection (2026-10-21).** Thread start supports key/title search, optional segment paths, and ordering up to 200 distinct, non-overlapping entries (FR-MODEL-9).
+
 **As built: S-1 to S-4 (2026-10-21).** Thread starts validate the ordered selection
 against the bound corpus. Forks retain it. `subject_text@1` renders `scope: "selection"`
 with each entry's own heading and segment paths. Both submission tools check every

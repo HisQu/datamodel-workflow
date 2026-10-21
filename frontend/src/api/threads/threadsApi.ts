@@ -97,7 +97,7 @@ export function startThread(request: StartThreadRequest): Promise<ThreadOverview
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(request.projectId)}/threads`,
-    body: jsonBody(body),
+    body: jsonBody({ ...body, bindings: { ...body.bindings, selection: request.bindings.selection?.length ? request.bindings.selection : undefined } }),
     decodeResponse: decodeThreadOverview,
   });
 }

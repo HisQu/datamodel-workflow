@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   pending: null as Promise<void> | null,
   workflows: [] as { reference: string; name: string; description: string; stepCount: number }[],
 }));
+vi.mock("./EntriesSection", () => ({ default: ({ entries }: { entries: { label: string; segmentPath?: string }[] }) => createElement("div", null, entries.map((entry) => `${entry.label} ${entry.segmentPath ?? ""}`).join(", ")) }));
 vi.mock("react-dom", () => ({ createPortal: (node: ReactNode) => node }));
 vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: "project" }) }));
 vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelection: () => ({ selectedCorpus: { name: "Plays", latestVersion: { collectionId: "corpus", commit: "commit" } } }) }));
