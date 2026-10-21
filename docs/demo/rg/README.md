@@ -471,8 +471,8 @@ connector's own approval page ([connector.md, Tool approval](../../components/co
    each recorded on its own.
 3. Retry the failed step in the app; approval alone does not resume it.
 
-Only the PC owner answers, on that PC; the app and the server cannot approve. Leave
-`[tool_consent.auto_approve]` off unless the PC owner chose a rule.
+Only the PC owner answers, on that PC; the app and the server cannot approve. A rule in
+`[tool_consent.auto_approve]` is not applied until reviews are signed; approve on the page.
 
 **Fallback: the terminal.** In another terminal, use the same config, server origin and
 `DMW_CONNECTOR_DATA_DIRECTORY` as the running connector. For the normal
