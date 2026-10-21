@@ -1433,6 +1433,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/reference-vocabularies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reference vocabularies the project binds by role, with their term counts */
+        get: operations["read_bound_vocabularies_api_projects__project_id__content_reference_vocabularies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/process-graph": {
         parameters: {
             query?: never;
@@ -3253,6 +3270,36 @@ export interface components {
             /** Description */
             description?: string | null;
         };
+        /**
+         * BoundVocabulariesBody
+         * @description The vocabularies bound to the role `reference_vocabularies` (checks.md TA-1), as the
+         *     MCP tool `search_reference_vocabularies` reads them.
+         */
+        BoundVocabulariesBody: {
+            /** Content Version */
+            content_version: string;
+            /** Vocabularies */
+            vocabularies: components["schemas"]["BoundVocabularyBody"][];
+        };
+        /** BoundVocabularyBody */
+        BoundVocabularyBody: {
+            /** Name */
+            name: string;
+            /**
+             * Version
+             * @description The artifact version holding the vocabulary; null if it could not be read.
+             */
+            version: string | null;
+            /** Terms */
+            terms: number;
+            /** Triples */
+            triples: number;
+            /**
+             * Problem
+             * @description Why the vocabulary could not be read, if so.
+             */
+            problem: string | null;
+        };
         /** BuiltinToolBody */
         BuiltinToolBody: {
             /**
@@ -4761,6 +4808,13 @@ export interface components {
             description: string;
             /** @description The output part kind the tool submits; null if it only reads. */
             submits: components["schemas"]["ValueKind"] | null;
+            /** @description What the tool reads or writes. */
+            resource: components["schemas"]["ToolResource"];
+            /**
+             * Writes
+             * @description Whether the tool writes: proposes or submits.
+             */
+            writes: boolean;
         };
         /** DocumentBody */
         DocumentBody: {
@@ -9262,6 +9316,13 @@ export interface components {
             /** Skill Servers */
             skill_servers: string[];
         };
+        /**
+         * ToolResource
+         * @description What a DMW tool reads or writes, for the Workflow view's map of what reaches an
+         *     agent's context (workflows.md, As built: resources and context).
+         * @enum {string}
+         */
+        ToolResource: "corpus" | "model" | "reference_vocabularies" | "thread_history" | "skills" | "process_items" | "change_sets" | "step_output";
         /** ToolRunLimits */
         ToolRunLimits: {
             /**
@@ -17829,6 +17890,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TermDetailsBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    read_bound_vocabularies_api_projects__project_id__content_reference_vocabularies_get: {
+        parameters: {
+            query?: {
+                /** @description Commit ID of the model version; the latest if none. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoundVocabulariesBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

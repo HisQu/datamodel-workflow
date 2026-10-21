@@ -80,6 +80,9 @@ def test_the_step_catalogue_lists_what_steps_may_name(client: TestClient) -> Non
     tools = {tool["name"]: tool for tool in body["dmw_tools"]}
     assert set(tools) == set(MCP_TOOLS)
     assert tools["submit_annotations"]["submits"] == "annotations"
+    assert tools["search_reference_vocabularies"]["resource"] == "reference_vocabularies"
+    assert tools["propose_change_set"]["writes"] is True
+    assert tools["read_term_cards"]["writes"] is False
     assert (
         tools["validate_definition"]["description"] == MCP_TOOLS["validate_definition"].description
     )
@@ -93,6 +96,21 @@ def test_the_step_catalogue_lists_what_steps_may_name(client: TestClient) -> Non
         "maximum_input_tokens",
         "reduce_in_order",
     ]
+
+
+def test_the_bound_reference_vocabularies_need_read_rights_and_content(
+    client: TestClient,
+) -> None:
+    project_id, headers = _project(client)
+    path = f"/api/projects/{project_id}/content/reference-vocabularies"
+
+    anonymous = client.get(path)
+    empty = client.get(path, headers=headers)
+
+    assert anonymous.status_code == 401
+    # As every content read: a project without content has no version to read the role at.
+    assert empty.status_code == 404, empty.text
+    assert empty.json()["details"]["resource_kind"] == "project_content"
 
 
 def test_the_capability_vocabulary_is_the_configured_one(client: TestClient) -> None:

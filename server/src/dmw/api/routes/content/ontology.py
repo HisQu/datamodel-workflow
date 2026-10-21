@@ -1,5 +1,6 @@
 """The ontology of a model version, read for the ontology browser (FR-MODEL-1): its terms,
-term search and one term's details. Reading needs `read_project` in the project.
+term search and one term's details; and the reference vocabularies the project binds, for
+the Workflow view's context map. Reading needs `read_project` in the project.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -11,6 +12,7 @@ from fastapi import APIRouter, Query
 from dmw.accounts import Action
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
 from dmw.api.routes.content.ontology_bodies import (
+    BoundVocabulariesBody,
     OntologyTermListingBody,
     TermDetailsBody,
     TermSearchResultBody,
@@ -93,3 +95,19 @@ async def read_ontology_term(
         await caller.model_version(project, version), iri
     )
     return TermDetailsBody.of(details)
+
+
+@ontology_router.get(
+    "/projects/{project_id}/content/reference-vocabularies",
+    summary="The reference vocabularies the project binds by role, with their term counts",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def read_bound_vocabularies(
+    project_id: str, caller: Caller, version: ModelVersion = None
+) -> BoundVocabulariesBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    bound = await caller.content.reference_vocabularies.bound(
+        await caller.model_version(project, version)
+    )
+    return BoundVocabulariesBody.of(bound)

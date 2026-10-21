@@ -168,6 +168,7 @@ from dmw.content.process.catalogue import (
     CatalogueTool,
     StepCatalogue,
     StepCatalogueListing,
+    ToolResource,
 )
 from dmw.content.process.definition_checks import DefinitionProblem
 from dmw.content.process.definition_files import ProcessContent
@@ -721,6 +722,7 @@ __all__ = [
     "ToolParameter",
     "ToolPermissions",
     "ToolReference",
+    "ToolResource",
     "ToolRuntime",
     "ToolStepDefinition",
     "ToolStepLimits",

@@ -9960,6 +9960,121 @@
         }
       }
     },
+    "/api/projects/{project_id}/content/reference-vocabularies": {
+      "get": {
+        "tags": [
+          "ontology"
+        ],
+        "summary": "The reference vocabularies the project binds by role, with their term counts",
+        "operationId": "read_bound_vocabularies_api_projects__project_id__content_reference_vocabularies_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Commit ID of the model version; the latest if none.",
+              "title": "Version"
+            },
+            "description": "Commit ID of the model version; the latest if none."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoundVocabulariesBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session: `authentication_required`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_identifier` or `invalid_version_reference`.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: corpus, version or document.",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects/{project_id}/content/process-graph": {
       "get": {
         "tags": [
@@ -19969,6 +20084,79 @@
         ],
         "title": "BooleanParameter"
       },
+      "BoundVocabulariesBody": {
+        "properties": {
+          "content_version": {
+            "type": "string",
+            "title": "Content Version"
+          },
+          "vocabularies": {
+            "items": {
+              "$ref": "#/components/schemas/BoundVocabularyBody"
+            },
+            "type": "array",
+            "title": "Vocabularies"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "content_version",
+          "vocabularies"
+        ],
+        "title": "BoundVocabulariesBody",
+        "description": "The vocabularies bound to the role `reference_vocabularies` (checks.md TA-1), as the\nMCP tool `search_reference_vocabularies` reads them."
+      },
+      "BoundVocabularyBody": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "The artifact version holding the vocabulary; null if it could not be read."
+          },
+          "terms": {
+            "type": "integer",
+            "title": "Terms"
+          },
+          "triples": {
+            "type": "integer",
+            "title": "Triples"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem",
+            "description": "Why the vocabulary could not be read, if so."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "terms",
+          "triples",
+          "problem"
+        ],
+        "title": "BoundVocabularyBody"
+      },
       "BuiltinToolBody": {
         "properties": {
           "reference": {
@@ -23812,6 +24000,15 @@
               }
             ],
             "description": "The output part kind the tool submits; null if it only reads."
+          },
+          "resource": {
+            "$ref": "#/components/schemas/ToolResource",
+            "description": "What the tool reads or writes."
+          },
+          "writes": {
+            "type": "boolean",
+            "title": "Writes",
+            "description": "Whether the tool writes: proposes or submits."
           }
         },
         "additionalProperties": false,
@@ -23819,7 +24016,9 @@
         "required": [
           "name",
           "description",
-          "submits"
+          "submits",
+          "resource",
+          "writes"
         ],
         "title": "DmwToolBody"
       },
@@ -35973,6 +36172,21 @@
           "skill_servers"
         ],
         "title": "ToolPermissions"
+      },
+      "ToolResource": {
+        "type": "string",
+        "enum": [
+          "corpus",
+          "model",
+          "reference_vocabularies",
+          "thread_history",
+          "skills",
+          "process_items",
+          "change_sets",
+          "step_output"
+        ],
+        "title": "ToolResource",
+        "description": "What a DMW tool reads or writes, for the Workflow view's map of what reaches an\nagent's context (workflows.md, As built: resources and context)."
       },
       "ToolRunLimits": {
         "properties": {

@@ -25,6 +25,7 @@ from dmw.content import (
     StepCatalogueListing,
     ToolInput,
     ToolInterface,
+    ToolResource,
     ValueKind,
 )
 from dmw.threads.preparation.compaction import COMPACTION_CATALOGUE, compaction_parameter_problems
@@ -38,36 +39,61 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
     {
         tool.name: tool
         for tool in (
-            CatalogueTool("read_source_text", submits=None),
-            CatalogueTool("search_corpus", submits=None),
-            CatalogueTool("search_ontology_terms", submits=None),
-            CatalogueTool("read_ontology_slice", submits=None),
-            CatalogueTool("read_term_cards", submits=None),
-            CatalogueTool("find_term_usage", submits=None),
-            CatalogueTool("read_competency_questions", submits=None),
-            CatalogueTool("search_reference_vocabularies", submits=None),
-            CatalogueTool("read_reference_concept", submits=None),
-            CatalogueTool("search_threads", submits=None),
-            CatalogueTool("read_thread_entries", submits=None),
-            CatalogueTool("list_skills", submits=None),
-            CatalogueTool("read_skill", submits=None),
-            CatalogueTool("read_skill_file", submits=None),
-            CatalogueTool("list_process_items", submits=None),
-            CatalogueTool("find_process_items", submits=None),
-            CatalogueTool("item_usages", submits=None),
-            CatalogueTool("read_process_graph", submits=None),
-            CatalogueTool("read_process_item", submits=None),
-            CatalogueTool("validate_definition", submits=None),
-            CatalogueTool("propose_change_set", submits=ValueKind.CHANGE_SET),
-            CatalogueTool("run_checks", submits=None),
-            CatalogueTool("submit_annotations", submits=ValueKind.ANNOTATIONS),
-            CatalogueTool("propose_term_candidates", submits=None),
+            CatalogueTool("read_source_text", submits=None, resource=ToolResource.CORPUS),
+            CatalogueTool("search_corpus", submits=None, resource=ToolResource.CORPUS),
+            CatalogueTool("search_ontology_terms", submits=None, resource=ToolResource.MODEL),
+            CatalogueTool("read_ontology_slice", submits=None, resource=ToolResource.MODEL),
+            CatalogueTool("read_term_cards", submits=None, resource=ToolResource.MODEL),
+            CatalogueTool("find_term_usage", submits=None, resource=ToolResource.MODEL),
+            CatalogueTool("read_competency_questions", submits=None, resource=ToolResource.MODEL),
+            CatalogueTool(
+                "search_reference_vocabularies",
+                submits=None,
+                resource=ToolResource.REFERENCE_VOCABULARIES,
+            ),
+            CatalogueTool(
+                "read_reference_concept", submits=None, resource=ToolResource.REFERENCE_VOCABULARIES
+            ),
+            CatalogueTool("search_threads", submits=None, resource=ToolResource.THREAD_HISTORY),
+            CatalogueTool(
+                "read_thread_entries", submits=None, resource=ToolResource.THREAD_HISTORY
+            ),
+            CatalogueTool("list_skills", submits=None, resource=ToolResource.SKILLS),
+            CatalogueTool("read_skill", submits=None, resource=ToolResource.SKILLS),
+            CatalogueTool("read_skill_file", submits=None, resource=ToolResource.SKILLS),
+            CatalogueTool("list_process_items", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool("find_process_items", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool("item_usages", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool("read_process_graph", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool("read_process_item", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool("validate_definition", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool(
+                "propose_change_set",
+                submits=ValueKind.CHANGE_SET,
+                resource=ToolResource.CHANGE_SETS,
+                writes=True,
+            ),
+            CatalogueTool("run_checks", submits=None, resource=ToolResource.CHANGE_SETS),
+            CatalogueTool(
+                "submit_annotations",
+                submits=ValueKind.ANNOTATIONS,
+                resource=ToolResource.STEP_OUTPUT,
+                writes=True,
+            ),
+            CatalogueTool(
+                "propose_term_candidates",
+                submits=None,
+                resource=ToolResource.CHANGE_SETS,
+                writes=True,
+            ),
         )
     }
 )
 """The MCP endpoint's tools (mcp-endpoint.md, Tools; processes.md, Provided interface)."""
 
-SKILL_TOOLS: Final = ("list_skills", "read_skill", "read_skill_file")
+SKILL_TOOLS: Final = tuple(
+    name for name, tool in DMW_TOOLS.items() if tool.resource is ToolResource.SKILLS
+)
 """Always on for a step with skills (processes.md P-10, delivery 2); each call is still
 checked against the turn's skills."""
 

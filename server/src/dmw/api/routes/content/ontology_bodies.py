@@ -1,4 +1,5 @@
-"""Response bodies of the ontology reads: term listings, term search and term details.
+"""Response bodies of the ontology reads: term listings, term search, term details and the
+bound reference vocabularies.
 
 Every body names the model version it was read at (NFR-16); references are in their
 canonical text forms.
@@ -19,6 +20,7 @@ from dmw.content import (
 
 if TYPE_CHECKING:
     from dmw.content import (
+        BoundVocabularies,
         ItemUsage,
         OntologyTerm,
         OntologyTermDetails,
@@ -194,4 +196,38 @@ class TermDetailsBody(_Body):
             turtle=details.turtle,
             triple_count=details.triple_count,
             usage=[TermUsageBody.of(usage, details.term.iri) for usage in read.usage],
+        )
+
+
+class BoundVocabularyBody(_Body):
+    name: str
+    version: str | None = Field(
+        description="The artifact version holding the vocabulary; null if it could not be read."
+    )
+    terms: int
+    triples: int
+    problem: str | None = Field(description="Why the vocabulary could not be read, if so.")
+
+
+class BoundVocabulariesBody(_Body):
+    """The vocabularies bound to the role `reference_vocabularies` (checks.md TA-1), as the
+    MCP tool `search_reference_vocabularies` reads them."""
+
+    content_version: str
+    vocabularies: list[BoundVocabularyBody]
+
+    @classmethod
+    def of(cls, bound: BoundVocabularies) -> Self:
+        return cls(
+            content_version=str(bound.content_version),
+            vocabularies=[
+                BoundVocabularyBody(
+                    name=summary.name,
+                    version=summary.reference,
+                    terms=summary.terms,
+                    triples=summary.triples,
+                    problem=summary.problem,
+                )
+                for summary in bound.summaries
+            ],
         )

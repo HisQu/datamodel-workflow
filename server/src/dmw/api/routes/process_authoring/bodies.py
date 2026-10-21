@@ -13,6 +13,7 @@ from dmw.content import (
     SelectorKind,
     ToolInput,
     ToolParameter,
+    ToolResource,
     ValueKind,
 )
 
@@ -105,6 +106,8 @@ class DmwToolBody(_Body):
     submits: ValueKind | None = Field(
         description="The output part kind the tool submits; null if it only reads."
     )
+    resource: ToolResource = Field(description="What the tool reads or writes.")
+    writes: bool = Field(description="Whether the tool writes: proposes or submits.")
 
 
 class ToolInterfaceBody(_Body):
@@ -175,5 +178,9 @@ def _selector_kind_body(
 
 def _dmw_tool_body(tool: CatalogueTool, tool_descriptions: Mapping[str, str]) -> DmwToolBody:
     return DmwToolBody(
-        name=tool.name, description=tool_descriptions.get(tool.name, ""), submits=tool.submits
+        name=tool.name,
+        description=tool_descriptions.get(tool.name, ""),
+        submits=tool.submits,
+        resource=tool.resource,
+        writes=tool.writes,
     )

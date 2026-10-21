@@ -11,6 +11,7 @@ so no list is written twice (NFR-13).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
@@ -24,12 +25,30 @@ if TYPE_CHECKING:
     from dmw.content.process.values import ValueKind
 
 
+class ToolResource(StrEnum):
+    """What a DMW tool reads or writes, for the Workflow view's map of what reaches an
+    agent's context (workflows.md, As built: resources and context)."""
+
+    CORPUS = "corpus"
+    MODEL = "model"
+    """The ontology modules and competency questions of the content version."""
+    REFERENCE_VOCABULARIES = "reference_vocabularies"
+    THREAD_HISTORY = "thread_history"
+    SKILLS = "skills"
+    PROCESS_ITEMS = "process_items"
+    CHANGE_SETS = "change_sets"
+    STEP_OUTPUT = "step_output"
+
+
 @dataclass(frozen=True, slots=True)
 class CatalogueTool:
-    """A DMW tool a step may list, and the output part kind it submits, if any."""
+    """A DMW tool a step may list, the output part kind it submits, if any, what it reads
+    or writes, and whether it writes."""
 
     name: str
     submits: ValueKind | None
+    resource: ToolResource
+    writes: bool = False
 
 
 @dataclass(frozen=True, slots=True)
