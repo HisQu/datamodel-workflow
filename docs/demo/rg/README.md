@@ -16,9 +16,10 @@ needs.
 
 No server, connector or web app code knows the RG. The table below describes the
 **initial v1 core bindings**, before the seed replays later changes. Today's seed pins
-the generic DMW library and includes the [ontology move](ontology-move-phase-2.md):
-FCO/FCX/RGO, the legacy-core bridge, expanded labels, term properties and reviewed
-shapes. Use the app's current items and that move report for the current inventory.
+the generic DMW library and builds on Daniel Motz's FCO 0.7.0, FCX 0.1.4 and RGO 0.5.0
+only ([ontology move, phase 3](ontology-move-phase-3.md)): the old core, the bridge, the
+old shapes and the campaign's examples have left `main` and stay readable in the history.
+Use the app's current items and that report for the current inventory.
 
 | Generic (MVP 1's items, unchanged) | Bound to RG |
 |---|---|
@@ -27,7 +28,7 @@ shapes. Use the app's current items and that move report for the current invento
 | Annotation guideline | v1's guideline; "Build the annotation guideline" makes its successor |
 | Few-shot pool | v1's worked example RG 1 10100377, plus reviewed modelling runs |
 | Abbreviation table | v1's 561 RG abbreviations (Embedding package) |
-| Ontology | core ontology `core@d9cb1be6`, six modules |
+| Ontology | core ontology `core@d9cb1be6`, six modules (initial; replaced by Daniel's six modules, phase 3) |
 | Shapes | **none**: the core ontology has no SHACL shapes at that commit, so the check step runs consistency and competency questions only. Johannes is asked whether shapes exist elsewhere; if not, a later run can propose initial shapes as a change set. |
 | Embedding model for few-shot selection | `paraphrase-multilingual-mpnet-base-v2` (v1's index `paraphrase-multilingual-mpnet_resolved`), fixed by the reviewed embedding tools in the library ([v1-parity.md](v1-parity.md)) |
 | Corpus and segmentation | RG 1 to RG 10 from `HisQu/RG_data`, `head` and `subentry` segments |
@@ -289,6 +290,9 @@ code was changed for this task.
 
 ## Walkthrough
 
+New to DMW? The three-lesson [guide](../../../frontend/public/guide/index.html) (in the app
+at `/guide/`) explains Threads, reviews and Workflows on fictional letters first.
+
 | Step | What you do | Time | Cost |
 |---|---|---|---|
 | 1 | Open the project | seconds | none |
@@ -316,7 +320,7 @@ code was changed for this task.
    depend on the selected agent and on first-time tool/model preparation.
 5. **Review it.** Confirm or correct the annotations in the Thread. When the change set is
    proposed, open it under *Reviews*: the ontology diff, the few-shot example, the
-   competency question, the checks. Approve and merge; if the conflict check lists
+   competency question, the checks. **Approve**, then **Merge this version**; if the conflict check lists
    examples that use changed terms, acknowledge them with a note.
 
 ## The saved example runs
@@ -454,11 +458,12 @@ connector. For the normal `just configure-local` setup:
 
 ```powershell
 $env:DMW_CONNECTOR_DATA_DIRECTORY = Join-Path $PWD '.local/dmw/connector-data'
-node connector/dist/cli/main.js tools list --server http://127.0.0.1:5173 --config .local/dmw/connector.toml
+node connector/dist/cli/main.js tools list --server http://127.0.0.1:<web-port> --config .local/dmw/connector.toml
 just connector-approve-tool
 ```
 
-Replace `5173` if you configured another web port. The approval command needs a real
+Replace `<web-port>` with your configured web port: 5173 by default, 5199 in the
+[Khaleesi setup](../2026-10-21/khaleesi-setup.md). The approval command needs a real
 terminal: review author, reviewers, runtime and dependencies, then type **`y`** to
 approve, `n` to decline, or Enter to decide later. Only the PC owner answers. Retry the
 failed step in the app after approval; approval alone does not resume it. Each changed

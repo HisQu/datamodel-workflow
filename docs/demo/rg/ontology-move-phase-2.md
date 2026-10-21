@@ -6,19 +6,25 @@ disposable stack (MongoDB `dmw-fco-mongo`, server from a snapshot of `HEAD`, the
 curator `curator@example.org`) and reached the seeds only through `dmw-seed-export` and
 `dmw-saved-run-export`. Daniel's repository was read only; nothing went upstream (OMQ-12).
 
+**Superseded in part (2026-10-21).** Johannes replaced the provisional OMQ-2, OMQ-3 and
+OMQ-11 answers: no bridge, no carry-over of the campaign classes, and the RG model built
+strictly on Daniel's FCO 0.7.0 and RGO 0.5.0. [Phase 3](ontology-move-phase-3.md) removes
+the bridge and the old core through DMW's own change sets. This file records what phase 2
+built; its rows below say where phase 3 changes them.
+
 ## 1. Status
 
 | Part | State | Where |
 |---|---|---|
 | Seed check (4.4) | **Not a bug.** The loader finds run 01's change set by its replay title; a fresh `just seed-rg` replays 0 change sets for it and keeps the rebuilt guideline (29,420 bytes) | `tests/seed/test_rg_seed.py` guards it |
-| OM-P-1 `dmw-provenance@2` | built provisionally (OMQ-2 (b)) | `provenance-mapping.toml`; [K-3](../../components/knowledge-data.md#k-3--graphs-web-annotation-the-core-ontology-and-prov-o) |
+| OM-P-1 `dmw-provenance@2` | built provisionally (OMQ-2 (b)); since 2026-10-21 the mapping becomes RG project data (OMQ-2 revised), moved by another lane | `provenance-mapping.toml`; [K-3](../../components/knowledge-data.md#k-3--graphs-web-annotation-the-core-ontology-and-prov-o) |
 | OM-P-2 pinned modules | built provisionally (OMQ-8 (a)): artifact `dmw-upstream-modules/1`, role `upstream_modules` | `content/term_alignment/upstream_modules.py`; [checks.md TA-2](../../components/checks.md#ta-2--context-graphs-in-the-check-contract) |
 | OM-P-3 import Workflow | merged in the library; **not yet run live** (section 3) | `seed/library/items/workflows/import-pinned-ontology-modules.json` |
 | OM-CS-1 import | merged: 6 modules, triples equal Daniel's files (1,908), pins bound; every check passes, no AL finding | RG history `4ffb9bc2ed8a.json` |
-| OM-CS-2 bridge | merged: 59 old terms deprecated and mapped, 32 equivalences, 44 replacements, 6 held for OMQ-7; declares no term; consistent | `bridge-old-rg-core-to-fco-and-rgo.ttl` |
-| OM-CS-3 RG extension | **open proposal** by Codex (`gpt-6.1-sol`) through the connector: 11 classes in "RG extension: graces, impediments and register acts", `rgx:`, each aligned | saved run 09 |
+| OM-CS-2 bridge | merged in phase 2 (59 old terms deprecated and mapped); **dropped 2026-10-21** (OMQ-11 revised), removed by P3-CS-1 | RG history `4ffb9bc2ed8a.json` |
+| OM-CS-3 RG extension | **open proposal** by Codex (`gpt-6.1-sol`) through the connector: 11 classes in "RG extension: graces, impediments and register acts", `rgx:`, each aligned. Since 2026-10-21 (OMQ-3 revised) it is input for the build-out runs' review (P3-CS-5), not their result | saved run 09 |
 | OM-CS-4 labels, triggers, conventions | merged, except the guideline rebuild (section 3) | term properties, label list, conventions |
-| OM-CS-5 to OM-CS-7 | not started | section 4 |
+| OM-CS-5 to OM-CS-7 | not started; replaced by phase 3 (P3-CS-3 to P3-CS-5) | [phase 3](ontology-move-phase-3.md) |
 
 **Seed acceptance (2026-10-21).** `just seed-rg`'s two steps, from a snapshot of `HEAD` with
 these seeds, on an empty MongoDB: 551 s, exit 0. The library loaded with its history (9 + 1
@@ -52,8 +58,8 @@ portably (section 5).
   term until the extension merges (9 + `BullReading`/`GraceExtension` have no label yet) or
   OMQ-7 is decided (`vacancy`, `prospective_vacancy`, `provision_mandate`, `petition`,
   `death`, `resignation`).
-- **Triggers:** `skos:altLabel`, with `rg:stringInRG` and `rg:stringInRGX` kept until OM-CS-7,
-  because the old campaign terms still carry them. Examples and notes add RGO's
+- **Triggers:** `skos:altLabel`, with `rg:stringInRG` and `rg:stringInRGX` kept until the old
+  core left (P3-CS-3), because the old campaign terms still carried them. Examples and notes add RGO's
   `obo:IAO_0000112` and `skos:scopeNote`.
 - **Conventions rewritten** for FCO, FCX and RGO and Daniel's extraction guide (rules
   1.1 to 4.4); a follow-up names the `dmwt:` namespace, which Codex had to ask for.
@@ -74,14 +80,16 @@ design ("Approving a tool needs a terminal"). So on this stack no tool step ran:
 run 10, and a live run of the import Workflow against the same pin should propose nothing
 new (the six modules are unchanged).
 
-## 4. What is left
+## 4. What was left (2026-10-21 morning)
+
+Phase 3 replaces this list; see [its plan](ontology-move-phase-3.md#3-the-change-sets-in-order).
 
 - OM-CS-3 review and merge (curators, Johannes and Daniel); then the 11 extension labels.
 - OM-CS-5: shapes on FCO and RGO and Daniel's two real regests as `reference` examples,
   re-anchored onto DMW's documents (OMQ-9 (a)); RG III 01482 (`10301482`) and RG VI 02029
   (`10602029`) must join the seeded sample.
 - OM-CS-6: the four starter examples, RG 1 377 and the six questions realigned.
-- OM-CS-7: retire the old core (after OM-CS-3 and OMQ-7).
+- OM-CS-7: retire the old core (after OM-CS-3 and OMQ-7). Replaced by P3-CS-3, without a bridge.
 - OMQ-10: completing RG VI 02029 as a full vita, a content task for a Workflow run.
 - The reruns of 4.4, and the guideline rebuild above.
 

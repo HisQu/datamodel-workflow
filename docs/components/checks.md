@@ -199,7 +199,8 @@ asked for the same: recorded candidates, and triggers with original-text evidenc
 A project binds the role `reference_vocabularies` (process-governance.md PG-5) to an
 artifact of schema `dmw-reference-vocabularies/1`, which names one or more vocabularies:
 each an artifact holding the vocabulary as Turtle, with the properties that hold its
-trigger forms. For the RG it names the historians' taxonomy; later Daniel's FCO. Library
+trigger forms. For the RG it names the historians' taxonomy. Daniel Motz's FCO and RGO are not a
+reference vocabulary: they are the RG model itself, as pinned upstream modules (TA-2). Library
 items know only the role. A reference vocabulary is **bound, never imported**: it never
 becomes an ontology module, and its triples never enter the model or its closure.
 

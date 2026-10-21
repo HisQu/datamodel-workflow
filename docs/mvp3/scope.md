@@ -119,8 +119,11 @@ user's PC):
 
 <a id="3--extraction-and-release"></a>
 
-**Exists.** The RG project pins the older core `hisqu.de/ontology/0.1.0` (`core2duo` at
-`d9cb1be`) with its modules, shapes, competency questions and example individuals. The
+**Exists.** The RG project builds on Daniel Motz's FCO 0.7.0, FCX 0.1.4 and RGO 0.5.0 at
+`d084bada`, unchanged. The older core `hisqu.de/ontology/0.1.0` (`core2duo` at `d9cb1be`),
+its shapes and the campaign's examples left `main` without a bridge on 2026-10-21
+([phase 3](../demo/rg/ontology-move-phase-3.md)); the competency questions wait for
+examples on the new base. The
 extraction step produces Web Annotations (output kind `annotations`). Releases are immutable
 dataset versions with byte-stable packages, exported by named graph to QLever and NRESE
 (`a76640c9`, `e5f50823`). IRIs resolve at `/id`.
@@ -263,7 +266,7 @@ MVP 3 is accepted when, on a local stack:
 | Workspaces hold personal notes on the server | Owner-only by default (Q-123); deleted with the account; inventories show counts, never content |
 | Two PCs edit one workspace offline | Autosave pushes fast-forward only; a diverged PC saves to a device branch and the app asks |
 | Git object IDs are inside DMW's references, which makes a source-control swap harder | ADR-0022: a replacement keeps every recorded reference resolvable, by import or by keeping the Git archive readable |
-| The ontology move renames namespaces (`rg:` to `fco:`, `rgo:`) under existing seeds and the three `dmw-provenance@1` terms | M3-12 is one reviewed change set with the conflict check; old versions stay as they were |
+| The ontology move renames namespaces (`rg:` to `fco:`, `rgo:`) under existing seeds and the three `dmw-provenance@1` terms | M3-12 runs as reviewed change sets with the conflict check, without a bridge ([phase 3](../demo/rg/ontology-move-phase-3.md)); old versions stay as they were, in the history |
 | QLever's text index may not cover triples added by SPARQL Update | A spike opens M3-13; if not covered, DMW's export triggers an index rebuild for the local stack |
 | On QLever a ResearchSpace delete without `GRAPH` leaves the old value beside the new one (RS-4) | Model and data graphs stay DMW's; the capture pattern from R5 decides where edits go; the export guard stops overwrites |
 | R4 or R5 come back late | Everything DMW-side is built first (see the build plan); the ResearchSpace adapters come last |

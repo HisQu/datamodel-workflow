@@ -1,9 +1,13 @@
 # Moving the RG project to Daniel Motz's ontology stack
 
-Status: **phase 2 ran 2026-10-20/21** on the orchestrator's provisional answers (section 5):
-the prerequisites, OM-CS-1, OM-CS-2 and OM-CS-4 are merged, OM-CS-3 is an open proposal,
-OM-CS-5 to OM-CS-7 are left. What was built, decided on the way and found:
-[ontology-move-phase-2.md](ontology-move-phase-2.md). Phase 1 (inventory and plan) is below.
+Status: **the migration plan in section 4 is superseded by
+[phase 3](ontology-move-phase-3.md) (2026-10-21)** and kept here as history. Johannes
+decided that the RG model builds on Daniel's draft only (FCO 0.7.0, FCX 0.1.4, RGO 0.5.0
+at `d084bada`, unchanged): no old core and no bridge; old runs stay readable through
+their versions in the history; deviations from Daniel's versions stay open proposals.
+Section 5 records his answers. Phase 2 (2026-10-20/21) ran on the earlier provisional
+answers: [ontology-move-phase-2.md](ontology-move-phase-2.md). Sections 1 to 3 (inventory
+and term mapping) stay valid as analysis; the mapping is frozen reference data.
 
 Decision being carried out: the RG path builds on branch `rgo-0.5.0-rg-vi-02029` of
 `HisQu/Ontology-Development`, commit `d084badac5d580a3077d4bf033b3ecd6d304f35c` (Daniel
@@ -149,9 +153,12 @@ The RG seed declares **56 old-core terms** in six module items: 33 carried from 
 declares**: `rg:hasVitaPart` (named as a parent in the bibliography module), `rg:stringInRGX`
 (term properties) and `rg:hasDate` (the RG 1 377 example). So 59 terms in all.
 
+The "Moves how" column is the original plan; [phase 3](ontology-move-phase-3.md) replaces
+it (2026-10-21).
+
 | Item (kind) | Old-core use | Moves how |
 |---|---|---|
-| 6 ontology modules: "RG core: assertions, actors, places, sources" (12 terms, `rg-derived/`), "… events, states, participations, roles" (27, `rg-derived/`), "… register structure and sources" (9), "… persons, groups, institutions" (5), "… factoids and interpretations" (2), "… dioceses" (1) | declare all 56 | replaced (OM-CS-1, -3, -7) |
+| 6 ontology modules: "RG core: assertions, actors, places, sources" (12 terms, `rg-derived/`), "… events, states, participations, roles" (27, `rg-derived/`), "… register structure and sources" (9), "… persons, groups, institutions" (5), "… factoids and interpretations" (2), "… dioceses" (1) | declare all 56 | replaced (OM-CS-1, -3, -7); in phase 3, removed (P3-CS-3) |
 | Label list "RG core labels (v1)" | 30 labels, one old-core class each (9 from v1, 21 from the campaign) | `ontology_terms` repointed, keys kept (OM-CS-4) |
 | Annotation guideline | 30 terms, rendered from labels and ontology | rebuilt by its Workflow (OM-CS-4) |
 | Term properties | `trigger`: `rg:stringInRG`, `rg:stringInRGX` | new version (OM-CS-4, OMQ-5) |
@@ -256,13 +263,20 @@ candidates if Johannes accepts them.
 
 **Fate in short.** 3 campaign classes are replaced by RGO's equivalent and 3 by RGO's broader
 class; 6 meet a deliberate RGO choice and need a decision (OMQ-7); 9 have no counterpart and
-would form an RG extension on top of RGO (OMQ-3, OMQ-4), offered to Daniel upstream.
+would form an RG extension on top of RGO (OMQ-3, OMQ-4), offered to Daniel upstream. Since
+2026-10-21 none is carried over: the build-out Workflow proposes what the entries need
+fresh into `rgx:` ([phase 3](ontology-move-phase-3.md)).
 
 **Undeclared terms (3):** `hasVitaPart` → `rgo:hasRGStructuralElement` (exact; labelled "has
 vita part" in both); `hasDate` → `fcx:statedDate` (close; the v1 placeholder on RG 1 377);
 `stringInRGX` → no match, as `stringInRG`.
 
-## 4. The migration plan
+## 4. The migration plan (superseded 2026-10-21)
+
+**Superseded by [phase 3](ontology-move-phase-3.md) on 2026-10-21 and kept as history.**
+Johannes dropped the bridge (OM-CS-2) and the carry-over of the campaign classes (OM-CS-3);
+the old core leaves through P3-CS-1 to P3-CS-3 instead of OM-CS-7. What phase 2 built on
+this plan is in [ontology-move-phase-2.md](ontology-move-phase-2.md).
 
 ### 4.1 Principles
 
@@ -295,12 +309,12 @@ flowchart LR
 | Change set | Content | Gate (must pass to merge) | Effort |
 |---|---|---|---|
 | **OM-CS-1** Import the stack | 6 module items from `d084bada`, unchanged, through OM-P-3: "FCO 0.7.0", "FCX 0.1.4", "RGO 0.5.0: core", "RGO: register structure", "RGO: events and states", "RGO: geography". The old modules stay | consistency and unsatisfiable classes over old and new together; no AL findings on pinned terms (OM-P-2); the triple diff (D-12) reviewed | 0.5 d |
-| **OM-CS-2** Bridge | One module "Old RG core 0.1.0 to FCO and RGO": each of the 59 terms with its SKOS relation, `owl:deprecated true` and `dcterms:isReplacedBy` where one target fits; `owl:equivalentClass`/`equivalentProperty` for the 32 exact matches only (OMQ-11) | consistency with the equivalences; no new class or property, so no AL findings | 0.5 d |
-| **OM-CS-3** RG extension | The kept campaign classes (OMQ-3), re-proposed through "Propose the model change" with RGO as the base: parents in FCO/RGO, the chosen namespace (OMQ-4), each with TA-3 alignment to the taxonomy and RGO, triggers with `attestedIn` | AL-1 to AL-5 as for any proposal; the campaign audit checklist (two entries each); consistency | 1.5 d |
+| **OM-CS-2** Bridge (**dropped 2026-10-21**, removed by P3-CS-1) | One module "Old RG core 0.1.0 to FCO and RGO": each of the 59 terms with its SKOS relation, `owl:deprecated true` and `dcterms:isReplacedBy` where one target fits; `owl:equivalentClass`/`equivalentProperty` for the 32 exact matches only (OMQ-11) | consistency with the equivalences; no new class or property, so no AL findings | 0.5 d |
+| **OM-CS-3** RG extension (**replaced 2026-10-21** by the build-out runs, P3-CS-5) | The kept campaign classes (OMQ-3), re-proposed through "Propose the model change" with RGO as the base: parents in FCO/RGO, the chosen namespace (OMQ-4), each with TA-3 alignment to the taxonomy and RGO, triggers with `attestedIn` | AL-1 to AL-5 as for any proposal; the campaign audit checklist (two entries each); consistency | 1.5 d |
 | **OM-CS-4** Labels, triggers, conventions, guideline | Term properties: `trigger` → `skos:altLabel` (OMQ-5). Label list: the 30 labels' `ontology_terms` repointed per section 3, keys kept. Modelling conventions rewritten: namespaces, entry structure after RGO, the four entity layers, participations (rules 4.1–4.3), stated dates, statuses, and the extraction guide's rules 1.1–1.4 and 2.x as conventions. Then a run of "Build the annotation guideline" proposes the new guideline | process shapes; the curator checks each label's term against section 3; the guideline Workflow's run saved | 1 d |
 | **OM-CS-5** New shapes and reference examples | Shapes "RG shapes on FCO and RGO" beside the old item: the 13 shapes moved, and fixed where Daniel's patterns differ (below); new ones for `fcx:hasStatus`, `fcx:statedDate` on regesta, span anchors. Daniel's two real regests as few-shot examples tagged `reference` (4.5), and an artifact "Reference examples (Daniel Motz, `d084bada`)" pinning them with the ontology version | the new shapes give no violation on the reference examples; each shape has a recorded failing case, as in the campaign | 1.5 d |
 | **OM-CS-6** Realign the campaign examples | The 4 starter examples realigned (4.6) and RG 1 377 realigned or retired (it uses `rg:hasDate`; audit A6); the 6 questions rewritten (4 move from `hasDatingEvidence` to the `fcx:statedDate` path, the petition question to `rgo:petitioner`), expected results recomputed; a new "Starter examples: modelling" version; a guard question "Is any individual typed with a deprecated old-core term?" (expected: no) | new shapes: no violations on any example; all questions, the guard included, give their expected results | 2.5 d |
-| **OM-CS-7** Retire the old core | Remove the 6 old modules and "RG core shapes". The bridge stays | consistency; `find_term_usage` finds `rg:` only in the bridge; all checks as in OM-CS-6 | 0.5 d |
+| **OM-CS-7** Retire the old core (**replaced 2026-10-21** by P3-CS-3, without a bridge) | Remove the 6 old modules and "RG core shapes". The bridge stays | consistency; `find_term_usage` finds `rg:` only in the bridge; all checks as in OM-CS-6 | 0.5 d |
 | **OM-CS-8** Repin (later) | When Daniel tags: OM-P-3 against the tag, the triple diff reviewed, dependents updated in the same change set where terms changed; kept current with the "Update change set" Workflow (audit D-4) while open | as OM-CS-1, plus all checks of OM-CS-6 | 0.5–1 d each |
 
 **Shape changes the dry run asks for.** DMW's engine ran the 13 shapes, with old IRIs replaced
@@ -383,7 +397,8 @@ the selected few-shot examples, which also tests whether the agent learns the pa
 - `just seed-rg` and `seed.json` stay the same. Loading order stays: history, items, library
   pin, saved runs.
 - `rg-derived/items/ontology-modules/`: Daniel's 6 files, the bridge and the extension
-  replace the 6 old files. Daniel's files go to `rg-derived/`, because FCO and RGO quote
+  replace the 6 old files. (Superseded: since phase 3 only Daniel's 6 files, and the
+  extension once reviewed; no bridge.) Daniel's files go to `rg-derived/`, because FCO and RGO quote
   short RG phrases ("presb. Spiren. dioc.", "Anna ux."), the rule the guideline follows.
   `provenance.json` gains one entry per upstream file: repository, commit, path, licence
   (CC BY 4.0), SHA-256.
@@ -414,7 +429,7 @@ included.
 
 - **The branch moves before the tag.** `d084bada` is 8 commits ahead of `core` and 8
   behind (FCO 0.6.0 and RGO 0.3.0 on `core`, 2026-10-16). Daniel's merge may change terms
-  the RG items now use. OM-CS-8 absorbs it; the bridge keeps old IRIs explainable.
+  the RG items now use. OM-CS-8 absorbs it; earlier versions stay readable in the history.
 - **Unreviewed reference data.** Daniel's encodings are candidates. Using them as
   evaluation gold before his review would grade agents against unreviewed answers.
 - **Kind conflicts** (OMQ-7) change the examples' shape; deciding them late redoes OM-CS-6.
@@ -423,23 +438,29 @@ included.
 
 Answers go to `docs/open-questions.md` when reviewed.
 
-**Decided provisionally 2026-10-20 (orchestrator), awaiting Johannes.** Phase 2 runs on
-these. Each is built only as far as the move needs.
+**Answers.** Phase 2 ran on the orchestrator's provisional answers of 2026-10-20. On
+2026-10-21 Johannes replaced three of them and set the base
+([statement](../../sources/johannes-intent-2026-10-21.md)); phase 3 runs on these. The
+others stay provisional, awaiting Johannes, each built only as far as the move needs.
 
-| Question | Provisional answer |
-|---|---|
-| OMQ-1 | (a): merge pinned to `d084bada`; repin later (OM-CS-8) |
-| OMQ-2 | (b): `fco:ExtractedContent`, `prov:wasDerivedFrom`, `fco:Fragment` in `dmw-provenance@2`; (c) when Daniel widens `fco:hasSource` |
-| OMQ-3 | (a): the 9 uncovered classes, and the open `BullReading` and `GraceExtension`, re-proposed through the modelling Workflow into the RG extension, so their alignment is recorded. They stay open proposals for review |
-| OMQ-4 | (b): staging namespace `https://w3id.org/hisqu/rg-extension#` (prefix `rgx:`), owned by the RG project's curators; a term Daniel adopts is deprecated with `dcterms:isReplacedBy`. Local only: the w3id redirect is not published |
-| OMQ-5 | (a): `skos:altLabel` as the trigger role |
-| OMQ-6 | (a): FCX's stated date |
-| OMQ-7 | (c): follow RGO, except where a competency question needs the distinction. Each such case is flagged for Johannes and Daniel |
-| OMQ-8 | (a) now: pinned upstream modules are exempt from AL; their alignment is a later Workflow run |
-| OMQ-9 | (a): Daniel's regests re-anchored onto DMW's documents, marked as reference examples pending his review; the RG VI 02029 head question goes to Daniel |
-| OMQ-10 | (a): completing RG VI 02029 as the full vita is a content task for a later Workflow run; prepared, not hand-written |
-| OMQ-11 | (a): keep the bridge module |
-| OMQ-12 | (a): Johannes passes the findings to Daniel. DMW does not contact upstream |
+| Question | Answer | Status |
+|---|---|---|
+| Base | Build strictly on FCO 0.7.0 and RGO 0.5.0 (with FCX 0.1.4) at `d084bada` for now. Deviations stay open proposals in DMW for review; none merges this round | Johannes, 2026-10-21 |
+| OMQ-1 | (a): merge pinned to `d084bada`; repin later (OM-CS-8) | provisional |
+| OMQ-2 | The FCO provenance mapping is RG project data, not a platform default | Johannes, 2026-10-21 (replaces (b)) |
+| OMQ-3 | No carry-over. The build-out Workflow runs on the entries that motivated the campaign classes, on Daniel's base, and proposes what they need fresh into `rgx:`. Saved run 09 is input for that review, not its result | Johannes, 2026-10-21 (replaces (a)) |
+| OMQ-4 | (b): staging namespace `https://w3id.org/hisqu/rg-extension#` (prefix `rgx:`), owned by the RG project's curators; a term Daniel adopts is deprecated with `dcterms:isReplacedBy`. Local only: the w3id redirect is not published | provisional |
+| OMQ-5 | (a): `skos:altLabel` as the trigger role | provisional |
+| OMQ-6 | (a): FCX's stated date | provisional |
+| OMQ-7 | (c): follow RGO by default; deviate only with a competency question as the reason, as an open `rgx:` proposal | stays (c); deviations open (Base) |
+| OMQ-8 | (a) now: pinned upstream modules are exempt from AL; their alignment is a later Workflow run | provisional |
+| OMQ-9 | (a): Daniel's regests re-anchored onto DMW's documents, marked as reference examples pending his review; the RG VI 02029 head question goes to Daniel | provisional |
+| OMQ-10 | (a): completing RG VI 02029 as the full vita is a content task for a later Workflow run; prepared, not hand-written | provisional |
+| OMQ-11 | No bridge module. The old `rg:` terms leave the model completely; old saved runs and dataset versions stay readable through the versions they name; the term mapping survives only as frozen reference data ([the CSV](ontology-move-mapping.csv)), never as ontology | Johannes, 2026-10-21 (replaces (a)) |
+| OMQ-12 | (a): Johannes passes the findings to Daniel. DMW does not contact upstream | provisional |
+
+The options below are the questions as asked on 2026-10-20, kept as history; the table
+above holds the current answers.
 
 - **OMQ-1 · Merge now or hold for the tag?** The roadmap row says both "the move runs now,
   not after the release" and "merge it once Daniel merges into `core` and tags".
@@ -451,12 +472,15 @@ these. Each is built only as far as the move needs.
   (FCO's class for any interpretive artefact of a text, human or machine),
   `prov:wasDerivedFrom` (the parent of `fco:hasSource`) and `fco:Fragment`; (c) as (b), but
   with `fco:hasSource` once Daniel widens its domain (OMF-1). *Recommendation:* (b) now,
-  (c) when Daniel agrees.
+  (c) when Daniel agrees. **Decided 2026-10-21:** the mapping is RG project data, not a
+  platform default (table above).
 - **OMQ-3 · The 9 campaign classes RGO lacks** (`Concession` among them), and the open
   `BullReading` and `GraceExtension`: (a) re-propose them through the modelling Workflow
   into an RG extension on top of RGO, then offer them to Daniel; (b) carry them over re-parented,
   without re-proposal; (c) drop them until the historians ask. *Recommendation:* (a): the
-  re-proposal records their alignment, which the campaign's terms predate.
+  re-proposal records their alignment, which the campaign's terms predate. **Decided
+  2026-10-21:** no carry-over; the build-out Workflow proposes what the entries need (table
+  above).
 - **OMQ-4 · Namespace of the RG extension.** (a) `rgo:`, minted by Daniel upstream (ID-1:
   only the owner mints); (b) a new sub-namespace, such as
   `https://w3id.org/hisqu/rg-extension#`, owned by the RG project's curators (ID-1 rule 1);
@@ -490,7 +514,8 @@ these. Each is built only as far as the move needs.
   the identity layer Q-118 puts later; (c) RG III 01482 as it is. *Recommendation:* (a).
 - **OMQ-11 · Keep a bridge module?** (a) yes: the old terms stay in the model, deprecated
   and mapped, so `dmw-provenance@1` dataset versions and the history stay readable; (b) no,
-  the mapping lives only in this folder's CSV. *Recommendation:* (a).
+  the mapping lives only in this folder's CSV. *Recommendation:* (a). **Decided 2026-10-21:
+  (b), no bridge** (table above).
 - **OMQ-12 · How DMW contributes upstream.** DMW reuses rather than forks. (a) Johannes
   passes section 6 and the extension candidates to Daniel; (b) DMW opens issues or pull
   requests on `HisQu/Ontology-Development`, each with Johannes's go-ahead.
@@ -521,4 +546,5 @@ these. Each is built only as far as the move needs.
 - **OMF-8** RG VI 02029: the head/regest split differs from RG_data (section 1.4).
 - **OMF-9** `skos:altLabel` mixes register forms and modern synonyms; a register-form
   subproperty would let tools tell them apart (OMQ-5).
-- **OMF-10** The extension candidates of section 3.3, once Johannes has answered OMQ-3.
+- **OMF-10** The extension proposals of the build-out runs (phase 3, P3-CS-5 and P3-CS-7),
+  open for review; section 3.3's candidates are their input, not a carry-over.

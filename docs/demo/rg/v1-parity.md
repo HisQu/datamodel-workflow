@@ -126,8 +126,9 @@ new tool versions (a seed keeps every pin current; the tools still take inline l
 **Limits.** The sub-Workflow takes no input from the Workflow, so it matches the terms
 against the entry, not against the reviewed annotations or the proposed terms; the agent
 connects the ranking to the terms it adds. The dense query is the whole entry, cut at 128
-tokens (as in the few-shot selection). The scope holds every module, so deprecated
-old-core terms are ranked too; the prompt forbids them as targets. Candidates come from an
+tokens (as in the few-shot selection). The scope held every module, so the deprecated
+old-core terms were ranked too and the prompt forbade them as targets; since phase 3 the
+model holds no old-core term. Candidates come from an
 agent turn that names the ranking's entry, not from the tool run itself, because a tool
 step cannot call MCP tools and runs before the change set exists.
 
@@ -264,7 +265,9 @@ is merge order (they are named by model-version hash, and the loader replays the
 - **Item 5, OM-CS-5 and OM-CS-6** (ontology move phase 2): not started. RG III 01482 and
   RG VI 02029 enter the seeded sample through a saved run's `corpus_keys` (the sample's only
   way in, `tools/rg/dmw_rg/sample.py`), so they come with the OM-CS-5 Thread that makes them
-  reference examples. OM-CS-3 stays open for Johannes; OM-CS-7 untouched.
+  reference examples. OM-CS-3 stays open for Johannes; OM-CS-7 untouched. (Replaced
+  2026-10-21 by [phase 3](ontology-move-phase-3.md): the old core leaves without a bridge,
+  and the build-out runs replace OM-CS-3.)
 - **Known limits, unchanged:** a tool step proposes one item; bindings embed a per-server
   library pin, so saved runs that read bindings do not import elsewhere; the taxonomy is
   out of an agent's reach outside the matcher's tool step; an agent cannot read an open

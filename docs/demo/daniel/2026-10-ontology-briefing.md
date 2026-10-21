@@ -18,8 +18,11 @@ Anything not checked is marked **(not verified)**.
 build-out Workflow instead of carrying campaign classes over (OMQ-3), and keep the FCO
 mapping as RG project data (OMQ-2)
 ([verbatim](../../sources/johannes-intent-2026-10-21.md#follow-up-same-morning-verbatim)).
-The specs do not reflect these yet. Where this briefing cites the bridge or saved run 09, it
-describes what is on `v2` today.
+He also set the base: build strictly on FCO 0.7.0 and RGO 0.5.0 for now; deviations stay
+open proposals in DMW for review. [Phase 3](../rg/ontology-move-phase-3.md) carries this
+out: the bridge and the old core leave the RG model through DMW's own change sets, and old
+runs stay readable through the versions in the history. Saved run 09 is input for the
+build-out re-run, not its result.
 
 ## 1. Orientation
 
@@ -271,9 +274,10 @@ Evidence for the campaign side: `rgo-assertions.ttl` below means
   say it, it is not a factoid") and touches his rule 1.4: a statement that holds only under
   a condition. Here the condition is *stated* by the source, not assumed, which his
   possible-worlds sketch (`docs/idea.md:47`) does not cover yet.
-- **Note for us:** the bridge replaced `rg:ProvisionSiNeutri` with `rgo:ProvisionEvent`
-  (`bridge-old-rg-core-to-fco-and-rgo.ttl:171`) although a CQ uses it. OMQ-7 (c) says it
-  should have been held. The re-run (OMQ-3 revised) must keep this in view.
+- **Note for us:** phase 2's bridge mapped `rg:ProvisionSiNeutri` to `rgo:ProvisionEvent`
+  (the bridge is gone since phase 3; RG history `4ffb9bc2ed8a.json`) although a CQ uses it.
+  Under OMQ-7 (c) the distinction is held: the label follows RGO 0.5.0, and si neutri as
+  its own provision form stays an open proposal citing that question (phase 3, P3-CS-7).
 - **Verdict:** **the campaign has a point.** Not necessarily as a subclass: a "provision
   form" value vocabulary (simple, nova, si neutri, si nulli) would follow Daniel's own
   pattern for vacancy reasons and marital status, and cover 2.6 to 2.8 at once (our
@@ -483,8 +487,8 @@ lexical shortlist was consulted" (`dmwt:noReferenceMatch`): the taxonomy matcher
 - **Threads:** "OM-CS-3: RG extension for eleven campaign classes (Codex, second run)",
   saved run 09: the brief, the curator's shortlist and the agent's reasoning per class.
 - **Ontology:** Daniel's six merged modules, so `rgo:VacancyEvent`, `rgo:petitioner` and the
-  vacancy reasons can be opened as term pages, and the old `rg:` terms with the bridge's
-  editorial notes (until the bridge is dropped).
+  vacancy reasons can be opened as term pages. The old `rg:` terms and the bridge have
+  left the model (phase 3); their versions are in the history.
 - The **OMQ-7 change set** (the held terms resolved after this meeting) is planned as an MVP 4
   case for a second demo with Daniel: "We can do that as an MVP 4 case for another demo with
   Daniel" ([verbatim](../../sources/johannes-intent-2026-10-21.md#verbatim)).

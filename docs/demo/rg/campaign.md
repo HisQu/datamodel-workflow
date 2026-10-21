@@ -3,6 +3,14 @@
 Status: brief, 2026-10-20. Run once the RG project's foundation, the binding mechanism and
 the vector-search framework are in place.
 
+**The model this campaign built on is no longer current (2026-10-21).** It used the old
+core (`core@d9cb1be6`, `rg:`) and extended it with 19 classes and 2 properties. The RG
+model now builds strictly on Daniel Motz's FCO 0.7.0 and RGO 0.5.0; the old core, its
+shapes, examples and the campaign's classes leave `main` through DMW's own change sets
+([phase 3](ontology-move-phase-3.md)), and the build-out Workflow proposes what the
+campaign's entries need fresh. This file records the campaign as it ran; its saved runs
+and history stay readable at the versions they name.
+
 ## Why
 
 Johannes wants the processes built **with the app**, not written as seed files: "using the
