@@ -264,3 +264,7 @@ On whether parts would be more memory- and CPU-efficient elsewhere (preliminary 
 > Also any idea on the python botzle neck question, would we be more memory and cpu efficient if we d done some parts else where and is that worth the effort
 
 > Please get those in order as well i approve the suggestions
+
+On pyoxigraph (RDF storage and SPARQL) and `reasonable` (OWL 2 RL), both Rust, in DMW's check engine:
+
+> Can also assess if this could be replaced with nrese to be more efficient
