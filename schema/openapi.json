@@ -20840,6 +20840,51 @@
         ],
         "title": "AgentSessionRequest"
       },
+      "AgentSetupKind": {
+        "type": "string",
+        "enum": [
+          "extend",
+          "dmw_only"
+        ],
+        "title": "AgentSetupKind",
+        "description": "Whose configuration an agent turn starts with (agent-profiles.md AP-1)."
+      },
+      "AgentSetupRecord": {
+        "properties": {
+          "setup": {
+            "$ref": "#/components/schemas/AgentSetupKind"
+          },
+          "personal_layer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonalLayerRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` for `dmw_only`, and for an agent whose setup the connector cannot inspect."
+          },
+          "dmw_layer": {
+            "$ref": "#/components/schemas/DmwLayerRecord"
+          },
+          "setup_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Setup Digest",
+            "description": "Over both layers: \"same setup?\" between two runs is digest equality."
+          }
+        },
+        "type": "object",
+        "required": [
+          "setup",
+          "personal_layer",
+          "dmw_layer",
+          "setup_digest"
+        ],
+        "title": "AgentSetupRecord",
+        "description": "What an agent turn ran with (agent-profiles.md AP-3), written by the connector."
+      },
       "AgentStatus": {
         "type": "string",
         "enum": [
@@ -25916,6 +25961,68 @@
           "reason"
         ],
         "title": "DismissCandidateBody"
+      },
+      "DmwLayerRecord": {
+        "properties": {
+          "instructions_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions Sha256",
+            "description": "The DMW instructions file in the session folder; `null` in a named workspace, where\nthe connector writes nothing (AP-2)."
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/DmwSkillRecord"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "skills_offered_by": {
+            "$ref": "#/components/schemas/SkillDelivery"
+          }
+        },
+        "type": "object",
+        "required": [
+          "instructions_sha256",
+          "skills",
+          "skills_offered_by"
+        ],
+        "title": "DmwLayerRecord"
+      },
+      "DmwSkillRecord": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Version"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "sha256"
+        ],
+        "title": "DmwSkillRecord"
       },
       "DmwToolBody": {
         "properties": {
@@ -31014,6 +31121,14 @@
         ],
         "title": "MemoryState"
       },
+      "MemoryUse": {
+        "type": "string",
+        "enum": [
+          "on",
+          "off"
+        ],
+        "title": "MemoryUse"
+      },
       "Mention": {
         "oneOf": [
           {
@@ -31927,6 +32042,175 @@
           "display_name"
         ],
         "title": "PersonBody"
+      },
+      "PersonalInstructionFile": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "const": "user",
+            "title": "Scope"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Sha256"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "sha256",
+          "bytes"
+        ],
+        "title": "PersonalInstructionFile"
+      },
+      "PersonalLayerRecord": {
+        "properties": {
+          "instruction_files": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalInstructionFile"
+            },
+            "type": "array",
+            "title": "Instruction Files"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalSkill"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "mcp_servers": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalServer"
+            },
+            "type": "array",
+            "title": "Mcp Servers"
+          },
+          "plugins": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalPlugin"
+            },
+            "type": "array",
+            "title": "Plugins"
+          },
+          "hooks": {
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0.0
+            },
+            "propertyNames": {
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "object",
+            "title": "Hooks",
+            "description": "Hooks per event."
+          },
+          "memory_read": {
+            "$ref": "#/components/schemas/MemoryUse"
+          },
+          "memory_write": {
+            "type": "string",
+            "const": "off",
+            "title": "Memory Write",
+            "description": "Always off in DMW turns (AP-4)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "instruction_files",
+          "skills",
+          "mcp_servers",
+          "plugins",
+          "hooks",
+          "memory_read",
+          "memory_write"
+        ],
+        "title": "PersonalLayerRecord",
+        "description": "The user's own setup in an `extend` turn, by names, counts and digests; never\ncontent, paths or configuration values (agent-profiles.md AP-3)."
+      },
+      "PersonalPlugin": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "loaded": {
+            "type": "boolean",
+            "title": "Loaded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "loaded"
+        ],
+        "title": "PersonalPlugin"
+      },
+      "PersonalServer": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "loaded": {
+            "type": "boolean",
+            "title": "Loaded",
+            "description": "`false` when it was not ticked (or the user switched it off) and so did not load."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "loaded"
+        ],
+        "title": "PersonalServer"
+      },
+      "PersonalSkill": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Sha256",
+            "description": "Of the skill's `SKILL.md`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "sha256"
+        ],
+        "title": "PersonalSkill"
       },
       "PinnedExamples": {
         "properties": {
@@ -33991,6 +34275,10 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9_.:-]{1,100}$",
             "title": "Client Request Id"
+          },
+          "agent_setup": {
+            "$ref": "#/components/schemas/AgentSetupKind",
+            "default": "extend"
           }
         },
         "additionalProperties": false,
@@ -34917,6 +35205,10 @@
           "runs_every_turn": {
             "type": "boolean",
             "title": "Runs Every Turn"
+          },
+          "host_pays_allowed": {
+            "type": "boolean",
+            "title": "Host Pays Allowed"
           }
         },
         "additionalProperties": false,
@@ -34928,7 +35220,8 @@
           "route_identity",
           "capabilities",
           "fits",
-          "runs_every_turn"
+          "runs_every_turn",
+          "host_pays_allowed"
         ],
         "title": "RouteOptionBody",
         "description": "One route a connector offers, as a Thread's default route (Q-63)."
@@ -36131,6 +36424,15 @@
           "body"
         ],
         "title": "SkillContent"
+      },
+      "SkillDelivery": {
+        "type": "string",
+        "enum": [
+          "mcp",
+          "folder"
+        ],
+        "title": "SkillDelivery",
+        "description": "How DMW's skills reached the agent (processes.md P-10)."
       },
       "SkillUse": {
         "properties": {
@@ -38356,6 +38658,11 @@
             "title": "Host Pays Server Keys",
             "description": "On server keys whose provider allows it, the host's key-use grant pays for other\nparticipants' turns that their own grant or the pool does not cover (ADR-0023). Off:\neach participant pays for their own turns (Johannes, 2026-10-21).",
             "default": false
+          },
+          "agent_setup": {
+            "$ref": "#/components/schemas/AgentSetupKind",
+            "description": "`dmw_only`: the host's agent runs every turn of the Thread with DMW's own folder, not\nthe host's own setup (agent-profiles.md AP-6, \"DMW only\"). Batch items always do.",
+            "default": "extend"
           }
         },
         "additionalProperties": false,
@@ -40126,6 +40433,17 @@
             ],
             "title": "Reported By",
             "description": "`server` when the connector never delivered a result (orphan, cancel while queued)."
+          },
+          "agent_setup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentSetupRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the agent ran with, by names and digests (agent-profiles.md AP-3); `None` for\nAPI-key turns, server-written results and turns before it was recorded."
           }
         },
         "additionalProperties": false,
@@ -40387,6 +40705,11 @@
               }
             ],
             "description": "What the route was matched on (CAP-3); `None` in turns before capability facts."
+          },
+          "agent_setup": {
+            "$ref": "#/components/schemas/AgentSetupKind",
+            "description": "`dmw_only` when the turn must not use the host's own agent setup (AP-6).",
+            "default": "extend"
           }
         },
         "additionalProperties": false,

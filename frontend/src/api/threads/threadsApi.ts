@@ -136,11 +136,28 @@ export function postMessage(threadId: string, request: PostMessageRequest): Prom
   return requestJson({ method: "POST", path: threadPath(threadId, "/messages"), body: jsonBody(body), decodeResponse: readThreadEntry });
 }
 
+export type AgentSetupKind = ApiSchema<"AgentSetupKind">;
+
+/**
+ * Settings as the server takes them. The live types read a defaulted field as optional;
+ * the server always sends it, and an older Thread's settings get the defaults.
+ */
+export function completeSettings(settings: ThreadSettings): ApiSchema<"ThreadSettings"> {
+  return {
+    ...settings,
+    fallback_routes: settings.fallback_routes ?? [],
+    host_pays_server_keys: settings.host_pays_server_keys ?? false,
+    agent_setup: settings.agent_setup ?? "extend",
+  };
+}
+
 export interface TurnRequest {
   readonly kind: TurnKind;
   /** A step key of the Workflow, for `step` turns. */
   readonly stepKey: string | null;
   readonly clientRequestId: string;
+  /** `dmw_only`: "Try with DMW only", without the host's own agent setup (agent-profiles.md AP-6). */
+  readonly agentSetup?: AgentSetupKind;
 }
 
 /** Run the agent now: a reply, or a step by key (also a rerun). */
@@ -149,6 +166,7 @@ export function requestTurn(threadId: string, request: TurnRequest): Promise<Thr
     kind: request.kind,
     step_key: request.stepKey,
     client_request_id: request.clientRequestId,
+    agent_setup: request.agentSetup ?? "extend",
   } satisfies ApiSchema<"RequestTurnBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/turns"), body: jsonBody(body), decodeResponse: readThreadEntry });
 }
@@ -193,8 +211,7 @@ export function changeSettings(
 ): Promise<ThreadEntry> {
   const body = {
     expected_last_entry_number: expectedLastEntryNumber,
-    // The live types read a defaulted field as optional; the server always sends it.
-    settings: { ...settings, fallback_routes: settings.fallback_routes ?? [], host_pays_server_keys: settings.host_pays_server_keys ?? false },
+    settings: completeSettings(settings),
     bindings,
   } satisfies ApiSchema<"ChangeSettingsBody">;
   return requestJson({ method: "PATCH", path: threadPath(threadId, "/settings"), body: jsonBody(body), decodeResponse: readThreadEntry });
