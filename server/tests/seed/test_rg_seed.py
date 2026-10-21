@@ -3,8 +3,9 @@ library (`server/seed/library`) for every generic process item (ADR-0021, PG-5).
 is in this file.
 
 The seed holds no generic item; every item parses as the kind of its folder; the
-definitions pass W-12's cross-item checks; every label names a class of the ontology
-modules; the historians' taxonomy is read only as a reference vocabulary; the saved runs
+definitions pass W-12's cross-item checks; every label names a term the ontology modules
+declare; nothing names the old core, which left the model without a bridge (ontology move,
+phase 3); the historians' taxonomy is read only as a reference vocabulary; the saved runs
 are whole recordings, and every item version they name is in the library seed or in RG's
 own items, history or recorded revisions, so they import on a fresh server.
 """
@@ -66,6 +67,11 @@ DATA_KINDS: Final = frozenset(
 """What a project holds besides its bindings: data, never Workflows, steps, prompts, tools
 or skills, which come from the library."""
 OWL_CLASS: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#Class")
+OWL_NAMED_INDIVIDUAL: Final = pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#NamedIndividual")
+OLD_CORE_NAMESPACE: Final = "https://hisqu.de/ontology#"
+DERIVED_UNTIL_REBUILT: Final = frozenset({"annotation-guideline.md", "modelling-conventions.md"})
+"""The guideline still renders the old terms until its Workflow rebuilds it (phase 3,
+P3-CS-6); the conventions name the old namespace only to forbid it."""
 RDF_TYPE: Final = pyoxigraph.NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
 DANIELS_COMMIT: Final = "d084badac5d580a3077d4bf033b3ecd6d304f35c"
 VERSION_REFERENCE: Final = re.compile(
@@ -136,14 +142,17 @@ def test_definitions_pass_the_cross_item_checks() -> None:
     )
 
 
-def test_every_label_names_a_class_of_the_ontology_modules() -> None:
+def test_every_label_names_a_term_the_ontology_modules_declare() -> None:
+    """A class, or one of RGO's roles and value individuals (`rgo:petitioner`,
+    `rgo:vacancy-by-death`); a label RGO has no term for names none (phase 3)."""
     store = pyoxigraph.Store()
     for folder in (ITEMS, RG_DERIVED_ITEMS):
         for module in sorted((folder / "ontology-modules").glob("*.ttl")):
             store.load(module.read_bytes(), format=pyoxigraph.RdfFormat.TURTLE)
-    classes = {
+    declared = {
         quad.subject.value
-        for quad in store.quads_for_pattern(None, RDF_TYPE, OWL_CLASS)
+        for kind in (OWL_CLASS, OWL_NAMED_INDIVIDUAL)
+        for quad in store.quads_for_pattern(None, RDF_TYPE, kind)
         if isinstance(quad.subject, pyoxigraph.NamedNode)
     }
     label_lists = [
@@ -157,12 +166,13 @@ def test_every_label_names_a_class_of_the_ontology_modules() -> None:
     assert isinstance(label_list, LabelListContent)
     assert len(label_list.labels) >= 9, "v1's nine core labels and the campaign's"
     for label in label_list.labels:
-        assert set(label.ontology_terms) <= classes, label.key
+        assert set(label.ontology_terms) <= declared, label.key
 
 
-def test_the_pinned_upstream_modules_are_bound_and_the_bridge_declares_no_term() -> None:
-    """Daniel Motz's modules enter unchanged, each pinned by commit and digest in the
-    artifact bound to `upstream_modules` (OM-P-2); the bridge only maps the old core."""
+def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core() -> None:
+    """Daniel Motz's six modules enter unchanged, each pinned by commit and digest in the
+    artifact bound to `upstream_modules` (OM-P-2), and they are the whole model. The old
+    core left without a bridge; its versions stay in the history (phase 3)."""
     seed = read_process_seed(SEED_DIRECTORY)
     artifacts = {
         str(item.file.item_id): item.file.content
@@ -181,16 +191,14 @@ def test_the_pinned_upstream_modules_are_bound_and_the_bridge_declares_no_term()
     pinned = UpstreamModules.model_validate(pins.content).modules
     assert {pin.commit for pin in pinned} == {DANIELS_COMMIT}
     assert len(pinned) == 6
-    assert {pin.module for pin in pinned} <= modules.keys()
-    bridge = pyoxigraph.Store()
-    bridge.load(
-        (
-            RG_DERIVED_ITEMS / "ontology-modules" / "bridge-old-rg-core-to-fco-and-rgo.ttl"
-        ).read_bytes(),
-        format=pyoxigraph.RdfFormat.TURTLE,
-    )
-    declared = {quad.object for quad in bridge.quads_for_pattern(None, RDF_TYPE, None)}
-    assert declared == {pyoxigraph.NamedNode("http://www.w3.org/2002/07/owl#Ontology")}
+    assert {pin.module for pin in pinned} == modules.keys()
+    naming_the_old_core = {
+        path.name
+        for folder in (ITEMS, RG_DERIVED_ITEMS)
+        for path in folder.rglob("*")
+        if path.is_file() and OLD_CORE_NAMESPACE in path.read_text(encoding="utf-8")
+    }
+    assert naming_the_old_core <= DERIVED_UNTIL_REBUILT
 
 
 def test_the_historians_taxonomy_is_read_only_as_a_reference_vocabulary() -> None:

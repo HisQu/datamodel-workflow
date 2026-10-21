@@ -101,9 +101,7 @@
       "guidelines": "Die Annahmeformel markieren; daraus weder Verleihung noch Einsetzung oder Besitz ableiten.",
       "key": "benefice_acceptance",
       "name": "Pfründenannahme",
-      "ontology_terms": [
-        "https://hisqu.de/ontology#BeneficeAcceptance"
-      ]
+      "ontology_terms": []
     },
     {
       "description": "Eine Bewilligung einer erbetenen Gunst oder Erlaubnis.",
@@ -113,9 +111,7 @@
       "guidelines": "Das Bewilligungssignal markieren; die Ausübung der Erlaubnis ist damit nicht belegt. Die genannte Inkompatibilität erhält eine eigene, getrennte Spanne.",
       "key": "concession",
       "name": "Bewilligung",
-      "ontology_terms": [
-        "https://hisqu.de/ontology#Concession"
-      ]
+      "ontology_terms": []
     },
     {
       "description": "Ein ausdrücklich genanntes Sterbeereignis einer Person.",
@@ -126,7 +122,7 @@
       "key": "death",
       "name": "Tod",
       "ontology_terms": [
-        "https://hisqu.de/ontology#Death"
+        "https://hisqu.de/rgo#vacancy-by-death"
       ]
     },
     {
@@ -150,9 +146,7 @@
       "guidelines": "Das Expeditionssignal markieren; das Expeditionsdatum von der Bewilligung und deren Datum unterscheiden. Eine bloße Expeditionsmodalität ist kein Beleg für einen ausgeführten Akt.",
       "key": "letter_expedition",
       "name": "Briefexpedition",
-      "ontology_terms": [
-        "https://hisqu.de/ontology#LetterExpedition"
-      ]
+      "ontology_terms": []
     },
     {
       "description": "Ein in der Quelle ausdrücklich genannter Rechtsstreit.",
@@ -176,7 +170,7 @@
       "key": "petition",
       "name": "Bittgesuch",
       "ontology_terms": [
-        "https://hisqu.de/ontology#Petition"
+        "https://hisqu.de/rgo#petitioner"
       ]
     },
     {
@@ -188,7 +182,7 @@
       "key": "provision_mandate",
       "name": "Provisionsmandat",
       "ontology_terms": [
-        "https://hisqu.de/ontology#ProvisionMandate"
+        "https://hisqu.de/rgo#ProvisionEvent"
       ]
     },
     {
@@ -225,7 +219,7 @@
       "key": "resignation",
       "name": "Resignation",
       "ontology_terms": [
-        "https://hisqu.de/ontology#Resignation"
+        "https://hisqu.de/rgo#vacancy-by-resignation"
       ]
     },
     {
@@ -237,9 +231,7 @@
       "guidelines": "Den Grad mit seiner ausdrücklich genannten Fachangabe markieren, auch wenn die Fachangabe vor dem Grad steht. Dafür dieses Label statt Akteur-Rolle verwenden; ein Amt nicht aus dem Grad ableiten.",
       "key": "academic_qualification",
       "name": "Akademische Qualifikation",
-      "ontology_terms": [
-        "https://hisqu.de/ontology#AcademicQualification"
-      ]
+      "ontology_terms": []
     },
     {
       "description": "Ein ausdrücklich genannter Besitz einer oder mehrerer Pfründen durch einen Akteur.",
@@ -263,9 +255,7 @@
       "guidelines": "Die Inkompatibilitätsformel getrennt von Dispens oder Bewilligung markieren. Ihre Nennung als Gegenstand einer Erlaubnis behauptet keinen tatsächlichen Besitz unvereinbarer Pfründen.",
       "key": "benefice_incompatibility",
       "name": "Pfründeninkompatibilität",
-      "ontology_terms": [
-        "https://hisqu.de/ontology#BeneficeIncompatibility"
-      ]
+      "ontology_terms": []
     },
     {
       "description": "Ein ausdrücklich genanntes kirchenrechtliches Hindernis aufgrund der Geburtsumstände einer Person.",
@@ -275,9 +265,7 @@
       "guidelines": "Die Hindernisformel samt unmittelbar zugehöriger elterlicher Qualifikation markieren. Die Dispens getrennt annotieren; sie verändert weder die Abstammung noch löst sie ungenannte Personen auf.",
       "key": "birth_impediment",
       "name": "Geburtsbedingtes Weihe- oder Pfründenhindernis",
-      "ontology_terms": [
-        "https://hisqu.de/ontology#BirthImpediment"
-      ]
+      "ontology_terms": []
     },
     {
       "description": "Eine ausdrückliche Kennzeichnung einer Person als verstorben.",
@@ -288,9 +276,7 @@
       "guidelines": "quond. nur bei der im Kontext belegten Verstorbenenbedeutung markieren. Daraus kein eigenes datiertes Todesereignis ableiten; das explizite Sterbesignal ob. gehört zu Tod.",
       "key": "deceased_status",
       "name": "Verstorbenenstatus",
-      "ontology_terms": [
-        "https://hisqu.de/ontology#DeceasedStatus"
-      ]
+      "ontology_terms": []
     },
     {
       "description": "Eine ausdrücklich genannte rechtliche Anwartschaft aus einer Expektanzgnade.",
@@ -313,9 +299,7 @@
       "guidelines": "Die Herkunftsformel einschließlich ausdrücklich genannter elterlicher Reichweite markieren. Keine ungenannten Vorfahren oder Adelsränge ergänzen.",
       "key": "noble_origin",
       "name": "Adlige Herkunft",
-      "ontology_terms": [
-        "https://hisqu.de/ontology#NobleOrigin"
-      ]
+      "ontology_terms": []
     },
     {
       "description": "Eine in der Quelle ausdrücklich als künftig dargestellte Vakanz eines Amtes oder einer Pfründe.",
@@ -326,7 +310,7 @@
       "key": "prospective_vacancy",
       "name": "Künftige Vakanz",
       "ontology_terms": [
-        "https://hisqu.de/ontology#ProspectiveVacancy"
+        "https://hisqu.de/rgo#VacancyEvent"
       ]
     },
     {
@@ -338,9 +322,7 @@
       "guidelines": "Die Unrechtmäßigkeits- und Besitzformel zusammen markieren und dieses Label statt Pfründenbesitz verwenden. Zeitliche Zusätze wie tunc bewahren; eine unsichere Verbauflösung nicht als gesicherten Erwerbsakt behandeln.",
       "key": "unlawful_benefice_holding",
       "name": "Unrechtmäßiger Pfründenbesitz",
-      "ontology_terms": [
-        "https://hisqu.de/ontology#UnlawfulBeneficeHolding"
-      ]
+      "ontology_terms": []
     },
     {
       "description": "Ein ausdrücklich genannter Zustand, in dem ein Amt oder eine Pfründe keinen Inhaber hat.",
@@ -352,7 +334,7 @@
       "key": "vacancy",
       "name": "Vakanz",
       "ontology_terms": [
-        "https://hisqu.de/ontology#Vacancy"
+        "https://hisqu.de/rgo#VacancyEvent"
       ]
     }
   ],

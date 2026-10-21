@@ -10,9 +10,7 @@
         "http://www.w3.org/2004/02/skos/core#editorialNote"
       ],
       "trigger": [
-        "http://www.w3.org/2004/02/skos/core#altLabel",
-        "https://hisqu.de/ontology#stringInRG",
-        "https://hisqu.de/ontology#stringInRGX"
+        "http://www.w3.org/2004/02/skos/core#altLabel"
       ]
     }
   },

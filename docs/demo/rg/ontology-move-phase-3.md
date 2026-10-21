@@ -63,9 +63,9 @@ flowchart LR
 
 | ID | Change set | Content | How contradictions are handled | State |
 |---|---|---|---|---|
-| P3-CS-1 | Remove the bridge | Remove "Old RG core 0.1.0 to FCO and RGO". The conventions stop naming it | The conflict check reports the 59 old terms' annotations as changed; acknowledged: the terms themselves leave in P3-CS-3 | runs now |
-| P3-CS-2 | Labels follow RGO where its default applies | `vacancy` and `prospective_vacancy` → `rgo:VacancyEvent` (RGO's vacancy reasons cover "will become vacant"); `petition` → `rgo:petitioner`; `death` → `rgo:vacancy-by-death`; `resignation` → `rgo:vacancy-by-resignation`; `provision_mandate` → `rgo:ProvisionEvent`. `provision_si_neutri` and `renewed_provision` stay on `rgo:ProvisionEvent`. The conventions say deviations stay open proposals this round | Two labels are broader than a competency question needs: `prospective_vacancy` (question "existing vacancy or prospect") and `provision_si_neutri` (question "conditional provision and letter expedition"). Both are acknowledged with that reason: the label follows RGO 0.5.0, the distinction is an open proposal (P3-CS-7) | runs now |
-| P3-CS-3 | Retire the old core | First commit: remove the six old modules and "RG core shapes"; the trigger role loses `rg:stringInRG` and `rg:stringInRGX`. The curator sends it back on what the checks name. Revision: the five campaign examples and the starter set leave (the build-out runs replace them); the six questions keep their wording and lose their `rg:` query and expected result; the nine labels without an RGO term keep their key and lose their term; the conventions say the old core has left | Sent back once with the list of items still using removed terms; merged after the revision. The stale annotation guideline is acknowledged: its rebuild is a tool step (P3-CS-6) | runs now |
+| P3-CS-1 | Remove the bridge | Remove "Old RG core 0.1.0 to FCO and RGO". The conventions stop naming it | The conflict check reports the 59 old terms' annotations as changed; acknowledged: the terms themselves leave in P3-CS-3 | merged 2026-10-21 (section 6) |
+| P3-CS-2 | Labels follow RGO where its default applies | `vacancy` and `prospective_vacancy` → `rgo:VacancyEvent` (RGO's vacancy reasons cover "will become vacant"); `petition` → `rgo:petitioner`; `death` → `rgo:vacancy-by-death`; `resignation` → `rgo:vacancy-by-resignation`; `provision_mandate` → `rgo:ProvisionEvent`. `provision_si_neutri` and `renewed_provision` stay on `rgo:ProvisionEvent`. The conventions say deviations stay open proposals this round | Two labels are broader than a competency question needs: `prospective_vacancy` (question "existing vacancy or prospect") and `provision_si_neutri` (question "conditional provision and letter expedition"). Both are acknowledged with that reason: the label follows RGO 0.5.0, the distinction is an open proposal (P3-CS-7) | merged 2026-10-21 (section 6) |
+| P3-CS-3 | Retire the old core | First commit: remove the six old modules and "RG core shapes"; the trigger role loses `rg:stringInRG` and `rg:stringInRGX`. The curator sends it back on what the checks name. Revision: the five campaign examples and the starter set leave (the build-out runs replace them); the six questions keep their wording and lose their `rg:` query and expected result; the nine labels without an RGO term keep their key and lose their term; the conventions say the old core has left | Sent back once with the list of items still using removed terms; merged after the revision. The stale annotation guideline is acknowledged: its rebuild is a tool step (P3-CS-6) | merged 2026-10-21 (section 6) |
 | P3-CS-4 | Daniel's reference examples and shapes on FCO and RGO | RG III 01482 (`10301482`) and RG VI 02029 (`10602029`) re-anchored onto DMW's documents as `reference` examples, pinned to `d084bada`; shapes on FCO and RGO, each with a recorded failing case | Shapes come only with data they target. RG VI 02029 waits for the head question (OMF-8, Daniel). Both entries must join the seeded sample | next; no tool step, Daniel's review before they serve as references (OMQ-9) |
 | P3-CS-5 | Build-out runs | The modelling Workflow on `10300058`, `10500240`, `10700441`, `10905046` with Daniel's examples as few-shot examples: new examples, `rgx:` proposals for what they need, the questions' queries on FCO, RGO and reviewed `rgx:` terms, a new starter set, the nine labels' terms | Saved run 09 is review input. Its `rgx:DeceasedStatus` points to a term Daniel deprecated: the review checks it | waits for tool approval ("Find term candidates") |
 | P3-CS-6 | Rebuild the annotation guideline | "Build the annotation guideline" from the labels and model at `main` | removes the last old IRIs from `main` | waits for tool approval |
@@ -111,6 +111,47 @@ them reviewed terms or retires them.
 - Acceptance as in phase 2: `just seed-rg` on a fresh, empty MongoDB, every item at `main`
   byte-equal after re-export, and the seed tests pass.
 
-## 6. What ran
+## 6. What ran (2026-10-21)
 
-To be filled in from the stack.
+On a disposable stack (MongoDB `dmw-h12-mongo`, server from a snapshot of `HEAD`, the
+fictional curator `curator@example.org`), seeded with `just seed-rg`'s two steps. The
+process engineer's edits were proposed over the API, as phase 2's OM-CS-1, -2 and -4 were;
+no agent and no tool step ran.
+
+| Change set | ID | Review | Result |
+|---|---|---|---|
+| P3-CS-1 remove the bridge | `01a15d49-16fd…` | all checks pass; the conflict check reports the 59 old terms (and the FCO and RGO terms the bridge declared equivalent) as changed. Acknowledged | **merged** |
+| P3-CS-2 labels on RGO's default | `01a15d4b-64b2…` | all checks pass, no finding. `prospective_vacancy` and `provision_si_neutri` held on RGO's term, with the two questions named in the merge reason | **merged** |
+| P3-CS-3 retire the old core | `01a15d4c-a771…` | first commit: 231 conflict findings (5 examples, 6 questions, 9 labels, guideline, conventions) and the question on qualifications, birth impediments and holdings failing. **Sent back** with that list. Revision as planned; resubmitted: all checks pass; the guideline and the conventions' mention of the old namespace acknowledged | **merged** |
+
+Afterwards `main` holds Daniel's six modules as the whole model, no shapes, no few-shot
+examples, six questions tagged `query-pending`, 21 labels on FCO and RGO terms and 9 with
+none. Saved run 09's open proposal is still open, as review input.
+
+**Seed.** `dmw-seed-export --items all --with-history` wrote the three change sets into
+`rg-derived/history/9a6d58547487.json`, removals included. The exporter does not delete
+the files of items removed at `main`; the 14 files and their `provenance.json` entries were
+removed by hand, matching `main` (a finding for the seeding owner: `--items all` could prune
+them). Saved runs did not change.
+
+**Acceptance (2026-10-21).** From a snapshot of `HEAD` with these seeds, on an empty
+MongoDB: `just seed-rg`'s two steps, 679 s, exit 0. The three history files replayed
+28 + 4 + 3 change sets, the library was pinned, and the eight saved runs imported: runs 04
+to 06 scrapped their proposals again, run 09 replayed its open proposal, and no saved run
+merged anything. Exported again from that server, every item at `main` equals the seed
+byte for byte, no removed item came back, and no change set was missing from the history
+(only `provenance.json` names the new server's change sets). `tests/seed` passes (74
+tests), with `test_rg_seed.py` now checking that every label's terms are declared by the
+modules and that only the guideline and the conventions name the old namespace.
+
+**Findings.**
+
+- **A send-back leaves no trace in the seed.** The history keeps a change set's final items
+  and merge reason, not the decisions or the commit that was sent back. The merge reason
+  of P3-CS-3 names the send-back.
+- **Open proposals need a Thread to reach a seed.** Only saved runs carry open change sets,
+  so P3-CS-7's deviations are proposed in a Thread (the build-out run), not over the API.
+- **RG III 01482 and RG VI 02029 join the sample only through a saved run's
+  `corpus_keys`** (`tools/rg/dmw_rg/sample.py`); P3-CS-4 must come with its Thread.
+- **`rgx:DeceasedStatus` in saved run 09 aligns to a term Daniel deprecated**
+  (`rgo:VacancyByDeath`); the build-out review checks it.

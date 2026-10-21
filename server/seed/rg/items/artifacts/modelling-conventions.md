@@ -20,7 +20,7 @@ These conventions hold for every model of an entry of the Repertorium Germanicum
 | `rgd:` | `https://hisqu.de/data/` | individuals (the ABox) |
 | `dmwt:` | `https://w3id.org/hisqu/dmw/terms#` | DMW's alignment annotations on a new term: `dmwt:noReferenceMatch`, `dmwt:parentDifference`, and `dmwt:attestedIn` on a register form's `owl:Axiom` |
 
-The old core (`rg:`, `https://hisqu.de/ontology#`) is retired: never use it in new models. The module "Old RG core 0.1.0 to FCO and RGO" maps each old term to its replacement. Daniel's modules are pinned and never edited here; propose a change to them through Johannes.
+The old core (`rg:`, `https://hisqu.de/ontology#`) has left the model: never use it. Models made with it stay readable at the versions that made them. Daniel's modules are pinned and never edited here; propose a change to them through Johannes.
 
 ## Structure of an entry
 
@@ -48,7 +48,7 @@ Four layers, never `owl:sameAs`: an `fco:Mention` for each span (an `oa:Annotati
 
 ## New terms
 
-- Look up FCO, FCX and RGO first; reuse a term whose definition fits. Follow RGO's modelling where it decided (vacancy as an event, petitioning as a role, death and resignation as vacancy reasons, provision formulas as `rgo:ProvisionEvent`) unless a competency question needs the distinction; then say which question in the change set description.
+- Look up FCO, FCX and RGO first; reuse a term whose definition fits. Follow RGO's modelling where it decided (vacancy as an event, petitioning as a role, death and resignation as vacancy reasons, provision formulas as `rgo:ProvisionEvent`) unless a competency question needs the distinction; then propose the deviation into `rgx:` and say which question in the change set description. For now such a deviation stays an open proposal for review: the merged model is FCO 0.7.0 and RGO 0.5.0 as Daniel committed them, plus only what passed review.
 - A new term goes into the RG extension (`rgx:`), as a subclass or subproperty of an FCO or RGO term. Each must be needed by at least two distinct corpus entries. Verify the source texts and name both entry keys and exact supporting quotes in the change set description. One entry with several notices still counts as one entry.
 - For each new term, record its alignment: a SKOS mapping to the closest RGO term and to the bound reference vocabulary's concept, or `dmwt:noReferenceMatch` with the reason; a `dmwt:parentDifference` where its parent differs from the reference concept's (checks.md TA-3). Lexical scores suggest candidates; definitions decide fit. Reference vocabularies remain reference only and are never imported.
 - German and English `rdfs:label`, a definition in `obo:IAO_0000115` (German and English, as RGO writes them), and a usage example in `obo:IAO_0000112`.
@@ -60,7 +60,7 @@ Four layers, never `owl:sameAs`: an `fco:Mention` for each span (an `oa:Annotati
 
 The project binds the historians' taxonomy through the `reference_vocabularies` role in RG bindings. Consult its concepts, full definitions, trigger forms and parents when proposing alignments. The taxonomy is bound reference material and is never imported into the model. It uses its own trigger IRIs, `http://hisqu.de/rg_ontology/ontology/stringInRG` and `http://hisqu.de/rg_ontology/ontology/stringInRGX`.
 
-RG's `term_properties` trigger role holds `skos:altLabel`, and until the old core is retired also `rg:stringInRG` and `rg:stringInRGX`, which the old campaign terms still carry.
+RG's `term_properties` trigger role holds `skos:altLabel`, as RGO keeps register forms.
 
 An RG attestation segment reference is `<document item id>@<exact document version>#<segment path>`. Copy the document and segment references returned by `read_source_text`; the entry's RG key is a lookup key, not a substitute for the document item ID and version. RG segment paths are `head`, `subentry.1`, `subentry.2` and so on. The original edition's exact text is the evidence. An expanded reading does not supply an original-text occurrence. Several notices separated by " - " can share one subentry segment; preserve its actual path.
 

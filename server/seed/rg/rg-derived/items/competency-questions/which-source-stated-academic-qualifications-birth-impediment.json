@@ -1,58 +1,15 @@
 {
   "example_answer": "Academic qualifications, birth impediments and benefice holdings are returned with their source quotations. BeneficeHolding includes its unlawful-holding subtype. Fragments used only as notice dating evidence or archival witnesses are excluded from the support quotations.",
-  "expected_result": {
-    "kind": "solutions",
-    "rows": [
-      [
-        "<https://hisqu.de/data/10500240-claim-02>",
-        "<https://hisqu.de/ontology#AcademicQualification>",
-        "\"mag. in theol.\"@la"
-      ],
-      [
-        "<https://hisqu.de/data/10500240-claim-04>",
-        "<https://hisqu.de/ontology#BirthImpediment>",
-        "\"def. nat. (p., s.)\"@la"
-      ],
-      [
-        "<https://hisqu.de/data/10500240-claim-10>",
-        "<https://hisqu.de/ontology#BeneficeHolding>",
-        "\"quam obtin.\"@la"
-      ],
-      [
-        "<https://hisqu.de/data/10500240-claim-16>",
-        "<https://hisqu.de/ontology#BeneficeHolding>",
-        "\"quos obtin.\"@la"
-      ],
-      [
-        "<https://hisqu.de/data/10700441-head-claim>",
-        "<https://hisqu.de/ontology#BeneficeHolding>",
-        "\"Cristianus Brugge cler. Bremen. dioc. litig. contra quond. Jacobum Sunenkremer tunc intrusum\"@la"
-      ],
-      [
-        "<https://hisqu.de/data/10700441-matter-2>",
-        "<https://hisqu.de/ontology#BeneficeHolding>",
-        "\"de perp. s. c. vicar. in eccl. Verden. ad alt. s. Dyonisii (8 m. arg.) quam vac. p. resign. quond. Johannis Middelman Bernardus Schutte indebite occup., necnon de perp. s. c. vicar. summa nunc. in eccl. b. Marie Hamburg. Bremen dioc. (8 m. arg.) vac. p. resign. Johannis Wedel fam. ap. 18 apr. 58 S 508 226v\"@la"
-      ],
-      [
-        "<https://hisqu.de/data/10905046-academic-claim>",
-        "<https://hisqu.de/ontology#AcademicQualification>",
-        "\"in decr. lic.\"@la"
-      ]
-    ],
-    "variables": [
-      "claim",
-      "kind",
-      "quote"
-    ]
-  },
+  "expected_result": null,
   "format": "dmw-competency-question/1",
   "inference": "owl_2_rl",
   "item_id": "01a15917-81ad-7228-ba0e-48a3e54141e0",
   "question": "Which source-stated academic qualifications, birth impediments and benefice holdings are asserted, and which exact register fragments support them?",
-  "sparql": "PREFIX rg: <https://hisqu.de/ontology#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nSELECT DISTINCT ?claim ?kind ?quote\nWHERE {\n VALUES ?kind { rg:AcademicQualification rg:BirthImpediment rg:BeneficeHolding }\n ?claim a rg:Factoid ; rg:assertsState ?state ; rg:hasSource ?fragment .\n ?state a ?kind .\n ?fragment rdfs:label ?quote .\n FILTER (LANG(?quote) = \"la\")\n FILTER NOT EXISTS { ?claim rg:hasDatingEvidence ?fragment }\n FILTER NOT EXISTS { ?fragment a rg:CurialUnitOfTransmission }\n}\nORDER BY ?claim ?kind ?quote",
+  "sparql": null,
   "tags": [
     "benefice",
     "modelling",
+    "query-pending",
     "state"
   ]
 }
